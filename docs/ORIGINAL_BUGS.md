@@ -161,6 +161,22 @@ the original.
 - **Seen:** nothing known: the two callers, `chatbox_interpreteAndDrawDialogChar` and its twin, use neither register.
 - **Show:** `grep -n -A175 '^chatbox_drawCustomBoxTiles_30070B4:' bn6f/asm/asm38.s | grep -B2 -A2 'push {r\|pop {r\|, r[89]$'`
 
+### 20. Store into the BIOS: `chatbox_initTextWindowGfx_804C348`
+- **Original:** after it clears the text window, r5 holds the bottom edge of the cleared area (0x20) and no longer the chatbox, so
+  the store of 4 at r5 + 0x10 goes to address 0x30 in the BIOS, where a store does nothing.
+- **Meant:** probably the step byte at +0x10 of the record.
+- **C:** leaves the store out, so the step byte keeps its value, as on the console.
+- **Seen:** nothing: the store has no effect.
+- **Show:** `grep -n -A50 '^chatbox_initTextWindowGfx_804C348:' bn6f/asm/asm03_2.s | grep -B2 'r5,#0x10'`
+
+### 21. Count at a leftover address: `custMenuPressOK_8028D3A`
+- **Original:** `custMenu_storeRequestFromCursorPhase_80293B0` counts a request at the address in a register that the chip walk before
+  it left, a small number: an address in the BIOS, where a store does nothing.
+- **Meant:** probably the request count of the menu's cursor record (a guess from the field offset).
+- **C:** counts in a local record that is thrown away.
+- **Seen:** nothing: the count is lost on both.
+- **Show:** `grep -n -A40 '^custMenu_storeRequestFromCursorPhase_80293B0:' bn6f/asm/asm03_0.s`
+
 ## Open
 Nothing at the moment.
 

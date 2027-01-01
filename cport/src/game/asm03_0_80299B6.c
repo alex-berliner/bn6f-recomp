@@ -847,7 +847,7 @@ probe_result update_ending_background(S20364C0 *screen, u16 *ending_tiles, u32 t
 Next battle_endingBgUpdate_8029D34(void) {
     /* the original pops r4, r5 and lr back off the stack and keeps r6 and r7 */
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7, entry_lr = LR;
-    R2 = update_ending_background(G(S20364C0, R5), G(u16, A_byte_8029D64), R2, &R3).r2;
+    R2 = update_ending_background(G(S20364C0, R5), G(u16, A_byte_8029D64), R2, &R3).tile_offset;
     R4 = entry_r4;
     R5 = entry_r5;
     R6 = entry_r6;
@@ -887,7 +887,7 @@ probe_result call_probe_with_fixed_params(u32 saved_r4, u32 saved_r5) {
 
 Next bg_call3005EbaFixedArgs_8029D80(void) {
     probe_result res = call_probe_with_fixed_params(R4, R5);
-    R2 = res.r2;
+    R2 = res.tile_offset;
     R4 = res.r4;
     R5 = res.r5;
     R6 = res.r6;
@@ -3021,138 +3021,42 @@ Next ow_scrollBg2LeftStepState(void) {
 }
 
 /* ── battlePickTwoGridItems ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2;
-} call_battleObject_queueFourOamFromFixedTable_result;
-/* register form: generated wrapper: battleObject_queueFourOamFromFixedTable has no typed C interface yet */
-static inline call_battleObject_queueFourOamFromFixedTable_result call_battleObject_queueFourOamFromFixedTable(
-    S20364C0 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battleObject_queueFourOamFromFixedTable);
-    return (call_battleObject_queueFourOamFromFixedTable_result){R2};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r10;
-} call_PlaySoundEffect_result_battlePickTwoGridItems;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battlePickTwoGridItems call_PlaySoundEffect_battlePickTwoGridItems(u32 r0,
-                                                                                                             u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battlePickTwoGridItems){R2, R3, R4, R5, R6, R7, R10};
-}
-
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void queue_four_fixed_oam(S20364C0 *object);
 void subtract_lookup_value(u32 slot, S20364C0 *object);
-/* generated wrapper: battle_subtractLookupValue calls its typed function subtract_lookup_value directly (C values, no guest registers) */
-static inline void call_battle_subtractLookupValue(u32 slot, S20364C0 *object) {
-    subtract_lookup_value(slot, object);
-}
-
-/* register form: generated wrapper: battle_renderChipSelectNames has no typed C interface yet */
-static inline void call_battle_renderChipSelectNames(u32 r0, u32 r1, S20364C0 *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_renderChipSelectNames);
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-} call_queueBcdDigitTiles_result;
-/* register form: generated wrapper: queueBcdDigitTiles has no typed C interface yet */
-static inline call_queueBcdDigitTiles_result call_queueBcdDigitTiles(u32 r0, u32 r1, S20364C0 *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(queueBcdDigitTiles);
-    return (call_queueBcdDigitTiles_result){R1, R2, R3, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r2, r4, r5, r6, r7;
-} call_RunTextScriptBattleRunDialog_result;
-/* register form: generated wrapper: RunTextScriptBattleRunDialog has no typed C interface yet */
-static inline call_RunTextScriptBattleRunDialog_result call_RunTextScriptBattleRunDialog(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(RunTextScriptBattleRunDialog);
-    return (call_RunTextScriptBattleRunDialog_result){R2, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r2, r5;
-} call_sub_802B5DC_result;
-/* register form: generated wrapper: chatbox_runEText2030860Script_802B5DC has no typed C interface yet */
-static inline call_sub_802B5DC_result call_sub_802B5DC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_runEText2030860Script_802B5DC);
-    return (call_sub_802B5DC_result){R2, R5};
-}
-
-typedef struct {
-    u32 r0, r4, r6, r7, r8, r9, r10, r12;
-} call_menu_adjustCursorOrValue_811F7F8_result;
-/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
-static inline call_menu_adjustCursorOrValue_811F7F8_result call_menu_adjustCursorOrValue_811F7F8(u32 r0, u32 r1, u32 r2,
-                                                                                                 u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
-    return (call_menu_adjustCursorOrValue_811F7F8_result){R0, R4, R6, R7, R8, R9, R10, R12};
-}
-
+void render_chip_select_names(u16 *chip_ids, u32 gfx_buffer, Rec_render_chip_select_names_menu *menu);
+BcdTilesResult draw_bcd_digit_rows(u32 digit_tiles, u16 *entry_list, S20364C0 *menu);
+void run_battle_run_dialog_script(u16 *archive, u32 script_idx);
+void show_chatbox_script(u16 *archive, u32 script_idx);
+MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u8 *base);
 void cancel_submenu_entry(S20364C0 *menu);
-/* generated wrapper: submenu_cancelEntryOnB calls its typed function cancel_submenu_entry directly (C values, no guest registers) */
-static inline void call_submenu_cancelEntryOnB(S20364C0 *menu) {
-    cancel_submenu_entry(menu);
-}
-
-/* register form: generated wrapper: battle_drawListRowMarker_802B15C has no typed C interface yet */
-static inline void call_sub_802B15C(u32 r0, S20364C0 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_drawListRowMarker_802B15C);
-}
-
-/* register form: generated wrapper: battle_drawTableAnimIfActive_802B1E4 has no typed C interface yet */
-static inline void call_sub_802B1E4(S20364C0 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_drawTableAnimIfActive_802B1E4);
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c, v;
-} call_object_queueOamEntryFromBase_result;
-/* register form: generated wrapper: object_queueOamEntryFromBase has no typed C interface yet */
-static inline call_object_queueOamEntryFromBase_result call_object_queueOamEntryFromBase(S20364C0 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(object_queueOamEntryFromBase);
-    return (call_object_queueOamEntryFromBase_result){
-        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+u32 draw_list_row_marker(S20364C0 *list, u32 entryField, u32 preservedValue);
+u32 draw_table_anim_if_active(BattleObject *obj, S20364C0 *object_addr);
+ScaledOamEntry queue_base_oam_entry(S20364C0 *object);
 
 /* Chip select screen: the cursor grid from which up to two items are picked. */
 
 enum {
-    /* menu work struct (r5) */
-    MENU_FIRST_PICK = 0x10, /* list index of each picked item, NO_PICK if empty */
-    MENU_SECOND_PICK = 0x11,
-    MENU_PICKED_COST = 0x12,
-    MENU_PREV_SCROLL = 0x22,
-    MENU_PREV_CURSOR = 0x26,
+    FIRST_PICK_FIELD = 0x10,  /* menu byte holding the list index of the first pick */
+    SECOND_PICK_FIELD = 0x11, /* menu byte holding the list index of the second pick */
 
     NO_PICK = 0xFF,
     EMPTY_ENTRY = 0xFFFF,
     MAX_PICKED_COST = 0x32,
 
-    ITEM_INFO_SIZE = 8,
-    ITEM_INFO_COST = 4,
+    ITEM_INFO_HALFWORDS = 4,
+    ITEM_INFO_COST_HALFWORD = 2,
+
+    VISIBLE_ROWS = 5,
+    DIGIT_TILE_BYTES_battlePickTwoGridItems = 0x20, /* size of each queued digit copy, handed on to the sound call */
+
+    CUST_STATE_CONFIRM = 8,
+    CUST_STATE_DESCRIPTION = 0x18,
+    CUST_STATE_RUN_DIALOG = 0x1C,
+    PROMPT_OPEN = 4,
+
+    RUN_DIALOG_SCRIPT = 0,
+    ITEM_DESCRIPTION_SOUND = 0x9C,
 
     /* joypad bits */
     PAD_A = 0x001,
@@ -3163,53 +3067,68 @@ enum {
     PAD_L = 0x200
 };
 
-static u32 held_keys(Toolkit *toolkit_addr) {
-    Toolkit *toolkit = toolkit_addr;
-    return toolkit->JoypadPtr->LowSensitivityHeld;
+/* Menu work struct, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x12];
+    u16 PickedCost;
+    u8 pad_14[0x0E];
+    u16 PrevCursorRow;
+    u8 pad_24[2];
+    u16 PrevScrollTop;
+} PickGridRecord;
+
+/* The sprite entry queued last, and the values the list cursor handling reports. */
+typedef struct {
+    ScaledOamEntry oam;
+    u32 lastRow; /* index of the bottom visible row */
+    u32 wrap;    /* cursor wrap mode */
+} PickGridResult;
+
+static u32 held_keys(void) {
+    return eToolkit.JoypadPtr->LowSensitivityHeld;
 }
 
 /* List index under the cursor. */
 static u32 selected_index(S20364C0 *menu) {
-    u32 cursor = menu->ScrollTop;
-    u32 scroll = menu->Unk_20;
-    return cursor + scroll;
+    u32 top = menu->ScrollTop;
+    u32 row = menu->Unk_20;
+    return top + row;
 }
 
-/* Redraw the chip names and the numbers next to them; returns the r2 left by the number drawing. */
-static u32 redraw_list(S20364C0 *menu) {
-    call_battle_renderChipSelectNames(A_unk_2031000, A_decomp_2032000, menu);
-    return call_queueBcdDigitTiles(A_unk_2030E60, A_unk_2031000, menu).r2;
+/* Redraw the chip names and the numbers next to them. */
+static void redraw_list(S20364C0 *menu) {
+    render_chip_select_names(unk_2031000, A_decomp_2032000, (Rec_render_chip_select_names_menu *)menu);
+    draw_bcd_digit_rows(A_unk_2030E60, unk_2031000, menu);
 }
 
-/* The prompt shown over the grid: A confirms, B takes back the last pick, Left returns.
- * sound_r2 is the r2 value that PlaySoundEffect receives. */
-static void handle_prompt(S20364C0 *menu) {
-    u32 sound_r2 = call_battleObject_queueFourOamFromFixedTable(menu).r2;
+/* The prompt shown over the grid: A confirms, B takes back the last pick, Left returns. */
+static void handle_prompt(S20364C0 *menu, u32 sound_param) {
+    queue_four_fixed_oam(menu);
 
-    if (held_keys(&eToolkit) & PAD_A) {
+    if (held_keys() & PAD_A) {
         if (menu->ScrollPending == NO_PICK) {
-            call_PlaySoundEffect_battlePickTwoGridItems(SOUND_CANT_JACK_IN, sound_r2);
+            play_sound_effect(SOUND_CANT_JACK_IN, sound_param);
             return;
         }
-        sound_r2 = call_PlaySoundEffect_battlePickTwoGridItems(SOUND_SELECT_82, sound_r2).r2;
-        menu->CustMenuState = 8;
+        play_sound_effect(SOUND_SELECT_82, sound_param);
+        menu->CustMenuState = CUST_STATE_CONFIRM;
         menu->StateHandled = 0;
-    } else if (held_keys(&eToolkit) & PAD_B) {
+    } else if (held_keys() & PAD_B) {
         /* remove the most recent pick */
         u32 pick = menu->TargetTableIndex;
         if (pick != NO_PICK) {
-            call_battle_subtractLookupValue(pick, menu);
+            subtract_lookup_value(pick, menu);
             menu->TargetTableIndex = NO_PICK;
         } else {
             pick = menu->ScrollPending;
             if (pick != NO_PICK) {
-                call_battle_subtractLookupValue(pick, menu);
+                subtract_lookup_value(pick, menu);
                 menu->ScrollPending = NO_PICK;
             }
         }
         menu->StateHandled = 0;
-        sound_r2 = redraw_list(menu);
-        call_PlaySoundEffect_battlePickTwoGridItems(SOUND_EXIT_SUBMENU, sound_r2);
+        redraw_list(menu);
+        play_sound_effect(SOUND_EXIT_SUBMENU, DIGIT_TILE_BYTES_battlePickTwoGridItems);
         return;
     }
 
@@ -3217,18 +3136,15 @@ static void handle_prompt(S20364C0 *menu) {
     if (menu->ScrollPending != NO_PICK && menu->TargetTableIndex != NO_PICK) {
         return;
     }
-    if (held_keys(&eToolkit) & PAD_LEFT) {
+    if (held_keys() & PAD_LEFT) {
         menu->StateHandled = 0;
-        call_PlaySoundEffect_battlePickTwoGridItems(SOUND_MENU_CUR_MOVE, sound_r2);
+        play_sound_effect(SOUND_MENU_CUR_MOVE, sound_param);
     }
 }
 
 /* A on the grid: put the item under the cursor into the next free pick slot. */
 static void pick_selected_item(S20364C0 *menu) {
-    u32 slot = MENU_FIRST_PICK;
-    if (menu->ScrollPending != NO_PICK) {
-        slot = MENU_SECOND_PICK;
-    }
+    bool second = menu->ScrollPending != NO_PICK;
 
     u32 index = selected_index(menu);
     u32 item = unk_2031000[index];
@@ -3236,92 +3152,115 @@ static void pick_selected_item(S20364C0 *menu) {
     bool allowed = false;
 
     if (item != EMPTY_ENTRY) {
-        cost = LD16(A_byte_802B5FC + item * ITEM_INFO_SIZE + ITEM_INFO_COST);
-        u32 total = LD16((u32)(uintptr_t)menu + MENU_PICKED_COST) + cost;
+        cost = byte_802B5FC[item * ITEM_INFO_HALFWORDS + ITEM_INFO_COST_HALFWORD];
+        u32 total = ((PickGridRecord *)menu)->PickedCost + cost;
         allowed = total <= MAX_PICKED_COST && index != menu->ScrollPending && index != menu->TargetTableIndex;
     }
 
     if (!allowed) {
-        call_PlaySoundEffect_battlePickTwoGridItems(SOUND_CANT_JACK_IN, EMPTY_ENTRY);
+        play_sound_effect(SOUND_CANT_JACK_IN, EMPTY_ENTRY);
         return;
     }
 
-    ST8((u32)(uintptr_t)menu + slot, index);
-    menu->JumpOffset12 = (u32)menu->JumpOffset12 + cost;
-    if (slot == MENU_SECOND_PICK) {
-        menu->StateHandled = 4; /* both slots full: open the prompt */
+    if (second) {
+        menu->TargetTableIndex = index;
+    } else {
+        menu->ScrollPending = index;
+    }
+    menu->JumpOffset12 += cost;
+    if (second) {
+        menu->StateHandled = PROMPT_OPEN; /* both slots full */
     }
 
-    call_PlaySoundEffect_battlePickTwoGridItems(SOUND_MENU_SELECT, redraw_list(menu));
+    redraw_list(menu);
+    play_sound_effect(SOUND_MENU_SELECT, DIGIT_TILE_BYTES_battlePickTwoGridItems);
 }
 
 /* Input handling while the cursor is on the grid. */
-static void handle_grid(S20364C0 *menu, u32 entry_r2) {
-    if (held_keys(&eToolkit) & PAD_L) {
+static void handle_grid(S20364C0 *menu, u32 sound_param, PickGridResult *result) {
+    if (held_keys() & PAD_L) {
         /* run from battle dialog */
-        menu->CustMenuState = 0x1C;
-        u32 sound_r2 = call_RunTextScriptBattleRunDialog(0).r2;
-        call_PlaySoundEffect_battlePickTwoGridItems(SOUND_UNSELECT_7B, sound_r2);
+        menu->CustMenuState = CUST_STATE_RUN_DIALOG;
+        run_battle_run_dialog_script(TextScriptBattleRunDialog, RUN_DIALOG_SCRIPT);
+        play_sound_effect(SOUND_UNSELECT_7B, sound_param);
         return;
     }
 
-    if (held_keys(&eToolkit) & PAD_R) {
+    if (held_keys() & PAD_R) {
         /* show the description of the item under the cursor */
         u32 item = unk_2031000[selected_index(menu)];
         if (item != EMPTY_ENTRY) {
-            u32 sound_r2 = call_sub_802B5DC(item).r2;
-            menu->CustMenuState = 0x18;
-            call_PlaySoundEffect_battlePickTwoGridItems(0x9C, sound_r2);
+            show_chatbox_script(eTextScript2030860, item);
+            menu->CustMenuState = CUST_STATE_DESCRIPTION;
+            play_sound_effect(ITEM_DESCRIPTION_SOUND, sound_param);
         }
         return;
     }
 
-    if (held_keys(&eToolkit) & PAD_RIGHT) {
-        menu->StateHandled = 4;
-        call_PlaySoundEffect_battlePickTwoGridItems(SOUND_MENU_CUR_MOVE, entry_r2);
+    if (held_keys() & PAD_RIGHT) {
+        menu->StateHandled = PROMPT_OPEN;
+        play_sound_effect(SOUND_MENU_CUR_MOVE, sound_param);
         return;
     }
 
     /* move the cursor / scroll the list */
-    if (call_menu_adjustCursorOrValue_811F7F8(held_keys(&eToolkit), 5, 0, 0, (u32)(uintptr_t)menu).r0 != 0) {
-        if (menu->ScrollTop != LD16((u32)(uintptr_t)menu + MENU_PREV_CURSOR)) {
+    MenuCursorResult cursor = adjust_menu_cursor(held_keys(), VISIBLE_ROWS, 0, 0, (u8 *)menu);
+    result->lastRow = cursor.lastRow;
+    result->wrap = cursor.wrap;
+    if (cursor.moved != 0) {
+        if (menu->ScrollTop != ((PickGridRecord *)menu)->PrevScrollTop) {
             redraw_list(menu);
-        } else if (menu->Unk_20 != LD16((u32)(uintptr_t)menu + MENU_PREV_SCROLL)) {
-            call_queueBcdDigitTiles(A_unk_2030E60, A_unk_2031000, menu);
+        } else if (menu->Unk_20 != ((PickGridRecord *)menu)->PrevCursorRow) {
+            draw_bcd_digit_rows(A_unk_2030E60, unk_2031000, menu);
         }
         return;
     }
 
-    if (held_keys(&eToolkit) & PAD_A) {
+    if (held_keys() & PAD_A) {
         pick_selected_item(menu);
     } else {
-        call_submenu_cancelEntryOnB(menu);
+        cancel_submenu_entry(menu);
     }
 }
 
 /* Per-frame update of the "pick two items from the grid" menu. */
-void pick_two_grid_items(S20364C0 *menu, u32 entry_r2) {
-    ST16((u32)(uintptr_t)menu + MENU_PREV_CURSOR, menu->ScrollTop);
-    ST16((u32)(uintptr_t)menu + MENU_PREV_SCROLL, menu->Unk_20);
+static PickGridResult update_pick_grid_menu(S20364C0 *menu, u32 sound_param, u32 lastRow, u32 wrap) {
+    PickGridResult result;
+    result.lastRow = lastRow;
+    result.wrap = wrap;
+
+    ((PickGridRecord *)menu)->PrevScrollTop = menu->ScrollTop;
+    ((PickGridRecord *)menu)->PrevCursorRow = menu->Unk_20;
 
     if (menu->StateHandled != 0) {
-        handle_prompt(menu);
+        handle_prompt(menu, sound_param);
     } else {
-        handle_grid(menu, entry_r2);
+        handle_grid(menu, sound_param, &result);
     }
 
     /* draw both pick slots, the cursor (grid only) and the menu sprite */
-    call_sub_802B15C(MENU_FIRST_PICK, menu);
-    call_sub_802B15C(MENU_SECOND_PICK, menu);
+    draw_list_row_marker(menu, FIRST_PICK_FIELD, 0);
+    draw_list_row_marker(menu, SECOND_PICK_FIELD, 0);
     if (menu->StateHandled == 0) {
-        call_sub_802B1E4(menu);
+        draw_table_anim_if_active((BattleObject *)menu, menu);
     }
-    call_object_queueOamEntryFromBase(menu); /* its r0-r3 and flags are what callers see */
+    result.oam = queue_base_oam_entry(menu);
+    return result;
+}
+
+void pick_two_grid_items(S20364C0 *menu, u32 sound_param) {
+    update_pick_grid_menu(menu, sound_param, 0, 0);
 }
 
 /* battlePickTwoGridItems(r5 = menu work struct, r10 = toolkit, r2 = passed on to the sound call) */
 Next battlePickTwoGridItems(void) {
-    pick_two_grid_items(G(S20364C0, R5), R2);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    PickGridResult result = update_pick_grid_menu(G(S20364C0, R5), R2, R9, R12);
+    R2 = result.oam.layer;
+    R3 = result.oam.order;
+    R9 = result.lastRow;
+    R12 = result.wrap;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -3510,73 +3449,13 @@ Next battle_spawnEnemyForSlotTick_802AC10(void) {
 }
 
 /* ── battle_panelTargetCursorUpdate ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r10;
-} call_sound_playSfx66_result;
-/* register form: generated wrapper: sound_playSfx66 has no typed C interface yet */
-static inline call_sound_playSfx66_result call_sound_playSfx66(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(sound_playSfx66);
-    return (call_sound_playSfx66_result){R3, R4, R5, R6, R7, R10};
-}
-
-typedef struct {
-    u32 r0, r2, r3;
-} call_object_getPanelParameters_result;
-/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
-static inline call_object_getPanelParameters_result call_object_getPanelParameters(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelParameters);
-    return (call_object_getPanelParameters_result){R0, R2, R3};
-}
-
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r10;
-} call_PlaySoundEffect_result_battle_panelTargetCursorUpdate;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_panelTargetCursorUpdate
-call_PlaySoundEffect_battle_panelTargetCursorUpdate(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_panelTargetCursorUpdate){R3, R4, R5, R6, R7, R10};
-}
-
+void play_sound_effect_66(u32 sound_param);
+PanelQuery query_panel(u32 panelX, u32 panelY);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 BattleObject *get_enemy_sprite_by_slot(S20364C0 *object);
-/* generated wrapper: battle_getEnemySpriteBySlot calls its typed function get_enemy_sprite_by_slot directly (C values, no guest registers) */
-static inline u32 call_battle_getEnemySpriteBySlot(S20364C0 *object) {
-    return (u32)(uintptr_t)get_enemy_sprite_by_slot(object);
-}
-
-typedef struct {
-    u32 r1, r2, r5;
-} call_object_setFlag80000_result;
-/* register form: generated wrapper: object_setFlag80000 has no typed C interface yet */
-static inline call_object_setFlag80000_result call_object_setFlag80000(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(object_setFlag80000);
-    return (call_object_setFlag80000_result){R1, R2, R5};
-}
-
-typedef struct {
-    u32 r3, r4, r5, r6, r7;
-} call_chatbox_runScript_result_battle_panelTargetCursorUpdate;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_battle_panelTargetCursorUpdate
-call_chatbox_runScript_battle_panelTargetCursorUpdate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_battle_panelTargetCursorUpdate){R3, R4, R5, R6, R7};
-}
-
+ObjectFlags2Update set_flag_80000_update(BattleObject *object);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 void place_enemy_on_slot_panel(S20364C0 *slot_record);
-/* generated wrapper: battle_placeEnemyOnSlotPanel_802AF0E calls its typed function place_enemy_on_slot_panel directly (C values, no guest registers) */
-static inline void call_battle_placeEnemyOnSlotPanel_802AF0E(S20364C0 *slot_record) {
-    place_enemy_on_slot_panel(slot_record);
-}
 
 /* Button bits of Joypad_LowSensitivityHeld */
 #define CURSOR_KEY_A     0x01
@@ -3590,76 +3469,95 @@ static inline void call_battle_placeEnemyOnSlotPanel_802AF0E(S20364C0 *slot_reco
 #define TARGET_PANEL_BLOCKING_FLAGS 0x0F800000
 #define TARGET_PANEL_REQUIRED_FLAG  0x10
 
+enum {
+    CURSOR_LAST_COLUMN = 3,
+    CURSOR_LAST_ROW = 3,
+    TARGET_PICKS_NEEDED = 2,
+    NO_TARGET_TABLE_INDEX = 0xFF,
+    TARGET_CONFIRM_TEXT_SCRIPT = 0x28,
+    STATE_TARGET_PICKED = 0x0C,
+    STATE_TARGET_CANCELLED = 0x10,
+    STATE_TARGET_MESSAGE = 0x14
+};
+
 static void set_targeting_state(S20364C0 *menu, u32 state) {
     menu->CustMenuState = state;
     menu->StateHandledAndCustMenuStep = 0;
 }
 
 /* One frame of picking a panel with the cursor.
- * r2 is carried along because the sound routine takes it.
- * Returns the value left in r3: the joypad pointer, unless a callee replaced it. */
-u32 update_panel_target_cursor(S20364C0 *menu, u32 r2) {
-    Joypad *r3 = eToolkit.JoypadPtr;
-    u32 keys = r3->LowSensitivityHeld;
+ * NumChipsSelected is the cursor's panel column and Unk_09 its panel row.
+ * sound_param is handed on to the sound routines.
+ * Returns the joypad address; if the A button was handled, the index last
+ * range-checked by the panel lookup, or all ones after the message was started. */
+u32 update_panel_target_cursor(S20364C0 *menu, u32 sound_param) {
+    Joypad *joypad = eToolkit.JoypadPtr;
+    u32 keys = joypad->LowSensitivityHeld;
+    u32 lookup_value = (u32)(uintptr_t)joypad;
 
     /* A direction that would leave the 3x3 area falls through to the next key */
-    if ((keys & CURSOR_KEY_UP) && (u32)menu->Unk_09 > 1) {
-        menu->Unk_09 = (u32)menu->Unk_09 - 1;
-        call_sound_playSfx66(r2);
-    } else if ((keys & CURSOR_KEY_DOWN) && (u32)menu->Unk_09 < 3) {
-        menu->Unk_09 = (u32)menu->Unk_09 + 1;
-        call_sound_playSfx66(r2);
-    } else if ((keys & CURSOR_KEY_LEFT) && (u32)menu->NumChipsSelected > 1) {
-        menu->NumChipsSelected = (u32)menu->NumChipsSelected - 1;
-        call_sound_playSfx66(r2);
-    } else if ((keys & CURSOR_KEY_RIGHT) && (u32)menu->NumChipsSelected < 3) {
-        menu->NumChipsSelected = (u32)menu->NumChipsSelected + 1;
-        call_sound_playSfx66(r2);
+    if ((keys & CURSOR_KEY_UP) && menu->Unk_09 > 1) {
+        menu->Unk_09--;
+        play_sound_effect_66(sound_param);
+    } else if ((keys & CURSOR_KEY_DOWN) && menu->Unk_09 < CURSOR_LAST_ROW) {
+        menu->Unk_09++;
+        play_sound_effect_66(sound_param);
+    } else if ((keys & CURSOR_KEY_LEFT) && menu->NumChipsSelected > 1) {
+        menu->NumChipsSelected--;
+        play_sound_effect_66(sound_param);
+    } else if ((keys & CURSOR_KEY_RIGHT) && menu->NumChipsSelected < CURSOR_LAST_COLUMN) {
+        menu->NumChipsSelected++;
+        play_sound_effect_66(sound_param);
     } else if (keys & CURSOR_KEY_A) {
-        call_object_getPanelParameters_result panel =
-            call_object_getPanelParameters(menu->NumChipsSelected, menu->Unk_09);
-        r2 = panel.r2;
-        r3 = G(Joypad, panel.r3);
+        PanelQuery panel = query_panel(menu->NumChipsSelected, menu->Unk_09);
+        u32 panel_sound_param = A__object_getPanelDataOffset + 1;
+        lookup_value = panel.checkedIndex;
 
-        if ((panel.r0 & TARGET_PANEL_BLOCKING_FLAGS) != 0 || (panel.r0 & TARGET_PANEL_REQUIRED_FLAG) == 0) {
-            call_PlaySoundEffect_battle_panelTargetCursorUpdate(SOUND_CANT_JACK_IN, r2);
+        if ((panel.lookup.flags & TARGET_PANEL_BLOCKING_FLAGS) != 0 ||
+            (panel.lookup.flags & TARGET_PANEL_REQUIRED_FLAG) == 0) {
+            play_sound_effect(SOUND_CANT_JACK_IN, panel_sound_param);
         } else {
-            u32 enemy = call_battle_getEnemySpriteBySlot(menu);
-            r2 = call_object_setFlag80000(enemy).r2;
-            call_PlaySoundEffect_battle_panelTargetCursorUpdate(SOUND_SELECT_67, r2);
+            BattleObject *enemy = get_enemy_sprite_by_slot(menu);
+            u32 enemy_flags2 = set_flag_80000_update(enemy).flags2;
+            play_sound_effect(SOUND_SELECT_67, enemy_flags2);
 
-            u32 picks = (u32)menu->Unk_05 + 1;
+            u32 picks = menu->Unk_05 + 1;
             menu->Unk_05 = picks;
 
-            u32 index = 0xFF;
-            if (picks < 2) {
-                index = menu->TargetTableIndex;
+            u32 table_index = NO_TARGET_TABLE_INDEX;
+            if (picks < TARGET_PICKS_NEEDED) {
+                table_index = menu->TargetTableIndex;
             }
 
-            if (index == 0xFF) {
+            if (table_index == NO_TARGET_TABLE_INDEX) {
                 /* Second pick, or no table entry: show the message */
-                r3 = G(Joypad, call_chatbox_runScript_battle_panelTargetCursorUpdate(A_TextScript8736D74, 0x28).r3);
-                set_targeting_state(menu, 0x14);
+                chatbox_runScript_impl(TextScript8736D74, TARGET_CONFIRM_TEXT_SCRIPT);
+                lookup_value = -1; /* what the chatbox setup leaves behind */
+                set_targeting_state(menu, STATE_TARGET_MESSAGE);
             } else {
-                menu->ChipSelectCursorPos = unk_2031000[index];
-                set_targeting_state(menu, 0xC);
+                menu->ChipSelectCursorPos = unk_2031000[table_index];
+                set_targeting_state(menu, STATE_TARGET_PICKED);
             }
         }
     } else if (keys & CURSOR_KEY_B) {
-        call_PlaySoundEffect_battle_panelTargetCursorUpdate(SOUND_UNSELECT_68, r2);
-        set_targeting_state(menu, 0x10);
+        play_sound_effect(SOUND_UNSELECT_68, sound_param);
+        set_targeting_state(menu, STATE_TARGET_CANCELLED);
     }
 
-    /* Draw the cursor. (The original also builds a position word from the panel
-     * coordinates in r0, but battle_placeEnemyOnSlotPanel_802AF0E only takes r5.) */
-    call_battle_placeEnemyOnSlotPanel_802AF0E(menu);
-    return (u32)(uintptr_t)r3;
+    /* Draw the cursor: put the slot's enemy on the chosen panel */
+    place_enemy_on_slot_panel(menu);
+    return lookup_value;
 }
 
 /* battle_panelTargetCursorUpdate(r2, r5 = targeting menu, r10 = toolkit)
- * r0-r2 and the flags are left as battle_placeEnemyOnSlotPanel_802AF0E returns them. */
+ * r0-r2 and the flags are left as the callees leave them. */
 Next battle_panelTargetCursorUpdate(void) {
+    u32 saved4 = R4, menu = R5, saved6 = R6, saved7 = R7;
     R3 = update_panel_target_cursor(G(S20364C0, R5), R2);
+    R4 = saved4;
+    R5 = menu;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -4911,7 +4809,7 @@ Next queueBcdDigitTiles(void) {
     u32 saved_r4 = R4; /* the original restores r4 */
     BcdTilesResult result = draw_bcd_digit_rows(R0, G(u16, R1), G(S20364C0, R5));
     R2 = BCD_TILE_BYTES;
-    R3 = result.last_copy.r3;
+    R3 = result.last_copy.count_address_or_queue_word;
     R4 = saved_r4;
     SET_FLAGS_CMP(result.rows, BCD_NUMBER_ROWS);
     RETURN_TO_CALLER();
@@ -8787,15 +8685,15 @@ PhaseUpdateResult update_phase_state(void) {
     handler_address = off_802CB94[phase_index / sizeof(*off_802CB94)];
     call_phase_handler(handler_address, phase_index);
 
-    result.r0 = dword_203EAD4.unk_00;
-    result.r1 = dword_203EAD4.unk_03;
+    result.pending = dword_203EAD4.unk_00;
+    result.outcome = dword_203EAD4.unk_03;
     return result;
 }
 
 Next battle_updatePhaseState(void) {
     PhaseUpdateResult result = update_phase_state();
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.pending;
+    R1 = result.outcome;
     RETURN_TO_CALLER();
 }
 

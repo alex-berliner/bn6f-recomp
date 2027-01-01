@@ -3577,7 +3577,8 @@ Next battle_applyCollisionHitDamage_3007692(void) {
 /* ── object_applyElementPanelRules_3007708 ── */
 BattlePauseQuery query_battle_paused(void);
 PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY);
-u32 change_panel_type(u32 x, u32 y, u32 type, u32 *panel_address_out, u32 *lookup_value_out, u32 *old_type_out);
+u32 change_panel_type(u32 x, u32 y, u32 type, u32 *panel_address_out, u32 *lookup_value_out, u32 *mask_out,
+                      u32 *old_type_out);
 
 enum {
     /* collision type flags that exempt the object from the panel rules */
@@ -3594,17 +3595,13 @@ enum {
     PANEL_RULE_ELEMENT_WOOD = 4
 };
 
-/* Converts the panel at (x, y). The values passed to the panel type change are
- * stored in the results first, so whatever it does not overwrite keeps them. */
+/* Converts the panel at (x, y) and passes on what the panel type change hands back. */
 static void convert_panel(u32 x, u32 y, u32 *outValue, u32 *outDetail, u32 *outTypeFlags, SetPanelTypeResult *outChange,
                           u32 *old_type_out) {
-    *outValue = x;
-    *outDetail = y;
     *outTypeFlags = PANEL_RULE_RESULT_TYPE;
-    u32 panel_address = 0;
-    u32 lookup_value = 0;
+
     u32 change_panel_type_result =
-        change_panel_type(x, y, PANEL_RULE_RESULT_TYPE, &panel_address, &lookup_value, old_type_out);
+        change_panel_type(x, y, PANEL_RULE_RESULT_TYPE, outValue, outDetail, outTypeFlags, old_type_out);
     *outChange = (SetPanelTypeResult){(*old_type_out), change_panel_type_result};
 }
 
@@ -3688,7 +3685,7 @@ typedef struct {
 } PanelOffset;
 
 u32 set_panel_collision_bit(u32 panelIndex, u32 column, CollisionData *collisionData);
-u32 update_panel_parameters__object_updatePanelParameters(u32 panelX, u32 panelY);
+PanelFlagsRefresh refresh_panel_flags(u32 panelX, u32 panelY, u32 previousMask);
 u32 flip_direction(u32 a, u32 b);
 PanelOnGrid panel_on_grid(u32 column, u32 row);
 PanelTest test_panel_with_checked_index(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear, u32 *checked_index);
@@ -3726,7 +3723,10 @@ static CollisionWalkCompare update_offset_list_panels(CollisionData *object, u32
         if (on_grid.valid != 0) {
             *row_out = panel_y;
             *bitmap_out = set_panel_collision_bit(panel_x, panel_y, object);
-            update_panel_parameters__object_updatePanelParameters(panel_x, panel_y);
+            PanelFlagsRefresh refresh = refresh_panel_flags(panel_x, panel_y, *bitmap_out);
+            *row_out = refresh.nextEntryOrRow;
+            *bitmap_out = refresh.remainingMask;
+            *filter_out = refresh.lastFlagsOrIndex;
         }
         offset++;
     }
@@ -3759,8 +3759,9 @@ static CollisionWalkCompare update_fixed_block_panels(CollisionData *object, u32
                 *row_out = row;
                 *bitmap_out = set_panel_collision_bit(column, row, object);
                 /* the parameters are recomputed for (row, params_row), not (column, row) */
-                *row_out = params_row;
-                update_panel_parameters__object_updatePanelParameters(row, params_row);
+                PanelFlagsRefresh refresh = refresh_panel_flags(row, params_row, *bitmap_out);
+                *row_out = refresh.nextEntryOrRow;
+                *bitmap_out = refresh.remainingMask;
             }
         }
     }
@@ -3923,88 +3924,77 @@ Next object_updateAllPanelParameters(void) {
 }
 
 /* ── _object_updatePanelParameters ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r3;
-    bool c, v;
-} call__object_getPanelDataOffset_result__object_updatePanelParameters;
-/* register form: generated wrapper: _object_getPanelDataOffset has no typed C interface yet */
-static inline call__object_getPanelDataOffset_result__object_updatePanelParameters
-call__object_getPanelDataOffset__object_updatePanelParameters(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(_object_getPanelDataOffset);
-    return (call__object_getPanelDataOffset_result__object_updatePanelParameters){R0, R3, CARRY_FLAG(),
-                                                                                  OVERFLOW_FLAG()};
-}
+PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY);
+CollisionFlagsResult or_high_collision_flags_for_masked_entities(u32 maskIndex, u32 slot, u32 previousFlags);
 
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool c, v;
-} call_object_orHighCollisionFlagsForMaskedEntities_result;
-/* register form: generated wrapper: object_orHighCollisionFlagsForMaskedEntities has no typed C interface yet */
-static inline call_object_orHighCollisionFlagsForMaskedEntities_result
-call_object_orHighCollisionFlagsForMaskedEntities(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_orHighCollisionFlagsForMaskedEntities);
-    return (call_object_orHighCollisionFlagsForMaskedEntities_result){R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum {
+    PANEL_FLAG_RESERVED = 0x80, /* a reserver object is attached to the panel */
+    PANEL_ALLIANCE_SHIFT = 5    /* position of the alliance in the panel flags */
+};
 
-/* register form: object_orHighCollisionFlagsForMaskedEntities returns r3 but takes no r3 argument, so it
- * may leave r3 untouched on some path; r3 must hold what the original has there at the call. */
-static u32 or_entity_collision_flags(u32 panelX, u32 panelY, u32 liveR3) {
-    R3 = liveR3;
-    return call_object_orHighCollisionFlagsForMaskedEntities(panelX, panelY).r0;
-}
-
-/* Add the "reserved" bit and the flags of the entities on the panel, then store the panel's flags.
- * Returns the stored flags. */
-static u32 finish_panel_flags(Rec_finish_panel_flags_panel *panel, u32 flags, u32 reserver, u32 panelX, u32 panelY,
-                              u32 liveR3) {
-    u32 reservedFlag = 0;
-    if (reserver != 0) {
-        reservedFlag = 0x80;
+/* Add the "reserved" bit and the flags of the entities on the panel, then store the panel's flags. */
+static PanelFlagsRefresh finish_panel_flags(PanelData *panel, u32 flags, bool reserved, u32 panelX, u32 panelY,
+                                            u32 previousFlags) {
+    if (reserved) {
+        flags |= PANEL_FLAG_RESERVED;
     }
-    flags |= reservedFlag;
 
-    flags |= or_entity_collision_flags(panelX, panelY, liveR3);
+    CollisionFlagsResult entities = or_high_collision_flags_for_masked_entities(panelX, panelY, previousFlags);
+    flags |= entities.combinedFlags;
     panel->Flags = flags;
-    return flags;
+
+    PanelFlagsRefresh refresh = {entities.combinedFlags, (uintptr_t)entities.nextEntry, entities.remainingMask,
+                                 entities.lastFlags, flags};
+    return refresh;
 }
 
 /* Rebuild a panel's flag word from its type, alliance, reservation and occupants.
- * Returns the new flags, or 0 if there is no panel at (panelX, panelY). */
-u32 update_panel_parameters__object_updatePanelParameters(u32 panelX, u32 panelY) {
-    u32 panel = call__object_getPanelDataOffset__object_updatePanelParameters(panelX, panelY).r0;
-    if (panel == 0) {
-        return 0;
+ * Nothing is written if there is no panel at (panelX, panelY). */
+PanelFlagsRefresh refresh_panel_flags(u32 panelX, u32 panelY, u32 previousMask) {
+    PanelDataLookup lookup = lookup_panel_data(panelX, panelY);
+    PanelData *panel = lookup.panelData;
+    if (panel == NULL) {
+        PanelFlagsRefresh offGrid = {0, lookup.auxValue, previousMask, lookup.checkedIndex, 0};
+        return offGrid;
     }
 
-    u32 type = G(PanelData, panel)->Type;
-    G(PanelData, panel)->CachedType = type;
-    u32 typeFlags = LD32(IWRAM_ROM(A_word_3007924) + type * 4);
+    u32 type = panel->Type;
+    panel->CachedType = type;
+    /* one word of flags per panel type */
+    u32 typeFlags = panel_type_flags_rom[type];
 
-    u32 alliance = G(PanelData, panel)->Alliance;
-    G(PanelData, panel)->DisplayAlliance = alliance;
+    u32 alliance = panel->Alliance;
+    panel->DisplayAlliance = alliance;
 
-    u32 flags = type | typeFlags | (alliance << 5);
-    BattleObject *reserver = G(BattleObject, G(PanelData, panel)->ReserverObjectPtr);
-    return finish_panel_flags(G(Rec_finish_panel_flags_panel, panel), flags, (uintptr_t)reserver, panelX, panelY,
-                              typeFlags);
+    u32 flags = type | typeFlags | (alliance << PANEL_ALLIANCE_SHIFT);
+    bool reserved = panel->ReserverObjectPtr != 0;
+    return finish_panel_flags(panel, flags, reserved, panelX, panelY, typeFlags);
+}
+
+/* Refresh the panel's flags. Returns the collision flags of the entities on it, or 0 off the grid. */
+u32 update_panel_parameters__object_updatePanelParameters(u32 panelX, u32 panelY) {
+    return refresh_panel_flags(panelX, panelY, 0).entityFlags;
 }
 
 /* _object_updatePanelParameters(r0 = panel x, r1 = panel y) */
 Next _object_updatePanelParameters(void) {
-    u32 flags = update_panel_parameters__object_updatePanelParameters(R0, R1);
-    SET_FLAGS_NZ(flags);
+    PanelFlagsRefresh refresh = refresh_panel_flags(R0, R1, R2);
+    R0 = refresh.entityFlags;
+    R1 = refresh.nextEntryOrRow;
+    R2 = refresh.remainingMask;
+    R3 = refresh.lastFlagsOrIndex;
+    SET_FLAGS_NZ(refresh.panelFlags);
     RETURN_TO_CALLER();
 }
 
 /* Mid-function entry: r0 = panel data, r1 = flags so far, r2 = reserver object, r4/r5 = panel x/y */
 Next call_3007904(void) {
-    u32 flags = finish_panel_flags(G(Rec_finish_panel_flags_panel, R0), R1, R2, R4, R5, R3);
-    SET_FLAGS_NZ(flags);
+    PanelFlagsRefresh refresh = finish_panel_flags(G(PanelData, R0), R1, R2 != 0, R4, R5, R3);
+    R0 = refresh.entityFlags;
+    R1 = refresh.nextEntryOrRow;
+    R2 = refresh.remainingMask;
+    R3 = refresh.lastFlagsOrIndex;
+    SET_FLAGS_NZ(refresh.panelFlags);
     RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
 
@@ -4116,7 +4106,7 @@ Next object_orHighCollisionFlagsForMaskedEntities(void) {
 
 /* ── _object_setPanelType ── */
 PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY);
-u32 update_panel_parameters__object_updatePanelParameters(u32 panelX, u32 panelY);
+PanelFlagsRefresh refresh_panel_flags(u32 panelX, u32 panelY, u32 previousMask);
 
 enum {
     /* Panel types FIRST..LAST (inclusive) restart the panel's type timer. */
@@ -4127,10 +4117,11 @@ enum {
 
 /* Change the type of the panel at (x, y), unless its current type is 0,
  * then recompute the panel's flags and return them (0 when nothing changed).
- * Only when nothing changes are the three out-values written: the panel data
- * address, the lookup's second value and the old type. After a refresh they
- * are left as the parameter update leaves them. */
-u32 change_panel_type(u32 x, u32 y, u32 type, u32 *panel_address_out, u32 *lookup_value_out, u32 *old_type_out) {
+  * *mask_out gets the entity mask the refresh leaves and stays as it is when nothing changes.
+ * The other three out-values are the panel data address, the lookup's second value and the old type
+ * when nothing changes, else the values of the panel refresh. */
+u32 change_panel_type(u32 x, u32 y, u32 type, u32 *panel_address_out, u32 *lookup_value_out, u32 *mask_out,
+                      u32 *old_type_out) {
     PanelDataLookup lookup = lookup_panel_data(x, y);
     PanelData *panel = lookup.panelData;
     u32 old_type = panel->Type;
@@ -4147,21 +4138,27 @@ u32 change_panel_type(u32 x, u32 y, u32 type, u32 *panel_address_out, u32 *looku
         panel->TypeTimer = PANEL_TYPE_TIMER_FRAMES;
     }
 
-    return update_panel_parameters__object_updatePanelParameters(x, y);
+    PanelFlagsRefresh refresh = refresh_panel_flags(x, y, *mask_out);
+    *mask_out = refresh.remainingMask;
+    *panel_address_out = refresh.entityFlags;
+    *lookup_value_out = refresh.nextEntryOrRow;
+    *old_type_out = refresh.lastFlagsOrIndex;
+    return refresh.entityFlags;
 }
 
 /* Entry point for other C code; the object the caller passes along is not needed. */
 SetPanelTypeResult set_panel_type__object_setPanelType(u32 x, u32 y, u32 type, u32 object) {
     u32 panel_address = 0;
     u32 lookup_value = 0;
+    u32 entity_mask = 0;
     u32 old_type = 0;
-    u32 flags = change_panel_type(x, y, type, &panel_address, &lookup_value, &old_type);
+    u32 flags = change_panel_type(x, y, type, &panel_address, &lookup_value, &entity_mask, &old_type);
     return (SetPanelTypeResult){old_type, flags};
 }
 
 Next _object_setPanelType(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    change_panel_type(R0, R1, R2, &R0, &R1, &R3);
+    change_panel_type(R0, R1, R2, &R0, &R1, &R2, &R3);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

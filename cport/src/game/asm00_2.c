@@ -7278,13 +7278,13 @@ static inline call_object_setAttack0_result_ai_beginAttack call_object_setAttack
 call_object_setAttack0_result_ai_beginAttack begin_ai_attack(u32 attackFlags, u32 chipUseDelay, u32 difficultyTier,
                                                              u32 damage, BattleObject *obj) {
     AIData *ai = obj->AIDataPtr;
-    AIAttackVars *attack = G(AIAttackVars, (u32)(uintptr_t)ai + AI_ATTACK_VARS_OFFSET_ai_beginAttack);
+    AIAttackVars *attack = G(AIAttackVars, (uintptr_t)ai + AI_ATTACK_VARS_OFFSET_ai_beginAttack);
 
     /* Clear the object's and the AI's temp attack pointers. */
-    ST32((u32)(uintptr_t)obj + oBattleObject_RelatedObject1Ptr, 0);
-    ST32((u32)(uintptr_t)ai + oAIData_TempAttackObjectPtr, 0);
+    ST32((uintptr_t)obj + oBattleObject_RelatedObject1Ptr, 0);
+    ST32((uintptr_t)ai + oAIData_TempAttackObjectPtr, 0);
 
-    call_ClearAIDataUnk0x48Flag_ai_beginAttack(AI_CLEAR_UNK48_MASK, (u32)(uintptr_t)obj);
+    call_ClearAIDataUnk0x48Flag_ai_beginAttack(AI_CLEAR_UNK48_MASK, (uintptr_t)obj);
     call_dispatch_801DACC_ai_beginAttack(ATTACK_SETUP_FLAGS);
     call_sub_800E9FA_ai_beginAttack(obj);
 
@@ -7306,16 +7306,16 @@ call_object_setAttack0_result_ai_beginAttack begin_ai_attack(u32 attackFlags, u3
 
     /* Start the attack animation: the alternate ID if the flag bit is set, else the default. */
     if (attackFlags & ATTACK_FLAG_ALT_ID) {
-        return call_object_setAttack0_ai_beginAttack(ATTACK_ID_ALT, (u32)(uintptr_t)obj);
+        return call_object_setAttack0_ai_beginAttack(ATTACK_ID_ALT, (uintptr_t)obj);
     }
-    return call_object_setAttack0_ai_beginAttack(ATTACK_ID_DEFAULT, (u32)(uintptr_t)obj);
+    return call_object_setAttack0_ai_beginAttack(ATTACK_ID_DEFAULT, (uintptr_t)obj);
 }
 
 /* Note: the callee's N/Z/C/V are not carried over here. The SET_FLAGS_* macros take a value, not the
  * callee's flag booleans, so the flag outputs are not reproduced. */
 Next ai_beginAttack(void) {
     call_object_setAttack0_result_ai_beginAttack res = begin_ai_attack(R0, R1, R2, R3, G(BattleObject, R5));
-    R1 = res.r1;
+    R1 = res.target_clear_value;
     RETURN_TO_CALLER();
 }
 
@@ -10823,93 +10823,76 @@ Next battle_applyPanelDamageToCurrentObject(void) {
 }
 
 /* ── object_applyDamage ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r3, r5, r6, r7, r10;
-} call_basicHandleBattleObjectDamage_801156A_result;
-/* register form: generated wrapper: basicHandleBattleObjectDamage_801156A has no typed C interface yet */
-static inline call_basicHandleBattleObjectDamage_801156A_result call_basicHandleBattleObjectDamage_801156A(
-    u32 r0, u32 r2, BattleObject *r5) {
-    R0 = r0;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(basicHandleBattleObjectDamage_801156A);
-    return (call_basicHandleBattleObjectDamage_801156A_result){R0, R3, R5, R6, R7, R10};
-}
+enum {
+    SIGN_BIT = 0x80000000u,   /* most negative s32 */
+    MAX_POSITIVE = 0x7FFFFFFF /* most positive s32 */
+};
 
-typedef struct {
-    u32 r2, r5, r6, r7;
-} call_spawn_t1_0x0_EffectObject_result;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObject(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result){R2, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r3, r5, r6, r7, r10;
-    bool c, v;
-} call_PlaySoundEffect_result_object_applyDamage;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_object_applyDamage call_PlaySoundEffect_object_applyDamage(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_object_applyDamage){R3, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Compare operands whose CMP leaves the given C and V flags (N and Z are clobbered by the caller anyway). */
+DamageOutcome apply_collision_damage(u32 kind, u32 spawnArg2, BattleObject *object, bool carry, bool overflow,
+                                     u32 *lastDataAddress);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* Pick CMP operands that set exactly this carry and overflow pair. */
 static CmpOperands_object_applyDamage cmp_operands_for_cv_object_applyDamage(bool c, bool v) {
     CmpOperands_object_applyDamage ops;
     if (c) {
-        ops.a = v ? 0x80000000u : 0u;
-        ops.b = v ? 1u : 0u;
+        ops.a = v ? SIGN_BIT : 0;
+        ops.b = v ? 1 : 0;
     } else {
-        ops.a = v ? 0x7FFFFFFFu : 0u;
-        ops.b = v ? 0xFFFFFFFFu : 1u;
+        ops.a = v ? MAX_POSITIVE : 0;
+        ops.b = v ? -1 : 1;
     }
     return ops;
 }
 
-/* If the object took damage, spawn the hit effect from its effect block and play the hit sound.
- * Returns the damage result unchanged. r2, r3, r5, r6, r7 and r10 are left by the last callee. */
-DamageResult object_apply_damage(u32 r0, u32 r2, BattleObject *r5, u32 r4) {
-    call_basicHandleBattleObjectDamage_801156A_result hit = call_basicHandleBattleObjectDamage_801156A(r0, r2, r5);
+/* If the object took damage, spawn the hit effect at its position and play the hit sound.
+ * The damage result is returned unchanged. The two slots receive what the damage handling
+ * leaves behind on no hit; on a hit they hold the effect's Y and Z for the spawn, which may
+ * replace them. */
+static DamageResult apply_damage_with_effect(u32 hit_kind, u32 spawn_arg, BattleObject *object, u32 *kind_or_mask,
+                                             u32 *data_address) {
+    /* The entry carry and overflow only feed the callee's flags, which are replaced below. */
+    u32 last_data_address;
+    DamageOutcome damage = apply_collision_damage(hit_kind, spawn_arg, object, false, false, &last_data_address);
+    *kind_or_mask = damage.kind_or_palette_mask;
+    *data_address = last_data_address;
 
-    DamageResult out;
-    out.check_result = hit.r0;
-    out.r4 = r4;
-
-    if (hit.r0 == 0) {
-        /* cmp r0, #0 with r0 == 0 leaves C set and V clear */
-        out.flags = cmp_operands_for_cv_object_applyDamage(true, false);
-        return out;
+    if (damage.result == 0) {
+        /* comparing the zero result with zero leaves carry set and overflow clear */
+        return (DamageResult){damage.result, cmp_operands_for_cv_object_applyDamage(true, false)};
     }
 
-    /* Hit: the effect parameters are the 3 words at object + 0x34 */
-    Rec_object_apply_damage_effect *effect = G(Rec_object_apply_damage_effect, hit.r5 + 0x34);
-    call_spawn_t1_0x0_EffectObject_result spawn =
-        call_spawn_t1_0x0_EffectObject(effect->unk_00, effect->unk_04, effect->unk_08, 0);
+    u32 effect_x = object->XCoord;
+    u32 effect_y = object->YCoord;
+    u32 effect_z = object->ZCoord;
+    *kind_or_mask = effect_y;
+    *data_address = effect_z;
+    spawn_effect_object_0(effect_x, effect_y, effect_z, 0);
 
-    call_PlaySoundEffect_result_object_applyDamage sfx =
-        call_PlaySoundEffect_object_applyDamage(SOUND_HIT_BOMB_1, spawn.r2);
+    /* The sound call takes whatever the spawn left in the first slot. */
+    SoundQueueFlags sound = play_sound_effect(SOUND_HIT_BOMB_1, *kind_or_mask);
 
-    /* The flags come from the sound call; its wrapper returns them as c and v. */
-    out.flags = cmp_operands_for_cv_object_applyDamage(sfx.c, sfx.v);
-    return out;
+    /* The flags are those of the addition that ends the sound call. */
+    u32 sum = sound.lhs + sound.rhs;
+    bool carry = sum < sound.lhs;
+    bool overflow = ((~(sound.lhs ^ sound.rhs) & (sound.lhs ^ sum)) >> 31) != 0;
+
+    return (DamageResult){damage.result, cmp_operands_for_cv_object_applyDamage(carry, overflow)};
+}
+
+DamageResult object_apply_damage(u32 hit_kind, u32 spawn_arg, BattleObject *object) {
+    u32 kind_or_mask;
+    u32 data_address;
+    return apply_damage_with_effect(hit_kind, spawn_arg, object, &kind_or_mask, &data_address);
 }
 
 /* object_applyDamage (0x0801162A): r0 r2 r5 r10 lr in, c v r0 r2 r3 r4 r5 r6 r7 r10 out. */
 Next object_applyDamage(void) {
-    DamageResult res = object_apply_damage(R0, R2, G(BattleObject, R5), R4);
+    u32 object = R5, saved_r4 = R4, saved_r6 = R6;
+    DamageResult res = apply_damage_with_effect(R0, R2, G(BattleObject, R5), &R2, &R3);
     R0 = res.check_result;
-    R4 = res.r4;
+    R4 = saved_r4, R5 = object, R6 = saved_r6;
     SET_FLAGS_CMP(res.flags.a, res.flags.b);
     RETURN_TO_CALLER();
 }

@@ -146,7 +146,7 @@ LinkState *eLinkState_address(void);
 LinkSyncRecord *scan_and_advance(LinkSyncRecord *records, SubMenu *menu);
 LinkSyncRecord *get_link_state_unk38(void);
 u32 screen_fade_active_flag(void);
-void init_submenu_screen(void);
+void init_submenu_screen(SubMenu *menu);
 void load_selected_entry(void);
 
 enum {
@@ -199,7 +199,7 @@ void check_both_records_link_checkRecordsThenLoadSubmenu_812DB44(SubMenu *menu) 
     menu->JumpOffset02 = STEP_LOADED;
     menu->PetSlot = 0;
     menu->ListRow = LINK_VALUE_FEDC;
-    init_submenu_screen();
+    init_submenu_screen(menu);
     load_selected_entry();
 }
 
@@ -3037,58 +3037,10 @@ static inline void call_ZeroFillByEightWords_sub_812E9AC(u32 dest, u32 size) {
     zero_fill_by_eight_words(dest, size);
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_battle_collectUnassignedKeyPresses_result;
-/* register form: generated wrapper: battle_collectUnassignedKeyPresses has no typed C interface yet */
-static inline call_battle_collectUnassignedKeyPresses_result call_battle_collectUnassignedKeyPresses(void) {
-    GUEST_CALL(battle_collectUnassignedKeyPresses);
-    return (call_battle_collectUnassignedKeyPresses_result){R4, R5, R6, R7};
-}
-
 void load_gui_sprite_graphics(void);
 /* generated wrapper: submenu_loadScreenAssets_812EA44 calls its typed function load_gui_sprite_graphics directly (C values, no guest registers) */
 static inline void call_sub_812EA44(void) {
     load_gui_sprite_graphics();
-}
-
-typedef struct {
-    u32 r3, r4, r5, r6, r7;
-} call_CopyBackgroundTiles812EAAC_result_sub_812E9AC;
-/* register form: generated wrapper: CopyBackgroundTiles812EAAC has no typed C interface yet */
-static inline call_CopyBackgroundTiles812EAAC_result_sub_812E9AC call_CopyBackgroundTiles812EAAC_sub_812E9AC(void) {
-    GUEST_CALL(CopyBackgroundTiles812EAAC);
-    return (call_CopyBackgroundTiles812EAAC_result_sub_812E9AC){R3, R4, R5, R6, R7};
-}
-
-/* register form: generated wrapper: submenu_initEntryTable has no typed C interface yet */
-static inline void call_submenu_initEntryTable_sub_812E9AC(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(submenu_initEntryTable);
-}
-
-typedef struct {
-    u32 r5;
-} call_submenu_spawnEStructRecordsFromTable_result_sub_812E9AC;
-/* register form: generated wrapper: submenu_spawnEStructRecordsFromTable has no typed C interface yet */
-static inline call_submenu_spawnEStructRecordsFromTable_result_sub_812E9AC
-call_submenu_spawnEStructRecordsFromTable_sub_812E9AC(void) {
-    GUEST_CALL(submenu_spawnEStructRecordsFromTable);
-    return (call_submenu_spawnEStructRecordsFromTable_result_sub_812E9AC){R5};
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_submenu_renderSelectedWindow_result_sub_812E9AC;
-/* register form: generated wrapper: submenu_renderSelectedWindow has no typed C interface yet */
-static inline call_submenu_renderSelectedWindow_result_sub_812E9AC call_submenu_renderSelectedWindow_sub_812E9AC(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_renderSelectedWindow);
-    return (call_submenu_renderSelectedWindow_result_sub_812E9AC){R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
 anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
@@ -3109,67 +3061,95 @@ static inline void call_SetScreenFade_sub_812E9AC(u32 fadeIndex, u32 timer) {
     set_screen_fade(fadeIndex, timer, 0);
 }
 
-#define SUBMENU_STATE_SIZE 0x80
-#define SUBMENU_DISPCNT    0xBF40
+void collect_unassigned_key_presses(void);
+CopyTilesResult copy_screen_tiles_from_buffer(void);
+void submenu_init_entry_table(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+void spawn_submenu_estruct_records(void);
+void render_selected_window(SubMenu *result_block);
+
+enum {
+    SUBMENU_STATE_SIZE = 0x80,
+    SUBMENU_DISPCNT = 0xBF40,
+    SUBMENU_OVERLAY_PALETTE = 0x10,
+    SUBMENU_WINDOW0_LAYERS = 0x2F,
+    SUBMENU_OUTSIDE_LAYERS = 0x3F,
+    SUBMENU_WINDOW0_LEFT = 0x10,
+    SUBMENU_WINDOW0_RIGHT = 0xF0,
+    SUBMENU_WINDOW0_BOTTOM = 0xE,
+    SUBMENU_FADE_IN = 8,
+    SUBMENU_FADE_SPEED = 0x10
+};
+
+/* Window 0 edges at the start of the window settings block, layout as this function uses it. */
+typedef struct {
+    u8 Window0Right;
+    u8 Window0Left;
+    u8 pad_02[2];
+    u8 Window0Bottom;
+    u8 Window0Top;
+} SubmenuWindowBounds;
 
 /* Set up the submenu screen: wipe graphics, configure the display and windows,
- * reset the submenu state, build and draw the menu, then start the fade.
- * r8-r12 are left as submenu_renderSelectedWindow leaves them. */
-void init_submenu_screen(void) {
+ * reset the submenu state, build and draw the menu, then start the fade. */
+void init_submenu_screen(SubMenu *menu) {
     u32 state = call_submenu_getStatePtr();
 
     /* clear graphics, palettes, effect records and the chatbox */
     call_zeroFillVRAM_sub_812E9AC();
     call_ZeroFill_byte_3001960_sub_812E9AC();
     call_ZeroFillGFX30025c0_sub_812E9AC();
-    call_toolkit_applyOverlayPalette_80015FC_sub_812E9AC(0x10);
+    call_toolkit_applyOverlayPalette_80015FC_sub_812E9AC(SUBMENU_OVERLAY_PALETTE);
     call_battle_resetEStructRecords_8046664_sub_812E9AC();
     call_chatbox_8040818_sub_812E9AC();
 
-    /* display control, then zero the six halfwords at 0x10..0x1A */
+    /* display control, then reset the scroll of backgrounds 1 to 3 */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->LCDControl = SUBMENU_DISPCNT;
-    for (u32 offset = 0x10; offset <= 0x1A; offset += 2) {
-        ST16((uintptr_t)render_info + offset, 0);
-    }
+    render_info->BG1ScrollX = 0;
+    render_info->BG1ScrollY = 0;
+    render_info->BG1ScrollXAlt = 0;
+
+    render_info->BGScrollY2 = 0;
+    render_info->BG2ScrollX = 0;
+    render_info->BG3ScrollY = 0;
 
     /* window settings */
     S200F3A0 *window_regs = eToolkit.Unk200f3a0_Ptr;
-    window_regs->Window0InsideLayers = 0x2F;
-    window_regs->OutsideWindowLayers = 0x3F;
-    ST8((uintptr_t)window_regs + 1, 0x10);
-    ST8((uintptr_t)window_regs + 5, 0);
-    ST8(window_regs, 0xF0);
-    ST8((uintptr_t)window_regs + 4, 0xE);
+    window_regs->Window0InsideLayers = SUBMENU_WINDOW0_LAYERS;
+    window_regs->OutsideWindowLayers = SUBMENU_OUTSIDE_LAYERS;
+    SubmenuWindowBounds *bounds = (SubmenuWindowBounds *)window_regs;
+    bounds->Window0Left = SUBMENU_WINDOW0_LEFT;
+    bounds->Window0Top = 0;
+    bounds->Window0Right = SUBMENU_WINDOW0_RIGHT;
+    bounds->Window0Bottom = SUBMENU_WINDOW0_BOTTOM;
 
     call_ZeroFillByEightWords_sub_812E9AC(state, SUBMENU_STATE_SIZE);
-    call_battle_collectUnassignedKeyPresses();
+    collect_unassigned_key_presses();
     call_sub_812EA44();
 
     /* build the entry table and draw the selected window */
-    call_CopyBackgroundTiles812EAAC_result_sub_812E9AC tiles = call_CopyBackgroundTiles812EAAC_sub_812E9AC();
-    call_submenu_initEntryTable_sub_812E9AC(tiles.r4, tiles.r5, tiles.r6, tiles.r7);
-    call_submenu_spawnEStructRecordsFromTable_result_sub_812E9AC spawned =
-        call_submenu_spawnEStructRecordsFromTable_sub_812E9AC();
-    call_submenu_renderSelectedWindow_result_sub_812E9AC window =
-        call_submenu_renderSelectedWindow_sub_812E9AC(spawned.r5);
+    copy_screen_tiles_from_buffer();
+    submenu_init_entry_table(0, (uintptr_t)menu, 0, state);
+    spawn_submenu_estruct_records();
+    render_selected_window(menu);
 
-    /* store the starting animation values twice in the object the window left in r5 */
+    /* store the starting animation values twice in the submenu */
     call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_812E9AC anim =
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_sub_812E9AC(0, dword_8129180);
-    ST8(window.r5 + 0x17, anim.index);
-    ST8(window.r5 + 0x18, anim.byte);
-    ST8(window.r5 + 0x19, anim.index);
-    ST8(window.r5 + 0x1A, anim.byte);
+    menu->Unk_17 = anim.index;
+    u8 *second_pair = (u8 *)&menu->ScrollX;
+    second_pair[0] = anim.byte;
+    second_pair[1] = anim.index;
+    menu->Unk_1a = anim.byte;
 
-    call_SetScreenFade_sub_812E9AC(8, 0x10);
+    call_SetScreenFade_sub_812E9AC(SUBMENU_FADE_IN, SUBMENU_FADE_SPEED);
 }
 
 /* submenu_initScreen_812E9AC() -> r8-r12 (left by the callees); r7 is preserved */
 Next submenu_initScreen_812E9AC(void) {
-    u32 saved_r7 = R7;
-    init_submenu_screen();
-    R7 = saved_r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    init_submenu_screen(G(SubMenu, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

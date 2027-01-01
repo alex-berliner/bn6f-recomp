@@ -5253,7 +5253,7 @@ static inline void call_flags_clearBits_eStruct2035280_801BED6_req_countdownDisp
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
 /* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
 static inline u32 call_dispatch_801DACC_req_countdownDispatch(u32 requested) {
-    return run_update_handlers_dispatch_801DACC(requested, false).r0;
+    return run_update_handlers_dispatch_801DACC(requested, false).last_value;
 }
 
 /* req_countdownDispatch: 0801D1D8-0801D1F6 THUMB, bn6f asm00_2.s:31062.
@@ -6306,7 +6306,7 @@ static inline call_dispatch_801DA48_result_sub_801D514 call_dispatch_801DA48_sub
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
 /* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
 static inline u32 call_dispatch_801DACC_sub_801D514(u32 requested) {
-    return run_update_handlers_dispatch_801DACC(requested, false).r0;
+    return run_update_handlers_dispatch_801DACC(requested, false).last_value;
 }
 
 /* Alternate the effect every 16 ticks and clear its flag when the timer expires. */
@@ -7430,11 +7430,7 @@ Next battle_shouldUseSimpleAnimMode_801D814(void) {
 
 /* ── battle_sceneFrameSetup_801DA24 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list);
-/* generated wrapper: QueueGFXTransfersInList calls its typed function queue_gfx_transfers_in_list_QueueGFXTransfersInList directly (C values, no guest registers) */
-static inline void call_QueueGFXTransfersInList_battle_sceneFrameSetup_801DA24(u32 list) {
-    queue_gfx_transfers_in_list_QueueGFXTransfersInList(G(u32, list));
-}
+u32 queue_gfx_list_returning_last(u32 *list, u32 entry_value);
 
 PlayerLookupResult find_player_object(void);
 /* generated wrapper: battle_preUpdateAndGetPlayerObject_80103EC calls its typed function find_player_object directly (C values, no guest registers) */
@@ -7453,20 +7449,26 @@ typedef struct {
 } BattleScenePlayerRecord;
 
 /* Set the battle scene's BG3 control value, queue its GFX transfers, and
- * store the player object pointer in the battle struct for later frames. */
-void battle_setupSceneFrame(void) {
+ * store the player object pointer in the battle struct for later frames.
+ * Returns the result of the last queueing. */
+static u32 setup_scene_frame(u32 entry_value) {
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
     renderInfo->BG3Control = BATTLE_SCENE_BG3_CONTROL;
 
-    call_QueueGFXTransfersInList_battle_sceneFrameSetup_801DA24(A_battleSceneGfxTransferList);
+    u32 last_queue_value = queue_gfx_list_returning_last(battleSceneGfxTransferList, entry_value);
 
     u32 playerObject = call_battle_preUpdateAndGetPlayerObject_80103EC_battle_sceneFrameSetup_801DA24();
     ((BattleScenePlayerRecord *)&eStruct2035280)->PlayerObject = playerObject;
+    return last_queue_value;
+}
+
+void battle_setupSceneFrame(void) {
+    setup_scene_frame(0);
 }
 
 /* battle_sceneFrameSetup_801DA24: inputs r10; outputs r3 r5 (left by the GFX queue call) */
 Next battle_sceneFrameSetup_801DA24(void) {
-    battle_setupSceneFrame();
+    R3 = setup_scene_frame(R3);
     RETURN_TO_CALLER();
 }
 
@@ -7555,7 +7557,7 @@ DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 request
     u32 pending = eStruct2035280.UnkFlags_44 & requested;
     DispatchResult_dispatch_801DACC result;
 
-    result.r0 = requested;
+    result.last_value = requested;
     /* V is untouched when nothing is pending, and cleared otherwise.
      * 0x7FFFFFFF + 1 overflows without carry; 0 + 0 does neither. */
     result.overflow_seed = (pending == 0 && entry_overflow) ? 0x7FFFFFFF : 0;
@@ -7568,7 +7570,7 @@ DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 request
             /* only the first table entry still sees the caller's V; advancing the cursor clears it */
             bool overflow = entry == A_off_801DAF0 && entry_overflow;
 
-            result.r0 = call_update_handler_dispatch_801DACC(LD32(entry), entry, pending, overflow);
+            result.last_value = call_update_handler_dispatch_801DACC(LD32(entry), entry, pending, overflow);
         }
     }
     return result;
@@ -7577,7 +7579,7 @@ DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 request
 /* dispatch_801DACC(r0 = flags) */
 Next dispatch_801DACC(void) {
     DispatchResult_dispatch_801DACC result = run_update_handlers_dispatch_801DACC(R0, OVERFLOW_FLAG());
-    R0 = result.r0;
+    R0 = result.last_value;
     SET_FLAGS_ADD(result.overflow_seed, result.overflow_seed & 1); /* C = 0, V */
     RETURN_TO_CALLER();
 }
@@ -8767,80 +8769,43 @@ Next custGauge_Init_801DED0(void) {
 }
 
 /* ── battle_customGaugeResetForNewTurn ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void clear_cust_gauge(void);
-/* generated wrapper: ClearCustGauge calls its typed function clear_cust_gauge directly (C values, no guest registers) */
-static inline void call_ClearCustGauge(void) {
-    clear_cust_gauge();
-}
 
 void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list);
-/* generated wrapper: QueueGFXTransfersInList calls its typed function queue_gfx_transfers_in_list_QueueGFXTransfersInList directly (C values, no guest registers) */
-static inline void call_QueueGFXTransfersInList(u32 *list) {
-    queue_gfx_transfers_in_list_QueueGFXTransfersInList(list);
-}
 
 SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
-/* generated wrapper: eStruct2035280_SetRequestBits_801BECC calls its typed function set_request_bits_eStruct2035280_SetRequestBits_801BECC directly (C values, no guest registers) */
-static inline u32 call_eStruct2035280_SetRequestBits_801BECC_battle_customGaugeResetForNewTurn(u32 request_bits) {
-    return set_request_bits_eStruct2035280_SetRequestBits_801BECC(request_bits).base;
-}
 
+void run_selected_routines(u32 mask);
+
+enum { GAUGE_REDRAW_REQUEST = 1 << 17 };
+
+/* The two per-turn gauge bytes of eStruct2035280, layout as this function uses it. */
 typedef struct {
-    u32 r2, r3, r4;
-    Rec_winner_countdown_obj *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
-    bool v;
-} call_dispatch_801DA48_result_battle_customGaugeResetForNewTurn;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_battle_customGaugeResetForNewTurn
-call_dispatch_801DA48_battle_customGaugeResetForNewTurn(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_battle_customGaugeResetForNewTurn){
-        R2, R3, R4, G(Rec_winner_countdown_obj, R5), R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG()};
-}
+    u8 pad_00[0x18];
+    u8 unk_18;
+    u8 unk_19;
+} CustomGaugeTurnState;
 
-/* Start-of-turn reset of the custom gauge:
- *   - empty the gauge,
- *   - queue the graphics transfers that redraw the gauge GUI,
- *   - raise the gauge-refill request bit (0x20000) twice: once via the
- *     request setter and once through the 0x801DA48 dispatcher,
- *   - clear the two gauge state bytes in eStruct2035280.
- * Everything visible to callers (r1..r12) is just what the callees leave
- * behind, so the typed function relays those register values. */
+/* Start-of-turn reset of the custom gauge: empty it, queue the transfers that
+ * redraw its GUI, raise the gauge request bit and run the setup routine it
+ * selects, then clear the two per-turn gauge bytes. */
+void reset_custom_gauge_for_new_turn(void) {
+    CustomGaugeTurnState *gauge = (CustomGaugeTurnState *)&eStruct2035280;
 
-GaugeResetOutputs reset_custom_gauge_for_new_turn(void) {
-    GaugeResetOutputs out;
+    clear_cust_gauge();
 
-    /* Empty the custom gauge. */
-    call_ClearCustGauge();
+    /* Data list that redraws the gauge display. */
+    queue_gfx_transfers_in_list_QueueGFXTransfersInList(gaugeRedrawTransfers_801DF60);
 
-    /* Queue the data list that redraws the gauge display. */
-    call_QueueGFXTransfersInList(G(u32, A_off_801DF60));
+    set_request_bits_eStruct2035280_SetRequestBits_801BECC(GAUGE_REDRAW_REQUEST);
+    run_selected_routines(GAUGE_REDRAW_REQUEST);
 
-    /* Set request bit 17 (0x20000) on eStruct2035280; its r1 survives
-     * everything after it, so keep it for the caller. */
-    out.r1 = call_eStruct2035280_SetRequestBits_801BECC_battle_customGaugeResetForNewTurn(1u << 17);
-
-    /* Dispatch the same request bit. */
-    call_dispatch_801DA48_result_battle_customGaugeResetForNewTurn dispatched =
-        call_dispatch_801DA48_battle_customGaugeResetForNewTurn(1u << 17);
-
-    /* Reset the gauge byte counters. */
-    ST8(A_eStruct2035280 + 0x18, 0); /* byte_2035298 */
-    ST8(A_eStruct2035280 + 0x19, 0); /* byte_2035299 */
-
-    out.r2 = dispatched.r2, out.r3 = dispatched.r3, out.r4 = dispatched.r4, out.r5 = dispatched.r5,
-    out.r6 = dispatched.r6, out.r7 = dispatched.r7, out.r8 = dispatched.r8, out.r9 = dispatched.r9,
-    out.r10 = dispatched.r10, out.r11 = dispatched.r11, out.r12 = dispatched.r12;
-    return out;
+    gauge->unk_18 = 0;
+    gauge->unk_19 = 0;
 }
 
 Next battle_customGaugeResetForNewTurn(void) {
-    GaugeResetOutputs out = reset_custom_gauge_for_new_turn();
-    R1 = out.r1, R2 = out.r2, R3 = out.r3, R4 = out.r4, R5 = (u32)(uintptr_t)out.r5, R6 = out.r6, R7 = out.r7,
-    R8 = out.r8, R9 = out.r9, R10 = out.r10, R11 = out.r11, R12 = out.r12;
+    reset_custom_gauge_for_new_turn();
     RETURN_TO_CALLER();
 }
 
@@ -9785,11 +9750,7 @@ static inline void call_dispatch_801DACC_battle_playBeastOutSequence_801E15C(u32
     run_update_handlers_dispatch_801DACC(requested, false);
 }
 
-void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list);
-/* generated wrapper: QueueGFXTransfersInList calls its typed function queue_gfx_transfers_in_list_QueueGFXTransfersInList directly (C values, no guest registers) */
-static inline void call_QueueGFXTransfersInList_battle_playBeastOutSequence_801E15C(u32 list) {
-    queue_gfx_transfers_in_list_QueueGFXTransfersInList((u32 *)(uintptr_t)list);
-}
+u32 queue_gfx_list_returning_last(u32 *list, u32 entry_value);
 
 enum {
     BEAST_OUT_UPDATE_FLAG = 1u << 16,  /* flag cleared, then requested from the screen update handlers */
@@ -9799,21 +9760,27 @@ enum {
 };
 
 /* Starts the beast-out sequence: clears the update flag and runs its handler, queues
- * the GFX transfers, runs the scene setup routine, then plays the beast-out sound. */
-void play_beast_out_sequence(void) {
+ * the GFX transfers, runs the scene setup routine, then plays the beast-out sound.
+ * Returns the result of the last queueing. */
+static u32 beast_out_sequence(u32 entry_value) {
     flags_clear_bits_eStruct2035280(BEAST_OUT_UPDATE_FLAG);
     call_dispatch_801DACC_battle_playBeastOutSequence_801E15C(BEAST_OUT_UPDATE_FLAG);
-    call_QueueGFXTransfersInList_battle_playBeastOutSequence_801E15C(A_off_801E188);
+    u32 last_queue_value = queue_gfx_list_returning_last(beastOutTransfers_801E188, entry_value);
     run_selected_routines(BEAST_OUT_SCENE_ROUTINE);
 
     /* The original passes on whatever the scene setup left over as the sound
      * parameter; it is not a value of this sequence, so none is given here. */
     play_sound_effect(SOUND_BEAST_OUT, SOUND_PARAM_NONE);
+    return last_queue_value;
+}
+
+u32 play_beast_out_sequence(void) {
+    return beast_out_sequence(0);
 }
 
 /* battle_playBeastOutSequence_801E15C adapter: takes no arguments; returns to LR. */
 Next battle_playBeastOutSequence_801E15C(void) {
-    play_beast_out_sequence();
+    R3 = beast_out_sequence(R3);
     RETURN_TO_CALLER();
 }
 
@@ -11380,6 +11347,7 @@ static inline call_dispatch_801DACC_result call_dispatch_801DACC_battle_dispatch
 static void call_kind_setup_handler(
     u32 handler, u32 kind, u32 arg1, u32 arg2, u32 arg3, u32 record,
     u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     R0 = kind;
     R1 = arg1;
     R2 = arg2;
@@ -11388,6 +11356,7 @@ static void call_kind_setup_handler(
     R5 = state;
     R6 = handler;
     GUEST_CALL_ADDR(handler);
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
 }
 
 /* register form: dispatch_801DACC can pass V through to its caller, so it must

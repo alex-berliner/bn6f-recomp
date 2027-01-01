@@ -642,46 +642,38 @@ Next lookupValueForIdInTableAt_200DCA0_8002986(void) {
 }
 
 /* ── decompSprites_80029A8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+ArmPositionValues lookup_arm_position(u32 arm_id, u32 unchanged_unk_04);
+
+enum {
+    CACHE_SLOTS = 12,
+    LIST_TYPE_MASK = 0xF0,
+    LIST_TYPE_END = 0xF0,
+    LIST_TYPE_EMPTY = 0x00,
+    LIST_INDEX_HIGH_BIT = 1,      /* bit of the entry's high byte that belongs to the index */
+    DECOMPRESSED_HEADER_BYTES = 4 /* skipped at the start of the unpacked data */
+};
+
+#define SPRITE_COMPRESSED 0x80000000u /* top bit of a sprite table pointer */
+#define CACHE_AREA_END    A_dword_2033000
+
+/* The decompressed-sprite cache; layout as this function uses it. */
 typedef struct {
-    u32 r0, r1, r4;
-} call_enemy_getArmPosition_800F26C_result;
-/* register form: generated wrapper: enemy_getArmPosition_800F26C has no typed C interface yet */
-static inline call_enemy_getArmPosition_800F26C_result call_enemy_getArmPosition_800F26C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(enemy_getArmPosition_800F26C);
-    return (call_enemy_getArmPosition_800F26C_result){R0, R1, R4};
+    u8 count; /* number of slots in use */
+    u8 pad_01[3];
+    u16 ids[CACHE_SLOTS];  /* sprite id held by each slot */
+    u32 data[CACHE_SLOTS]; /* address of each slot's decompressed data */
+    u32 nextFree;          /* next free byte of the decompression area */
+} DecompSpriteCache;
+
+/* Turn a list entry's index into a sprite id: (category offset << 8) | sprite number. */
+static u32 lookup_sprite_id(u32 index) {
+    ArmPositionValues sprite = lookup_arm_position(index, 0);
+    return (sprite.x << 8) | sprite.y;
 }
 
-/* Layout of the decompressed-sprite cache at byte_200DCA0 */
-#define SPRITE_CACHE    A_byte_200DCA0
-#define CACHE_COUNT     0x00 /* u8: number of slots in use */
-#define CACHE_IDS       0x04 /* u16[12]: sprite id held by each slot */
-#define CACHE_DATA_PTRS 0x1C /* u32[12]: decompressed data of each slot */
-#define CACHE_NEXT_FREE 0x4C /* u32: next free byte of the decompression area */
-#define CACHE_SLOTS     12
-#define CACHE_AREA_END  A_dword_2033000
-
-#define LIST_ENTRY_SIZE 4
-#define LIST_TYPE_MASK  0xF0
-#define LIST_TYPE_END   0xF0
-#define LIST_TYPE_EMPTY 0x00
-
-/* Turn a list entry's index into a sprite id: (category offset << 8) | sprite number.
- * register form: the sprite table base lives in r4 across enemy_getArmPosition_800F26C,
- * which returns r4, but its wrapper takes no r4 argument. The caller's r4 is restored. */
-static u32 lookup_sprite_id(u32 index, u32 *spriteTable) {
-    u32 callerR4 = R4;
-    R4 = *spriteTable;
-    call_enemy_getArmPosition_800F26C_result sprite = call_enemy_getArmPosition_800F26C(index);
-    *spriteTable = sprite.r4;
-    R4 = callerR4;
-    return (sprite.r0 << 8) | sprite.r1;
-}
-
-static bool is_sprite_cached(u32 spriteId) {
+static bool is_sprite_cached(const DecompSpriteCache *cache, u32 spriteId) {
     for (u32 slot = 0; slot < CACHE_SLOTS; slot++) {
-        if (LD16(SPRITE_CACHE + CACHE_IDS + slot * 2) == spriteId) {
+        if (cache->ids[slot] == spriteId) {
             return true;
         }
     }
@@ -690,12 +682,12 @@ static bool is_sprite_cached(u32 spriteId) {
 
 /* Decompress every compressed sprite named in the list that is not cached yet.
  * Returns false if the decompression area or the cache slots run out. */
-bool decompress_listed_sprites(u32 entry) {
-    u32 dest = LD32(SPRITE_CACHE + CACHE_NEXT_FREE);
-    u32 spriteTable = A_SpritePointersList;
+bool decompress_listed_sprites(const SpriteListEntry *list) {
+    DecompSpriteCache *cache = (DecompSpriteCache *)byte_200DCA0;
+    u32 dest = cache->nextFree;
 
-    for (;; entry += LIST_ENTRY_SIZE) {
-        u32 type = LD8(entry) & LIST_TYPE_MASK;
+    for (const SpriteListEntry *item = list;; item++) {
+        u32 type = item->type & LIST_TYPE_MASK;
         if (type == LIST_TYPE_END) {
             return true;
         }
@@ -703,46 +695,47 @@ bool decompress_listed_sprites(u32 entry) {
             continue;
         }
 
-        /* 9-bit index: byte 2 plus the low bit of byte 3 */
-        u32 index = LD8(entry + 2);
-        index += (LD8(entry + 3) & 1) << 8;
+        /* 9-bit index: the low byte plus the low bit of the high byte */
+        u32 index = item->indexLow;
+        index += (item->indexHigh & LIST_INDEX_HIGH_BIT) << 8;
 
-        u32 spriteId = lookup_sprite_id(index, &spriteTable);
-        if (is_sprite_cached(spriteId)) {
+        u32 spriteId = lookup_sprite_id(index);
+        if (is_sprite_cached(cache, spriteId)) {
             continue;
         }
 
-        u32 *categoryTable = G(u32, LD32(spriteTable + (spriteId >> 8)));
-        u32 spritePtr = categoryTable[(spriteId & 0xFF)];
-        if ((s32)spritePtr >= 0) {
-            continue; /* top bit clear: not compressed */
+        const u8 *const *categoryTable =
+            (const u8 *const *)SpritePointersList[(spriteId >> 8) / sizeof(*SpritePointersList)];
+        const u8 *spritePtr = categoryTable[spriteId & 0xFF];
+        if (((uintptr_t)spritePtr & SPRITE_COMPRESSED) == 0) {
+            continue;
         }
 
-        u32 *src = G(u32, spritePtr & 0x7FFFFFFF);
+        const u32 *src = (const u32 *)(spritePtr - SPRITE_COMPRESSED);
         u32 size = *src >> 8; /* size from the LZ77 header */
         if ((s32)(dest + size) >= (s32)CACHE_AREA_END) {
             return false;
         }
 
-        if (LD8(SPRITE_CACHE + CACHE_COUNT) >= CACHE_SLOTS) {
+        if (cache->count >= CACHE_SLOTS) {
             return false;
         }
 
         /* claim a slot, then decompress into it */
-        u32 slot = LD8(SPRITE_CACHE + CACHE_COUNT);
-        ST16(SPRITE_CACHE + CACHE_IDS + slot * 2, spriteId);
-        ST32(SPRITE_CACHE + CACHE_DATA_PTRS + slot * 4, dest + 4);
-        ST8(SPRITE_CACHE + CACHE_COUNT, slot + 1);
+        u32 slot = cache->count;
+        cache->ids[slot] = spriteId;
+        cache->data[slot] = dest + DECOMPRESSED_HEADER_BYTES;
+        cache->count = slot + 1;
         bios_lz77_unpack(src, dest);
 
         dest += size;
-        ST32(SPRITE_CACHE + CACHE_NEXT_FREE, dest);
+        cache->nextFree = dest;
     }
 }
 
 /* decompSprites_80029A8(r0 = sprite list) -> r0 = 1 if the whole list fit, else 0 */
 Next decompSprites_80029A8(void) {
-    R0 = decompress_listed_sprites(R0);
+    R0 = decompress_listed_sprites(G(SpriteListEntry, R0));
     RETURN_TO_CALLER();
 }
 
@@ -875,110 +868,84 @@ Next sprite_popLastEntryIfBit31_8002ADE(void) {
 }
 
 /* ── sprite_decompressTemp ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r5;
-} call_sprite_clearSlot_8002BCC_result;
 void sprite_clear_slot(BattleObject *slot_base);
-/* register form: generated wrapper: sprite_clearSlot_8002BCC runs its typed function sprite_clear_slot directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sprite_clearSlot_8002BCC_result call_sprite_clearSlot_8002BCC(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    sprite_clear_slot(G(BattleObject, R5));
-    return (call_sprite_clearSlot_8002BCC_result){R0, R5};
-}
 
 /* sprite_decompressTemp (08002B30, bn6f sprite.s:821).
- * The sprite key is (r0 << 8) | r1. If the key is not yet in the slot's 12-entry
- * key list and its LZ77 data fits below the buffer limit, the data is decompressed
- * to the slot's free pointer and the key is recorded.
- * Returns r0 = 1 on success, 0 on failure. r1..r3 on exit hold the entry values of
- * r8, r9, r12; r4..r9 and r12 are unchanged. */
+ * Clears the temporary sprite slot, then looks for the sprite key (category << 8) | index
+ * in the slot's key list. If the key is not listed and its LZ77 data fits below the
+ * buffer limit, the data is unpacked to the free pointer and the key is recorded.
+ * Returns 1 if the sprite was unpacked, 0 otherwise. */
 
-#define SLOT_KEY_LIST_OFFSET  4    /* 12 halfword keys follow the count byte */
-#define SLOT_KEY_LIST_BYTES   0x18 /* 12 entries * 2 bytes */
-#define SLOT_DEST_LIST_OFFSET 0x1C /* 12 destination pointers, 4 bytes each */
-#define SLOT_MAX_ENTRIES      0xC
-#define SLOT_FREE_PTR_OFFSET  (A_dword_200DCEC - A_byte_200DCA0)
-#define SLOT_BUFFER_LIMIT     A_dword_2033000
+enum {
+    SLOT_MAX_ENTRIES = 12,
+    SPRITE_DATA_HEADER_BYTES = 4,       /* the recorded destination skips these */
+    SLOT_BUFFER_LIMIT = A_dword_2033000 /* unpacked data must end below this address */
+};
 
-/* Result of the lookup/decompress step. cmp_a and cmp_b are the operands of the
- * last flag-setting compare on that path (SET_FLAGS_CMP gives the C and V flags). */
+/* Set in a sprite pointer whose data is LZ77-compressed. */
+#define SPRITE_COMPRESSED_BIT 0x80000000u
+
+/* The temporary sprite slot, layout as this function uses it. */
 typedef struct {
-    u32 loaded;
-    u32 cmp_a, cmp_b;
-} DecompressOutcome;
+    u8 count;
+    u8 pad_01[3];
+    u16 keys[SLOT_MAX_ENTRIES];
+    u32 destinations[SLOT_MAX_ENTRIES]; /* address of each unpacked sprite */
+} TempSpriteSlot;
 
-static DecompressOutcome outcome(u32 loaded, u32 cmp_a, u32 cmp_b) {
-    DecompressOutcome out;
-    out.loaded = loaded;
-    out.cmp_a = cmp_a;
-    out.cmp_b = cmp_b;
-    return out;
-}
-
-/* Checks the slot's key list and, for a new key, decompresses its data.
- * key: the sprite key returned by sprite_clearSlot_8002BCC (r0).
- * slot: the slot pointer returned by sprite_clearSlot_8002BCC (r5). */
-static DecompressOutcome decompress_new_sprite(u32 key, u32 slot) {
-    u32 free_ptr = LD32(slot + SLOT_FREE_PTR_OFFSET);
+/* Checks the slot's key list and, for a new key, unpacks its data. */
+static u32 decompress_new_sprite(u32 key, TempSpriteSlot *slot) {
+    u32 free_ptr = dword_200DCEC;
     u32 i;
 
     /* Key already listed in this slot: nothing to do. */
-    for (i = 0; i < SLOT_KEY_LIST_BYTES; i += 2) {
-        u32 listed = LD16(slot + SLOT_KEY_LIST_OFFSET + i);
-        if (key == listed) {
-            return outcome(0, key, listed);
+    for (i = 0; i < SLOT_MAX_ENTRIES; i++) {
+        if (key == slot->keys[i]) {
+            return 0;
         }
     }
 
-    /* Look up the compressed data. The sprite has data only when bit 31 is set. */
-    u32 *table = G(u32, LD32(A_SpritePointersList + (key >> 8)));
-    u32 data_word = table[(key & 0xFF)];
-    if ((s32)data_word >= 0) {
-        return outcome(0, data_word, 0);
+    /* The category is a byte offset into the list of sprite pointer tables. Bit 31 of a sprite's pointer says that
+     * its data is compressed. */
+    const u8 *const *table = (const u8 *const *)SpritePointersList[(key >> 8) / sizeof(*SpritePointersList)];
+    const u8 *sprite_pointer = table[key & 0xFF];
+    if (((uintptr_t)sprite_pointer & SPRITE_COMPRESSED_BIT) == 0) {
+        return 0;
     }
-    u32 *src = G(u32, data_word & 0x7FFFFFFF);
+    const u32 *compressed = (const u32 *)(sprite_pointer - SPRITE_COMPRESSED_BIT);
 
-    /* The decompressed size is in the LZ77 header. It must stay below the buffer limit. */
-    u32 size = *src >> 8;
+    /* The unpacked size is in the LZ77 header. */
+    u32 size = *compressed >> 8;
     u32 new_free = free_ptr + size;
-    if ((s32)new_free >= (s32)SLOT_BUFFER_LIMIT) {
-        return outcome(0, new_free, SLOT_BUFFER_LIMIT);
+    if ((s32)new_free >= SLOT_BUFFER_LIMIT) {
+        return 0;
     }
 
     /* The slot must have room for one more entry. */
-    u32 count = LD8(slot);
+    u32 count = slot->count;
     if (count >= SLOT_MAX_ENTRIES) {
-        return outcome(0, count, SLOT_MAX_ENTRIES);
+        return 0;
     }
 
-    /* Record the key and the destination (free pointer + 4), then decompress into free_ptr.
-     * The slot count is not changed here. */
-    ST16(slot + SLOT_KEY_LIST_OFFSET + count * 2, key);
-    ST32(slot + SLOT_DEST_LIST_OFFSET + count * 4, free_ptr + 4);
-    bios_lz77_unpack(src, free_ptr);
+    /* Record the key and destination, then unpack. The slot count is not changed here. */
+    slot->keys[count] = key;
+    slot->destinations[count] = free_ptr + SPRITE_DATA_HEADER_BYTES;
+    bios_lz77_unpack(compressed, free_ptr);
 
-    /* Last flag-setting op on this path: SUBS of (free_ptr + 4) by 4. */
-    return outcome(1, free_ptr + 4, 4);
+    return 1;
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 u32 sprite_decompress_temp(u32 category, u32 index) {
-    call_sprite_clearSlot_8002BCC_result cleared;
+    u32 key = (category << 8) | index;
 
-    /* register form: sprite_clearSlot_8002BCC reads the shifted key from r0, but its
-     * generated wrapper only takes r5, so r0 must be set in the guest register first. */
-    R0 = (category << 8) | index;
-    cleared = call_sprite_clearSlot_8002BCC(G(BattleObject, A_byte_200DCA0));
+    sprite_clear_slot((BattleObject *)byte_200DCA0);
 
-    return decompress_new_sprite(cleared.r0, cleared.r5).loaded;
+    return decompress_new_sprite(key, (TempSpriteSlot *)byte_200DCA0);
 }
 
-/* sprite_decompressTemp: r0 = result, r1..r3 = entry r8, r9, r12, r5 restored, C/V from the last compare. */
+/* sprite_decompressTemp(r0 = category, r1 = index) -> r0 = success */
 Next sprite_decompressTemp(void) {
-    u32 object = R5; /* pushed and popped */
     R0 = sprite_decompress_temp(R0, R1);
-    R5 = object;
     RETURN_TO_CALLER();
 }
 

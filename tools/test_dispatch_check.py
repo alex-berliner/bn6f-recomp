@@ -55,3 +55,5 @@ def test_a_handler_left_out_without_the_enum():
     assert left_out("do_a(); do_b(); do_c();") == []
     assert left_out("do_a(); call(jt[x]);") == []
     assert left_out("other();") == []
+    struct.pack_into("<HH", rom, 0x50, 0xB500, 0xBD00)           # c: push {lr}; pop {pc}
+    assert left_out("do_a(); do_b();") == []

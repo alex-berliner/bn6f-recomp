@@ -2439,7 +2439,7 @@ Next MapScriptCutsceneCmd_write_eStruct2001c04_byte(void) {
 
 /* ── MapScriptCutsceneCmd_load_gfx_anim ── */
 MapScriptWord map_script_word_at(u32 offset, u32 script);
-void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 
 enum { ANIM_SCRIPT_OPERAND_OFFSET = 1, LOAD_GFX_ANIM_CMD_SIZE = 5 };
 
@@ -2506,31 +2506,32 @@ Next MapScriptCutsceneCmd_load_gfx_anims(void) {
 
 /* ── MapScriptCutsceneCmd_load_map_gfx_anims_bg_anim ── */
 void load_gfx_anims_for_map_group_LoadGFXAnimsForMapGroup(u32 map_group, u32 map_number);
-u32 load_bg_anim_for_map_group(void);
+BGAnimLoadResult load_internet_bg_anim(u32 load_word, u32 load_address, u32 loader_extra);
 
 /* Result of the cutscene command: the script cursor after the command, and the value
  * the background animation loader returned. */
 typedef struct {
     u32 next_script_ptr;
-    u32 bg_anim_result;
+    BGAnimLoadResult bg_anim;
 } cutscene_cmd_result;
 
 /* Cutscene command: load the current map's GFX animations and background animation.
  * The command has no arguments, so the script cursor only advances past the command byte. */
-static cutscene_cmd_result load_map_gfx_anims_bg_anim(u32 script_ptr) {
+static cutscene_cmd_result load_map_gfx_anims_bg_anim(u32 script_ptr, u32 load_word, u32 load_address) {
     GameState *game_state = eToolkit.GameStatePtr;
 
     load_gfx_anims_for_map_group_LoadGFXAnimsForMapGroup(game_state->MapGroup, game_state->MapNumber);
-    u32 bg_anim_result = load_bg_anim_for_map_group();
+    BGAnimLoadResult bg_anim = load_internet_bg_anim(load_word, load_address, 0);
 
-    return (cutscene_cmd_result){script_ptr + 1, bg_anim_result};
+    return (cutscene_cmd_result){script_ptr + 1, bg_anim};
 }
 
 /* MapScriptCutsceneCmd_load_map_gfx_anims_bg_anim(r7 = script pointer) -> r7 */
 Next MapScriptCutsceneCmd_load_map_gfx_anims_bg_anim(void) {
-    cutscene_cmd_result cmd = load_map_gfx_anims_bg_anim(R7);
+    /* loading the animations puts r8 and r9 back through r1 and r2 */
+    cutscene_cmd_result cmd = load_map_gfx_anims_bg_anim(R7, R8, R9);
     R7 = cmd.next_script_ptr;
-    R3 = cmd.bg_anim_result;
+    R1 = cmd.bg_anim.load_word, R2 = cmd.bg_anim.load_address, R3 = cmd.bg_anim.anim_result;
     SET_FLAGS_NZ(1); /* the command returns 1: continue the script */
     RETURN_TO_CALLER();
 }
@@ -4401,7 +4402,7 @@ static inline u32 call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_call_sub_8
     return read_script_word_ReadCutsceneCameraScriptWord(offset, base);
 }
 
-void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 /* generated wrapper: LoadGFXAnim calls its typed function load_gfx_anim directly (C values, no guest registers) */
 static inline void call_LoadGFXAnim_CutsceneCameraCmd_call_sub_8001B1C(u32 script) {
     load_gfx_anim(G(Rec_load_gfx_anim_script, script));

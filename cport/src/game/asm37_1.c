@@ -4573,138 +4573,21 @@ Next ow_groundmanMinigameTick(void) {
 }
 
 /* ── ow_groundmanStartCutscene ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 bool player_advance_allowed(void);
-/* generated wrapper: check_playerCanAdvanceForward_8034C36 calls its typed function player_advance_allowed directly (C values, no guest registers) */
-static inline bool call_check_playerCanAdvanceForward_8034C36_ow_groundmanStartCutscene(void) {
-    bool result = player_advance_allowed();
-    return ((u32)result) == 0;
-}
-
-typedef struct {
-    u32 map_id, aux_b, aux_c, aux_d, aux_e;
-} call_get_groundmanMinigameMapId_result;
-/* register form: generated wrapper: get_groundmanMinigameMapId has no typed C interface yet */
-static inline call_get_groundmanMinigameMapId_result call_get_groundmanMinigameMapId(void) {
-    GUEST_CALL(get_groundmanMinigameMapId);
-    return (call_get_groundmanMinigameMapId_result){R0, R4, R5, R6, R7};
-}
-
-typedef struct {
-    bool z, n;
-} call_TestEventFlag_result_ow_groundmanStartCutscene;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_ow_groundmanStartCutscene call_TestEventFlag_ow_groundmanStartCutscene(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_ow_groundmanStartCutscene){ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 aux_value;
-    bool z, n, c, v;
-} call_TestEventFlagFromImmediate_result_ow_groundmanStartCutscene;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_ow_groundmanStartCutscene
-call_TestEventFlagFromImmediate_ow_groundmanStartCutscene(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_ow_groundmanStartCutscene){R1, ZERO_FLAG(), NEGATIVE_FLAG(),
-                                                                              CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_ow_groundmanStartCutscene(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-}
-
 CoordInteractionCheck check_coord_interaction(u32 stride);
-/* generated wrapper: ow_checkCoordInteractionAllowed_80357AE calls its typed function coord_interaction_allowed directly (C values, no guest registers) */
-static inline bool call_ow_checkCoordInteractionAllowed_80357AE_ow_groundmanStartCutscene(u32 *player_z) {
-    CoordInteractionCheck interaction_check = check_coord_interaction(*player_z);
-    *player_z = interaction_check.stride;
-    u32 result = interaction_check.allowed;
-    return result == 0;
-}
-
 FacingTile pick_facing_tile(void);
-/* generated wrapper: ow_groundmanMinigameGetFacingGridCell_8143DEA calls its typed function pick_tile_toward_object directly (C values, no guest registers) */
-static inline u32 call_sub_8143DEA(u32 *player_z) {
-    FacingTile facing_tile = pick_facing_tile();
-    *player_z = facing_tile.scaledOffset;
-    return facing_tile.tile;
-}
-
-typedef struct {
-    u32 entry_index, aux_b;
-    bool z, n;
-} call_groundmanMinigameFindActiveEntry_result;
-/* register form: generated wrapper: groundmanMinigameFindActiveEntry has no typed C interface yet */
-static inline call_groundmanMinigameFindActiveEntry_result call_groundmanMinigameFindActiveEntry(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(groundmanMinigameFindActiveEntry);
-    return (call_groundmanMinigameFindActiveEntry_result){R5, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
 GroundmanPlayerCell groundman_find_player_cell(void);
-/* generated wrapper: groundmanMinigameGetPlayerGridIndex calls its typed function groundman_player_grid_index directly (C values, no guest registers) */
-static inline u32 call_groundmanMinigameGetPlayerGridIndex(u32 *player_z) {
-    GroundmanPlayerCell player_cell = groundman_find_player_cell();
-    *player_z = player_cell.player_z;
-    return player_cell.grid_index;
-}
-
 u32 groundman_minigame_flag_clear(u32 key);
-/* generated wrapper: ow_isGroundmanMinigameEntryFlagClear_8143BB0 calls its typed function groundman_minigame_flag_clear directly (C values, no guest registers) */
-static inline bool call_sub_8143BB0(u32 key) {
-    u32 result = groundman_minigame_flag_clear(key);
-    return result == 0;
-}
-
-typedef struct {
-    u32 aux_a, aux_b, aux_c, aux_d;
-    bool z, n;
-} call_StartCutscene_result_ow_groundmanStartCutscene;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result_ow_groundmanStartCutscene call_StartCutscene_ow_groundmanStartCutscene(u32 r0,
-                                                                                                               u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result_ow_groundmanStartCutscene){R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_ow_groundmanStartCutscene(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct {
-    u32 set_count, total_count, aux_c, aux_d, aux_e;
-} call_countSetEventFlags_result;
-/* register form: generated wrapper: countSetEventFlags has no typed C interface yet */
-static inline call_countSetEventFlags_result call_countSetEventFlags(void) {
-    GUEST_CALL(countSetEventFlags);
-    return (call_countSetEventFlags_result){R0, R1, R3, R5, R7};
-}
-
 u32 find_groundman_minigame_map_index(void);
-/* generated wrapper: GetGroundmanMinigameMapIndex calls its typed function find_groundman_minigame_map_index directly (C values, no guest registers) */
-static inline u32 call_GetGroundmanMinigameMapIndex_ow_groundmanStartCutscene(void) {
-    return find_groundman_minigame_map_index();
-}
-
 u32 get_minigame_flag_word(void);
-/* generated wrapper: groundmanMinigame_getWordC_8143F72 calls its typed function get_minigame_flag_word directly (C values, no guest registers) */
-static inline bool call_sub_8143F72_ow_groundmanStartCutscene(void) {
-    u32 result = get_minigame_flag_word();
-    return result == 0;
-}
+GroundmanMapLookup lookup_groundman_minigame_map(void);
+EventFlagByte story_flag_test(u32 flag);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+FindActiveEntryResult find_active_entry(u32 target);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+CountSetEventFlagsResult count_set_event_flags_countSetEventFlags(u32 initial_value, ObjectHeader *object, u32 word);
 
 /* ow_groundmanStartCutscene: runs the overworld groundman minigame check each frame.
  * Bails out (clearing the scratch flags) if the player can't advance or the map's
@@ -4715,82 +4598,98 @@ static inline bool call_sub_8143F72_ow_groundmanStartCutscene(void) {
 #define EVENT_FLAG_D34 0x34
 #define EVENT_FLAG_D35 0x35
 
+/* Values the last step leaves behind, which callers of the cutscene check receive. */
+typedef struct {
+    u32 detail; /* last flag mask, flag list size or cutscene parameter */
+    u32 source; /* last flag byte address, game state address or flag value */
+} CutsceneCheckValues;
+
 static bool event_flag_is_set(u32 flag) {
-    return !call_TestEventFlagFromImmediate_ow_groundmanStartCutscene(EVENT_GROUP_D, flag).z;
+    EventFlagByte byte = story_flag_test_from_immediate(EVENT_GROUP_D, flag);
+    return (byte.value & byte.mask) != 0;
 }
 
 void event_flag_set(u32 flag) {
-    call_SetEventFlagFromImmediate_ow_groundmanStartCutscene(EVENT_GROUP_D, flag);
+    story_flag_set_from_immediate(EVENT_GROUP_D, flag);
 }
 
-static void clear_scratch_flags(void) {
-    call_ClearEventFlagFromImmediate_ow_groundmanStartCutscene(EVENT_GROUP_D, EVENT_FLAG_D34);
-    call_ClearEventFlagFromImmediate_ow_groundmanStartCutscene(EVENT_GROUP_D, EVENT_FLAG_D35);
+static CutsceneCheckValues clear_scratch_flags(void) {
+    story_flag_clear_from_immediate(EVENT_GROUP_D, EVENT_FLAG_D34);
+    EventFlagByte byte = story_flag_clear_from_immediate(EVENT_GROUP_D, EVENT_FLAG_D35);
+    return (CutsceneCheckValues){byte.mask, byte.address};
 }
 
 /* True if the event flag for the groundman minigame map is already set. */
 static bool groundman_map_flag_is_set(void) {
-    u32 map_id = call_get_groundmanMinigameMapId().map_id;
-    return !call_TestEventFlag_ow_groundmanStartCutscene(map_id).z;
+    u32 map_id = lookup_groundman_minigame_map().map_id;
+    EventFlagByte byte = story_flag_test(map_id);
+    return (byte.value & byte.mask) != 0;
 }
 
 /* Coordinate interaction: starts the dialogue or start cutscene when the player is
- * in range. Always clears the scratch flags afterwards. */
-static void groundman_coord_interaction(u32 *player_z) {
-    if (call_ow_checkCoordInteractionAllowed_80357AE_ow_groundmanStartCutscene(player_z)) {
-        u32 facing_cell = call_sub_8143DEA(player_z);
-        if (!call_groundmanMinigameFindActiveEntry(facing_cell).z) {
-            u32 player_grid_index = call_groundmanMinigameGetPlayerGridIndex(player_z);
-            if (call_sub_8143BB0(player_grid_index)) {
-                call_StartCutscene_ow_groundmanStartCutscene(A_groundmanMinigameDialogueCutscene_8092DE8, 0);
+  * in range. Always clears the scratch flags afterwards. *player_z gets the second result
+ * of the last position check. */
+static CutsceneCheckValues groundman_coord_interaction(u32 *player_z) {
+    CoordInteractionCheck interaction = check_coord_interaction(*player_z);
+    *player_z = interaction.stride;
+    if (interaction.allowed == 0) {
+        FacingTile facing = pick_facing_tile();
+        *player_z = facing.scaledOffset;
+        if (find_active_entry(facing.tile).found != 0) {
+            GroundmanPlayerCell player_cell = groundman_find_player_cell();
+            *player_z = player_cell.player_z;
+            if (groundman_minigame_flag_clear(player_cell.grid_index) == 0) {
+                start_cutscene_StartCutscene(A_groundmanMinigameDialogueCutscene_8092DE8, 0);
             } else {
-                call_StartCutscene_ow_groundmanStartCutscene(A_groundmanMinigameStartCutscene_80933B8, 0);
+                start_cutscene_StartCutscene(A_groundmanMinigameStartCutscene_80933B8, 0);
             }
         }
     }
-    clear_scratch_flags();
+    return clear_scratch_flags();
 }
 
-/* player_z is set by the last of these calls: coord_interaction_allowed, pick_tile_toward_object, groundman_player_grid_index; it stays as it is when there is none. */
-static void groundman_start_cutscene(u32 *player_z) {
-    if (call_check_playerCanAdvanceForward_8034C36_ow_groundmanStartCutscene() || groundman_map_flag_is_set()) {
-        clear_scratch_flags();
-        return;
+static CutsceneCheckValues groundman_start_cutscene(u32 *player_z) {
+    if (!player_advance_allowed() || groundman_map_flag_is_set()) {
+        return clear_scratch_flags();
     }
 
+    u32 flag_source;
     if (!event_flag_is_set(EVENT_FLAG_D34)) {
         /* Arm D34 when the toolkit's game state reports a coordinate interaction. */
+        flag_source = (uintptr_t)eToolkit.GameStatePtr;
         if (eToolkit.GameStatePtr->CoordInteractionTriggered != 0) {
-            event_flag_set(EVENT_FLAG_D34);
+            flag_source = story_flag_set_from_immediate(EVENT_GROUP_D, EVENT_FLAG_D34).address;
         }
     } else if (!event_flag_is_set(EVENT_FLAG_D35)) {
-        event_flag_set(EVENT_FLAG_D35);
+        flag_source = story_flag_set_from_immediate(EVENT_GROUP_D, EVENT_FLAG_D35).address;
     } else {
-        groundman_coord_interaction(player_z);
+        flag_source = groundman_coord_interaction(player_z).source;
     }
 
     /* Both counts equal: play the map's end cutscene from the table. */
-    call_countSetEventFlags_result counts = call_countSetEventFlags();
-    if (counts.set_count == counts.total_count) {
-        u32 table_index = call_GetGroundmanMinigameMapIndex_ow_groundmanStartCutscene();
+    CountSetEventFlagsResult counts = count_set_event_flags_countSetEventFlags(flag_source, NULL, 0);
+    CutsceneCheckValues values = {counts.second_count, counts.last_flag_value};
+    if (counts.count == counts.second_count) {
+        u32 table_index = find_groundman_minigame_map_index();
         u32 script = dword_8143B1C[table_index];
-        if (!call_StartCutscene_ow_groundmanStartCutscene(script, 0).z) {
-            clear_scratch_flags();
-            return;
-        }
+        /* StartCutscene always reports zero, so the check below still runs. */
+        start_cutscene_StartCutscene(script, 0);
+        values.detail = 0;
     }
 
     /* Otherwise, if the minigame's start check passes, play the start cutscene. */
-    if (!call_sub_8143F72_ow_groundmanStartCutscene()) {
-        return;
+    if (get_minigame_flag_word() != 0) {
+        return values;
     }
-    u32 map_index = call_GetGroundmanMinigameMapIndex_ow_groundmanStartCutscene();
-    call_StartCutscene_ow_groundmanStartCutscene(A_groundmanStartCutscene, map_index);
-    clear_scratch_flags();
+    u32 map_index = find_groundman_minigame_map_index();
+    start_cutscene_StartCutscene(A_groundmanStartCutscene, map_index);
+    return clear_scratch_flags();
 }
 
 Next ow_groundmanStartCutscene(void) {
-    groundman_start_cutscene(&R2);
+    CutsceneCheckValues values = groundman_start_cutscene(&R2);
+    R1 = values.detail;
+    R3 = values.source;
     RETURN_TO_CALLER();
 }
 

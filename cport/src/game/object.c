@@ -523,17 +523,7 @@ static inline void call_flags_clearBits_eStruct2035280_801BED6(u32 mask) {
     flags_clear_bits_eStruct2035280(mask);
 }
 
-typedef struct {
-    u32 r3, r4;
-    Rec_winner_countdown_obj *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
-} call_dispatch_801DACC_result;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result call_dispatch_801DACC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result){R3, R4, G(Rec_winner_countdown_obj, R5), R6, R7, R8, R9, R10, R11, R12};
-}
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
@@ -547,23 +537,7 @@ static inline u32 call_battle_networkInvert_battleObject_stepSnakeArm_800BA8A(u3
     return battle_network_invert(value).result;
 }
 
-typedef struct {
-    u32 r2, r8, r9, r10, r11, r12;
-} call_battle_dispatchKindEffect_801E792_result;
-/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
-static inline call_battle_dispatchKindEffect_801E792_result call_battle_dispatchKindEffect_801E792(
-    u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, Rec_winner_countdown_obj *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
-    return (call_battle_dispatchKindEffect_801E792_result){R2, R8, R9, R10, R11, R12};
-}
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
@@ -598,7 +572,20 @@ enum {
     SNAKE_ARM_KIND_INVERTED = 0x50,
     SNAKE_ARM_CHIP_RANGE_FIRST = 0xDD,
     SNAKE_ARM_CHIP_RANGE_LAST_OFFSET = 0x3B,
-    SNAKE_ARM_COUNTER_ENTRY_VALUE = 0xBA
+    SNAKE_ARM_COUNTER_ENTRY_VALUE = 0xBA,
+    SNAKE_ARM_CHIP_SHOWS_DAMAGE = 0x2, /* chip record flag bit */
+
+    /* per-alliance battle effect state (second byte of the byte_203CF00 entry) */
+    SLOT_STATE_NONE = 0,
+    SLOT_STATE_REQUESTED = 2,
+    SLOT_STATE_YIELDING = 3,
+    SLOT_STATE_PROCEEDING = 4,
+    SLOT_STATE_FINISHED = 5,
+
+    /* changes to CurAction, relative to the current action */
+    ACTION_STEP_COUNTERED = -4,
+    ACTION_STEP_NEXT_battleObject_stepSnakeArm_800BA8A = 4,
+    ACTION_STEP_NO_HP = 8
 };
 
 TableEntryFields read_table_entry(u32 index);
@@ -609,29 +596,30 @@ static inline u32 call_get_table_entry_first_field(u32 alliance) {
 
 /* Move the object to another action (relative to the current one) and restart its phases. */
 static void snake_arm_change_action(BattleObject *obj, s32 delta) {
-    obj->CurAction = (u32)obj->CurAction + delta;
+    obj->CurAction = obj->CurAction + delta;
     obj->CurPhaseAndPhaseInitialized = 0;
 }
 
 /* First phase: wait until both sides allow it, then show the chip's effect and play its sound. */
 static void snake_arm_start(BattleObject *obj) {
-    if (call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(obj->Alliance) != 4) {
-        call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(obj->Alliance, 2);
+    if (call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(obj->Alliance) != SLOT_STATE_PROCEEDING) {
+        call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(obj->Alliance,
+                                                                                    SLOT_STATE_REQUESTED);
 
-        u32 opponentIndex = call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(obj->Alliance ^ 1);
-        if (opponentIndex != 3 && opponentIndex != 0) {
+        u32 opponentState = call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(obj->Alliance ^ 1);
+        if (opponentState != SLOT_STATE_YIELDING && opponentState != SLOT_STATE_NONE) {
             return;
         }
     }
 
     call_flags_clearBits_eStruct2035280_801BED6(SNAKE_ARM_START_FLAGS);
-    call_dispatch_801DACC_result ui = call_dispatch_801DACC(SNAKE_ARM_START_FLAGS);
+    run_update_handlers_dispatch_801DACC(SNAKE_ARM_START_FLAGS, false);
 
     /* Damage and its saved extra value are only shown for chips with this flag bit. */
     Rec_snake_arm_start_chip *chip = call_getChip8021DA8(obj->ChipID);
     u32 damage = 0;
     u32 extra = 0;
-    if (chip->unk_09 & 2) {
+    if (chip->unk_09 & SNAKE_ARM_CHIP_SHOWS_DAMAGE) {
         damage = obj->Damage;
         extra = obj->Z16Save;
     }
@@ -639,10 +627,9 @@ static void snake_arm_start(BattleObject *obj) {
     u32 chipId = obj->ChipID;
     u32 inverted = call_battle_networkInvert_battleObject_stepSnakeArm_800BA8A(obj->Alliance);
     u32 kind = inverted ? SNAKE_ARM_KIND_INVERTED : SNAKE_ARM_KIND_LOCAL;
-    call_battle_dispatchKindEffect_801E792_result effect =
-        call_battle_dispatchKindEffect_801E792(kind, damage, extra, chipId, ui.r4, ui.r5, ui.r6, ui.r7);
+    KindEffectResult effect = dispatch_kind_effect(kind, damage, extra, chipId, false);
 
-    call_PlaySoundEffect_battleObject_stepSnakeArm_800BA8A(SNAKE_ARM_SOUND, effect.r2);
+    call_PlaySoundEffect_battleObject_stepSnakeArm_800BA8A(SNAKE_ARM_SOUND, effect.effect_arg2);
     obj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
 }
 
@@ -656,29 +643,30 @@ static void snake_arm_resolve(BattleObject *obj) {
     }
 
     if (call_sub_800B8C2(obj->Alliance) == 0) {
-        u32 opponentIndex = call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(obj->Alliance ^ 1);
-        if (opponentIndex != 0 && opponentIndex != 5) {
-            call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(obj->Alliance, 3);
+        u32 opponentState = call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(obj->Alliance ^ 1);
+        if (opponentState != SLOT_STATE_NONE && opponentState != SLOT_STATE_FINISHED) {
+            call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(obj->Alliance,
+                                                                                        SLOT_STATE_YIELDING);
             return;
         }
     }
 
-    call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(obj->Alliance, 4);
+    call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(obj->Alliance, SLOT_STATE_PROCEEDING);
 
     Rec_snake_arm_resolve_entry *entry =
         call_byte_203CF00_getEntryPtr_800BF5C_battleObject_stepSnakeArm_800BA8A(obj->Alliance);
     if (entry->unk_0C->HP == 0) {
-        eFreezeCounterByAlliance[(u32)obj->Alliance] = 1;
-        snake_arm_change_action(obj, 8);
+        eFreezeCounterByAlliance[obj->Alliance] = 1;
+        snake_arm_change_action(obj, ACTION_STEP_NO_HP);
         return;
     }
 
-    u32 chipOffset = (u32)obj->ChipID - SNAKE_ARM_CHIP_RANGE_FIRST;
+    u32 chipOffset = obj->ChipID - SNAKE_ARM_CHIP_RANGE_FIRST;
     if (chipOffset <= SNAKE_ARM_CHIP_RANGE_LAST_OFFSET &&
         call_get_table_entry_first_field(obj->Alliance ^ 1) == SNAKE_ARM_COUNTER_ENTRY_VALUE) {
-        snake_arm_change_action(obj, -4);
+        snake_arm_change_action(obj, ACTION_STEP_COUNTERED);
     } else {
-        snake_arm_change_action(obj, 4);
+        snake_arm_change_action(obj, ACTION_STEP_NEXT_battleObject_stepSnakeArm_800BA8A);
     }
 }
 
@@ -692,7 +680,11 @@ void snake_arm_step(BattleObject *obj) {
 
 /* battleObject_stepSnakeArm_800BA8A(r5 = battle object) */
 Next battleObject_stepSnakeArm_800BA8A(void) {
-    snake_arm_step(G(BattleObject, R5));
+    u32 object = R5, gameState = R6, tableRecord = R7;
+    snake_arm_step(G(BattleObject, object));
+    R5 = object;
+    R6 = gameState;
+    R7 = tableRecord;
     RETURN_TO_CALLER();
 }
 

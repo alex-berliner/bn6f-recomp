@@ -201,7 +201,7 @@ Next battle_updateCustomGauge_801FE6C(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     LinkUpdateResult_battle_updateLinkState_803DEB4 link = {0, 0, R2};
     update_gauge_step(R5, R3, &R3, &link);
-    R2 = link.r2;
+    R2 = link.sound_param;
     R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }

@@ -2087,252 +2087,358 @@ Next battleObject_tickTimer_8017A38(void) {
 }
 
 /* ── battle_aiPlayerUseChipAction_8017AB4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+enum {
+    CHIP_ACTION_ACTOR_TYPE_AI_PLAYER = 2,
+    CHIP_ACTION_BATTLE_EFFECT_AI_CHIPS = 8,
+    CHIP_ACTION_AI_FLAG_REQUEST = 0x800,
+    CHIP_ACTION_AI_FLAGS_TO_CLEAR = 0x80C,
+    CHIP_ACTION_NO_CHIP = 0xFFFF,
+    CHIP_ACTION_CHIP_FLAG_USABLE = 1,
+    CHIP_ACTION_USE_SPAWN_FROM_TABLE = 0x15,
+    CHIP_ACTION_USE_PLACE_ON_PANEL = 0x1B,
+    CHIP_ACTION_EFFECT_KIND = 0,
+    CHIP_ACTION_FRAME_BYTES = 0x60,
+    WOBBLE_HOLD_ANIM = 4,
+    WOBBLE_FRAMES = 30,
+    WOBBLE_OFFSET_MASK = 3
+};
+
+/* chip attack handlers, in the order of the spawn table */
+enum {
+    SPAWN_CHILD_INHERITING_PANEL,
+    SPAWN_ATTACK_KIND_5D,
+    SPAWN_OBJECT_23,
+    SPAWN_OBJECT_1D,
+    SPAWN_OBJECT_2F_LINKED,
+    SPAWN_ATTACK_KIND_20,
+    SPAWN_OBJECT_37,
+    SPAWN_PANEL_LINKED_EFFECT,
+    SPAWN_CHIP_EFFECT,
+    SPAWN_OBJECT_74,
+    SPAWN_OBJECT_27,
+    SPAWN_OBJECT_29,
+    SPAWN_OBJECT_45,
+    SPAWN_OBJECT_4B,
+    SPAWN_OBJECT_52,
+    SPAWN_OBJECT_22,
+    SPAWN_OBJECT_34,
+    SPAWN_OBJECT_33,
+    SPAWN_OBJECT_5F,
+    SPAWN_CHILD_ATTACK,
+    SPAWN_BATTLE_TRAP,
+    SPAWN_LINKED_COPY,
+    SPAWN_OBJECT_69,
+    SPAWN_OBJECT_59,
+    SPAWN_OBJECT_5B,
+    SPAWN_OBJECT_1C,
+    SPAWN_OBJECT_3B,
+    SPAWN_OBJECT_50,
+    SPAWN_OBJECT_65,
+    SPAWN_BATTLE_CHIP,
+    SPAWN_DOUBLE_HERO_SETUP,
+    SPAWN_OBJECT_6C,
+    SPAWN_OBJECT_76,
+    SPAWN_SUN_MOON
+};
+
+/* chip record, layout as this function uses it */
 typedef struct {
-    u32 r0, r2;
-} call_unpackVerActorTyAndAIIdx_800F29C_result;
-/* register form: generated wrapper: unpackVerActorTyAndAIIdx_800F29C has no typed C interface yet */
-static inline call_unpackVerActorTyAndAIIdx_800F29C_result call_unpackVerActorTyAndAIIdx_800F29C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(unpackVerActorTyAndAIIdx_800F29C);
-    return (call_unpackVerActorTyAndAIIdx_800F29C_result){R0, R2};
+    u8 pad_00[9];
+    u8 Flags;
+} ChipUseFlagsRecord;
+
+VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index);
+u32 get_battle_effects_GetBattleEffects(void);
+AIDataFlags read_ai_data_flags(BattleObject *battle_object);
+u32 alliance_slot_ready(BattleObject *battle_obj);
+CurChipLookup lookup_current_chip(BattleObject *battle_object);
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+UseChipResult use_chip_related(u32 chipArg, u32 chipWord, BattleObject *battleIn, AIAttackVars *attackVars, u32 extra8,
+                               u32 extra9, u32 extra11, u32 extra12, u32 entryR6, u32 entry_r4);
+SpawnRelatedResult_sub_80E37D2 place_panel_object(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams,
+                                                  BattleObject *source, u32 damage, u32 chipIdWord);
+void play_panel_hit_effect(u32 panel_index);
+CardDrawResult draw_card_to_hand(BattleObject *object, u32 empty_marker);
+ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_object);
+VarianceResult add_random_variance_to_two_coords(u32 x, u32 y, u32 mask, u32 kept_a, u32 kept_b, u32 kept_c,
+                                                 u32 kept_d);
+QueueResult queue_effect_body(u32 effect_id, u32 kind, u32 payload, u32 aux);
+SpawnResult spawn_battle_object_sub_80E07E0(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params,
+                                            BattleObject *related, u32 damage, u32 chip_data);
+SpawnChipResult spawn_chip_attack_object_battle_spawnChipAttackObjectKind5D(u32 panelX, u32 panelY, u32 element,
+                                                                            u32 spawnZ, u32 spawnParams,
+                                                                            BattleObject *relatedObj,
+                                                                            u32 damageAndCounterDisabler,
+                                                                            u32 chipIdAndZ16Save);
+u32 sub_80E2F24_typed(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7);
+BattleObject *spawn_child_effect_80E2566(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams,
+                                         BattleObject *parent, u32 damage, u32 chipId);
+BattleObject *spawn_linked_object_sub_80E3B50(BattleObject *parent, u32 element, u32 x, u32 z, u32 params, u32 damage,
+                                              u32 chip_id);
+BattleObject *spawn_chip_attack_object(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams,
+                                       BattleObject *parent, u32 damage, u32 chipId);
+BattleObject *spawn_panel_object_sub_80E46B6(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams,
+                                             BattleObject *related, u32 damage, u32 chipId);
+BattleObject *spawn_panel_linked_effect(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams,
+                                        BattleObject *parent, u32 damage, u32 chipId);
+BattleObject *spawn_chip_object_battle_spawnChipObject(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams,
+                                                       BattleObject *relatedObj, u32 damageAndDisabler, u32 chipIdAndZ);
+BattleObject *spawn_obj74_from_related(u32 panelX, u32 panelY, u32 element, u32 spawnArg3, u32 spawnArg4,
+                                       BattleObject *related, u32 damage, u32 chipId);
+SpawnedChild spawn_child_object_battle_spawnType4Object27WithParent_80E3242(u32 panelX, u32 panelY, u32 element,
+                                                                            u32 spawnArg3, u32 spawnArg4,
+                                                                            BattleObject *parent, u32 damage,
+                                                                            u32 chipId);
+BattleObject *spawn_child_object_sub_80E349E(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params,
+                                             BattleObject *parent, u32 damage, u32 chip_id);
+BattleObject *spawn_child_object_sub_80E59C6(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams,
+                                             BattleObject *parent, u32 damage, u32 chipId);
+SpawnChildResult_sub_80E5F78 spawn_child_object_sub_80E5F78(u32 panelX, u32 panelY, u32 element, u32 spawnZ,
+                                                            u32 spawnParams, BattleObject *parent, u32 damage,
+                                                            u32 chipId);
+BattleObject *spawn_linked_panel_object(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams,
+                                        BattleObject *related, u32 damageWord, u32 chipIdWord);
+BattleObject *spawn_chip_object(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, BattleObject *parent,
+                                u32 damage, u32 chipId);
+BattleObject *spawn_attack_object(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams,
+                                  BattleObject *parent, u32 damage, u32 chipId);
+BattleObject *spawn_child_object_33(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams,
+                                    BattleObject *parent, u32 damage, u32 chipId);
+BattleObject *spawn_type5f_object(u32 panel_x, u32 panel_y, u32 element, u32 z, u32 params, BattleObject *related,
+                                  u32 damage_and_disabler, u32 chip_id_and_z_save);
+BattleObject *spawn_child_attack_object(u32 panelX, u32 panelY, u32 element, u32 z, u32 params, BattleObject *parent,
+                                        u32 damage, u32 chipId);
+BattleObject *spawn_battle_trap(u32 panelX, u32 panelY, u32 element, u32 spawnArg3, u32 spawnArg4, BattleObject *parent,
+                                u32 damage, u32 chipId);
+LinkedCopySpawn spawn_linked_copy_battle_spawnType4LinkedCopy_80E7008(u32 panelX, u32 panelY, u32 element, u32 spawnZ,
+                                                                      u32 spawnParams, BattleObject *parent, u32 damage,
+                                                                      u32 chipId);
+BattleObject *spawn_type4_for_parent(u32 panelX, u32 panelY, u32 element, u32 z, u32 params, BattleObject *parent,
+                                     u32 damage, u32 chipId);
+SpawnObject59Result spawn_object59(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams,
+                                   BattleObject *parent, u32 damage, u32 chipId);
+SpawnObj5bResult spawn_obj5b_with_chip_fields(u32 panelX, u32 panelY, u32 element, u32 z, u32 params,
+                                              BattleObject *owner, u32 damage, u32 chipId);
+BattleObject *spawn_attached_object_battle_spawnType4Object1COnPanel_80E24B8(u32 panelX, u32 panelY, u32 element,
+                                                                             BattleObject *parent, u32 damage,
+                                                                             u32 chipId, u32 spawnX, u32 spawnY,
+                                                                             u32 spawnZ, u32 spawnParams);
+BattleObject *spawn_attached_object_sub_80E49A2(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams,
+                                                BattleObject *parent, u32 damage, u32 chipId);
+BattleObject *init_type50_object(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params,
+                                 BattleObject *related_obj, u32 damage_word, u32 chip_id_word);
+BattleObject *spawn_panel_linked_child_battleObject_spawnPanelLinkedChild_80E7CA8(u32 panelX, u32 panelY, u32 element,
+                                                                                  u32 spawnZ, u32 spawnParams,
+                                                                                  BattleObject *parent, u32 damage,
+                                                                                  u32 chipId);
+SpawnedBattleChip spawn_battle_chip(u32 panelX, u32 panelY, u32 element, u32 z, u32 params, BattleObject *parent,
+                                    u32 damage, u32 chipId);
+BattleObject *spawn_dbl_hero_setup(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params,
+                                   BattleObject *related, u32 damage_counter_disabler, u32 chip_id_and_z_save);
+u32 sub_80E81B4_typed(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7);
+BattleObject *spawn_type76_with_fields(u32 panelX, u32 panelY, u32 element, u32 spawnArg3, u32 spawnArg4,
+                                       BattleObject *parent, u32 damage, u32 chipId);
+u32 spawnSunMoonObject_80E8ADC_typed(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7);
+
+/* The chip use leaves its spawn data in the attack variables: the handler's index in AttackVariant, the spawn
+ * parameters in BoostTimerAndStepIndexes and the chip word in AttackBoost (high half) and ChipID. */
+
+/* Run the table's spawn handler for the chip on the user's panel; returns the spawned object. */
+static u32 spawn_chip_attack_from_table(const AIAttackVars *attack, BattleObject *player) {
+    u32 params = attack->BoostTimerAndStepIndexes;
+    u32 damage = attack->DamageAndExtraDamage;
+    u32 index = attack->AttackVariant;
+    /* the handlers receive their own table entry as the spawn height */
+    u32 z = off_802CCB4[index];
+    u32 element = attack->HitElementFlags;
+    u32 high = attack->AttackBoost;
+    u32 chipWord = (high << 16) + attack->ChipID;
+    u32 x = player->PanelX;
+    u32 y = player->PanelY;
+    u32 object = 0;
+
+    switch (index) {
+    case SPAWN_CHILD_INHERITING_PANEL:
+        object = spawn_battle_object_sub_80E07E0(x, y, element, z, params, player, damage, chipWord).object;
+        break;
+    case SPAWN_ATTACK_KIND_5D:
+        object = spawn_chip_attack_object_battle_spawnChipAttackObjectKind5D(x, y, element, z, params, player, damage,
+                                                                             chipWord)
+                     .object;
+        break;
+    case SPAWN_OBJECT_23:
+        object = sub_80E2F24_typed(x, y, element, z, params, (uintptr_t)player, damage, chipWord);
+        break;
+    case SPAWN_OBJECT_1D:
+        object = (uintptr_t)spawn_child_effect_80E2566(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_OBJECT_2F_LINKED:
+        object = (uintptr_t)spawn_linked_object_sub_80E3B50(player, element, y, z, params, damage, chipWord);
+        break;
+    case SPAWN_ATTACK_KIND_20:
+        object = (uintptr_t)spawn_chip_attack_object(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_OBJECT_37:
+        object = (uintptr_t)spawn_panel_object_sub_80E46B6(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_PANEL_LINKED_EFFECT:
+        object = (uintptr_t)spawn_panel_linked_effect(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_CHIP_EFFECT:
+        object =
+            (uintptr_t)spawn_chip_object_battle_spawnChipObject(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_OBJECT_74:
+        object = (uintptr_t)spawn_obj74_from_related(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_OBJECT_27:
+        object = (uintptr_t)spawn_child_object_battle_spawnType4Object27WithParent_80E3242(x, y, element, z, params,
+                                                                                           player, damage, chipWord)
+                     .object;
+        break;
+    case SPAWN_OBJECT_29:
+        object = (uintptr_t)spawn_child_object_sub_80E349E(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_OBJECT_45:
+        object = (uintptr_t)spawn_child_object_sub_80E59C6(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_OBJECT_4B:
+        object = spawn_child_object_sub_80E5F78(x, y, element, z, params, player, damage, chipWord).object;
+        break;
+    case SPAWN_OBJECT_52:
+        object = (uintptr_t)spawn_linked_panel_object(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_OBJECT_22:
+        object = (uintptr_t)spawn_chip_object(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_OBJECT_34:
+        object = (uintptr_t)spawn_attack_object(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_OBJECT_33:
+        object = (uintptr_t)spawn_child_object_33(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_OBJECT_5F:
+        object = (uintptr_t)spawn_type5f_object(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_CHILD_ATTACK:
+        object = (uintptr_t)spawn_child_attack_object(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_BATTLE_TRAP:
+        object = (uintptr_t)spawn_battle_trap(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_LINKED_COPY:
+        object =
+            spawn_linked_copy_battle_spawnType4LinkedCopy_80E7008(x, y, element, z, params, player, damage, chipWord)
+                .object;
+        break;
+    case SPAWN_OBJECT_69:
+        object = (uintptr_t)spawn_type4_for_parent(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_OBJECT_59:
+        object = spawn_object59(x, y, element, z, params, player, damage, chipWord).object;
+        break;
+    case SPAWN_OBJECT_5B:
+        object = spawn_obj5b_with_chip_fields(x, y, element, z, params, player, damage, chipWord).object;
+        break;
+    case SPAWN_OBJECT_1C:
+        object = (uintptr_t)spawn_attached_object_battle_spawnType4Object1COnPanel_80E24B8(
+            x, y, element, player, damage, chipWord, y, element, z, params);
+        break;
+    case SPAWN_OBJECT_3B:
+        object = (uintptr_t)spawn_attached_object_sub_80E49A2(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_OBJECT_50:
+        object = (uintptr_t)init_type50_object(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_OBJECT_65:
+        object = (uintptr_t)spawn_panel_linked_child_battleObject_spawnPanelLinkedChild_80E7CA8(
+            x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_BATTLE_CHIP:
+        object = spawn_battle_chip(x, y, element, z, params, player, damage, chipWord).object;
+        break;
+    case SPAWN_DOUBLE_HERO_SETUP:
+        object = (uintptr_t)spawn_dbl_hero_setup(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_OBJECT_6C:
+        object = sub_80E81B4_typed(x, y, element, z, params, (uintptr_t)player, damage, chipWord);
+        break;
+    case SPAWN_OBJECT_76:
+        object = (uintptr_t)spawn_type76_with_fields(x, y, element, z, params, player, damage, chipWord);
+        break;
+    case SPAWN_SUN_MOON:
+        object = spawnSunMoonObject_80E8ADC_typed(x, y, element, z, params, (uintptr_t)player, damage, chipWord);
+        break;
+    default:
+        break; /* past the end of the table: never happens */
+    }
+    return object;
 }
 
-/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
-static inline u32 call_GetBattleEffects(void) {
-    GUEST_CALL(GetBattleEffects);
-    return R0;
+/* Place the chip's object on the user's panel; returns the new object. */
+static u32 place_chip_attack_on_panel(const AIAttackVars *attack, BattleObject *player) {
+    u32 element = attack->HitElementFlags;
+    u32 index = attack->AttackVariant;
+    u32 params = attack->BoostTimerAndStepIndexes;
+    u32 damage = attack->DamageAndExtraDamage;
+    u32 high = attack->AttackBoost;
+    u32 chipWord = (high << 16) + attack->ChipID;
+    u32 x = player->PanelX;
+    u32 y = player->PanelY;
+    return place_panel_object(x, y, element, index, params, player, damage, chipWord).object;
 }
 
-typedef struct {
-    u32 r0, r3;
-} call_GetAIData_Unk_44_Flag_result_battle_aiPlayerUseChipAction_8017AB4;
-/* register form: generated wrapper: GetAIData_Unk_44_Flag has no typed C interface yet */
-static inline call_GetAIData_Unk_44_Flag_result_battle_aiPlayerUseChipAction_8017AB4
-call_GetAIData_Unk_44_Flag_battle_aiPlayerUseChipAction_8017AB4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(GetAIData_Unk_44_Flag);
-    return (call_GetAIData_Unk_44_Flag_result_battle_aiPlayerUseChipAction_8017AB4){R0, R3};
-}
-
-/* register form: generated wrapper: battle_checkAllianceSlotReady has no typed C interface yet */
-static inline u32 call_battle_checkAllianceSlotReady(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_checkAllianceSlotReady);
-    return R0;
-}
-
-typedef struct {
-    u32 r0, r2;
-} call_getCurChipInBattleHand_8010004_result;
-/* register form: generated wrapper: getCurChipInBattleHand_8010004 has no typed C interface yet */
-static inline call_getCurChipInBattleHand_8010004_result call_getCurChipInBattleHand_8010004(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(getCurChipInBattleHand_8010004);
-    return (call_getCurChipInBattleHand_8010004_result){R0, R2};
-}
-
-typedef struct {
-    u32 r0, r2;
-    bool c, v;
-} call_getChip8021DA8_result;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result){R0, R2, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r2;
-    BattleObject *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
-} call_useChipRelated_80127C0_result;
-/* register form: generated wrapper: useChipRelated_80127C0 has no typed C interface yet */
-static inline call_useChipRelated_80127C0_result call_useChipRelated_80127C0(u32 r0, u32 r4, BattleObject *r5, u32 r7,
-                                                                             u32 r8, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(useChipRelated_80127C0);
-    return (call_useChipRelated_80127C0_result){R0, R2, G(BattleObject, R5), R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r0, r3, r4;
-    BattleObject *r5;
-    u32 r6, r10;
-} call_battle_placeObjectOnSourcePanel_80E192C_result;
-/* register form: generated wrapper: battle_placeObjectOnSourcePanel_80E192C has no typed C interface yet */
-static inline call_battle_placeObjectOnSourcePanel_80E192C_result call_battle_placeObjectOnSourcePanel_80E192C(
-    u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_placeObjectOnSourcePanel_80E192C);
-    return (call_battle_placeObjectOnSourcePanel_80E192C_result){R0, R3, R4, G(BattleObject, R5), R6, R10};
-}
-
-typedef struct {
-    BattleObject *r5;
-    u32 r10;
-} call_sub_800B8EE_result;
-/* register form: generated wrapper: battle_spawnEffectAtColumn2Or5Row4_800B8EE has no typed C interface yet */
-static inline call_sub_800B8EE_result call_sub_800B8EE(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEffectAtColumn2Or5Row4_800B8EE);
-    return (call_sub_800B8EE_result){G(BattleObject, R5), R10};
-}
-
-typedef struct {
-    u32 r2;
-    bool c, v;
-} call_battle_drawCardToHand_800FC7C_result;
-/* register form: generated wrapper: battle_drawCardToHand_800FC7C has no typed C interface yet */
-static inline call_battle_drawCardToHand_800FC7C_result call_battle_drawCardToHand_800FC7C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_drawCardToHand_800FC7C);
-    return (call_battle_drawCardToHand_800FC7C_result){R2, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r3;
-} call_ClearAIData_Unk_44_Flag_result_battle_aiPlayerUseChipAction_8017AB4;
-/* register form: generated wrapper: ClearAIData_Unk_44_Flag has no typed C interface yet */
-static inline call_ClearAIData_Unk_44_Flag_result_battle_aiPlayerUseChipAction_8017AB4
-call_ClearAIData_Unk_44_Flag_battle_aiPlayerUseChipAction_8017AB4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(ClearAIData_Unk_44_Flag);
-    return (call_ClearAIData_Unk_44_Flag_result_battle_aiPlayerUseChipAction_8017AB4){R3};
-}
-
-typedef struct {
-    u32 r1, r2, r3;
-} call_AddRandomVarianceToTwoCoords_result_battle_aiPlayerUseChipAction_8017AB4;
-/* register form: generated wrapper: AddRandomVarianceToTwoCoords has no typed C interface yet */
-static inline call_AddRandomVarianceToTwoCoords_result_battle_aiPlayerUseChipAction_8017AB4
-call_AddRandomVarianceToTwoCoords_battle_aiPlayerUseChipAction_8017AB4(u32 r0, u32 r1, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R3 = r3;
-    GUEST_CALL(AddRandomVarianceToTwoCoords);
-    return (call_AddRandomVarianceToTwoCoords_result_battle_aiPlayerUseChipAction_8017AB4){R1, R2, R3};
-}
-
-/* register form: The chip handler is selected from a table of guest code addresses. */
-static u32 call_ai_chip_handler(u32 handler, u32 x, u32 y, u32 type, u32 param, u32 player, u32 data, u32 packed) {
-    R0 = x;
-    R1 = y;
-    R2 = type;
-    R3 = handler;
-    R4 = param;
-    R5 = player;
-    R6 = data;
-    R7 = packed;
-    SET_FLAGS_ADD(packed & 0xFFFFu, packed & 0xFFFF0000u);
-    GUEST_CALL_ADDR(handler);
-    return R0;
-}
-
-/* register form: loc_800BF30 has no generated wrapper. */
-static void record_ai_chip_object(u32 alliance, u32 object) {
-    R0 = alliance;
-    R1 = 0;
-    R2 = object;
-    GUEST_CALL(loc_800BF30);
-}
-
-static bool ai_can_use_current_chip(u32 player) {
-    if (!call_battle_checkAllianceSlotReady(player)) {
+static bool ai_can_use_current_chip(BattleObject *player) {
+    if (!alliance_slot_ready(player)) {
         return false;
     }
 
-    u32 chip = call_getCurChipInBattleHand_8010004(player).r0;
-    if ((u16)chip == 0xFFFF) {
+    u32 chip = lookup_current_chip(player).chip;
+    if (chip == CHIP_ACTION_NO_CHIP) {
         return false;
     }
 
-    u32 chipData = call_getChip8021DA8(chip).r0;
-    return (LD8(chipData + 9) & 1) != 0;
+    const ChipUseFlagsRecord *record = (const ChipUseFlagsRecord *)chip_data_ptr_getChip8021DA8(chip).addr;
+    return (record->Flags & CHIP_ACTION_CHIP_FLAG_USABLE) != 0;
 }
 
-/* register form: Chip preparation fills a guest stack buffer. The handlers
- * reuse the saved registers and can change the active battle object. */
-static BattleObject *try_ai_chip_action(u32 context, BattleObject *player, u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
-    if (!ai_can_use_current_chip((u32)(uintptr_t)player)) {
-        return player;
+/* Use the current chip: set up its attack, launch it and draw a replacement. */
+static void try_ai_chip_action(u32 context, BattleObject *player, u32 arg8, u32 arg9, u32 arg11, u32 arg12,
+                               AIAttackVars *attackVars) {
+    if (!ai_can_use_current_chip(player)) {
+        return;
     }
 
-    u32 saved6 = R6;
-    u32 saved7 = R7;
-    SP -= 0x60;
-    AIAttackVars *chipParams = G(AIAttackVars, SP);
+    u32 use = use_chip_related(0, context, player, attackVars, arg8, arg9, arg11, arg12, 0, context).result;
+    u32 object;
 
-    call_useChipRelated_80127C0_result action =
-        call_useChipRelated_80127C0(0, context, player, (u32)(uintptr_t)chipParams, arg8, arg9, arg11, arg12);
-    player = action.r5;
-
-    if (action.r0 == 0x15 || action.r0 == 0x1B) {
-        SP -= 4;
-        ST32(SP, (u32)(uintptr_t)chipParams);
-
-        u32 type = LD8((u32)(uintptr_t)chipParams + 2);
-        u32 index = LD8((u32)(uintptr_t)chipParams + 3);
-        u32 data = LD32((u32)(uintptr_t)chipParams + 8);
-        u32 param = LD32((u32)(uintptr_t)chipParams + 0xC);
-        u32 packed = ((u32)LD16((u32)(uintptr_t)chipParams + 6) << 16) | LD16((u32)(uintptr_t)chipParams + 0x14);
-        u32 x = LD8((u32)(uintptr_t)player + oBattleObject_PanelX);
-        u32 y = LD8((u32)(uintptr_t)player + oBattleObject_PanelY);
-        u32 object;
-
-        if (action.r0 == 0x15) {
-            u32 handler = LD32(A_off_802CCB4 + index * 4);
-            object = call_ai_chip_handler(handler, x, y, type, param, (u32)(uintptr_t)player, data, packed);
-            player = G(BattleObject, R5);
-        } else {
-            call_battle_placeObjectOnSourcePanel_80E192C_result placed = call_battle_placeObjectOnSourcePanel_80E192C(
-                x, y, type, index, param, (u32)(uintptr_t)player, data, packed);
-            object = placed.r0;
-            player = placed.r5;
-        }
-
-        R7 = LD32(SP);
-        SP += 4;
-
-        record_ai_chip_object(LD8((u32)(uintptr_t)player + oBattleObject_Alliance), object);
-        player = call_sub_800B8EE(LD8((u32)(uintptr_t)player + oBattleObject_Alliance)).r5;
-        call_battle_drawCardToHand_800FC7C((u32)(uintptr_t)player);
+    if (use == CHIP_ACTION_USE_SPAWN_FROM_TABLE) {
+        object = spawn_chip_attack_from_table(attackVars, player);
+    } else if (use == CHIP_ACTION_USE_PLACE_ON_PANEL) {
+        object = place_chip_attack_on_panel(attackVars, player);
+    } else {
+        return;
     }
 
-    SP += 0x60;
-    R6 = saved6;
-    R7 = saved7;
-    return player;
+    /* the queued entry records the new object and the chip's user */
+    queue_effect_body(player->Alliance, CHIP_ACTION_EFFECT_KIND, object, (uintptr_t)player);
+    play_panel_hit_effect(player->Alliance);
+    draw_card_to_hand(player, 0);
 }
 
+/* Jitter the object around its saved position for a while after it takes damage. */
 static void update_ai_chip_wobble(BattleObject *player) {
     /* This action uses the chip ID field to save the original X position. */
     if (!player->PreventAnim) {
         player->ChipID = player->X16;
         player->Z16Save = player->Z16;
         player->WobbleOrEffectTimer = 0;
-        player->PreventAnim = 4;
+        player->PreventAnim = WOBBLE_HOLD_ANIM;
     }
 
     CollisionData *collision = player->CollisionDataPtr;
     if (collision->FinalDamage) {
-        player->WobbleOrEffectTimer = 30;
+        player->WobbleOrEffectTimer = WOBBLE_FRAMES;
     }
 
     u32 timer = player->WobbleOrEffectTimer;
@@ -2342,41 +2448,40 @@ static void update_ai_chip_wobble(BattleObject *player) {
         u32 x = player->ChipID << 16;
         u32 y = player->YCoord;
         u32 z = player->Z16Save << 16;
-        call_AddRandomVarianceToTwoCoords_result_battle_aiPlayerUseChipAction_8017AB4 position =
-            call_AddRandomVarianceToTwoCoords_battle_aiPlayerUseChipAction_8017AB4(3, x, z);
+        VarianceResult jittered = add_random_variance_to_two_coords(x, z, WOBBLE_OFFSET_MASK, y, 0, 0, 0);
 
-        player->XCoord = position.r1;
+        player->XCoord = jittered.x;
         player->YCoord = y;
-        player->ZCoord = position.r3;
+        player->ZCoord = jittered.y;
     } else {
         player->X16 = player->ChipID;
         player->Z16 = player->Z16Save;
     }
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-u32 ai_player_use_chip_action(u32 context, BattleObject *player, u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
-    u32 kept_r4 = R4;
-    /* the guest calls below take these registers from here */
-    R4 = context;
-    R5 = (u32)(uintptr_t)player;
-    u32 nameId = player->NameID;
-    if (call_unpackVerActorTyAndAIIdx_800F29C(nameId).r0 == 2 && (call_GetBattleEffects() & 8) &&
-        (call_GetAIData_Unk_44_Flag_battle_aiPlayerUseChipAction_8017AB4((uintptr_t)player).r0 & 0x800)) {
-        player = try_ai_chip_action(context, player, arg8, arg9, arg11, arg12);
+u32 ai_player_use_chip_action(u32 context, BattleObject *player, u32 arg8, u32 arg9, u32 arg11, u32 arg12,
+                              AIAttackVars *attackVars) {
+    if (unpack_ver_actor_type_and_ai_index(player->NameID).actor_type == CHIP_ACTION_ACTOR_TYPE_AI_PLAYER &&
+        (get_battle_effects_GetBattleEffects() & CHIP_ACTION_BATTLE_EFFECT_AI_CHIPS) &&
+        (read_ai_data_flags(player).flags & CHIP_ACTION_AI_FLAG_REQUEST)) {
+        try_ai_chip_action(context, player, arg8, arg9, arg11, arg12, attackVars);
 
         /* Consume the request even if the chip could not be used. */
-        call_ClearAIData_Unk_44_Flag_battle_aiPlayerUseChipAction_8017AB4(0x80C, (uintptr_t)player);
+        clear_ai_data_flags_ClearAIData_Unk_44_Flag(CHIP_ACTION_AI_FLAGS_TO_CLEAR, player);
     }
 
     update_ai_chip_wobble(player);
-    u32 closed_result = (uintptr_t)player;
-    R4 = kept_r4;
-    return closed_result;
+    return (uintptr_t)player;
 }
 
 Next battle_aiPlayerUseChipAction_8017AB4(void) {
-    R5 = ai_player_use_chip_action(R4, G(BattleObject, R5), R8, R9, R11, R12);
+    u32 context = R4, saved6 = R6, saved7 = R7;
+    SP -= CHIP_ACTION_FRAME_BYTES;
+    R5 = ai_player_use_chip_action(context, G(BattleObject, R5), R8, R9, R11, R12, G(AIAttackVars, SP));
+    SP += CHIP_ACTION_FRAME_BYTES;
+    R4 = context;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -7906,7 +8011,7 @@ void handle_battle_object_impact(BattleObject *battle_object);
 void hive_block(BattleObject *object);
 AllianceStatHitResult increment_alliance_stat_on_collision_hit(BattleObject *battleObject, u32 entryR6);
 void battle_buffTwoStatsPlus2OnEventF6(BattleObject *battleObject);
-void apply_status_effect_on_turn_end(BattleObject *obj, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+void apply_status_effect_on_turn_end(BattleObject *obj);
 void apply_hit_modifiers(BattleObject *object, CollisionData *collision);
 void apply_flatten_hit_status(BattleObject *object);
 void handle_panel_damage(BattleObject *obj);
@@ -7954,11 +8059,8 @@ static bool is_status_vulnerable(BattleObject *obj) {
  * flags / battle-over / object-ignore-collision flag, then applies impact handlers,
  * stat buffs, panel damage, a status-effect guard, final damage, AI tick, and
  * hit-effect spawn.
- *
- * The carried values are handed on to the callees that take them.
  */
-static void handle_collision(BattleObject *obj, u32 hit_sound_arg, u32 alliance_stat_carry, u32 carried_a,
-                             u32 carried_b, u32 carried_c, u32 carried_d) {
+static void handle_collision(BattleObject *obj, u32 hit_sound_arg, u32 alliance_stat_carry) {
     /* Refresh the sprite's palette cache. */
     clear_final_palette((ObjectHeader *)obj);
 
@@ -7998,7 +8100,7 @@ static void handle_collision(BattleObject *obj, u32 hit_sound_arg, u32 alliance_
     increment_alliance_stat_on_collision_hit(obj, alliance_stat_carry);
     battle_buffTwoStatsPlus2OnEventF6(obj);
 
-    apply_status_effect_on_turn_end(obj, (uintptr_t)collision, carried_a, carried_b, carried_c, carried_d);
+    apply_status_effect_on_turn_end(obj);
     apply_hit_modifiers(obj, collision);
     apply_flatten_hit_status(obj);
     handle_panel_damage(obj);
@@ -8025,7 +8127,7 @@ Next battleObject_processCollisionResultsForPlayer_801AC6C(void) {
     u32 saved_r4 = R4, saved_r7 = R7;
     /* The collision-data removal routine takes the object's collision data in r7. */
     R7 = (u32)(uintptr_t)G(BattleObject, R5)->CollisionDataPtr;
-    handle_collision(G(BattleObject, R5), R2, R6, R8, R9, R11, R12);
+    handle_collision(G(BattleObject, R5), R2, R6);
     R4 = saved_r4, R7 = saved_r7;
     RETURN_TO_CALLER();
 }

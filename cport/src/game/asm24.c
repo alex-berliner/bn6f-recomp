@@ -584,7 +584,7 @@ EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 JackInCheck attempt_jack_in_check(void);
 void ow_setup_map_tiles(void);
 BattleStateInitPick pick_battle_state_init_ptr(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *text_source,
-                                               u32 *last_flag_address, bool *events_scanned);
+                                               u32 *sound_param, u32 *last_flag_address, bool *events_scanned);
 u32 start_cutscene_StartCutscene(u32 script, u32 param);
 
 enum {
@@ -682,8 +682,9 @@ static PetStepValues try_start_random_encounter_step(PetStepData *step, u32 row_
     }
 
     bool events_scanned;
-    BattleStateInitPick pick = pick_battle_state_init_ptr(
-        (Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *)step, &values.last_address, &events_scanned);
+    BattleStateInitPick pick =
+        pick_battle_state_init_ptr((Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *)step,
+                                   &values.lookup_value, &values.last_address, &events_scanned);
     values.last_value = pick.ai_mode;
     if (events_scanned) {
         values.lookup_value = event_scan_value;
@@ -861,7 +862,8 @@ Next battle_checkPlayerActorStoryFlag_808CC10(void) {
 /* ── battle_pickBattleStateInitPtr_808CC34 ── */
 story_flag_check latch_player_actor_story_flag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *actor,
                                                u32 *flag_address);
-u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource);
+u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource,
+                                              u32 *sound_param, u32 *flag_address);
 u32 get_ai_mode_for_map_group(void);
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 struct CheckLockedEventsResult check_locked_event_table(void);
@@ -873,7 +875,7 @@ struct CheckLockedEventsResult check_locked_event_table(void);
  * last_flag_address gets the address of the last flag that was tested here or by the locked event scan;
  * events_scanned tells whether that scan ran. */
 BattleStateInitPick pick_battle_state_init_ptr(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *text_source,
-                                               u32 *last_flag_address, bool *events_scanned) {
+                                               u32 *sound_param, u32 *last_flag_address, bool *events_scanned) {
     BattleStateInitPick pick;
     pick.init_ptr = 0;
     pick.ai_mode = 0;
@@ -887,7 +889,7 @@ BattleStateInitPick pick_battle_state_init_ptr(Rec_battle_chatbox_setCursorTextF
         pick.init_ptr = A_byte_808C930;
     } else if (latch_player_actor_story_flag(text_source, last_flag_address).flag_set) {
         pick.init_ptr = A_byte_808CA48;
-    } else if (battle_chatbox_setCursorTextFromEventFlag(text_source) != 0) {
+    } else if (battle_chatbox_setCursorTextFromEventFlag(text_source, sound_param, last_flag_address) != 0) {
         pick.init_ptr = A_byte_808C428;
         pick.ai_mode = get_ai_mode_for_map_group();
     } else {
@@ -907,7 +909,7 @@ BattleStateInitPick pick_battle_state_init_ptr(Rec_battle_chatbox_setCursorTextF
 Next battle_pickBattleStateInitPtr_808CC34(void) {
     bool events_scanned;
     BattleStateInitPick pick = pick_battle_state_init_ptr(
-        G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5), &R3, &events_scanned);
+        G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5), &R2, &R3, &events_scanned);
     R2 ^= (R2 ^ R8) & (0u - events_scanned); /* the scan puts r8 back through r2 */
     R0 = pick.init_ptr;
     R1 = pick.ai_mode;
@@ -1491,67 +1493,56 @@ Next ai_syncModeEventFlag_808CF50(void) {
 }
 
 /* ── battle_chatbox_setCursorTextFromEventFlag_808CF8C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
+enum {
+    CURSOR_TEXT_SOUND = 0x122 /* played when the cursor text is set */
+};
+
 typedef struct {
-    u32 r3;
-    bool z, n;
-} call_TestEventFlagFromImmediate_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C
-call_TestEventFlagFromImmediate_battle_chatbox_setCursorTextFromEventFlag_808CF8C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_battle_chatbox_setCursorTextFromEventFlag_808CF8C){R3, ZERO_FLAG(),
-                                                                                                      NEGATIVE_FLAG()};
-}
+    u32 written;         /* 1 when the cursor text was set, 0 when the flag was clear */
+    u32 soundParam;      /* second argument of the sound call; as passed in when no sound played */
+    u32 flagByteAddress; /* address of the tested event flag's byte */
+} CursorTextResult;
 
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline void call_PlaySoundEffect_battle_chatbox_setCursorTextFromEventFlag_808CF8C(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-}
+static CursorTextResult set_cursor_text_from_event_flag(
+    Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource, u32 soundParam) {
+    CursorTextResult result = {0, soundParam, 0};
 
-/* Battle chatbox: set the cursor text from an event flag (bn6f 0808CF8C).
- *
- * r5 points at an object whose halfword at +6 holds a text id, r10 is the
- * toolkit. If event flag EVENT_9D9 is set, the text id is copied into the
- * chatbox's cursor text field (offset 0x4C) and sound 0x122 plays; if the
- * flag is clear, nothing happens.
- *
- * Returns 1 when the text was written, 0 when the flag was clear; callers
- * branch on the result.
- *
- * Register notes:
- *  - The original computes its 0/1 result in r4 but pops the entry value
- *    back into r4 on exit, so r4 is preserved and the adapter leaves it
- *    untouched; only the N/Z flags carry the result out.
- *  - r2/r3/r6 on the taken path are whatever PlaySoundEffect leaves behind
- *    (and r3 on the early path whatever TestEventFlagFromImmediate leaves);
- *    the wrapper calls leave those guest registers in exactly that state,
- *    so nothing is passed through return values. */
-u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource) {
-    /* movflag EVENT_9D9: the flag id travels as page in r0, index in r1.
-     * TestEventFlagFromImmediate leaves Z set when the flag is clear. */
-    if (call_TestEventFlagFromImmediate_battle_chatbox_setCursorTextFromEventFlag_808CF8C(EVENT_9D9 >> 8,
-                                                                                          EVENT_9D9 & 0xFF)
-            .z) {
-        return 0;
+    EventFlagByte flag = story_flag_test_from_immediate(EVENT_9D9 >> 8, EVENT_9D9 & 0xFF);
+    result.flagByteAddress = flag.address;
+    if ((flag.value & flag.mask) == 0) {
+        return result;
     }
 
     Chatbox *chatbox = eToolkit.ChatboxPtr;
     chatbox->TextParam1 = textSource->unk_06;
 
-    /* r2 still holds the 0x4C cursor-text offset here, as in the original. */
-    call_PlaySoundEffect_battle_chatbox_setCursorTextFromEventFlag_808CF8C(0x122, 0x4C);
-    return 1;
+    /* the sound call gets the cursor-text field's offset as its second argument */
+    result.soundParam = offsetof(Chatbox, TextParam1);
+    play_sound_effect(CURSOR_TEXT_SOUND, result.soundParam);
+    result.written = 1;
+    return result;
+}
+
+/* Battle chatbox: if event flag EVENT_9D9 is set, copy the text id of the
+ * given object into the chatbox's cursor text and play a sound.
+ * Returns 1 when the text was written, 0 when the flag was clear. */
+u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource,
+                                              u32 *sound_param, u32 *flag_address) {
+    CursorTextResult result = set_cursor_text_from_event_flag(textSource, *sound_param);
+    *sound_param = result.soundParam;
+    *flag_address = result.flagByteAddress;
+    return result.written;
 }
 
 Next battle_chatbox_setCursorTextFromEventFlag_808CF8C(void) {
-    u32 written =
-        battle_chatbox_setCursorTextFromEventFlag(G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5));
-    SET_FLAGS_NZ(written);
+    CursorTextResult result =
+        set_cursor_text_from_event_flag(G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5), R2);
+    R2 = result.soundParam;
+    R3 = result.flagByteAddress;
+    SET_FLAGS_NZ(result.written);
     RETURN_TO_CALLER();
 }
 

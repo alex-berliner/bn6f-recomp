@@ -9480,22 +9480,23 @@ Next sprite_makeUnscalableWrapper(void) {
 
 enum { MODE_SELECTED_NAVI_SPRITE = 0, MODE_OBJECT_UPDATE = 4, MODE_UNSCALABLE_SPRITE = 8 };
 
-void setup_navi_sprite(S2008450 *sprite);
-u32 dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(BattleObject *object);
+void setup_navi_sprite(S2008450 *sprite, u32 *data_address, u32 *last_value);
+void dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(BattleObject *object, u32 *data_address,
+                                                                u32 *last_value);
 void sprite_make_unscalable_mode_with_offset_or_mask(S2008450 *sprite, u32 *offset_or_mask);
 
-/* current_object receives the object the object-update handler ends on, offset_or_mask the
- * value of the unscalable mode; the other modes do not write them. */
-static void run_submenu_mode(S2008450 *sprite, u32 *current_object, u32 *offset_or_mask) {
+/* data_address receives the data that the object update used last, offset_or_mask the value that it or
+ * the unscalable mode leaves. */
+static void run_submenu_mode(S2008450 *sprite, u32 *data_address, u32 *offset_or_mask) {
     /* The mode byte and the object update use the battle object layout of the same memory. */
     BattleObject *object = (BattleObject *)sprite;
 
     switch (object->CurState) {
     case MODE_SELECTED_NAVI_SPRITE:
-        setup_navi_sprite(sprite);
+        setup_navi_sprite(sprite, data_address, offset_or_mask);
         break;
     case MODE_OBJECT_UPDATE:
-        *current_object = dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(object);
+        dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(object, data_address, offset_or_mask);
         break;
     case MODE_UNSCALABLE_SPRITE:
         sprite_make_unscalable_mode_with_offset_or_mask(sprite, offset_or_mask);
@@ -9505,10 +9506,10 @@ static void run_submenu_mode(S2008450 *sprite, u32 *current_object, u32 *offset_
     }
 }
 
-/* submenu_runModeHandler_811BD64(r5 = object) -> r5 as the mode handler leaves it */
+/* submenu_runModeHandler_811BD64(r5 = object) -> r2, r3 as the mode handler leaves them */
 Next submenu_runModeHandler_811BD64(void) {
     u32 saved_r6 = R6;
-    run_submenu_mode(G(S2008450, R5), &R5, &R3);
+    run_submenu_mode(G(S2008450, R5), &R2, &R3);
     R6 = saved_r6;
     RETURN_TO_CALLER();
 }
@@ -9519,7 +9520,8 @@ NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
 u32 read_event_byte_200AD04(void);
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 u32 init_pet_navi_sprite(u32 slot_index, S2008450 *sprite_record, u32 r3_in);
-u32 dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(BattleObject *object);
+void dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(BattleObject *object, u32 *data_address,
+                                                                u32 *last_value);
 
 enum {
     SELECTED_NAVI_FRAME_BASE = 0x0B,   /* added to a nonzero selected navi to get its frame */
@@ -9530,8 +9532,8 @@ enum {
 
 /* Sets up the PET navi sprite: marks it active, picks its frame from the navi data,
  * stores the frame, refreshes the visual and dispatches it.
- * Returns the object pointer the dispatch leaves behind. */
-static u32 setup_selected_navi_sprite(S2008450 *sprite) {
+ * data_address and last_value receive what the object update leaves. */
+void setup_navi_sprite(S2008450 *sprite, u32 *data_address, u32 *last_value) {
     sprite->Flags = OBJECT_FLAG_ACTIVE;
 
     CurPETNaviInfo selected = read_cur_pet_navi();
@@ -9559,80 +9561,49 @@ static u32 setup_selected_navi_sprite(S2008450 *sprite) {
     sprite->AnimationWord = frame;
     init_pet_navi_sprite(frame, sprite, lookup_address);
     sprite->CurState = CUR_STATE_UPDATE;
-    return dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC((BattleObject *)sprite);
+    dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC((BattleObject *)sprite, data_address, last_value);
 }
 
-void setup_navi_sprite(S2008450 *sprite) {
-    setup_selected_navi_sprite(sprite);
-}
-
-/* petSprite_setupSelectedNaviSprite_811BD88: r5 = sprite state pointer. */
+/* petSprite_setupSelectedNaviSprite_811BD88(r5 = sprite) -> r2, r3; r4 is kept */
 Next petSprite_setupSelectedNaviSprite_811BD88(void) {
     u32 kept = R4;
-    R5 = setup_selected_navi_sprite(G(S2008450, R5));
+    setup_navi_sprite(G(S2008450, R5), &R2, &R3);
     R4 = kept;
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_dispatchObjectUpdate_811BDCC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 status_value;
-    bool z, n;
-} call_object_checkStatusFlag_811BE90_result;
-/* register form: generated wrapper: object_checkStatusFlag_811BE90 has no typed C interface yet */
-static inline call_object_checkStatusFlag_811BE90_result call_object_checkStatusFlag_811BE90(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_checkStatusFlag_811BE90);
-    return (call_object_checkStatusFlag_811BE90_result){R2, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+u32 forward_adjust_sprite_offset(S2008450 *obj);
+u8 read_object_status_flag(Rec_read_object_status_flag_obj *obj);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
-typedef struct {
-    u32 scratch0, scratch1, scratch2, scratch3, scratch4, object;
-    bool z, n, c, v;
-} call_sprite_update_result_sprite_dispatchObjectUpdate_811BDCC;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_sprite_dispatchObjectUpdate_811BDCC
-call_sprite_update_sprite_dispatchObjectUpdate_811BDCC(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_sprite_dispatchObjectUpdate_811BDCC){
-        R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+/* Byte offsets into the per-state handler table (A_off_811BDE8). */
+enum { STATE_ADJUST_SPRITE = 0 };
 
-/* Call the per-state handler for this object. The handler is read from the jump
- * table at A_off_811BDE8 using the object's state byte. It takes the object in r5
- * and the table index in r1, and may change r5, so return the (possibly updated)
- * object. */
-/* register form: the handler is reached through a code address (mov lr, pc; bx rN)
- * and reads its object from r5 and its table index from r1 */
-static u32 call_status_handler(u32 handler, u32 index, u32 object) {
-    R0 = handler;
-    R1 = index;
-    R5 = object;
-    GUEST_CALL_ADDR(handler);
-    return R5;
-}
-
-/* Run the object's state handler, then update the sprite only if its status
- * check passes (Z set means the check failed, so skip the update).
- * Returns the (possibly updated) object address. */
-u32 dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(BattleObject *object) {
-    u32 state_index = object->CurAction;
-    u32 handler = off_811BDE8[state_index / sizeof(*off_811BDE8)]; /* Per-state handler jump table */
-    u32 object_addr = (uintptr_t)object;
-
-    object_addr = call_status_handler(handler, state_index, object_addr);
-
-    if (call_object_checkStatusFlag_811BE90(object_addr).z) {
-        return object_addr; /* check failed: leave the sprite alone */
+/* Run the object's state handler, then update the sprite unless its status
+ * flag is zero. data_address receives the address of the status flag table, or of the palette record
+ * if the sprite was updated; last_value what the state handler or the sprite update left last. */
+void dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(BattleObject *object, u32 *data_address,
+                                                                u32 *last_value) {
+    *last_value = 0;
+    switch (object->CurAction) {
+    case STATE_ADJUST_SPRITE:
+        *last_value = forward_adjust_sprite_offset((S2008450 *)object);
+        break;
+    default: /* past the end of the handler table: out of domain */
+        break;
     }
-    return call_sprite_update_sprite_dispatchObjectUpdate_811BDCC(G(BattleObject, object_addr)).object;
+    *data_address = A_byte_811BF94;
+    if (read_object_status_flag((Rec_read_object_status_flag_obj *)object) != 0) {
+        SpriteUpdateResult update = sprite_update_frame((ObjectHeader *)object);
+        *data_address = update.palette_record;
+        *last_value = update.last_sub_frame;
+    }
 }
 
-/* sprite_dispatchObjectUpdate_811BDCC(r5 = object) -> r5 */
+/* sprite_dispatchObjectUpdate_811BDCC(r5 = object) -> r2, r3 */
 Next sprite_dispatchObjectUpdate_811BDCC(void) {
-    R5 = dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(G(BattleObject, R5));
+    dispatch_object_update_sprite_dispatchObjectUpdate_811BDCC(G(BattleObject, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 

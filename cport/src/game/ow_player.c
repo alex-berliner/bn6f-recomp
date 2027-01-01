@@ -753,7 +753,8 @@ static inline bool call_event_TestPlayerAdvanceForward_809DB50_ow_player_perFram
     return result == 0;
 }
 
-PlayerInteractionResult handle_player_interaction(OWPlayerObject *player, u32 previousMask);
+PlayerInteractionResult handle_player_interaction(OWPlayerObject *player, Rec_check_player_interaction_coords *coords,
+                                                  u32 previousMask);
 void owPlayer_setJumptableIndex09AndOthers(OWPlayerObject *player, u8 value);
 u32 overworldObj_testStateBit10(OWPlayerObject *obj);
 u32 check_sliprun_reward(OWPlayerObject *obj, u32 sound_param);
@@ -779,8 +780,9 @@ enum { ACTION_SUBSTATE_ANIMATION_SET = 4 };
 /* Per-frame update of the overworld player's current action: handle map object
  * interaction, set up the animation on the first frame, then switch to the
  * first other action whose condition holds. */
-void update_player_action(OWPlayerObject *player, u32 previous_button_mask) {
-    PlayerInteractionResult interaction = handle_player_interaction(player, previous_button_mask);
+void update_player_action(OWPlayerObject *player, Rec_check_player_interaction_coords *coords,
+                          u32 previous_button_mask) {
+    PlayerInteractionResult interaction = handle_player_interaction(player, coords, previous_button_mask);
 
     /* first frame: face the current direction */
     if (player->ActionSubState == 0) {
@@ -818,9 +820,10 @@ void update_player_action(OWPlayerObject *player, u32 previous_button_mask) {
 /* register form: callees leave stack addresses in the output register r8, so SP
  * must be as deep during the calls as in the original (8-byte frame). */
 Next ow_player_perFrameSubstateDispatcher_809D470(void) {
-    SP -= DISPATCHER_FRAME_SIZE;
-    update_player_action(G(OWPlayerObject, R5), R2);
-    SP += DISPATCHER_FRAME_SIZE;
+    SP -= DISPATCHER_FRAME_SIZE + INTERACTION_FRAME_BYTES;
+    update_player_action(G(OWPlayerObject, R5), G(Rec_check_player_interaction_coords, SP), R2);
+    R8 = SP; /* the original leaves the address of the interaction coordinates in r8 */
+    SP += DISPATCHER_FRAME_SIZE + INTERACTION_FRAME_BYTES;
     RETURN_TO_CALLER();
 }
 
@@ -843,7 +846,8 @@ typedef struct {
     u8 unk_01;
 } OwPlayerRunState;
 
-PlayerInteractionResult handle_player_interaction(OWPlayerObject *player, u32 previousMask);
+PlayerInteractionResult handle_player_interaction(OWPlayerObject *player, Rec_check_player_interaction_coords *coords,
+                                                  u32 previousMask);
 void set_player_anim_by_direction(OWPlayerObject *playerObj);
 void apply_countdown_update(OWPlayerObject *obj);
 u32 check_player_jumptable_index(OWPlayerObject *player);
@@ -855,8 +859,8 @@ u32 overworldObj_testStateBit10(OWPlayerObject *obj);
 
 /* Per-frame update of the overworld player: handle map object interaction, then pick
  * the next action if something calls for a change. */
-void tick_ow_player(OWPlayerObject *player, u32 previousMask) {
-    PlayerInteractionResult interaction = handle_player_interaction(player, previousMask);
+void tick_ow_player(OWPlayerObject *player, Rec_check_player_interaction_coords *coords, u32 previousMask) {
+    PlayerInteractionResult interaction = handle_player_interaction(player, coords, previousMask);
 
     if (interaction.movement != 0) {
         /* turning restarts the sub-state */
@@ -906,9 +910,10 @@ void tick_ow_player(OWPlayerObject *player, u32 previousMask) {
 /* register form: a callee leaves a stack address in r8 (an output), so the callees must run
  * with SP at the same depth as in the original, one word down for its `push {lr}`. */
 Next owPlayer_tickPerFrame_809D4DC(void) {
-    SP -= 4;
-    tick_ow_player(G(OWPlayerObject, R5), R2);
-    SP += 4;
+    SP -= 4 + INTERACTION_FRAME_BYTES;
+    tick_ow_player(G(OWPlayerObject, R5), G(Rec_check_player_interaction_coords, SP), R2);
+    R8 = SP; /* the original leaves the address of the interaction coordinates in r8 */
+    SP += 4 + INTERACTION_FRAME_BYTES;
     RETURN_TO_CALLER();
 }
 
@@ -2005,18 +2010,6 @@ static inline bool call_TestEventFlagFromImmediate_owMapObject_handlePlayerInter
     return (result.value & result.mask) == 0;
 }
 
-typedef struct {
-    u32 r0, r4, r5, r6, r8, r9, r10, r11, r12;
-} call_checkCoordinateTrigger_8031a7a_result_owMapObject_handlePlayerInteract_809D9E0;
-/* register form: generated wrapper: checkCoordinateTrigger_8031a7a has no typed C interface yet */
-static inline call_checkCoordinateTrigger_8031a7a_result_owMapObject_handlePlayerInteract_809D9E0
-call_checkCoordinateTrigger_8031a7a_owMapObject_handlePlayerInteract_809D9E0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(checkCoordinateTrigger_8031a7a);
-    return (call_checkCoordinateTrigger_8031a7a_result_owMapObject_handlePlayerInteract_809D9E0){R0, R4,  R5,  R6, R8,
-                                                                                                 R9, R10, R11, R12};
-}
-
 u32 cutscene_script_position(void);
 /* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
 static inline bool call_player_has_active_cutscene(void) {
@@ -2024,32 +2017,41 @@ static inline bool call_player_has_active_cutscene(void) {
     return !(result == 0);
 }
 
+CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_coords *coords);
+
+enum {
+    DPAD_SHIFT = 4, /* position of the D-pad bits in the joypad state */
+    DPAD_BITS = 0xF,
+    MOVEMENT_DIRECTION_BITS = 0xF, /* facing direction plus one, 0 if not moving */
+    MOVEMENT_WALK = 0x10,
+    MOVEMENT_RUN = 0x20
+};
+
 /* Test the point directly in front of the player for an interaction. */
 static void check_player_interaction(OWPlayerObject *player, Rec_check_player_interaction_coords *coords) {
     u32 facing = player->FacingDirection;
-    Rec_check_player_interaction_offset *offset = G(Rec_check_player_interaction_offset, off_809DC0C[facing]);
+    const Rec_check_player_interaction_offset *offset =
+        (const Rec_check_player_interaction_offset *)off_809DC0C[facing];
 
     coords->unk_00 = player->X + offset->unk_00;
     coords->unk_04 = player->Y + offset->unk_04;
     coords->unk_08 = player->Z + offset->unk_08;
 
-    u32 trigger = call_checkCoordinateTrigger_8031a7a_owMapObject_handlePlayerInteract_809D9E0((uintptr_t)coords).r0;
-    player->FrontTriggerValue = trigger;
+    player->FrontTriggerValue = find_coordinate_trigger(coords).id;
 
-    GameState *gameState = eToolkit.GameStatePtr;
-    gameState->CoordInteractionTriggered = 1;
+    eToolkit.GameStatePtr->CoordInteractionTriggered = 1;
 }
 
+/* Read this frame's movement input, running the interaction check on an A press. */
 static PlayerInteractionResult read_player_interaction(OWPlayerObject *player,
                                                        Rec_check_player_interaction_coords *coords, u32 previousMask) {
     u16 held;
 
-    if (LD8(A_eStruct200ace0 + oS200ace0_SpecialPlayerModeActive)) {
+    if (eStruct200ace0.SpecialPlayerModeActive) {
         /* The animation override supplies its own movement input. */
-        ST8((u32)(uintptr_t)player + oOWPlayerObject_PrevFacingDirection,
-            LD8((u32)(uintptr_t)player + oOWPlayerObject_FacingDirection));
-        (void)LD16(A_eStruct200ace0 + 0x18);
-        held = LD16(A_eStruct200ace0 + 0x1A);
+        player->PrevFacingDirection = player->FacingDirection;
+        (void)eStruct200ace0.Unk_18;
+        held = eStruct200ace0.ScriptTimer16;
     } else {
         call_IsScreenFadeActive_result fade = call_IsScreenFadeActive();
         if (fade.z) {
@@ -2071,11 +2073,10 @@ static PlayerInteractionResult read_player_interaction(OWPlayerObject *player,
             return (PlayerInteractionResult){0, previousMask};
         }
 
-        ST8((u32)(uintptr_t)player + oOWPlayerObject_PrevFacingDirection,
-            LD8((u32)(uintptr_t)player + oOWPlayerObject_FacingDirection));
+        player->PrevFacingDirection = player->FacingDirection;
 
-        Joypad *joypad = G(Joypad, LD32(A_eToolkit + oToolkit_JoypadPtr));
-        u16 pressed = LD16((u32)(uintptr_t)joypad + oJoypad_Pressed);
+        Joypad *joypad = eToolkit.JoypadPtr;
+        u16 pressed = joypad->Pressed;
 
         /* Opening the menu takes priority over interaction and movement. */
         if (pressed & JOYPAD_START) {
@@ -2083,62 +2084,48 @@ static PlayerInteractionResult read_player_interaction(OWPlayerObject *player,
         }
 
         if (pressed & JOYPAD_A) {
-            /* register form: Preserve the guest stack depth below the
-             * coordinate buffer while the trigger runs. */
-            SP -= 12;
-            ST32(SP, 0);
-            ST32(SP + 4, pressed);
-            ST32(SP + 8, (u32)(uintptr_t)joypad);
             check_player_interaction(player, coords);
-            SP += 12;
         }
 
-        held = LD16((u32)(uintptr_t)joypad);
+        held = joypad->Held;
     }
 
     /* Decode the D-pad and select walking or running with B. */
-    u32 dpad = (held >> 4) & 0xF;
+    u32 dpad = (held >> DPAD_SHIFT) & DPAD_BITS;
     if (!dpad) {
         return (PlayerInteractionResult){0, 0};
     }
 
-    u32 direction = LD8(A_byte_809DAD8 + dpad);
-    u32 mode = (held & 2) ? 0x20 : 0x10;
-    return (PlayerInteractionResult){direction | mode, 2};
+    u32 direction = dpadDirections_809DAD8[dpad];
+    u32 mode = (held & JOYPAD_B) ? MOVEMENT_RUN : MOVEMENT_WALK;
+    return (PlayerInteractionResult){direction | mode, JOYPAD_B};
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-PlayerInteractionResult handle_player_interaction(OWPlayerObject *player, u32 previousMask) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)player;
-    /* register form: The trigger needs a guest-addressable coordinate
-     * buffer below the saved link. Its address is also an output in R8
-     * on paths that skip the trigger. */
-    SP -= 16;
-    R8 = SP;
+/* Update the player's movement input and facing direction for this frame. */
+PlayerInteractionResult handle_player_interaction(OWPlayerObject *player, Rec_check_player_interaction_coords *coords,
+                                                  u32 previousMask) {
+    PlayerInteractionResult result = read_player_interaction(player, coords, previousMask);
 
-    PlayerInteractionResult result =
-        read_player_interaction(player, G(Rec_check_player_interaction_coords, SP), previousMask);
-
-    ST16((u32)(uintptr_t)player + oOWPlayerObject_Unk_4c, result.movement);
+    player->Unk_4c = result.movement;
 
     /* Movement encodes directions starting at one. */
-    u32 direction = result.movement & 0xF;
+    u32 direction = result.movement & MOVEMENT_DIRECTION_BITS;
     if (direction) {
-        ST8((u32)(uintptr_t)player + oOWPlayerObject_FacingDirection, direction - 1);
+        player->FacingDirection = direction - 1;
     }
 
-    SP += 16;
-    PlayerInteractionResult closed_result = result;
-    R5 = kept_r5;
-    return closed_result;
+    return result;
 }
 
 Next owMapObject_handlePlayerInteract_809D9E0(void) {
-    PlayerInteractionResult result = handle_player_interaction(G(OWPlayerObject, R5), R2);
-    R0 = result.movement;
-    R2 = result.buttonMask;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r9 = R9, saved_r12 = R12;
+    SP -= INTERACTION_FRAME_BYTES;
+    R8 = SP;
+    PlayerInteractionResult result =
+        handle_player_interaction(G(OWPlayerObject, R5), G(Rec_check_player_interaction_coords, SP), R2);
+    R4 = saved_r4, R5 = saved_r5, R8 = SP, R9 = saved_r9, R12 = saved_r12;
+    SP += INTERACTION_FRAME_BYTES;
+    R0 = result.movement, R2 = result.buttonMask;
     RETURN_TO_CALLER();
 }
 

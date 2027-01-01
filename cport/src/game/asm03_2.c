@@ -4808,8 +4808,8 @@ StockAddResult addItemStockEntries(u32 tableIndex, u8 *sourceList, u32 initialRe
 
 Next shop_addItemStockEntry(void) {
     StockAddResult out = addItemStockEntries(R0, G(u8, R1), R2);
-    R2 = out.r2;
-    R3 = out.r3;
+    R2 = out.remaining_bytes;
+    R3 = out.stock_address;
     RETURN_TO_CALLER();
 }
 
@@ -5138,8 +5138,8 @@ void add_stock_entry_kind4(void) {
 
 Next shop_addStockEntry_kind4_8048F88(void) {
     StockAddResult out = add_item_table_stock(R2);
-    R2 = out.r2;
-    R3 = out.r3;
+    R2 = out.remaining_bytes;
+    R3 = out.stock_address;
     RETURN_TO_CALLER();
 }
 
@@ -5399,11 +5399,13 @@ static bool reset_video_and_scene(u32 saved_a, Rec_init_battle_scene_sub_8129248
 /* A skipped reset means the check compared equal, which also sets carry. The scene reset can change
  * r7, which the original restores. */
 Next battle_resetVideoAndScene(void) {
+    u32 caller_r9 = R9, caller_r11 = R11;
     u32 saved_r7 = R7, saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
     bool skipped = reset_video_and_scene(R4, G(Rec_init_battle_scene_sub_8129248_state_r5, R5), R6, R7, R9, R11, R12);
     cpu.c = CARRY_FLAG() | skipped;
     R7 = saved_r7;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
+    R9 = caller_r9, R11 = caller_r11;
     RETURN_TO_CALLER();
 }
 
@@ -7623,9 +7625,11 @@ void close_chatbox_after_fade(Rec_init_battle_scene_sub_8129248_state_r5 *chatbo
 
 /* chatbox_closeFadeHandler_80499CE(r5 = chatbox state) */
 Next chatbox_closeFadeHandler_80499CE(void) {
+    u32 caller_r9 = R9, caller_r11 = R11;
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     close_chatbox_after_fade(G(Rec_init_battle_scene_sub_8129248_state_r5, R5), R6, R7, R8, R9, R11, R12);
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    R9 = caller_r9, R11 = caller_r11;
     RETURN_TO_CALLER();
 }
 
@@ -13123,19 +13127,27 @@ Next battleToolkit_restoreSavedSettings_804C2D0(void) {
  * That byte is a byte offset into the jump table off_804C320. */
 
 FlashScreenRegs setup_battle_flash_screen(u32 saved_r4, FlashScreenRecord *saved_r5, u32 saved_r6, u32 saved_r7);
-void redraw_text_window(void);
+CopyTilesResult reload_text_window(void);
 
 enum { HANDLER_INIT_TEXT_WINDOW_GFX = 0, HANDLER_REDRAW_TEXT_WINDOW = 4 };
 
+/* The two words receive where the window's tiles ended. */
 static void dispatch_object_handler(SubMenu *object, u32 caller_value_a, FlashScreenRecord *object_address,
-                                    u32 caller_value_b, u32 caller_value_c) {
+                                    u32 caller_value_b, u32 caller_value_c, u32 *tile_offset, u32 *tile_address) {
     switch (object->TextParam) { /* handler selector stored in the object */
-    case HANDLER_INIT_TEXT_WINDOW_GFX:
-        setup_battle_flash_screen(caller_value_a, object_address, caller_value_b, caller_value_c);
+    case HANDLER_INIT_TEXT_WINDOW_GFX: {
+        FlashScreenRegs window =
+            setup_battle_flash_screen(caller_value_a, object_address, caller_value_b, caller_value_c);
+        *tile_offset = window.tile_offset;
+        *tile_address = window.tile_address;
         break;
-    case HANDLER_REDRAW_TEXT_WINDOW:
-        redraw_text_window();
+    }
+    case HANDLER_REDRAW_TEXT_WINDOW: {
+        CopyTilesResult copy = reload_text_window();
+        *tile_offset = copy.offset;
+        *tile_address = copy.tile_ptr;
         break;
+    }
     default: /* past the table: not a valid selector */
         break;
     }
@@ -13144,11 +13156,11 @@ static void dispatch_object_handler(SubMenu *object, u32 caller_value_a, FlashSc
 /* chatbox_dispatchByStateByte_804C30C(r5 = object) -> handler results are left in the registers by the callee */
 Next chatbox_dispatchByStateByte_804C30C(void) {
     u32 saved_r4 = R4, object_address = R5, saved_r6 = R6, saved_r7 = R7;
-    dispatch_object_handler(G(SubMenu, R5), saved_r4, G(FlashScreenRecord, object_address), saved_r6, saved_r7);
-    R4 = saved_r4;
-    R5 = object_address;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    R1 = G(SubMenu, R5)->TextParam;
+    R0 = off_804C320[R1 / sizeof(u32)];
+    dispatch_object_handler(G(SubMenu, R5), saved_r4, G(FlashScreenRecord, object_address), saved_r6, saved_r7, &R2,
+                            &R3);
+    R4 = saved_r4, R5 = object_address, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -13176,107 +13188,75 @@ Next sub_804C328_clearRenderBit800SetByte8_804C328(void) {
 }
 
 /* ── chatbox_initTextWindowGfx_804C348 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* layout as this function uses it: one byte of the record the chatbox dispatcher hands over */
 typedef struct {
-    u32 r4, r5, r6, r7;
-} call_QueueEightWordAlignedGFXTransfer_result_sub_804C348;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_sub_804C348
-call_QueueEightWordAlignedGFXTransfer_sub_804C348(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_sub_804C348){R4, R5, R6, R7};
-}
+    u8 pad_00[0x13];
+    u8 unk_13;
+} TextWindowInitRecord;
 
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline void call_call_sub_3005EBA_sub_804C348(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+CopyTilesResult load_text_window_tiles(void);
+CopyTilesResult reload_text_window(void);
 
-typedef struct {
-    u32 r4;
-    Rec_t3_loadTextWindowTiles_result_sub_804C348_r5 *r5;
-    u32 r6, r7;
-} call_t3_loadTextWindowTiles_result_sub_804C348;
-/* register form: generated wrapper: t3_loadTextWindowTiles has no typed C interface yet */
-static inline call_t3_loadTextWindowTiles_result_sub_804C348 call_t3_loadTextWindowTiles_sub_804C348(void) {
-    GUEST_CALL(t3_loadTextWindowTiles);
-    return (call_t3_loadTextWindowTiles_result_sub_804C348){R4, G(Rec_t3_loadTextWindowTiles_result_sub_804C348_r5, R5),
-                                                            R6, R7};
-}
+enum {
+    WINDOW_TILE_GFX_VRAM = 0x600CA00,
+    WINDOW_TILE_GFX_SIZE = 0x320,
+    WINDOW_PALETTE_SIZE = 0x20,
+    WINDOW_BG3_CONTROL = 0x1F09,
+    WINDOW_BLEND_CONTROL = 0x48,
+    WINDOW_BLEND_SECOND_TARGETS = 0x37,
+    WINDOW_BLEND_FIRST_ALPHA = 8,
+    WINDOW_BLEND_SECOND_ALPHA = 0x10,
+    RECORD_INIT_VALUE = 2,
+    CLEAR_BACKGROUND = 3,
+    CLEAR_SIZE_TILES = 0x20,
+    WINDOW_COLUMN = 12 /* of the redrawn text window */
+};
 
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c, v;
-} call_chatbox_redrawTextWindow_result;
-/* register form: generated wrapper: chatbox_redrawTextWindow has no typed C interface yet */
-static inline call_chatbox_redrawTextWindow_result call_chatbox_redrawTextWindow(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(chatbox_redrawTextWindow);
-    return (call_chatbox_redrawTextWindow_result){
-        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+/* Set up the text window graphics, palette, background and blending, then draw the window.
+ * The dispatcher's record and three other words are handed back unchanged. */
+FlashScreenRegs setup_battle_flash_screen(u32 first_word, FlashScreenRecord *record, u32 second_word, u32 third_word) {
+    /* Queue the window tile graphics and palette. */
+    queue_eight_word_transfer(A_gfxData_86A10D0, WINDOW_TILE_GFX_VRAM, WINDOW_TILE_GFX_SIZE);
+    queue_eight_word_transfer(A_battleScreenFlashPalette_86A10B0, A_byte_3001B00, WINDOW_PALETTE_SIZE);
 
-/* Battle flash screen setup. The original pops r4-r7 on return, so the
- * caller's values are passed in and handed back unchanged. */
-
-FlashScreenRegs setup_battle_flash_screen(u32 saved_r4, FlashScreenRecord *saved_r5, u32 saved_r6, u32 saved_r7) {
-    /* Queue the flash tile graphics. */
-    call_QueueEightWordAlignedGFXTransfer_sub_804C348(A_gfxData_86A10D0, 0x600CA00, 0x320);
-
-    /* Queue the flash palette. Its r5 is the base for the store below. */
-    call_QueueEightWordAlignedGFXTransfer_result_sub_804C348 palette_queue =
-        call_QueueEightWordAlignedGFXTransfer_sub_804C348(A_battleScreenFlashPalette_86A10B0, A_byte_3001B00, 0x20);
-    u32 flash_base = palette_queue.r5;
-
-    /* Render info: set the flash window's attribute and clear two counters. */
+    /* Point BG3 at the window and reset two scroll values. */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    render_info->BG3Control = 0x1F09;
+    render_info->BG3Control = WINDOW_BG3_CONTROL;
     render_info->BG3ScrollY = 0;
     render_info->BG2ScrollX = 0;
 
-    /* Four-byte setup block for the flash effect. */
-    S2009740 *flash_block = eToolkit.Unk2009740_Ptr;
-    flash_block->BlendControlLow = 0x48;
-    flash_block->BlendSecondTargets = 0x37;
-    flash_block->BlendAlphaFirst = 8;
-    flash_block->BlendAlphaSecond = 0x10;
+    /* Blending used by the window. */
+    S2009740 *blend = eToolkit.Unk2009740_Ptr;
+    blend->BlendControlLow = WINDOW_BLEND_CONTROL;
+    blend->BlendSecondTargets = WINDOW_BLEND_SECOND_TARGETS;
+    blend->BlendAlphaFirst = WINDOW_BLEND_FIRST_ALPHA;
+    blend->BlendAlphaSecond = WINDOW_BLEND_SECOND_ALPHA;
 
-    ST8(flash_base + 0x13, 2);
+    (record)->unk_13 = RECORD_INIT_VALUE;
 
-    /* Run the flash effect with its fixed parameters. */
-    call_call_sub_3005EBA_sub_804C348(0, 0, 3, 0, 0x20, 0x20);
+    /* Clear the whole background with tile 0. */
+    fill_background_rect(0, 0, CLEAR_BACKGROUND, 0, CLEAR_SIZE_TILES, CLEAR_SIZE_TILES);
 
-    /* Load the text-window tiles. Its r5 is the base for the next store. */
-    call_t3_loadTextWindowTiles_result_sub_804C348 tiles = call_t3_loadTextWindowTiles_sub_804C348();
-    tiles.r5->unk_10 = 4;
+    load_text_window_tiles();
 
-    /* Redraw the chatbox. This is the last flag-setting step, so its
-     * N/Z/C/V are the flags the original leaves. */
-    call_chatbox_redrawTextWindow_result chat =
-        call_chatbox_redrawTextWindow(tiles.r4, (u32)(uintptr_t)tiles.r5, tiles.r6, tiles.r7);
+    /* Here the original stores 4 at 0x10 past the bottom edge of the cleared area (0x30): in the BIOS, where a
+     * store does nothing. */
 
-    FlashScreenRegs out = {chat.r0, chat.r1, chat.r2, chat.r3, saved_r4, (u32)(uintptr_t)saved_r5, saved_r6, saved_r7};
+    CopyTilesResult redraw = reload_text_window();
+
+    FlashScreenRegs out = {WINDOW_COLUMN, redraw.row,        redraw.offset, redraw.tile_ptr,
+                           first_word,    (uintptr_t)record, second_word,   third_word};
     return out;
 }
 
-/* Battle flash setup (entry point). Returns chatbox_redrawTextWindow's r0..r3,
- * and restores r4-r7 to the caller's values as the original's pop does. */
+/* Text window setup (entry point). */
 Next chatbox_initTextWindowGfx_804C348(void) {
     FlashScreenRegs out = setup_battle_flash_screen(R4, G(FlashScreenRecord, R5), R6, R7);
-    R0 = out.r0, R1 = out.r1, R2 = out.r2, R3 = out.r3;
+    R0 = out.r0, R1 = out.r1, R2 = out.tile_offset, R3 = out.tile_address;
     R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
+    SET_FLAGS_CMP(out.r1, out.r1); /* the tile copy ends when its row reaches the end row */
     RETURN_TO_CALLER();
 }
 
@@ -13540,7 +13520,7 @@ Next battle_render_setBlurAndAnimUpdate_804C478(void) {
 /* Fullscreen background step of a cutscene object: the object's step byte is a byte offset into a
  * two-entry handler table (0 = set up the background, 4 = draw its tiles). */
 
-void setup_background_tiles(FullscreenBgState *obj, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+CopyTilesResult setup_background_tiles(FullscreenBgState *bg);
 CopyTilesResult draw_fullscreen_background_tiles(Rec_draw_fullscreen_background_tiles_ctx *ctx);
 
 enum { STEP_SETUP_BACKGROUND = 0, STEP_DRAW_TILES = 4 };
@@ -13553,22 +13533,18 @@ typedef struct {
     bool keep_current;
 } BackgroundStepFlags;
 
-/* The four output words are written only where this step produces them; the setup step's callees
- * leave their own. saved_* are values the setup step hands through to its callees. */
+/* The four output words are written only where a step ran. */
 static BackgroundStepFlags run_object_handler(const Rec_run_object_handler_object_2 *object,
                                               Rec_draw_fullscreen_background_tiles_ctx *draw_ctx,
-                                              FullscreenBgState *object_address, u32 saved_6, u32 saved_7, u32 saved_8,
-                                              u32 saved_9, u32 saved_11, u32 saved_12, u32 *status, u32 *row,
-                                              u32 *offset, u32 *tile_ptr) {
+                                              FullscreenBgState *object_address, u32 *status, u32 *row, u32 *offset,
+                                              u32 *tile_ptr) {
     BackgroundStepFlags flags = {0, false, false, true};
 
     switch (object->unk_10) {
     case STEP_SETUP_BACKGROUND:
-        *status = off_804C524[0]; /* the handler's address stays unless a callee replaces it */
-        setup_background_tiles(object_address, saved_6, saved_7, saved_8, saved_9, saved_11, saved_12);
-        break;
     case STEP_DRAW_TILES: {
-        CopyTilesResult copy = draw_fullscreen_background_tiles(draw_ctx);
+        CopyTilesResult copy = object->unk_10 == STEP_SETUP_BACKGROUND ? setup_background_tiles(object_address)
+                                                                       : draw_fullscreen_background_tiles(draw_ctx);
         u32 difference = copy.row - copy.end_row;
 
         *status = 0;
@@ -13593,7 +13569,7 @@ Next cutscene_dispatchFullscreenBackgroundStep_804C510(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r11 = R11;
     BackgroundStepFlags flags =
         run_object_handler(G(Rec_run_object_handler_object_2, R5), G(Rec_draw_fullscreen_background_tiles_ctx, R5),
-                           G(FullscreenBgState, R5), R6, R7, R8, R9, R11, R12, &R0, &R1, &R2, &R3);
+                           G(FullscreenBgState, R5), &R0, &R1, &R2, &R3);
     R4 = saved_r4, R5 = saved_r5;
     SET_FLAGS_NZ(flags.nz_value | (flags.keep_current & !ZERO_FLAG()));
     cpu.c = flags.carry | (flags.keep_current & CARRY_FLAG());
@@ -13621,124 +13597,55 @@ Next render_clearLcdControlBit800_804C52C(void) {
 }
 
 /* ── sub_804C53C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6, r7;
-    bool c, v;
-} call_QueueEightWordAlignedGFXTransfer_result_sub_804C53C;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_sub_804C53C
-call_QueueEightWordAlignedGFXTransfer_sub_804C53C(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_sub_804C53C){R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+u32 install_dummy_bg_scroll_callbacks(void);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
+CopyTilesResult draw_fullscreen_background_tiles(Rec_draw_fullscreen_background_tiles_ctx *ctx);
 
-typedef struct {
-    u32 r3, r4;
-} call_SetDummyBGScrollCallbacks_result;
-/* register form: generated wrapper: SetDummyBGScrollCallbacks has no typed C interface yet */
-static inline call_SetDummyBGScrollCallbacks_result call_SetDummyBGScrollCallbacks_sub_804C53C(void) {
-    GUEST_CALL(SetDummyBGScrollCallbacks);
-    return (call_SetDummyBGScrollCallbacks_result){R3, R4};
-}
+enum {
+    TILE_GFX_VRAM_DEST = 0x600CF40,
+    SHARED_GFX_SIZE = 0x20,
+    FULLSCREEN_BG3_CONTROL = 0x1F09,
+    STEP_BACKGROUND_SET_UP = 4
+};
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_LoadGFXAnim_result_sub_804C53C;
-/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
-static inline call_LoadGFXAnim_result_sub_804C53C call_LoadGFXAnim_sub_804C53C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnim);
-    return (call_LoadGFXAnim_result_sub_804C53C){R3, R4,  R5,  R6,  R7,           R8,
-                                                 R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+/* The state carries a byte offset into the tables, which hold one word per variant. */
 
-/* register form: generated wrapper: drawFullscreenBackgroundTiles has no typed C interface yet */
-static inline void call_drawFullscreenBackgroundTiles(u32 r3, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11,
-                                                      u32 r12) {
-    R3 = r3;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(drawFullscreenBackgroundTiles);
-}
+/* Sets up a fullscreen background: queues its tile graphics, sets BG3 control,
+ * installs dummy BG scroll callbacks, loads two GFX animations for a nonzero
+ * variant, then draws the background tiles. */
+static CopyTilesResult init_fullscreen_background(FullscreenBgState *bg) {
+    u32 variant = bg->Variant / sizeof(u32);
 
-/* Reads a word from a per-variant table. The byte at +0xC of the object selects the entry. */
-static u32 variant_word(u32 table, Rec_variant_word_obj *obj) {
-    return LD32(table + (u32)obj->unk_0C);
-}
+    queue_eight_word_transfer(fullscreenBgTiles_804C58C[variant], TILE_GFX_VRAM_DEST,
+                              fullscreenBgTileBytes_804C59C[variant]);
+    queue_eight_word_transfer(fullscreenBgPalettes_804C5A8[variant], A_byte_3001B00, SHARED_GFX_SIZE);
 
-/* Sets up the background tiles for one battle object: queues the tile graphics,
- * sets the render-info halfword, installs the BG scroll callbacks, loads two GFX
- * animations for variant 1, then draws the fullscreen background.
- * Parameters r6..r12 are passed through unchanged to the draw call. The callees
- * return their final register values, so those are tracked after each call. */
-void setup_background_tiles(FullscreenBgState *obj, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    call_QueueEightWordAlignedGFXTransfer_result_sub_804C53C q;
-    call_SetDummyBGScrollCallbacks_result scroll;
-    call_LoadGFXAnim_result_sub_804C53C anim;
-    u32 r3;
+    eToolkit.RenderInfoPtr->BG3Control = FULLSCREEN_BG3_CONTROL;
+    install_dummy_bg_scroll_callbacks();
 
-    /* Queue this variant's tile graphics to VRAM 0x0600CF40. */
-    q = call_QueueEightWordAlignedGFXTransfer_sub_804C53C(variant_word(A_off_804C58C, G(Rec_variant_word_obj, obj)),
-                                                          0x600CF40,
-                                                          variant_word(A_byte_804C59C, G(Rec_variant_word_obj, obj)));
-    obj = G(FullscreenBgState, q.r5);
-    r6 = q.r6;
-    r7 = q.r7;
-
-    /* Queue the fixed 0x20-byte block at 0x3001B00. */
-    q = call_QueueEightWordAlignedGFXTransfer_sub_804C53C(variant_word(A_off_804C5A8, G(Rec_variant_word_obj, obj)),
-                                                          A_byte_3001B00, 0x20);
-    obj = G(FullscreenBgState, q.r5);
-    r6 = q.r6;
-    r7 = q.r7;
-
-    /* Set the halfword at +0xA of the toolkit's render info to 0x1F09. */
-    eToolkit.RenderInfoPtr->BG3Control = 0x1F09;
-
-    scroll = call_SetDummyBGScrollCallbacks_sub_804C53C();
-    r3 = scroll.r3;
-
-    /* Variant 1 also loads two GFX animation scripts. */
-    if (LD8((u32)(uintptr_t)obj + 0xC) != 0) {
-        anim = call_LoadGFXAnim_sub_804C53C(A_dword_804C4B0);
-        r3 = anim.r3;
-        obj = G(FullscreenBgState, anim.r5);
-        r6 = anim.r6;
-        r7 = anim.r7;
-        r8 = anim.r8;
-        r9 = anim.r9;
-        r11 = anim.r11;
-        r12 = anim.r12;
-
-        anim = call_LoadGFXAnim_sub_804C53C(A_dword_804C4E0);
-        r3 = anim.r3;
-        obj = G(FullscreenBgState, anim.r5);
-        r6 = anim.r6;
-        r7 = anim.r7;
-        r8 = anim.r8;
-        r9 = anim.r9;
-        r11 = anim.r11;
-        r12 = anim.r12;
+    if (bg->Variant != 0) {
+        load_gfx_anim(dword_804C4B0);
+        load_gfx_anim(dword_804C4E0);
     }
 
-    /* Mark the object's background as set up (state 4), then draw it. */
-    ST8((u32)(uintptr_t)obj + 0x10, 4);
-    call_drawFullscreenBackgroundTiles(r3, (u32)(uintptr_t)obj, r6, r7, r8, r9, r11, r12);
+    bg->Step = STEP_BACKGROUND_SET_UP;
+    return draw_fullscreen_background_tiles((Rec_draw_fullscreen_background_tiles_ctx *)bg);
 }
 
-/* sub_804C53C(r5 = object, r6..r12 = pass-through) -> flags and registers left by the draw call */
+/* For C callers. */
+CopyTilesResult setup_background_tiles(FullscreenBgState *bg) {
+    return init_fullscreen_background(bg);
+}
+
+/* sub_804C53C(r5 = background state) -> registers and flags left by the tile draw */
 Next sub_804C53C(void) {
-    setup_background_tiles(G(FullscreenBgState, R5), R6, R7, R8, R9, R11, R12);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    CopyTilesResult copy = init_fullscreen_background(G(FullscreenBgState, saved_r5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    R0 = 0;
+    R1 = copy.row, R2 = copy.offset, R3 = copy.tile_ptr;
+    SET_FLAGS_CMP(copy.row, copy.end_row);
     RETURN_TO_CALLER();
 }
 

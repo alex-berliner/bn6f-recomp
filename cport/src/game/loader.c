@@ -889,9 +889,9 @@ void load_robot_control_comp_bg_anim(void) {
 /* RobotControlComp_LoadBGAnim(r10 = toolkit); r1-r3 are left as LoadBGAnimData leaves them */
 Next RobotControlComp_LoadBGAnim(void) {
     BGAnimLoadResult result = load_map_bg_anim_RobotControlComp_LoadBGAnim(R3, R4);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.load_word;
+    R2 = result.load_address;
+    R3 = result.anim_result;
     RETURN_TO_CALLER();
 }
 
@@ -1122,9 +1122,9 @@ void aquarium_comp_load_bg_anim(void) {
 /* AquariumComp_LoadBGAnim(r10 = toolkit) -> r1-r3 as left by LoadBGAnimData */
 Next AquariumComp_LoadBGAnim(void) {
     BGAnimLoadResult result = load_aquarium_map_background(R3, R4);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.load_word;
+    R2 = result.load_address;
+    R3 = result.anim_result;
     RETURN_TO_CALLER();
 }
 
@@ -1373,9 +1373,9 @@ void judge_tree_comp_load_bg_anim(void) {
 /* JudgeTreeComp_LoadBGAnim(r10 = toolkit) */
 Next JudgeTreeComp_LoadBGAnim(void) {
     BGAnimLoadResult result = load_judge_tree_bg(R3, R4);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.load_word;
+    R2 = result.load_address;
+    R3 = result.anim_result;
     RETURN_TO_CALLER();
 }
 
@@ -1627,9 +1627,9 @@ void mr_weather_comp_load_bg_anim(void) {
 /* MrWeatherComp_LoadBGAnim(r10 = toolkit) -> r1..r3 as left by LoadBGAnimData */
 Next MrWeatherComp_LoadBGAnim(void) {
     BGAnimLoadResult result = load_map_background(R3, R4);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.load_word;
+    R2 = result.load_address;
+    R3 = result.anim_result;
     RETURN_TO_CALLER();
 }
 
@@ -1892,9 +1892,9 @@ void load_pavilion_comp_bg_anim(void) {
 Next PavilionComp_LoadBGAnim(void) {
     u32 saved_r4 = R4; /* this function preserves r4 */
     BGAnimLoadResult result = load_current_pavilion_bg(R3, R4);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.load_word;
+    R2 = result.load_address;
+    R3 = result.anim_result;
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -2160,9 +2160,9 @@ void homepages_load_bg_anim(void) {
 /* HomePages_LoadBGAnim(r10 = toolkit) -> r1-r3 as left by LoadBGAnimData */
 Next HomePages_LoadBGAnim(void) {
     BGAnimLoadResult result = load_home_page_bg_anim(R3, R4);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.load_word;
+    R2 = result.load_address;
+    R3 = result.anim_result;
     RETURN_TO_CALLER();
 }
 
@@ -2229,7 +2229,7 @@ Next HomePages_UnkFunction_806c4b0(void) {
 }
 
 /* ── homePages_loadGfxAnimAndSetFlag16F1_806C4F8 ── */
-void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 enum {
@@ -2559,9 +2559,9 @@ void load_comps1_bg_anim(void) {
 /* Comps1_LoadBGAnim(r10 = toolkit); r1-r3 are left as LoadBGAnimData sets them. */
 Next Comps1_LoadBGAnim(void) {
     BGAnimLoadResult result = load_map_bg_anim_Comps1_LoadBGAnim(R3, R4);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.load_word;
+    R2 = result.load_address;
+    R3 = result.anim_result;
     RETURN_TO_CALLER();
 }
 
@@ -2893,9 +2893,9 @@ void load_comps2_bg_anim(void) {
 /* Comps2_LoadBGAnim(r10 = toolkit) -> r1-r3 as LoadBGAnimData returns them. */
 Next Comps2_LoadBGAnim(void) {
     BGAnimLoadResult result = setup_comps2_background(R3, R4);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.load_word;
+    R2 = result.load_address;
+    R3 = result.anim_result;
     RETURN_TO_CALLER();
 }
 
@@ -3220,9 +3220,9 @@ void central_area_load_bg_anim(void) {
 /* CentralArea_LoadBGAnim(r10 = toolkit) -> r1-r3 as left by LoadBGAnimData */
 Next CentralArea_LoadBGAnim(void) {
     BGAnimLoadResult result = load_central_area_bg(R3, R4);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.load_word;
+    R2 = result.load_address;
+    R3 = result.anim_result;
     RETURN_TO_CALLER();
 }
 
@@ -3457,9 +3457,9 @@ void load_seaside_area_bg_anim(void) {
 /* SeasideArea_LoadBGAnim(r10 = toolkit) */
 Next SeasideArea_LoadBGAnim(void) {
     BGAnimLoadResult loaded = setup_seaside_area_bg(R3, R4);
-    R1 = loaded.r1;
-    R2 = loaded.r2;
-    R3 = loaded.r3;
+    R1 = loaded.load_word;
+    R2 = loaded.load_address;
+    R3 = loaded.anim_result;
     RETURN_TO_CALLER();
 }
 
@@ -3685,9 +3685,9 @@ void green_area_load_bg_anim(void) {
 /* GreenArea_LoadBGAnim(r10 = toolkit). r1-r3 are left as LoadBGAnimData sets them. */
 Next GreenArea_LoadBGAnim(void) {
     BGAnimLoadResult result = load_green_area_background(R3, R4);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.load_word;
+    R2 = result.load_address;
+    R3 = result.anim_result;
     RETURN_TO_CALLER();
 }
 
@@ -3907,9 +3907,9 @@ Next Underground_LoadBGAnim(void) {
     /* r4 must be preserved; r1-r3 are left as the animation load returns them. */
     u32 saved_r4 = R4;
     BGAnimLoadResult result = setup_underground_background(R3, saved_r4);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.load_word;
+    R2 = result.load_address;
+    R3 = result.anim_result;
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -4138,9 +4138,9 @@ void skyacdc_area_load_bg_anim(void) {
 /* SkyACDCArea_LoadBGAnim(r10 = toolkit) -> r1-r3 as left by LoadBGAnimData */
 Next SkyACDCArea_LoadBGAnim(void) {
     BGAnimLoadResult result = load_map_bg_effects(R3, R4);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.load_word;
+    R2 = result.load_address;
+    R3 = result.anim_result;
     RETURN_TO_CALLER();
 }
 
@@ -4446,9 +4446,9 @@ void load_undernet_bg_anim(void) {
 
 Next Undernet_LoadBGAnim(void) {
     BGAnimLoadResult result = install_undernet_bg_anim(R3, R4);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.load_word;
+    R2 = result.load_address;
+    R3 = result.anim_result;
     RETURN_TO_CALLER();
 }
 
@@ -4714,9 +4714,9 @@ void load_graveyard_bg_anim(void) {
 Next GraveyardImmortalArea_LoadBGAnim(void) {
     u32 caller_r4 = R4; /* the original restores r4 */
     BGAnimLoadResult result = load_map_bg_anim(R3, R4);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.load_word;
+    R2 = result.load_address;
+    R3 = result.anim_result;
     R4 = caller_r4;
     RETURN_TO_CALLER();
 }

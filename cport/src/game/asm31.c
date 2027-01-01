@@ -15537,129 +15537,41 @@ Next battle_initObjectSprite(void) {
 }
 
 /* ── battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
-static inline u32 call_GetBattleMode(void) {
-    GUEST_CALL(GetBattleMode);
-    return R0;
-}
-
 u16 get_sprite_color_shader(BattleObject *object);
-/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
-static inline u32 call_sprite_getColorShader_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(BattleObject *object) {
-    return get_sprite_color_shader(object);
-}
+u32 get_battle_mode(void);
+u32 set_color_shader(u32 color_shader, ObjectHeader *header);
+u32 sprite_palette_of(ObjectHeader *object);
+FinalPaletteResult set_final_palette_sprite_setFinalPalette(ObjectHeader *object, u32 palette_bits);
+SpriteFlagMosaic read_sprite_flag10_and_mosaic_high(ObjectHeader *object);
+MosaicRegs apply_mosaic(u32 size, u32 spriteFlag, ObjectHeader *object);
+ObjectFlip read_object_flip(BattleObject *obj);
+SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
+MosaicScalingResult get_mosaic_scaling_params(ObjectHeader *object);
+SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, ObjectHeader *objectBase);
+void start_action4_on_battle_flag(BattleObject *object);
+void update_sprite_and_partner_death(BattleObject *object);
+void dispatch_phase_after_sprite_update(u32 spawnArg1, u32 spawnArg2, BattleObject *spawnArg3, BattleObject *object);
+void object_timer_expire(BattleObject *object, u32 sprite_arg, BattleObject *related_arg);
 
-/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
-static inline void call_sprite_setColorShader_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setColorShader);
-}
+enum {
+    UNPAUSE_BATTLE_MODE = 6,   /* battle mode in which the mirror object may be unpaused */
+    UNPAUSE_PHASE_INDEX = 0xC, /* battle state phase in which it is unpaused */
 
-typedef struct {
-    u32 r1;
-} call_sprite_getFinalPalette_result_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA;
-/* register form: generated wrapper: sprite_getFinalPalette has no typed C interface yet */
-static inline call_sprite_getFinalPalette_result_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA
-call_sprite_getFinalPalette_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getFinalPalette);
-    return (call_sprite_getFinalPalette_result_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA){R1};
-}
-
-typedef struct {
-    u32 r0, r2;
-} call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_result_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA;
-/* register form: generated wrapper: obj_getSpriteFlag10AndRenderInfoHigh_8002F3E has no typed C interface yet */
-static inline call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_result_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA
-call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(obj_getSpriteFlag10AndRenderInfoHigh_8002F3E);
-    return (
-        call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_result_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA){
-        R0, R2};
-}
-
-typedef struct {
-    u32 r0;
-} call_object_getFlip_result_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA;
-/* register form: generated wrapper: object_getFlip has no typed C interface yet */
-static inline call_object_getFlip_result_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA
-call_object_getFlip_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlip);
-    return (call_object_getFlip_result_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA){R0};
-}
-
-/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
-static inline void call_sprite_setFlip_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setFlip);
-}
-
-typedef struct {
-    u32 r0, r2;
-} call_sprite_getMosaicScalingParameters_result_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA;
-/* register form: generated wrapper: sprite_getMosaicScalingParameters has no typed C interface yet */
-static inline call_sprite_getMosaicScalingParameters_result_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA
-call_sprite_getMosaicScalingParameters_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getMosaicScalingParameters);
-    return (call_sprite_getMosaicScalingParameters_result_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA){R0, R2};
-}
-
-/* register form: generated wrapper: sprite_setAlpha has no typed C interface yet */
-static inline void call_sprite_setAlpha_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(u32 r0, u32 r2, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_setAlpha);
-}
-
-/* Header flag bits touched here */
-
-/* sprite_setFinalPalette has no generated wrapper: r1 = palette, r5 = object. */
-static void set_final_palette_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(
-    u32 palette,
-    u32 obj) { /* register form: calls sprite_setFinalPalette, which has no typed C interface yet (noted by the tool) */
-    R1 = palette;
-    R5 = obj;
-    GUEST_CALL(sprite_setFinalPalette);
-}
-
-/* loc_8002F02 has no generated wrapper: applies the sprite flag 0x10 / render info
- * pair (r0, r2) to the sprite of the object in r5. */
-static void apply_sprite_render_info_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(
-    u32 flag10, u32 render_info,
-    u32 obj) { /* register form: calls loc_8002F02, which has no typed C interface yet (noted by the tool) */
-    R0 = flag10;
-    R2 = render_info;
-    R5 = obj;
-    GUEST_CALL(loc_8002F02);
-}
-
-/* Run the handler for the object's current action (r4 = related object, r5 = object). */
-static void run_action_handler_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(
-    u32 action, u32 handler, u32 related,
-    u32 obj) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = action;
-    R1 = handler;
-    R4 = related;
-    R5 = obj;
-    GUEST_CALL_ADDR(handler);
-}
+    /* CurAction: byte offsets into the handler table */
+    ACTION_RESET_ON_BATTLE_FLAG = 0x0,
+    ACTION_UPDATE_AND_PARTNER_DEATH = 0x4,
+    ACTION_DISPATCH_PHASE = 0x8,
+    ACTION_TIMER_EXPIRE = 0xC
+};
 
 /* Make this battle object's sprite mirror its related object (visibility, color shader,
  * palette, render info, facing, mosaic/alpha), then run its current action. */
 void mirror_related_sprite_and_dispatch(BattleObject *obj) {
-    /* In battle mode 6 with battle state index 0xC, clear header flag bit 2 if set */
-    if (call_GetBattleMode() == 6 && (obj->Flags & OBJECT_FLAG_PAUSE_UPDATE) != 0) {
+    /* In this battle mode and phase, unpause the object if it is paused */
+    if (get_battle_mode() == UNPAUSE_BATTLE_MODE && (obj->Flags & OBJECT_FLAG_PAUSE_UPDATE) != 0) {
         BattleState *battle_state = eToolkit.BattleStatePtr;
-        if (battle_state->PhaseIndex == 0xC) {
-            u32 flags = obj->Flags;
-            obj->Flags = flags & ~OBJECT_FLAG_PAUSE_UPDATE;
+        if (battle_state->PhaseIndex == UNPAUSE_PHASE_INDEX) {
+            obj->Flags &= ~OBJECT_FLAG_PAUSE_UPDATE;
         }
     }
 
@@ -15669,40 +15581,53 @@ void mirror_related_sprite_and_dispatch(BattleObject *obj) {
     u32 related_visible = related->Flags & OBJECT_FLAG_VISIBLE;
     obj->Flags = own_flags | related_visible;
 
-    u32 shader = call_sprite_getColorShader_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(obj->RelatedObject1Ptr);
-    call_sprite_setColorShader_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(shader, (uintptr_t)obj);
+    u32 shader = get_sprite_color_shader(obj->RelatedObject1Ptr);
+    set_color_shader(shader, (ObjectHeader *)obj);
 
-    u32 palette = call_sprite_getFinalPalette_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(
-                      (uintptr_t)obj->RelatedObject1Ptr)
-                      .r1;
-    set_final_palette_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(palette, (uintptr_t)obj);
+    u32 palette = sprite_palette_of((ObjectHeader *)obj->RelatedObject1Ptr);
+    set_final_palette_sprite_setFinalPalette((ObjectHeader *)obj, palette);
 
-    call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_result_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA info =
-        call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(
-            (uintptr_t)obj->RelatedObject1Ptr);
-    apply_sprite_render_info_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(info.r0, info.r2, (uintptr_t)obj);
+    SpriteFlagMosaic sprite_info = read_sprite_flag10_and_mosaic_high((ObjectHeader *)obj->RelatedObject1Ptr);
+    apply_mosaic(sprite_info.mosaic_high, sprite_info.sprite_flag10, (ObjectHeader *)obj);
 
     /* Face the same way as the related object */
     BattleObject *source = obj->RelatedObject1Ptr;
     obj->DirectionFlip = source->DirectionFlip;
-    u32 flip = call_object_getFlip_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA((uintptr_t)obj).r0;
-    call_sprite_setFlip_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(flip, (uintptr_t)obj);
+    u32 flipped = read_object_flip(obj).flipped;
+    set_sprite_flip_sprite_setFlip(flipped, (uintptr_t)obj);
 
-    call_sprite_getMosaicScalingParameters_result_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA mosaic =
-        call_sprite_getMosaicScalingParameters_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(
-            (uintptr_t)obj->RelatedObject1Ptr);
-    call_sprite_setAlpha_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(mosaic.r0, mosaic.r2, (uintptr_t)obj);
+    MosaicScalingResult mosaic = get_mosaic_scaling_params((ObjectHeader *)obj->RelatedObject1Ptr);
+    SpriteAlphaResult_sprite_setAlpha alpha =
+        sprite_set_alpha(mosaic.scalingParam, mosaic.spriteFlags, (ObjectHeader *)obj);
 
-    /* CurAction is a byte offset into the handler table */
+    /* CurAction is a byte offset into the handler table. The last two handlers also
+     * receive their own table entry and values left by setting the alpha; the blend
+     * block address has no typed pointer source here. */
     u32 action = obj->CurAction;
     u32 handler = off_80BC258[action / sizeof(*off_80BC258)];
-    run_action_handler_battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(action, handler, (uintptr_t)related,
-                                                                           (uintptr_t)obj);
+    switch (action) {
+    case ACTION_RESET_ON_BATTLE_FLAG:
+        start_action4_on_battle_flag(obj);
+        break;
+    case ACTION_UPDATE_AND_PARTNER_DEATH:
+        update_sprite_and_partner_death(obj);
+        break;
+    case ACTION_DISPATCH_PHASE:
+        dispatch_phase_after_sprite_update(handler, alpha.blendControl, (BattleObject *)alpha.blendBlock, obj);
+        break;
+    case ACTION_TIMER_EXPIRE:
+        object_timer_expire(obj, handler, (BattleObject *)alpha.blendBlock);
+        break;
+    default: /* past the end of the table: out of domain */
+        break;
+    }
 }
 
 /* battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(r5 = battle object, r10 = toolkit) */
 Next battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(void) {
+    u32 object = R5;
     mirror_related_sprite_and_dispatch(G(BattleObject, R5));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -60117,17 +60042,9 @@ Next battleObject_kind0x16Handler_80C6C14(void) {
 }
 
 /* ── battleObject_kind0x16SnakearmStep_80C6C6A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2;
-    BattleObject *r5;
-} call_battle_pickFrontTargetPanel_result;
-/* register form: generated wrapper: battle_pickFrontTargetPanel has no typed C interface yet */
-static inline call_battle_pickFrontTargetPanel_result call_battle_pickFrontTargetPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_pickFrontTargetPanel);
-    return (call_battle_pickFrontTargetPanel_result){R0, R1, R2, G(BattleObject, R5)};
-}
+/* Typed functions of the game that the snake arm calls. */
+TargetPanel_battle_pickFrontTargetPanel choose_front_target_panel(BattleObject *obj, const u32 *param_table,
+                                                                  u32 *row_code);
 
 FrontDirection front_direction_of(BattleObject *obj);
 /* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
@@ -60135,23 +60052,8 @@ static inline u32 call_object_getFrontDirection_battleObject_kind0x16SnakearmSte
     return front_direction_of(obj).facing_multiplier;
 }
 
-typedef struct {
-    BattleObject *r5;
-    u32 r7;
-} call_battle_spawnBasicObjectKind0x16_80C6CE4_result;
-/* register form: generated wrapper: battle_spawnBasicObjectKind0x16_80C6CE4 has no typed C interface yet */
-static inline call_battle_spawnBasicObjectKind0x16_80C6CE4_result call_battle_spawnBasicObjectKind0x16_80C6CE4(
-    u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    GUEST_CALL(battle_spawnBasicObjectKind0x16_80C6CE4);
-    return (call_battle_spawnBasicObjectKind0x16_80C6CE4_result){G(BattleObject, R5), R7};
-}
+SpawnKind16Result spawn_basic_object_kind_16(u32 panelX, u32 panelY, u32 spawnY, u32 spawnZ, u32 spawnParams,
+                                             BattleObject *relatedObject, u32 damageCounterDisabler);
 
 struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(ObjectHeader *object);
 /* generated wrapper: sprite_getFrameParameters calls its typed function read_sprite_frame_params directly (C values, no guest registers) */
@@ -60167,76 +60069,66 @@ static inline u32 call_object_clearCollisionRegion_battleObject_kind0x16Snakearm
     return 0;
 }
 
-/* Result registers of battleObject_kind0x16SnakearmStep_80C6C6A: r1 and r5,
- * plus r4 and r6, which the original restores from the stack before returning. */
+enum {
+    SNAKEARM_PARAM1_LAST = 0xE, /* last Param1 value that aims at a picked front panel */
+    SNAKEARM_FRAME_END = 0x80,  /* sprite frame attribute bit: the segment's animation is over */
+    SNAKEARM_FINISHED_X = 0xF0  /* X position given to a segment whose animation is over */
+};
 
-/* Picks the target panel (the panel in front for Param1 outside 0x0C..0x0E),
- * spawns the snake-arm object there, and marks the action as 4.
- * Returns the object pointer the spawn call leaves in r5. */
-static BattleObject *snakearm_launch(BattleObject *obj, u32 entry_r2) {
-    u32 targetX, targetY, spawnR2 = entry_r2;
+/* Picks the target panel (a chosen front panel for Param1 0x0C..0x0E, else the panel
+ * one ahead), spawns the next snake-arm segment there, and waits for the animation. */
+static void snakearm_launch(BattleObject *obj, u32 spawn_y) {
+    u32 panel_x, panel_y;
     u32 param1 = obj->Param1;
 
-    if (param1 >= BATTLE_OBJECT_PARAM1_SNAKEARM_FIRST && param1 <= 0xE) {
-        /* Pick a panel in front of the target area. */
-        call_battle_pickFrontTargetPanel_result pick = call_battle_pickFrontTargetPanel((u32)(uintptr_t)obj);
-        targetX = pick.r0;
-        targetY = pick.r1;
-        spawnR2 = pick.r2;
-        obj = pick.r5;
+    if (param1 >= BATTLE_OBJECT_PARAM1_SNAKEARM_FIRST && param1 <= SNAKEARM_PARAM1_LAST) {
+        /* Picking the panel also replaces the spawn Y value with the chosen row code.
+         * The front-panel table is a ROM table known only by its address. */
+        TargetPanel_battle_pickFrontTargetPanel target = choose_front_target_panel(obj, off_8109784, &spawn_y);
+        panel_x = target.x;
+        panel_y = target.y;
     } else {
         /* Spawn one panel ahead of the object's current panel. */
-        u32 frontOffset = call_object_getFrontDirection_battleObject_kind0x16SnakearmStep_80C6C6A(obj);
-        targetX = frontOffset + obj->PanelX;
-        targetY = obj->PanelY;
+        u32 front_offset = call_object_getFrontDirection_battleObject_kind0x16SnakearmStep_80C6C6A(obj);
+        panel_x = front_offset + obj->PanelX;
+        panel_y = obj->PanelY;
     }
 
     u32 params = obj->Params;
-    u32 damageDisabler = obj->DamageAndStaminaDamageCounterDisabler;
-    call_battle_spawnBasicObjectKind0x16_80C6CE4_result spawned =
-        call_battle_spawnBasicObjectKind0x16_80C6CE4(targetX, targetY, spawnR2, 0, params, obj, damageDisabler);
-    spawned.r5->CurAction = CUR_ACTION_WAIT_ANIM;
-    return spawned.r5;
+    u32 damage_disabler = obj->DamageAndStaminaDamageCounterDisabler;
+    spawn_basic_object_kind_16(panel_x, panel_y, spawn_y, 0, params, obj, damage_disabler);
+    obj->CurAction = CUR_ACTION_WAIT_ANIM;
 }
 
-/* Per-frame step of the snake arm. entry_r4 and entry_r6 are the values the
- * caller holds; they are handed back unchanged because the original pops them. */
-SnakearmStepResult snakearm_step(BattleObject *obj, u32 entry_r2, u32 entry_r4, u32 entry_r6) {
-    SnakearmStepResult out;
-    u32 timer;
-
+/* Per-frame step of the snake arm. step_param and step_extra are handed back unchanged. */
+SnakearmStepResult snakearm_step(BattleObject *obj, u32 spawn_y, u32 step_param, u32 step_extra) {
     /* First step moves the object from phase 0 to phase 1. */
     if (obj->CurPhase == 0) {
         obj->CurPhase = 1;
     }
 
-    /* Timer is a halfword. Subtract in 32 bits so that a stored 1 reaches
-     * zero exactly as the original's sub/strh/bne sequence does. */
-    timer = obj->Timer - 1;
+    /* Timer is a halfword. Subtract in 32 bits so that only a stored 1 reaches zero. */
+    u32 timer = obj->Timer - 1;
     obj->Timer = timer;
     if (timer == 0) {
-        obj = snakearm_launch(obj, entry_r2);
+        snakearm_launch(obj, spawn_y);
     }
 
-    /* Clear the X position once the sprite frame has bit 0x80 set,
-     * and free the collision region. Otherwise r1 is left as 0x80. */
+    /* Once the sprite frame ends, move the segment's X position away and
+     * free its collision region. Otherwise the tested bit is what is reported. */
     u32 frame = call_sprite_getFrameParameters_battleObject_kind0x16SnakearmStep_80C6C6A((ObjectHeader *)obj);
-    if ((frame & 0x80) != 0) {
-        obj->X16 = 0xF0;
-        out.r1 = call_object_clearCollisionRegion_battleObject_kind0x16SnakearmStep_80C6C6A(obj);
-    } else {
-        out.r1 = 0x80;
+    u32 step_value = SNAKEARM_FRAME_END;
+    if ((frame & SNAKEARM_FRAME_END) != 0) {
+        obj->X16 = SNAKEARM_FINISHED_X;
+        step_value = call_object_clearCollisionRegion_battleObject_kind0x16SnakearmStep_80C6C6A(obj);
     }
 
-    out.object = (uintptr_t)obj;
-    out.r4 = entry_r4;
-    out.r6 = entry_r6;
-    return out;
+    return (SnakearmStepResult){step_value, (uintptr_t)obj, step_param, step_extra};
 }
 
 /* battleObject_kind0x16SnakearmStep_80C6C6A: r2 r5 -> r1 r5 (r4 and r6 preserved) */
 Next battleObject_kind0x16SnakearmStep_80C6C6A(void) {
-    /* register form: the spawn wrapper overwrites r4 and r6 with its arguments;
+    /* register form: callees may leave r4 and r6 changed;
      * the original pops the saved values back, so they are written back here. */
     SnakearmStepResult out = snakearm_step(G(BattleObject, R5), R2, R4, R6);
     R1 = out.r1;

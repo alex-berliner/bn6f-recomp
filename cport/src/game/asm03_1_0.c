@@ -1629,11 +1629,13 @@ static JackInCallerValues run_jack_in_step(u32 callerFirst, u32 callerSecond, u3
 }
 
 Next ho_jackIn_80341B6(void) {
+    u32 caller_r9 = R9, caller_r11 = R11;
     JackInCallerValues kept = run_jack_in_step(R4, R5, R6, R7, (MapEnterRegs *)&R8);
     R4 = kept.firstKept;
     R5 = kept.secondKept;
     R6 = kept.thirdKept;
     R7 = kept.fourthKept;
+    R9 = caller_r9, R11 = caller_r11;
     RETURN_TO_CALLER();
 }
 
@@ -4018,45 +4020,113 @@ Next mapObject_spawnMapObjectsForMap(void) {
 }
 
 /* ── LoadBGAnimForMapGroup ── */
-/* register form: the loader is reached through a jump table and leaves its own value in r3,
- * which callers see; it may also use r4-r7, which this function must give back unchanged. */
-static u32 call_internet_bg_anim_loader(u32 table_offset, u32 loader, u32 game_state) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
+BGAnimLoadResult load_map_bg_anim_RobotControlComp_LoadBGAnim(u32 extra_a, u32 extra_b);
+BGAnimLoadResult load_aquarium_map_background(u32 extra_a, u32 extra_b);
+BGAnimLoadResult load_judge_tree_bg(u32 scroll_extra_a, u32 scroll_extra_b);
+BGAnimLoadResult load_map_background(u32 extra_a, u32 extra_b);
+BGAnimLoadResult load_current_pavilion_bg(u32 extra_a, u32 extra_b);
+BGAnimLoadResult load_home_page_bg_anim(u32 extraA, u32 extraB);
+BGAnimLoadResult load_map_bg_anim_Comps1_LoadBGAnim(u32 extra_a, u32 extra_b);
+BGAnimLoadResult setup_comps2_background(u32 extra_a, u32 extra_b);
+BGAnimLoadResult load_central_area_bg(u32 extraA, u32 extraB);
+BGAnimLoadResult setup_seaside_area_bg(u32 extra_a, u32 extra_b);
+BGAnimLoadResult load_green_area_background(u32 extra_a, u32 extra_b);
+BGAnimLoadResult setup_underground_background(u32 extra_in_a, u32 extra_in_b);
+BGAnimLoadResult load_map_bg_effects(u32 extra_a, u32 extra_b);
+BGAnimLoadResult install_undernet_bg_anim(u32 extra_a, u32 extra_b);
+BGAnimLoadResult load_map_bg_anim(u32 extra_a, u32 extra_b);
 
-    R0 = table_offset;
-    R2 = loader;
-    R3 = game_state;
-    GUEST_CALL_ADDR(loader);
+/* Byte offsets of the loaders, one per Internet map group. */
+enum {
+    LOADER_ROBOT_CONTROL_COMP = 0x0,
+    LOADER_AQUARIUM_COMP = 0x4,
+    LOADER_JUDGE_TREE_COMP = 0x8,
+    LOADER_MR_WEATHER_COMP = 0xC,
+    LOADER_PAVILION_COMP = 0x14,
+    LOADER_HOME_PAGES = 0x20,
+    LOADER_COMPS1 = 0x30,
+    LOADER_COMPS2 = 0x34,
+    LOADER_CENTRAL_AREA = 0x40,
+    LOADER_SEASIDE_AREA = 0x44,
+    LOADER_GREEN_AREA = 0x48,
+    LOADER_UNDERGROUND = 0x4C,
+    LOADER_SKY_ACDC_AREA = 0x50,
+    LOADER_UNDERNET = 0x54,
+    LOADER_GRAVEYARD_IMMORTAL_AREA = 0x58
+};
 
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    return R3;
-}
-
-/* Only Internet map groups have background animation loaders in this table. */
-u32 load_bg_anim_for_map_group(void) {
+/* Only Internet map groups have background animation loaders. */
+BGAnimLoadResult load_internet_bg_anim(u32 load_word, u32 load_address, u32 loader_extra) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
+    u32 game_state_address = (uintptr_t)game_state;
+    BGAnimLoadResult anim = {.load_word = load_word, .load_address = load_address, .anim_result = game_state_address};
 
     if (map_group < INTERNET_MAP_GROUP_START) {
-        return (uintptr_t)game_state;
+        return anim;
     }
 
-    const u32 *loaders = (const u32 *)A_InternetLoadBGAnimJumptable;
-    u32 loader_index = map_group - INTERNET_MAP_GROUP_START;
-    u32 table_offset = loader_index * sizeof(*loaders);
-    u32 loader = loaders[loader_index];
+    switch ((map_group - INTERNET_MAP_GROUP_START) << 2) {
+    case LOADER_ROBOT_CONTROL_COMP:
+        anim = load_map_bg_anim_RobotControlComp_LoadBGAnim(game_state_address, loader_extra);
+        break;
+    case LOADER_AQUARIUM_COMP:
+        anim = load_aquarium_map_background(game_state_address, loader_extra);
+        break;
+    case LOADER_JUDGE_TREE_COMP:
+        anim = load_judge_tree_bg(game_state_address, loader_extra);
+        break;
+    case LOADER_MR_WEATHER_COMP:
+        anim = load_map_background(game_state_address, loader_extra);
+        break;
+    case LOADER_PAVILION_COMP:
+        anim = load_current_pavilion_bg(game_state_address, loader_extra);
+        break;
+    case LOADER_HOME_PAGES:
+        anim = load_home_page_bg_anim(game_state_address, loader_extra);
+        break;
+    case LOADER_COMPS1:
+        anim = load_map_bg_anim_Comps1_LoadBGAnim(game_state_address, loader_extra);
+        break;
+    case LOADER_COMPS2:
+        anim = setup_comps2_background(game_state_address, loader_extra);
+        break;
+    case LOADER_CENTRAL_AREA:
+        anim = load_central_area_bg(game_state_address, loader_extra);
+        break;
+    case LOADER_SEASIDE_AREA:
+        anim = setup_seaside_area_bg(game_state_address, loader_extra);
+        break;
+    case LOADER_GREEN_AREA:
+        anim = load_green_area_background(game_state_address, loader_extra);
+        break;
+    case LOADER_UNDERGROUND:
+        anim = setup_underground_background(game_state_address, loader_extra);
+        break;
+    case LOADER_SKY_ACDC_AREA:
+        anim = load_map_bg_effects(game_state_address, loader_extra);
+        break;
+    case LOADER_UNDERNET:
+        anim = install_undernet_bg_anim(game_state_address, loader_extra);
+        break;
+    case LOADER_GRAVEYARD_IMMORTAL_AREA:
+        anim = load_map_bg_anim(game_state_address, loader_extra);
+        break;
+    default:
+        /* no loader for this map group: out of domain */
+        break;
+    }
 
-    return call_internet_bg_anim_loader(table_offset, loader, (uintptr_t)game_state);
+    return anim;
 }
 
 Next LoadBGAnimForMapGroup(void) {
-    R3 = load_bg_anim_for_map_group();
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    BGAnimLoadResult anim = load_internet_bg_anim(R1, R2, saved_r4);
+    R1 = anim.load_word;
+    R2 = anim.load_address;
+    R3 = anim.anim_result;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

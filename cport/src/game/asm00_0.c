@@ -1263,7 +1263,7 @@ GfxQueueResult queue_gfx_transfer_QueueWordAlignedGFXTransfer(u32 src, u32 dest,
 
 Next QueueWordAlignedGFXTransfer(void) {
     GfxQueueResult result = queue_gfx_transfer_QueueWordAlignedGFXTransfer(R0, R1, R2, GFX_COPY_WORD_ALIGNED);
-    R3 = result.r3;
+    R3 = result.count_address_or_queue_word;
     RETURN_TO_CALLER();
 }
 
@@ -1473,110 +1473,112 @@ Next decompAndCopyData(void) {
  * gets unpacked into the entry's buffer before queueing. */
 #define GFX_SOURCE_PACKED 0x80000000u
 
-/* Size of one entry in the transfer list handled below. */
-#define GFX_TRANSFER_ENTRY_SIZE 12
+enum {
+    UNPACK_HEADER_SIZE = 4,           /* the word in front of unpacked data */
+    HWORD_SIZE_REMAINDER_MASK = 3,    /* clear: the size is a whole number of words */
+    BURST_SIZE_REMAINDER_MASK = 0x1F, /* clear: the size is a whole number of 32-byte bursts */
+    LIST_COPY_BYTE_ALIGNED = 1,
+    LIST_COPY_HWORD_ALIGNED = 2,
+    LIST_COPY_WORD_ALIGNED = 3
+};
 
-/* register form: calls QueueByteAlignedGFXTransfer outside this file, which has no typed C interface yet */
-static void queue_byte_aligned_transfer(u32 src, u32 dest, u32 size) {
-    R0 = src;
-    R1 = dest;
-    R2 = size;
-    GUEST_CALL(QueueByteAlignedGFXTransfer);
-}
+/* One request of a transfer list, layout as this function uses it. */
+typedef struct {
+    const u8 *Source; /* NULL ends the list; may carry GFX_SOURCE_PACKED */
+    u32 Dest;
+    u32 *Buffer; /* packed source: where the data is unpacked;
+                         plain source: holds the byte count instead */
+} GfxTransferEntry;
 
-/* register form: calls QueueHwordAlignedGFXTransfer outside this file, which has no typed C interface yet */
-static void queue_hword_aligned_transfer(u32 src, u32 dest, u32 size) {
-    R0 = src;
-    R1 = dest;
-    R2 = size;
-    GUEST_CALL(QueueHwordAlignedGFXTransfer);
-}
+/* What the last handled entry leaves behind. */
+typedef struct {
+    u32 last_size;        /* byte count of the last queued transfer */
+    u32 last_queue_value; /* result of the last queueing, or 0 after an unpack with nothing to queue */
+} GfxListResult;
 
-/* register form: calls QueueWordAlignedGFXTransfer outside this file, which has no typed C interface yet */
-static void queue_word_aligned_transfer(u32 src, u32 dest, u32 size) {
-    R0 = src;
-    R1 = dest;
-    R2 = size;
-    GUEST_CALL(QueueWordAlignedGFXTransfer);
-}
+u32 queue_gfx_transfer_QueueByteAlignedGFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type);
+u32 queue_gfx_transfer_QueueHwordAlignedGFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type);
+GfxQueueResult queue_gfx_transfer_QueueWordAlignedGFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
-/* register form: calls QueueEightWordAlignedGFXTransfer outside this file, which has no typed C interface yet */
-static void queue_eight_word_aligned_transfer(u32 src, u32 dest, u32 size) {
-    R0 = src;
-    R1 = dest;
-    R2 = size;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-}
-
-/* Walk a list of 12-byte graphics transfer requests, ended by an entry whose
- * source word is 0, and queue each one as a copy to its destination.
+/* Walk a list of graphics transfer requests, ended by an entry with no source,
+ * and queue each one as a copy to its destination.
  *
- * Each entry:
- *   +0  source data; if GFX_SOURCE_PACKED is set, the low 31 bits point at
- *       LZ77 data that is unpacked into the entry's buffer (+8) first
- *   +4  destination of the queued transfer (0 with a packed source:
- *       unpack only, queue nothing)
- *   +8  plain source: byte count to transfer;
- *       packed source: scratch buffer the data is unpacked into
+ * A packed source is LZ77 data that is unpacked into the entry's buffer first;
+ * with a destination of 0 it is only unpacked and nothing is queued.
  *
  * Unpacked data begins with a word whose top 24 bits give its total size in
  * bytes, counting that header word itself.
  *
- * repeat_count is set to what the unpacking leaves of its count of bytes to repeat: 0.
+ * last_size and last_queue_value are returned unchanged if no entry sets them.
  */
-static void queue_gfx_transfers_with_repeat_count(u32 *list, u32 *repeat_count) {
-    for (u32 entry = (uintptr_t)list;; entry += GFX_TRANSFER_ENTRY_SIZE) {
-        u32 source = LD32(entry);
-        if (source == 0) {
+static GfxListResult queue_gfx_transfers_of_list(const GfxTransferEntry *entry, u32 last_size, u32 last_queue_value) {
+    GfxListResult result = {last_size, last_queue_value};
+
+    for (;; entry++) {
+        const u8 *source = entry->Source;
+        if (source == NULL) {
             break; /* end of the list */
         }
 
         u32 src, dest, size;
 
-        if (source & GFX_SOURCE_PACKED) {
+        if ((uintptr_t)source & GFX_SOURCE_PACKED) {
             /* Unpack the compressed graphics into the scratch buffer. */
-            u32 *buffer = G(u32, LD32(entry + 8));
-            bios_lz77_unpack((const void *)(uintptr_t)(source & ~GFX_SOURCE_PACKED), (uintptr_t)buffer);
-            *repeat_count = 0;
+            u32 *buffer = entry->Buffer;
+            bios_lz77_unpack(source - GFX_SOURCE_PACKED, (uintptr_t)buffer);
+            result.last_queue_value = 0;
 
-            dest = LD32(entry + 4);
+            dest = entry->Dest;
             if (dest == 0) {
                 continue; /* unpacked only; nothing to queue */
             }
 
-            src = (uintptr_t)buffer + 4; /* skip the size header, */
-            size = (*buffer >> 8) - 4;   /* which counts itself */
+            src = (uintptr_t)(buffer + 1);              /* skip the size header, */
+            size = (*buffer >> 8) - UNPACK_HEADER_SIZE; /* which counts itself */
         } else {
-            src = source;
-            dest = LD32(entry + 4);
-            size = LD32(entry + 8);
+            src = (uintptr_t)source;
+            dest = entry->Dest;
+            size = (uintptr_t)entry->Buffer; /* the byte count */
         }
+
+        result.last_size = size;
 
         /* Queue the copy at the widest alignment its size permits: 32-byte
          * bursts when the size is a multiple of 32, else word, halfword or byte. */
         if (size & 1) {
-            queue_byte_aligned_transfer(src, dest, size);
-        } else if (size & 3) {
-            queue_hword_aligned_transfer(src, dest, size);
-        } else if (size & 0x1F) {
-            queue_word_aligned_transfer(src, dest, size);
+            result.last_queue_value =
+                queue_gfx_transfer_QueueByteAlignedGFXTransfer(src, dest, size, LIST_COPY_BYTE_ALIGNED);
+        } else if (size & HWORD_SIZE_REMAINDER_MASK) {
+            result.last_queue_value =
+                queue_gfx_transfer_QueueHwordAlignedGFXTransfer(src, dest, size, LIST_COPY_HWORD_ALIGNED);
+        } else if (size & BURST_SIZE_REMAINDER_MASK) {
+            result.last_queue_value =
+                queue_gfx_transfer_QueueWordAlignedGFXTransfer(src, dest, size, LIST_COPY_WORD_ALIGNED)
+                    .count_address_or_queue_word;
         } else {
-            queue_eight_word_aligned_transfer(src, dest, size);
+            result.last_queue_value = queue_eight_word_transfer(src, dest, size).count_address_or_queue_word;
         }
     }
+
+    return result;
 }
 
-/* The same for callers that do not need repeat_count. */
+/* Queues a list and returns what the last queueing gave; entry_value if nothing was queued. */
+u32 queue_gfx_list_returning_last(u32 *list, u32 entry_value) {
+    return queue_gfx_transfers_of_list((const GfxTransferEntry *)list, 0, entry_value).last_queue_value;
+}
+
+/* The same for callers that need none of what the last entry leaves behind. */
 void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list) {
-    u32 repeat_count;
-    queue_gfx_transfers_with_repeat_count(list, &repeat_count);
+    queue_gfx_transfers_of_list((const GfxTransferEntry *)list, 0, 0);
 }
 
-/* QueueGFXTransfersInList(r0 = transfer list) */
-/* r1-r3 keep whatever the last queued transfer or unpacking left in them and r4-r7 are
- * popped back unchanged. */
+/* QueueGFXTransfersInList(r0 = transfer list) -> r2 = last queued size, r3 = last queueing result */
 Next QueueGFXTransfersInList(void) {
-    queue_gfx_transfers_with_repeat_count(G(u32, R0), &R3);
+    GfxListResult result = queue_gfx_transfers_of_list(G(GfxTransferEntry, R0), R2, R3);
+    R2 = result.last_size;
+    R3 = result.last_queue_value;
     RETURN_TO_CALLER();
 }
 
@@ -4810,7 +4812,7 @@ static void call_gfx_anim_handler(
 
 /* Starts one GFX animation script: fills its state slot, then runs the
  * command handler. */
-void load_gfx_anim(Rec_load_gfx_anim_script *script) {
+void load_gfx_anim(const Rec_load_gfx_anim_script *script) {
     u8 index = script->Index;
     GFXAnimState *state = G(GFXAnimState, A_eGFXAnimStates + index * sizeof(GFXAnimState));
 

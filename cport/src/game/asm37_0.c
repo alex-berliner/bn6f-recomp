@@ -3604,47 +3604,33 @@ Next navicust_NCP_HPPlus500(void) {
 }
 
 /* ── pet_processPETNaviStatSlots_813CBCC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-} call_ClearEventFlagFromImmediate_result;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result
-call_ClearEventFlagFromImmediate_pet_processPETNaviStatSlots_813CBCC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result){R3};
-}
-
-/* register form: generated wrapper: checkCurPETNaviStats1FIsOne_813C490 has no typed C interface yet */
-static inline u32 call_checkCurPETNaviStats1FIsOne_813C490(void) {
-    GUEST_CALL(checkCurPETNaviStats1FIsOne_813C490);
-    return R0;
-}
-
-typedef struct {
-    u32 r2;
-} call_pet_zeroStatSlotBuffer_result;
-/* register form: generated wrapper: pet_zeroStatSlotBuffer has no typed C interface yet */
-static inline call_pet_zeroStatSlotBuffer_result call_pet_zeroStatSlotBuffer(void) {
-    GUEST_CALL(pet_zeroStatSlotBuffer);
-    return (call_pet_zeroStatSlotBuffer_result){R2};
-}
-
-/* register form: generated wrapper: getUnk200431cTableByteCapped3_813BF0C has no typed C interface yet */
-static inline u32 call_getUnk200431cTableByteCapped3_813BF0C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getUnk200431cTableByteCapped3_813BF0C);
-    return R0;
-}
-
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-}
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+u32 cur_pet_navi_stat_1f_is_one(void);
+void zero_stat_slot_buffer(void);
+u32 get_unk200431c_byte_capped3(u32 index);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+u8 set_curNaviStatsFlag31(void);
+NaviStatsSlot set_cur_navi_pet_bug_flag(u8 value);
+u32 reset_cur_navi_stats_byte19(void);
+NaviStatsSlot reset_cur_navi_round_stats(u32 *clear_arg);
+u8 *clear_cur_navi_round_and_battle_flags(void);
+u32 set_cur_navi_stats_byte63(void);
+NaviStatsSlot clear_cur_navi_stats_byte63(void);
+u32 clear_cur_navi_stats_byte63_sub_813CD70(void);
+u8 clear_selected_pet_navi_stats(void);
+NaviStatsSlot set_cur_navi_stat_flag_on(void);
+NaviStatsSlot pet_select_bug_stat_slot_mode1(void);
+Sub813CDC0Result sub_813CDC0_body(u32 first_word, u32 second_word);
+NaviStatsSlot run_sub_813CDD8_with_defaults(void);
+NaviStatsSlot set_navi_stats_byte_0d_to_ff(void);
+void increment_navi_stats_byte18(void);
+void increment_navi_stats_byte18_by_2(void);
+void add_three_to_navi_stats_byte18(void);
+u32 sub_813CE4C_typed(void);
+u32 sub_813CE56_typed(void);
+u32 sub_813CE60_typed(void);
+u32 set_cur_navi_stat_1a(void);
+u8 *reset_selected_pet_navi_stat(void);
 
 /* EVENT_1720, split into the two arguments of the event flag functions */
 #define EVENT_1720_HI_pet_processPETNaviStatSlots_813CBCC 0x17
@@ -3652,70 +3638,203 @@ static inline void call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
 
 #define NAVI_BUG_CATEGORY_END 0x10
 
-typedef struct {
-    u32 r2;   /* r2 as the handler left it */
-    s32 slot; /* loop counter (r6) as the handler left it */
-} NaviBugHandlerResult;
+/* byte offsets into the bug handler table: 16 * category + 4 * level */
+enum {
+    PROCESSING_BUG_LEVEL1 = 0x14,
+    PROCESSING_BUG_LEVEL2 = 0x18,
+    PROCESSING_BUG_LEVEL3 = 0x1C,
+    FLAG24_BUG_LEVEL1 = 0x24,
+    FLAG24_BUG_LEVEL2 = 0x28,
+    FLAG24_BUG_LEVEL3 = 0x2C,
+    BYTE19_BUG_LEVEL1 = 0x34,
+    BYTE19_BUG_LEVEL2 = 0x38,
+    BYTE19_BUG_LEVEL3 = 0x3C,
+    BYTE63_BUG_LEVEL1 = 0x44,
+    BYTE63_BUG_LEVEL2 = 0x48,
+    BYTE63_BUG_LEVEL3 = 0x4C,
+    FLAG28_BUG_LEVEL1 = 0x54,
+    FLAG28_BUG_LEVEL2 = 0x58,
+    FLAG28_BUG_LEVEL3 = 0x5C,
+    FLAG26_BUG_LEVEL1 = 0x64,
+    FLAG26_BUG_LEVEL2 = 0x68,
+    FLAG26_BUG_LEVEL3 = 0x6C,
+    STAT_PAIR_BUG_LEVEL1 = 0x74,
+    STAT_PAIR_BUG_LEVEL2 = 0x78,
+    STAT_PAIR_BUG_LEVEL3 = 0x7C,
+    BYTE0D_BUG_LEVEL1 = 0x84,
+    BYTE0D_BUG_LEVEL2 = 0x88,
+    BYTE0D_BUG_LEVEL3 = 0x8C,
+    BYTE18_BUG_LEVEL1 = 0x94,
+    BYTE18_BUG_LEVEL2 = 0x98,
+    BYTE18_BUG_LEVEL3 = 0x9C,
+    BYTE62_BUG_LEVEL1 = 0xA4,
+    BYTE62_BUG_LEVEL2 = 0xA8,
+    BYTE62_BUG_LEVEL3 = 0xAC,
+    BYTE1A_BUG_LEVEL1 = 0xB4,
+    BYTE1A_BUG_LEVEL2 = 0xB8,
+    BYTE1A_BUG_LEVEL3 = 0xBC,
+    BYTE1A_RESET_BUG_LEVEL1 = 0xC4,
+    BYTE1A_RESET_BUG_LEVEL2 = 0xC8,
+    BYTE1A_RESET_BUG_LEVEL3 = 0xCC
+};
 
-/* register form: calls a bug handler through its code address. The handler sees the
- * original's registers (r0 = table offset, r1 = handler, r2 = 0, r6 = category), and
- * r4-r7 are restored afterwards, as the original's final pop does. */
-static NaviBugHandlerResult call_navi_bug_handler(u32 handler, u32 offset, s32 slot) {
-    NaviBugHandlerResult result;
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+/* the stat value each of these handlers passes to its stat writer */
+enum {
+    FLAG24_VALUE = 1,
+    BYTE19_LEVEL3_VALUE = 4,
+    BYTE63_LEVEL2_VALUE = 3,
+    FLAG26_VALUE = 1,
+    STAT_PAIR_LEVEL1_VALUE = 1,
+    STAT_PAIR_LEVEL3_VALUE = 3,
+    BYTE0D_VALUE = 0xFF,
+    BYTE18_MARK_VALUE = 3,
+    BYTE62_LEVEL1_VALUE = 3,
+    BYTE62_LEVEL2_VALUE = 2,
+    BYTE62_LEVEL3_VALUE = 1,
+    BYTE1A_RESET_VALUE = 0x0A
+};
 
-    R0 = offset;
-    R1 = handler;
-    R2 = 0;
-    R6 = (u32)slot;
-    GUEST_CALL_ADDR(handler);
-    result.r2 = R2;
-    result.slot = (s32)R6;
+/* Run the bug handler at this table offset. Returns the stat value the handler worked with. */
+static u32 run_navi_bug_handler(u32 offset, s32 category) {
+    u32 stat_value = 0;
 
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    return result;
+    switch (offset) {
+    case PROCESSING_BUG_LEVEL1:
+    case PROCESSING_BUG_LEVEL2:
+    case PROCESSING_BUG_LEVEL3:
+        stat_value = set_curNaviStatsFlag31();
+        break;
+    case FLAG24_BUG_LEVEL1:
+    case FLAG24_BUG_LEVEL2:
+    case FLAG24_BUG_LEVEL3:
+        set_cur_navi_pet_bug_flag(FLAG24_VALUE);
+        stat_value = FLAG24_VALUE;
+        break;
+    case BYTE19_BUG_LEVEL1:
+        stat_value = reset_cur_navi_stats_byte19();
+        break;
+    case BYTE19_BUG_LEVEL2:
+        reset_cur_navi_round_stats(&stat_value);
+        break;
+    case BYTE19_BUG_LEVEL3:
+        clear_cur_navi_round_and_battle_flags();
+        stat_value = BYTE19_LEVEL3_VALUE;
+        break;
+    case BYTE63_BUG_LEVEL1:
+        stat_value = set_cur_navi_stats_byte63();
+        break;
+    case BYTE63_BUG_LEVEL2:
+        clear_cur_navi_stats_byte63();
+        stat_value = BYTE63_LEVEL2_VALUE;
+        break;
+    case BYTE63_BUG_LEVEL3:
+        stat_value = clear_cur_navi_stats_byte63_sub_813CD70();
+        break;
+    case FLAG28_BUG_LEVEL1:
+    case FLAG28_BUG_LEVEL2:
+    case FLAG28_BUG_LEVEL3:
+        stat_value = clear_selected_pet_navi_stats();
+        break;
+    case FLAG26_BUG_LEVEL1:
+    case FLAG26_BUG_LEVEL2:
+    case FLAG26_BUG_LEVEL3:
+        set_cur_navi_stat_flag_on();
+        stat_value = FLAG26_VALUE;
+        break;
+    case STAT_PAIR_BUG_LEVEL1:
+        pet_select_bug_stat_slot_mode1();
+        stat_value = STAT_PAIR_LEVEL1_VALUE;
+        break;
+    case STAT_PAIR_BUG_LEVEL2:
+        /* the first argument is only handed back, so it has no effect here */
+        stat_value = sub_813CDC0_body(0, category).stat_value;
+        break;
+    case STAT_PAIR_BUG_LEVEL3:
+        run_sub_813CDD8_with_defaults();
+        stat_value = STAT_PAIR_LEVEL3_VALUE;
+        break;
+    case BYTE0D_BUG_LEVEL1:
+    case BYTE0D_BUG_LEVEL2:
+    case BYTE0D_BUG_LEVEL3:
+        set_navi_stats_byte_0d_to_ff();
+        stat_value = BYTE0D_VALUE;
+        break;
+    case BYTE18_BUG_LEVEL1:
+        increment_navi_stats_byte18();
+        stat_value = BYTE18_MARK_VALUE;
+        break;
+    case BYTE18_BUG_LEVEL2:
+        increment_navi_stats_byte18_by_2();
+        stat_value = BYTE18_MARK_VALUE;
+        break;
+    case BYTE18_BUG_LEVEL3:
+        add_three_to_navi_stats_byte18();
+        stat_value = BYTE18_MARK_VALUE;
+        break;
+    case BYTE62_BUG_LEVEL1:
+        sub_813CE4C_typed();
+        stat_value = BYTE62_LEVEL1_VALUE;
+        break;
+    case BYTE62_BUG_LEVEL2:
+        sub_813CE56_typed();
+        stat_value = BYTE62_LEVEL2_VALUE;
+        break;
+    case BYTE62_BUG_LEVEL3:
+        sub_813CE60_typed();
+        stat_value = BYTE62_LEVEL3_VALUE;
+        break;
+    case BYTE1A_BUG_LEVEL1:
+    case BYTE1A_BUG_LEVEL2:
+    case BYTE1A_BUG_LEVEL3:
+        stat_value = set_cur_navi_stat_1a();
+        break;
+    case BYTE1A_RESET_BUG_LEVEL1:
+    case BYTE1A_RESET_BUG_LEVEL2:
+    case BYTE1A_RESET_BUG_LEVEL3:
+        reset_selected_pet_navi_stat();
+        stat_value = BYTE1A_RESET_VALUE;
+        break;
+    default:
+        break; /* categories 1-15 with levels 1-3 do not reach any other offset that does work */
+    }
+    return stat_value;
 }
 
 /* Apply the NaviCust bug effects to the current navi: for each bug category with a
  * non-zero level (1-3), run that category and level's handler. EVENT_1720 is cleared
- * first and set again after any handler runs. Returns the value left in r2. */
-u32 process_navi_bug_slots(u32 r2) {
-    call_ClearEventFlagFromImmediate_pet_processPETNaviStatSlots_813CBCC(
-        EVENT_1720_HI_pet_processPETNaviStatSlots_813CBCC, EVENT_1720_LO_pet_processPETNaviStatSlots_813CBCC);
+ * first and set again after any handler runs. Returns the last handler's stat value,
+ * or the value passed in if no handler ran. */
+u32 process_navi_bug_slots(u32 stat_value) {
+    story_flag_clear_from_immediate(EVENT_1720_HI_pet_processPETNaviStatSlots_813CBCC,
+                                    EVENT_1720_LO_pet_processPETNaviStatSlots_813CBCC);
 
-    if (call_checkCurPETNaviStats1FIsOne_813C490() == 1) {
-        call_pet_zeroStatSlotBuffer(); /* keeps r2 as it was */
-        return r2;
+    if (cur_pet_navi_stat_1f_is_one() == 1) {
+        zero_stat_slot_buffer();
+        return stat_value;
     }
 
-    for (s32 slot = 1; slot < NAVI_BUG_CATEGORY_END; slot++) {
-        u32 level = call_getUnk200431cTableByteCapped3_813BF0C(slot);
+    for (s32 category = 1; category < NAVI_BUG_CATEGORY_END; category++) {
+        u32 level = get_unk200431c_byte_capped3(category);
         if (level == 0) {
             continue;
         }
 
         /* the table holds 4 handler pointers (levels 0-3) per category */
-        u32 offset = (level << 2) + (slot << 4);
-        u32 handler = LD32(A_byte_813CC18 + offset);
-        r2 = 0;
-        if (handler == 0) {
-            continue;
-        }
-
-        NaviBugHandlerResult result = call_navi_bug_handler(handler, offset, slot);
-        r2 = result.r2;
-        slot = result.slot;
-        call_SetEventFlagFromImmediate(EVENT_1720_HI_pet_processPETNaviStatSlots_813CBCC,
-                                       EVENT_1720_LO_pet_processPETNaviStatSlots_813CBCC);
+        u32 offset = (level << 2) + (category << 4);
+        stat_value = run_navi_bug_handler(offset, category);
+        story_flag_set_from_immediate(EVENT_1720_HI_pet_processPETNaviStatSlots_813CBCC,
+                                      EVENT_1720_LO_pet_processPETNaviStatSlots_813CBCC);
     }
-    return r2;
+    return stat_value;
 }
 
 Next pet_processPETNaviStatSlots_813CBCC(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     R2 = process_navi_bug_slots(R2);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -4423,7 +4542,7 @@ Sub813CDC0Result sub_813CDC0_body(u32 caller_a, u32 caller_b) {
     u32 res = call_sub_813CDD8(FIXED_NAVI_STAT_A, FIXED_NAVI_STAT_B);
 
     Sub813CDC0Result out;
-    out.callee_result = res;
+    out.stat_value = res;
     out.caller_a = caller_a;
     out.caller_b = caller_b;
     return out;
@@ -4432,7 +4551,7 @@ Sub813CDC0Result sub_813CDC0_body(u32 caller_a, u32 caller_b) {
 /* pet_writeNaviStatPair10And2_813CDC0(inputs: lr; outputs: result and the saved values; preserved: the saved values) */
 Next pet_writeNaviStatPair10And2_813CDC0(void) {
     Sub813CDC0Result out = sub_813CDC0_body(R4, R6);
-    R2 = out.callee_result;
+    R2 = out.stat_value;
     R4 = out.caller_a;
     R6 = out.caller_b;
     RETURN_TO_CALLER();

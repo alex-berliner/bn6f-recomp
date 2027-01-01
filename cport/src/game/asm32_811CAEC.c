@@ -7454,7 +7454,7 @@ Next ho_811ED1C(void) {
 }
 
 /* ── startScreen_naviSelectTick_811ED58 ── */
-void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 u32 spawn_emotion_records(u32 record);
 void queue_four_corner_arrows(const CornerArrowOam *top_arrows, const CornerArrowOam *bottom_arrows);
 u32 replay_sprite_frames(SpriteReplayState *state, const SpriteReplayFrame *frame);
@@ -7548,7 +7548,7 @@ void copy_pet_background_tiles(Rec_copy_pet_background_tiles_pet_state *pet_stat
 u32 navi_select_scroll_background(Rec_navi_select_scroll_background_work *work);
 u32 replay_sprite_frames(SpriteReplayState *state, const SpriteReplayFrame *frame);
 u32 read_gfx_anim_state(u32 anim_index);
-void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
 void queue_four_corner_arrows(const CornerArrowOam *top_arrows, const CornerArrowOam *bottom_arrows);
@@ -7820,7 +7820,7 @@ enum { SCREEN_STATE_AFTER_INIT = 4 };
 
 void reset_entity_records(void);
 EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value);
-void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 void queue_four_corner_arrows(const CornerArrowOam *top_arrows, const CornerArrowOam *bottom_arrows);
 void queue_fixed_oam_entries(void);
 void update_cursor_pulse(Rec_sub_811F0C8_impl_r5 *cursor, const Rec_sub_811F0C8_impl_table *default_table);
@@ -8789,7 +8789,9 @@ void reset_and_init_scene(u32 saved_a, Rec_init_battle_scene_sub_8129248_state_r
 }
 
 Next battle_resetAndInitScene(void) {
+    u32 caller_r9 = R9, caller_r11 = R11;
     SceneStartResult result = start_battle_scene(R4, R5, R6, R7, G(Rec_init_battle_scene_sub_8129248_state_r5, R5));
+    R9 = caller_r9, R11 = caller_r11;
     RETURN_TO_CALLER();
 }
 
@@ -9599,239 +9601,161 @@ Next battle_buildChipPackFromFolderEntriesAltEntry(void) {
 }
 
 /* ── battle_buildChipPackFromFolderEntries_811FCB8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_ClearBuffer_811FE34 has no typed C interface yet */
-static inline void call_battle_ClearBuffer_811FE34(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_ClearBuffer_811FE34);
-}
+void battle_clear_buffer(u32 dst);
+void zero_fill_by_eight_words(u32 dest, u32 size);
+Bitfield9Split split9BitsFromBitfield(u32 bitfield);
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+struct TakeChipsResult take_chips(u32 chip_idx, u32 chip_code, u32 amount);
+u32 pack_entry_slot_from_search_result(u32 search_result);
+u32 chip_code_for(u32 which_chip);
+void register_counter_hit(Rec_unk_20343E0 *counter_array, Rec_register_counter_hit_source *source);
 
+enum {
+    PACK_ENTRY_COUNT = 30,                                             /* entries in the chip pack */
+    FOLDER_SLOT_ENTRIES = 30,                                          /* halfword entries in one folder slot */
+    CHIP_CODE_COUNT_battle_buildChipPackFromFolderEntries_811FCB8 = 4, /* codes a chip can come in */
+    HIT_LIST_BYTES = 0x78                                              /* 30 hit records */
+};
+
+/* Tally of one key, layout as this function uses it. */
 typedef struct {
-    u32 r3;
-    bool v;
-} call_ZeroFillByEightWords_result_battle_buildChipPackFromFolderEntries_811FCB8;
-/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
-static inline call_ZeroFillByEightWords_result_battle_buildChipPackFromFolderEntries_811FCB8
-call_ZeroFillByEightWords_battle_buildChipPackFromFolderEntries_811FCB8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByEightWords);
-    return (call_ZeroFillByEightWords_result_battle_buildChipPackFromFolderEntries_811FCB8){R3, OVERFLOW_FLAG()};
-}
+    u16 key;
+    u16 count;
+} PackHitRecord;
 
+/* The chip data fields this function reads. */
 typedef struct {
-    u32 r0, r1;
-} call_split9BitsFromBitfield_8021AE0_result_battle_buildChipPackFromFolderEntries_811FCB8;
-/* register form: generated wrapper: split9BitsFromBitfield_8021AE0 has no typed C interface yet */
-static inline call_split9BitsFromBitfield_8021AE0_result_battle_buildChipPackFromFolderEntries_811FCB8
-call_split9BitsFromBitfield_8021AE0_battle_buildChipPackFromFolderEntries_811FCB8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(split9BitsFromBitfield_8021AE0);
-    return (call_split9BitsFromBitfield_8021AE0_result_battle_buildChipPackFromFolderEntries_811FCB8){R0, R1};
-}
+    u8 codes[CHIP_CODE_COUNT_battle_buildChipPackFromFolderEntries_811FCB8];
+    u8 pad_04[2];
+    u8 element;
+    u8 pad_07[1];
+    u8 unk_08;
+    u8 pad_09[15];
+    u16 unk_18;
+    u8 pad_1A[2];
+    u16 sortNumber;
+} PackChipData;
 
+/* The builder's saved arguments on the stack, layout as this function uses it. */
 typedef struct {
-    u8 *r0;
-} call_getChip8021DA8_result_battle_buildChipPackFromFolderEntries_811FCB8;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result_battle_buildChipPackFromFolderEntries_811FCB8
-call_getChip8021DA8_battle_buildChipPackFromFolderEntries_811FCB8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result_battle_buildChipPackFromFolderEntries_811FCB8){G(u8, R0)};
-}
+    u8 pad_00[8];
+    u16 *folderStart;
+    ChipIconListEntry *packBase;
+    u32 takeSkip;
+    Rec_unk_20343E0 *hitList;
+} PackBuildFrame;
 
-typedef struct {
-    u32 r7;
-} call_TakeChips_result_battle_buildChipPackFromFolderEntries_811FCB8;
-/* register form: generated wrapper: TakeChips has no typed C interface yet */
-static inline call_TakeChips_result_battle_buildChipPackFromFolderEntries_811FCB8
-call_TakeChips_battle_buildChipPackFromFolderEntries_811FCB8(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(TakeChips);
-    return (call_TakeChips_result_battle_buildChipPackFromFolderEntries_811FCB8){R7};
-}
-
-/* register form: generated wrapper: battle_synthesizePackEntryFromChipSearchResult_811FF54 has no typed C interface yet */
-static inline u32 call_battle_synthesizePackEntryFromChipSearchResult_811FF54(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_synthesizePackEntryFromChipSearchResult_811FF54);
-    return R0;
-}
-
-typedef struct {
-    u32 r0, r4, r7;
-} call_classifyChipElement_811FF80_result;
-/* register form: generated wrapper: classifyChipElement_811FF80 has no typed C interface yet */
-static inline call_classifyChipElement_811FF80_result call_classifyChipElement_811FF80(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(classifyChipElement_811FF80);
-    return (call_classifyChipElement_811FF80_result){R0, R4, R7};
-}
-
-typedef struct {
-    u32 r5, r7;
-} call_registerHitCounter_811FE48_result;
-/* register form: generated wrapper: registerHitCounter_811FE48 has no typed C interface yet */
-static inline call_registerHitCounter_811FE48_result call_registerHitCounter_811FE48(Rec_unk_20343E0 *r0, u32 r5) {
-    R0 = (u32)(uintptr_t)r0;
-    R5 = r5;
-    GUEST_CALL(registerHitCounter_811FE48);
-    return (call_registerHitCounter_811FE48_result){R5, R7};
-}
-
-/* Pack entries are 0x20 bytes and the pack holds 30 of them. A folder slot is 0x3C bytes
- * (30 halfword folder entries). The hit list is 4-byte records of {u16 key, u16 value}. */
-#define PACK_ENTRY_SIZE_battle_buildChipPackFromFolderEntries_811FCB8   0x20
-#define PACK_ENTRY_COUNT                                                0x1E
-#define FOLDER_SLOT_BYTES_battle_buildChipPackFromFolderEntries_811FCB8 0x3C
-#define PACK_CLEAR_BYTES                                                0x78
-
-/* register form: some callees return r4/r7 that they did not compute (they pass the caller's
- * value through on some paths), so the loop's r4-r7 must be live in the guest registers at
- * each call. The loop calls this before every call and the head restores the entry values. */
-static void sync_guest_regs(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-}
-
-/* True if the chip's first four code bytes contain `code`. */
-static bool chip_has_code(u8 *chip, u32 code) {
-    for (u32 i = 0; i <= 3; i++) {
-        if (chip[i] == code) {
+/* True if one of the chip's four codes is `code`. */
+static bool chip_has_code(const PackChipData *chip, u32 code) {
+    for (u32 i = 0; i < CHIP_CODE_COUNT_battle_buildChipPackFromFolderEntries_811FCB8; i++) {
+        if (chip->codes[i] == code) {
             return true;
         }
     }
     return false;
 }
 
-/* Builds the chip pack from one folder slot. guest_r4 / guest_r6 are the values the original
- * has in r4 / r6 at the point of the first call. Returns 1 when a folder entry is rejected
- * early (idx 0, or no matching chip code), otherwise 0. */
-static u32 build_pack_from_folder(u32 pack_base, u32 pack_cursor, u32 folder_cursor, u32 folder_start, u32 take_skip,
-                                  Rec_unk_20343E0 *hit_list, u32 guest_r4, u32 guest_r6) {
-    u32 folder_end = folder_start + FOLDER_SLOT_BYTES_battle_buildChipPackFromFolderEntries_811FCB8;
+/* Builds the chip pack from one folder slot. Returns 1 when a folder entry is rejected
+ * early (chip 0, or no matching chip code), otherwise 0. */
+static u32 build_pack_from_folder(ChipIconListEntry *pack_base, ChipIconListEntry *pack_cursor, u16 *folder_cursor,
+                                  u16 *folder_start, u32 take_skip, Rec_unk_20343E0 *hit_list) {
+    u16 *folder_end = folder_start + FOLDER_SLOT_ENTRIES;
 
-    sync_guest_regs(guest_r4, pack_cursor, guest_r6, folder_cursor);
-    call_battle_ClearBuffer_811FE34(pack_cursor);
-    sync_guest_regs(guest_r4, pack_cursor, guest_r6, folder_cursor);
-    call_ZeroFillByEightWords_battle_buildChipPackFromFolderEntries_811FCB8((uintptr_t)hit_list, PACK_CLEAR_BYTES);
+    battle_clear_buffer((uintptr_t)pack_cursor);
+    zero_fill_by_eight_words((uintptr_t)hit_list, HIT_LIST_BYTES);
 
-    /* First pass: one pack entry per folder entry (do-while, as in the original). */
+    /* First pass: one pack entry per folder entry. */
     do {
-        sync_guest_regs(guest_r4, pack_cursor, guest_r6, folder_cursor);
-        call_split9BitsFromBitfield_8021AE0_result_battle_buildChipPackFromFolderEntries_811FCB8 split =
-            call_split9BitsFromBitfield_8021AE0_battle_buildChipPackFromFolderEntries_811FCB8(LD16(folder_cursor));
-        u32 idx = split.r0;
-        u32 code = split.r1;
+        Bitfield9Split folder_chip = split9BitsFromBitfield(*folder_cursor);
+        u32 chip_index = folder_chip.low;
+        u32 code = folder_chip.high;
 
         /* Mark this code in the pack's flag word, even if the entry is then rejected. */
-        u32 code_bits = (idx << 7) | code;
-        guest_r4 = code_bits;
-        ST32(pack_cursor + 0x1C, LD32(pack_cursor + 0x1C) | code_bits);
+        pack_cursor->CodeBits |= (chip_index << 7) | code;
 
-        if (idx == 0) {
+        if (chip_index == 0) {
             return 1;
         }
 
-        sync_guest_regs(guest_r4, pack_cursor, guest_r6, folder_cursor);
-        u32 chip = (uintptr_t)call_getChip8021DA8_battle_buildChipPackFromFolderEntries_811FCB8(idx).r0;
-        guest_r6 = chip;
-        if (!chip_has_code(G(u8, chip), code)) {
+        const PackChipData *chip = (const PackChipData *)chip_data_ptr_getChip8021DA8(chip_index).addr;
+        if (!chip_has_code(chip, code)) {
             return 1;
         }
 
-        /* Take the chip from the pool unless the caller asked us not to.
-         * TakeChips returns the guest r7 it leaves behind, which the loop keeps. */
+        /* Take the chip from the pool unless the caller asked us not to. */
         if (take_skip == 0) {
-            sync_guest_regs(guest_r4, pack_cursor, guest_r6, folder_cursor);
-            folder_cursor = call_TakeChips_battle_buildChipPackFromFolderEntries_811FCB8(idx, code, 1).r7;
+            take_chips(chip_index, code, 1);
         }
 
-        u32 chip_id = LD16(chip + 0x1C);
-        u32 low_word = (chip_id << 7) | code;
-        ST32(pack_cursor, (chip_id << 16) | low_word);
-        ST32(pack_cursor + 0x08, (code << 16) | low_word);
-        guest_r4 = low_word;
-        ST32(pack_cursor + 0x04, (LD16(chip + 0x18) << 16) | low_word);
+        u32 sort_number = chip->sortNumber;
+        u32 key = (sort_number << 7) | code;
+        pack_cursor->BySortNumber = (sort_number << 16) | key;
+        pack_cursor->ByCode = (code << 16) | key;
+        pack_cursor->ByUnk18 = (chip->unk_18 << 16) | key;
 
-        sync_guest_regs(guest_r4, pack_cursor, guest_r6, folder_cursor);
-        u32 synth = call_battle_synthesizePackEntryFromChipSearchResult_811FF54(LD8(chip + 6));
-        ST32(pack_cursor + 0x10, (synth << 16) | low_word);
-        ST32(pack_cursor + 0x18, (LD8(chip + 8) << 16) | low_word);
+        u32 element_slot = pack_entry_slot_from_search_result(chip->element);
+        pack_cursor->ByElement = (element_slot << 16) | key;
+        pack_cursor->ByUnk08 = (chip->unk_08 << 16) | key;
 
-        /* classifyChipElement returns new r4 and r7, which the following code uses. */
-        sync_guest_regs(guest_r4, pack_cursor, guest_r6, folder_cursor);
-        call_classifyChipElement_811FF80_result element = call_classifyChipElement_811FF80(idx);
-        guest_r4 = element.r4;
-        folder_cursor = element.r7;
-        ST32(pack_cursor + 0x0C, (element.r0 << 16) | guest_r4);
-        ST32(pack_cursor + 0x14, (1u << 16) | guest_r4);
+        u32 category = chip_code_for(chip_index);
+        pack_cursor->ByCategory = (category << 16) | key;
+        pack_cursor->ByCount = (1u << 16) | key;
 
-        /* Hit counter returns the advanced pack and folder cursors. */
-        sync_guest_regs(guest_r4, pack_cursor, guest_r6, folder_cursor);
-        call_registerHitCounter_811FE48_result hits = call_registerHitCounter_811FE48(hit_list, pack_cursor);
-        pack_cursor = hits.r5 + PACK_ENTRY_SIZE_battle_buildChipPackFromFolderEntries_811FCB8;
-        folder_cursor = hits.r7 + 2;
-    } while ((s32)folder_cursor < (s32)folder_end);
+        register_counter_hit(hit_list, (Rec_register_counter_hit_source *)pack_cursor);
+        pack_cursor++;
+        folder_cursor++;
+    } while (folder_cursor < folder_end);
 
-    /* Second pass: copy each entry's list value into the high half of its +0x14 word. */
-    u32 entry = pack_base;
+    /* Second pass: put each entry's tally into the high half of its count word. */
+    ChipIconListEntry *entry = pack_base;
     for (u32 n = 0; n < PACK_ENTRY_COUNT; n++) {
-        u32 record = (uintptr_t)hit_list;
-        while (LD16(entry + 0x1C) != LD16(record)) {
-            record += 4;
+        PackHitRecord *record = (PackHitRecord *)hit_list;
+        while (entry->ChipAndCode != record->key) {
+            record++;
         }
 
-        u32 value_hi = LD16(record + 2) << 16;
-        u32 value_lo = LD32(entry + 0x14) & 0xFFFF;
-        ST32(entry + 0x14, value_hi | value_lo);
+        u32 count_high = record->count << 16;
+        u32 key_low = entry->ByCount & 0xFFFF;
+        entry->ByCount = count_high | key_low;
 
-        entry += PACK_ENTRY_SIZE_battle_buildChipPackFromFolderEntries_811FCB8;
+        entry++;
     }
     return 0;
 }
 
-/* Head of battle_buildChipPackFromFolderEntries_811FCB8: find this slot's folder entries
- * in the toolkit, build the pack, then restore r4-r7 as the original's pop does. */
-u32 build_pack_for_slot(u32 slot, u32 pack, u32 take_skip, Rec_unk_20343E0 *hit_list, u32 entry_r4, u32 entry_r5,
-                        u32 entry_r6, u32 entry_r7) {
-    u32 folder_start = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr +
-                       slot * FOLDER_SLOT_BYTES_battle_buildChipPackFromFolderEntries_811FCB8;
-    u32 status =
-        build_pack_from_folder(pack, pack, folder_start, folder_start, take_skip, hit_list, entry_r4, entry_r6);
-    sync_guest_regs(entry_r4, entry_r5, entry_r6, entry_r7);
-    return status;
+/* Finds this slot's folder entries through the toolkit and builds the pack from them.
+  */
+u32 build_pack_for_slot(u32 slot, ChipIconListEntry *pack, u32 take_skip, Rec_unk_20343E0 *hit_list) {
+    u16 *folder_start = (u16 *)eToolkit.S_Chip_2002178_Ptr + slot * FOLDER_SLOT_ENTRIES;
+    return build_pack_from_folder(pack, pack, folder_start, folder_start, take_skip, hit_list);
 }
 
 /* Entry at loc_811FCD0: the caller has already set up the frame, so the saved
- * arguments are read from it (frame = SP at entry). */
-static u32 build_pack_from_frame(u32 pack_cursor, u32 folder_cursor, u32 guest_r4, u32 guest_r6,
-                                 Rec_build_pack_from_frame_frame *frame) {
-    u32 folder_start = frame->unk_08;
-    u32 pack_base = frame->unk_0C;
-    u32 take_skip = frame->unk_10;
-    u32 hit_list = frame->unk_14;
-    return build_pack_from_folder(pack_base, pack_cursor, folder_cursor, folder_start, take_skip,
-                                  G(Rec_unk_20343E0, hit_list), guest_r4, guest_r6);
+ * arguments are read from it. */
+static u32 build_pack_from_frame(ChipIconListEntry *pack_cursor, u16 *folder_cursor, PackBuildFrame *frame) {
+    u16 *folder_start = frame->folderStart;
+    ChipIconListEntry *pack_base = frame->packBase;
+    u32 take_skip = frame->takeSkip;
+    Rec_unk_20343E0 *hit_list = frame->hitList;
+    return build_pack_from_folder(pack_base, pack_cursor, folder_cursor, folder_start, take_skip, hit_list);
 }
 
 /* battle_buildChipPackFromFolderEntries_811FCB8(r0 = slot, r1 = pack, r2 = take_skip, r3 = hit_list) */
 Next battle_buildChipPackFromFolderEntries_811FCB8(void) {
-    u32 result = build_pack_for_slot(R0, R1, R2, G(Rec_unk_20343E0, R3), R4, R5, R6, R7);
-    R0 = result;
-    SET_FLAGS_NZ(result);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = build_pack_for_slot(R0, G(ChipIconListEntry, R1), R2, G(Rec_unk_20343E0, R3));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* loc_811FCD0: r5 = pack cursor, r7 = folder cursor, frame already on the guest stack. */
 Next loc_811FCD0(void) {
     /* register form: the saved arguments are read through SP */
-    u32 result = build_pack_from_frame(R5, R7, R4, R6, G(Rec_build_pack_from_frame_frame, SP));
+    u32 result = build_pack_from_frame(G(ChipIconListEntry, R5), G(u16, R7), G(PackBuildFrame, SP));
     R0 = result;
     SET_FLAGS_NZ(result);
     /* register form: drop the 0x18-byte frame so the pop below reads the saved r4-r7, lr */
@@ -13053,7 +12977,7 @@ ReloadNaviResult reload_with_frame(void) {
 Next reloadCurNaviBaseStats_8120df0(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     ReloadOutcome outcome = reload_cur_navi_base_stats_reloadCurNaviBaseStats_8120df0();
-    R2 = outcome.result.r2;
+    R2 = outcome.result.reloaded_value;
     R3 = outcome.lookup_address;
     R4 = saved_r4;
     R6 = saved_r6;

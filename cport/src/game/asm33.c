@@ -1892,8 +1892,7 @@ Next sfx_playChipUseSound_8123A50(void) {
 
 /* ── refreshChipUseStats_8123A80 ── */
 NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
-u32 build_pack_for_slot(u32 slot, u32 pack, u32 take_skip, Rec_unk_20343E0 *hit_list, u32 entry_r4, u32 entry_r5,
-                        u32 entry_r6, u32 entry_r7);
+u32 build_pack_for_slot(u32 slot, ChipIconListEntry *pack, u32 take_skip, Rec_unk_20343E0 *hit_list);
 
 enum {
     SLOT_STAT_PAIRS_OFFSET = 0x56 /* NaviStats offset of the two-byte stat pairs, one pair per slot */
@@ -1906,11 +1905,9 @@ static inline u8 call_navi_stats_byte(u32 navi_id, u32 stat_index) {
 }
 
 /* Build the chip pack for the menu's slot, then cache the sum of the current
- * PET navi's Atk and Next stat bytes for that slot in the menu.
- * The carried value is only handed on to the pack builder, which gets 0 for
- * the other saved values that this function has no use for. */
-static void refresh_slot_chip_stats(SubMenu *menu, u32 carried_value) {
-    build_pack_for_slot(menu->SubStateOffset, A_unk_201D220, 1, unk_20343E0, 0, (uintptr_t)menu, 0, carried_value);
+ * PET navi's Atk and Next stat bytes for that slot in the menu. */
+void refresh_chip_stats(SubMenu *menu) {
+    build_pack_for_slot(menu->SubStateOffset, unk_201D220, 1, unk_20343E0);
 
     u32 stat_index = SLOT_STAT_PAIRS_OFFSET + (menu->SubStateOffset << 1);
     u8 atk = call_navi_stats_byte(menu->PetSlot, stat_index);
@@ -1918,15 +1915,10 @@ static void refresh_slot_chip_stats(SubMenu *menu, u32 carried_value) {
     menu->AltFlag = atk + next;
 }
 
-/* Entry for C callers, which have no value to carry on to the pack builder. */
-void refresh_chip_stats(SubMenu *me_addr) {
-    refresh_slot_chip_stats(me_addr, 0);
-}
-
 Next refreshChipUseStats_8123A80(void) {
     u32 kept_first = R4, saved_r5 = R5, saved_r7 = R7;
     u32 kept_third = R6;
-    refresh_slot_chip_stats(G(SubMenu, R5), R7);
+    refresh_chip_stats(G(SubMenu, R5));
     R4 = kept_first;
     R6 = kept_third;
     R5 = saved_r5, R7 = saved_r7;
@@ -3095,7 +3087,7 @@ EStructLastValues update_estruct_sprites_with_queue_word(u32 *queue_word);
 u32 refresh_text_box(SubMenu *submenu);
 void update_background_strips(void);
 void subchip_submenu_tick(SubMenu *state);
-void submenu_subchip_handle(SubMenu *state, u32 r2_in, u32 r4_in, u32 r6_in, u32 r7_in);
+u32 submenu_subchip_handle(SubMenu *state, u32 sound_param, u32 dialog_context);
 void resume_subchip_menu_if_chatbox_closed(SubMenu *state);
 u32 submenu_subchip_dispatch(SubMenu *menu, u32 sound_param);
 void submenu_subchip_update(SubMenu *menu);
@@ -3126,7 +3118,7 @@ static u32 run_subchip_menu_phase(SubMenu *state, u32 sound_or_fade_param, u32 i
         subchip_submenu_tick(state);
         break;
     case PHASE_INPUT:
-        submenu_subchip_handle(state, sound_or_fade_param, input_value4, input_value6, input_value7);
+        submenu_subchip_handle(state, sound_or_fade_param, input_value4);
         break;
     case PHASE_WAIT_CHATBOX:
         resume_subchip_menu_if_chatbox_closed(state);
@@ -3199,122 +3191,64 @@ static inline bool call_IsButtonPressed_submenu_subchip_81240D0(u32 r0) {
     return (r0 & result) == 0;
 }
 
+void submenu_confirm_exit_and_fade(u8 selection, SubMenu *menu, u32 sound_param);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void run_map_group_dialog(u32 context, SubMenu *actor);
+CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
+u32 tick_subchip_oam_and_anim(SubMenu *obj);
+
+enum {
+    SUBCHIP_MENU_EXIT_SELECTION = 8, /* entry confirmed when leaving with Start/B */
+    CURSOR_OPTION_WRAP = 1           /* cursor wraps around the ends of the list */
+};
+
+/* One entry of the sub-chip slot table, layout as this function uses it. */
 typedef struct {
-    u32 r4, r5, r6, r7, r10;
-} call_submenu_ConfirmExitAndFade_811FB64_result_submenu_subchip_81240D0;
-/* register form: generated wrapper: submenu_ConfirmExitAndFade_811FB64 has no typed C interface yet */
-static inline call_submenu_ConfirmExitAndFade_811FB64_result_submenu_subchip_81240D0
-call_submenu_ConfirmExitAndFade_811FB64_submenu_subchip_81240D0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(submenu_ConfirmExitAndFade_811FB64);
-    return (call_submenu_ConfirmExitAndFade_811FB64_result_submenu_subchip_81240D0){R4, R5, R6, R7, R10};
-}
+    u8 unk_00;
+    u8 HasSubChip;
+} SubChipSlot;
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7, r10;
-    bool c, v;
-} call_PlaySoundEffect_result_submenu_subchip_81240D0;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_submenu_subchip_81240D0 call_PlaySoundEffect_submenu_subchip_81240D0(u32 r0,
-                                                                                                               u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_submenu_subchip_81240D0){R3, R4,  R5,           R6,
-                                                                 R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r8, r9, r10, r11, r12;
-} call_sub_81245D4_result;
-/* register form: generated wrapper: mapObj_interactDispatch_81245D4 has no typed C interface yet */
-static inline call_sub_81245D4_result call_sub_81245D4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(mapObj_interactDispatch_81245D4);
-    return (call_sub_81245D4_result){R2, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r0, r5, r10;
-} call_menu_moveCursorUpDown_811FA22_result_submenu_subchip_81240D0;
-/* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
-static inline call_menu_moveCursorUpDown_811FA22_result_submenu_subchip_81240D0
-call_menu_moveCursorUpDown_811FA22_submenu_subchip_81240D0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
-                                                           u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(menu_moveCursorUpDown_811FA22);
-    return (call_menu_moveCursorUpDown_811FA22_result_submenu_subchip_81240D0){R0, R5, R10};
-}
-
-/* register form: generated wrapper: submenu_subchip_tickOamAndAdvanceAnimTable_81244EC has no typed C interface yet */
-static inline void call_sub_81244EC(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(submenu_subchip_tickOamAndAdvanceAnimTable_81244EC);
-}
-
-/* Sub-chip submenu handler.
- * state (r5): sub-chip submenu state struct.
- *   +0x0C: u8  option_count  (number of sub-chip options; 0 = none)
- *   +0x14: u16 cursor_index  (currently highlighted option)
- * toolkit (r10): game toolkit pointer.
- *
- * Handles Start/B (exit), A (jack-in), and Up/Down (cursor movement). */
-void submenu_subchip_handle(SubMenu *state, u32 r2_in, u32 r4_in, u32 r6_in, u32 r7_in) {
-    /* Start or B → confirm exit and fade out */
+/* Sub-chip submenu handler: Start/B exits, A uses the highlighted sub-chip,
+ * Up/Down moves the cursor. Always finishes by animating the submenu, and
+ * returns the submenu address that the animation tick leaves behind.
+ * SubStateOffset holds the number of sub-chip options (0 = none). */
+u32 submenu_subchip_handle(SubMenu *state, u32 sound_param, u32 dialog_context) {
+    /* Start or B: confirm exit and fade out */
     if (!call_IsButtonPressed_submenu_subchip_81240D0(JOYPAD_START | JOYPAD_B)) {
-        call_submenu_ConfirmExitAndFade_811FB64_result_submenu_subchip_81240D0 fade =
-            call_submenu_ConfirmExitAndFade_811FB64_submenu_subchip_81240D0(8, (u32)(uintptr_t)state);
-        call_sub_81244EC(G(SubMenu, fade.r5));
-        return;
+        submenu_confirm_exit_and_fade(SUBCHIP_MENU_EXIT_SELECTION, state, sound_param);
+        return tick_subchip_oam_and_anim(state);
     }
 
-    /* A pressed and this option slot exists → attempt jack-in */
+    /* A pressed and there are options: try to use the highlighted slot */
     if (state->SubStateOffset != 0 && !call_IsButtonPressed_submenu_subchip_81240D0(JOYPAD_A)) {
         u16 cursor = state->SelectedIndex;
-        /* unk_201C400[cursor*2 + 1]: non-zero means the slot has a sub-chip */
-        if (unk_201C400[cursor * 2 + 1] == 0) {
-            /* Empty slot – play "can't jack in" sound */
-            call_PlaySoundEffect_result_submenu_subchip_81240D0 snd =
-                call_PlaySoundEffect_submenu_subchip_81240D0(SOUND_CANT_JACK_IN, r2_in);
-            call_sub_81244EC(G(SubMenu, snd.r5));
-            return;
+        const SubChipSlot *slots = (const SubChipSlot *)unk_201C400;
+        if (slots[cursor].HasSubChip == 0) {
+            play_sound_effect(SOUND_CANT_JACK_IN, sound_param);
+            return tick_subchip_oam_and_anim(state);
         }
-        /* Filled slot – execute jack-in routine and play select sound */
-        call_sub_81245D4_result s5d4 = call_sub_81245D4((u32)(uintptr_t)state);
-        call_PlaySoundEffect_result_submenu_subchip_81240D0 snd =
-            call_PlaySoundEffect_submenu_subchip_81240D0(SOUND_MENU_SELECT, s5d4.r2);
-        call_sub_81244EC(G(SubMenu, snd.r5));
-        return;
+        /* filled slot: run the map's dialog, then play the select sound */
+
+        run_map_group_dialog(dialog_context, state);
+        play_sound_effect(SOUND_MENU_SELECT, sound_param);
+        return tick_subchip_oam_and_anim(state);
     }
 
-    /* Up/Down cursor movement: needs joypad state and more than 1 option */
+    /* Up/Down cursor movement, only with more than one option */
     Joypad *joypad = eToolkit.JoypadPtr;
     u16 held = joypad->LowSensitivityHeld;
     u32 count = state->SubStateOffset;
 
     if (count > 1) {
-        u16 current = state->SelectedIndex;
-        call_menu_moveCursorUpDown_811FA22_result_submenu_subchip_81240D0 mv =
-            call_menu_moveCursorUpDown_811FA22_submenu_subchip_81240D0(held, count, 1, current, r4_in,
-                                                                       (u32)(uintptr_t)state, r6_in, r7_in);
-        ST16(mv.r5 + 0x14, mv.r0);
-        call_sub_81244EC(G(SubMenu, mv.r5));
-    } else {
-        call_sub_81244EC(state);
+        CursorMove move = move_cursor_up_down(held, count, CURSOR_OPTION_WRAP, state->SelectedIndex);
+        state->SelectedIndex = move.index;
     }
+    return tick_subchip_oam_and_anim(state);
 }
 
 /* submenu_subchip_81240D0(r2, r4, r5, r6, r7, r10) → r5 r8 r9 r10 r11 r12 */
 Next submenu_subchip_81240D0(void) {
-    submenu_subchip_handle(G(SubMenu, R5), R2, R4, R6, R7);
+    R5 = submenu_subchip_handle(G(SubMenu, R5), R2, R4);
     RETURN_TO_CALLER();
 }
 
@@ -4253,9 +4187,7 @@ enum {
     HANDLER_CONDITIONAL_CHAT = 0x14
 };
 
-/* chatbox_address receives the value returned by the handlers that produce one;
- * on the other paths it is left as the callee leaves it. */
-void run_map_group_dialog(u32 context, SubMenu *actor, u32 *chatbox_address) {
+void run_map_group_dialog(u32 context, SubMenu *actor) {
     u8 map_group = eToolkit.GameStatePtr->MapGroup;
 
     if (map_group < FIRST_DIALOG_MAP_GROUP) {
@@ -4272,10 +4204,10 @@ void run_map_group_dialog(u32 context, SubMenu *actor, u32 *chatbox_address) {
     switch (handler_offset) {
     case HANDLER_NEXT_PAGE:
     case HANDLER_NEXT_PAGE_ALT:
-        *chatbox_address = chatbox_show_next_page(actor, handler_type, context);
+        chatbox_show_next_page(actor, handler_type, context);
         break;
     case HANDLER_BEAST_OUT:
-        *chatbox_address = run_beast_out_dialog(handler_type, actor);
+        run_beast_out_dialog(handler_type, actor);
         break;
     case HANDLER_STORY_FLAG:
         show_npc_story_text(handler_type, actor);
@@ -4291,9 +4223,9 @@ void run_map_group_dialog(u32 context, SubMenu *actor, u32 *chatbox_address) {
     }
 }
 
-/* mapObj_interactDispatch_81245D4: r4 = context, r5 = actor, r10 = toolkit; r5 may be replaced by the handler. */
+/* mapObj_interactDispatch_81245D4: r4 = context, r5 = actor, r10 = toolkit. */
 Next mapObj_interactDispatch_81245D4(void) {
-    run_map_group_dialog(R4, G(SubMenu, R5), &R5);
+    run_map_group_dialog(R4, G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 

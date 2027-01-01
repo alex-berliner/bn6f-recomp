@@ -1134,8 +1134,8 @@ MapTransitionRegs begin_map_transition(u32 keptValue) {
 /* startMapTransition: 08005EA2 THUMB inputs: r10 lr; clobbers: nz r0 */
 Next startMapTransition(void) {
     MapTransitionRegs regs = begin_map_transition(R5);
-    R2 = regs.r2;
-    R3 = regs.r3;
+    R2 = regs.fade_params;
+    R3 = regs.slot_offset;
     R5 = regs.r5;
     RETURN_TO_CALLER();
 }
@@ -6797,7 +6797,7 @@ void clear_battle_object_linked_lists(void);
 void update_battle_panels(void);
 void init_uncomp_sprite_state(u32 slot_value);
 u32 get_battle_effects_GetBattleEffects(void);
-bool decompress_listed_sprites(u32 entry);
+bool decompress_listed_sprites(const SpriteListEntry *list);
 void clear_enemy_fadein_list(void);
 
 enum {
@@ -6820,7 +6820,7 @@ void setup_battle_entry(BattleState *battle_state, u32 panel_update_value, u32 p
     if (!(effects & BATTLE_EFFECT_SKIP_SPRITE_LOAD)) {
         Rec_setup_battle_entry_battle_settings *battle_settings =
             (Rec_setup_battle_entry_battle_settings *)battle_state->BattleSettings;
-        decompress_listed_sprites(battle_settings->unk_0C);
+        decompress_listed_sprites((const SpriteListEntry *)battle_settings->unk_0C);
     }
 
     clear_enemy_fadein_list();

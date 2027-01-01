@@ -707,7 +707,7 @@ static inline void call_sub_8039074(void) {
     init_default_emotion_entry();
 }
 
-void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 /* generated wrapper: LoadGFXAnim calls its typed function load_gfx_anim directly (C values, no guest registers) */
 static inline void call_LoadGFXAnim_sub_8038C10(u32 script) {
     load_gfx_anim(G(Rec_load_gfx_anim_script, script));
@@ -1134,7 +1134,7 @@ Next loc_8038DC8(void) {
 
 /* ── object_delayedSoundAndAnims ── */
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 
 enum {
     CUE_SOUND_ID = 0x100,     /* sound played when the countdown expires */
@@ -1191,7 +1191,7 @@ static inline void call_battle_initEmotionEntriesType3A(void) {
     init_emotion_entries_type3A();
 }
 
-void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 
 enum {
     STATE_AFTER_WAIT_battle_exitTransitionLoadGfxAnimsAfterWait_8038E14 =
@@ -1280,7 +1280,7 @@ Next battle_emotionWindowSetupOnTimer_8038E5C(void) {
 
 /* ── battle_exitTimerThenLoadGfxAnims_8038E78 ── */
 void copy_background_tile_block2(void);
-void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum { EXIT_STATE_GFX_LOADED = 0x34, EXIT_TIMER_RESTART_FRAMES = 6, SFX_EXIT_GFX_LOADED = 0xD7 };
@@ -1333,7 +1333,7 @@ static inline void call_battle_renderCommErrorTextGfx(void) {
     render_comm_error_text();
 }
 
-void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 RenderInfoDecrementResult decrement_render_info_counter(void);
 
 enum {
@@ -5227,7 +5227,7 @@ Next battle_dispatchTransitionPhase_803A2A4(void) {
 /* ── chatbox_waitFlagThenSetupWipe_803A2CC ── */
 u32 chatbox_mask_eFlags(u32 flag_mask);
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
-void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 
 void chatbox_wait_step_update_entities_with_queue_word(Rec_chatbox_wait_step_update_entities_chatbox *chatbox,
                                                        u32 *queue_word);
@@ -5410,7 +5410,7 @@ Next chatbox_screenWipeStep(void) {
 }
 
 /* ── object_timerTransition ── */
-void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 BgRowWrite draw_split_strip_scroll(SubMenu *obj);
 
@@ -5450,7 +5450,7 @@ Next object_timerTransition(void) {
 
 /* ── battle_splitScrollIntroStep_803A3C4 ── */
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
-void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 BgRowWrite draw_split_strip_scroll(SubMenu *obj);
 
 enum {
@@ -11801,7 +11801,7 @@ static inline bool call_rfu_testStatusFlags_sprite_tryLoadGFXAnim(u32 mask) {
     return result == 0;
 }
 
-void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 /* generated wrapper: LoadGFXAnim calls its typed function load_gfx_anim directly (C values, no guest registers) */
 static inline void call_LoadGFXAnim_sprite_tryLoadGFXAnim(u32 script) {
     load_gfx_anim(G(Rec_load_gfx_anim_script, script));
@@ -16493,7 +16493,7 @@ LinkUpdateResult_battle_updateLinkState_803DEB4 update_link_state_battle_updateL
     u32 status = step.r6;
 
     result.r1 = step.r1 == WRAPPER_RETURN_ADDRESS ? STATE_STEP_RETURN_ADDRESS : step.r1;
-    result.r2 = step.r2;
+    result.sound_param = step.r2;
     link->unk_48 = message;
 
     if (call_timer_IsEnabled_8144CE0() == 5) {
@@ -16512,8 +16512,8 @@ LinkUpdateResult_battle_updateLinkState_803DEB4 update_link_state_battle_updateL
             link->unk_06 = 1;
         }
     } else if (timer_state == 2) {
-        result.r2 = link->unk_07;
-        if (result.r2 == 2) {
+        result.sound_param = link->unk_07;
+        if (result.sound_param == 2) {
             link->unk_07 = 0xFF;
         } else {
             link->unk_07 = timer_state;
@@ -16546,13 +16546,13 @@ LinkUpdateResult_battle_updateLinkState_803DEB4 update_link_state_battle_updateL
                                                            step.r8, step.r9, step.r11, step.r12);
         status = handled.r0;
         result.r1 = handled.r1;
-        result.r2 = handled.r2;
+        result.sound_param = handled.r2;
 
         if (status == 2) {
             call_sub_803E200_result check = call_sub_803E200(handled.r2, handled.r3, handled.r4, state, handled.r8,
                                                              handled.r9, handled.r11, handled.r12);
             result.r1 = check.r1;
-            result.r2 = check.r2;
+            result.sound_param = check.r2;
             if (check.r0 == 2) {
                 status = 0x20;
             } else if (check.r0 == 0x20) {
@@ -16576,7 +16576,7 @@ Next battle_updateLinkState_803DEB4(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     LinkUpdateResult_battle_updateLinkState_803DEB4 result = update_link_state_battle_updateLinkState_803DEB4(R4, R5);
     R0 = result.status;
-    R2 = result.r2;
+    R2 = result.sound_param;
     R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
@@ -19876,243 +19876,205 @@ Next e_dispatchStateHandler(void) {
 }
 
 /* ── e_checkLinkStateTable ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-} call_battle_getTimerEnableFlag_result;
-/* register form: generated wrapper: battle_getTimerEnableFlag has no typed C interface yet */
-static inline call_battle_getTimerEnableFlag_result call_battle_getTimerEnableFlag_e_checkLinkStateTable(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_getTimerEnableFlag);
-    return (call_battle_getTimerEnableFlag_result){R0};
-}
+TimerEnableRead read_timer_enable_flag(u8 index);
+u32 slot_timer_enabled(u32 slot);
+u32 scan_enabled_slots(u32 base);
+u32 store_jump_offset(u8 offset);
+u32 link_reset_state_and_init(Rec_init_link_state_link_initState_obj *linkState);
+u32 store_link_result(u32 result);
 
-typedef struct {
-    u32 r1, r2, r3;
-    bool z, n;
-} call_link_isSlotTimerEnabled_803E78C_result;
-/* register form: generated wrapper: link_isSlotTimerEnabled_803E78C has no typed C interface yet */
-static inline call_link_isSlotTimerEnabled_803E78C_result call_link_isSlotTimerEnabled_803E78C_e_checkLinkStateTable(
-    u32 r0) {
-    R0 = r0;
-    GUEST_CALL(link_isSlotTimerEnabled_803E78C);
-    return (call_link_isSlotTimerEnabled_803E78C_result){R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+enum {
+    LINK_ROW_SIZE = 8, /* bytes in one row of the link table */
+    OPTIONS_ROW = 1,
+    SYNC_WORD_ROW = 2,
+    MODE_WORD_ROW = 4,
+    DATA_WORD_ROW = 6,
+    TIMER_ENABLED = 1,
+    REQUIRED_TIMERS = 2,
+    LINK_READY = 0x60,
+    LINK_RESET = 0x62,
+    LINK_STATE_RESTART = 8,
+    LINK_STATE_STEP_e_checkLinkStateTable = 4,
+    RESTRICTED_MODE_WORD = 0x800,
+    RESTRICTED_OPTION_FLAG = 0x1000,
+    LINK_SUBMENU = 0x0C,
+    CHECK_PASSED_UNK_0E = 2,
+    PASSED_JUMP_OFFSET = 4,
+    LINK_RESULT_CHECK_FAILED = 2,
+    CHECK_PASSED_e_checkLinkStateTable = 2,
+    CHECK_FAILED_e_checkLinkStateTable = 4,
+    ROW_SIZE_LOCAL_OFFSET = 0x10, /* row size among the stack locals */
+    FRAME_LOCALS_SIZE = 0x14
+};
 
+/* The link state's fields that the header leaves as gaps; layout as this function uses it. */
 typedef struct {
-    u32 r0, r1, r2, r3, r5, r6;
-} call_sub_803E8B4_result;
-/* register form: generated wrapper: link_findOtherEnabledSlotHalfwordAddr_803E8B4 has no typed C interface yet */
-static inline call_sub_803E8B4_result call_sub_803E8B4(u16 *r0) {
-    R0 = (u32)(uintptr_t)r0;
-    GUEST_CALL(link_findOtherEnabledSlotHalfwordAddr_803E8B4);
-    return (call_sub_803E8B4_result){R0, R1, R2, R3, R5, R6};
-}
+    u8 unk_00;
+    u8 Phase;
+    u8 pad_02[0x2];
+    u8 SlotCount;
+    u8 pad_05[0x1B];
+    u32 ModeWord;
+    u8 pad_24[0xC];
+    u32 PendingValue;
+} LinkTableFields;
 
+/* The check's status, the slot it stopped at and the table's row stride. */
 typedef struct {
-    u32 r1;
-} call_e_setJumpOffset_result;
-/* register form: generated wrapper: e_setJumpOffset has no typed C interface yet */
-static inline call_e_setJumpOffset_result call_e_setJumpOffset(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(e_setJumpOffset);
-    return (call_e_setJumpOffset_result){R1};
-}
+    u32 status;
+    u32 slot;
+    u32 rowStride;
+} LinkCheckResult;
 
-typedef struct {
-    u32 r1;
-    LinkState *r6;
-} call_link_resetStateAndInit_803E89C_result;
-/* register form: generated wrapper: link_resetStateAndInit_803E89C has no typed C interface yet */
-static inline call_link_resetStateAndInit_803E89C_result call_link_resetStateAndInit_803E89C(void) {
-    GUEST_CALL(link_resetStateAndInit_803E89C);
-    return (call_link_resetStateAndInit_803E89C_result){R1, G(LinkState, R6)};
+static u16 read_link_half(const u16 *cursor, u32 offset) {
+    return *(const u16 *)((const u8 *)cursor + offset);
 }
-
-typedef struct {
-    u32 r1;
-} call_e_setLinkResult_result;
-/* register form: generated wrapper: e_setLinkResult has no typed C interface yet */
-static inline call_e_setLinkResult_result call_e_setLinkResult(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(e_setLinkResult);
-    return (call_e_setLinkResult_result){R1};
-}
-
-enum { LINK_ROW_SIZE = 8, LINK_READY = 0x60, LINK_RESET = 0x62, LINK_SUBMENU = 0x0C };
 
 /* Each slot's 32-bit value spans two consecutive rows. */
-static u32 read_link_word(u32 cursor, u32 offset, u32 stride) {
-    u32 low = LD16(cursor + offset);
-    u32 high = LD16(cursor + offset + stride);
+static u32 read_link_word(const u16 *cursor, u32 offset, u32 stride) {
+    u32 low = read_link_half(cursor, offset);
+    u32 high = read_link_half(cursor, offset + stride);
     return low | (high << 16);
 }
 
-/* register form: The result setter preserves the comparison's carry and
- * overflow and the live slot index and row stride in r2 and r3. */
-static u32 reject_link_state(u32 actual, u32 expected, u32 slot, u32 stride) {
-    R2 = slot;
-    R3 = stride;
-    SET_FLAGS_CMP(actual, expected);
-    call_e_setLinkResult(2);
-    return 4;
+/* The table column of the other enabled player. */
+static const u16 *find_player_column(u16 *table) {
+    u32 base = (uintptr_t)table;
+    u32 columnOffset = scan_enabled_slots(base) - base;
+    return (const u16 *)((const u8 *)table + columnOffset);
 }
 
-/* register form: The generated wrappers omit the live table registers
- * preserved by the slot and player selection routines. */
-static u32 check_link_slots(u32 cursor, u16 *table, u32 state, u32 count, u32 offset, u32 stride, u32 rowSize) {
+/* Record the failed check as the link result. */
+static LinkCheckResult reject_link_state(u32 slot, u32 stride) {
+    store_link_result(LINK_RESULT_CHECK_FAILED);
+    return (LinkCheckResult){CHECK_FAILED_e_checkLinkStateTable, slot, stride};
+}
+
+/* Validate every enabled slot's table entries, then take over the other player's words. */
+static LinkCheckResult check_link_slots(u16 *cursor, u16 *table, LinkState *state, u32 count, u32 offset, u32 stride,
+                                        u32 rowSize, const u8 *submenu) {
     u32 slot = 0;
     bool reset = false;
 
     /* Check the ready status of every enabled slot. */
     do {
-        R1 = offset;
-        R2 = slot;
-        R3 = stride;
-        if (!call_link_isSlotTimerEnabled_803E78C_e_checkLinkStateTable(slot + 1).z) {
-            u32 status = LD16(cursor + offset);
+        if (slot_timer_enabled(slot + 1) != 0) {
+            u32 status = read_link_half(cursor, offset);
             if (status == LINK_RESET) {
-                ST8(state, 8);
-                R6 = state;
-                call_link_resetStateAndInit_803E89C_result init = call_link_resetStateAndInit_803E89C();
-                offset = init.r1;
-                state = (u32)(uintptr_t)init.r6;
+                state->State = LINK_STATE_RESTART;
+                offset = link_reset_state_and_init((Rec_init_link_state_link_initState_obj *)&eLinkState);
+                state = &eLinkState;
                 reset = true;
                 break;
             }
             if (status != LINK_READY) {
-                return reject_link_state(status, LINK_READY, slot, stride);
+                return reject_link_state(slot, stride);
             }
         }
-        cursor += 2;
+        ++cursor;
         ++slot;
     } while ((s32)slot < (s32)count);
 
     /* A reset resumes the comparison at the current slot. */
     if (!reset) {
-        cursor = (u32)(uintptr_t)table;
-        offset = 2 * rowSize;
+        cursor = table;
+        offset = SYNC_WORD_ROW * rowSize;
         stride = rowSize;
         slot = 0;
     }
 
+    /* Every enabled slot must hold the expected sync word. */
     do {
-        R1 = offset;
-        R2 = slot;
-        R3 = stride;
-        if (!call_link_isSlotTimerEnabled_803E78C_e_checkLinkStateTable(slot + 1).z) {
+        if (slot_timer_enabled(slot + 1) != 0) {
             u32 received = read_link_word(cursor, offset, stride);
-            u32 expected = LD32(state + 0x1C);
-            if (received != expected) {
-                return reject_link_state(received, expected, slot, stride);
+            if (received != state->Unk_1c) {
+                return reject_link_state(slot, stride);
             }
         }
-        cursor += 2;
+        ++cursor;
         ++slot;
     } while ((s32)slot < (s32)count);
 
-    /* Read the selected player's data and check submenu restrictions. */
-    R1 = 4 * rowSize;
-    R2 = slot;
-    R3 = rowSize;
-    R4 = (u32)(uintptr_t)table;
-    R5 = (u32)(uintptr_t)table;
-    R6 = state;
-    R7 = count;
-    call_sub_803E8B4_result player = call_sub_803E8B4(table);
-    u32 value = read_link_word(player.r0, 4 * rowSize, rowSize);
-    table = G(u16, player.r5);
-    state = player.r6;
-    ST32(state + 0x20, value);
+    /* Read the other player's mode word and options and check submenu restrictions. */
+    const u16 *player = find_player_column(table);
+    u32 modeWord = read_link_word(player, MODE_WORD_ROW * rowSize, rowSize);
+    LinkTableFields *fields = (LinkTableFields *)state;
+    fields->ModeWord = modeWord;
 
-    if (value == 0x800) {
-        u32 submenu = LD8(A_sSubmenu);
-        if (submenu != LINK_SUBMENU) {
-            return reject_link_state(submenu, LINK_SUBMENU, slot, rowSize);
-        }
+    if (modeWord == RESTRICTED_MODE_WORD && *submenu != LINK_SUBMENU) {
+        return reject_link_state(slot, rowSize);
     }
 
-    R1 = rowSize;
-    R3 = rowSize;
-    R4 = (u32)(uintptr_t)table;
-    player = call_sub_803E8B4(table);
-    u32 options = LD16(player.r0 + rowSize);
-    if (options & 0x1000) {
-        u32 submenu = LD8(A_sSubmenu);
-        if (submenu != LINK_SUBMENU) {
-            return reject_link_state(submenu, LINK_SUBMENU, slot, rowSize);
-        }
+    player = find_player_column(table);
+    u32 options = read_link_half(player, OPTIONS_ROW * rowSize);
+    if ((options & RESTRICTED_OPTION_FLAG) && *submenu != LINK_SUBMENU) {
+        return reject_link_state(slot, rowSize);
     }
 
-    R1 = 6 * rowSize;
-    R3 = rowSize;
-    R4 = (u32)(uintptr_t)table;
-    player = call_sub_803E8B4(table);
-    value = read_link_word(player.r0, 6 * rowSize, rowSize);
-    ST32(state + (A_dword_2009A10 - 0x20099D0), value);
+    player = find_player_column(table);
+    state->Unk_40 = read_link_word(player, DATA_WORD_ROW * rowSize, rowSize);
 
     /* Advance the link state and clear the pending value. */
-    u32 previousState = LD8(state + 1);
-    u32 nextState = previousState + 4;
-    ST8(state + 1, nextState);
-    ST8(state, nextState);
-    ST16(state + 0xE, 2);
-    ST32(state + 0x30, 0);
+    u8 nextPhase = fields->Phase + LINK_STATE_STEP_e_checkLinkStateTable;
+    fields->Phase = nextPhase;
+    state->State = nextPhase;
+    state->Unk_0e = CHECK_PASSED_UNK_0E;
+    fields->PendingValue = 0;
 
-    SET_FLAGS_ADD(previousState, 4);
-    call_e_setJumpOffset(4);
-    return 2;
+    store_jump_offset(PASSED_JUMP_OFFSET);
+    return (LinkCheckResult){CHECK_PASSED_e_checkLinkStateTable, slot, rowSize};
 }
 
-/* register form: Restore the caller's r4-r7 after supplying the live table
- * registers to the shared body. Early failures preserve the incoming r2. */
-u32 check_link_state_table(u32 saved4, u32 saved5, u32 saved6, u32 saved7, u32 initialSlot) {
-    u32 count = LD8(A_eLinkState + 4);
+/* Check the link table once exactly two link timers are enabled.
+ * A failure before the table walk reports the slot value it was given. */
+LinkCheckResult check_link_state_table(u32 reportedSlot, const u8 *submenu) {
+    u32 count = ((LinkTableFields *)&eLinkState)->SlotCount;
     u32 enabled = 0;
     u32 slot = 0;
 
     /* Exactly two timers must be enabled, with no empty slots. */
     do {
-        u32 timer = call_battle_getTimerEnableFlag_e_checkLinkStateTable(slot).r0;
+        u32 timer = read_timer_enable_flag(slot).flag_value;
         if (timer == 0) {
-            return reject_link_state(timer, 0, initialSlot, LINK_ROW_SIZE);
+            return reject_link_state(reportedSlot, LINK_ROW_SIZE);
         }
-        if (timer == 1) {
+        if (timer == TIMER_ENABLED) {
             ++enabled;
         }
         ++slot;
     } while (slot < count);
 
-    if (enabled != 2) {
-        return reject_link_state(enabled, 2, initialSlot, LINK_ROW_SIZE);
+    if (enabled != REQUIRED_TIMERS) {
+        return reject_link_state(reportedSlot, LINK_ROW_SIZE);
     }
 
-    u32 result = check_link_slots(A_unk_2009480, unk_2009480, A_eLinkState, count, 0, LINK_ROW_SIZE, LINK_ROW_SIZE);
-    R4 = saved4;
-    R5 = saved5;
-    R6 = saved6;
-    R7 = saved7;
-    return result;
-}
-
-/* register form: This entry inherits five words of guest stack locals
- * above the saved r4-r7 and return address. Recover the saved row size
- * and discard the locals before RETURN_POP_FRAME restores the caller. */
-static u32 resume_link_state_table(u32 cursor, u16 *table, LinkState *state, u32 count, u32 offset, u32 stride) {
-    u32 rowSize = LD32(SP + 0x10);
-    u32 result = check_link_slots(cursor, table, (u32)(uintptr_t)state, count, offset, stride, rowSize);
-    SP += 0x14;
-    return result;
+    return check_link_slots(unk_2009480, unk_2009480, &eLinkState, count, 0, LINK_ROW_SIZE, LINK_ROW_SIZE, submenu);
 }
 
 Next e_checkLinkStateTable(void) {
-    R0 = check_link_state_table(R4, R5, R6, R7, R2);
+    u32 savedA = R4, savedB = R5, savedC = R6, savedD = R7;
+    LinkCheckResult check = check_link_state_table(R2, G(u8, A_sSubmenu));
+    R0 = check.status;
+    R2 = check.slot;
+    R3 = check.rowStride;
+    R4 = savedA, R5 = savedB, R6 = savedC, R7 = savedD;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
+/* Entry into the slot walk, with the function's stack locals still in place. */
+/* register form: this entry inherits the function's guest stack frame. It reads the saved row size
+ * from the locals at SP, discards them and pops the saved registers with RETURN_POP_FRAME;
+ * a typed C function has no access to that frame. */
 Next loc_803ED90(void) {
-    R0 = resume_link_state_table(R4, G(u16, R5), G(LinkState, R6), R7, R1, R3);
+    LinkCheckResult check = check_link_slots(G(u16, R4), G(u16, R5), G(LinkState, R6), R7, R1, R3,
+                                             LD32(SP + ROW_SIZE_LOCAL_OFFSET), G(u8, A_sSubmenu));
+    SP += FRAME_LOCALS_SIZE;
+    R0 = check.status;
+    R1 = check.status == CHECK_PASSED_e_checkLinkStateTable ? DATA_WORD_ROW * LINK_ROW_SIZE
+                                                            : R1; /* offset of the last row read */
+    R2 = check.slot;
+    R3 = check.rowStride;
     SET_FLAGS_NZ(R0);
     RETURN_POP_FRAME(0xF0);
 }

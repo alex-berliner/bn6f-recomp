@@ -1757,46 +1757,45 @@ Next pickBBSMsgForMapGroup_80A5764(void) {
 }
 
 /* ── battleObject_dispatchAICustomOp_80A57AC ── */
-enum {
-    SHRINE_STATE_INIT = 0,    /* set up the player object for the Beast Out shrine */
-    SHRINE_STATE_UPDATE = 4,  /* per-frame Beast Out Power Attack playback */
-    SHRINE_STATE_RELEASE = 8, /* free the overworld map object */
-};
-
 u32 initPlayerBeastOutShrine(OverworldMapObject *obj, Rec_copy_position_offset_player *ai_state, u32 camera_moved_in,
                              u32 setup_context);
 SpriteUpdateResult updateBeastOutPwrAtk(OverworldMapObject *obj, Rec_copy_position_offset_player *owner,
                                         u32 camera_moved_in, u32 setup_context);
 UnscalableResult release_map_object_on_custom_op(OverworldMapObject *map_object);
 
-/* Run the Beast Out shrine object's handler for its current state. The init and
- * update handlers work with the shared unk_2011A90 buffer. */
-static void dispatch_ai_custom_op(OverworldMapObject *obj, u32 camera_moved, u32 setup_context) {
-    Rec_copy_position_offset_player *shared_state = (Rec_copy_position_offset_player *)&unk_2011A90;
+/* Object states, as byte offsets into the original handler table. */
+enum { SHRINE_STATE_INIT = 0, SHRINE_STATE_UPDATE = 4, SHRINE_STATE_RELEASE = 8 };
 
+/* Run the Beast-Out shrine object's handler for its current state. The owner is the shared
+ * unk_2011A90 record, which the object follows. palette_record receives the palette record of the
+ * sprite update; releasing the object leaves it alone. */
+static void dispatch_shrine_object_state(OverworldMapObject *obj, Rec_copy_position_offset_player *owner,
+                                         u32 camera_moved, u32 setup_context, u32 *palette_record) {
     switch (obj->CurState) {
     case SHRINE_STATE_INIT:
-        initPlayerBeastOutShrine(obj, shared_state, camera_moved, setup_context);
+        *palette_record = initPlayerBeastOutShrine(obj, owner, camera_moved, setup_context);
         break;
     case SHRINE_STATE_UPDATE:
-        updateBeastOutPwrAtk(obj, shared_state, camera_moved, setup_context);
+        *palette_record = updateBeastOutPwrAtk(obj, owner, camera_moved, setup_context).palette_record;
         break;
     case SHRINE_STATE_RELEASE:
         release_map_object_on_custom_op(obj);
         break;
-    default: /* past the end of the handler table: out of domain */
-        break;
+    default:
+        break; /* past the end of the handler table: out of domain */
     }
 }
 
-/* Dispatch the state handler of the object in r5. r6 is set to the shared
- * unk_2011A90 buffer, and the caller's return address is restored afterward. */
+/* battleObject_dispatchAICustomOp_80A57AC(r5 = object): r6 is left holding the owner record's address, and the
+ * caller's return address is restored afterward. */
 Next battleObject_dispatchAICustomOp_80A57AC(void) {
-    u32 returnAddr = LR, camera_moved = R4, object = R5, saved_r7 = R7;
+    u32 caller_r5 = R5, caller_r7 = R7;
+    u32 returnAddr = LR, savedR4 = R4;
     R6 = A_unk_2011A90;
-    dispatch_ai_custom_op(G(OverworldMapObject, R5), R4, R7);
-    R4 = camera_moved, R5 = object, R7 = saved_r7;
+    dispatch_shrine_object_state(G(OverworldMapObject, R5), G(Rec_copy_position_offset_player, R6), R4, R7, &R2);
+    R4 = savedR4;
     LR = returnAddr;
+    R5 = caller_r5, R7 = caller_r7;
     RETURN_TO_CALLER();
 }
 
@@ -9932,7 +9931,7 @@ Next ow_swapMapEventFlags(void) {
 }
 
 /* ── npc_runStateHandler ── */
-void ow_initBeastEventActor_impl(OverworldMapObject *actor_ptr, Rec_get_dir_scale_mover *spawn_desc, u32 r10);
+void ow_initBeastEventActor_impl(OverworldMapObject *actor_ptr, Rec_get_dir_scale_mover *spawn_desc);
 npc_guard_regs npc_update_guarded_body(u32 r4, OverworldMapObject *r5, Rec_get_dir_scale_mover *r6);
 void cleanup_npc_after_cutscene(OverworldMapObject *npc);
 
@@ -9944,7 +9943,7 @@ enum { STATE_INIT_npc_runStateHandler = 0, STATE_UPDATE_npc_runStateHandler = 4,
 static u32 npc_run_state_handler(OverworldMapObject *actor, u32 carried_value) {
     switch (actor->CurState) {
     case STATE_INIT_npc_runStateHandler:
-        ow_initBeastEventActor_impl(actor, (Rec_get_dir_scale_mover *)&unk_2000B40, A_eToolkit);
+        ow_initBeastEventActor_impl(actor, (Rec_get_dir_scale_mover *)&unk_2000B40);
         break;
     case STATE_UPDATE_npc_runStateHandler:
         npc_update_guarded_body(carried_value, actor, (Rec_get_dir_scale_mover *)&unk_2000B40);
@@ -9983,16 +9982,7 @@ static inline u32 call_sprite_load_ow_initBeastEventActor(u32 flags2, u32 catego
     return (u32)(uintptr_t)((ObjectHeader *)(r5));
 }
 
-typedef struct {
-    u32 r5;
-    Rec_get_dir_scale_mover *r6;
-} call_ow_computePointFromPlayerAngle_result;
-/* register form: generated wrapper: ow_computePointFromPlayerAngle has no typed C interface yet */
-static inline call_ow_computePointFromPlayerAngle_result call_ow_computePointFromPlayerAngle(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ow_computePointFromPlayerAngle);
-    return (call_ow_computePointFromPlayerAngle_result){R5, G(Rec_get_dir_scale_mover, R6)};
-}
+void compute_point_from_player_angle(OverworldMapObject *obj);
 
 void set_anim_toward_target(OverworldMapObject *object, Rec_get_dir_scale_mover *args);
 /* generated wrapper: sprite_setAnimFromArgs calls its typed function set_anim_toward_target directly (C values, no guest registers) */
@@ -10020,19 +10010,7 @@ static inline void call_sprite_noShadow_ow_initBeastEventActor(ObjectHeader *obj
     set_sprite_no_shadow(object);
 }
 
-typedef struct {
-    u32 r0, r4, r5;
-    Rec_get_dir_scale_mover *r6;
-    u32 r7, r8, r9, r10, r11, r12;
-} call_applyLayerEffectToOWObject_8035694_result_ow_initBeastEventActor;
-/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
-static inline call_applyLayerEffectToOWObject_8035694_result_ow_initBeastEventActor
-call_applyLayerEffectToOWObject_8035694_ow_initBeastEventActor(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result_ow_initBeastEventActor){
-        R0, R4, R5, G(Rec_get_dir_scale_mover, R6), R7, R8, R9, R10, R11, R12};
-}
+u32 apply_layer_effect_to_ow_object(LayerPoint *object);
 
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 /* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
@@ -10059,93 +10037,78 @@ static inline void call_npc_updateGuarded(OverworldMapObject *r5, Rec_get_dir_sc
     npc_update_guarded_body(0, r5, r6);
 }
 
-/* Actor state: BEAST_EVENT = 3, ACTOR_ACTIVE = 4 */
-#define STATE_BEAST_EVENT  3
-#define STATE_ACTOR_ACTIVE 4
+enum {
+    /* sprite of the beast event actor */
+    BEAST_SPRITE_LOAD_FLAGS_ow_initBeastEventActor = 0x80,
+    BEAST_SPRITE_CATEGORY_ow_initBeastEventActor = 0x1C,
+    BEAST_SPRITE_INDEX_ow_initBeastEventActor = 0x52,
 
-/* Event flag page/offset for the beast-actor gate and the spawn-once guard */
-#define FLAG_BEAST_GATE_PAGE    9
-#define FLAG_BEAST_GATE_OFFSET  0xFF
-#define FLAG_BEAST_SPAWN_PAGE   9
-#define FLAG_BEAST_SPAWN_OFFSET 0xD7
+    /* event flags, as the two bytes the flag functions take */
+    FLAG_BEAST_GATE_PAGE = 9,
+    FLAG_BEAST_GATE_OFFSET = 0xFF,
+    FLAG_BEAST_SPAWN_PAGE = 9,
+    FLAG_BEAST_SPAWN_OFFSET = 0xD7,
 
-/* Layout offsets within the overworld NPC/actor struct */
-#define oActor_PositionX 0xc
+    ACTION_PLACED_AT_SPAWN_POINT = 1
+};
 
-/* Field offsets in the tilemap / spawn descriptor pointed to by r6 */
-#define oSpawn_TilemapX 0x16
-#define oSpawn_TilemapY 0x18
+/* layout as this function uses it: the requested spawn position, in whole pixels */
+typedef struct {
+    u8 pad_00[0x16];
+    u16 X;
+    u16 Y;
+} BeastSpawnPoint;
 
 /*
- * Initialize a beast event actor: load its sprite, compute a spawn position
- * relative to the player, configure the layer effect, and mark it active.
- * If the one-time-spawn guard flag is clear, write the computed position into
- * the actor and set the spawned byte; then always transition to active state.
+ * Initialize a beast event actor: load its sprite, place it at a point around
+ * the player, set its layer priority and activate it.
+ * If the spawn-point event flag is set, move the actor to the recorded spawn
+ * position instead and clear the flag.
  */
-void ow_initBeastEventActor_impl(OverworldMapObject *actor_ptr, Rec_get_dir_scale_mover *spawn_desc, u32 r10) {
-    actor_ptr->Flags = STATE_BEAST_EVENT;
+void ow_initBeastEventActor_impl(OverworldMapObject *actor_ptr, Rec_get_dir_scale_mover *spawn_desc) {
+    actor_ptr->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
 
-    /* Load sprite graphics for this actor (sheet 0x80, frame 0x1c, anim 0x52) */
-    call_sprite_load_ow_initBeastEventActor(0x80, 0x1C, 0x52, (ObjectHeader *)actor_ptr);
-    /* sprite_load returns a possibly-adjusted actor pointer in r5 */
-    actor_ptr =
-        G(OverworldMapObject, call_sprite_load_ow_initBeastEventActor(0x80, 0x1C, 0x52, (ObjectHeader *)actor_ptr));
+    call_sprite_load_ow_initBeastEventActor(BEAST_SPRITE_LOAD_FLAGS_ow_initBeastEventActor,
+                                            BEAST_SPRITE_CATEGORY_ow_initBeastEventActor,
+                                            BEAST_SPRITE_INDEX_ow_initBeastEventActor, (ObjectHeader *)actor_ptr);
 
-    /* Compute world position offset from the player's facing angle */
-    call_ow_computePointFromPlayerAngle_result pos = call_ow_computePointFromPlayerAngle((u32)(uintptr_t)actor_ptr);
-    actor_ptr = G(OverworldMapObject, pos.r5);
-    spawn_desc = pos.r6;
+    /* random point on a circle around the player */
+    compute_point_from_player_angle(actor_ptr);
 
-    /* Configure animation from the loaded sprite args */
-    actor_ptr = G(OverworldMapObject, call_sprite_setAnimFromArgs(actor_ptr, spawn_desc));
+    /* face according to the spawn record, then start the actor's own animation */
+    call_sprite_setAnimFromArgs(actor_ptr, spawn_desc);
+    call_sprite_setAnimation_ow_initBeastEventActor(actor_ptr->Param1, (ObjectHeader *)actor_ptr);
+    call_sprite_loadAnimationData_ow_initBeastEventActor((ObjectHeader *)actor_ptr);
+    call_sprite_noShadow_ow_initBeastEventActor((ObjectHeader *)actor_ptr);
 
-    /* Apply the default animation ID stored at offset 4 */
-    call_sprite_setAnimation_ow_initBeastEventActor(actor_ptr->Param1, ((ObjectHeader *)actor_ptr));
+    /* draw priority from the layer under the actor's position */
+    u32 priority = apply_layer_effect_to_ow_object((LayerPoint *)&actor_ptr->X);
+    call_sprite_setPriority_8002E14_ow_initBeastEventActor(priority, (ObjectHeader *)actor_ptr);
 
-    /* Load per-animation frame data */
-    actor_ptr = G(OverworldMapObject, call_sprite_loadAnimationData_ow_initBeastEventActor((ObjectHeader *)actor_ptr));
-
-    /* Disable the shadow sprite for this actor */
-    call_sprite_noShadow_ow_initBeastEventActor(((ObjectHeader *)actor_ptr));
-
-    /* Apply the overworld layer-effect descriptor (pointer to the position
-     * sub-struct at offset 0xc) */
-    call_applyLayerEffectToOWObject_8035694_result_ow_initBeastEventActor fx =
-        call_applyLayerEffectToOWObject_8035694_ow_initBeastEventActor((u32)(uintptr_t)actor_ptr + oActor_PositionX);
-    actor_ptr = G(OverworldMapObject, fx.r5);
-    spawn_desc = fx.r6;
-
-    /* Set the sprite's draw priority from the layer result */
-    call_sprite_setPriority_8002E14_ow_initBeastEventActor(fx.r0, (ObjectHeader *)actor_ptr);
-
-    /* Clear the beast-gate event flag so this actor type won't re-gate */
     call_ClearEventFlagFromImmediate_ow_initBeastEventActor(FLAG_BEAST_GATE_PAGE, FLAG_BEAST_GATE_OFFSET);
 
-    /*
-     * If the one-time spawn guard (EVENT_9D7) is NOT set, write the final
-     * tilemap position into the actor and mark it spawned; then clear the
-     * guard so this path executes only once per game session.
-     */
-    bool guard = call_TestEventFlagFromImmediate_ow_initBeastEventActor(FLAG_BEAST_SPAWN_PAGE, FLAG_BEAST_SPAWN_OFFSET);
+    bool spawn_flag_clear =
+        call_TestEventFlagFromImmediate_ow_initBeastEventActor(FLAG_BEAST_SPAWN_PAGE, FLAG_BEAST_SPAWN_OFFSET);
 
-    if (!guard) {
-        u32 tx = LD16((u32)(uintptr_t)spawn_desc + oSpawn_TilemapX) << 16;
-        u32 ty = LD16((u32)(uintptr_t)spawn_desc + oSpawn_TilemapY) << 16;
-        actor_ptr->X = tx;
-        actor_ptr->Y = ty;
+    if (!spawn_flag_clear) {
+        const BeastSpawnPoint *spawn_point = (const BeastSpawnPoint *)spawn_desc;
+        u32 x = spawn_point->X << 16;
+        u32 y = spawn_point->Y << 16;
+        actor_ptr->X = x;
+        actor_ptr->Y = y;
         actor_ptr->Z = 0;
-        actor_ptr->CurAction = 1;
+        actor_ptr->CurAction = ACTION_PLACED_AT_SPAWN_POINT;
         call_ClearEventFlagFromImmediate_ow_initBeastEventActor(FLAG_BEAST_SPAWN_PAGE, FLAG_BEAST_SPAWN_OFFSET);
     }
 
-    /* Mark the actor active and run its guarded-update routine */
-    actor_ptr->CurState = STATE_ACTOR_ACTIVE;
+    /* initialization done: run the first guarded update */
+    actor_ptr->CurState = CUR_STATE_UPDATE;
     call_npc_updateGuarded(actor_ptr, spawn_desc);
 }
 
-/* ow_initBeastEventActor(r5 = actor ptr, r6 = spawn descriptor, r10, lr) -> r2 r3 r4 r5 r8-r12 */
+/* ow_initBeastEventActor(r5 = actor ptr, r6 = spawn descriptor) */
 Next ow_initBeastEventActor(void) {
-    ow_initBeastEventActor_impl(G(OverworldMapObject, R5), G(Rec_get_dir_scale_mover, R6), R10);
+    ow_initBeastEventActor_impl(G(OverworldMapObject, R5), G(Rec_get_dir_scale_mover, R6));
     RETURN_TO_CALLER();
 }
 

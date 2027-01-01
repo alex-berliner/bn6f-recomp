@@ -469,132 +469,19 @@ Next sub_8083DC4(void) {
 }
 
 /* ── cutscene_runIntroStateMachine_8083DF0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2;
-    bool z, n;
-} call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result;
-u32 cutscene_isAtOriginalScriptPos(void);
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F40 runs its typed function cutscene_isAtOriginalScriptPos directly (the adapter's statements, no GUEST_CALL) */
-static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result
-call_cutscene_checkOriginalCutsceneScriptPos_8036F40(void) {
-    R2 = cutscene_isAtOriginalScriptPos();
-    SET_FLAGS_NZ(R2);
-    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result){R2, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r2;
-    bool z, n;
-} call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result;
-u32 cutscene_checkOriginalCutsceneScriptPos(void);
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 runs its typed function cutscene_checkOriginalCutsceneScriptPos directly (the adapter's statements, no GUEST_CALL) */
-static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result
-call_cutscene_checkOriginalCutsceneScriptPos_8036F58(void) {
-    R2 = cutscene_checkOriginalCutsceneScriptPos();
-    SET_FLAGS_NZ(R2);
-    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result){R2, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    bool z, n;
-} call_owPlayer_isBusyOrCutsceneActive_809E462_result;
-/* register form: generated wrapper: owPlayer_isBusyOrCutsceneActive_809E462 has no typed C interface yet */
-static inline call_owPlayer_isBusyOrCutsceneActive_809E462_result call_owPlayer_isBusyOrCutsceneActive_809E462(void) {
-    GUEST_CALL(owPlayer_isBusyOrCutsceneActive_809E462);
-    return (call_owPlayer_isBusyOrCutsceneActive_809E462_result){ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r1;
-} call_struct_copy_80840C4_result;
-u32 copy_record_to_staging(BattleObject *src);
-/* register form: generated wrapper: struct_copy_80840C4 runs its typed function copy_record_to_staging directly (the adapter's statements, no GUEST_CALL) */
-static inline call_struct_copy_80840C4_result call_struct_copy_80840C4(u32 r5) {
-    R5 = r5;
-    R1 = copy_record_to_staging(G(BattleObject, R5));
-    return (call_struct_copy_80840C4_result){R1};
-}
-
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-}
-
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct {
-    u32 r3;
-    bool z, n;
-} call_TestEventFlagFromImmediate_result_cutscene_runIntroStateMachine_8083DF0;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_cutscene_runIntroStateMachine_8083DF0
-call_TestEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_cutscene_runIntroStateMachine_8083DF0){R3, ZERO_FLAG(),
-                                                                                          NEGATIVE_FLAG()};
-}
-
 void load_object_table_values(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object);
 /* generated wrapper: battleObject_loadKindTableValues_80842D8 calls its typed function load_object_table_values directly (C values, no guest registers) */
 static inline void call_sub_80842D8(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object) {
     load_object_table_values(object);
 }
 
-typedef struct {
-    u32 r2, r4, r7;
-} call_sub_8084180_result;
-void pick_bbs_choice(Rec_lookup_object_table_byte_object *state);
-/* register form: generated wrapper: ow_pickNonRepeatingRandomChoice_8084180 runs its typed function pick_bbs_choice directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_8084180_result call_sub_8084180(u32 r5) {
-    R5 = r5;
-    pick_bbs_choice(G(Rec_lookup_object_table_byte_object, R5));
-    return (call_sub_8084180_result){R2, R4, R7};
-}
-
-EventFlagByte set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00(void);
+void set_event_flag_e17_b0_f7(void);
 /* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
-static inline void call_reqBBS_setFlag_e17b0f7_8140A00(u32 *offset) {
-    *offset = set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00().address;
-}
-
-/* register form: generated wrapper: chatbox_tickRunnerSetupAndCallback_8083F80 has no typed C interface yet */
-static inline void call_sub_8083F80(u32 r0, u32 r5, u32 r7) {
-    R0 = r0;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(chatbox_tickRunnerSetupAndCallback_8083F80);
+static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
+    set_event_flag_e17_b0_f7();
 }
 
 void step_staged_gfx_anim_with_divided_value(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj, u32 *divided_value);
-/* generated wrapper: load_gfx_anim_8083FC0 calls its typed function step_staged_gfx_anim_with_divided_value directly (C values, no guest registers) */
-static inline void call_load_gfx_anim_8083FC0(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj, u32 *divided_value) {
-    step_staged_gfx_anim_with_divided_value(obj, divided_value);
-}
-
-OWPlacement place_beside_player(Rec_place_object_next_to_player_object *object);
-/* register form: generated wrapper: ow_placeObjectNextToPlayer_8084214 runs its typed function place_object_next_to_player directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_sub_8084214(u32 r5, u32 *offset) {
-    R5 = r5;
-    OWPlacement owplacement = place_beside_player(G(Rec_place_object_next_to_player_object, R5));
-    *offset = owplacement.offset;
-    R3 = owplacement.offset;
-}
-
-/* register form: generated wrapper: sub_8084080 has no typed C interface yet */
-static inline void call_sub_8084080(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_8084080);
-}
 
 void step_gfx_anim_load_gfx_anim_8083FFC(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *state);
 /* generated wrapper: load_gfx_anim_8083FFC calls its typed function step_gfx_anim_load_gfx_anim_8083FFC directly (C values, no guest registers) */
@@ -608,16 +495,20 @@ static inline void call_load_gfx_anim_8084068(void) {
     load_two_gfx_anims();
 }
 
-typedef struct {
-    u32 r1, r3;
-} call_reqBBS_clearFlag_8140A0C_result;
-/* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
-static inline call_reqBBS_clearFlag_8140A0C_result call_reqBBS_clearFlag_8140A0C(void) {
-    GUEST_CALL(reqBBS_clearFlag_8140A0C);
-    return (call_reqBBS_clearFlag_8140A0C_result){R1, R3};
-}
+u32 cutscene_isAtOriginalScriptPos(void);
+u32 cutscene_checkOriginalCutsceneScriptPos(void);
+OwBusyQuery owPlayer_queryBusy(void);
+u32 copy_record_to_staging(BattleObject *src);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+void pick_bbs_choice(Rec_lookup_object_table_byte_object *state);
+void update_chatbox_runner(s32 counter, OverworldMapObject *obj, u32 callbackArg, u32 *setupWord);
+u32 place_object_next_to_player(Rec_place_object_next_to_player_object *object);
+void update_countdown(OverworldMapObject *obj, u32 *y, u32 *z);
+BbsClearResult bbs_clear_request_flag(void);
 
-/* Event flags are passed to the flag functions as (r0 = group, r1 = index). */
+/* Event flags are passed to the flag functions as (group, index). */
 #define FLAG_GROUP_04 0x04
 #define FLAG_GROUP_17 0x17
 
@@ -634,106 +525,111 @@ enum {
     INTRO_FLAG_1739 = 0x39
 };
 
-/* Count a halfword timer down by one; returns nonzero while it has not reached zero. */
-static u32 tick_intro_timer(u16 *timer_addr) {
-    u32 time_left = *timer_addr - 1;
+/* Steps of the intro, kept in the scene's first byte. */
+enum { STEP_SETUP = 0, STEP_FIRST_ANIM = 1, STEP_DISABLE_PET = 2, STEP_WAIT = 3, STEP_CLOSING_START = 4 };
 
-    *timer_addr = time_left;
-    return time_left;
-}
+enum {
+    WAIT_FRAMES = 90,
+    CLOSING_FRAMES = 40,
+    CLOSING_UNK_07_START = 4,
+    CLOSING_UNK_08_START = 2 /* also the value the scene is left with when the intro ends */
+};
+
+/* The out-parameters of the functions below receive the values that the intro's calls
+ * hand on to its caller. Each is stored right where its call happens, so that a later
+ * call which sets the same value still wins. */
 
 /* True while another cutscene script is running or the overworld player is busy. */
-static bool is_intro_blocked(void) {
-    bool idle;
+static bool is_intro_blocked(u32 *work_value, u32 *script_check) {
+    u32 at_script;
+    OwBusyQuery query;
 
-    idle = call_cutscene_checkOriginalCutsceneScriptPos_8036F40().z;
-    if (!idle) {
+    at_script = cutscene_isAtOriginalScriptPos();
+    *script_check = at_script;
+    if (at_script != 0) {
         return true;
     }
 
-    idle = call_cutscene_checkOriginalCutsceneScriptPos_8036F58().z;
-    if (!idle) {
+    at_script = cutscene_checkOriginalCutsceneScriptPos();
+    *script_check = at_script;
+    if (at_script != 0) {
         return true;
     }
 
-    idle = call_owPlayer_isBusyOrCutsceneActive_809E462().z;
-    return !idle;
+    query = owPlayer_queryBusy();
+    *work_value = (uintptr_t)query.game_state;
+    return query.busy != 0;
 }
 
 /* Run one frame of the intro's steps. Steps fall through into the next one as soon
  * as they finish. Returns false once the intro should be torn down. */
-static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32 r7, u32 *offset) {
+static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32 callback_arg, u32 *work_value,
+                       u32 *script_check, u32 *flag_location) {
+    EventFlagByte end_flag;
     u32 state;
 
-    if (!call_TestEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(FLAG_GROUP_04, INTRO_FLAG_4EB).z) {
+    end_flag = story_flag_test_from_immediate(FLAG_GROUP_04, INTRO_FLAG_4EB);
+    *work_value = end_flag.mask;
+    *flag_location = end_flag.address;
+    if (end_flag.value & end_flag.mask) {
         return false;
     }
 
     state = scene->unk_00;
 
-    /* step 0: set up */
-    if (state == 0) {
+    if (state == STEP_SETUP) {
         call_sub_80842D8(scene);
-        r7 = call_sub_8084180((uintptr_t)scene).r7;
-        state++;
-        scene->unk_00 = state;
-        call_reqBBS_setFlag_e17b0f7_8140A00(offset);
+        pick_bbs_choice((Rec_lookup_object_table_byte_object *)scene);
+        scene->unk_00 = ++state;
+        call_reqBBS_setFlag_e17b0f7_8140A00();
     }
 
-    /* step 1: first animation, until timer 16 runs out */
-    if (state <= 1) {
-        u32 time_left = scene->unk_14;
-
-        if (time_left != 0) {
-            time_left--;
-            scene->unk_14 = time_left;
-            if (time_left != 0) {
-                call_sub_8083F80(time_left, (uintptr_t)scene, r7);
+    /* first animation, until timer 16 runs out */
+    if (state <= STEP_FIRST_ANIM) {
+        if (scene->unk_14 != 0) {
+            if (--scene->unk_14 != 0) {
+                update_chatbox_runner(scene->unk_14, (OverworldMapObject *)scene, callback_arg, script_check);
             }
         }
 
-        if (tick_intro_timer(&scene->unk_16) != 0) {
-            call_load_gfx_anim_8083FC0(scene, offset);
+        if (--scene->unk_16 != 0) {
+            step_staged_gfx_anim_with_divided_value(scene, flag_location);
             return true;
         }
-        state++;
-        scene->unk_00 = state;
+        scene->unk_00 = ++state;
         scene->unk_02 = 0;
     }
 
-    /* step 2: disable the PET and start a 90-frame wait */
-    if (state <= 2) {
-        call_SetEventFlagFromImmediate(FLAG_GROUP_17, INTRO_FLAG_PET_DISABLED);
-        call_SetEventFlagFromImmediate(FLAG_GROUP_17, INTRO_FLAG_1739);
-        call_SetEventFlagFromImmediate(FLAG_GROUP_04, INTRO_FLAG_4FF);
-        scene->unk_14 = 90;
+    /* disable the PET and start the wait */
+    if (state <= STEP_DISABLE_PET) {
+        story_flag_set_from_immediate(FLAG_GROUP_17, INTRO_FLAG_PET_DISABLED);
+        story_flag_set_from_immediate(FLAG_GROUP_17, INTRO_FLAG_1739);
+        story_flag_set_from_immediate(FLAG_GROUP_04, INTRO_FLAG_4FF);
+        scene->unk_14 = WAIT_FRAMES;
         scene->unk_08 = 0;
-        call_sub_8084214((uintptr_t)scene, offset);
-        state++;
-        scene->unk_00 = state;
+        *flag_location = place_object_next_to_player((Rec_place_object_next_to_player_object *)scene);
+        scene->unk_00 = ++state;
     }
 
-    /* step 3: wait on timer 14 */
-    if (state <= 3) {
-        if (tick_intro_timer(&scene->unk_14) != 0) {
-            call_sub_8084080(scene);
+    /* wait on timer 14; the step is advanced by the closing start */
+    if (state <= STEP_WAIT) {
+        if (--scene->unk_14 != 0) {
+            update_countdown((OverworldMapObject *)scene, script_check, flag_location);
             return true;
         }
-        /* the state is not advanced here; step 4 does it */
     }
 
-    /* step 4: start the 40-frame closing animation */
-    if (state <= 4) {
-        scene->unk_12 = 40;
-        scene->unk_07 = 4;
-        state++;
-        scene->unk_00 = state;
+    /* start the closing animation */
+    if (state <= STEP_CLOSING_START) {
+        scene->unk_12 = CLOSING_FRAMES;
+        scene->unk_07 = CLOSING_UNK_07_START;
+        scene->unk_00 = ++state;
         scene->unk_01 = 0;
-        scene->unk_08 = 2;
+        scene->unk_08 = CLOSING_UNK_08_START;
     }
 
-    /* step 5: closing animation */
-    if (tick_intro_timer(&scene->unk_12) != 0) {
+    /* closing animation */
+    if (--scene->unk_12 != 0) {
         call_load_gfx_anim_8083FFC(scene);
         return true;
     }
@@ -741,66 +637,66 @@ static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32
 }
 
 /* Reset the scene's state and release everything the intro held. */
-static void end_intro(Rec_end_intro_scene *scene) {
+static void end_intro(Rec_end_intro_scene *scene, u32 *work_value, u32 *flag_location) {
+    BbsClearResult cleared;
+
     call_load_gfx_anim_8084068();
-    scene->unk_08 = 2;
+    scene->unk_08 = CLOSING_UNK_08_START;
     scene->unk_00 = 0;
     scene->unk_01 = 0;
     scene->unk_02 = 0;
     scene->unk_03 = 0;
     scene->unk_07 = 0;
-    call_ClearEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(FLAG_GROUP_17, INTRO_FLAG_PET_DISABLED);
-    call_ClearEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(FLAG_GROUP_17, INTRO_FLAG_1739);
-    call_ClearEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(FLAG_GROUP_04, INTRO_FLAG_4E9);
-    call_ClearEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(FLAG_GROUP_04, INTRO_FLAG_4EB);
-    call_ClearEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(FLAG_GROUP_17, INTRO_FLAG_1700);
-    call_ClearEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(FLAG_GROUP_04, INTRO_FLAG_4FB);
-    call_ClearEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(FLAG_GROUP_04, INTRO_FLAG_4FF);
-    call_reqBBS_clearFlag_8140A0C();
+    story_flag_clear_from_immediate(FLAG_GROUP_17, INTRO_FLAG_PET_DISABLED);
+    story_flag_clear_from_immediate(FLAG_GROUP_17, INTRO_FLAG_1739);
+    story_flag_clear_from_immediate(FLAG_GROUP_04, INTRO_FLAG_4E9);
+    story_flag_clear_from_immediate(FLAG_GROUP_04, INTRO_FLAG_4EB);
+    story_flag_clear_from_immediate(FLAG_GROUP_17, INTRO_FLAG_1700);
+    story_flag_clear_from_immediate(FLAG_GROUP_04, INTRO_FLAG_4FB);
+    story_flag_clear_from_immediate(FLAG_GROUP_04, INTRO_FLAG_4FF);
+    cleared = bbs_clear_request_flag();
+    *work_value = cleared.cleared_mask;
+    *flag_location = cleared.slot_position;
 }
 
-/* Per-frame update of the intro cutscene. Returns 1 while it is still going, 0 when done.
- * offset is set by the last of these calls: set_event_flag_e17_b0_f7, place_object_next_to_player; it stays as it is when there is none. */
-static u32 run_intro_state_machine(u32 r7, u32 *offset) {
-    u32 scene = (u32)(uintptr_t)scenarioStateBlockPtr_8083C38;
+/* Per-frame update of the intro cutscene. Returns 1 while it is still going, 0 when done. */
+static u32 run_intro_state_machine(u32 callback_arg, u32 *work_value, u32 *script_check, u32 *flag_location) {
+    Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene =
+        (Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *)scenarioStateBlockPtr_8083C38;
+    EventFlagByte busy_flag;
 
     /* hold the intro until the game is free to run it */
-    if (is_intro_blocked()) {
-        call_struct_copy_80840C4(scene);
-        call_SetEventFlagFromImmediate(FLAG_GROUP_04, INTRO_FLAG_4FD);
+    if (is_intro_blocked(work_value, script_check)) {
+        *work_value = copy_record_to_staging((BattleObject *)scene);
+        busy_flag = story_flag_set_from_immediate(FLAG_GROUP_04, INTRO_FLAG_4FD);
+        *work_value = busy_flag.mask;
+        *flag_location = busy_flag.address;
         return 1;
     }
-    call_ClearEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(FLAG_GROUP_04, INTRO_FLAG_4FD);
+    story_flag_clear_from_immediate(FLAG_GROUP_04, INTRO_FLAG_4FD);
 
-    if (step_intro(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, scene), r7, offset)) {
-        call_struct_copy_80840C4(scene);
+    if (step_intro(scene, callback_arg, work_value, script_check, flag_location)) {
+        *work_value = copy_record_to_staging((BattleObject *)scene);
         return 1;
     }
 
-    end_intro(G(Rec_end_intro_scene, scene));
+    end_intro((Rec_end_intro_scene *)scene, work_value, flag_location);
     return 0;
 }
 
 /* cutscene_runIntroStateMachine_8083DF0(r7) -> nz: Z set once the intro has ended */
 Next cutscene_runIntroStateMachine_8083DF0(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
-    u32 running = run_intro_state_machine(saved_r7, &R3);
-    SET_FLAGS_NZ(running);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R7 = saved_r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = run_intro_state_machine(saved_r7, &R1, &R2, &R3);
+    R2 ^= (R2 ^ R9) & -(u32)(R0 == 0); /* unloading the animations puts r9 back through r2 */
+    SET_FLAGS_NZ(R0);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── cutscene_resetScenarioStateAndFlags_8083F34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: run_eStruct200a6a0_Callback_8002484 has no typed C interface yet */
-static inline void call_run_eStruct200a6a0_Callback_8002484(u32 r4, u32 r6, u32 r7) {
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(run_eStruct200a6a0_Callback_8002484);
-}
+void run_eStruct_callback_and_clear(u32 entry_r4, u32 entry_r6, u32 entry_r7);
 
 void load_two_gfx_anims(void);
 /* generated wrapper: load_gfx_anim_8084068 calls its typed function load_two_gfx_anims directly (C values, no guest registers) */
@@ -808,23 +704,10 @@ static inline void call_load_gfx_anim_8084068_sub_8083F34(void) {
     load_two_gfx_anims();
 }
 
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_sub_8083F34(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+BbsClearResult bbs_clear_request_flag(void);
 
-typedef struct {
-    u32 r1, r3;
-} call_reqBBS_clearFlag_8140A0C_result_sub_8083F34;
-/* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
-static inline call_reqBBS_clearFlag_8140A0C_result_sub_8083F34 call_reqBBS_clearFlag_8140A0C_sub_8083F34(void) {
-    GUEST_CALL(reqBBS_clearFlag_8140A0C);
-    return (call_reqBBS_clearFlag_8140A0C_result_sub_8083F34){R1, R3};
-}
-
-/* Event flags cleared when this state is reset (movflag splits them into r0 = high byte, r1 = low byte). */
+/* Event flags cleared when this state is reset, each given as high byte and low byte. */
 #define EVENT_PET_DISABLED_HI 0x17
 #define EVENT_PET_DISABLED_LO 0x07
 #define EVENT_4E9_HI          0x04
@@ -834,31 +717,41 @@ static inline call_reqBBS_clearFlag_8140A0C_result_sub_8083F34 call_reqBBS_clear
 #define EVENT_4FB_HI          0x04
 #define EVENT_4FB_LO          0xFB
 
-/* Reset the state struct after running its callback and reloading graphics,
- * then clear the PET-disabled and related event flags and the BBS request flag. */
-static void reset_state_8083F34(u32 r4, u32 r6, u32 r7) {
+enum {
+    SCENARIO_FIELD_08_RESET = 2 /* value byte 8 of the scenario state block is reset to */
+};
+
+/* Reset the scenario state block after running the pending event callback and reloading
+ * graphics, then clear the PET-disabled and related event flags and the BBS request flag.
+ * The three callback values are passed through to the event callback. */
+static BbsClearResult reset_scenario_state(u32 callback_data, u32 callback_param, u32 callback_table) {
     Rec_reset_state_8083F34_state *state = scenarioStateBlockPtr_8083C38;
 
-    call_run_eStruct200a6a0_Callback_8002484(r4, r6, r7);
+    run_eStruct_callback_and_clear(callback_data, callback_param, callback_table);
     call_load_gfx_anim_8084068_sub_8083F34();
 
-    state->unk_08 = 2;
+    state->unk_08 = SCENARIO_FIELD_08_RESET;
     state->unk_00 = 0;
     state->unk_01 = 0;
     state->unk_02 = 0;
     state->unk_03 = 0;
     state->unk_07 = 0;
 
-    call_ClearEventFlagFromImmediate_sub_8083F34(EVENT_PET_DISABLED_HI, EVENT_PET_DISABLED_LO);
-    call_ClearEventFlagFromImmediate_sub_8083F34(EVENT_4E9_HI, EVENT_4E9_LO);
-    call_ClearEventFlagFromImmediate_sub_8083F34(EVENT_4EB_HI, EVENT_4EB_LO);
-    call_ClearEventFlagFromImmediate_sub_8083F34(EVENT_4FB_HI, EVENT_4FB_LO);
-    call_reqBBS_clearFlag_8140A0C_sub_8083F34();
+    story_flag_clear_from_immediate(EVENT_PET_DISABLED_HI, EVENT_PET_DISABLED_LO);
+    story_flag_clear_from_immediate(EVENT_4E9_HI, EVENT_4E9_LO);
+    story_flag_clear_from_immediate(EVENT_4EB_HI, EVENT_4EB_LO);
+    story_flag_clear_from_immediate(EVENT_4FB_HI, EVENT_4FB_LO);
+    return bbs_clear_request_flag();
 }
 
-/* cutscene_resetScenarioStateAndFlags_8083F34(r4, r6, r7 passed through to the callback); ends with mov r0, #0 setting N/Z */
+/* cutscene_resetScenarioStateAndFlags_8083F34(r4, r6, r7 passed through to the callback) -> r1, r3 as the
+ * BBS flag clear leaves them; N/Z are set for a result of 0 */
 Next cutscene_resetScenarioStateAndFlags_8083F34(void) {
-    reset_state_8083F34(R4, R6, R7);
+    u32 saved_r5 = R5;
+    BbsClearResult out = reset_scenario_state(R4, R6, R7);
+    R1 = out.cleared_mask, R5 = saved_r5;
+    R2 = R9; /* loading the animations puts r9 back through r2 */
+    R3 = out.slot_position;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -879,7 +772,7 @@ enum {
  * The object's Index byte holds the step.
  * `callbackArg` is only passed through to the callback.
  * `setupWord` receives the third word stored in the runner, on the setup step only. */
-static void update_chatbox_runner(s32 counter, OverworldMapObject *obj, u32 callbackArg, u32 *setupWord) {
+void update_chatbox_runner(s32 counter, OverworldMapObject *obj, u32 callbackArg, u32 *setupWord) {
     u32 step = obj->Index;
 
     if (step == STEP_SETUP_RUNNER) {
@@ -991,7 +884,7 @@ Next load_gfx_anim_8083FC0(void) {
 }
 
 /* ── load_gfx_anim_8083FFC ── */
-void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 
 #define STEP_DELAY_FRAMES 5
 
@@ -1056,28 +949,19 @@ Next load_gfx_anim_8083FFC(void) {
 }
 
 /* ── load_gfx_anim_8084068 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_LoadGFXAnim_result_load_gfx_anim_8084068;
-/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
-static inline call_LoadGFXAnim_result_load_gfx_anim_8084068 call_LoadGFXAnim_load_gfx_anim_8084068(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnim);
-    return (call_LoadGFXAnim_result_load_gfx_anim_8084068){R2, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 
-/* Load the two animated graphics sets used here: byte_8140BAC, then byte_8140BF0.
- * r2 and r8..r12 come back as the second LoadGFXAnim call leaves them;
- * r4..r7 come back as they were on entry (the original's push/pop). */
+/* Load the two animated graphics sets used here: byte_8140BAC, then byte_8140BF0. */
 void load_two_gfx_anims(void) {
-    call_LoadGFXAnim_load_gfx_anim_8084068(A_byte_8140BAC);
-    call_LoadGFXAnim_load_gfx_anim_8084068(A_byte_8140BF0);
+    load_gfx_anim(byte_8140BAC);
+    load_gfx_anim(byte_8140BF0);
 }
 
-/* load_gfx_anim_8084068() -> r2 r8..r12 as left by LoadGFXAnim, r5 unchanged */
+/* load_gfx_anim_8084068() -> r2 r8..r12 as left by loading the second set, r5 unchanged */
 Next load_gfx_anim_8084068(void) {
+    u32 entry_r9 = R9;
     load_two_gfx_anims();
+    R2 = entry_r9;
     RETURN_TO_CALLER();
 }
 

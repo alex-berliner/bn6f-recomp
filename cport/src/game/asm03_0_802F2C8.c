@@ -2828,9 +2828,9 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
 /* LoadBGAnimData(r0 = BGAnimData pointer, r10 = toolkit) */
 Next LoadBGAnimData(void) {
     BGAnimLoadResult result = load_bg_anim_data_LoadBGAnimData(G(Rec_load_bg_anim_data_anim, R0), R1, R2, R3);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.load_word;
+    R2 = result.load_address;
+    R3 = result.anim_result;
     RETURN_TO_CALLER();
 }
 
@@ -5605,172 +5605,100 @@ Next battle_camScrollTwoPass_8031478(void) {
 }
 
 /* ── battle_scrollStep_80314CC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 has no typed C interface yet */
-static inline u32 call_battleObject_applyShakeOffsetAndProject_8031136_battle_scrollStep_80314CC(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_applyShakeOffsetAndProject_8031136);
-    return R0;
-}
-
-typedef struct {
-    u32 r0, r7, r8, r9;
-} call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC;
-/* register form: generated wrapper: battleObject_segmentHitTestOffset_8030E14 has no typed C interface yet */
-static inline call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC
-call_battleObject_segmentHitTestOffset_8030E14_battle_scrollStep_80314CC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5,
-                                                                         u32 r6) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_segmentHitTestOffset_8030E14);
-    return (call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC){R0, R7, R8, R9};
-}
-
-typedef struct {
-    u32 r3, r4, r6;
-    bool v;
-} call_camera_moveByDelta_80310B0_result_battle_scrollStep_80314CC;
-/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
-static inline call_camera_moveByDelta_80310B0_result_battle_scrollStep_80314CC
-call_camera_moveByDelta_80310B0_battle_scrollStep_80314CC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_moveByDelta_80310B0);
-    return (call_camera_moveByDelta_80310B0_result_battle_scrollStep_80314CC){R3, R4, R6, OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: battle_scrollAccumulateStep_8031176 has no typed C interface yet */
-static inline u32 call_battle_scrollAccumulateStep_8031176_battle_scrollStep_80314CC(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_scrollAccumulateStep_8031176);
-    return R0;
-}
-
-typedef struct {
-    u32 r1, r7, r8, r9;
-} call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC;
-/* register form: generated wrapper: battle_scrollHitTestLineVsWedge_8030F7C has no typed C interface yet */
-static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC
-call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollStep_80314CC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_scrollHitTestLineVsWedge_8030F7C);
-    return (call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC){R1, R7, R8, R9};
-}
+u32 *applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner);
+SegmentHit segment_line_hit(SegmentRefPoints *points, u32 x1, u32 y1, u32 x2, u32 y2, u32 mode, u32 previous_offset);
+CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u32 y_in);
+SpriteScreenBox *scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
+LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode,
+                                    u32 previousOffsetX);
 
 /* battle_scrollStep_80314CC (0x080314CC), with its shared tail entered at loc_803150E. The original
- * pushes r0, r1, r2 and r5 at entry and pops them before returning, so the adapter writes the entry
- * values back. The shared tail at loc_803150E pops the frame itself. */
+ * saves the object's coordinates and owner arguments at entry and restores them before returning, so
+ * the adapter writes the entry values back. The shared tail at loc_803150E pops the frame itself. */
 
+enum {
+    PROBE_EXTENT = 0x20, /* coordinate of the test lines used by both hit tests */
+    HIT_TEST_MODE = 0
+};
+
+/* What the shared tail leaves: the second camera step and the flags of the final OR. */
 typedef struct {
-    u32 a;
-    u32 b;
-    u32 nz;
-} CmpOperands_battle_scrollStep_80314CC;
-
-static CmpOperands_battle_scrollStep_80314CC cmp_operands_for_flags_battle_scrollStep_80314CC(u32 result, bool carry,
-                                                                                              bool overflow) {
-    CmpOperands_battle_scrollStep_80314CC o;
-
-    o.a = overflow ? (carry ? 0x80000000u : 0x7FFFFFFFu) : carry;
-    o.b = overflow ? (carry ? 1u : 0xFFFFFFFFu) : !carry;
-    o.nz = result;
-    return o;
-}
-
-/* One camera step: the camera's r3, r4, r6 and its V flag. */
-typedef struct {
-    u32 r3, r4, r6;
-    bool v;
-} CameraOut;
-
-static CameraOut camera_move(u32 r0, u32 r1) {
-    call_camera_moveByDelta_80310B0_result_battle_scrollStep_80314CC cam =
-        call_camera_moveByDelta_80310B0_battle_scrollStep_80314CC(r0, r1);
-    CameraOut c;
-    c.r3 = cam.r3;
-    c.r4 = cam.r4;
-    c.r6 = cam.r6;
-    c.v = cam.v;
-    return c;
-}
-
-/* Shared tail, also entered directly at loc_803150E: camera step with r0 = 0 and r1 = the wedge's r1,
- * then scroll_bits |= r3 << 1. */
-typedef struct {
-    u32 r3, r4, r6, scroll_bits;
-    CmpOperands_battle_scrollStep_80314CC flags;
+    u32 camera_moved;
+    u32 camera_y;
+    u32 scroll_bits;
+    bool carry;
+    bool overflow;
 } TailResult;
 
-static TailResult scroll_tail(u32 wedge_r1, u32 scroll_bits) {
-    CameraOut cam = camera_move(0, wedge_r1);
-    bool carry = ((cam.r3 >> 31) & 1) != 0;
-    TailResult t;
+/* Shared tail, also entered directly at loc_803150E: move the camera vertically by the wedge
+ * correction, then OR twice the camera's "moved" flag into the scroll bits. */
+static TailResult scroll_tail(u32 wedge_offset_y, u32 scroll_bits, u32 camera_limits, u32 camera_y, bool overflow) {
+    CameraDeltaResult camera = camera_move_by_delta(0, wedge_offset_y, camera_limits, camera_y);
+    TailResult tail;
 
-    t.r3 = cam.r3;
-    t.r4 = cam.r4;
-    t.r6 = cam.r6;
-    t.scroll_bits = scroll_bits | (cam.r3 << 1);
-    t.flags = cmp_operands_for_flags_battle_scrollStep_80314CC(t.scroll_bits, carry, cam.v);
-    return t;
+    tail.camera_moved = camera.moved;
+    tail.camera_y = camera.camera_y;
+    tail.scroll_bits = scroll_bits | (camera.moved << 1);
+    tail.carry = (camera.moved >> 31) != 0; /* bit shifted out by the doubling */
+    tail.overflow = overflow;
+    return tail;
 }
 
-StepResult_battle_scrollStep_80314CC battle_scroll_step(u32 entry_r0, u32 entry_r5, u32 scroll_bits) {
-    StepResult_battle_scrollStep_80314CC s;
+/* What one collision-corrected step leaves behind. */
+typedef struct {
+    u32 camera_moved;
+    u32 camera_y;
+    u32 hit_quotient;
+    u32 hit_mode;
+    u32 hit_previous_offset;
+    u32 scroll_bits;
+} StepResult;
 
-    /* Shake the object, hit-test its segment, then step the camera. */
-    u32 shaken = call_battleObject_applyShakeOffsetAndProject_8031136_battle_scrollStep_80314CC(entry_r0, entry_r5);
-    call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC seg =
-        call_battleObject_segmentHitTestOffset_8030E14_battle_scrollStep_80314CC(shaken, 0xFFFFFFFFu, 0xFFFFFFFFu, 0x20,
-                                                                                 0, 0);
-    CameraOut first = camera_move(seg.r0, 0);
-    u32 bits = scroll_bits | first.r3;
+static StepResult battle_scroll_step(ShakeCoords *coords, SpriteViewOwner *owner, u32 scroll_bits,
+                                     u32 previous_offset) {
+    StepResult step;
 
-    s.r7 = seg.r7;
-    s.r8 = seg.r8;
-    s.r9 = seg.r9;
+    /* Shake the object, hit-test its segment, then move the camera by the correction. */
+    u32 *shaken = applyShakeOffsetAndProject(coords, owner);
+    SegmentHit segment =
+        segment_line_hit((SegmentRefPoints *)shaken, -1, PROBE_EXTENT, -1, 0, HIT_TEST_MODE, previous_offset);
+    CameraDeltaResult camera = camera_move_by_delta(segment.x, 0, segment.reg4, segment.reg6);
+    u32 bits = scroll_bits | camera.moved;
 
-    if (first.r3 == 1) {
-        /* The camera reports 1, so there is no sweep. cmp r3, #1 leaves N=0 Z=1 C=1 V=0. */
-        s.r3 = first.r3;
-        s.r4 = first.r4;
-        s.r6 = first.r6;
-        s.scroll_bits = bits;
-        return s;
+    step.camera_moved = camera.moved;
+    step.camera_y = camera.camera_y;
+    step.hit_quotient = segment.reg7;
+    step.hit_mode = segment.reg8;
+    step.hit_previous_offset = segment.reg9;
+    step.scroll_bits = bits;
+
+    /* The camera reports 1: no line-vs-wedge sweep. */
+    if (camera.moved == 1) {
+        return step;
     }
 
     /* Sweep the scroll line against the wedge, then run the shared tail. */
-    u32 scrolled = call_battle_scrollAccumulateStep_8031176_battle_scrollStep_80314CC(entry_r0, entry_r5);
-    call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC hit =
-        call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollStep_80314CC(scrolled, 0, 0x20, 0x20, 0x20, 0);
-    TailResult tail = scroll_tail(hit.r1, bits);
+    SpriteScreenBox *box = scroll_accumulate_step((Rec_scroll_accumulate_step_srcBlock *)coords, owner);
+    LineWedgeHit wedge = hit_test_line_vs_wedge((ScrollWedge *)box, 0, PROBE_EXTENT, PROBE_EXTENT, PROBE_EXTENT,
+                                                HIT_TEST_MODE, segment.reg9);
+    TailResult tail = scroll_tail(wedge.offsetY, bits, wedge.lastProductOrOffsetX, wedge.lineDyOrRemainder, false);
 
-    s.r3 = tail.r3;
-    s.r4 = tail.r4;
-    s.r6 = tail.r6;
-    s.r7 = hit.r7;
-    s.r8 = hit.r8;
-    s.r9 = hit.r9;
-    s.scroll_bits = tail.scroll_bits;
-    return s;
+    step.camera_moved = tail.camera_moved;
+    step.camera_y = tail.camera_y;
+    step.hit_quotient = wedge.lineDxOrQuotient;
+    step.hit_mode = wedge.testModeOrOffsetY;
+    step.hit_previous_offset = wedge.offsetXOrPrevious;
+    step.scroll_bits = tail.scroll_bits;
+    return step;
 }
 
 /* battle_scrollStep_80314CC (0x080314CC) */
 Next battle_scrollStep_80314CC(void) {
-    /* The original pops r0, r1, r2 and r5 back to their entry values before returning. */
+    /* The original restores r0, r1, r2 and r5 to their entry values before returning. */
     u32 entry_r0 = R0, entry_r1 = R1, entry_r2 = R2, entry_r5 = R5;
-    StepResult_battle_scrollStep_80314CC s = battle_scroll_step(R0, R5, R12);
-    R3 = s.r3, R4 = s.r4, R6 = s.r6, R7 = s.r7, R8 = s.r8, R9 = s.r9, R12 = s.scroll_bits;
+    StepResult s = battle_scroll_step(G(ShakeCoords, R0), G(SpriteViewOwner, R5), R12, R9);
+    R3 = s.camera_moved, R6 = s.camera_y, R7 = s.hit_quotient, R8 = s.hit_mode, R9 = s.hit_previous_offset,
+    R12 = s.scroll_bits;
     R0 = entry_r0, R1 = entry_r1, R2 = entry_r2, R5 = entry_r5;
     RETURN_TO_CALLER();
 }
@@ -5778,10 +5706,11 @@ Next battle_scrollStep_80314CC(void) {
 /* loc_803150E: entered after the wedge sweep, with r1 and r12 live. The code after it pops
  * {r0, r1, r2, r5} from the frame the head pushed, then returns through the saved lr. */
 Next loc_803150E(void) {
-    TailResult t = scroll_tail(R1, R12);
-    R3 = t.r3, R4 = t.r4, R6 = t.r6, R12 = t.scroll_bits;
-    SET_FLAGS_CMP(t.flags.a, t.flags.b);
-    SET_FLAGS_NZ(t.flags.nz);
+    TailResult t = scroll_tail(R1, R12, R4, R6, OVERFLOW_FLAG());
+    R3 = t.camera_moved, R6 = t.camera_y, R12 = t.scroll_bits;
+    SET_FLAGS_NZ(t.scroll_bits);
+    cpu.c = t.carry;
+    cpu.v = t.overflow;
     RETURN_POP_FRAME(0x27);
 }
 
@@ -6981,119 +6910,135 @@ Next chatbox_loadScriptWordAndResetScroll_803189C(void) {
 }
 
 /* ── checkLayerPriority_80318b0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+GridCellResult update_ow_object_grid_cell(const OWObjectGridCoords *coords, OverworldMapObject *grid);
+EntrySearch find_first_entry_with_id(u32 id, const IdTable *table, u32 upper_bound);
+u32 count_actors_on_target_side(SourceCoords *target, Rec_calc_rel_pos_to_target_target *actor);
+u32 resolve_target_actor_count(SourceCoords *targetSlot, Rec_calc_rel_pos_to_target_target *relArg);
+u32 refresh_target_cursor_and_count(SourceCoords *target, Rec_calc_rel_pos_to_target_target *slot);
+u32 count_actors_by_target_side(SourceCoords *target, Rec_calc_rel_pos_to_target_target *actor);
+u32 ai_target_in_range_actor_count(SourceCoords *target, Rec_calc_rel_pos_to_target_target *rel_pos_mode);
+u32 count_actors_past_halfplane(SourceCoords *source_position, Rec_calc_rel_pos_to_target_target *target);
+u32 find_actor_for_target(SourceCoords *target_pos, Rec_calc_rel_pos_to_target_target *slot);
+u32 ai_actor_count_by_field_side(SourceCoords *target, Rec_calc_rel_pos_to_target_target *actor);
+u32 battleObject_getChipLockColourOne(void);
+
+enum {
+    DEFAULT_LAYER_PRIORITY = 2, /* result when no region covers the object */
+
+    /* region kinds, named for the handler each one runs */
+    REGION_TARGET_SIDE_COUNT = 1,
+    REGION_ARGS_8_8_0_16 = 2,
+    REGION_ARGS_0_16_8_8 = 3,
+    REGION_COUNT_BY_TARGET_SIDE = 4,
+    REGION_TARGET_IN_RANGE = 9,
+    REGION_EDGE_TEST = 10,
+    REGION_FULL_16X16 = 11,
+    REGION_COUNT_BY_FIELD_SIDE = 12,
+    REGION_CHIP_LOCK_COLOUR_ONE = 17
+};
+
+/* Object position, layout as this function uses it. */
 typedef struct {
-    u32 r1, r3;
-} call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80318b0;
-/* register form: generated wrapper: getOWObjectGridCellIndex_80316F8 has no typed C interface yet */
-static inline call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80318b0
-call_getOWObjectGridCellIndex_80316F8_checkLayerPriority_80318b0(u32 r0, u32 r5) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(getOWObjectGridCellIndex_80316F8);
-    call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80318b0 left = {R1, R3};
-    R4 = kept_r4;
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
-    R8 = kept_r8;
-    R9 = kept_r9;
-    R12 = kept_r12;
-    return left;
-}
+    u8 pad_00[0xA];
+    s16 z;
+} ObjectPosition;
 
+/* Layer-region list entry, layout as this function uses it. */
 typedef struct {
-    u32 r2;
-} call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b0;
-/* register form: generated wrapper: findFirstEntryWithId_8030B1E has no typed C interface yet */
-static inline call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b0
-call_findFirstEntryWithId_8030B1E_checkLayerPriority_80318b0(u32 r1, u32 r5) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(findFirstEntryWithId_8030B1E);
-    call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b0 left = {R2};
-    R4 = kept_r4;
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
-    R8 = kept_r8;
-    R9 = kept_r9;
-    R12 = kept_r12;
-    return left;
-}
+    u16 cellId;
+    u16 recordOffset; /* from the start of the entries */
+} LayerRegionEntry;
 
-/* Call a zone record's handler through its code address. Handlers take the object,
- * cell id, list entry and height in r0-r3, their own address in r4, and the data
- * table, kind * 4 and record in r5-r7. */
-static u32 run_zone_handler(u32 obj, u32 id, u32 entry, u32 height, u32 handler, u32 table, u32 kind_offset,
-                            u32 record) { /* register form: calls through a guest code address (noted by the tool) */
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
-    R0 = obj;
-    R1 = id;
-    R2 = entry;
-    R3 = height;
-    R4 = handler;
-    R5 = table;
-    R6 = kind_offset;
-    R7 = record;
-    GUEST_CALL_ADDR(handler);
-    u32 left = R0;
-    R4 = kept_r4;
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
-    R8 = kept_r8;
-    R9 = kept_r9;
-    R12 = kept_r12;
-    return left;
-}
+/* Layer-region record, layout as this function uses it. */
+typedef struct {
+    s8 bottom;
+    u8 unk_01;
+    u8 height;
+    u8 kind;
+} LayerRegionRecord;
 
-/* Find the zone under the object and run the handler for that zone's kind.
- * Zone list entries are { u16 cell id; u16 record offset }. A record is
- * { s8 bottom Y; u8 ?; u8 height; u8 kind }.
- * Returns the handler's result, or 2 if no zone covers the object. */
-u32 check_layer_priority(u32 obj) {
-    u32 table = A_dword_2013940;
+/* Layer-region list header, layout as this function uses it. */
+typedef struct {
+    u8 *entries;
+    u8 pad_04[0x10];
+    const LayerRegionRecord *matched; /* record that covered the last tested object */
+} LayerRegionList;
 
-    ST32(A_dword_200F3D0, obj); /* remember the object being tested */
+/* Find the layer region under the object and run the handler for that region's kind.
+ * Returns the handler's result, or the default priority if no region covers the object. */
+u32 check_layer_priority(ObjectPosition *position) {
+    LayerRegionList *list = (LayerRegionList *)&dword_2013940;
 
-    u32 id = call_getOWObjectGridCellIndex_80316F8_checkLayerPriority_80318b0(obj, table).r1;
-    u32 entry = call_findFirstEntryWithId_8030B1E_checkLayerPriority_80318b0(id, table).r2;
-    if (entry == 0) {
-        return 2;
+    dword_200F3D0 = (Rec_camera_move_by_delta_camera *)position; /* remember the object being tested */
+
+    GridCellResult cell = update_ow_object_grid_cell((const OWObjectGridCoords *)position, (OverworldMapObject *)list);
+    EntrySearch search = find_first_entry_with_id(cell.cellIndex, (const IdTable *)list, cell.tileMask);
+    const LayerRegionEntry *entry = (const LayerRegionEntry *)search.first;
+    if (entry == NULL) {
+        return DEFAULT_LAYER_PRIORITY;
     }
 
     /* Entries with the same cell id are contiguous. */
-    for (; LD16(entry) == id; entry += 4) {
-        u32 record = LD16(entry + 2) + LD32(table);
-        s32 bottom = LDS8(record);
-        s32 y = LDS16(obj + 0xA);
+    for (; entry->cellId == cell.cellIndex; entry++) {
+        const LayerRegionRecord *record = (const LayerRegionRecord *)(list->entries + entry->recordOffset);
+        s32 bottom = record->bottom;
+        s32 z = position->z;
 
-        if (y < bottom) {
+        if (z < bottom) {
             continue;
         }
 
-        u32 height = LD8(record + 2);
-        if (y > bottom + (s32)height) {
+        if (z > bottom + record->height) {
             continue;
         }
 
-        ST32(table + (A_dword_2013954 - A_dword_2013940), record);
+        list->matched = record;
 
-        u32 kind_offset = LD8(record + 3) * 4;
-        u32 handler = LD32(A_dword_8031918 + kind_offset);
-        return run_zone_handler(obj, id, entry, height, handler, table, kind_offset, record);
+        SourceCoords *target = (SourceCoords *)position;
+        Rec_calc_rel_pos_to_target_target *region = (Rec_calc_rel_pos_to_target_target *)list;
+        u32 priority = DEFAULT_LAYER_PRIORITY;
+
+        switch (record->kind) {
+        case REGION_TARGET_SIDE_COUNT:
+            priority = count_actors_on_target_side(target, region);
+            break;
+        case REGION_ARGS_8_8_0_16:
+            priority = resolve_target_actor_count(target, region);
+            break;
+        case REGION_ARGS_0_16_8_8:
+            priority = refresh_target_cursor_and_count(target, region);
+            break;
+        case REGION_COUNT_BY_TARGET_SIDE:
+            priority = count_actors_by_target_side(target, region);
+            break;
+        case REGION_TARGET_IN_RANGE:
+            priority = ai_target_in_range_actor_count(target, region);
+            break;
+        case REGION_EDGE_TEST:
+            priority = count_actors_past_halfplane(target, region);
+            break;
+        case REGION_FULL_16X16:
+            priority = find_actor_for_target(target, region);
+            break;
+        case REGION_COUNT_BY_FIELD_SIDE:
+            priority = ai_actor_count_by_field_side(target, region);
+            break;
+        case REGION_CHIP_LOCK_COLOUR_ONE:
+            priority = battleObject_getChipLockColourOne();
+            break;
+        default: /* no handler: out of domain */
+            break;
+        }
+        return priority;
     }
-    return 2;
+    return DEFAULT_LAYER_PRIORITY;
 }
 
 /* checkLayerPriority_80318b0(r0 = object) -> r0 */
 Next checkLayerPriority_80318b0(void) {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7; /* the calls below change these; */
     u32 r8 = R8, r9 = R9, r12 = R12;        /* the original saves and restores them */
-    R0 = check_layer_priority(R0);
+    R0 = check_layer_priority(G(ObjectPosition, R0));
     R4 = r4, R5 = r5, R6 = r6, R7 = r7;
     R8 = r8, R9 = r9, R12 = r12;
     RETURN_TO_CALLER();

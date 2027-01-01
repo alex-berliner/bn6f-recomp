@@ -644,24 +644,9 @@ Next libSIO814469C(void) {
 }
 
 /* ── sio_linkStateUpdate ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r5, r6, r7, r8, r9;
-} call_sio_processMultiPayloads_result;
-/* register form: generated wrapper: sio_processMultiPayloads has no typed C interface yet */
-static inline call_sio_processMultiPayloads_result call_sio_processMultiPayloads(void) {
-    GUEST_CALL(sio_processMultiPayloads);
-    return (call_sio_processMultiPayloads_result){R5, R6, R7, R8, R9};
-}
-
-typedef struct {
-    u32 r12;
-} call_sub_8144AFC_result;
-/* register form: generated wrapper: sio_sendNextWord_8144AFC has no typed C interface yet */
-static inline call_sub_8144AFC_result call_sub_8144AFC(void) {
-    GUEST_CALL(sio_sendNextWord_8144AFC);
-    return (call_sub_8144AFC_result){R12};
-}
+void sio_process_multi_payloads(const SioSavedWords *saved, const u16 *payload_stack);
+u32 update_timer_link_state(void);
+ProbeResult probe_multiplayer_start(void);
 
 void timer3_enable_update(void);
 /* generated wrapper: sio_timer3EnableUpdate calls its typed function timer3_enable_update directly (C values, no guest registers) */
@@ -669,71 +654,73 @@ static inline void call_sio_timer3EnableUpdate(void) {
     timer3_enable_update();
 }
 
+enum {
+    LINK_STATE_PROBE = 2, /* looking for the other players */
+    LINK_STATE_WAIT = 3,
+    LINK_STATE_TRANSFER = 4, /* exchanging payloads */
+    SIOCNT_PLAYER_ID_SHIFT = 4,
+    SIOCNT_PLAYER_ID_MASK = 3,
+    LINK_PLAYER_COUNT = 4,
+    ALL_PLAYER_BITS = 0xFF,
+    STATUS_REFRESH_FRAME = 8 /* frame count at which the status byte is copied out */
+};
+
+/* Start of the link block, layout as this function uses it. */
 typedef struct {
-    u32 r0, r4, r5, r6, r7, r8, r9, r10, r12;
-} call_rfu_multiStartProbe_result;
-/* register form: generated wrapper: rfu_multiStartProbe has no typed C interface yet */
-static inline call_rfu_multiStartProbe_result call_rfu_multiStartProbe(void) {
-    GUEST_CALL(rfu_multiStartProbe);
-    return (call_rfu_multiStartProbe_result){R0, R4, R5, R6, R7, R8, R9, R10, R12};
-}
+    u8 pad_00[0x2A];
+    u8 unk_2A[LINK_PLAYER_COUNT];
+} LinkStatePlayerBytes;
 
 /* sio_linkStateUpdate: 081446AC-0814474C
- * Copies the SIO mode bits into the link-mode byte, runs the per-state link
- * handling (multi-start probe in state 2, payload processing in state 4), then
- * advances the link frame counter. The flags come from the final compare of the
- * frame counter with 8. r4 is restored to its entry value. */
+ * Samples the multiplayer ID from the SIO control register, runs the handling
+ * for the current link state (start probe or payload exchange), then advances
+ * the link frame counter.
+ * link_id is the value the link handlers hand on; it is returned unchanged in
+ * states that run neither of them. */
+static u32 link_state_update(const SioSavedWords *saved, const u16 *payload_stack, u32 link_id) {
+    eTimerEnable200F460.unk_02 = (REG_SIOCNT >> SIOCNT_PLAYER_ID_SHIFT) & SIOCNT_PLAYER_ID_MASK;
 
-static u32 link_state_update(u32 entry_r4) {
-    u32 res;
-    res = entry_r4;
-
-    /* SIO mode is bits 5:4 of SIOCNT. */
-    u32 sio_control = LD32(A_SIOControlRegister);
-    byte_200F462 = (sio_control >> 4) & 3;
-
-    u8 link_state = byte_200F461;
-    if (link_state == 2) {
-        /* The original keeps eTimerEnable200F460 in r4 across the probe (the
-         * probe pushes and pops r4), so the state writes go to that block. */
-        call_rfu_multiStartProbe_result probe = call_rfu_multiStartProbe();
-        Rec_eTimerEnable200F460 *block = G(Rec_eTimerEnable200F460, A_eTimerEnable200F460);
-        if ((u8)probe.r0 != 0) {
-            if (block->unk_00 == 0) {
-                block->unk_01 = 4;
+    u8 link_state = eTimerEnable200F460.unk_01;
+    if (link_state == LINK_STATE_PROBE) {
+        ProbeResult probe = probe_multiplayer_start();
+        link_id = probe.lowest_id;
+        if ((u8)probe.result != 0) {
+            if (eTimerEnable200F460.unk_00 == 0) {
+                eTimerEnable200F460.unk_01 = LINK_STATE_TRANSFER;
             } else {
-                block->unk_01 = 3;
-                block->unk_0D = 8;
+                eTimerEnable200F460.unk_01 = LINK_STATE_WAIT;
+                eTimerEnable200F460.unk_0D = STATUS_REFRESH_FRAME;
             }
         } else {
-            /* Fill four bytes at block+0x2A with 0xFF. */
-            for (u32 i = 0; i < 4; i++) {
-                ST8((u32)(uintptr_t)block + 0x2A + i, 0xFF);
+            /* No start yet: set every bit of the four per-player bytes. */
+            LinkStatePlayerBytes *players = (LinkStatePlayerBytes *)&eTimerEnable200F460;
+            for (u32 i = 0; i < LINK_PLAYER_COUNT; i++) {
+                players->unk_2A[i] |= ALL_PLAYER_BITS;
             }
         }
-    } else if (link_state == 4) {
-        call_sio_processMultiPayloads();
-        call_sub_8144AFC();
+    } else if (link_state == LINK_STATE_TRANSFER) {
+        sio_process_multi_payloads(saved, payload_stack);
+        link_id = update_timer_link_state();
         call_sio_timer3EnableUpdate();
     }
 
-    /* Advance the frame counter. On every 8th frame, refresh the cached byte. */
-    u8 frame = (u32)byte_200F46D + 1;
-    byte_200F46D = frame;
+    /* Advance the frame counter and refresh the cached status byte when due. */
+    u8 frame = ++eTimerEnable200F460.unk_0D;
     byte_200F450 = 0;
 
-    if (frame == 8) {
+    if (frame == STATUS_REFRESH_FRAME) {
         byte_200F448 = eTimerEnable200F460.unk_995;
-        /* In this branch the last flag-setting instruction is an ADD of the constant base address and
-         * 0x995. The sum is positive with no carry, so N=Z=C=V=0. */
     }
-    return res;
+    return link_id;
 }
 
-/* Thin adapter: restores r4, sets the flags, and returns through lr. */
+/* Thin adapter: passes on the words and stack position the payload handler is entered with. */
 Next sio_linkStateUpdate(void) {
-    u32 res = link_state_update(R4);
-    R4 = res;
+    /* 0x081446C9: return address of the payload call */
+    const SioSavedWords saved = {{R8, R9, A_eTimerEnable200F460, R5, R6, R7, 0x081446C9}};
+    SP -= 8; /* stack depth during the calls: this function's two pushed words */
+    R12 = link_state_update(&saved, G(u16, SP), R12);
+    SP += 8;
     RETURN_TO_CALLER();
 }
 
@@ -21771,119 +21758,138 @@ Next battleObject_validateScriptPointer_814E0B6(void) {
 }
 
 /* ── battleObject_runUpdateRoutineAndAdvancePC_814E0D0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+ScriptPointerCheck validate_script_pointer(u32 address, u32 script, bool overflow);
+
 typedef struct {
-    u32 r0, r3;
-    bool z, n, c, v;
-} call_battleObject_validateScriptPointer_814E0B6_result_battleObject_runUpdateRoutineAndAdvancePC_814E0D0;
-/* register form: generated wrapper: battleObject_validateScriptPointer_814E0B6 has no typed C interface yet */
-static inline call_battleObject_validateScriptPointer_814E0B6_result_battleObject_runUpdateRoutineAndAdvancePC_814E0D0
-call_battleObject_validateScriptPointer_814E0B6_battleObject_runUpdateRoutineAndAdvancePC_814E0D0(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(battleObject_validateScriptPointer_814E0B6);
-    return (call_battleObject_validateScriptPointer_814E0B6_result_battleObject_runUpdateRoutineAndAdvancePC_814E0D0){
-        R0, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+    u32 cursor;               /* address the script byte was read from */
+    ScriptPointerCheck check; /* the byte after validating that address */
+} ScriptByteRead;
+
+/* Advance the object's script PC past `cursor`, fetch the script byte at
+ * `cursor`, then validate the pointer it was read from. */
+static ScriptByteRead fetch_script_byte(BattleObject *object, const u8 *cursor) {
+    u32 address = (uintptr_t)cursor;
+    u32 next = address + 1;
+    object->XVelocity = next; /* the script PC is kept in this field */
+    u8 command = *cursor;
+    /* signed overflow of the PC increment, which the validator takes over */
+    bool overflow = (s32)address >= 0 && (s32)next < 0;
+    return (ScriptByteRead){address, validate_script_pointer(address, command, overflow)};
 }
 
-/* Offset of the script cursor (the script "PC") in the object passed in r1. */
-#define SCRIPT_CURSOR_OFFSET 0x40
-
-/* Fetch the script byte at `cursor`, advance the object's script PC past it,
- * then validate the pointer that was read from.
- *
- * register form: the original tail-branches into the validator with the fetched
- * byte still in r3 and the flags of the PC increment still set; the validator's
- * wrapper passes only r2, so whatever it leaves untouched must already be in place. */
-static void read_script_byte(BattleObject *object, u32 cursor) {
-    ST32((u32)(uintptr_t)object + SCRIPT_CURSOR_OFFSET, cursor + 1);
-    R3 = LD8(cursor);
-    SET_FLAGS_ADD(cursor, 1);
-    call_battleObject_validateScriptPointer_814E0B6_battleObject_runUpdateRoutineAndAdvancePC_814E0D0(cursor);
+/* Fetch the next byte of the object's script, starting from its saved PC. */
+static ScriptByteRead fetch_saved_script_byte(BattleObject *object) {
+    return fetch_script_byte(object, (const u8 *)object->XVelocity);
 }
 
-/* Read the next byte of the object's script, starting from its saved PC. */
-void read_next_script_byte(BattleObject *object) {
-    read_script_byte(object, object->XVelocity);
+/* Step the object's script past its next byte and return that byte (0 if the address is rejected). */
+ScriptPointerCheck read_next_script_byte(BattleObject *object) {
+    return fetch_saved_script_byte(object).check;
 }
 
-/* battleObject_runUpdateRoutineAndAdvancePC_814E0D0(r1 = object) -> r3, flags */
+/* battleObject_runUpdateRoutineAndAdvancePC_814E0D0(r1 = object) -> r2, r3, flags */
 Next battleObject_runUpdateRoutineAndAdvancePC_814E0D0(void) {
-    read_next_script_byte(G(BattleObject, R1));
+    ScriptByteRead read = fetch_saved_script_byte(G(BattleObject, R1));
+    R2 = read.cursor;
+    R3 = read.check.script;
+    SET_FLAGS_CMP(read.check.cmpLhs, read.check.cmpRhs);
+    SET_FLAGS_NZ(read.check.region);
     RETURN_TO_CALLER();
 }
 
-/* loc_814E0D2(r1 = object, r2 = script cursor) -> r3, flags */
+/* loc_814E0D2(r1 = object, r2 = script cursor) -> r2, r3, flags */
 Next loc_814E0D2(void) {
-    read_script_byte(G(BattleObject, R1), R2);
+    ScriptByteRead read = fetch_script_byte(G(BattleObject, R1), G(u8, R2));
+    R2 = read.cursor;
+    R3 = read.check.script;
+    SET_FLAGS_CMP(read.check.cmpLhs, read.check.cmpRhs);
+    SET_FLAGS_NZ(read.check.region);
     RETURN_TO_CALLER();
 }
 
 /* ── ply_goto ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r3;
-    bool c, v;
-} call_sub_814E0B4_result;
-/* register form: generated wrapper: sub_814E0B4 has no typed C interface yet */
-static inline call_sub_814E0B4_result call_sub_814E0B4(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(sub_814E0B4);
-    return (call_sub_814E0B4_result){R0, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum { TRACK_COMMAND_PTR_OFFSET = 0x40, ADDRESS_BYTE_1 = 1, ADDRESS_BYTE_2 = 2, ADDRESS_BYTE_3 = 3 };
 
-#define TRACK_CMD_PTR 0x40 /* music track: pointer to the next sequence command */
+/* Music track, layout as this function uses it: the pointer to the next sequence
+ * command, which a "goto" overwrites with the address assembled from the stream. */
+typedef struct {
+    u8 pad_00[TRACK_COMMAND_PTR_OFFSET];
+    u32 next_command; /* address of the next command */
+} GotoTrack;
+
+ScriptPointerCheck read_and_validate_script_byte(const u8 *script_cursor, u32 script_addr, bool overflow);
 
 typedef struct {
-    u32 target;         /* new command pointer */
-    u32 return_address; /* value the original pops into r0 */
+    u32 target;        /* new command pointer */
+    const u8 *operand; /* where the address was read from */
+    u32 low_byte;      /* lowest address byte, or 0 if the read was rejected */
+    u32 compare_left;  /* operands of the read's last range check */
+    u32 compare_right;
+} TrackGoto;
+
+typedef struct {
+    TrackGoto jump;
+    u32 return_address;
 } PushedGoto;
 
 /* Sequence "goto" command: the 4 bytes at the command pointer are the
  * little-endian address to continue playing from. */
-u32 goto_target(u32 track) {
-    u8 *operand = G(u8, LD32(track + TRACK_CMD_PTR));
+static TrackGoto follow_goto(GotoTrack *track, bool overflow) {
+    const u8 *operand = (const u8 *)track->next_command;
 
-    u32 upper = operand[3];
-    upper = (upper << 8) | operand[2];
-    upper = (upper << 8) | operand[1];
+    u32 upper = operand[ADDRESS_BYTE_3];
+    upper = (upper << 8) | operand[ADDRESS_BYTE_2];
+    upper = (upper << 8) | operand[ADDRESS_BYTE_1];
     upper <<= 8;
 
-    /* sub_814E0B4 fetches the lowest byte (at operand) into r3 */
-    u32 target = upper | call_sub_814E0B4((uintptr_t)operand).r3;
+    /* the lowest byte goes through the checked stream read */
+    ScriptPointerCheck check = read_and_validate_script_byte(operand, (uintptr_t)operand, overflow);
+    u32 target = upper | check.script;
 
-    ST32(track + TRACK_CMD_PTR, target);
-    return target;
+    track->next_command = target;
+    return (TrackGoto){target, operand, check.script, check.cmpLhs, check.cmpRhs};
+}
+
+/* The same for C callers: only the new command pointer is wanted, so the incoming overflow state does not matter. */
+u32 goto_target(FinishTrackRecord *track) {
+    return follow_goto((GotoTrack *)track, false).target;
 }
 
 /* Entry after the push: the return address is already on the guest stack. */
-static PushedGoto goto_with_pushed_return(u32 track, u32 *stack_top) {
+static PushedGoto goto_with_pushed_return(GotoTrack *track, const u32 *stack_top, bool overflow) {
     PushedGoto result;
     result.return_address = *stack_top;
-    result.target = goto_target(track);
+    result.jump = follow_goto(track, overflow);
     return result;
 }
 
 /* ply_goto(r1 = track) -> r0 = return address, N/Z from the new command pointer */
 Next ply_goto(void) {
     u32 return_address = LR;
-    u32 target = goto_target(R1);
-    SET_FLAGS_NZ(target);
+    TrackGoto jump = follow_goto(G(GotoTrack, R1), OVERFLOW_FLAG());
+    SET_FLAGS_CMP(jump.compare_left, jump.compare_right);
+    SET_FLAGS_NZ(jump.target);
     R0 = return_address;
+    R2 = (uintptr_t)jump.operand;
+    R3 = jump.low_byte;
     RETURN_TO_CALLER();
 }
 
 /* loc_814E0DE(r1 = track), with the return address already pushed */
 Next loc_814E0DE(void) {
-    PushedGoto result = goto_with_pushed_return(R1, G(u32, SP));
-    SET_FLAGS_NZ(result.target);
+    PushedGoto result = goto_with_pushed_return(G(GotoTrack, R1), G(u32, SP), OVERFLOW_FLAG());
+    SET_FLAGS_CMP(result.jump.compare_left, result.jump.compare_right);
+    SET_FLAGS_NZ(result.jump.target);
     R0 = result.return_address;
+    R2 = (uintptr_t)result.jump.operand;
+    R3 = result.jump.low_byte;
     RETURN_POP_FRAME(0);
 }
 
 /* ── ply_patt ── */
-u32 goto_target(u32 track);
+u32 goto_target(FinishTrackRecord *track);
 /* generated wrapper: ply_goto calls its typed function goto_target directly (C values, no guest registers) */
-static inline void call_ply_goto(u32 patt) {
+static inline void call_ply_goto(FinishTrackRecord *patt) {
     goto_target(patt);
 }
 
@@ -21918,7 +21924,7 @@ static void ply_patt_step(MusicTrack *track, FinishTrackRecord *track_addr) {
     }
     track->patternStack[level] = track->cmdPtr + PATTERN_ADDRESS_BYTES;
     track->patternLevel++;
-    call_ply_goto((uintptr_t)track_addr);
+    call_ply_goto(track_addr);
 }
 
 /* ply_patt: 0814E0FC – enter a music pattern, or end the track if nested too deeply. */
@@ -22034,26 +22040,27 @@ Next sound_repeatCommand_814E12C(void) {
 }
 
 /* ── battle_setScriptByteToObj1D ── */
-void read_next_script_byte(BattleObject *object);
+ScriptPointerCheck read_next_script_byte(BattleObject *object);
 
 /* Store the byte fetched from the object's script into the object. */
 static void store_script_byte(BattleObject *object, u8 script_byte) {
     object->ContactOffsetY = script_byte;
 }
 
-/* battle_setScriptByteToObj1D(r1 = object) -> returns to the caller in r12.
- * The fetched script byte is left in r3 by the reader. */
+/* battle_setScriptByteToObj1D(r1 = object) -> returns to the caller in r12. */
 Next battle_setScriptByteToObj1D(void) {
     u32 return_addr = LR;
-    BattleObject *object = G(BattleObject, R1);
-    read_next_script_byte(object);
-    store_script_byte(object, R3);
-    R12 = return_addr;
+    R2 = G(BattleObject, R1)->XVelocity; /* address of the script byte */
+    ScriptPointerCheck byte = read_next_script_byte(G(BattleObject, R1));
+    store_script_byte(G(BattleObject, R1), byte.script);
+    SET_FLAGS_CMP(byte.cmpLhs, byte.cmpRhs);
+    SET_FLAGS_NZ(byte.region);
+    R3 = byte.script, R12 = return_addr;
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_updateChipCharge_814E168 ── */
-void read_next_script_byte(BattleObject *object);
+ScriptPointerCheck read_next_script_byte(BattleObject *object);
 
 /* Music-track tempo command: takes the next byte of the track's command stream
  * and sets the player's tempo to twice that value, then recomputes the player's
@@ -22081,7 +22088,7 @@ Next battleObject_updateChipCharge_814E168(void) {
 /* ── battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C ── */
 /* battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C: 0814E17C-0814E190 THUMB, bn6f libs.s:21926 */
 
-void read_next_script_byte(BattleObject *object);
+ScriptPointerCheck read_next_script_byte(BattleObject *object);
 
 /* Run the update script, record the command byte as the next step and mark the object ready. */
 static void battleObject_applyUpdateStepAndAdvance(OverworldNPCObject *object) {
@@ -22131,7 +22138,7 @@ Next loadNextQueuedParams_814E190(void) {
 }
 
 /* ── battleObj_runUpdateAndSetActive_814E1C0 ── */
-void read_next_script_byte(BattleObject *object);
+ScriptPointerCheck read_next_script_byte(BattleObject *object);
 
 /* Take the next byte of the object's update script (advancing the script),
  * store it in the object, then mark the object active and visible. */
@@ -22152,7 +22159,7 @@ Next battleObj_runUpdateAndSetActive_814E1C0(void) {
 }
 
 /* ── sprite_moveYUp64AndMarkDirty_814E1D4 ── */
-void read_next_script_byte(BattleObject *object);
+ScriptPointerCheck read_next_script_byte(BattleObject *object);
 
 enum {
     SCRIPT_COORDINATE_BIAS = 0x40 /* the script stores the coordinate with this added */
@@ -22185,7 +22192,7 @@ Next sprite_moveYUp64AndMarkDirty_814E1D4(void) {
 }
 
 /* ── battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8 ── */
-void read_next_script_byte(BattleObject *object);
+ScriptPointerCheck read_next_script_byte(BattleObject *object);
 
 enum {
     ELEMENT_COMMAND_BASE = 0x40,
@@ -22211,7 +22218,7 @@ Next battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8(void) {
 }
 
 /* ── battleObject_runUpdateRoutine_814E1FC ── */
-void read_next_script_byte(BattleObject *object);
+ScriptPointerCheck read_next_script_byte(BattleObject *object);
 
 /* Take the next byte of the update script, record it, then pause the object's update and sprite update.
  * The object is passed both as the record updated here and as the script reader's object. */
@@ -22232,7 +22239,7 @@ Next battleObject_runUpdateRoutine_814E1FC(void) {
 }
 
 /* ── battleObject_runChargeTickAndStoreChargeTime_814E210 ── */
-void read_next_script_byte(BattleObject *object);
+ScriptPointerCheck read_next_script_byte(BattleObject *object);
 
 /* Consume the next byte of the object's update script and store it as the
  * current power-attack charge time. The byte is taken at the cursor before the
@@ -22257,7 +22264,7 @@ Next battleObject_runChargeTickAndStoreChargeTime_814E210(void) {
 }
 
 /* ── battleObject_markAIDataUnk18AndMarkDirty_814E21C ── */
-void read_next_script_byte(BattleObject *object);
+ScriptPointerCheck read_next_script_byte(BattleObject *object);
 
 /* Reads the next script byte and stores it in the object's byte at +0x18.
  * When that changes the value, sets the low four bits of the object's Flags. */
@@ -22284,7 +22291,7 @@ Next battleObject_markAIDataUnk18AndMarkDirty_814E21C(void) {
 }
 
 /* ── chatbox_PrintBuffer_WriteNextGlyph_814E234 ── */
-void read_next_script_byte(BattleObject *object);
+ScriptPointerCheck read_next_script_byte(BattleObject *object);
 
 enum {
     GLYPH_CODE_BASE = 0x40, /* subtracted from the text stream byte before it is stored */

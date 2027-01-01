@@ -3354,10 +3354,9 @@ static void exit_to_pet_menu(u32 script_cursor, u32 cutscene_state, u32 script_v
 /* pet_exitToPetMenuReturnZero_809ADA8: leave the current screen and return to the PET menu.
  * Always reports 0. */
 Next pet_exitToPetMenuReturnZero_809ADA8(void) {
-    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7, entry_r9 = R9, entry_r11 = R11;
     exit_to_pet_menu(R4, R5, R6, R7);
-    R4 = entry_r4, R5 = entry_r5;
-    R6 = entry_r6, R7 = entry_r7;
+    R4 = entry_r4, R5 = entry_r5, R6 = entry_r6, R7 = entry_r7, R9 = entry_r9, R11 = entry_r11;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

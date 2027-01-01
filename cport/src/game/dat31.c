@@ -704,71 +704,56 @@ Next object_initSniperAttack(void) {
 }
 
 /* ── battle_useChipOrSetupAttack0A_810C776 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r3, r4, r5, r6, r8, r9, r10, r11, r12;
-} call_battle_useSelectedChip_result;
-/* register form: generated wrapper: battle_useSelectedChip has no typed C interface yet */
-static inline call_battle_useSelectedChip_result call_battle_useSelectedChip(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(battle_useSelectedChip);
-    return (call_battle_useSelectedChip_result){R0, R1, R3, R4, R5, R6, R8, R9, R10, R11, R12};
-}
+SelectedChipUse use_selected_chip(BattleObject *object, AIAttackVars *attack_vars);
+u32 object_read_flags(BattleObject *object);
+u32 set_attack_zero(u32 attack, u32 object);
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_sub_810C776(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
-}
-
-typedef struct {
-    u32 r1, r2;
-    bool c, v;
-} call_object_setAttack0_result_sub_810C776;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_sub_810C776 call_object_setAttack0_sub_810C776(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_sub_810C776){R1, R2, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum {
+    VALUE_DOUBLING_FLAGS = 0xA000, /* object flags that double the stored per-version value */
+    SNIPER_ATTACK_ACTION_battle_useChipOrSetupAttack0A_810C776 =
+        0xA /* action the object enters for the Sniper attack */
+};
 
 /* Sniper attack setup. Clears the object's extra vars and uses the selected chip. If no chip
- * was used, it arms the panel-choose callback, sets the attack scratch value and the attack-0
- * action, then moves the AI to script 8. The chip call returns the object in r5, and the
- * original uses that r5 for the later calls. */
-void setup_sniper_attack(Rec_setup_sniper_attack_ai_data *ai_data, BattleObject *battle_object, u8 *ai_state,
-                         Rec_setup_sniper_attack_attack_vars *attack_vars) {
+ * was used, it arms the panel-choose callback, sets the attack value and the attack-0
+ * action, then moves the AI to script 8. Returns the chip use's frame value if a chip was used,
+ * else 0 (what setting up the attack leaves behind). */
+static u32 prepare_sniper_attack(Rec_setup_sniper_attack_ai_data *ai_data, BattleObject *battle_object, u8 *ai_state,
+                                 Rec_setup_sniper_attack_attack_vars *attack_vars) {
     battle_object->ExtraWord60 = 0;
 
-    call_battle_useSelectedChip_result chip =
-        call_battle_useSelectedChip((uintptr_t)battle_object, (uintptr_t)attack_vars);
-    if (chip.r0 != 0) {
-        return; /* a chip was used, so there is nothing more to set up */
+    SelectedChipUse chip = use_selected_chip(battle_object, (AIAttackVars *)attack_vars);
+    if (chip.used != 0) {
+        return chip.targetClearOrFrames; /* a chip was used, so there is nothing more to set up */
     }
-
-    /* The original reuses r5 as returned by the chip call for the calls below */
-    u32 object = chip.r5;
 
     attack_vars->PanelChooseCallback = A_battle_chooseFrontOrBackPanel_810C850 + 1;
 
-    /* Shift by 1 if the object has any of the 0xA000 flag bits set, else by 0 */
-    u32 shift = (call_object_getFlag_sub_810C776(object) & 0xA000) != 0;
+    /* Shift by 1 if the object has any of the doubling flag bits set, else by 0 */
+    u32 shift = (object_read_flags(battle_object) & VALUE_DOUBLING_FLAGS) != 0;
 
     /* Per-version value from the byte table (off_810C7AC holds the address A_byte_810C7B0) */
     u32 version = ai_data->Version_16;
-    u32 scratch_value = byte_810C7B0[version] << shift;
-    attack_vars->ScratchVar = scratch_value;
+    u32 attack_value = byte_810C7B0[version] << shift;
+    attack_vars->ScratchVar = attack_value;
 
-    call_object_setAttack0_sub_810C776(0xA, object);
+    set_attack_zero(SNIPER_ATTACK_ACTION_battle_useChipOrSetupAttack0A_810C776, (uintptr_t)battle_object);
     *ai_state = AI_SCRIPT_ATTACK;
+    return 0;
+}
+
+void setup_sniper_attack(Rec_setup_sniper_attack_ai_data *ai_data, BattleObject *battle_object, u8 *ai_state,
+                         Rec_setup_sniper_attack_attack_vars *attack_vars) {
+    prepare_sniper_attack(ai_data, battle_object, ai_state, attack_vars);
 }
 
 Next battle_useChipOrSetupAttack0A_810C776(void) {
-    setup_sniper_attack(G(Rec_setup_sniper_attack_ai_data, R4), G(BattleObject, R5), G(u8, R6),
-                        G(Rec_setup_sniper_attack_attack_vars, R7));
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    R1 = prepare_sniper_attack(G(Rec_setup_sniper_attack_ai_data, R4), G(BattleObject, R5), G(u8, R6),
+                               G(Rec_setup_sniper_attack_attack_vars, R7));
+    R4 = saved_r4;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 

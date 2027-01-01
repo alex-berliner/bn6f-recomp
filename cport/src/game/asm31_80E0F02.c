@@ -735,7 +735,7 @@ spawn_extra_regs spawn_extra_vars_object(u32 x, u32 y, u32 z, u32 params, u32 ex
 Next battle_spawnExtraVarsObject(void) {
     u32 entry_r5 = R5;
     SpawnExtraOutcome out = spawn_with_extra_vars(R1, R2, R3, R4, R7);
-    R2 = out.pair.r2;
+    R2 = out.pair.added_flags_or_slot_mask;
     R3 = out.third;
     R5 = entry_r5; /* original pops r5 back to its entry value */
     RETURN_TO_CALLER();
@@ -24902,14 +24902,14 @@ Next t4_0x46_80E59E8(void) {
 }
 
 /* ── battle_objPickRandomTargetAndStartTimer ── */
-u32 pick_random_opposing_actor(u32 object);
+BattleObject *pick_random_opposing_actor(BattleObject *object);
 void battle_object_tick_sub_80E5A22(BattleObject *obj);
 
 /* Pick a random opposing actor as this object's target and store it in ExtraVars.
  * Copy Param2 into Timer2, clear Timer, and switch to the update state.
  * Then run the object's first update tick right away. */
 void battle_startRandomTargetTimer(Rec_battle_startRandomTargetTimer_battleObj *battleObj) {
-    battleObj->ExtraVars = pick_random_opposing_actor((uintptr_t)battleObj);
+    battleObj->ExtraVars = (uintptr_t)pick_random_opposing_actor((BattleObject *)battleObj);
 
     battleObj->Timer2 = battleObj->Param2;
     battleObj->Timer = 0;
@@ -24934,26 +24934,8 @@ static inline u32 call_battle_isBattleOver_sub_80E5A22(void) {
     return check_battle_over().result;
 }
 
-typedef struct {
-    u32 r0, r4, r6, r7;
-} call_battle_pickRandomOpposingActor_result_sub_80E5A22;
-/* register form: generated wrapper: battle_pickRandomOpposingActor has no typed C interface yet */
-static inline call_battle_pickRandomOpposingActor_result_sub_80E5A22 call_battle_pickRandomOpposingActor_sub_80E5A22(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_pickRandomOpposingActor);
-    return (call_battle_pickRandomOpposingActor_result_sub_80E5A22){R0, R4, R6, R7};
-}
-
-typedef struct {
-    u32 r0, r1, r3, r7;
-} call_sub_80E5AD6_result;
-/* register form: generated wrapper: battle_pickPanelAtOrNextToObject_80E5AD6 has no typed C interface yet */
-static inline call_sub_80E5AD6_result call_sub_80E5AD6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_pickPanelAtOrNextToObject_80E5AD6);
-    return (call_sub_80E5AD6_result){R0, R1, R3, R7};
-}
+BattleObject *pick_random_opposing_actor(BattleObject *object);
+PanelPos_sub_80E5AD6 pick_own_or_adjacent_panel(BattleObject *object, u32 *seed_sign_or_quotient);
 
 SpawnType86Result spawn_type86_with_alliance(u32 panelX, u32 panelY, u32 element, u32 spawnArg3, u32 spawnArg4,
                                              BattleObject *parent, u32 damage);
@@ -24963,52 +24945,62 @@ static inline void call_battle_spawnType86WithAlliance(u32 panelX, u32 panelY, u
     spawn_type86_with_alliance(panelX, panelY, element, spawnArg3, spawnArg4, parent, damage);
 }
 
-/* Switch this object to its destroy state and return the new state value. */
-static u32 enter_destroy_state_sub_80E5A22(u32 obj) {
-    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
-    return CUR_STATE_DESTROY;
+enum {
+    SPAWNER_PARAM_ALTERNATE = 3, /* Param2 value that selects the alternate spawn setting */
+    SPAWN_SETTING_NORMAL = 0,
+    SPAWN_SETTING_ALTERNATE = 2
+};
+
+/* ExtraVars of this spawner object, layout as this function uses it. */
+typedef struct {
+    BattleObject *Target; /* the opposing actor picked for the current spawn */
+} RandomPanelSpawnerVars;
+
+/* Switch this object to its destroy state. */
+static void enter_destroy_state_sub_80E5A22(BattleObject *obj) {
+    obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
 /* Per-frame update: while the battle runs, every 20 ticks pick a random opposing actor, record it and
- * spawn the type-86 object for it. Once the spawn timer (Timer2) runs out, the object destroys itself. */
+ * spawn the type-86 object for it. Once the spawn count (Timer2) runs out, the object destroys itself. */
 void battle_object_tick_sub_80E5A22(BattleObject *obj) {
     if (call_battle_isBattleOver_sub_80E5A22() != 0) {
-        enter_destroy_state_sub_80E5A22((u32)(uintptr_t)obj);
+        enter_destroy_state_sub_80E5A22(obj);
         return;
     }
 
     /* Count down the spawn interval. */
-    s32 interval = (s32)LD16((u32)(uintptr_t)obj + oBattleObject_Timer) - 1;
-    ST16((u32)(uintptr_t)obj + oBattleObject_Timer, (u16)interval);
+    s32 interval = obj->Timer - 1;
+    obj->Timer = interval;
     if (interval > 0) {
         return;
     }
 
     /* Interval elapsed: reset it and pick a new target. */
-    ST16((u32)(uintptr_t)obj + oBattleObject_Timer, 0x14);
-    u32 target = call_battle_pickRandomOpposingActor_sub_80E5A22((u32)(uintptr_t)obj).r0;
-    ST32((u32)(uintptr_t)obj + oBattleObject_ExtraVars, target);
+    obj->Timer = BATTLE_OBJECT_TIMER_ATTACK_DELAY;
+    RandomPanelSpawnerVars *vars = (RandomPanelSpawnerVars *)obj->ExtraVars;
+    vars->Target = pick_random_opposing_actor(obj);
 
-    call_sub_80E5AD6_result setup = call_sub_80E5AD6(target);
+    /* Take the target's panel or one next to it. */
+    u32 seed_sign_or_quotient;
+    PanelPos_sub_80E5AD6 panel = pick_own_or_adjacent_panel(vars->Target, &seed_sign_or_quotient);
 
-    /* Spawn parameters: alliance 2 for Param2 == 3, otherwise 0. */
-    u32 disabler = LD32((u32)(uintptr_t)obj + oBattleObject_DamageAndStaminaDamageCounterDisabler);
-    u32 alliance = 0;
-    if (LD8((u32)(uintptr_t)obj + oBattleObject_Param2) == 3) {
-        alliance = 2;
+    u32 damage = obj->DamageAndStaminaDamageCounterDisabler;
+    u32 setting = SPAWN_SETTING_NORMAL;
+    if (obj->Param2 == SPAWNER_PARAM_ALTERNATE) {
+        setting = SPAWN_SETTING_ALTERNATE;
     }
 
-    call_battle_spawnType86WithAlliance(setup.r0, setup.r1, LD8((u32)(uintptr_t)obj + oBattleObject_Element), setup.r3,
-                                        alliance, obj, disabler);
+    call_battle_spawnType86WithAlliance(panel.x, panel.y, obj->Element, seed_sign_or_quotient, setting, obj, damage);
 
-    /* Count down the second timer; destroy the object when it runs out. */
-    s32 lifetime = (s32)LD16((u32)(uintptr_t)obj + oBattleObject_Timer2) - 1;
-    ST16((u32)(uintptr_t)obj + oBattleObject_Timer2, (u16)lifetime);
-    if (lifetime > 0) {
+    /* Count down the remaining spawns; destroy the object when they run out. */
+    s32 spawns_left = obj->Timer2 - 1;
+    obj->Timer2 = spawns_left;
+    if (spawns_left > 0) {
         return;
     }
 
-    enter_destroy_state_sub_80E5A22((u32)(uintptr_t)obj);
+    enter_destroy_state_sub_80E5A22(obj);
 }
 
 Next battleObject_spawnOnRandomOpponentPanelTick_80E5A22(void) {
@@ -25072,60 +25064,35 @@ Next battle_spawnType46LinkedObject(void) {
 }
 
 /* ── battle_pickRandomOpposingActor ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r3, r7;
-} call_GetPositiveSignedRNG_result_battle_pickRandomOpposingActor;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_battle_pickRandomOpposingActor
-call_GetPositiveSignedRNG_battle_pickRandomOpposingActor(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_battle_pickRandomOpposingActor){R0, R2, R3, R7};
-}
+PositiveRngResult step_positive_rng(void);
 
-enum {
-    ACTOR_SLOTS_PER_SIDE = 4,
-    ACTOR_HP_OFFSET = 0x24,      /* u16 HP of a battle object */
-    CANDIDATE_FRAME_SIZE = 0x1C, /* the original's saved registers (0xC) + actor list (0x10) */
-};
+enum { ACTOR_SLOTS_PER_SIDE = 4 };
 
-/* Pick a random living actor on the side opposing battle object `object`.
- * Returns the actor's address, or 0 if that side has none.
- *
- * register form: the candidate list is kept in a guest stack frame, as in the
- * original, so the RNG routine runs below it and the pick is read back from
- * guest memory. */
-u32 pick_random_opposing_actor(u32 object) {
-    u32 alliance = LD8(object + oBattleObject_Alliance);
-    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    u32 opposing_slots = battle_state + oBattleState_AliveBattleActors + (alliance ^ 1) * (ACTOR_SLOTS_PER_SIDE * 4);
+/* Pick a random living actor on the side opposing the battle object.
+ * Returns NULL if that side has none. */
+BattleObject *pick_random_opposing_actor(BattleObject *object) {
+    /* the opponent side's slots follow the player side's */
+    BattleObject *const *opposing_slots = (BattleObject *const *)eToolkit.BattleStatePtr->AlivePlayerActors;
+    opposing_slots += (object->Alliance ^ 1) * ACTOR_SLOTS_PER_SIDE;
+    BattleObject *candidates[ACTOR_SLOTS_PER_SIDE];
     u32 count = 0;
-    u32 picked = 0;
 
-    SP -= CANDIDATE_FRAME_SIZE;
-    u32 candidates = SP;
-
-    for (s32 slot = 0; slot < ACTOR_SLOTS_PER_SIDE; slot++) {
-        u32 actor = LD32(opposing_slots + slot * 4);
-        if (actor != 0 && LD16(actor + ACTOR_HP_OFFSET) != 0) {
-            ST32(candidates + count * 4, actor);
+    for (u32 slot = 0; slot < ACTOR_SLOTS_PER_SIDE; slot++) {
+        BattleObject *actor = opposing_slots[slot];
+        if (actor != NULL && actor->HP != 0) {
+            candidates[count] = actor;
             count++;
         }
     }
-
-    if (count != 0) {
-        u32 roll = call_GetPositiveSignedRNG_battle_pickRandomOpposingActor().r0;
-        u32 index = (u32)bios_divide(roll, count).remainder;
-        picked = LD32(candidates + index * 4);
+    if (count == 0) {
+        return NULL;
     }
-
-    SP += CANDIDATE_FRAME_SIZE;
-    return picked;
+    return candidates[bios_divide(step_positive_rng().value, count).remainder];
 }
 
 /* battle_pickRandomOpposingActor(r5 = battle object) -> r0 = opposing actor or 0 */
 Next battle_pickRandomOpposingActor(void) {
-    R0 = pick_random_opposing_actor(R5);
+    R0 = (uintptr_t)pick_random_opposing_actor(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -54011,8 +53978,7 @@ CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(Battl
 u32 get_battle_panel_column_pattern(void);
 void turn_to_target(BattleObject *targetObj, BattleObject *obj, u32 *sameColumnDelta, u32 *sameColumn);
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
-SpawnBattleIllusionResult spawn_battle_illusion(u32 a0, u32 a1, u32 a2, u32 a3, BattleObject *obj, u32 r4_in, u32 r6_in,
-                                                u32 r7_in);
+u32 spawn_battle_illusion(u32 x, u32 y, u32 z, u32 variant, BattleObject *obj);
 
 /* Slash Beast Wave update (battleObject_slashBeastWaveUpdate_80EAE28).
  * The wave keeps a small state block with a started flag, the panel the
@@ -54063,20 +54029,16 @@ static u32 slash_wave_pick_lock_type(BattleObject *obj, AIAttackVars *attackVars
 }
 
 /* Draws two illusions: one at the old panel, one halfway to the new position.
- * scratchResult holds each spawn's variant going in; the spawn may replace it. */
-static void spawn_panel_illusions(u32 fromPanelX, u32 fromPanelY, BattleObject *obj, u32 lockType,
-                                  Rec_slash_wave_update_state *state, AIAttackVars *attackVars, u32 *scratchResult) {
+ * Returns the value the second spawn leaves. */
+static u32 spawn_panel_illusions(u32 fromPanelX, u32 fromPanelY, BattleObject *obj) {
     PanelPos_object_getCoordinatesForPanels from = panel_to_screen_coords(fromPanelX, fromPanelY);
     u32 startZ = obj->ZCoord;
-    *scratchResult = OLD_PANEL_ILLUSION_VARIANT;
-    spawn_battle_illusion(from.x, from.y, startZ, OLD_PANEL_ILLUSION_VARIANT, obj, lockType, (uintptr_t)state,
-                          (uintptr_t)attackVars);
+    spawn_battle_illusion(from.x, from.y, startZ, OLD_PANEL_ILLUSION_VARIANT, obj);
 
     u32 midX = (s32)(from.x + obj->XCoord) >> 1;
     u32 midY = (s32)(from.y + obj->YCoord) >> 1;
     u32 midZ = (s32)(startZ + obj->ZCoord) >> 1;
-    *scratchResult = 0;
-    spawn_battle_illusion(midX, midY, midZ, 0, obj, lockType, (uintptr_t)state, (uintptr_t)attackVars);
+    return spawn_battle_illusion(midX, midY, midZ, 0, obj);
 }
 
 /* firstResult and secondResult receive the panel chosen by the lock-on check;
@@ -54154,7 +54116,7 @@ static void slash_wave_update(Rec_slash_wave_update_state *state, BattleObject *
     u32 curY = obj->PanelY;
     *scratchResult = curY;
     if (prevX != curX || prevY != curY) {
-        spawn_panel_illusions(prevX, prevY, obj, lockType, state, attackVars, scratchResult);
+        *scratchResult = spawn_panel_illusions(prevX, prevY, obj);
     }
 
     /* Finish: return to the idle animation and set the phase word */
@@ -54442,24 +54404,8 @@ static inline u32 call_object_getFlip(BattleObject *obj) {
     return read_object_flip(obj).flipped;
 }
 
-typedef struct {
-    BattleObject *r0;
-    u32 r2, r3;
-    BattleObject *r5;
-} call_spawnIllusionObject_80E33FA_result;
-/* register form: generated wrapper: spawnIllusionObject_80E33FA has no typed C interface yet */
-static inline call_spawnIllusionObject_80E33FA_result call_spawnIllusionObject_80E33FA(u32 r1, u32 r2, u32 r3, u32 r4,
-                                                                                       u32 r5, u32 r6, u32 r7) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(spawnIllusionObject_80E33FA);
-    return (call_spawnIllusionObject_80E33FA_result){G(BattleObject, R0), R2, R3, G(BattleObject, R5)};
-}
+illusion_spawn_result spawn_illusion_object(u32 x, u32 y, u32 z, u32 params, BattleObject *parent, u32 extra0,
+                                            u32 extra1);
 
 u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset);
 /* generated wrapper: GetBattleNaviStatsByte calls its typed function get_navi_stats_byte_GetBattleNaviStatsByte directly (C values, no guest registers) */
@@ -54476,80 +54422,67 @@ static inline void call_sub_80E341E(BattleObject *object, u32 value) {
 /*
  * Spawn a holographic illusion copy of a battle object, then program its
  * flicker rate from the owning navi's stats.
- *
- * Register dance worth noting in the original: r0-r3 are stashed on the
- * stack around the object_getFlip call and popped back shifted one slot
- * (pop {r1-r3}; pop {r0}), so the spawner receives r1=old r0, r2=old r1,
- * r3=old r2, while the old r3 only offsets the OAM attr1 base. r4, r6 and
- * r7 are saved on entry and popped back before returning, so they must
- * reach the caller exactly as they arrived.
  */
 
-#define ILLUSION_ATTR2      0x83E0u    /* dword_80EB01C: fixed attr2 word */
-#define ILLUSION_ATTR1_BASE 0x1010014u /* dword_80EB020: attr1 base, minus old r3 */
-#define DEFAULT_PALETTE     0xFu       /* palette slot used by most name IDs */
-#define NAME_ID_FIRST       0xA2       /* special name IDs 0x1A1..0x1AB */
-#define NAME_ID_LAST        0xAC
-#define STATS_INDEX         0x2C /* navi stats byte queried for flicker */
-#define STAT_MID_LO         0xB  /* fast flicker while stat is 0x0B..0x18 */
-#define STAT_MID_HI         0x18
-#define FLICKER_FAST        1u
-#define FLICKER_SLOW        2u
+enum {
+    SPAWN_EXTRA0 = 0x83E0,         /* first extra var of the illusion */
+    SPAWN_EXTRA1_BASE = 0x1010014, /* second extra var, minus the variant */
+    SPAWN_PARAMS_LOW_BYTE = 0xFF,  /* low byte of the spawn parameters */
+    DEFAULT_PALETTE = 0xF,         /* palette slot used by most name IDs */
+    SPECIAL_PALETTE = 0,
+    NAME_ID_BASE = 0xFF,
+    SPECIAL_NAME_FIRST = 0xA2, /* special name IDs 0x1A1..0x1AB */
+    SPECIAL_NAME_LAST = 0xAC,
+    NAVI_STATS_FLICKER_OFFSET = 0x2C, /* navi stats byte queried for flicker */
+    FAST_FLICKER_STAT_MIN = 0xB,
+    FAST_FLICKER_STAT_MAX = 0x18,
+    FLICKER_FAST = 1,
+    FLICKER_SLOW = 2
+};
 
-/* OAM attr2 for the illusion: flip state in the top byte, palette slot 0xFF
- * in the low byte; the slot nibble is 0xF unless the object's name ID falls
- * in the special 0x1A1-0x1AB range, where it becomes 0. */
-static u32 illusion_attr2(BattleObject *obj) {
+/* Spawn parameters of the illusion: flip state in the top byte, then the
+ * palette slot, which is 0xF unless the object's name ID falls in the
+ * special 0x1A1-0x1AB range, where it becomes 0. */
+static u32 illusion_params(BattleObject *obj) {
     u32 flip = call_object_getFlip(obj);
     u32 palette = DEFAULT_PALETTE;
 
-    s32 name_id = (u32)obj->NameID - 0xFF;
-    if (name_id >= NAME_ID_FIRST && name_id <= NAME_ID_LAST) {
-        palette = 0;
+    s32 name_index = obj->NameID - NAME_ID_BASE;
+    if (name_index >= SPECIAL_NAME_FIRST && name_index <= SPECIAL_NAME_LAST) {
+        palette = SPECIAL_PALETTE;
     }
 
-    return (((flip << 8) + palette) << 16) + 0xFF;
+    return (((flip << 8) + palette) << 16) + SPAWN_PARAMS_LOW_BYTE;
 }
 
-/* Exit state: r4/r6/r7 restored, r5 as the spawner leaves it. */
+/* Returns the value the spawner leaves behind (its Z position or pool end). */
+u32 spawn_battle_illusion(u32 x, u32 y, u32 z, u32 variant, BattleObject *obj) {
+    u32 params = illusion_params(obj);
+    u32 extra1 = SPAWN_EXTRA1_BASE - variant;
 
-SpawnBattleIllusionResult spawn_battle_illusion(u32 a0, u32 a1, u32 a2, u32 a3, BattleObject *obj, u32 r4_in, u32 r6_in,
-                                                u32 r7_in) {
-    u32 attr2 = illusion_attr2(obj);
-    u32 attr1 = ILLUSION_ATTR1_BASE - a3;
+    illusion_spawn_result spawned = spawn_illusion_object(x, y, z, params, obj, SPAWN_EXTRA0, extra1);
 
-    /* r5 rides through the spawner unchanged and is read again below. */
-    call_spawnIllusionObject_80E33FA_result spawned =
-        call_spawnIllusionObject_80E33FA(a0, a1, a2, attr2, (u32)(uintptr_t)obj, ILLUSION_ATTR2, attr1);
-
-    if (spawned.r0 != 0) {
+    if (spawned.object != NULL) {
         /* Pick the flicker rate from the navi stats of the alliance. */
-        BattleObject *illusion = spawned.r0;
-        u32 alliance = spawned.r5->Alliance;
-        s32 stat = call_GetBattleNaviStatsByte(alliance, STATS_INDEX);
+
+        u32 alliance = spawned.parent->Alliance;
+        s32 stat = call_GetBattleNaviStatsByte(alliance, NAVI_STATS_FLICKER_OFFSET);
 
         u32 flicker;
-        if (stat >= STAT_MID_LO && stat <= STAT_MID_HI) {
+        if (stat >= FAST_FLICKER_STAT_MIN && stat <= FAST_FLICKER_STAT_MAX) {
             flicker = FLICKER_FAST;
         } else {
             flicker = FLICKER_SLOW;
         }
-        call_sub_80E341E(illusion, flicker);
+        call_sub_80E341E(spawned.object, flicker);
     }
 
-    SpawnBattleIllusionResult res;
-    res.r4 = r4_in; /* the original pops these back before returning */
-    res.r6 = r6_in;
-    res.r7 = r7_in;
-    return res;
+    return spawned.z_or_pool_end;
 }
 
-/* spawnBattleIllusion(r0-r3 = spawn arguments, r5 = battle object) -> r5 r6 */
+/* spawnBattleIllusion(r0-r3 = spawn arguments, r5 = battle object) -> r3 */
 Next spawnBattleIllusion(void) {
-    SpawnBattleIllusionResult res = spawn_battle_illusion(R0, R1, R2, R3, G(BattleObject, R5), R4, R6, R7);
-    R4 = res.r4;
-    R6 = res.r6;
-    R7 = res.r7;
+    R3 = spawn_battle_illusion(R0, R1, R2, R3, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -57924,25 +57857,24 @@ Next locret_80EBC0C(void) {
  * attack step. The handler is picked from a two-entry jump table by the hit
  * element byte, which is a byte offset into the table. */
 
-u32 charge_then_fire_step(BattleObject *obj, AIAttackVars *vars, u32 incomingSoundArg);
+void charge_then_fire_step(BattleObject *obj, AIAttackVars *vars, u32 incomingSoundArg, u32 *last_value,
+                           u32 *last_address);
 WindupTickResult windup_tick(u32 r1, u32 r3, BattleObject *battleObject, AIAttackVars *attackVars);
 
 enum { HANDLER_CHARGE_THEN_FIRE = 0, HANDLER_WINDUP_TICK = 4 };
 
-/* Look up the handler for this attack's attack step and run it. Returns the
- * battle object as the handler leaves it. The handler's address and the
+/* Look up the handler for this attack's attack step and run it. The handler's address and the
  * incoming battle value live in the two slots: the handler that runs may
  * replace them, so they are updated in place. */
-static u32 dispatch_attack_state(BattleObject *obj, u32 object, AIAttackVars *attackVars, u32 incomingSoundArg,
-                                 u32 *handlerSlot, u32 *battleSlot) {
+static void dispatch_attack_state(BattleObject *obj, AIAttackVars *attackVars, u32 incomingSoundArg, u32 *handlerSlot,
+                                  u32 *battleSlot) {
     u8 hitElement = attackVars->AttackStep;
     u32 handler = off_80EBC20[hitElement / sizeof(*off_80EBC20)];
 
     *handlerSlot = handler;
     switch (hitElement) {
     case HANDLER_CHARGE_THEN_FIRE:
-        /* the slots keep whatever the charge step leaves in them */
-        object = charge_then_fire_step(obj, attackVars, incomingSoundArg);
+        charge_then_fire_step(obj, attackVars, incomingSoundArg, handlerSlot, battleSlot);
         break;
     case HANDLER_WINDUP_TICK: {
         WindupTickResult tick = windup_tick(handler, *battleSlot, obj, attackVars);
@@ -57953,114 +57885,28 @@ static u32 dispatch_attack_state(BattleObject *obj, u32 object, AIAttackVars *at
     default: /* past the end of the table: out of domain */
         break;
     }
-    return object;
 }
 
 /* aiAttack_dispatchStateHandler_80EBC0E(r7 = attack vars) */
 Next aiAttack_dispatchStateHandler_80EBC0E(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R5 = dispatch_attack_state(G(BattleObject, R5), R5, G(AIAttackVars, R7), R2, &R1, &R3);
+    dispatch_attack_state(G(BattleObject, R5), G(AIAttackVars, R7), R2, &R1, &R3);
     R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── battleAi_chargeThenFireAttackStep_80EBC28 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setAnimation has no typed C interface yet */
-static inline void call_object_setAnimation_battleAi_chargeThenFireAttackStep_80EBC28(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAnimation);
-}
-
-typedef struct {
-    u32 r3;
-} call_object_setDefaultCounterTime_result;
-/* register form: generated wrapper: object_setDefaultCounterTime has no typed C interface yet */
-static inline call_object_setDefaultCounterTime_result call_object_setDefaultCounterTime(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setDefaultCounterTime);
-    return (call_object_setDefaultCounterTime_result){R3};
-}
-
 u32 get_ai_index_flag(BattleObject *battle_object);
 /* generated wrapper: battle_getAiIndexFlag_80EBD68 calls its typed function get_ai_index_flag directly (C values, no guest registers) */
 static inline u32 call_battle_getAiIndexFlag_80EBD68(BattleObject *battle_object) {
     return get_ai_index_flag(battle_object);
 }
 
-/* register form: generated wrapper: spawn_t1_0x5_tempAttackObject_80B8E30 has no typed C interface yet */
-static inline void call_spawn_t1_0x5_tempAttackObject_80B8E30(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(spawn_t1_0x5_tempAttackObject_80B8E30);
-}
-
-typedef struct {
-    u32 r1, r2;
-} call_object_setFlag1_result_battleAi_chargeThenFireAttackStep_80EBC28;
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline call_object_setFlag1_result_battleAi_chargeThenFireAttackStep_80EBC28
-call_object_setFlag1_battleAi_chargeThenFireAttackStep_80EBC28(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-    return (call_object_setFlag1_result_battleAi_chargeThenFireAttackStep_80EBC28){R1, R2};
-}
-
 ObjectFlip read_object_flip(BattleObject *obj);
 /* generated wrapper: object_getFlip calls its typed function read_object_flip directly (C values, no guest registers) */
 static inline u32 call_object_getFlip_battleAi_chargeThenFireAttackStep_80EBC28(BattleObject *obj) {
     return read_object_flip(obj).flipped;
-}
-
-typedef struct {
-    u32 r0, r1;
-} call_getSpawnTablePos_result;
-/* register form: generated wrapper: getSpawnTablePos has no typed C interface yet */
-static inline call_getSpawnTablePos_result call_getSpawnTablePos(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getSpawnTablePos);
-    return (call_getSpawnTablePos_result){R0, R1};
-}
-
-typedef struct {
-    u32 r0, r1, r4, r5;
-} call_getBattleArmPositionMaybe_8018810_result;
-/* register form: generated wrapper: getBattleArmPositionMaybe_8018810 has no typed C interface yet */
-static inline call_getBattleArmPositionMaybe_8018810_result call_getBattleArmPositionMaybe_8018810(u32 r0, u32 r1,
-                                                                                                   u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(getBattleArmPositionMaybe_8018810);
-    return (call_getBattleArmPositionMaybe_8018810_result){R0, R1, R4, R5};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r5;
-    bool c, v;
-} call_spawnIllusionObject_80E33FA_result_battleAi_chargeThenFireAttackStep_80EBC28;
-/* register form: generated wrapper: spawnIllusionObject_80E33FA has no typed C interface yet */
-static inline call_spawnIllusionObject_80E33FA_result_battleAi_chargeThenFireAttackStep_80EBC28
-call_spawnIllusionObject_80E33FA_battleAi_chargeThenFireAttackStep_80EBC28(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5,
-                                                                           u32 r6, u32 r7) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(spawnIllusionObject_80E33FA);
-    return (call_spawnIllusionObject_80E33FA_result_battleAi_chargeThenFireAttackStep_80EBC28){
-        R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 void run_name_id_hook(void);
@@ -58075,131 +57921,129 @@ static inline void call_PlaySoundEffect_battleAi_chargeThenFireAttackStep_80EBC2
     play_sound_effect(sound_id, sound_param);
 }
 
+SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object, u32 animation);
+CounterResult reset_counter_time(BattleObject *object, u32 previous_collision_address);
+SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 spawn_linked_temp_attack(u32 x, u32 y, u32 z, u32 params,
+                                                                           BattleObject *related_obj, u32 *result_addr,
+                                                                           u32 incoming_value, u32 *z_or_pool_end);
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
+SpawnPos get_spawn_table_pos(u32 index);
+ArmPosition_getBattleArmPositionMaybe_8018810 get_battle_arm_position(s32 id, u32 pose, u32 facing_a, u32 facing_b);
+illusion_spawn_result spawn_illusion_object(u32 x, u32 y, u32 z, u32 params, BattleObject *parent, u32 extra0,
+                                            u32 extra1);
+FrontDirection front_direction_of(BattleObject *obj);
+SpawnInitResult_battle_SpawnAndInitObjectType3_80C4FFE spawn_and_init_type3(u32 panel_x, u32 panel_y, u32 element,
+                                                                            u32 spawn_z, u32 spawn_params,
+                                                                            BattleObject *related_object,
+                                                                            u32 damage_counter_disabler);
+
+enum {
+    CHARGE_ANIMATION = 8,
+    CHARGE_FLASH_TIME = 8,
+    FIRE_TIME = 0xF,
+    STEP_END_TIME = 0x1D,
+    CHARGE_FLASH_MIN_TIER = 4,
+    FIRE_SOUND = 0xAE,
+
+    FLASH_SPRITE = 0x8318,
+    FLASH_PARAMS_ARM = 0x1E,
+    FLASH_PARAMS_BODY = 0x101001E,
+    ARM_FLASH_POSE = 7,
+    BODY_FLASH_ANIMATION = 8,
+    BODY_FLASH_LOW_BYTE = 0xFF,
+
+    ATTACK_SPAWN_HEIGHT = 0x18 << 16
+};
+
+/* What the last spawn or flag update of the tick produced. */
 typedef struct {
-    u32 r0;
-} call_object_getFrontDirection_result_battleAi_chargeThenFireAttackStep_80EBC28;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_battleAi_chargeThenFireAttackStep_80EBC28
-call_object_getFrontDirection_battleAi_chargeThenFireAttackStep_80EBC28(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_battleAi_chargeThenFireAttackStep_80EBC28){R0};
-}
-
-/* register form: generated wrapper: battle_SpawnAndInitObjectType3_80C4FFE has no typed C interface yet */
-static inline void call_battle_SpawnAndInitObjectType3_80C4FFE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *r5,
-                                                               u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    GUEST_CALL(battle_SpawnAndInitObjectType3_80C4FFE);
-}
-
-#define CHARGE_ANIMATION      8
-#define CHARGE_FLASH_TIME     8
-#define FIRE_TIME             0xF
-#define STEP_END_TIME         0x1D
-#define CHARGE_FLASH_MIN_TIER 4
-#define FIRE_SOUND            0xAE
-
-#define FLASH_SPRITE      0x8318
-#define FLASH_PARAMS_ARM  0x1E
-#define FLASH_PARAMS_BODY 0x101001E
-
-/* register form: getBattleArmPositionMaybe_8018810 has r4 as an output but takes no r4
- * parameter in its wrapper; the original calls it with the arm flash parameter in r4 and
- * hands whatever r4 holds afterwards to the arm flash spawn. */
-static void preload_arm_param(u32 armParam) {
-    R4 = armParam;
-}
+    u32 flagsOrInitResult;
+    u32 poolEndOrElement;
+} ChargeFireResult;
 
 /* First tick: start the charge pose and spawn the temporary attack object. */
-static void start_charge(BattleObject *obj, AIAttackVars *vars) {
-    call_object_setAnimation_battleAi_chargeThenFireAttackStep_80EBC28(CHARGE_ANIMATION, (u32)(uintptr_t)obj);
-    u32 counterLeftover = call_object_setDefaultCounterTime((u32)(uintptr_t)obj).r3;
+static void start_charge(BattleObject *obj, AIAttackVars *vars, ChargeFireResult *result) {
+    set_object_animation_object_setAnimation(obj, CHARGE_ANIMATION);
+    CounterResult counter = reset_counter_time(obj, result->poolEndOrElement);
     vars->StepTimer = 0;
 
     u32 aiFlag = call_battle_getAiIndexFlag_80EBD68(obj) << 8;
     u32 tier = vars->AttackVariant;
     u32 spawnParam = byte_80EBD2C[tier] + aiFlag;
+    u32 poolEnd = counter.collision_address;
     /* the spawned object's pointer is stored in the user's related-object slot */
-    u32 relatedSlot = (u32)(uintptr_t)obj + __builtin_offsetof(BattleObject, RelatedObject1Ptr);
-    call_spawn_t1_0x5_tempAttackObject_80B8E30(aiFlag, tier, A_byte_80EBD2C, counterLeftover, spawnParam,
-                                               (u32)(uintptr_t)obj, relatedSlot);
+    spawn_linked_temp_attack(tier, A_byte_80EBD2C, counter.collision_address, spawnParam, obj,
+                             (u32 *)&obj->RelatedObject1Ptr, aiFlag, &poolEnd);
 
-    call_object_setFlag1_battleAi_chargeThenFireAttackStep_80EBC28(1u << OBJECT_FLAGS_UNK_BIT_22_BIT,
-                                                                   (u32)(uintptr_t)obj);
+    SetFlagResult flagged = object_set_flag1(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, obj);
     vars->StepInitialized = AI_STEP_INITIALIZED;
+
+    result->flagsOrInitResult = (uintptr_t)flagged.collisionData;
+    result->poolEndOrElement = poolEnd;
 }
 
 /* High-tier AIs show two flash effects while charging: one at the arm and one
- * on the body. Hands back the object, and returns the scratch value left by the
- * last spawn (the firing sound call receives it). */
-static u32 spawn_charge_flashes(BattleObject *obj, const AIAttackVars *vars, u32 *objOut) {
-    BattleObject *user = obj;
-
+ * on the body. Returns what the body flash spawn produced. */
+static illusion_spawn_result spawn_charge_flashes(BattleObject *obj, const AIAttackVars *vars) {
     /* arm flash: packed flip and spawn-table position */
-    u32 flip = call_object_getFlip_battleAi_chargeThenFireAttackStep_80EBC28(user);
+    u32 flip = call_object_getFlip_battleAi_chargeThenFireAttackStep_80EBC28(obj);
     u32 tier = vars->AttackVariant;
-    call_getSpawnTablePos_result tablePos = call_getSpawnTablePos(byte_80EBD2C[tier]);
-    u32 armParam = (((flip << 16) + tablePos.r1) << 8) + tablePos.r0;
+    SpawnPos tablePos = get_spawn_table_pos(byte_80EBD2C[tier]);
+    u32 armParam = (((flip << 16) + tablePos.y) << 8) + tablePos.x;
 
-    preload_arm_param(armParam);
-    call_getBattleArmPositionMaybe_8018810_result arm =
-        call_getBattleArmPositionMaybe_8018810(user->NameID, 7, user->Alliance, user->DirectionFlip);
-    u32 x = user->XCoord + (arm.r0 << 16);
-    u32 y = user->YCoord;
-    u32 z = user->ZCoord + (arm.r1 << 16);
-    /* the arm flash gets r4 as the arm position lookup left it */
-    call_spawnIllusionObject_80E33FA_battleAi_chargeThenFireAttackStep_80EBC28(x, y, z, arm.r4, (u32)(uintptr_t)user,
-                                                                               FLASH_SPRITE, FLASH_PARAMS_ARM);
+    ArmPosition_getBattleArmPositionMaybe_8018810 arm =
+        get_battle_arm_position(obj->NameID, ARM_FLASH_POSE, obj->Alliance, obj->DirectionFlip);
+    u32 x = obj->XCoord + (arm.x << 16);
+    u32 y = obj->YCoord;
+    u32 z = obj->ZCoord + (arm.y << 16);
+    spawn_illusion_object(x, y, z, armParam, obj, FLASH_SPRITE, FLASH_PARAMS_ARM);
 
     /* body flash */
-    flip = call_object_getFlip_battleAi_chargeThenFireAttackStep_80EBC28(user);
+    flip = call_object_getFlip_battleAi_chargeThenFireAttackStep_80EBC28(obj);
     call_battleObject_runEmptyNameHook_800F2AA_battleAi_chargeThenFireAttackStep_80EBC28();
-    *objOut = (u32)(uintptr_t)user;
-    u32 bodyParam = (((flip << 8) + 8) << 16) + 0xFF;
-    return call_spawnIllusionObject_80E33FA_battleAi_chargeThenFireAttackStep_80EBC28(
-               user->XCoord, user->YCoord, user->ZCoord, bodyParam, (u32)(uintptr_t)user, FLASH_SPRITE,
-               FLASH_PARAMS_BODY)
-        .r2;
+    u32 bodyParam = (((flip << 8) + BODY_FLASH_ANIMATION) << 16) + BODY_FLASH_LOW_BYTE;
+    return spawn_illusion_object(obj->XCoord, obj->YCoord, obj->ZCoord, bodyParam, obj, FLASH_SPRITE,
+                                 FLASH_PARAMS_BODY);
 }
 
 /* Play the firing sound and spawn the attack on the panel in front of the user. */
-static void fire_attack(BattleObject *obj, const AIAttackVars *vars, u32 soundArg) {
+static void fire_attack(BattleObject *obj, const AIAttackVars *vars, u32 soundArg, ChargeFireResult *result) {
     call_PlaySoundEffect_battleAi_chargeThenFireAttackStep_80EBC28(FIRE_SOUND, soundArg);
 
-    u32 panelX =
-        call_object_getFrontDirection_battleAi_chargeThenFireAttackStep_80EBC28((u32)(uintptr_t)obj).r0 + obj->PanelX;
+    u32 panelX = front_direction_of(obj).facing_multiplier + obj->PanelX;
     u32 panelY = obj->PanelY;
     u32 tier = vars->AttackVariant;
     u32 attackType = byte_80EBD34[tier];
     u32 boost = vars->AttackBoost;
     /* the damage word spans both the base and the extra damage halves */
     u32 damage = (vars->Damage | (vars->ExtraDamage << 16)) + boost;
-    call_battle_SpawnAndInitObjectType3_80C4FFE(panelX, panelY, boost, 0x18 << 16, attackType, obj, damage);
+    SpawnInitResult_battle_SpawnAndInitObjectType3_80C4FFE attack =
+        spawn_and_init_type3(panelX, panelY, boost, ATTACK_SPAWN_HEIGHT, attackType, obj, damage);
+
+    result->flagsOrInitResult = attack.init_result;
+    result->poolEndOrElement = boost;
 }
 
-/* One tick of the "charge, then fire" attack step. Returns the battle object. */
-u32 charge_then_fire_step(BattleObject *obj, AIAttackVars *vars, u32 incomingSoundArg) {
-    u32 user = (u32)(uintptr_t)obj;
+/* One tick of the "charge, then fire" attack step. */
+static ChargeFireResult run_charge_then_fire_step(BattleObject *obj, AIAttackVars *vars, u32 incomingSoundArg,
+                                                  u32 incomingFlags, u32 incomingPoolEnd) {
+    ChargeFireResult result = {incomingFlags, incomingPoolEnd};
 
     if (vars->StepInitialized == 0) {
-        start_charge(obj, vars);
-        return user;
+        start_charge(obj, vars, &result);
+        return result;
     }
 
     u32 soundArg = incomingSoundArg;
     if (vars->StepTimer == CHARGE_FLASH_TIME && vars->AttackVariant >= CHARGE_FLASH_MIN_TIER) {
-        soundArg = spawn_charge_flashes(obj, vars, &user);
+        illusion_spawn_result flash = spawn_charge_flashes(obj, vars);
+        result.flagsOrInitResult = flash.header_flags_or_slot_map;
+        result.poolEndOrElement = flash.z_or_pool_end;
+        soundArg = flash.pause_flag_or_slot_mask;
     }
 
     if (vars->StepTimer == FIRE_TIME) {
-        fire_attack(obj, vars, soundArg);
+        fire_attack(obj, vars, soundArg, &result);
     }
 
     u32 timer = vars->StepTimer + 1;
@@ -58209,17 +58053,24 @@ u32 charge_then_fire_step(BattleObject *obj, AIAttackVars *vars, u32 incomingSou
         vars->AttackStep = AI_ATTACK_STEP_START;
         vars->StepInitialized = 0;
     }
-    return user;
+    return result;
+}
+
+/* One tick of the "charge, then fire" attack step. last_value and last_address receive what the
+ * last spawn or flag update of the tick produced. */
+void charge_then_fire_step(BattleObject *obj, AIAttackVars *vars, u32 incomingSoundArg, u32 *last_value,
+                           u32 *last_address) {
+    ChargeFireResult result = run_charge_then_fire_step(obj, vars, incomingSoundArg, *last_value, *last_address);
+    *last_value = result.flagsOrInitResult;
+    *last_address = result.poolEndOrElement;
 }
 
 /* battleAi_chargeThenFireAttackStep_80EBC28(r5 = battle object, r7 = AI attack vars)
  * r4, r6 and r7 are preserved for the caller. */
 Next battleAi_chargeThenFireAttackStep_80EBC28(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    R5 = charge_then_fire_step(G(BattleObject, R5), G(AIAttackVars, R7), R2);
-    R4 = savedR4;
-    R6 = savedR6;
-    R7 = savedR7;
+    charge_then_fire_step(G(BattleObject, R5), G(AIAttackVars, R7), R2, &R1, &R3);
+    R4 = savedR4, R6 = savedR6, R7 = savedR7;
     RETURN_TO_CALLER();
 }
 

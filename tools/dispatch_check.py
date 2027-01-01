@@ -84,6 +84,11 @@ def left_out(parts: dict[str, str], address: dict[str, int], rom: bytes) -> list
         k = bisect.bisect_right(starts, at)
         return starts[k] if k < len(starts) else ROM + len(rom)
 
+    def idle(at: int) -> bool:
+        """The function returns at once: `bx lr`, `mov pc, lr`, or `push {lr}; pop {pc}`."""
+        first, second = struct.unpack_from("<HH", rom, at - ROM)
+        return first in (0x4770, 0x46F7) or (first, second) == (0xB500, 0xBD00)
+
     wrong = []
     for at, part in code.items():
         if not ROM <= at < ROM + len(rom):
@@ -103,7 +108,8 @@ def left_out(parts: dict[str, str], address: dict[str, int], rom: bytes) -> list
                 continue
             if any(n in said or f"A_{n}" in said for n in named[base]):
                 continue
-            gone = {h for h in handlers if not code[h].startswith("nullsub") and not said & (typed.get(code[h], set()) | {code[h]})}
+            handlers = {h for h in handlers if not idle(h)}
+            gone = {h for h in handlers if not said & (typed.get(code[h], set()) | {code[h]})}
             if gone and len(gone) < len(handlers):
                 wrong += [f"{part}: {code[h]}, entry {', '.join(str(k) for k, w in enumerate(words) if w & ~1 == h)} of {named[base][0]}, "
                           "is neither called nor is the table read" for h in sorted(gone)]
