@@ -144,6 +144,7 @@ class Batch:
         return said
 
     def retest(self) -> str:
+        self.job.sh("calls", [sys.executable, "tools/tree.py", "calls"], 3000, ROOT)        # as the landing does: the calls of every tree
         return steps.last_line(self.job.sh("retest", [sys.executable, "tools/retest.py", "--all", "-j", str(self.job.options["jobs"])], 9000, ROOT))
 
     def gate(self) -> str:

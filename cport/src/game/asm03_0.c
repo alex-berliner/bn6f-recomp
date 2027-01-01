@@ -3355,7 +3355,7 @@ Next battle_loadObjTableEntryAndSetState4_80272B8(void) {
 
 /* ── battle_tutorialRunScriptStep ── */
 void chatbox_runScript_impl(u16 *archive, u32 script_idx);
-NaviFieldResult set_player_navi_field_0e(u32 alliance, u32 value);
+NaviFieldResult set_mood_of_free_player(u32 alliance, u32 value, u32 version);
 
 /* Commands of the first-battle tutorial script (first byte of each step). */
 enum {
@@ -3379,7 +3379,7 @@ enum {
  * and set the controller's next state. Returns the navi mood write's result;
  * a step without that write returns the value held once the step is done. */
 static NaviFieldResult tutorial_runScriptStep(Rec_tutorial_runScriptStep_scriptPtr *step, S20364C0 *tutorial,
-                                              const u32 *heldValue) {
+                                              u32 *heldValue) {
     switch (step->unk_00) {
     case TUTORIAL_OP_RUN_TEXT_SCRIPT:
         tutorial->StateHandledAndCustMenuStep = TUTORIAL_STATE_TEXT_SCRIPT;
@@ -3398,7 +3398,8 @@ static NaviFieldResult tutorial_runScriptStep(Rec_tutorial_runScriptStep_scriptP
 
     case TUTORIAL_OP_SET_NAVI_MOOD: {
         BattleState *battleState = eToolkit.BattleStatePtr;
-        NaviFieldResult result = set_player_navi_field_0e(battleState->PlayerSide, step->unk_01);
+        NaviFieldResult result = set_mood_of_free_player(battleState->PlayerSide, step->unk_01, *heldValue);
+        *heldValue = result.r2;
 
         /* StepTimer holds the script position here: move past this step. */
         tutorial->StepTimer = (uintptr_t)(step + 1);
@@ -7949,18 +7950,7 @@ static inline void call_loadOneSpriteTileRow_80287D2_beastout_loadCustomScreenGf
     load_one_sprite_tile_row();
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_QueueEightWordAlignedGFXTransfer_result_beastout_loadCustomScreenGfx;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_beastout_loadCustomScreenGfx
-call_QueueEightWordAlignedGFXTransfer_beastout_loadCustomScreenGfx(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_beastout_loadCustomScreenGfx){R4, R5, R6, R7};
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
 void load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E(void);
 /* generated wrapper: beastout_LoadSelectionScreenSpriteSheets_802869E calls its typed function load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E directly (C values, no guest registers) */
@@ -7970,27 +7960,34 @@ static inline void call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastou
     *selection_sheet_3_row_count = SELECTION_SHEET_3_ROW_COUNT_beastout_loadCustomScreenGfx;
 }
 
+enum {
+    CUSTOM_SCREEN_TILES_VRAM = 0x6009560, /* destination in sprite VRAM */
+    CUSTOM_SCREEN_TILES_BYTES = 0x540,
+    CUSTOM_SCREEN_SPRITE_BUFFER_BYTES = 0x20
+};
+
 /* beastout_loadCustomScreenGfx: 08028754-08028772 THUMB, bn6f asm03_0.s:5266.
  * Queues the custom screen's tile graphics and sprite buffer for transfer, then
- * loads the selection screen sprite sheets. Returns nothing: the outputs r2-r7
- * are left by the final callee, as in the original.
+ * loads the selection screen sprite sheets.
+ * last_transfer_size receives the size of the sprite buffer transfer, before the
+ * sheets are loaded.
  * selection_sheet_3_row_count is set from the last load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E call. */
-void load_custom_screen_gfx(u32 *selection_sheet_3_row_count) {
+void load_custom_screen_gfx(u32 *last_transfer_size, u32 *selection_sheet_3_row_count) {
     call_loadOneSpriteTileRow_80287D2_beastout_loadCustomScreenGfx();
 
-    /* Tile graphics to sprite VRAM at 0x06009560, 0x540 bytes. */
-    call_QueueEightWordAlignedGFXTransfer_beastout_loadCustomScreenGfx(A_beastoutCustomScreenTiles_87225B4, 0x6009560,
-                                                                       0x540);
+    /* Tile graphics to sprite VRAM. */
+    queue_eight_word_transfer(A_beastoutCustomScreenTiles_87225B4, CUSTOM_SCREEN_TILES_VRAM, CUSTOM_SCREEN_TILES_BYTES);
 
-    /* 0x20 bytes of sprite buffer data to work RAM at unk_3001AA0. */
-    call_QueueEightWordAlignedGFXTransfer_beastout_loadCustomScreenGfx(A_beastoutCustomScreenSpriteBuffer_87257D4,
-                                                                       A_unk_3001AA0, 0x20);
+    /* Sprite buffer data to work RAM at unk_3001AA0. */
+    queue_eight_word_transfer(A_beastoutCustomScreenSpriteBuffer_87257D4, A_unk_3001AA0,
+                              CUSTOM_SCREEN_SPRITE_BUFFER_BYTES);
+    *last_transfer_size = CUSTOM_SCREEN_SPRITE_BUFFER_BYTES;
 
     call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastout_loadCustomScreenGfx(selection_sheet_3_row_count);
 }
 
 Next beastout_loadCustomScreenGfx(void) {
-    load_custom_screen_gfx(&R3);
+    load_custom_screen_gfx(&R2, &R3);
     RETURN_TO_CALLER();
 }
 

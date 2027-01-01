@@ -99,6 +99,15 @@ the original.
 - **C:** returns normally, and its caller no longer builds a stack frame for it.
 - **Show:** `grep -n -A40 '^battle_emitArmEffectFromTimer:' bn6f/asm/asm31.s`
 
+### 13. Value of a boss's thrown attack: `battle_runBossAttackPhase`
+- **Original:** looks the attack's value up by the attack variant at r7 + 3 (`aiAttack_lookupTierAttackValue_80EBB34`), but never
+  sets r7. It still holds the object's list node from the loop over all objects, so the byte read is the top byte of a RAM
+  address: 2.
+- **Meant:** the value of an ordinary attack. Variants 0 to 11 all have 3 in `byte_80EBB64`, and so does the stray 2.
+- **C:** uses 3.
+- **Seen:** nowhere; the value is the same.
+- **Show:** `grep -n -A50 '^battle_runBossAttackPhase:' bn6f/asm/asm31.s; grep -n -A62 'ldr r7, .eBattleObjectsLinkedListStart_p' bn6f/asm/asm00_1.s`
+
 ## Open
 - `battle_targetActorTwoColumnsAhead_80E72C8`: without a target it jumps into `battle_updateTrackedHpGauges`, which returns on a
   frame that is not its own. Recorded play takes this path. What was meant is not clear yet (which phase comes next?), so

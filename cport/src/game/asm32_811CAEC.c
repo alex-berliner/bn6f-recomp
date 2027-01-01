@@ -4918,136 +4918,65 @@ Next battle_aiState_dispatchStateMachine_811E168(void) {
 }
 
 /* ── battleObject_beastSpInit_811E18C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6;
-} call_initGuiSprite_8002770_result;
-/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
-static inline call_initGuiSprite_8002770_result call_initGuiSprite_8002770(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(initGuiSprite_8002770);
-    return (call_initGuiSprite_8002770_result){R4, R5, R6};
-}
-
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_battleObject_beastSpInit_811E18C(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
-typedef struct {
-    u32 r2, r4, r5;
-} call_sprite_loadAnimationData_result_battleObject_beastSpInit_811E18C;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battleObject_beastSpInit_811E18C
-call_sprite_loadAnimationData_battleObject_beastSpInit_811E18C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battleObject_beastSpInit_811E18C){R2, R4, R5};
-}
-
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_battleObject_beastSpInit_811E18C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
-
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
                                                                                    u32 object_addr);
-/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
-static inline void call_sprite_setSubEntryPaletteBank_800304A_battleObject_beastSpInit_811E18C(u32 bank,
-                                                                                               ObjectHeader *r5) {
-    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, r5, (u32)(uintptr_t)r5);
-}
-
 void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
-/* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_battleObject_beastSpInit_811E18C(u32 value,
-                                                                                                     u32 slot) {
-    slot_store_halfword_and_clear_field((u16)value, G(S2008450, slot));
-}
-
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_battleObject_beastSpInit_811E18C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-typedef struct {
-    u32 r1, r2;
-} call_sprite_setPriority_8002E14_result_battleObject_beastSpInit_811E18C;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_battleObject_beastSpInit_811E18C
-call_sprite_setPriority_8002E14_battleObject_beastSpInit_811E18C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_battleObject_beastSpInit_811E18C){R1, R2};
-}
-
-typedef struct {
-    u32 r3;
-} call_sprite_setPalette_result;
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline call_sprite_setPalette_result call_sprite_setPalette(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-    return (call_sprite_setPalette_result){R3};
-}
-
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
 HomeSpriteRefresh refresh_home_sprite(ObjectHeader *object, AIData *ai);
-/* generated wrapper: battleObject_setCoordsAndUpdateSprite_811E1D4 calls its typed function update_battle_object_sprite_unit directly (C values, no guest registers) */
-static inline void call_battleObject_setCoordsAndUpdateSprite_811E1D4(ObjectHeader *object, AIData *ai,
-                                                                      u32 *palette_record, u32 *last_sub_frame) {
-    HomeSpriteRefresh sprite_refresh = refresh_home_sprite(object, ai);
+
+enum {
+    BEAST_SP_GUI_SPRITE = 0x32,    /* GUI sprite id of the overlay */
+    BEAST_SP_SPRITE_BYTE_3 = 0x80, /* value for byte 3 of the new sprite */
+    BEAST_SP_ANIMATION = 0,
+    BEAST_SP_PALETTE_BANK = 0xA,
+    BEAST_SP_SLOT_HALFWORD = 0x258, /* halfword stored in the sprite's slot */
+    BEAST_SP_SUB_RECORD_FIELD_A = 0,
+    BEAST_SP_SPRITE_PRIORITY = 1,
+    BEAST_SP_SPRITE_PALETTE = 0,
+    BEAST_SP_STATE_AFTER_INIT = 4 /* object state once setup is done */
+};
+
+/* battleObject_beastSpInit_811E18C: set up a beast-SP battle object.
+ * palette_record and last_sub_frame are set from the final sprite refresh. */
+void init_beast_sp_object_with_palette_record(u32 fallback_sprite, BattleObject *object, Struct2001010 *ai_block,
+                                              u32 *palette_record, u32 *last_sub_frame) {
+    ObjectHeader *header = (ObjectHeader *)object;
+
+    object->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
+
+    init_gui_sprite_initGuiSprite_8002770(BEAST_SP_GUI_SPRITE, fallback_sprite, (uintptr_t)object,
+                                          BEAST_SP_SPRITE_BYTE_3);
+    set_sprite_animation_sprite_setAnimation(header, BEAST_SP_ANIMATION);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(BEAST_SP_PALETTE_BANK, header, (uintptr_t)object);
+    slot_store_halfword_and_clear_field(BEAST_SP_SLOT_HALFWORD, (S2008450 *)object);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, BEAST_SP_SUB_RECORD_FIELD_A);
+    set_sprite_priority_sprite_setPriority_8002E14(BEAST_SP_SPRITE_PRIORITY, header);
+    set_sprite_palette(BEAST_SP_SPRITE_PALETTE, header);
+
+    object->CurState = BEAST_SP_STATE_AFTER_INIT;
+
+    /* snap the sprite to its home position and refresh it */
+    HomeSpriteRefresh sprite_refresh = refresh_home_sprite(header, (AIData *)ai_block);
     *last_sub_frame = sprite_refresh.last_sub_frame;
     *palette_record = sprite_refresh.palette_record;
 }
 
-/* battleObject_beastSpInit_811E18C: set up a beast-SP battle object.
- * Sprite setup calls return their own updated r5/r6, so the typed
- * function tracks them. The final call leaves r2/r3/r5 in place.
- * palette_record is set from the last update_battle_object_sprite_unit call.
- * last_sub_frame is set from the last refresh_home_sprite call. */
-void init_beast_sp_object_with_palette_record(u32 r1, BattleObject *r5, Struct2001010 *r6, u32 *palette_record,
-                                              u32 *last_sub_frame) {
-    ST8((u32)(uintptr_t)r5, 0x23);
-
-    call_initGuiSprite_8002770_result gui = call_initGuiSprite_8002770(0x32, r1, (u32)(uintptr_t)r5);
-    r5 = G(BattleObject, gui.r5);
-    r6 = G(Struct2001010, gui.r6);
-
-    call_sprite_setAnimation_battleObject_beastSpInit_811E18C(0, ((ObjectHeader *)r5));
-
-    call_sprite_loadAnimationData_result_battleObject_beastSpInit_811E18C anim =
-        call_sprite_loadAnimationData_battleObject_beastSpInit_811E18C((u32)(uintptr_t)r5);
-    r5 = G(BattleObject, anim.r5);
-
-    call_sprite_noShadow_battleObject_beastSpInit_811E18C((u32)(uintptr_t)r5);
-    call_sprite_setSubEntryPaletteBank_800304A_battleObject_beastSpInit_811E18C(0xA, (ObjectHeader *)r5);
-    call_slotList_storeHalfwordAndClearField_800306C_battleObject_beastSpInit_811E18C(0x258, (u32)(uintptr_t)r5);
-    call_sprite_setSubRecordFieldA_8003060_battleObject_beastSpInit_811E18C(0, (u32)(uintptr_t)r5);
-    call_sprite_setPriority_8002E14_battleObject_beastSpInit_811E18C(1, (u32)(uintptr_t)r5);
-    call_sprite_setPalette(0, (u32)(uintptr_t)r5);
-
-    ST8((u32)(uintptr_t)r5 + 8, 4);
-
-    call_battleObject_setCoordsAndUpdateSprite_811E1D4(((ObjectHeader *)r5), G(AIData, r6), palette_record,
-                                                       last_sub_frame);
-}
-
 /* The same for callers that do not need palette_record. */
-void init_beast_sp_object(u32 r1, BattleObject *r5, Struct2001010 *r6) {
+void init_beast_sp_object(u32 fallback_sprite, BattleObject *object, Struct2001010 *ai_block) {
     u32 last_sub_frame = 0;
     u32 palette_record = 0;
-    init_beast_sp_object_with_palette_record(r1, r5, r6, &palette_record, &last_sub_frame);
+    init_beast_sp_object_with_palette_record(fallback_sprite, object, ai_block, &palette_record, &last_sub_frame);
 }
 
-/* Entry point: r2, r3 and r5 are left by the last callee, so nothing is written here. */
+/* Entry point: the palette record and last sub-frame of the sprite refresh are returned in r2 and r3. */
 Next battleObject_beastSpInit_811E18C(void) {
     init_beast_sp_object_with_palette_record(R1, G(BattleObject, R5), G(Struct2001010, R6), &R2, &R3);
     RETURN_TO_CALLER();

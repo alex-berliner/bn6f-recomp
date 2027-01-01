@@ -1210,7 +1210,7 @@ static inline void call_reqBBS_addBBSMessage_813e5dc_reqBBS_813E660(u32 flag) {
 
 /* Queue every BBS message: for each group, request its base ID plus each offset in that group. The
  * table is re-read on every request, as the original does. */
-static void queue_bbs_message_table(void) {
+void queue_bbs_message_table(void) {
     u32 *table = byte_813E68C;
     u32 last_id = 0;
 
@@ -3520,12 +3520,7 @@ enum {
     REQUEST_RANGE_COUNT = 0x30, /* requests queued per base id */
 };
 
-typedef struct {
-    u32 requestCount;  /* requests queued for the last base id */
-    u32 baseTableAddr; /* address of the base id table */
-} RangeResult;
-
-static RangeResult queue_range_requests(u8 *callerData) {
+RangeResult queue_range_requests(u8 *callerData) {
     for (u32 i = 0; i < REQUEST_RANGE_COUNT; i++) {
         append_request(dword_813FA50 + i, A_dword_813FA50, callerData);
     }

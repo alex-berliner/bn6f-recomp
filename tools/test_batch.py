@@ -28,7 +28,7 @@ def test_what_a_batch_takes(tmp_path):
 @pytest.fixture
 def ready(tmp_path, monkeypatch):
     """A tree in which model_tasks.py is a stand-in: `install` installs, `settle` takes one out, and either fails when told."""
-    write(tmp_path, {"cport/src/game/a.c": PART.format("x", 1), "build/model-tasks-installed.txt": "earlier\n", "tools/retest.py": "print('0 anew')",
+    write(tmp_path, {"cport/src/game/a.c": PART.format("x", 1), "build/model-tasks-installed.txt": "earlier\n", "tools/retest.py": "print('0 anew')", "tools/tree.py": "",
                      "tools/cformat.py": "import sys; open('laid-out', 'w').write(' '.join(sys.argv[1:]))",
                      "tools/gate.py": "assert open('laid-out').read() == 'apply cport/src/game/a.c'; print('gate: ok')",
                      "tools/model_tasks.py": """import json, os, pathlib, sys

@@ -331,28 +331,9 @@ static inline bool call_TestEventFlagFromImmediate_owPlayer_spawnInit(u32 high, 
     return (result.value & result.mask) == 0;
 }
 
-typedef struct {
-    u32 r4, r5;
-} call_sprite_load_result;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result call_sprite_load(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result){R4, R5};
-}
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
 
-typedef struct {
-    u32 r3;
-} call_sprite_noShadow_result;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result call_sprite_noShadow(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result){R3};
-}
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 
 void zero_fill_by_word(u32 dest, u32 size);
 /* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
@@ -360,35 +341,48 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
     zero_fill_by_word(dest, size);
 }
 
-/* register form: generated wrapper: owPlayer_update_809D348 has no typed C interface yet */
-static inline void call_owPlayer_update_809D348(u32 r3, u32 r4, u32 r5, u32 r6) {
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(owPlayer_update_809D348);
-}
+void update_ow_player_owPlayer_update_809D348(u32 player);
 
 /* owPlayer_spawnInit: 0809D270-0809D348
  * Sets up the overworld player object: picks its sprite, loads it, resets the
  * movement state and runs the first position update. */
 
-/* Picks the overworld sprite and animation for the player. Returns the sprite id;
- * *anim_out receives the animation index. */
-static u32 choose_player_sprite(u32 *anim_out) {
+enum {
+    PLAYER_SPRITE_CATEGORY_owPlayer_spawnInit = 0x18,
+    DEFAULT_SPRITE_INDEX = 0,
+    COPYBOT_SPRITE_INDEX_owPlayer_spawnInit = 0x37,
+    PLAYER_SPRITE_LOAD_FLAGS_owPlayer_spawnInit = 0x80,
+    NO_LOADED_ANIMATION = 0xFF,
+    NO_PREV_FACING_DIRECTION = 0xFF,
+    SPAWN_UNK_08_VALUE = 4,
+    SPAWN_CLEARED_BYTES = 0x20,
+    FACING_DIRECTION_MASK_owPlayer_spawnInit = 7
+};
+
+/* Player object halfwords that the header leaves unnamed, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x4C];
+    u16 unk_4C;
+    u16 unk_4E;
+} OWPlayerSpawnRecord;
+
+/* Picks the overworld sprite for the player. Returns the sprite index;
+ * *category_out receives the sprite category. */
+static u32 choose_player_sprite(u32 *category_out) {
     u32 pet_navi = call_GetCurPETNavi();
     u32 sprite = PETNaviToNPCSpriteTable[pet_navi];
-    u32 anim = 0x18;
+    u32 category = PLAYER_SPRITE_CATEGORY_owPlayer_spawnInit;
     bool use_internet_table = true;
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
 
     if (map_group < INTERNET_MAP_GROUP_START) {
         /* Outside the internet, the copybot event decides the sprite. */
-        sprite = 0x37;
-        if (call_TestEventFlagFromImmediate_owPlayer_spawnInit(0x17, 0x29)) {
+        sprite = COPYBOT_SPRITE_INDEX_owPlayer_spawnInit;
+        if (call_TestEventFlagFromImmediate_owPlayer_spawnInit(EVENT_COPYBOT_ACTIVE >> 8,
+                                                               EVENT_COPYBOT_ACTIVE & 0xFF)) {
             /* Flag clear: use the default sprite and skip the table. */
-            sprite = 0;
+            sprite = DEFAULT_SPRITE_INDEX;
             use_internet_table = false;
         }
     }
@@ -398,95 +392,77 @@ static u32 choose_player_sprite(u32 *anim_out) {
         u32 index = eStruct2000aa0.Sprite_04;
         if (index != 0) {
             const Rec_byte_809D338 *entry = &byte_809D338[(index - 1)];
-            anim = entry->unk_00;
+            category = entry->unk_00;
             sprite = entry->unk_01;
         }
     }
 
-    *anim_out = anim;
+    *category_out = category;
     return sprite;
 }
 
-typedef struct {
-    u32 r4;
-    u32 lr;
-} spawn_result;
-
 /* Body of owPlayer_spawnInit. */
-static spawn_result owPlayer_spawnInit_body(u32 obj, u32 r4_entry, u32 lr_entry) {
-    u32 anim_id;
-    u32 sprite_id;
-    call_sprite_load_result loaded;
-    spawn_result restored;
+static void owPlayer_spawnInit_body(OWPlayerObject *player) {
+    ObjectHeader *header = (ObjectHeader *)player;
+    OWPlayerSpawnRecord *record = (OWPlayerSpawnRecord *)player;
+    u32 category;
+    u32 sprite_index;
 
-    /* register form: the original pushes {r4, lr} and owPlayer_update_809D348
-     * reads SP (r8 is derived from it), so the same 8-byte frame must exist
-     * for the whole function. */
-    SP -= 8;
-    ST32(SP, r4_entry);
-    ST32(SP + 4, lr_entry);
+    header->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
 
-    ST8(obj + oObjectHeader_Flags, OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE);
+    sprite_index = choose_player_sprite(&category);
+    load_object_sprite_sprite_load(PLAYER_SPRITE_LOAD_FLAGS_owPlayer_spawnInit, category, sprite_index, header);
 
-    sprite_id = choose_player_sprite(&anim_id);
-    loaded = call_sprite_load(0x80, anim_id, sprite_id, obj);
-    obj = loaded.r5;
+    player->AnimationSelect = 0;
+    player->LoadedAnimation = NO_LOADED_ANIMATION;
+    set_sprite_no_shadow(header);
 
-    ST8(obj + oOWPlayerObject_AnimationSelect, 0);
-    ST8(obj + oOWPlayerObject_LoadedAnimation, 0xFF);
-    call_sprite_noShadow(obj);
+    eToolkit.GameStatePtr->OverworldPlayerObjectPtr = player;
+    player->Unk_08 = SPAWN_UNK_08_VALUE;
 
-    ST32(LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr) + oGameState_OverworldPlayerObjectPtr, obj);
-    ST8(obj + oOWPlayerObject_Unk_08, 4);
+    call_ZeroFillByWord((uintptr_t)&player->FacingInteractionFlags, SPAWN_CLEARED_BYTES);
 
-    /* Zero 0x20 bytes at object + 0x48 */
-    call_ZeroFillByWord(obj + 0x48, 0x20);
-
-    ST8(obj + oOWPlayerObject_InteractionLocked, TRUE);
-    ST8(obj + oOWPlayerObject_wallCollision_0c, TRUE);
-    ST8(obj + oOWPlayerObject_LayerIndexOverride, 0);
+    player->InteractionLocked = TRUE;
+    player->wallCollision_0c = TRUE;
+    player->LayerIndexOverride = 0;
 
     /* Keep only the low three bits of the facing direction. */
-    ST8(obj + oOWPlayerObject_FacingDirection, LD8(obj + oOWPlayerObject_FacingDirection) & 7);
+    player->FacingDirection &= FACING_DIRECTION_MASK_owPlayer_spawnInit;
 
-    ST8(obj + oOWPlayerObject_PrevFacingDirection, 0xFF);
-    ST16(obj + 0x4C, 0);
-    ST16(obj + 0x4E, 0);
-    ST32(obj + oOWPlayerObject_Unk_38, 0);
-    ST32(obj + oOWPlayerObject_VelocityY, 0);
-    ST32(obj + oOWPlayerObject_Unk_40, 0);
-    ST32(obj + oOWPlayerObject_Unk_44, 0);
-    ST8(obj + oOWPlayerObject_FrontTriggerValue, 0);
-    ST8(obj + oOWPlayerObject_PrevFrontTriggerValue, 0);
-    ST8(obj + oOWPlayerObject_DelayedFrontTriggerValue, 0);
-    ST16(obj + oOWPlayerObject_ActionTimer, 0);
-    ST8(LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr) + oGameState_OWPlayerBusyOrCutscene, 0);
+    player->PrevFacingDirection = NO_PREV_FACING_DIRECTION;
+    record->unk_4C = 0;
+    record->unk_4E = 0;
+    player->Unk_38 = 0;
+    player->VelocityY = 0;
+    player->Unk_40 = 0;
+    player->Unk_44 = 0;
+    player->FrontTriggerValue = 0;
+    player->PrevFrontTriggerValue = 0;
+    player->DelayedFrontTriggerValue = 0;
+    player->ActionTimer = 0;
+    eToolkit.GameStatePtr->OWPlayerBusyOrCutscene = 0;
 
     /* Next position starts at the current position. */
     {
-        u32 x = LD32(obj + oOWPlayerObject_X);
-        u32 y = LD32(obj + oOWPlayerObject_Y);
-        u32 z = LD32(obj + oOWPlayerObject_Z);
-        ST32(obj + oOWPlayerObject_NextX, x);
-        ST32(obj + oOWPlayerObject_NextY, y);
-        ST32(obj + oOWPlayerObject_PreviousZ, z);
+        u32 x = player->X;
+        u32 y = player->Y;
+        u32 z = player->Z;
+        player->NextX = x;
+        player->NextY = y;
+        player->PreviousZ = z;
     }
 
-    /* r3 is 0x4E here (last set before the stores above); r4 is the
-     * value sprite_load returned. */
-    call_owPlayer_update_809D348(0x4E, loaded.r4, obj, anim_id);
-
-    /* Pop {r4, lr}: restore the saved values from the frame. */
-    restored.r4 = LD32(SP);
-    restored.lr = LD32(SP + 4);
-    SP += 8;
-    return restored;
+    update_ow_player_owPlayer_update_809D348((uintptr_t)player);
 }
 
 Next owPlayer_spawnInit(void) {
-    spawn_result result = owPlayer_spawnInit_body(R5, R4, LR);
-    R4 = result.r4;
-    LR = result.lr;
+    u32 object = R5;
+    u32 saved = R4;
+    SP -= 12; /* this function's frame and the player update's */
+    owPlayer_spawnInit_body(G(OWPlayerObject, object));
+    SP += 12;
+    R4 = saved;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

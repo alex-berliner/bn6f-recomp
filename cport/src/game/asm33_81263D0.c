@@ -10190,54 +10190,60 @@ Next t1_waitObjectsDoneThenChatbox(void) {
 }
 
 /* ── battle_aiMenuRunPhaseStep_8129A98 ── */
+void run_battle_frame_battle_runFrameUpdate(u8 *obj, u32 anim_table_index, u32 *queue_word);
+void decide_battle_action(SubMenu *menu, u32 passthrough);
+void run_script_if_slots_free(SubMenu *chatbox);
+void battle_submenu_tick_input(u32 *cursor_row_out, SubMenu *submenu);
+void chip_select_init(BattleObject *obj);
+ScreenFadeResult begin_entity_entrance(SubMenu *entity, u32 entry_flags, u32 initialized);
+FadeStartResult start_fade_when_scripts_idle(SubMenu *object, bool entryOverflow);
 
-/* register form: generated wrapper: battle_runFrameUpdate has no typed C interface yet */
-static inline void call_sub_812B25C_sub_8129A98(u32 r0, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_runFrameUpdate);
-}
-
-#define AI_STEP_TABLE A_off_8129AB0
-
-enum { AI_MENU_FRAME_COMMAND = 0x12 };
-
-typedef struct {
-    u32 menuState;
-    u32 object;
-    u32 battleContext;
-} PhaseHandlerResult;
-
-/* register form: indirect call through the jump table at off_8129AB0. */
-static PhaseHandlerResult run_phase_handler(u32 handler, u32 phase, u32 r4, u32 r5, u32 r6, u32 r10) {
-    R0 = handler;
-    R1 = phase;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R10 = r10;
-    GUEST_CALL_ADDR(handler);
-    PhaseHandlerResult left = {R4, R5, R6};
-    return left;
-}
+/* The menu phase is a byte offset into the table of phase handlers. */
+enum {
+    PHASE_DECIDE_ACTION = 0x0,
+    PHASE_RUN_SCRIPT = 0x4,
+    PHASE_TICK_INPUT = 0x8,
+    PHASE_INIT_CHIP_SELECT = 0xC,
+    PHASE_BEGIN_ENTRANCE = 0x10,
+    PHASE_FADE_AND_RUN_SCRIPT = 0x14,
+    AI_MENU_FRAME_COMMAND = 0x12
+};
 
 /* Run the opponent's menu phase, then advance the battle frame. */
-static void battle_ai_step(u32 menuState, ObjectHeader *obj, u32 objectAddress, u32 battleContext,
-                           const u32 *phaseHandlers) {
-    /* The phase is a byte offset into the table of Thumb addresses. */
-    u32 phase = obj->ListIndex;
-    u32 handler = phaseHandlers[phase / sizeof(*phaseHandlers)];
+static void battle_ai_step(ObjectHeader *obj, u32 *cursorRow, u32 entryFlags, u32 initialized, bool entryOverflow,
+                           u32 *queueWord) {
+    SubMenu *menu = (SubMenu *)obj;
 
-    PhaseHandlerResult next = run_phase_handler(handler, phase, menuState, objectAddress, battleContext, A_eToolkit);
+    switch (obj->ListIndex) {
+    case PHASE_DECIDE_ACTION:
+        decide_battle_action(menu, initialized);
+        break;
+    case PHASE_RUN_SCRIPT:
+        run_script_if_slots_free(menu);
+        break;
+    case PHASE_TICK_INPUT:
+        battle_submenu_tick_input(cursorRow, menu);
+        break;
+    case PHASE_INIT_CHIP_SELECT:
+        chip_select_init((BattleObject *)obj);
+        break;
+    case PHASE_BEGIN_ENTRANCE:
+        begin_entity_entrance(menu, entryFlags, initialized);
+        break;
+    case PHASE_FADE_AND_RUN_SCRIPT:
+        start_fade_when_scripts_idle(menu, entryOverflow);
+        break;
+    default:
+        break; /* no such phase: past the end of the handler table */
+    }
 
-    /* The phase handler may select a different object and menu state. */
-    call_sub_812B25C_sub_8129A98(AI_MENU_FRAME_COMMAND, next.menuState, next.object, next.battleContext);
+    run_battle_frame_battle_runFrameUpdate((u8 *)obj, AI_MENU_FRAME_COMMAND, queueWord);
 }
 
 Next battle_aiMenuRunPhaseStep_8129A98(void) {
-    battle_ai_step(R4, G(ObjectHeader, R5), R5, R6, G(u32, AI_STEP_TABLE));
+    u32 object = R5, savedR8 = R8, savedR9 = R9, savedR12 = R12;
+    battle_ai_step(G(ObjectHeader, R5), &R4, R2, R3, OVERFLOW_FLAG(), &R3);
+    R5 = object, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     RETURN_TO_CALLER();
 }
 
@@ -10567,92 +10573,90 @@ Next battle_waitSlotsThenFadeAndRunScript_8129BDC(void) {
 }
 
 /* ── sub_8129C28 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r5, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_sub_812B25C_result_sub_8129C28;
-/* register form: generated wrapper: battle_runFrameUpdate has no typed C interface yet */
-static inline call_sub_812B25C_result_sub_8129C28 call_sub_812B25C_sub_8129C28(u32 r0, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_runFrameUpdate);
-    return (call_sub_812B25C_result_sub_8129C28){
-        R1, R2, R3, R5, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+void run_battle_frame_battle_runFrameUpdate(u8 *obj, u32 anim_table_index, u32 *queue_word);
+void update_chip_animation(SubMenu *menu);
+void release_object_slots(SubMenu *menu);
+u32 menu_handle_list_input(SubMenu *menu);
+void advance_chip_anim_and_reset_when_done(SubMenu *battleObject);
+void alloc_resources_step_state_fade(SubMenu *menu);
+void wait_entries_idle_then_fade(SubMenu *object);
+void show_state_dialogue(SubMenu *npc);
+NpcTalkOutcome run_npc_talk(SubMenu *npc);
+AllClearedResult run_script_when_all_cleared(SubMenu *object_addr);
+u32 update_screen_fade_state(Rec_update_screen_fade_state_object *object);
 
-/* sub_8129C28 — one step of a state machine.
- * The state byte at [r5+3] selects a handler from the table at off_8129C40.
- * The handler runs with r0 = its own (Thumb) address and r1 = the state index.
- * When it returns, battle_runFrameUpdate(0x13) is called with the handler's leftover
- * r4/r5/r6, and that call's register results are the results of the step. */
+/* Menu step, stored as a byte offset into the step handler table. */
+enum {
+    STEP_CHIP_ANIM = 0x00,
+    STEP_RELEASE_SLOTS = 0x04,
+    STEP_LIST_INPUT = 0x08,
+    STEP_CHIP_ANIM_RESET = 0x0C,
+    STEP_ALLOC_RESOURCES = 0x10,
+    STEP_WAIT_IDLE = 0x14,
+    STEP_STATE_DIALOGUE = 0x18,
+    STEP_NPC_TALK = 0x1C,
+    STEP_ALLOC_RESOURCES_SECOND = 0x20,
+    STEP_ALL_CLEARED_SCRIPT = 0x24,
+    STEP_CHECK_FADE = 0x28,
+    STEP_ALLOC_RESOURCES_THIRD = 0x2C,
+    STEP_WAIT_IDLE_SECOND = 0x30,
 
-/* The dispatch handlers' leftover r4/r5/r6, which feed the follow-up call. */
-typedef struct {
-    u32 r4;
-    u32 r5;
-    u32 r6;
-} HandlerRegs;
+    FRAME_UPDATE_ANIM_TABLE_INDEX_sub_8129C28 = 0x13
+};
 
-/* register form: indirect call through a code address (mov lr, pc; bx r0);
- * the handler addresses only exist in the table at off_8129C40, so no
- * generated wrapper covers them. Runs the Thumb handler at `handler` and
- * reads back the guest r4/r5/r6 it leaves behind. */
-static HandlerRegs run_state_handler_sub_8129C28(u32 handler, u32 index) {
-    HandlerRegs left;
-    R0 = handler;
-    R1 = index;
-    GUEST_CALL_ADDR(handler);
-    left.r4 = R4;
-    left.r5 = R5;
-    left.r6 = R6;
-    return left;
-}
+/* Run the handler of the menu's current step, then the per-frame battle
+ * update, which keeps the frame's sprites updated. */
+static void run_menu_step(SubMenu *menu) {
+    u32 queue_word = 0; /* word the frame update takes by reference */
 
-/* Output registers of the whole step that callers observe. */
-typedef struct {
-    u32 r5;
-    u32 r8;
-    u32 r9;
-    u32 r10;
-    u32 r11;
-    u32 r12;
-} StepResult;
+    switch (menu->JumpOffset03) {
+    case STEP_CHIP_ANIM:
+        update_chip_animation(menu);
+        break;
+    case STEP_RELEASE_SLOTS:
+        release_object_slots(menu);
+        break;
+    case STEP_LIST_INPUT:
+        menu_handle_list_input(menu);
+        break;
+    case STEP_CHIP_ANIM_RESET:
+        advance_chip_anim_and_reset_when_done(menu);
+        break;
+    case STEP_ALLOC_RESOURCES:
+    case STEP_ALLOC_RESOURCES_SECOND:
+    case STEP_ALLOC_RESOURCES_THIRD:
+        alloc_resources_step_state_fade(menu);
+        break;
+    case STEP_WAIT_IDLE:
+    case STEP_WAIT_IDLE_SECOND:
+        wait_entries_idle_then_fade(menu);
+        break;
+    case STEP_STATE_DIALOGUE:
+        show_state_dialogue(menu);
+        break;
+    case STEP_NPC_TALK:
+        run_npc_talk(menu);
+        break;
+    case STEP_ALL_CLEARED_SCRIPT:
+        run_script_when_all_cleared(menu);
+        break;
+    case STEP_CHECK_FADE:
+        update_screen_fade_state((Rec_update_screen_fade_state_object *)menu);
+        break;
+    default: /* past the step table: out of domain */
+        break;
+    }
 
-/* Typed body of sub_8129C28. r7 and r10 are only listed so their entry
- * values stay live: this function never touches the guest registers it
- * does not write, so they flow through untouched (r10 reaches
- * battle_runFrameUpdate unchanged, as the original requires). */
-static StepResult sub_8129C28_step(SubMenu *r5, u32 r7) {
-    StepResult out;
-
-    /* Dispatch on the current state. */
-    u32 index = r5->JumpOffset03;
-    u32 handler = off_8129C40[index / sizeof(*off_8129C40)];
-    HandlerRegs left = run_state_handler_sub_8129C28(handler, index);
-
-    /* Tail work: battle_runFrameUpdate(0x13) with the handler's register state. */
-    call_sub_812B25C_result_sub_8129C28 tail = call_sub_812B25C_sub_8129C28(0x13, left.r4, left.r5, left.r6);
-
-    out.r5 = tail.r5;
-    out.r8 = tail.r8;
-    out.r9 = tail.r9;
-    out.r10 = tail.r10;
-    out.r11 = tail.r11;
-    out.r12 = tail.r12;
-    return out;
+    run_battle_frame_battle_runFrameUpdate((u8 *)menu, FRAME_UPDATE_ANIM_TABLE_INDEX_sub_8129C28, &queue_word);
 }
 
 Next sub_8129C28(void) {
-    StepResult out = sub_8129C28_step(G(SubMenu, R5), R7);
-    R5 = out.r5;
-    R8 = out.r8;
-    R9 = out.r9;
-    R10 = out.r10;
-    R11 = out.r11;
-    R12 = out.r12;
+    u32 menu = R5, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    run_menu_step(G(SubMenu, menu));
+    R5 = menu;
+    R8 = saved_r8;
+    R9 = saved_r9;
+    R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 
@@ -14956,109 +14960,10 @@ Next ow_postBattleResetState(void) {
 }
 
 /* ── e_endBeastLinkGateSequence ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r3, r5, r9, r10, r11, r12;
-    bool c, v;
-} call_battle_main_8007800_result;
-/* register form: generated wrapper: battle_main_8007800 has no typed C interface yet */
-static inline call_battle_main_8007800_result call_battle_main_8007800(u32 r2, u32 r4, SubMenu *r5, u32 r6, u32 r7,
-                                                                       u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_main_8007800);
-    return (call_battle_main_8007800_result){R0, R1, R3, R5, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: s2001c04_incCounter8Max999IfByte13Is1_812B7C4 has no typed C interface yet */
-static inline void call_sub_812B7C4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(s2001c04_incCounter8Max999IfByte13Is1_812B7C4);
-}
-
-/* register form: generated wrapper: e_incS2001c04CounterAIfState1_812B7E0 has no typed C interface yet */
-static inline void call_sub_812B7E0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(e_incS2001c04CounterAIfState1_812B7E0);
-}
-
-typedef struct {
-    u32 r2, r4, r5, r6, r7;
-} call_resetAllGraphicsState_8005F40_result;
-/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
-static inline call_resetAllGraphicsState_8005F40_result call_resetAllGraphicsState_8005F40(void) {
-    GUEST_CALL(resetAllGraphicsState_8005F40);
-    return (call_resetAllGraphicsState_8005F40_result){R2, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r2, r4, r5, r6, r7;
-} call_zeroFill_80024A2_result;
-/* register form: generated wrapper: zeroFill_80024A2 has no typed C interface yet */
-static inline call_zeroFill_80024A2_result call_zeroFill_80024A2(void) {
-    GUEST_CALL(zeroFill_80024A2);
-    return (call_zeroFill_80024A2_result){R2, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_scenario_initEffectState_8003962_result;
-/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
-static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962(void) {
-    GUEST_CALL(scenario_initEffectState_8003962);
-    return (call_scenario_initEffectState_8003962_result){R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r4, r5, r6, r7;
-    bool c, v;
-} call_zeroFill_8003AB2_result;
-/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
-static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2(void) {
-    GUEST_CALL(zeroFill_8003AB2);
-    return (call_zeroFill_8003AB2_result){R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
 u32 set_cur_pet_navi_SetCurPETNavi(u8 navi);
 /* generated wrapper: SetCurPETNavi calls its typed function set_cur_pet_navi_SetCurPETNavi directly (C values, no guest registers) */
 static inline void call_SetCurPETNavi(u32 navi) {
     set_cur_pet_navi_SetCurPETNavi((u8)navi);
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_reloadCurNaviStatBoosts_813c3ac_result;
-/* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
-static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStatBoosts_813c3ac(u32 r4, u32 r5, u32 r6,
-                                                                                               u32 r7, u32 r9, u32 r11,
-                                                                                               u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-    return (call_reloadCurNaviStatBoosts_813c3ac_result){R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r2, r4, r5, r6, r7, r10;
-} call_PlayMapMusic_result;
-/* register form: generated wrapper: PlayMapMusic has no typed C interface yet */
-static inline call_PlayMapMusic_result call_PlayMapMusic(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(PlayMapMusic);
-    return (call_PlayMapMusic_result){R2, R4, R5, R6, R7, R10};
 }
 
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
@@ -15072,89 +14977,81 @@ static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImm
     return (call_ClearEventFlagFromImmediate_result){result.mask, result.address};
 }
 
-typedef struct {
-    u32 r0, r5, r10;
-    bool z, n, c, v;
-} call_sub_803F798_result_e_endBeastLinkGateSequence;
-/* register form: generated wrapper: enterLoc803F7A2WithR4Zero_803F798 has no typed C interface yet */
-static inline call_sub_803F798_result_e_endBeastLinkGateSequence call_sub_803F798_e_endBeastLinkGateSequence(
-    u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(enterLoc803F7A2WithR4Zero_803F798);
-    return (call_sub_803F798_result_e_endBeastLinkGateSequence){
-        R0, R5, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+BattleMainResult battle_main(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12, u32 entry_r2, u32 entry_r4, u32 entry_r6,
+                             u32 entry_r7);
+void bump_counter_if_active(SubMenu *obj);
+void bump_counter_if_active_sub_812B7E0(SubMenu *submenu);
+u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
+void zero_fill_struct200a6a0(void);
+EffectInitFlags init_effect_state_with_flags(bool carry, bool overflow);
+InitStruct2001010Flags init_work_area(bool carry, bool overflow);
+void reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac(void);
+void play_map_music(u32 pass_through_r2);
+void start_at_first_index(void);
 
-/* e_endBeastLinkGateSequence: 0812B698-0812B708 (THUMB, bn6f asm33.s:17942). Runs the beast-link gate
- * teardown: checks the object's flag bit, runs the battle step, then resets graphics and effects,
- * restores the Navi, and plays the map music. */
-u32 end_beast_link_gate_sequence(u32 in_r2, u32 in_r4, SubMenu *battle_obj, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9,
-                                 u32 in_r11, u32 in_r12) {
-    /* Bit 1 of the object's flags byte marks the gate stage in the shared state. */
-    if (battle_obj->MenuFlags & 2) {
-        eStruct203F7D8.Unk_01 = 4;
+enum {
+    MENU_FLAG_GATE_STAGE = 2,     /* bit of SubMenu.MenuFlags */
+    LINK_GATE_TEARDOWN_STAGE = 4, /* value for eStruct203F7D8.Unk_01 */
+    BATTLE_END_COUNT_BOTH = 1,    /* battle states that bump the S2001c04 counters */
+    BATTLE_END_COUNT_FIRST_A = 2,
+    BATTLE_END_COUNT_FIRST_B = 3,
+    SEQUENCE_STEP_AFTER_TEARDOWN = 0x0C,
+    BEAST_LINK_GATE_EVENT_INDEX = 0x22 /* low byte of event flag 0x1722 */
+};
+
+/* e_endBeastLinkGateSequence: 0812B698-0812B708 (THUMB, bn6f asm33.s:17942). Runs one battle tick
+ * and, once the battle no longer reports busy, resets graphics and effects, restores the Navi,
+ * plays the map music and clears the beast-link gate event flag. Returns the battle's busy value. */
+u32 end_beast_link_gate_sequence(u32 sound_param, u32 link_state_addr, SubMenu *battle_obj, u32 tick_mask,
+                                 u32 tick_phase, u32 tick_extra, u32 tick_context, u32 tick_mode, u32 tick_tail) {
+    if (battle_obj->MenuFlags & MENU_FLAG_GATE_STAGE) {
+        eStruct203F7D8.Unk_01 = LINK_GATE_TEARDOWN_STAGE;
     }
 
-    call_battle_main_8007800_result main_res =
-        call_battle_main_8007800(in_r2, in_r4, battle_obj, in_r6, in_r7, in_r8, in_r9, in_r11, in_r12);
+    BattleMainResult battle = battle_main((uintptr_t)battle_obj, tick_extra, tick_context, tick_mode, tick_tail,
+                                          sound_param, link_state_addr, tick_mask, tick_phase);
 
-    /* Non-zero battle result: leave now. */
-    if (main_res.r0 != 0) {
-        return main_res.r0;
+    /* The battle is still running: stay in this state. */
+    if (battle.pauseFlag != 0) {
+        return battle.pauseFlag;
     }
 
-    SubMenu *obj = G(SubMenu, main_res.r5); /* battle_main may hand back a different object pointer */
-    u32 state = main_res.r1;
-    obj->CursorAPrev = state;
+    u32 end_state = battle.nibbleLo;
+    battle_obj->CursorAPrev = end_state;
 
-    /* States 1-3 tear down the sprite and effect layers first. */
-    if (state == 1) {
-        call_sub_812B7C4((u32)(uintptr_t)obj);
-        call_sub_812B7E0((u32)(uintptr_t)obj);
-    } else if (state == 2 || state == 3) {
-        call_sub_812B7C4((u32)(uintptr_t)obj);
+    if (end_state == BATTLE_END_COUNT_BOTH) {
+        bump_counter_if_active(battle_obj);
+        bump_counter_if_active_sub_812B7E0(battle_obj);
+    } else if (end_state == BATTLE_END_COUNT_FIRST_A || end_state == BATTLE_END_COUNT_FIRST_B) {
+        bump_counter_if_active(battle_obj);
     }
 
-    /* Reset graphics and effect state. Track the object pointer through each call. */
-    obj = G(SubMenu, call_resetAllGraphicsState_8005F40().r5);
-    obj = G(SubMenu, call_zeroFill_80024A2().r5);
-    obj = G(SubMenu, call_scenario_initEffectState_8003962().r5);
-    call_zeroFill_8003AB2_result fill = call_zeroFill_8003AB2();
-    obj = G(SubMenu, fill.r5);
+    /* Reset graphics and effect state. */
+    u32 graphics_reset_value = reset_all_graphics_state_resetAllGraphicsState_8005F40();
+    zero_fill_struct200a6a0();
+    init_effect_state_with_flags(false, false);
+    init_work_area(false, false);
 
-    obj->JumpOffset02 = 0x0C;
-    call_SetCurPETNavi(obj->Unk_1a);
+    battle_obj->JumpOffset02 = SEQUENCE_STEP_AFTER_TEARDOWN;
+    call_SetCurPETNavi(battle_obj->Unk_1a);
+    reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac();
+    play_map_music(graphics_reset_value);
 
-    call_reloadCurNaviStatBoosts_813c3ac_result navi = call_reloadCurNaviStatBoosts_813c3ac(
-        fill.r4, (u32)(uintptr_t)obj, fill.r6, fill.r7, main_res.r9, main_res.r11, main_res.r12);
+    call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, BEAST_LINK_GATE_EVENT_INDEX);
 
-    call_PlayMapMusic_result music = call_PlayMapMusic(navi.r2);
+    start_at_first_index();
 
-    /* Flag 0x1722 (beast link gate related): r0 = 0x17, r1 = 0x22. */
-    call_ClearEventFlagFromImmediate_result ev = call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, 0x22);
-
-    call_sub_803F798_result_e_endBeastLinkGateSequence gate = call_sub_803F798_e_endBeastLinkGateSequence(
-        ev.mask, music.r2, ev.address, music.r4, music.r5, music.r6, music.r7, navi.r8, navi.r9, navi.r11, navi.r12);
-
-    if (gate.n) {
-        return 0x80000000u;
-    }
-    return gate.z ? 0u : 1u;
+    return battle.pauseFlag;
 }
 
 /* Thin adapter. */
 Next e_endBeastLinkGateSequence(void) {
-    u32 flag_value = end_beast_link_gate_sequence(R2, R4, G(SubMenu, R5), R6, R7, R8, R9, R11, R12);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    end_beast_link_gate_sequence(R2, R4, G(SubMenu, R5), R6, R7, R8, R9, R11, R12);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

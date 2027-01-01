@@ -475,33 +475,6 @@ Next battle_getChipUseParams_800EF02(void) {
 }
 
 /* ── battle_chipElementWeaknessBonus_800EF34 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r6;
-} call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_chipElementWeaknessBonus_800EF34;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_chipElementWeaknessBonus_800EF34
-call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_chipElementWeaknessBonus_800EF34(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_chipElementWeaknessBonus_800EF34){R0,
-                                                                                                                 R6};
-}
-
-typedef struct {
-    u32 r0, r1, r4;
-} call_battle_getNaviCustStyleStatBoostFromChip_800F09E_result;
-/* register form: generated wrapper: battle_getNaviCustStyleStatBoostFromChip_800F09E has no typed C interface yet */
-static inline call_battle_getNaviCustStyleStatBoostFromChip_800F09E_result
-call_battle_getNaviCustStyleStatBoostFromChip_800F09E(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_getNaviCustStyleStatBoostFromChip_800F09E);
-    return (call_battle_getNaviCustStyleStatBoostFromChip_800F09E_result){R0, R1, R4};
-}
-
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
 static inline Rec_chip_qualifies_data *call_getChip8021DA8_battle_chipElementWeaknessBonus_800EF34(u32 which_chip) {
@@ -520,6 +493,9 @@ static inline u32 call_battle_addBarrierHitAdjust_800F1DC(u32 damage, u32 hitId,
     return barrier_hit_adjust(damage, hitId, battleObject).r0;
 }
 
+AllianceNaviStat read_alliance_navi_stat(BattleObject *battleObject, u32 statOffset);
+NaviStatBoost navi_cust_style_stat_boost(u32 chip_id, BattleObject *battle_object);
+
 /* Navi stat bytes read by this function */
 #define NAVI_STAT_STYLE_BOOST                                  0x29 /* nonzero: use the NaviCust style boost instead */
 #define NAVI_STAT_FORM_battle_chipElementWeaknessBonus_800EF34 0x2C /* current cross / beast form */
@@ -529,6 +505,55 @@ static inline u32 call_battle_addBarrierHitAdjust_800F1DC(u32 damage, u32 hitId,
 #define CHIP_FLAG_HAS_DAMAGE 0x02
 
 #define NO_CHIP 0xFFFF
+
+enum {
+    /* forms with a cross bonus: each cross and its beast version */
+    BONUS_FORM_HEAT_CROSS = 1,
+    BONUS_FORM_ELEC_CROSS = 2,
+    BONUS_FORM_SLASH_CROSS = 3,
+    BONUS_FORM_ERASE_CROSS = 4,
+    BONUS_FORM_TENGU_CROSS = 8,
+    BONUS_FORM_GROUND_CROSS = 9,
+    BONUS_FORM_HEAT_BEAST = 13,
+    BONUS_FORM_ELEC_BEAST = 14,
+    BONUS_FORM_SLASH_BEAST = 15,
+    BONUS_FORM_ERASE_BEAST = 16,
+    BONUS_FORM_TENGU_BEAST = 20,
+    BONUS_FORM_GROUND_BEAST = 21,
+
+    /* range of forms that get the beast bonus */
+    BONUS_FORM_FIRST_BEAST = 11,
+    BONUS_FORM_LAST_BEAST = 22,
+
+    /* chip elements */
+    BONUS_ELEMENT_FIRE = 0,
+    BONUS_ELEMENT_ELEC = 2,
+    BONUS_ELEMENT_SWORD = 5,
+    BONUS_ELEMENT_CURSOR = 6,
+    BONUS_ELEMENT_WIND = 8,
+    BONUS_ELEMENT_BREAK = 9,
+    BONUS_ELEMENT_NONE = 10,
+
+    /* extra damage */
+    HEAT_BONUS_DAMAGE = 50,
+    ELEC_BONUS_DAMAGE = 50,
+    SLASH_BONUS_DAMAGE = 50,
+    TENGU_BONUS_DAMAGE = 10,
+    ERASE_BONUS_DAMAGE = 30,
+    GROUND_BONUS_DAMAGE = 10,
+    BEAST_BONUS_DAMAGE = 30,
+
+    /* bonus kind reported with the damage */
+    HEAT_BONUS_KIND = 2,
+    ELEC_BONUS_KIND = 6,
+    SLASH_BONUS_KIND = 6,
+    TENGU_BONUS_KIND = 7,
+    ERASE_BONUS_KIND = 8,
+    GROUND_BONUS_KIND = 8,
+    BEAST_BONUS_KIND = 9,
+
+    BATTLE_MODE_WITHOUT_BEAST_BONUS = 1
+};
 
 /* True if the chip deals damage, has the given element and none of the excluded flags. */
 static bool chip_qualifies(u32 chip, u32 element, u32 excluded_flags) {
@@ -547,81 +572,75 @@ static bool chip_qualifies(u32 chip, u32 element, u32 excluded_flags) {
 static ChipBonus_battle_chipElementWeaknessBonus_800EF34 form_chip_bonus(u32 chip, BattleObject *battle_object) {
     ChipBonus_battle_chipElementWeaknessBonus_800EF34 none = {0, 0};
     ChipBonus_battle_chipElementWeaknessBonus_800EF34 bonus = none;
-    u32 form = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_chipElementWeaknessBonus_800EF34(
-                   NAVI_STAT_FORM_battle_chipElementWeaknessBonus_800EF34, battle_object)
-                   .r0;
-    s32 beast_form;
+    u32 form = read_alliance_navi_stat(battle_object, NAVI_STAT_FORM_battle_chipElementWeaknessBonus_800EF34).value;
+    u32 current_form;
 
-    if (form == 1 || form == 13) {
-        if (chip_qualifies(chip, 0, CHIP_FLAG_EXCLUDES)) {
-            bonus.damage = 50;
-            bonus.kind = 2;
+    if (form == BONUS_FORM_HEAT_CROSS || form == BONUS_FORM_HEAT_BEAST) {
+        if (chip_qualifies(chip, BONUS_ELEMENT_FIRE, CHIP_FLAG_EXCLUDES)) {
+            bonus.damage = HEAT_BONUS_DAMAGE;
+            bonus.kind = HEAT_BONUS_KIND;
             return bonus;
         }
-    } else if (form == 14 || form == 2) {
-        if (chip_qualifies(chip, 2, CHIP_FLAG_EXCLUDES)) {
-            bonus.damage = 50;
-            bonus.kind = 6;
+    } else if (form == BONUS_FORM_ELEC_BEAST || form == BONUS_FORM_ELEC_CROSS) {
+        if (chip_qualifies(chip, BONUS_ELEMENT_ELEC, CHIP_FLAG_EXCLUDES)) {
+            bonus.damage = ELEC_BONUS_DAMAGE;
+            bonus.kind = ELEC_BONUS_KIND;
             return bonus;
         }
-    } else if (form == 15 || form == 3) {
-        if (chip_qualifies(chip, 5, CHIP_FLAG_EXCLUDES)) {
-            bonus.damage = 50;
-            bonus.kind = 6;
+    } else if (form == BONUS_FORM_SLASH_BEAST || form == BONUS_FORM_SLASH_CROSS) {
+        if (chip_qualifies(chip, BONUS_ELEMENT_SWORD, CHIP_FLAG_EXCLUDES)) {
+            bonus.damage = SLASH_BONUS_DAMAGE;
+            bonus.kind = SLASH_BONUS_KIND;
             return bonus;
         }
-    } else if (form == 20 || form == 8) {
-        if (chip_qualifies(chip, 8, CHIP_FLAG_EXCLUDES)) {
-            bonus.damage = 10;
-            bonus.kind = 7;
+    } else if (form == BONUS_FORM_TENGU_BEAST || form == BONUS_FORM_TENGU_CROSS) {
+        if (chip_qualifies(chip, BONUS_ELEMENT_WIND, CHIP_FLAG_EXCLUDES)) {
+            bonus.damage = TENGU_BONUS_DAMAGE;
+            bonus.kind = TENGU_BONUS_KIND;
             return bonus;
         }
-    } else if (form == 16 || form == 4) {
+    } else if (form == BONUS_FORM_ERASE_BEAST || form == BONUS_FORM_ERASE_CROSS) {
         /* this cross has no excluded chips */
-        if (chip_qualifies(chip, 6, 0)) {
-            bonus.damage = 30;
-            bonus.kind = 8;
+        if (chip_qualifies(chip, BONUS_ELEMENT_CURSOR, 0)) {
+            bonus.damage = ERASE_BONUS_DAMAGE;
+            bonus.kind = ERASE_BONUS_KIND;
             return bonus;
         }
-    } else if (form == 21 || form == 9) {
-        if (chip_qualifies(chip, 9, CHIP_FLAG_EXCLUDES)) {
-            bonus.damage = 10;
-            bonus.kind = 8;
+    } else if (form == BONUS_FORM_GROUND_BEAST || form == BONUS_FORM_GROUND_CROSS) {
+        if (chip_qualifies(chip, BONUS_ELEMENT_BREAK, CHIP_FLAG_EXCLUDES)) {
+            bonus.damage = GROUND_BONUS_DAMAGE;
+            bonus.kind = GROUND_BONUS_KIND;
             return bonus;
         }
     }
 
-    /* no cross bonus: forms 11..22 boost element 10 chips, except in battle mode 1 */
-    beast_form = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_chipElementWeaknessBonus_800EF34(
-                     NAVI_STAT_FORM_battle_chipElementWeaknessBonus_800EF34, battle_object)
-                     .r0;
-    if (beast_form < 11 || beast_form > 22) {
+    /* no cross bonus: beast forms boost non-elemental chips, except in one battle mode */
+    current_form = read_alliance_navi_stat(battle_object, NAVI_STAT_FORM_battle_chipElementWeaknessBonus_800EF34).value;
+    if (current_form < BONUS_FORM_FIRST_BEAST || current_form > BONUS_FORM_LAST_BEAST) {
         return none;
     }
-    if (!chip_qualifies(chip, 10, CHIP_FLAG_EXCLUDES)) {
+    if (!chip_qualifies(chip, BONUS_ELEMENT_NONE, CHIP_FLAG_EXCLUDES)) {
         return none;
     }
-    if (call_GetBattleMode_battle_chipElementWeaknessBonus_800EF34() == 1) {
+    if (call_GetBattleMode_battle_chipElementWeaknessBonus_800EF34() == BATTLE_MODE_WITHOUT_BEAST_BONUS) {
         return none;
     }
 
-    bonus.damage = 30;
-    bonus.kind = 9;
+    bonus.damage = BEAST_BONUS_DAMAGE;
+    bonus.kind = BEAST_BONUS_KIND;
     return bonus;
 }
 
-/* Extra damage for the chip being used, including the adjustment against barriers. */
+/* Extra damage for the chip being used, including the adjustment against barriers.
+ * The style argument does not affect the result. */
 ChipBonus_battle_chipElementWeaknessBonus_800EF34 chip_element_weakness_bonus(u32 chip, u32 style_arg,
                                                                               BattleObject *battle_object) {
     ChipBonus_battle_chipElementWeaknessBonus_800EF34 bonus = {0, 0};
 
-    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_chipElementWeaknessBonus_800EF34(
-            NAVI_STAT_STYLE_BOOST, battle_object)
-            .r0 != 0) {
-        call_battle_getNaviCustStyleStatBoostFromChip_800F09E_result style =
-            call_battle_getNaviCustStyleStatBoostFromChip_800F09E(chip, style_arg, (u32)(uintptr_t)battle_object);
-        bonus.damage = style.r0;
-        bonus.kind = style.r1;
+    if (read_alliance_navi_stat(battle_object, NAVI_STAT_STYLE_BOOST).value != 0) {
+        NaviStatBoost style = navi_cust_style_stat_boost(chip, battle_object);
+        bonus.damage = style.boost;
+        bonus.kind = style.stat_slot;
     } else if (chip != NO_CHIP) {
         bonus = form_chip_bonus(chip, battle_object);
     }

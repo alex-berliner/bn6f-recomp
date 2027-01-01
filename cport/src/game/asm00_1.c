@@ -7585,7 +7585,7 @@ Next overworld_owMap_renderAndTickSubsystems_800536E(void) {
 }
 
 /* ── scene_nextOrUpdate_80053E4 ── */
-void dispatch_pet_menu_scene(void);
+hp_draw_regs run_pet_menu_scene(u32 easeDirection, u32 hudValue);
 void dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA(void);
 void dispatch_object_by_type(void);
 void sprite_set_render_flush_state(void);
@@ -7624,10 +7624,12 @@ enum {
  * resets graphics, and configures the LCD for the next scene.
  *
  * Returns the game state it was given on the fade-active path, or the
- * toolkit's game state pointer on the reset path. */
-static GameState *scene_update(GameState *game_state, u32 callback_first_value, u32 callback_second_value) {
+ * toolkit's game state pointer on the reset path.
+ * pet_menu_scene_value is set from the last dispatch_pet_menu_scene call; it stays as it is when there is none. */
+static GameState *scene_update(GameState *game_state, u32 callback_first_value, u32 callback_second_value,
+                               u32 *pet_menu_scene_value) {
     /* Per-frame updates: dispatch, NPC AI, sprites, events */
-    dispatch_pet_menu_scene();
+    *pet_menu_scene_value = run_pet_menu_scene(0, *pet_menu_scene_value).r8;
     dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA();
     dispatch_object_by_type();
     sprite_set_render_flush_state();
@@ -7669,7 +7671,7 @@ static GameState *scene_update(GameState *game_state, u32 callback_first_value, 
 /* scene_nextOrUpdate_80053E4(r5 = gamestate, r10 = toolkit) -> r5 */
 Next scene_nextOrUpdate_80053E4(void) {
     u32 keep_r4 = R4, keep_r6 = R6, keep_lr = LR;
-    GameState *state = scene_update(G(GameState, R5), R6, R7);
+    GameState *state = scene_update(G(GameState, R5), R6, R7, &R8);
     R5 = (uintptr_t)state;
     R4 = keep_r4, R6 = keep_r6, LR = keep_lr;
     RETURN_TO_CALLER();

@@ -3830,25 +3830,10 @@ Next coordEvent_initTableHeader_8030B0C(void) {
 }
 
 /* ── findFirstEntryWithId_8030B1E ── */
-/* Table header and its entries, sorted by id; layout as this function uses it. */
-typedef struct {
-    u16 id;
-    u16 offset;
-} IdEntry;
-
-typedef struct {
-    IdEntry *entries;
-    u16 count;
-} IdTable;
-
-typedef struct {
-    IdEntry *first;  /* first entry with the id, or NULL if absent */
-    u32 upper_bound; /* where the binary search's upper bound ended up */
-} EntrySearch;
 
 /* Find the first entry with the given id in a sorted table.
  * `upper_bound` is returned unchanged when the table is empty. */
-static EntrySearch find_first_entry_with_id(u32 id, const IdTable *table, u32 upper_bound) {
+EntrySearch find_first_entry_with_id(u32 id, const IdTable *table, u32 upper_bound) {
     EntrySearch result = {NULL, upper_bound};
 
     if (table->count == 0) {
@@ -4107,7 +4092,7 @@ static inline void call_draw_tile(u32 tile_x, u32 tile_y) {
 enum { BRESENHAM_ERR_SCALE = 2 };
 
 /* Bresenham line-draw on OWObjectCoords: draws from target to current position. */
-static void ow_line_draw(Rec_ow_line_draw_obj *obj) {
+void ow_line_draw(Rec_ow_line_draw_obj *obj) {
     /* First draw at the "next" position. */
     s32 next_x = obj->NextX;
     s32 next_y = obj->NextY;
@@ -5029,11 +5014,6 @@ enum {
     CAMERA_NUDGE_DONE_FLAGS = 3 /* bits 0 and 1, set whether or not there was a hit */
 };
 
-typedef struct {
-    CameraDeltaResult camera; /* left by the camera move, all zero when nothing was hit */
-    u32 flags;
-} CameraNudgeResult_sub_80311F4;
-
 /* "neg ; lsr #1 ; neg" on the crossing offset, matching the original's bit pattern. */
 static u32 neg_lsr1_neg(u32 value) {
     return 0u - ((0u - value) >> 1);
@@ -5041,9 +5021,8 @@ static u32 neg_lsr1_neg(u32 value) {
 
 /* Project the position to the screen and, if it is past the hit line, nudge the
  * camera by half of the crossing offset of its latest movement. */
-static CameraNudgeResult_sub_80311F4 nudge_camera_on_panel_hit(Rec_scroll_accumulate_step_srcBlock *position,
-                                                               SpriteViewOwner *viewOwner, u32 carriedValue,
-                                                               u32 flags) {
+CameraNudgeResult_sub_80311F4 nudge_camera_on_panel_hit(Rec_scroll_accumulate_step_srcBlock *position,
+                                                        SpriteViewOwner *viewOwner, u32 carriedValue, u32 flags) {
     CameraNudgeResult_sub_80311F4 result;
     SpriteScreenBox *screenPos = reset_and_project_sprite(position, viewOwner);
 
@@ -5108,18 +5087,12 @@ static inline u32 call_camera_moveByDelta_80310B0_camera_initAndActivate_803123E
     return camera_move_by_delta(dx_raw, dy_raw, 0, 0).moved;
 }
 
-/* Result values of the camera init. The entry values setupArg, entryArg1,
- * entryArg2 and cameraArg are handed back as they came in. */
-typedef struct {
-    u32 setupArg, entryArg1, entryArg2, moveResult, cameraArg, statusWord;
-} CameraInitResult;
-
 /* Start the camera with a centered scroll, then flag it active.
  * setupArg (world position) and cameraArg (view owner) are projected to the
  * screen. The scroll delta is halved and applied to the camera. The active and
  * ready bits are set on the way out. */
-static CameraInitResult camera_initAndActivate(Rec_scroll_accumulate_step_srcBlock *setupArg, u32 entryArg1,
-                                               u32 entryArg2, u32 cameraArg, u32 statusWord) {
+CameraInitResult camera_initAndActivate(Rec_scroll_accumulate_step_srcBlock *setupArg, u32 entryArg1, u32 entryArg2,
+                                        u32 cameraArg, u32 statusWord) {
     CameraInitResult out;
 
     u32 scrollBase = call_sub_8031122(setupArg, cameraArg);
@@ -5188,22 +5161,9 @@ static const u32 TEXTBOX_WINDOW_SPAN = 0x20;
 /* Low two bits of the status word that the caller reads. */
 static const u32 CINEMATIC_STATUS_BITS = 3;
 
-/* Battle cinematic: nudges the camera by the textbox's character progress, then
- * sets the status bits of the status word (which the caller reads).
- * The character count, the two saved arguments, the camera context and the
- * status word are returned unchanged, apart from the status bits. */
-typedef struct {
-    u32 char_count;
-    u32 saved_arg1;
-    u32 saved_arg2;
-    u32 camera_pos_a;
-    u32 camera_context;
-    u32 status_word;
-} CinematicCameraResult;
-
-static CinematicCameraResult advance_cinematic_camera_by_textbox(Rec_scroll_accumulate_step_srcBlock *char_count,
-                                                                 u32 saved_arg1, u32 saved_arg2, u32 camera_context,
-                                                                 u32 status_word) {
+CinematicCameraResult advance_cinematic_camera_by_textbox(Rec_scroll_accumulate_step_srcBlock *char_count,
+                                                          u32 saved_arg1, u32 saved_arg2, u32 camera_context,
+                                                          u32 status_word) {
     CinematicCameraResult out;
 
     /* Textbox progress feeds the update; the first call's result is the textbox position. */
@@ -5297,17 +5257,8 @@ enum {
     CAMERA_STATE_PAN_CHECKED_BITS = 3 /* bits 0 and 1 of the camera-state word */
 };
 
-typedef struct {
-    u32 worldPos;
-    u32 passThroughA;
-    u32 passThroughB;
-    u32 cameraMoveValue;
-    u32 viewOwner;
-    u32 cameraState;
-} ScrollCheckResult;
-
-static ScrollCheckResult scroll_check_and_nudge_camera(Rec_scroll_accumulate_step_srcBlock *worldPos, u32 passThroughA,
-                                                       u32 passThroughB, u32 viewOwner, u32 cameraState) {
+ScrollCheckResult scroll_check_and_nudge_camera(Rec_scroll_accumulate_step_srcBlock *worldPos, u32 passThroughA,
+                                                u32 passThroughB, u32 viewOwner, u32 cameraState) {
     ScrollCheckResult result;
 
     /* Project the point to the screen, then test it against the scroll line. */
@@ -5382,16 +5333,9 @@ enum {
     NUDGE_STATE_BITS = 0x3,
 };
 
-/* Values produced by the nudge: the moved camera position and the updated state word. */
-typedef struct {
-    u32 moved_pos;
-    u32 state_word;
-} CameraNudgeResult;
-
 /* Update the scroll delta, hit-test a fixed probe at the resulting point,
  * halve the hit offset, and nudge the camera by that amount. */
-static CameraNudgeResult camera_nudge(Rec_scroll_accumulate_step_srcBlock *scroll_source, u32 view_owner,
-                                      u32 state_word) {
+CameraNudgeResult camera_nudge(Rec_scroll_accumulate_step_srcBlock *scroll_source, u32 view_owner, u32 state_word) {
     u32 target = call_sub_80311B6_sub_80312D0(scroll_source, view_owner);
 
     /* Probe from (0, 0) to (+offset, -offset) in step mode 1 */
@@ -5422,71 +5366,55 @@ Next sub_80312D0(void) {
 }
 
 /* ── camera_moveByHalfScrollDelta_8031302 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SpriteScreenBox *reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
-/* generated wrapper: sub_8031122 calls its typed function reset_and_project_sprite directly (C values, no guest registers) */
-static inline u32 call_sub_8031122_sub_8031302(Rec_scroll_accumulate_step_srcBlock *worldPos, u32 viewOwner) {
-    return (u32)(uintptr_t)reset_and_project_sprite(worldPos, G(SpriteViewOwner, viewOwner));
-}
+ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode,
+                                u32 previous_delta_x);
+CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u32 y_in);
+
+enum {
+    /* the boundary line runs from (0, -0x20) to (0x20, 0) */
+    FOLLOW_LINE_START_X = 0,
+    FOLLOW_LINE_START_Y = -0x20,
+    FOLLOW_LINE_END_X = 0x20,
+    FOLLOW_LINE_END_Y = 0,
+    CHECK_FIRST_POINT_ONLY = 1,
+    FOLLOW_STEP_DONE_BITS = 0x3
+};
 
 typedef struct {
-    u32 r0, r1, r7, r8, r9;
-} call_camera_computeScrollDelta_8030E8C_result_sub_8031302;
-/* register form: generated wrapper: camera_computeScrollDelta_8030E8C has no typed C interface yet */
-static inline call_camera_computeScrollDelta_8030E8C_result_sub_8031302
-call_camera_computeScrollDelta_8030E8C_sub_8031302(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(camera_computeScrollDelta_8030E8C);
-    return (call_camera_computeScrollDelta_8030E8C_result_sub_8031302){R0, R1, R7, R8, R9};
-}
+    u32 stepFlags;
+    u32 moved;
+} FollowStepResult;
 
-typedef struct {
-    u32 r3, r4, r6;
-    bool c, v;
-} call_camera_moveByDelta_80310B0_result_sub_8031302;
-/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
-static inline call_camera_moveByDelta_80310B0_result_sub_8031302 call_camera_moveByDelta_80310B0_sub_8031302(u32 r0,
-                                                                                                             u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_moveByDelta_80310B0);
-    return (call_camera_moveByDelta_80310B0_result_sub_8031302){R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+/* Camera follow step: project the world position to the screen, compute the scroll correction against the
+ * boundary line, and move the camera by half of it. The Y component is negated before and after the
+ * halving. Returns the step flags with bits 0-1 set, and what the camera move reported. */
+FollowStepResult camera_follow_scroll_step(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner,
+                                           u32 previousDeltaX, u32 stepFlags) {
+    SpriteScreenBox *screenBox = reset_and_project_sprite(worldPos, viewOwner);
 
-/* Camera follow step: probe the scroll position, compute the scroll delta for a fixed
- * setup (offset (0, -0x20), scale 0, mode 1), and move the camera by half of it, with
- * the Y component negated before and after the halving (the original neg/lsr/neg).
- * Returns the new r12 with bits 0-1 set. r3, r8 and r9 are left by the callees. */
-static u32 camera_follow_scroll_step(Rec_scroll_accumulate_step_srcBlock *r0_in, u32 r5_in, u32 r12_in) {
-    u32 probe = call_sub_8031122_sub_8031302(r0_in, r5_in);
+    ScrollDelta scroll =
+        camera_scroll_delta((const CameraBounds *)screenBox, FOLLOW_LINE_START_X, FOLLOW_LINE_END_X,
+                            FOLLOW_LINE_START_Y, FOLLOW_LINE_END_Y, CHECK_FIRST_POINT_ONLY, previousDeltaX);
 
-    call_camera_computeScrollDelta_8030E8C_result_sub_8031302 scroll =
-        call_camera_computeScrollDelta_8030E8C_sub_8031302(probe, 0, 0x20, 0u - 0x20u, 0, 1);
+    u32 moveX = scroll.delta_x >> 1;
+    u32 moveY = 0u - ((0u - scroll.delta_y) >> 1);
 
-    u32 moveX = scroll.r0 >> 1;
-    u32 moveY = 0u - scroll.r1;
-    moveY >>= 1;
-    moveY = 0u - moveY;
+    /* the last two arguments of the move only come back in results that this step does not use */
+    CameraDeltaResult move = camera_move_by_delta(moveX, moveY, 0, 0);
 
-    call_camera_moveByDelta_80310B0_sub_8031302(moveX, moveY);
-
-    return r12_in | 3u;
+    return (FollowStepResult){stepFlags | FOLLOW_STEP_DONE_BITS, move.moved};
 }
 
 /* camera_moveByHalfScrollDelta_8031302: the original pops r0-r2 and r5 back to their entry values, so the adapter
  * saves them at entry and writes them back before returning. */
 Next camera_moveByHalfScrollDelta_8031302(void) {
     u32 in_r0 = R0, in_r1 = R1, in_r2 = R2, in_r5 = R5;
-    R12 = camera_follow_scroll_step(G(Rec_scroll_accumulate_step_srcBlock, in_r0), in_r5, R12);
-    R0 = in_r0;
-    R1 = in_r1;
-    R2 = in_r2;
-    R5 = in_r5;
+    FollowStepResult step =
+        camera_follow_scroll_step(G(Rec_scroll_accumulate_step_srcBlock, in_r0), G(SpriteViewOwner, in_r5), R9, R12);
+    R3 = step.moved;
+    R12 = step.stepFlags;
+    R0 = in_r0, R1 = in_r1, R2 = in_r2, R5 = in_r5;
     RETURN_TO_CALLER();
 }
 
@@ -5508,8 +5436,8 @@ enum {
 /* Project the sprite to the screen, run the text box update against the resulting box,
  * then nudge the camera by half the returned offsets (the x offset is halved as a negated value).
  * Returns the accumulator with its two low bits set; *camera receives the camera move's result. */
-static u32 run_textbox_and_camera_step(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner,
-                                       u32 accumulator, u32 previousOffsetX, CameraDeltaResult *camera) {
+u32 run_textbox_and_camera_step(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner,
+                                u32 accumulator, u32 previousOffsetX, CameraDeltaResult *camera) {
     SpriteScreenBox *box = reset_and_project_sprite(worldPos, viewOwner);
 
     TextboxRayResult textbox =
@@ -5551,16 +5479,11 @@ enum {
     RECENTER_CTRL_BITS = 3
 };
 
-typedef struct {
-    CameraDeltaResult move; /* what the camera move leaves for the caller */
-    u32 ctrl;               /* control word with the recenter bits set */
-} RecenterResult;
-
 /* Recenter the camera: update the object's scroll delta, run it through the wedge
  * hit test, move the camera by half of the result, and return the control word
  * with its two low bits set. */
-static RecenterResult recenter_camera_and_set_ctrl_bits(Rec_scroll_accumulate_step_srcBlock *position,
-                                                        SpriteViewOwner *owner, u32 ctrl, u32 previousOffsetX) {
+RecenterResult recenter_camera_and_set_ctrl_bits(Rec_scroll_accumulate_step_srcBlock *position, SpriteViewOwner *owner,
+                                                 u32 ctrl, u32 previousOffsetX) {
     SpriteScreenBox *wedge = update_scroll_delta(position, owner);
 
     LineWedgeHit hit = hit_test_line_vs_wedge((ScrollWedge *)wedge, RECENTER_LINE_XA, RECENTER_LINE_YA,
@@ -5596,14 +5519,9 @@ enum {
     CAMERA_SHAKE_UPDATED = 1
 };
 
-typedef struct {
-    u32 cameraMoved;
-    u32 shakeFlags;
-} CameraShakeBump;
-
 /* Project the shaken object and apply the horizontal camera bump for this frame. */
-static CameraShakeBump apply_fullscreen_shake_and_camera_bump(ShakeCoords *shakeOffset, SpriteViewOwner *owner,
-                                                              u32 shakeFlags, u32 hitTestValue) {
+CameraShakeBump apply_fullscreen_shake_and_camera_bump(ShakeCoords *shakeOffset, SpriteViewOwner *owner, u32 shakeFlags,
+                                                       u32 hitTestValue) {
     u32 *projected = applyShakeOffsetAndProject(shakeOffset, owner);
 
     /* Use the crossing offset from the full-screen segment test.
@@ -5638,16 +5556,11 @@ ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b
                                 u32 previous_delta_x);
 CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u32 y_in);
 
-/* Values the message window setup computes for the caller. */
-typedef struct {
-    u32 camera_move_value, request_flags;
-} MessageWindowOutputs;
-
 /* Start the message window's camera scroll: accumulate a scroll step for the position,
  * compute the scroll delta for a message-sized window, move the camera by that delta,
  * and set bit 0 of the request flags. */
-static MessageWindowOutputs battle_setupMessageWindow(Rec_scroll_accumulate_step_srcBlock *position,
-                                                      SpriteViewOwner *owner, u32 previous_delta_x, u32 request_flags) {
+MessageWindowOutputs battle_setupMessageWindow(Rec_scroll_accumulate_step_srcBlock *position, SpriteViewOwner *owner,
+                                               u32 previous_delta_x, u32 request_flags) {
     MessageWindowOutputs out;
 
     /* The step returns the address of the bounds to correct against, as a u32. */
@@ -5685,15 +5598,10 @@ enum {
     BATTLE_STATE_TEXTBOX_UPDATED = 1 << 1
 };
 
-typedef struct {
-    u32 cameraMoved;
-    u32 stateFlags;
-} TextboxUpdateResult;
-
 /* Apply the object's shake offset, project the textbox rays across their segment
  * and move the camera vertically to match, then mark the textbox update complete. */
-static TextboxUpdateResult battle_runTextboxUpdateAndSetStateBit1(ShakeCoords *coords, SpriteViewOwner *owner,
-                                                                  u32 previousOffsetX, u32 stateFlags) {
+TextboxUpdateResult battle_runTextboxUpdateAndSetStateBit1(ShakeCoords *coords, SpriteViewOwner *owner,
+                                                           u32 previousOffsetX, u32 stateFlags) {
 
     u32 *box = applyShakeOffsetAndProject(coords, owner);
 
@@ -5732,16 +5640,9 @@ enum {
     SCROLL_ARRIVED_FLAG = 2,
 };
 
-/* battle_scrollTickStepOrStop_80313FC (080313FC): advance the scroll step, hit-test
- * the scroll wedge, move the camera, and set the arrived flag in the status flags. */
-typedef struct {
-    CameraDeltaResult camera;
-    u32 statusFlags;
-} battle_scrollTickResult;
-
-static battle_scrollTickResult battle_scrollTickStepOrStop(Rec_scroll_accumulate_step_srcBlock *scrollInput,
-                                                           SpriteViewOwner *scrollObject, u32 statusFlags,
-                                                           u32 previousOffsetX) {
+battle_scrollTickResult battle_scrollTickStepOrStop(Rec_scroll_accumulate_step_srcBlock *scrollInput,
+                                                    SpriteViewOwner *scrollObject, u32 statusFlags,
+                                                    u32 previousOffsetX) {
     battle_scrollTickResult out;
 
     /* Advance the scroll and test the new position against the wedge */
@@ -5808,18 +5709,7 @@ static inline u32 call_sub_8030F04(u32 *box, u32 end_y, u32 start_y, u32 start_x
  * condition flags are scratch.
  */
 
-/* Everything the routine leaves behind: r0/r1/r2/r5 unchanged from entry,
- * r3 = status of the last camera move, r12 = accumulated status bits. */
-typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
-    u32 r3;
-    u32 r5;
-    u32 r12;
-} EdgeScrollResult;
-
-static EdgeScrollResult camera_edge_scroll(u32 r0, u32 r1, u32 r2, u32 r5, u32 r12) {
+EdgeScrollResult camera_edge_scroll(u32 r0, u32 r1, u32 r2, u32 r5, u32 r12) {
     EdgeScrollResult out;
 
     /* Pass 1: re-anchor, then request a scroll with extents
@@ -5903,13 +5793,8 @@ enum {
     SEGMENT_END_Y = 0x20,
 };
 
-typedef struct {
-    u32 last_move;
-    u32 scroll_bits;
-} cam_scroll_result_t;
-
-static cam_scroll_result_t two_pass_cam_scroll(Rec_scroll_accumulate_step_srcBlock *coords, SpriteViewOwner *owner,
-                                               u32 scroll_bits) {
+cam_scroll_result_t two_pass_cam_scroll(Rec_scroll_accumulate_step_srcBlock *coords, SpriteViewOwner *owner,
+                                        u32 scroll_bits) {
     /* Pass 1: accumulate the scroll step, then nudge the camera horizontally (dy = 0). */
     u32 bounds = (uintptr_t)scroll_accumulate_step(coords, owner);
     u32 delta_x = call_sub_8030E8C(bounds, BOUNDARY_LINE_X, BOUNDARY_LINE_X, 0, BOUNDARY_LINE_END_Y, 0);
@@ -6066,13 +5951,8 @@ static TailResult scroll_tail(u32 wedge_r1, u32 scroll_bits) {
     return t;
 }
 
-/* Everything battle_scrollStep_80314CC leaves in registers. */
-typedef struct {
-    u32 r3, r4, r6, r7, r8, r9, scroll_bits;
-} StepResult;
-
-static StepResult battle_scroll_step(u32 entry_r0, u32 entry_r5, u32 scroll_bits) {
-    StepResult s;
+StepResult_battle_scrollStep_80314CC battle_scroll_step(u32 entry_r0, u32 entry_r5, u32 scroll_bits) {
+    StepResult_battle_scrollStep_80314CC s;
 
     /* Shake the object, hit-test its segment, then step the camera. */
     u32 shaken = call_battleObject_applyShakeOffsetAndProject_8031136_battle_scrollStep_80314CC(entry_r0, entry_r5);
@@ -6115,7 +5995,7 @@ static StepResult battle_scroll_step(u32 entry_r0, u32 entry_r5, u32 scroll_bits
 Next battle_scrollStep_80314CC(void) {
     /* The original pops r0, r1, r2 and r5 back to their entry values before returning. */
     u32 entry_r0 = R0, entry_r1 = R1, entry_r2 = R2, entry_r5 = R5;
-    StepResult s = battle_scroll_step(R0, R5, R12);
+    StepResult_battle_scrollStep_80314CC s = battle_scroll_step(R0, R5, R12);
     R3 = s.r3, R4 = s.r4, R6 = s.r6, R7 = s.r7, R8 = s.r8, R9 = s.r9, R12 = s.scroll_bits;
     R0 = entry_r0, R1 = entry_r1, R2 = entry_r2, R5 = entry_r5;
     RETURN_TO_CALLER();
@@ -6160,17 +6040,11 @@ static inline u32 call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollAdva
     return hit_test_line_vs_wedge(G(ScrollWedge, wedge), xA, yA, xB, yB, testMode, 0).offsetY;
 }
 
-/* What the panel-step scroll reports to its caller. */
-typedef struct {
-    u32 lastMoveFlag; /* flag of the last camera move made */
-    u32 hitMask;      /* the caller's mask with the move flags added */
-} ScrollStepResult;
-
 #define PANEL_STEP_PX 0x20 /* one battle panel is 32 px */
 
 /* Advance the camera by one panel step against collision, adding each move's flag to the hit mask. */
-static ScrollStepResult advance_scroll_by_panel_step(Rec_scroll_accumulate_step_srcBlock *srcBlock,
-                                                     SpriteViewOwner *owner, u32 hitMask) {
+ScrollStepResult advance_scroll_by_panel_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner,
+                                              u32 hitMask) {
     ScrollStepResult result;
     u32 scrollStep;
     u32 deltaX;
@@ -6522,29 +6396,16 @@ Next checkZCoordModifiers_8031612(void) {
 #define GRID_TILE_SHIFT 3
 #define GRID_TILE_MASK  7
 
-/* An overworld object's position, layout as this function uses it: the pixel coordinates. */
-typedef struct {
-    u8 pad_00[oOWObjectCoords_X];
-    s16 x;
-    u8 pad_after_x[oOWObjectCoords_Y - oOWObjectCoords_X - sizeof(s16)];
-    s16 y;
-} OWObjectGridCoords;
-
 /* The grid's cell index, in a gap of OverworldMapObject; layout as this function uses it. */
 typedef struct {
     u8 pad_00[oUnk_Ex2011a20_Unk_08];
     u16 cellIndex; /* cell under the object */
 } OWGridCellSlot;
 
-typedef struct {
-    u32 cellIndex;
-    u32 tileMask; /* the original also hands the tile mask back to the caller */
-} GridCellResult;
-
 /* Find the grid cell under an overworld object. The grid is centred on the
  * origin, so half its width/height (in tiles) is added to the object's tile
  * position. Stores the cell index and the object's tile-aligned position in `grid`. */
-static GridCellResult update_ow_object_grid_cell(const OWObjectGridCoords *coords, OverworldMapObject *grid) {
+GridCellResult update_ow_object_grid_cell(const OWObjectGridCoords *coords, OverworldMapObject *grid) {
     OWGridCellSlot *slot = (OWGridCellSlot *)grid;
 
     s32 tileX = coords->x >> GRID_TILE_SHIFT;
@@ -7578,7 +7439,7 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_battle_aiActorCountFor
 /* Count the AI actors on the side where the target lies: take the target's position relative
  * to the actor, classify it with a half-plane test, and look up the actor count for the
  * resulting index. */
-static u32 count_actors_on_target_side(SourceCoords *target, Rec_calc_rel_pos_to_target_target *actor) {
+u32 count_actors_on_target_side(SourceCoords *target, Rec_calc_rel_pos_to_target_target *actor) {
     u32 *relPos = call_battle_calcRelPosToTarget_803172E_battle_aiActorCountForTargetSide(target, actor);
     u32 sideIndex = call_math_pointCrossHalfPlaneTest_8031594_battle_aiActorCountForTargetSide(
         relPos, AI_SIDE_EDGE_START_X, AI_SIDE_EDGE_START_Y, AI_SIDE_EDGE_END_X, AI_SIDE_EDGE_END_Y);
@@ -7620,7 +7481,7 @@ enum { TARGET_BOX_X_EXTENT = 8, TARGET_BOX_Y_EXTENT = 8, TARGET_BOX_Z_OFFSET = 0
 /* Resolve a battle target's relative position, run the cursor blink step
  * on it with the fixed box arguments, then map the result to an actor count.
  * Returns that count. */
-static u32 resolve_target_actor_count(SourceCoords *targetSlot, Rec_calc_rel_pos_to_target_target *relArg) {
+u32 resolve_target_actor_count(SourceCoords *targetSlot, Rec_calc_rel_pos_to_target_target *relArg) {
     u32 *relPos = call_battle_calcRelPosToTarget_803172E_sub_80319B6(targetSlot, relArg);
     u32 blinkResult = call_textbox_computeCursorBlinkAdvance_80315B8_sub_80319B6(
         (Rec_cursor_blink_setup_cursor *)relPos, TARGET_BOX_X_EXTENT, TARGET_BOX_Y_EXTENT, TARGET_BOX_Z_OFFSET,
@@ -7662,7 +7523,7 @@ enum { TARGET_REGION_DEPTH = 0x10, TARGET_REGION_EXTENT_X = 8, TARGET_REGION_EXT
 /* Refresh the cursor for a target and return the actor count for the AI index.
  * The original passes the target's relative position through the cursor blink
  * routine and then into the actor-count lookup, which yields the result. */
-static u32 refresh_target_cursor_and_count(SourceCoords *target, Rec_calc_rel_pos_to_target_target *slot) {
+u32 refresh_target_cursor_and_count(SourceCoords *target, Rec_calc_rel_pos_to_target_target *slot) {
     u32 *relPos = call_battle_calcRelPosToTarget_803172E_sub_80319CE(target, slot);
     u32 cursorResult = call_textbox_computeCursorBlinkAdvance_80315B8_sub_80319CE(
         (Rec_cursor_blink_setup_cursor *)relPos, 0, TARGET_REGION_DEPTH, TARGET_REGION_EXTENT_X,
@@ -7705,7 +7566,7 @@ enum { HALF_PLANE_ARG_X_MIN = 0, HALF_PLANE_ARG_Y_MIN = 0x10, HALF_PLANE_ARG_X_M
 /* AI query: work out where the target is relative to the acting object,
  * classify that offset with the half-plane test, and return the actor count
  * for the resulting index. */
-static u32 count_actors_by_target_side(SourceCoords *target, Rec_calc_rel_pos_to_target_target *actor) {
+u32 count_actors_by_target_side(SourceCoords *target, Rec_calc_rel_pos_to_target_target *actor) {
     u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByTargetSide(target, actor);
 
     u32 side_index = call_math_pointCrossHalfPlaneTest_8031594_battle_aiActorCountByTargetSide(
@@ -7749,7 +7610,7 @@ static inline u32 call_battle_aiIndexToActorCount_8031980(u32 aiIndex) {
 /* Returns the actor count for the AI target when its panel-rectangle check hits.
  * The target and rel_pos_mode are forwarded unchanged into the relative-position calculation.
  * The rectangle check uses offset (0, 0) with an AI_RANGE_RECT_SIZE x AI_RANGE_RECT_SIZE size. */
-static u32 ai_target_in_range_actor_count(SourceCoords *target, Rec_calc_rel_pos_to_target_target *rel_pos_mode) {
+u32 ai_target_in_range_actor_count(SourceCoords *target, Rec_calc_rel_pos_to_target_target *rel_pos_mode) {
     u32 rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiTargetInRangeActorCount(target, rel_pos_mode);
     u32 ai_index =
         call_battleObject_isHitByPanelRectangle_8031570(rel_pos, 0, AI_RANGE_RECT_SIZE, AI_RANGE_RECT_SIZE, 0);
@@ -7790,7 +7651,7 @@ enum { REGION_EDGE_END = 0x10 };
 /* Find the source's position relative to the target, test that point against the region edge's
  * half-plane, then look up the actor count using the test result as the AI index.
  * Returns the actor count. The condition flags are left as the final callee set them. */
-static u32 count_actors_past_halfplane(SourceCoords *source_position, Rec_calc_rel_pos_to_target_target *target) {
+u32 count_actors_past_halfplane(SourceCoords *source_position, Rec_calc_rel_pos_to_target_target *target) {
     u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_8031A16(source_position, target);
     u32 ai_index =
         call_math_pointCrossHalfPlaneTest_8031594_sub_8031A16(rel_pos, 0, REGION_EDGE_END, 0, REGION_EDGE_END);
@@ -7833,7 +7694,7 @@ enum {
 /* Resolve the AI actor count for a battle target: convert the target to a
  * position relative to the attacker, check it against a 16x16 region to get the
  * cursor/blink step, then map that step to the actor count. */
-static u32 find_actor_for_target(SourceCoords *target_pos, Rec_calc_rel_pos_to_target_target *slot) {
+u32 find_actor_for_target(SourceCoords *target_pos, Rec_calc_rel_pos_to_target_target *slot) {
     u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_8031A2E(target_pos, slot);
     u32 blink_step = call_textbox_computeCursorBlinkAdvance_80315B8_sub_8031A2E(
         (Rec_cursor_blink_setup_cursor *)rel_pos, 0, REGION_WIDTH, 0, REGION_HEIGHT);
@@ -7874,7 +7735,7 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_battle_aiActorCountByF
 /* Count the actors on the side of the field where the AI target lies.
  * Finds the target's position relative to the field's dividing line, then
  * returns the actor count for that side. */
-static u32 ai_actor_count_by_field_side(SourceCoords *target, Rec_calc_rel_pos_to_target_target *actor) {
+u32 ai_actor_count_by_field_side(SourceCoords *target, Rec_calc_rel_pos_to_target_target *actor) {
     u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByFieldSide(target, actor);
     u32 side = call_math_pointLeftOfLineTest_80315DC_battle_aiActorCountByFieldSide(rel_pos, 0, FIELD_DIAGONAL_EXTENT,
                                                                                     FIELD_DIAGONAL_EXTENT, 0);
@@ -7899,7 +7760,7 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_battleObject_getChipLo
  * index for the locked state. It asks the AI index lookup for entry 1 and
  * returns that lookup's actor count unchanged (the original tail-returns the
  * callee's result). */
-static u32 battleObject_getChipLockColourOne(void) {
+u32 battleObject_getChipLockColourOne(void) {
     return call_battle_aiIndexToActorCount_8031980_battleObject_getChipLockColourOne_8031A5E(1);
 }
 
@@ -7927,136 +7788,132 @@ Next overworldObject55_ReadStreamEntry_8031A68(void) {
 }
 
 /* ── checkCoordinateTrigger_8031a7a ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r3;
-} call_getOWObjectGridCellIndex_80316F8_result;
-/* register form: generated wrapper: getOWObjectGridCellIndex_80316F8 has no typed C interface yet */
-static inline call_getOWObjectGridCellIndex_80316F8_result call_getOWObjectGridCellIndex_80316F8(
-    Rec_check_player_interaction_coords *r0, Rec_dword_2011A20 *r5) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
-    R0 = (u32)(uintptr_t)r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(getOWObjectGridCellIndex_80316F8);
-    call_getOWObjectGridCellIndex_80316F8_result left = {R1, R3};
-    R4 = kept_r4;
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
-    R8 = kept_r8;
-    R9 = kept_r9;
-    R12 = kept_r12;
-    return left;
-}
-
-typedef struct {
-    u32 r2;
-} call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a;
-/* register form: generated wrapper: findFirstEntryWithId_8030B1E has no typed C interface yet */
-static inline call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a
-call_findFirstEntryWithId_8030B1E_checkCoordinateTrigger_8031a7a(u32 r1, Rec_dword_2011A20 *r5) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(findFirstEntryWithId_8030B1E);
-    call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a left = {R2};
-    R4 = kept_r4;
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
-    R8 = kept_r8;
-    R9 = kept_r9;
-    R12 = kept_r12;
-    return left;
-}
-
-typedef struct {
-    bool z, n;
-} call_TestEventFlag_result_checkCoordinateTrigger_8031a7a;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_checkCoordinateTrigger_8031a7a
-call_TestEventFlag_checkCoordinateTrigger_8031a7a(u32 r0) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    call_TestEventFlag_result_checkCoordinateTrigger_8031a7a left = {ZERO_FLAG(), NEGATIVE_FLAG()};
-    R4 = kept_r4;
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
-    R8 = kept_r8;
-    R9 = kept_r9;
-    R12 = kept_r12;
-    return left;
-}
+GridCellResult update_ow_object_grid_cell(const OWObjectGridCoords *coords, OverworldMapObject *grid);
+EntrySearch find_first_entry_with_id(u32 id, const IdTable *table, u32 upper_bound);
+EventFlagByte story_flag_test(u32 flag);
+ChatboxBlinkResult battleObject_checkCollisionWithTarget(SourceCoords *object,
+                                                         Rec_calc_rel_pos_to_target_target *target);
+TextboxSetupResult setup_textbox_and_start_print(SourceCoords *object, Rec_calc_rel_pos_to_target_target *target);
+CursorRefreshResult textbox_stepAndRefreshWindow(SourceCoords *targetArg, Rec_calc_rel_pos_to_target_target *refArg);
+CheckInRangeResult battleObject_checkInAttackRange(SourceCoords *battleObject,
+                                                   Rec_calc_rel_pos_to_target_target *target);
+AiUpdateResult battle_aiUpdate(SourceCoords *targetArg, Rec_calc_rel_pos_to_target_target *entityArg);
+ChatboxBlinkResult test_trigger_edge(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
+ChatboxBlinkResult calc_rel_pos_and_advance_textbox_blink(SourceCoords *source,
+                                                          Rec_calc_rel_pos_to_target_target *target);
+ChatboxBlinkResult ai_point_left_of_line_side_test(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
+ChatboxBlinkResult query_cursor_blink_state(void);
+ChatboxBlinkResult cursor_blink_on_negative_side(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
+ChatboxBlinkResult chatbox_render_battle_cursor_step(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
+StoryBlinkResult ai_story_sub3_cursor_update(SourceCoords *target, Rec_calc_rel_pos_to_target_target *rel_arg);
+ChatboxBlinkResult update_target_cursor_blink(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 
 #define TRIGGER_LAST_FLAGGED 0xE    /* results up to this one also need their event flag set */
 #define TRIGGER_FLAG_BASE    0x16EF /* event flag of result N is TRIGGER_FLAG_BASE + N */
 
-/* register form: a call through a jump-table address, whose shape tests receive the
- * lookup state in fixed registers (r0-r7 and r12), which no typed wrapper covers.
- * A nonzero result means "hit". */
-static u32 run_trigger_test(u32 handler, u32 coords, u32 cell, u32 entry, u32 width, u32 triggers, u32 table_offset,
-                            u32 record, u32 type) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
-    R0 = coords;
-    R1 = cell;
-    R2 = entry;
-    R3 = width;
-    R4 = handler;
-    R5 = triggers;
-    R6 = table_offset;
-    R7 = record;
-    R12 = type;
-    GUEST_CALL_ADDR(handler);
-    u32 left = R0;
-    R4 = kept_r4;
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
-    R8 = kept_r8;
-    R9 = kept_r9;
-    R12 = kept_r12;
-    return left;
+/* shape test selected by a trigger record's type */
+enum {
+    SHAPE_COLLISION_WITH_TARGET = 0x1,
+    SHAPE_TEXTBOX_SETUP = 0x2,
+    SHAPE_TEXTBOX_STEP = 0x3,
+    SHAPE_ATTACK_RANGE = 0x4,
+    SHAPE_PANEL_RECTANGLE = 0x9,
+    SHAPE_EDGE = 0xA,
+    SHAPE_REL_POS_BLINK = 0xB,
+    SHAPE_LEFT_OF_LINE = 0xC,
+    SHAPE_ALWAYS_FIRST = 0x11,
+    SHAPE_ALWAYS_SECOND = 0x12,
+    SHAPE_ALWAYS_THIRD = 0x13,
+    SHAPE_ALWAYS_FOURTH = 0x14,
+    SHAPE_ALWAYS_FIFTH = 0x15,
+    SHAPE_NEGATIVE_SIDE = 0x16,
+    SHAPE_CURSOR_STEP = 0x17,
+    SHAPE_STORY_CURSOR = 0x18,
+    SHAPE_HALF_PLANE = 0x19
+};
+
+/* layout as this function uses it: one trigger of a grid cell, entries are grouped by cell */
+typedef struct {
+    u16 cell;
+    u16 record_offset; /* from the start of the trigger table's data */
+} CellTriggerEntry;
+
+/* layout as this function uses it: the header of the map's trigger table */
+typedef struct {
+    u8 *data; /* the entries and the records they point to */
+} TriggerTableHeader;
+
+/* Run the shape test of a trigger type. A nonzero result means "hit". */
+static u32 run_shape_test(u32 type, SourceCoords *position, Rec_calc_rel_pos_to_target_target *target) {
+    switch (type) {
+    case SHAPE_COLLISION_WITH_TARGET:
+        return battleObject_checkCollisionWithTarget(position, target).blink_state;
+    case SHAPE_TEXTBOX_SETUP:
+        return setup_textbox_and_start_print(position, target).blink_state;
+    case SHAPE_TEXTBOX_STEP:
+        return textbox_stepAndRefreshWindow(position, target).blinkState;
+    case SHAPE_ATTACK_RANGE:
+        return battleObject_checkInAttackRange(position, target).blinkState;
+    case SHAPE_PANEL_RECTANGLE:
+        return battle_aiUpdate(position, target).blinkState;
+    case SHAPE_EDGE:
+        return test_trigger_edge(position, target).blink_state;
+    case SHAPE_REL_POS_BLINK:
+        return calc_rel_pos_and_advance_textbox_blink(position, target).blink_state;
+    case SHAPE_LEFT_OF_LINE:
+        return ai_point_left_of_line_side_test(position, target).blink_state;
+    case SHAPE_ALWAYS_FIRST:
+    case SHAPE_ALWAYS_SECOND:
+    case SHAPE_ALWAYS_THIRD:
+    case SHAPE_ALWAYS_FOURTH:
+    case SHAPE_ALWAYS_FIFTH:
+        return query_cursor_blink_state().blink_state;
+    case SHAPE_NEGATIVE_SIDE:
+        return cursor_blink_on_negative_side(position, target).blink_state;
+    case SHAPE_CURSOR_STEP:
+        return chatbox_render_battle_cursor_step(position, target).blink_state;
+    case SHAPE_STORY_CURSOR:
+        return ai_story_sub3_cursor_update(position, target).blink_state;
+    case SHAPE_HALF_PLANE:
+        return update_target_cursor_blink(position, target).blink_state;
+    default:
+        break; /* no handler: not a trigger type the maps use */
+    }
+    return 0;
 }
 
 /* Find the first trigger in the grid cell under `coords` that the position hits. */
 CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_coords *coords) {
     CoordinateTrigger trigger = {0, 0, 0};
-    u32 cell, entry;
 
     dword_200F3D0 = (Rec_camera_move_by_delta_camera *)coords;
-    cell = call_getOWObjectGridCellIndex_80316F8(coords, G(Rec_dword_2011A20, A_dword_2013920)).r1;
-    entry =
-        call_findFirstEntryWithId_8030B1E_checkCoordinateTrigger_8031a7a(cell, G(Rec_dword_2011A20, A_dword_2013920))
-            .r2;
-    if (entry == 0) {
+    GridCellResult grid =
+        update_ow_object_grid_cell((const OWObjectGridCoords *)coords, (OverworldMapObject *)&dword_2013920);
+    EntrySearch search = find_first_entry_with_id(grid.cellIndex, (const IdTable *)&dword_2013920, grid.tileMask);
+    const CellTriggerEntry *entry = (const CellTriggerEntry *)search.first;
+    if (entry == NULL) {
         return trigger;
     }
 
-    /* entries are { u16 cell; u16 record offset }, grouped by cell */
-    for (; LD16(entry) == cell; entry += 4) {
+    const TriggerTableHeader *table = (const TriggerTableHeader *)&dword_2013920;
+    for (; entry->cell == grid.cellIndex; entry++) {
         Rec_find_coordinate_trigger_record *record =
-            G(Rec_find_coordinate_trigger_record, LD16(entry + 2) + dword_2013920);
+            (Rec_find_coordinate_trigger_record *)(table->data + entry->record_offset);
         s32 start = record->unk_00;
         s32 position = coords->unk_0A;
-        u32 width, type, table_offset, handler, result;
 
         if (position < start) {
             continue;
         }
-        width = record->unk_02;
-        if (position > (s32)(start + width)) {
+        s32 width = record->unk_02;
+        if (position > start + width) {
             continue;
         }
 
         /* run the shape test for this record's type */
-        dword_2013934 = (u32)(uintptr_t)record;
-        type = record->unk_03;
-        table_offset = type * 4;
-        handler = jt_8031B10[table_offset / sizeof(*jt_8031B10)];
-        result = run_trigger_test(handler, (uintptr_t)coords, cell, entry, width, A_dword_2013920, table_offset,
-                                  (u32)(uintptr_t)record, type);
+        dword_2013934 = (uintptr_t)record;
+        u32 type = record->unk_03;
+        u32 result = run_shape_test(type, (SourceCoords *)coords, (Rec_calc_rel_pos_to_target_target *)&dword_2013920);
         if (result == 0) {
             continue;
         }
@@ -8064,10 +7921,11 @@ CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_coords *c
         trigger.id = result;
         trigger.result = result;
         trigger.type = type;
-        /* TestEventFlag: Z set when the flag is clear */
-        if ((s32)result <= TRIGGER_LAST_FLAGGED &&
-            call_TestEventFlag_checkCoordinateTrigger_8031a7a(result + TRIGGER_FLAG_BASE).z) {
-            trigger.id = 0;
+        if ((s32)result <= TRIGGER_LAST_FLAGGED) {
+            EventFlagByte flag = story_flag_test(result + TRIGGER_FLAG_BASE);
+            if ((flag.value & flag.mask) == 0) {
+                trigger.id = 0;
+            }
         }
         return trigger;
     }
@@ -8075,7 +7933,7 @@ CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_coords *c
 }
 
 /* checkCoordinateTrigger_8031a7a(r0 = coords) -> r0 = trigger id, r1 = test result, r2 = type */
-/* register form: the lookup and the trigger tests overwrite r4-r9 and r12, which must be
+/* register form: the lookup and the trigger tests may overwrite r4-r9 and r12, which must be
  * restored for the caller, and the original also returns the entry value of r8 in r3 */
 Next checkCoordinateTrigger_8031a7a(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
@@ -8204,8 +8062,8 @@ enum { HIT_EDGE_LINE_P = 4, HIT_EDGE_LINE_Q = 4, HIT_EDGE_LINE_R = 0, HIT_EDGE_L
 
 /* Compute the object's position relative to the target, test it against the hit edge,
  * then pass the side flag on as the mode of the cursor blink state query. */
-static ChatboxBlinkResult battleObject_checkCollisionWithTarget(SourceCoords *object,
-                                                                Rec_calc_rel_pos_to_target_target *target) {
+ChatboxBlinkResult battleObject_checkCollisionWithTarget(SourceCoords *object,
+                                                         Rec_calc_rel_pos_to_target_target *target) {
     const u32 *relativePoint = call_battle_calcRelPosToTarget_803172E(object, target);
     struct HalfPlaneTest sideTest =
         half_plane_test(relativePoint, HIT_EDGE_LINE_P, HIT_EDGE_LINE_Q, HIT_EDGE_LINE_R, HIT_EDGE_LINE_S);
@@ -8263,17 +8121,9 @@ enum {
     TEXTBOX_BLINK_LIMIT = 0x10 /* last fixed argument */
 };
 
-/* Result of the two-value return: the final blink state and the auxiliary value
- * the original leaves in the second return register. */
-typedef struct {
-    u32 blink_state;
-    u32 cursor_aux;
-} TextboxSetupResult;
-
 /* Locate the target relative to the object, start the cursor-blink textbox
  * print with fixed parameters, then query the chatbox blink state. */
-static TextboxSetupResult setup_textbox_and_start_print(SourceCoords *object,
-                                                        Rec_calc_rel_pos_to_target_target *target) {
+TextboxSetupResult setup_textbox_and_start_print(SourceCoords *object, Rec_calc_rel_pos_to_target_target *target) {
     u32 relative = call_battle_calcRelPosToTarget_803172E_text_setupTextboxAndStartPrint_8031BB2(object, target);
 
     u32 advance = call_textbox_computeCursorBlinkAdvance_80315B8_text_setupTextboxAndStartPrint_8031BB2(
@@ -8333,17 +8183,7 @@ enum {
     CURSOR_BLINK_ADVANCE_STEP_B = 8,
 };
 
-/* textbox_StepAndRefreshWindow_8031BCA: 08031BCA-08031BE2 THUMB, bn6f asm03_0.s:26471
- * Steps the textbox cursor: derive the battle target's relative position, advance the
- * cursor blink with fixed parameters, then read back the blink state.
- * Returns the blink state and the extra value the original leaves in r0 and r5. */
-typedef struct {
-    u32 blinkState;
-    u32 blinkExtra;
-} CursorRefreshResult;
-
-static CursorRefreshResult textbox_stepAndRefreshWindow(SourceCoords *targetArg,
-                                                        Rec_calc_rel_pos_to_target_target *refArg) {
+CursorRefreshResult textbox_stepAndRefreshWindow(SourceCoords *targetArg, Rec_calc_rel_pos_to_target_target *refArg) {
     CursorRefreshResult result;
     u32 relPos = call_battle_calcRelPosToTarget_803172E_textbox_StepAndRefreshWindow_8031BCA(targetArg, refArg);
     u32 blinkAdvance = call_textbox_computeCursorBlinkAdvance_80315B8_textbox_StepAndRefreshWindow_8031BCA(
@@ -8400,17 +8240,11 @@ call_chatbox_getCursorBlinkState_8031B7C_battleObject_checkInAttackRange_08031BE
         result.blink_state, result.state_base};
 }
 
-/* Result of the check: the blink state, and the extent value the lookup left behind. */
-typedef struct {
-    u32 blinkState;
-    u32 extent;
-} CheckInRangeResult;
-
 /* Relative position of the battle object to its target, then a half-plane test
  * against fixed bounds (offset 0, width ATTACK_RANGE_WIDTH, extent ATTACK_RANGE_EXTENT),
  * then the chatbox cursor blink lookup on the test result. */
-static CheckInRangeResult battleObject_checkInAttackRange(SourceCoords *battleObject,
-                                                          Rec_calc_rel_pos_to_target_target *target) {
+CheckInRangeResult battleObject_checkInAttackRange(SourceCoords *battleObject,
+                                                   Rec_calc_rel_pos_to_target_target *target) {
     u32 *relPos = call_battle_calcRelPosToTarget_803172E_battleObject_checkInAttackRange_08031BE2(battleObject, target);
     u32 halfPlaneResult = call_math_pointCrossHalfPlaneTest_8031594_battleObject_checkInAttackRange_08031BE2(
         relPos, 0, ATTACK_RANGE_WIDTH, ATTACK_RANGE_EXTENT, ATTACK_RANGE_EXTENT);
@@ -8468,18 +8302,11 @@ static const u32 PANEL_RECT_X = 0;
 static const u32 PANEL_RECT_Y = 0x10;
 static const u32 PANEL_RECT_SIZE = 0x10;
 
-/* Result of battle_aiUpdate_8031BFA: the chatbox cursor blink state and the
- * second value the blink read leaves behind. */
-typedef struct {
-    u32 blinkState;
-    u32 blinkAux;
-} AiUpdateResult;
-
 /* Find the target-relative position, test whether that position hits the
  * panel rectangle, then read the chatbox cursor blink state using the hit
  * result. Only the hit flag of the rectangle test is kept; its other outputs
  * are scratch values. */
-static AiUpdateResult battle_aiUpdate(SourceCoords *targetArg, Rec_calc_rel_pos_to_target_target *entityArg) {
+AiUpdateResult battle_aiUpdate(SourceCoords *targetArg, Rec_calc_rel_pos_to_target_target *entityArg) {
     AiUpdateResult res;
     u32 relPos = call_battle_calcRelPosToTarget_803172E_battle_aiUpdate_8031BFA(targetArg, entityArg);
     u32 hit = call_battleObject_isHitByPanelRectangle_8031570_battle_aiUpdate_8031BFA(relPos, PANEL_RECT_X,
@@ -8513,7 +8340,7 @@ enum {
 /* Coordinate-trigger edge test: takes the position relative to the target,
  * checks which side of the trigger edge it falls on, and hands that answer
  * (1 = negative side) to the chatbox cursor blink query, whose result it returns. */
-static ChatboxBlinkResult test_trigger_edge(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+ChatboxBlinkResult test_trigger_edge(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     RelPosResult relative = calc_rel_pos_to_target(source, target);
     struct HalfPlaneTest side = half_plane_test(relative.relative_position, TRIGGER_EDGE_START, TRIGGER_EDGE_END,
                                                 TRIGGER_EDGE_START, TRIGGER_EDGE_END);
@@ -8539,8 +8366,8 @@ ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
 /* Relative position of `target` from `source`, then advance the textbox cursor blink
  * with fixed parameters (advance step 1, period CURSOR_BLINK_PERIOD) and return the
  * resulting chatbox blink state. */
-static ChatboxBlinkResult calc_rel_pos_and_advance_textbox_blink(SourceCoords *source,
-                                                                 Rec_calc_rel_pos_to_target_target *target) {
+ChatboxBlinkResult calc_rel_pos_and_advance_textbox_blink(SourceCoords *source,
+                                                          Rec_calc_rel_pos_to_target_target *target) {
     RelPosResult rel_pos = calc_rel_pos_to_target(source, target);
     CursorBlinkRegs blink = cursor_blink_setup((Rec_cursor_blink_setup_cursor *)rel_pos.relative_position, 1,
                                                CURSOR_BLINK_PERIOD, 1, CURSOR_BLINK_PERIOD);
@@ -8582,8 +8409,7 @@ enum {
 
 /* AI side-of-line check: take the position relative to the target, test whether it lies left of a
  * fixed diagonal line, and feed that verdict to the cursor blink query, whose result is returned. */
-static ChatboxBlinkResult ai_point_left_of_line_side_test(SourceCoords *source,
-                                                          Rec_calc_rel_pos_to_target_target *target) {
+ChatboxBlinkResult ai_point_left_of_line_side_test(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     u32 relative_pos = call_battle_calcRelPosToTarget_803172E_battle_aiPointLeftOfLineSideTest_8031C42(source, target);
 
     u32 left_of_line = call_math_pointLeftOfLineTest_80315DC_battle_aiPointLeftOfLineSideTest_8031C42(
@@ -8606,7 +8432,7 @@ ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
 
 /* Ask the chatbox for the battle textbox cursor blink state.
  * Mode 1 reads the state byte (any other mode yields 0). */
-static ChatboxBlinkResult query_cursor_blink_state(void) {
+ChatboxBlinkResult query_cursor_blink_state(void) {
     return chatbox_getCursorBlinkState(1);
 }
 
@@ -8634,8 +8460,7 @@ enum {
 /* Cursor blink for a target on the negative side: relative position of the target,
  * a half-plane test against a fixed edge, then the blink state.
  * Returns the blink state and the chatbox state base that the chatbox query hands back. */
-static ChatboxBlinkResult cursor_blink_on_negative_side(SourceCoords *source,
-                                                        Rec_calc_rel_pos_to_target_target *target) {
+ChatboxBlinkResult cursor_blink_on_negative_side(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     RelPosResult rel_pos = calc_rel_pos_to_target(source, target);
     /* The first member of the result is the address of the relative-position block;
      * the header names it after a register, so it is read through the result's address. */
@@ -8685,8 +8510,7 @@ enum {
 
 /* Battle cursor step: position the cursor, advance its blink timer with fixed
  * cursor geometry, then read back the blink state. Returns that blink state. */
-static ChatboxBlinkResult chatbox_render_battle_cursor_step(SourceCoords *source,
-                                                            Rec_calc_rel_pos_to_target_target *target) {
+ChatboxBlinkResult chatbox_render_battle_cursor_step(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     u32 relPos = call_battle_calcRelPosToTarget_803172E_chatbox_renderBattleCursorStep_8031C7C(source, target);
     /* Cursor geometry: size, size, unused offset, span */
     u32 blinkMode = call_textbox_computeCursorBlinkAdvance_80315B8_chatbox_renderBattleCursorStep_8031C7C(
@@ -8733,15 +8557,7 @@ call_chatbox_getCursorBlinkState_8031B7C_battle_aiStorySub3_8031C94(u32 mode) {
                                                                                         result.state_base};
 }
 
-/* battle_aiStorySub3_8031C94: runs the relative-position calculation, advances the
- * textbox cursor blink with fixed parameters (mode 0, step 0x10, rate 2, count 2),
- * then reads the chatbox cursor blink state. The result is the chatbox's state and flag. */
-typedef struct {
-    u32 blink_state;
-    u32 blink_flag;
-} StoryBlinkResult;
-
-static StoryBlinkResult ai_story_sub3_cursor_update(SourceCoords *target, Rec_calc_rel_pos_to_target_target *rel_arg) {
+StoryBlinkResult ai_story_sub3_cursor_update(SourceCoords *target, Rec_calc_rel_pos_to_target_target *rel_arg) {
     u32 rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiStorySub3_8031C94(target, rel_arg);
 
     /* Fixed blink parameters passed to the textbox routine. */
@@ -8777,7 +8593,7 @@ ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
 
 /* Test which side of a fixed edge the target's relative position is on, and use the answer
  * as the mode for reading the chatbox cursor blink state. */
-static ChatboxBlinkResult update_target_cursor_blink(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+ChatboxBlinkResult update_target_cursor_blink(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     RelPosResult relative = calc_rel_pos_to_target(source, target);
     struct HalfPlaneTest test =
         half_plane_test(relative.relative_position, TEST_EDGE_P, TEST_EDGE_Q, TEST_EDGE_R, TEST_EDGE_S);

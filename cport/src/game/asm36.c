@@ -8919,7 +8919,7 @@ void battle_object_update_battle_objectUpdate_8133400(SubMenu *submenu, u32 call
 u32 folder_edit_dispatch(SubMenu *menu, u32 sound_param, u32 b_press_arg, u32 panel_arg, u32 *ai_arg,
                          u32 *list_last_row, u32 *list_wrap);
 void submenu_handleSelectAFromList(SubMenu *menu);
-u32 battleObject_submenuDispatch(SubMenu *battle_object);
+u32 run_submenu_dispatch(SubMenu *submenu, u32 sound_arg, u32 picked_panel, u32 *wrap_mode, u32 *last_visible_row);
 SubMenu *beast_out_menu_update(SubMenu *submenu);
 
 enum {
@@ -8949,7 +8949,8 @@ static void dispatch_object_update_or_effect(SubMenu *menu, u32 sound_param, u32
         submenu_handleSelectAFromList(menu);
         break;
     case MENU_BEAST_SP:
-        battleObject_submenuDispatch(menu);
+        u32 last_visible_row = 0;
+        run_submenu_dispatch(menu, 0, 0, list_wrap, list_last_row);
         break;
     case MENU_BEAST_OUT:
         beast_out_menu_update(menu);
@@ -9131,125 +9132,81 @@ Next submenu_handleSelectAFromList_8133434(void) {
 }
 
 /* ── battleObject_submenuDispatchByBeastSpIndex_8133484 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    SubMenu *r5;
-} call_battleObject_submenuRenderFolderAndChips_81341A0_result_battleObject_submenuDispatchByBeastSpIndex_8133484;
-/* register form: generated wrapper: battleObject_submenuRenderFolderAndChips_81341A0 has no typed C interface yet */
-static inline call_battleObject_submenuRenderFolderAndChips_81341A0_result_battleObject_submenuDispatchByBeastSpIndex_8133484
-call_battleObject_submenuRenderFolderAndChips_81341A0_battleObject_submenuDispatchByBeastSpIndex_8133484(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battleObject_submenuRenderFolderAndChips_81341A0);
-    return (
-        call_battleObject_submenuRenderFolderAndChips_81341A0_result_battleObject_submenuDispatchByBeastSpIndex_8133484){
-        G(SubMenu, R5)};
+u32 beastsp_handleInputAndScripts_impl(u32 sound_arg, Chatbox *chatbox);
+void dispatch_mode_handler_battle_dispatchModeHandler_8133540(SubMenu *object, u32 picked_panel, u32 *wrap,
+                                                              u32 *last_row);
+void run_object_state_handler_object_dispatchState(SubMenu *submenu, u32 *active_submenu, u32 *wrap_mode,
+                                                   u32 *last_visible_row);
+void show_beast_sp_text_unless_done(void);
+void render_folder_and_chips(SubMenu *submenu);
+void ensure_submenu_cleared(u32 entry_r5);
+object_resolve_regs resolve_table_entry_by_index(SubMenu *object);
+align_row_offset_result battleObject_alignRowOffsetCheckSN3(u32 preserved_value, SubMenu *check_context_in);
+u32 battle_ai_run_turn(u32 panel_context, u32 sub_mode, SubMenu *turn_arg);
+
+/* Step handlers, as byte offsets into the handler table */
+enum {
+    STEP_INPUT_AND_SCRIPTS = 0,
+    STEP_MODE_HANDLER = 4,
+    STEP_STATE_DISPATCH = 8,
+    STEP_SHOW_TEXT = 0xC,
+};
+
+/* The two AI turn runs that end each frame */
+enum {
+    FIRST_AI_TURN_ACTION = 5,
+    FIRST_AI_TURN_SUB_MODE = 0,
+    SECOND_AI_TURN_ACTION = 6,
+    SECOND_AI_TURN_SUB_MODE = 1,
+};
+
+/* Runs the Beast-SP submenu step picked by the byte at +3, redraws the folder and
+ * chips, then runs the two AI turns. Returns the submenu address. */
+u32 run_submenu_dispatch(SubMenu *submenu, u32 sound_arg, u32 picked_panel, u32 *wrap_mode, u32 *last_visible_row) {
+    switch (submenu->JumpOffset03) {
+    case STEP_INPUT_AND_SCRIPTS:
+        /* the submenu stays in place across the input handler */
+        beastsp_handleInputAndScripts_impl(sound_arg, (Chatbox *)submenu);
+        break;
+    case STEP_MODE_HANDLER:
+        dispatch_mode_handler_battle_dispatchModeHandler_8133540(submenu, picked_panel, wrap_mode, last_visible_row);
+        break;
+    case STEP_STATE_DISPATCH: {
+        /* the submenu in use stays the same after the state handler */
+        u32 state_submenu = (uintptr_t)submenu;
+        run_object_state_handler_object_dispatchState(submenu, &state_submenu, wrap_mode, last_visible_row);
+        break;
+    }
+    case STEP_SHOW_TEXT:
+        show_beast_sp_text_unless_done();
+        break;
+    default:
+        break; /* no handler: out of domain */
+    }
+
+    render_folder_and_chips(submenu);
+    ensure_submenu_cleared((uintptr_t)submenu);
+    submenu = resolve_table_entry_by_index(submenu).value_b;
+    battleObject_alignRowOffsetCheckSN3(picked_panel, submenu);
+
+    battle_ai_run_turn(FIRST_AI_TURN_ACTION, FIRST_AI_TURN_SUB_MODE, submenu);
+    battle_ai_run_turn(SECOND_AI_TURN_ACTION, SECOND_AI_TURN_SUB_MODE, submenu);
+    return (uintptr_t)submenu;
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_submenu_clearBgIfClosed_8134594_result_battleObject_submenuDispatchByBeastSpIndex_8133484;
-/* register form: generated wrapper: submenu_clearBgIfClosed_8134594 has no typed C interface yet */
-static inline call_submenu_clearBgIfClosed_8134594_result_battleObject_submenuDispatchByBeastSpIndex_8133484
-call_submenu_clearBgIfClosed_8134594_battleObject_submenuDispatchByBeastSpIndex_8133484(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_clearBgIfClosed_8134594);
-    return (call_submenu_clearBgIfClosed_8134594_result_battleObject_submenuDispatchByBeastSpIndex_8133484){R4, R5, R6,
-                                                                                                            R7};
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_object_resolveTableEntryByIndex_8134538_result_battleObject_submenuDispatchByBeastSpIndex_8133484;
-/* register form: generated wrapper: object_resolveTableEntryByIndex_8134538 has no typed C interface yet */
-static inline call_object_resolveTableEntryByIndex_8134538_result_battleObject_submenuDispatchByBeastSpIndex_8133484
-call_object_resolveTableEntryByIndex_8134538_battleObject_submenuDispatchByBeastSpIndex_8133484(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(object_resolveTableEntryByIndex_8134538);
-    return (call_object_resolveTableEntryByIndex_8134538_result_battleObject_submenuDispatchByBeastSpIndex_8133484){
-        R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r4, r5;
-} call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battleObject_submenuDispatchByBeastSpIndex_8133484;
-/* register form: generated wrapper: battleObject_alignRowOffsetCheckSN3_81353DC has no typed C interface yet */
-static inline call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battleObject_submenuDispatchByBeastSpIndex_8133484
-call_battleObject_alignRowOffsetCheckSN3_81353DC_battleObject_submenuDispatchByBeastSpIndex_8133484(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battleObject_alignRowOffsetCheckSN3_81353DC);
-    return (call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battleObject_submenuDispatchByBeastSpIndex_8133484){
-        R4, R5};
-}
-
-typedef struct {
-    u32 r2, r5, r6;
-} call_battle_aiRunTurnHandler_81353F0_result_battleObject_submenuDispatchByBeastSpIndex_8133484;
-/* register form: generated wrapper: battle_aiRunTurnHandler_81353F0 has no typed C interface yet */
-static inline call_battle_aiRunTurnHandler_81353F0_result_battleObject_submenuDispatchByBeastSpIndex_8133484
-call_battle_aiRunTurnHandler_81353F0_battleObject_submenuDispatchByBeastSpIndex_8133484(u32 r0, u32 r1, SubMenu *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_aiRunTurnHandler_81353F0);
-    return (call_battle_aiRunTurnHandler_81353F0_result_battleObject_submenuDispatchByBeastSpIndex_8133484){R2, R5, R6};
-}
-
-/* Calls a guest handler through its code address (Thumb bit set) with the battle
- * object in r5. The handler may leave a new r5, which the caller needs next, so
- * both r0 and r5 are returned. */
-/* register form: the handler is reached only through a code address (mov lr, pc; bx r0),
- * and it can change r5, so the caller must see the r5 it leaves behind. */
-typedef struct {
-    u32 r0;
-    u32 r5;
-} HandlerRegs;
-
-static HandlerRegs call_submenu_handler(
-    u32 handler, u32 battle_object) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(handler);
-    return (HandlerRegs){R0, R5};
-}
-
-/* Runs the submenu handler picked by the byte at +3 of the battle object, then
- * refreshes the submenu and runs the AI turn handlers for slots 5 and 6.
- * Returns the battle object in r5 (the original leaves r5 as the last call set it). */
+/* The submenu dispatch for callers that only have the submenu: no sound argument or
+ * picked panel is given, and the list's wrap mode and last visible row are not kept. */
 u32 battleObject_submenuDispatch(SubMenu *battle_object) {
-    /* Table of handler code addresses, indexed by the byte at +3 (unscaled byte offset) */
-    u32 handler = off_81334B8[(battle_object->JumpOffset03) / sizeof(*off_81334B8)];
-    HandlerRegs after_handler = call_submenu_handler(handler, (uintptr_t)battle_object);
-    battle_object = G(SubMenu, after_handler.r5);
-
-    battle_object =
-        call_battleObject_submenuRenderFolderAndChips_81341A0_battleObject_submenuDispatchByBeastSpIndex_8133484(
-            battle_object)
-            .r5;
-    battle_object = G(SubMenu, call_submenu_clearBgIfClosed_8134594_battleObject_submenuDispatchByBeastSpIndex_8133484(
-                                   (uintptr_t)battle_object)
-                                   .r5);
-    battle_object =
-        G(SubMenu,
-          call_object_resolveTableEntryByIndex_8134538_battleObject_submenuDispatchByBeastSpIndex_8133484(battle_object)
-              .r5);
-    battle_object =
-        G(SubMenu, call_battleObject_alignRowOffsetCheckSN3_81353DC_battleObject_submenuDispatchByBeastSpIndex_8133484(
-                       battle_object)
-                       .r5);
-
-    /* AI turn handlers for slot 5 (flag 0) and slot 6 (flag 1) */
-    battle_object =
-        G(SubMenu,
-          call_battle_aiRunTurnHandler_81353F0_battleObject_submenuDispatchByBeastSpIndex_8133484(5, 0, battle_object)
-              .r5);
-    battle_object =
-        G(SubMenu,
-          call_battle_aiRunTurnHandler_81353F0_battleObject_submenuDispatchByBeastSpIndex_8133484(6, 1, battle_object)
-              .r5);
-    return (uintptr_t)battle_object;
+    u32 wrap_mode = 0;
+    u32 last_visible_row = 0;
+    return run_submenu_dispatch(battle_object, 0, 0, &wrap_mode, &last_visible_row);
 }
 
-/* battleObject_submenuDispatchByBeastSpIndex_8133484: r5 -> r5 */
+/* battleObject_submenuDispatchByBeastSpIndex_8133484: r2, r4, r5 -> r5, r9, r12 */
 Next battleObject_submenuDispatchByBeastSpIndex_8133484(void) {
-    R5 = battleObject_submenuDispatch(G(SubMenu, R5));
+    u32 saved_r4 = R4;
+    R5 = run_submenu_dispatch(G(SubMenu, R5), R2, R4, &R12, &R9);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -22760,17 +22717,9 @@ Next timer_setNoTimeout_8137700(void) {
 
 /* ── GiveFolder ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-} call_isFolderSlotInUse_81377EC_result;
 enum { CHIP_COPIES_PER_ENTRY = 1 };
 
-/* register form: generated wrapper: isFolderSlotInUse_81377EC has no typed C interface yet */
-static inline call_isFolderSlotInUse_81377EC_result call_isFolderSlotInUse_81377EC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(isFolderSlotInUse_81377EC);
-    return (call_isFolderSlotInUse_81377EC_result){R0};
-}
+FolderSlotScan scan_folder_slots(u32 key);
 
 u32 give_folder_to_slot(u32 folderId);
 /* generated wrapper: takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C calls its typed function give_folder_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C directly (C values, no guest registers) */
@@ -22778,15 +22727,12 @@ static inline void call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(
     *last_value = give_folder_to_slot(folderId);
 }
 
-typedef struct {
-    u32 r0, r2, r6;
-} call_sub_8137790_result;
-/* register form: generated wrapper: chipCycle_rotateSChipSlotsAndReapply_8137790 has no typed C interface yet */
-static inline call_sub_8137790_result call_sub_8137790(u32 r4, u32 r7) {
-    R4 = r4;
-    R7 = r7;
-    GUEST_CALL(chipCycle_rotateSChipSlotsAndReapply_8137790);
-    return (call_sub_8137790_result){R0, R2, R6};
+ChipRotation rotate_chip_slots(u32 record, u32 last_value);
+/* generated wrapper: chipCycle_rotateSChipSlotsAndReapply_8137790 calls its typed function rotate_chip_slots directly (C values, no guest registers) */
+static inline u32 call_sub_8137790(u32 record, u32 *last_value) {
+    ChipRotation rotation = rotate_chip_slots(record, *last_value);
+    *last_value = rotation.leftover;
+    return rotation.rotated;
 }
 
 void load_record_into_slot(u32 src, u32 slot_index);
@@ -22802,26 +22748,9 @@ static inline void call_sub_804A1D0(u32 folderName, u32 *last_value) {
     *last_value = write_folder_name_window(folderName);
 }
 
-typedef struct {
-    u32 r3;
-    bool z, n, c, v;
-} call_TestEventFlagFromImmediate_result;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 
-typedef struct {
-    u32 r0, r3;
-} call_GetCurPETNavi_result;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result){R0, R3};
-}
+CurPETNaviInfo read_cur_pet_navi(void);
 
 CopiedNaviStats copy_default_navi_stats(void);
 /* generated wrapper: pet_copyNaviStatsToCurrent_8120BE4 calls its typed function copy_pet_navi_stats directly (C values, no guest registers) */
@@ -22832,45 +22761,58 @@ static inline void call_pet_copyNaviStatsToCurrent_8120BE4(u32 *last_value, u32 
 }
 
 #define NO_FREE_FOLDER_SLOT   3 /* slot lookup result: every folder slot is taken */
-#define FOLDER_REPLACE_CURSOR 5 /* byte in S2001c04: next slot to overwrite */
 #define LAST_REPLACE_CURSOR   3
 #define FIRST_EXTRA_FOLDER_ID 0x22
+#define FOLDER_INDEX_MASK     0xF /* part of the folder id that indexes the folder table and names */
+
+/* layout as this function uses it: the next folder slot to overwrite */
+typedef struct {
+    u8 pad_00[5];
+    u8 replaceCursor;
+} FolderReplaceState;
 
 /* Give the player a folder: pick a folder slot, load the folder's chips into it,
  * and refresh the current navi stats when needed.
- * last_value is set by the last of these calls: give_folder_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C, load_record_into_slot, fill_folder_name_window, copy_pet_navi_stats.
- * last_entry is set from the last copy_default_navi_stats call; it stays as it is when there is none. */
+ * last_value is set by the last of these calls: give_folder_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C, rotate_chip_slots, load_record_into_slot, fill_folder_name_window, copy_pet_navi_stats.
+ * last_entry is set from the copy_default_navi_stats call; without one it is the game state from the PET navi lookup. */
 void give_folder_with_last_value(u32 folder_id, u32 *last_value, u32 *last_entry) {
-    u32 folder_data = FolderTable[(folder_id & 0xF)];
-    u32 slot = call_isFolderSlotInUse_81377EC(folder_id).r0;
+    u32 folder_data = FolderTable[(folder_id & FOLDER_INDEX_MASK)];
+    u32 slot = scan_folder_slots(folder_id).slotIndex;
     bool replacing_slot = false;
 
     /* No free slot: overwrite the one at the replace cursor. */
     if (slot == NO_FREE_FOLDER_SLOT) {
         replacing_slot = true;
-        slot = LD8((uintptr_t)eToolkit.S2001c04_Ptr + FOLDER_REPLACE_CURSOR);
+        slot = ((FolderReplaceState *)eToolkit.S2001c04_Ptr)->replaceCursor;
     }
 
     call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(folder_id, last_value);
 
-    if (call_sub_8137790(folder_data, folder_id).r0 == 0) {
+    if (call_sub_8137790(folder_data, last_value) == 0) {
         call_sChip_loadRecordIntoSlot_8021AB4(folder_data, slot, last_value);
         if ((s32)folder_id >= FIRST_EXTRA_FOLDER_ID) {
-            call_sub_804A1D0(folder_id & 0xF, last_value);
+            call_sub_804A1D0(folder_id & FOLDER_INDEX_MASK, last_value);
         }
     }
 
     /* Advance the replace cursor, stopping at its last value. */
     if (replacing_slot) {
-        S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
-        s32 next_cursor = LD8((uintptr_t)s2001c04 + FOLDER_REPLACE_CURSOR) + 1;
+        FolderReplaceState *replace_state = (FolderReplaceState *)eToolkit.S2001c04_Ptr;
+        s32 next_cursor = replace_state->replaceCursor + 1;
         if (next_cursor <= LAST_REPLACE_CURSOR) {
-            ST8((uintptr_t)s2001c04 + FOLDER_REPLACE_CURSOR, next_cursor);
+            replace_state->replaceCursor = next_cursor;
         }
     }
 
     /* Copy the navi stats unless EVENT_163 is set and a non-zero PET navi is active. */
-    if (call_TestEventFlagFromImmediate(EVENT_163 >> 8, EVENT_163 & 0xFF).z || call_GetCurPETNavi().r0 == 0) {
+    EventFlagByte event_flag = story_flag_test_from_immediate(EVENT_163 >> 8, EVENT_163 & 0xFF);
+    bool copy_stats = (event_flag.value & event_flag.mask) == 0;
+    if (!copy_stats) {
+        CurPETNaviInfo pet_navi = read_cur_pet_navi();
+        *last_entry = pet_navi.game_state;
+        copy_stats = pet_navi.navi == 0;
+    }
+    if (copy_stats) {
         call_pet_copyNaviStatsToCurrent_8120BE4(last_value, last_entry);
     }
 }

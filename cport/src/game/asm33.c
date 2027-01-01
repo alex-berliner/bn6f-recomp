@@ -3048,65 +3048,80 @@ Next submenu_subchip_init_8123F7C(void) {
 }
 
 /* ── submenu_subchip_dispatch_812407C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_entity_runAllUpdateHandlers_80465BC_result;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result call_entity_runAllUpdateHandlers_80465BC(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+void run_all_update_handlers(void);
+EStructLastValues update_estruct_sprites_with_queue_word(u32 *queue_word);
+u32 refresh_text_box(SubMenu *submenu);
+void update_background_strips(void);
+void subchip_submenu_tick(SubMenu *state);
+void submenu_subchip_handle(SubMenu *state, u32 r2_in, u32 r4_in, u32 r6_in, u32 r7_in);
+void resume_subchip_menu_if_chatbox_closed(SubMenu *state);
+u32 submenu_subchip_dispatch(SubMenu *menu, u32 sound_param);
+void submenu_subchip_update(SubMenu *menu);
+SubchipExit submenu_subchip(Rec_submenu_subchip_state *state, u32 fadeParams, bool carry, bool overflow);
+u32 advance_subchip_submenu_after_fade_check(SubMenu *state);
 
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_updateEStructSprites_80465F8_result;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result call_battle_updateEStructSprites_80465F8(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+/* Phases of the sub-chip submenu, as byte offsets into its handler table. */
+enum {
+    PHASE_FADE_IN = 0x00,
+    PHASE_INPUT = 0x04,
+    PHASE_WAIT_CHATBOX = 0x08,
+    PHASE_CHATBOX_STEP = 0x0C,
+    PHASE_CONSUME_SUBCHIP = 0x10,
+    PHASE_USE_KEY_SUBCHIP = 0x14,
+    PHASE_EXIT_FADE = 0x18
+};
 
-/* register form: generated wrapper: chatbox_renderNextChar_812453C has no typed C interface yet */
-static inline void call_sub_812453C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(chatbox_renderNextChar_812453C);
-}
+/* Run the handler of the current sub-chip submenu phase, then the per-frame
+ * entity, sprite, text box and background updates.
+ * Returns the address of the submenu state as the phase handler leaves it. */
+static u32 run_subchip_menu_phase(SubMenu *state, u32 sound_or_fade_param, u32 input_value4, u32 input_value6,
+                                  u32 input_value7) {
+    u32 menu_address = (uintptr_t)state;
+    u32 queue_word = 0;
 
-typedef struct {
-    u32 r5;
-} call_background_updateSceneStrips_812475C_result;
-/* register form: generated wrapper: background_updateSceneStrips_812475C has no typed C interface yet */
-static inline call_background_updateSceneStrips_812475C_result call_background_updateSceneStrips_812475C(void) {
-    GUEST_CALL(background_updateSceneStrips_812475C);
-    return (call_background_updateSceneStrips_812475C_result){R5};
-}
+    switch (state->JumpOffset02) {
+    case PHASE_FADE_IN:
+        subchip_submenu_tick(state);
+        break;
+    case PHASE_INPUT:
+        submenu_subchip_handle(state, sound_or_fade_param, input_value4, input_value6, input_value7);
+        break;
+    case PHASE_WAIT_CHATBOX:
+        resume_subchip_menu_if_chatbox_closed(state);
+        break;
+    case PHASE_CHATBOX_STEP:
+        menu_address = submenu_subchip_dispatch(state, sound_or_fade_param);
+        break;
+    case PHASE_CONSUME_SUBCHIP:
+        submenu_subchip_update(state);
+        break;
+    case PHASE_USE_KEY_SUBCHIP:
+        submenu_subchip((Rec_submenu_subchip_state *)state, sound_or_fade_param, false, false);
+        break;
+    case PHASE_EXIT_FADE:
+        advance_subchip_submenu_after_fade_check(state);
+        break;
+    default: /* past the end of the table: never happens */
+        break;
+    }
 
-/* Calls the state-specific subchip handler from the jump table, then runs the
- * four per-frame update passes in the original order.
- * The table index is a raw byte offset into the table (ldr r0, [r0, r1]),
- * so it is used unscaled, as the original does. */
-
-/* register form: the jump-table handler reads its state pointer from r5,
- * which no typed parameter can express, so r5 is set here before the call. */
-static void call_subchip_handler(u32 handler_entry, u32 state_a5) {
-    R5 = state_a5;
-    GUEST_CALL_ADDR(handler_entry);
+    run_all_update_handlers();
+    update_estruct_sprites_with_queue_word(&queue_word);
+    refresh_text_box(state);
+    update_background_strips();
+    return menu_address;
 }
 
 void submenu_subchip_dispatch_submenu_subchip_dispatch_812407C(SubMenu *state_a5) {
-    /* state->phase byte at +2 selects the handler (byte offset into the table) */
-    u32 handler_entry = jt_81240A0[(state_a5->JumpOffset02) / sizeof(*jt_81240A0)];
-    call_subchip_handler(handler_entry, (uintptr_t)state_a5);
-
-    call_entity_runAllUpdateHandlers_80465BC();
-    call_sub_812453C(call_battle_updateEStructSprites_80465F8().r5);
-    call_background_updateSceneStrips_812475C();
+    run_subchip_menu_phase(state_a5, 0, 0, 0, 0);
 }
 
-/* submenu_subchip_dispatch_812407C: (r5 = state) -> void */
+/* submenu_subchip_dispatch_812407C: (r5 = state) -> r5 = state */
 Next submenu_subchip_dispatch_812407C(void) {
-    submenu_subchip_dispatch_submenu_subchip_dispatch_812407C(G(SubMenu, R5));
+    u32 saved_r8 = R8, saved_r9 = R9;
+    R5 = run_subchip_menu_phase(G(SubMenu, R5), R2, R4, R6, R7);
+    R8 = saved_r8;
+    R9 = saved_r9;
     RETURN_TO_CALLER();
 }
 

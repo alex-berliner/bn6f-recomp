@@ -2020,9 +2020,10 @@ def export(used: set[str], cs: dict[str, Callee], by_file: dict, files: dict[str
                 if re.search(rf"\}} {re.escape(shared)};|^{re.escape(shared)} \{{", "".join(types), re.M):
                     continue                       # another entry of the same part moved it
                 raise SystemExit(f"{n}: the definition of {old} is not in its part")
-            note = re.search(r"/\*(?:[^*]|\*(?!/))*\*/\n$", text[:text.index(here)])      # its comment goes with it
+            note = re.search(r"/\*(?:[^*]|\*(?!/))*\*/\n\Z", text[:text.index(here)])      # its comment goes with it
             if note and "──" not in note[0]:
                 here, body = note[0] + here, note[0] + body
+            assert here in text, f"{n}: the definition of {old} stays behind"
             text = text.replace(here, "", 1)
             if shared != old:
                 text = re.sub(rf"(?<![\w.>]){re.escape(old)}\b", shared, text)

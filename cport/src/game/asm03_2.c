@@ -5344,7 +5344,7 @@ enum { STOCK_ENTRY_KIND_ITEM_TABLE = 4 };
 
 /* Merge the items of the table at byte_8048BE4 into the shop stock (entry kind 4).
  * The remaining byte count is the starting value handed on to the merge routine. */
-static StockAddResult add_item_table_stock(u32 initial_remaining_bytes) {
+StockAddResult add_item_table_stock(u32 initial_remaining_bytes) {
     return addItemStockEntries(STOCK_ENTRY_KIND_ITEM_TABLE, byte_8048BE4, initial_remaining_bytes);
 }
 
@@ -7310,64 +7310,64 @@ Next chatbox_gatedSubstateStep_80497EE(void) {
 }
 
 /* ── submenu_handleInputAndDraw_8049808 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r3, r4, r5, r6, r7, r10;
-    bool z, n, v;
-} call_submenu_chipSelectCursorMove_result;
-/* register form: generated wrapper: submenu_chipSelectCursorMove has no typed C interface yet */
-static inline call_submenu_chipSelectCursorMove_result call_submenu_chipSelectCursorMove(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(submenu_chipSelectCursorMove);
-    return (call_submenu_chipSelectCursorMove_result){
-        R0, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG()};
-}
+u32 chip_select_cursor_move(u32 layout, u32 sound_param, Rec_chip_select_cursor_move_menu *menu);
+void exit_submenu_after_stack_pop(Rec_reset_object_state_sub_803A86A_object *battler, u32 sound_param);
+void dispatch_substate(u32 sound_arg, Rec_dispatch_substate_battle_obj *battle_obj);
+void play_cursor_move_sfx_and_mark_slot(BattleObject *slot, u32 sound_param);
+void advance_move_step(u32 sfxArg, BattleObject *battleObj);
+void remove_last_entry(EntryListRecord *record, u32 sound_param);
+void battle_setup_sequence(u8 *chatbox_buffer, u32 script_param);
+u32 draw_overlay_tiles(u32 style, Rec_draw_overlay_tiles_state *state);
 
-typedef struct {
-    u32 r5, r8, r9, r10, r11, r12;
-} call_sub_803A7B8_result;
-/* register form: generated wrapper: sub_803A7B8 has no typed C interface yet */
-static inline call_sub_803A7B8_result call_sub_803A7B8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_803A7B8);
-    return (call_sub_803A7B8_result){R5, R8, R9, R10, R11, R12};
-}
+/* Results of the chip-select input check; 0 means there is nothing to handle. */
+enum {
+    MENU_ACTION_EXIT = 1,
+    MENU_ACTION_DISPATCH_SUBSTATE = 2,
+    MENU_ACTION_MARK_SLOT = 3,
+    MENU_ACTION_ADVANCE_STEP = 4,
+    MENU_ACTION_REMOVE_LAST = 5
+};
 
-/* register form: generated wrapper: submenu_drawOverlayFrameTiles_803BC7C has no typed C interface yet */
-static inline void call_sub_803BC7C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(submenu_drawOverlayFrameTiles_803BC7C);
-}
+/* Per-frame step of the chip-select submenu: handles input, runs the handler of the
+ * chosen action, then redoes the background display and draws the overlay frame. */
+static void run_chip_select_menu(Rec_chip_select_cursor_move_menu *menu, u32 sound_param, u32 script_param) {
+    u32 action = chip_select_cursor_move(0, sound_param, menu);
 
-/* Calls a menu handler through its code address (the original's mov lr, pc; bx rN).
- * The handler sees r0 = its address and r1 = the table base, as the original leaves them. */
-static void call_menu_handler(
-    u32 handler, u32 table_base) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = table_base;
-    GUEST_CALL_ADDR(handler);
-}
-
-/* Runs the chip-select submenu. If it picked an entry (Z clear), runs that entry's
- * handler from the table, then the two follow-up steps. The table index is the
- * submenu's r0 scaled to word size; entry 0 is unused. */
-static void run_chip_select_menu(u32 r5) {
-    call_submenu_chipSelectCursorMove_result menu = call_submenu_chipSelectCursorMove(0, r5);
-
-    if (!menu.z) {
-        u32 handler = LD32(A_dword_804982C + (menu.r0 << 2));
-        call_menu_handler(handler, A_dword_804982C);
+    if (action != 0) {
+        switch (action) {
+        case MENU_ACTION_EXIT:
+            exit_submenu_after_stack_pop((Rec_reset_object_state_sub_803A86A_object *)menu, sound_param);
+            break;
+        case MENU_ACTION_DISPATCH_SUBSTATE:
+            dispatch_substate(sound_param, (Rec_dispatch_substate_battle_obj *)menu);
+            break;
+        case MENU_ACTION_MARK_SLOT:
+            play_cursor_move_sfx_and_mark_slot((BattleObject *)menu, sound_param);
+            break;
+        case MENU_ACTION_ADVANCE_STEP:
+            advance_move_step(sound_param, (BattleObject *)menu);
+            break;
+        case MENU_ACTION_REMOVE_LAST:
+            remove_last_entry((EntryListRecord *)menu, sound_param);
+            break;
+        default:
+            break; /* past the end of the handler table: does not occur */
+        }
     }
 
-    call_sub_803A7B8_result step = call_sub_803A7B8(menu.r5);
-    call_sub_803BC7C(0, step.r5);
+    battle_setup_sequence((u8 *)menu, script_param);
+    draw_overlay_tiles(0, (Rec_draw_overlay_tiles_state *)menu);
 }
 
-/* submenu_handleInputAndDraw_8049808: thin adapter. Flags, r3 and r8-r12 are left by the last wrapper calls. */
+/* submenu_handleInputAndDraw_8049808: thin adapter. */
 Next submenu_handleInputAndDraw_8049808(void) {
-    run_chip_select_menu(R5);
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7, entry_r8 = R8;
+    run_chip_select_menu(G(Rec_chip_select_cursor_move_menu, R5), R2, entry_r8);
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    R8 = entry_r8;
     RETURN_TO_CALLER();
 }
 
@@ -7591,93 +7591,62 @@ Next battle_initModuleWaitChatboxFlag_80498E4(void) {
 }
 
 /* ── chipSelect_runStateStepOnce_80498F8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r3, r4, r5, r6, r7, r10;
-    bool z, n, v;
-} call_submenu_chipSelectCursorMove_result_sub_80498F8;
-/* register form: generated wrapper: submenu_chipSelectCursorMove has no typed C interface yet */
-static inline call_submenu_chipSelectCursorMove_result_sub_80498F8 call_submenu_chipSelectCursorMove_sub_80498F8(
-    u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(submenu_chipSelectCursorMove);
-    return (call_submenu_chipSelectCursorMove_result_sub_80498F8){
-        R0, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG()};
-}
+u32 chip_select_cursor_move(u32 layout, u32 sound_param, Rec_chip_select_cursor_move_menu *menu);
+void run_sub_803A7EC(u8 *chatbox_buffer, BattleObject *obj, Rec_draw_object_tiles_sub_803A8E2_obj *tile_object,
+                     u32 script_extra_arg);
+u32 draw_overlay_tiles(u32 style, Rec_draw_overlay_tiles_state *state);
+void submenu_try_exit(Rec_reset_object_state_sub_803A86A_object *menu, u32 end_marker);
+void dispatch_chip_state(Rec_dispatch_chip_state_battle_object *battle_object, ChipSelectMenu *object_address,
+                         u32 sound_param, u32 chatbox_value);
+void play_cursor_move_and_mark(u32 sound_arg, BattleObject *object);
+void menu_select_next_element(u32 sound_param, Rec_clear_element_selection_menu *menu);
+void submenu_move_cursor_back(Joypad *menu, u32 sound_param);
 
-typedef struct {
-    u32 r5, r8, r9, r10, r11, r12;
-} call_sub_803A7EC_result;
-/* register form: generated wrapper: sub_803A7EC has no typed C interface yet */
-static inline call_sub_803A7EC_result call_sub_803A7EC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_803A7EC);
-    return (call_sub_803A7EC_result){R5, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r1, r2, r3;
-    bool z, n, c, v;
-} call_sub_803BC7C_result_sub_80498F8;
-/* register form: generated wrapper: submenu_drawOverlayFrameTiles_803BC7C has no typed C interface yet */
-static inline call_sub_803BC7C_result_sub_80498F8 call_sub_803BC7C_sub_80498F8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(submenu_drawOverlayFrameTiles_803BC7C);
-    return (call_sub_803BC7C_result_sub_80498F8){
-        R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Operands for a CMP whose C and V flags match the given values.
- * CMP lhs, rhs sets C = (lhs >= rhs, unsigned) and V = signed overflow of lhs - rhs. */
-struct cmp_operands {
-    u32 lhs;
-    u32 rhs;
+/* What the cursor step asks for; each non-zero value has its own handler. */
+enum {
+    CURSOR_ACTION_EXIT = 1,
+    CURSOR_ACTION_RUN_CHIP_STATE = 2,
+    CURSOR_ACTION_START = 3,
+    CURSOR_ACTION_NEXT_ELEMENT = 4,
+    CURSOR_ACTION_BACK = 5
 };
 
-static struct cmp_operands cmp_operands_for_cv(bool c, bool v) {
-    struct cmp_operands ops;
-    if (c) {
-        ops.lhs = v ? 0x80000000u : 1u;
-        ops.rhs = v ? 1u : 0u;
-    } else {
-        ops.lhs = v ? 0x7FFFFFFFu : 0u;
-        ops.rhs = v ? 0xFFFFFFFFu : 1u;
-    }
-    return ops;
-}
+/* One frame of the chip-select menu: handle the cursor input, run the handler for the
+ * resulting action, then the common scene update and overlay frame drawing. */
+static void chip_select_run_state_step(ChipSelectMenu *menu, u32 sound_param, u32 chatbox_value, u32 script_extra_arg) {
+    u32 action = chip_select_cursor_move(0, sound_param, (Rec_chip_select_cursor_move_menu *)menu);
 
-/* Call a handler through its code address from the dispatch table.
- * The handler address goes in r0 and the table base in r1, as the original does. */
-static void call_table_handler(
-    u32 handler, u32 table_base) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = table_base;
-    GUEST_CALL_ADDR(handler);
-}
-
-/* Cursor move, optional table handler, then the tail calls.
- * Returns the flags that the last call (submenu_drawOverlayFrameTiles_803BC7C) leaves in C and V. */
-static struct cmp_operands chip_select_cursor_exit(u32 cursor_r5) {
-    call_submenu_chipSelectCursorMove_result_sub_80498F8 cursor =
-        call_submenu_chipSelectCursorMove_sub_80498F8(0, cursor_r5);
-
-    if (!cursor.z) {
-        /* Table entry is indexed by the value returned in r0 (4 bytes per entry). */
-        u32 handler = LD32(A_dword_804991C + (cursor.r0 << 2));
-        call_table_handler(handler, A_dword_804991C);
+    if (action != 0) {
+        switch (action) {
+        case CURSOR_ACTION_EXIT:
+            submenu_try_exit((Rec_reset_object_state_sub_803A86A_object *)menu, sound_param);
+            break;
+        case CURSOR_ACTION_RUN_CHIP_STATE:
+            dispatch_chip_state((Rec_dispatch_chip_state_battle_object *)menu, menu, sound_param, chatbox_value);
+            break;
+        case CURSOR_ACTION_START:
+            play_cursor_move_and_mark(sound_param, (BattleObject *)menu);
+            break;
+        case CURSOR_ACTION_NEXT_ELEMENT:
+            menu_select_next_element(sound_param, (Rec_clear_element_selection_menu *)menu);
+            break;
+        case CURSOR_ACTION_BACK:
+            submenu_move_cursor_back((Joypad *)menu, sound_param);
+            break;
+        default: /* past the handler table: out of domain */
+            break;
+        }
     }
 
-    call_sub_803A7EC_result tail = call_sub_803A7EC(cursor.r5);
-    call_sub_803BC7C_result_sub_80498F8 finish = call_sub_803BC7C_sub_80498F8(0, tail.r5);
-    return cmp_operands_for_cv(finish.c, finish.v);
+    run_sub_803A7EC((u8 *)menu, (BattleObject *)menu, (Rec_draw_object_tiles_sub_803A8E2_obj *)menu, script_extra_arg);
+    draw_overlay_tiles(0, (Rec_draw_overlay_tiles_state *)menu);
 }
 
 /* chipSelect_runStateStepOnce_80498F8: 080498F8-08049934 THUMB */
 Next chipSelect_runStateStepOnce_80498F8(void) {
-    struct cmp_operands ops = chip_select_cursor_exit(R5);
-    SET_FLAGS_CMP(ops.lhs, ops.rhs);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    chip_select_run_state_step(G(ChipSelectMenu, R5), R2, R4, R8);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -8872,8 +8841,8 @@ enum {
 
 /* Run the battle background setup steps in order, then load the background tile block and
  * do its first step-and-draw. Returns what the draw leaves behind. */
-static u32 load_battle_background(u8 *chatbox, BattleObject *obj, Rec_draw_object_tiles_sub_803A8E2_obj *tile_object,
-                                  u32 script_extra) {
+u32 load_battle_background(u8 *chatbox, BattleObject *obj, Rec_draw_object_tiles_sub_803A8E2_obj *tile_object,
+                           u32 script_extra) {
     call_sub_803BA64_result frame = call_sub_803BA64(chatbox);
     u32 sprite_value = sub_803BAE2_logic(0, obj);
 
@@ -9020,67 +8989,67 @@ Next sub_8049F8A(void) {
 }
 
 /* ── battleObj_dispatchSubstateAndRefresh_8049FA4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r3, r4, r5, r6, r7, r10;
-    bool z, n, v;
-} call_submenu_chipSelectCursorMove_result_battleObj_dispatchSubstateAndRefresh_8049FA4;
-/* register form: generated wrapper: submenu_chipSelectCursorMove has no typed C interface yet */
-static inline call_submenu_chipSelectCursorMove_result_battleObj_dispatchSubstateAndRefresh_8049FA4
-call_submenu_chipSelectCursorMove_battleObj_dispatchSubstateAndRefresh_8049FA4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(submenu_chipSelectCursorMove);
-    return (call_submenu_chipSelectCursorMove_result_battleObj_dispatchSubstateAndRefresh_8049FA4){
-        R0, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG()};
-}
+u32 chip_select_cursor_move(u32 layout, u32 sound_param, Rec_chip_select_cursor_move_menu *menu);
+void exit_submenu_after_stack_pop(Rec_reset_object_state_sub_803A86A_object *battler, u32 sound_param);
+void dispatch_substate(u32 sound_arg, Rec_dispatch_substate_battle_obj *battle_obj);
+void play_cursor_move_sfx_and_mark_slot(BattleObject *slot, u32 sound_param);
+void advance_move_step(u32 sfxArg, BattleObject *battleObj);
+void remove_last_entry(EntryListRecord *record, u32 sound_param);
+u32 load_battle_background(u8 *chatbox, BattleObject *obj, Rec_draw_object_tiles_sub_803A8E2_obj *tile_object,
+                           u32 script_extra);
+u32 draw_overlay_tiles(u32 style, Rec_draw_overlay_tiles_state *state);
 
-typedef struct {
-    u32 r0, r5, r8, r9, r10, r11, r12;
-} call_sub_8049F50_result;
-/* register form: generated wrapper: sub_8049F50 has no typed C interface yet */
-static inline call_sub_8049F50_result call_sub_8049F50(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_8049F50);
-    return (call_sub_8049F50_result){R0, R5, R8, R9, R10, R11, R12};
-}
+enum {
+    CHIP_SELECT_CURSOR_LAYOUT = 1,
 
-/* register form: generated wrapper: submenu_drawOverlayFrameTiles_803BC7C has no typed C interface yet */
-static inline void call_submenu_drawOverlayFrameTiles_803BC7C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(submenu_drawOverlayFrameTiles_803BC7C);
-}
-
-/* Run one submenu substate handler through its code address.
- * r0 holds the handler address and r1 the table base, as at the original `bx r0`. */
-static void run_substate_handler(
-    u32 handler, u32 table) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = table;
-    GUEST_CALL_ADDR(handler);
-}
+    /* actions reported by the cursor input; 0 means there is nothing to run */
+    ACTION_EXIT_SUBMENU = 1,
+    ACTION_DISPATCH_SUBSTATE = 2,
+    ACTION_MARK_SLOT = 3,
+    ACTION_ADVANCE_STEP = 4,
+    ACTION_REMOVE_LAST_ENTRY = 5
+};
 
 /* Per-frame submenu update: handle the chip-select cursor input, run the handler
  * for the resulting action (if any), then refresh the submenu and its overlay frame. */
-static void update_chip_select_submenu(u32 menu_state) {
-    call_submenu_chipSelectCursorMove_result_battleObj_dispatchSubstateAndRefresh_8049FA4 cursor =
-        call_submenu_chipSelectCursorMove_battleObj_dispatchSubstateAndRefresh_8049FA4(1, menu_state);
+static void update_chip_select_submenu(Rec_chip_select_cursor_move_menu *menu, u32 sound_param, u32 script_extra) {
+    u32 action = chip_select_cursor_move(CHIP_SELECT_CURSOR_LAYOUT, sound_param, menu);
 
-    if (!cursor.z) {
-        /* cursor.r0 is the action id; entry 0 of the table is unused */
-        u32 handler = LD32(A_dword_8049FC8 + (cursor.r0 << 2));
-        run_substate_handler(handler, A_dword_8049FC8);
+    switch (action) {
+    case ACTION_EXIT_SUBMENU:
+        exit_submenu_after_stack_pop((Rec_reset_object_state_sub_803A86A_object *)menu, sound_param);
+        break;
+    case ACTION_DISPATCH_SUBSTATE:
+        dispatch_substate(sound_param, (Rec_dispatch_substate_battle_obj *)menu);
+        break;
+    case ACTION_MARK_SLOT:
+        play_cursor_move_sfx_and_mark_slot((BattleObject *)menu, sound_param);
+        break;
+    case ACTION_ADVANCE_STEP:
+        advance_move_step(sound_param, (BattleObject *)menu);
+        break;
+    case ACTION_REMOVE_LAST_ENTRY:
+        remove_last_entry((EntryListRecord *)menu, sound_param);
+        break;
+    default:
+        /* no action; indices past the handler table are out of domain */
+        break;
     }
 
-    call_sub_8049F50_result refreshed = call_sub_8049F50(cursor.r5);
-    call_submenu_drawOverlayFrameTiles_803BC7C(refreshed.r0, refreshed.r5);
+    u32 overlay_style = load_battle_background((u8 *)menu, (BattleObject *)menu,
+                                               (Rec_draw_object_tiles_sub_803A8E2_obj *)menu, script_extra);
+    draw_overlay_tiles(overlay_style, (Rec_draw_overlay_tiles_state *)menu);
 }
 
 /* battleObj_dispatchSubstateAndRefresh_8049FA4(r2, r5 = submenu state)
  * r8-r12 are left as the callees set them. */
 Next battleObj_dispatchSubstateAndRefresh_8049FA4(void) {
-    update_chip_select_submenu(R5);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    update_chip_select_submenu(G(Rec_chip_select_cursor_move_menu, saved_r5), R2, R8);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

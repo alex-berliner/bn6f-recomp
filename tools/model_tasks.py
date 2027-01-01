@@ -64,7 +64,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import zlib
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
 from pathlib import Path
@@ -679,7 +678,48 @@ def callable_callee(name: str) -> bool:
 def jump_tables() -> dict[str, Any]:
     import dispatch_tables as dt
     dt.WIDE = True
-    return dt.tables()
+    return dt.tables() | tables_with_gaps(set(dt.tables()))
+
+
+EMPTY = ""      # the handler of a table entry that is 0: no caller may pick it
+
+
+def entries(t: Any) -> list[Any]:
+    """The handlers of the jump table T without its empty entries (None: an entry that is no known function)."""
+    return [h for h in t.handlers if h != EMPTY]
+
+
+def tables_with_gaps(known: set[str]) -> dict[str, Any]:
+    """Jump tables tools/dispatch_tables.py leaves out: any ROM label the game files name whose words up to the next label are functions or 0
+    (state 0 of a menu often has no handler), two functions at least."""
+    import bisect
+
+    import data_types
+    import dispatch_tables as dt
+    rom, base = data_types.rom(), data_types.ROM_BASE
+    names, _ = data_types.elf_symbols()
+    units = dt.lifted_units()
+    at: dict[int, list[str]] = defaultdict(list)
+    for n, a in names.items():
+        at[a].append(n)
+    starts = sorted(at)
+    used = set(re.findall(r"\b(?:A_)?([A-Za-z_]\w*)\b", "".join(f.read_text(errors="replace") for f in cc.GAME.glob("*.c"))))
+    out = {}
+    for n in sorted((used & set(names)) - known - set(units)):
+        addr = names[n]
+        i = bisect.bisect_right(starts, addr)
+        if addr % 4 or not base <= addr < base + len(rom) or i == len(starts):
+            continue
+        words = [int.from_bytes(rom[a - base: a - base + 4], "little") for a in range(addr, min(starts[i], addr + 4 * 256) - 3, 4)]
+        while words and words[-1] == 0:
+            words.pop()
+        functions = [next((x for x in sorted(at.get(w & ~1, [])) if x in units), None) if w & 1 else None for w in words]
+        if sum(f is not None for f in functions) >= 2 and all(f or w == 0 for f, w in zip(functions, words)):
+            end = addr + 4 * len(words) - base
+            after = int.from_bytes(rom[end:end + 4], "little")
+            out[n] = dt.Table(n, addr, len(words), words, [f or EMPTY for f in functions], after,
+                              bool(after & 1) and any(x in units for x in at.get(after & ~1, [])))
+    return out
 
 
 MANY_HANDLERS = 40      # of a jump table; with more, the prompt is mostly callee sheets
@@ -775,7 +815,7 @@ def dispatched(name: str) -> list[Any] | None:
         return []
     named = set(re.findall(r"\b(?:A_)?([A-Za-z_]\w*)\b", ns.part_text(name)))
     ts = [t for n, t in jump_tables().items() if n in named]
-    handlers = {h for t in ts for h in t.handlers}
+    handlers = {h for t in ts for h in entries(t)}
     if not ts or None in handlers or len(handlers) > MANY_HANDLERS or not all(callable_handler(h, name) for h in handlers):
         return None
     return ts
@@ -790,7 +830,7 @@ def passed_toolkit(name: str) -> bool:
 def direct_callees(name: str) -> list[str]:
     """What NAME's rewrite has to call directly: its GUEST_CALL callees and the handlers of its jump tables."""
     out = [c for c in ns.untyped_callees(name) if c != "(code address)"]
-    return list(dict.fromkeys(out + [h for t in dispatched(name) or () for h in t.handlers]))
+    return list(dict.fromkeys(out + [h for t in dispatched(name) or () for h in entries(t)]))
 
 
 def pick_call() -> list[str]:
@@ -870,9 +910,9 @@ def call_prompt(name: str) -> str:
                    "write it before the call: " + ", ".join(f"{c} ({' '.join(sorted(r))})" for c, r in reading.items()))
     for t in dispatched(name) or ():
         sheets += (f"\nJump table {t.name}, {t.count} entries, by its ROM words (byte offset: handler): "
-                   + ", ".join(f"{4 * i:#x}: {h}" for i, h in enumerate(t.handlers))
+                   + ", ".join(f"{4 * i:#x}: {h or '0, no handler: this index is out of domain'}" for i, h in enumerate(t.handlers))
                    + f"; the word after it is {t.after:#x}" + (" (a function)" if t.after_is_code else " (not a function: an index past the table is out of domain)"))
-        own = {h: r for h in dict.fromkeys(t.handlers) if (r := own_registers(h)) and not callable_callee(h)}
+        own = {h: r for h in dict.fromkeys(entries(t)) if (r := own_registers(h)) and not callable_callee(h)}
         if own:
             sheets += ("\nThese handlers still read a register themselves, somewhere below; it must hold what this function was entered with, so "
                        "do not write it before the call: " + ", ".join(f"{h} ({' '.join(sorted(r))})" for h, r in own.items()))
@@ -906,28 +946,6 @@ def caller_needs(name: str) -> dict[str, list[str]]:
     """The direct typed callers of NAME whose contracts take a register from its call -> these registers (tools/carry_up.py needs)."""
     import carry_up
     return carry_up.needs(carry_tree(), name)
-
-
-def needs_note(name: str) -> str:
-    """For the prompt: the callers that skip NAME's adapter and what they need from the typed function, or nothing. As long as a body runs
-    guest calls, these registers are right by accident; a clean one has to return them (210 callers failed after one install of 93 rewrites, 2026-12-30)."""
-    import carry_up
-    needs = caller_needs(name)
-    if not needs or os.environ.get("MODEL_TASKS_NEEDS") == "half" and zlib.crc32(name.encode()) % 2:     # half: a trial of this very note
-        return ""
-    called = carry_up.typed_callers(carry_tree(), name)
-    regs = sorted({r for rs in needs.values() for r in rs})
-    rows = [f"- {c} (calls {', '.join(sorted(called[c]))}): {' '.join(rs)}" for c, rs in needs.items()]
-    more = [f"- and {len(rows) - NEEDS_SHOWN} more"] if len(rows) > NEEDS_SHOWN else []
-    return ("Typed callers in other parts. They call the typed function directly, so nothing this part's adapter writes reaches them, and their own "
-            "register contracts take these registers from the call:\n" + "\n".join(rows[:NEEDS_SHOWN] + more)
-            + f"\nSo the exported typed function must return what {', '.join(regs)} hold{'s' if len(regs) == 1 else ''} at the end, each value in a result "
-            "field named for what it is. When the signature that must stay has no room for one, write one static function that returns all of them in a "
-            "struct (or writes one through a `u32 *` parameter), let the adapter call that one and write every register from its result, and let the "
-            "exported function only call it and return its part: one call and a return, nothing else. tools/carry_up.py then hands the callers the full function.")
-
-
-NEEDS_SHOWN = 12
 
 
 @functools.lru_cache(None)
@@ -1051,8 +1069,6 @@ def own_prompt(name: str) -> str:
             more.append("Their definitions:\n" + defs)
     if sites := call_sites(name):
         more.append("Calls of this part's functions elsewhere:\n" + "\n".join(f"- {s}" for s in sites))
-    if needs := needs_note(name):
-        more.append(needs)
     if recs := records_of(part):
         more.append("Record types this part names (cport/include/bn6f_records.h):\n" + recs)
     if group(name).endswith("hard") and (asm := farm.find_asm(name)):
@@ -1121,6 +1137,33 @@ def register_names(code: str, old: str) -> list[str]:
     return sorted({m[0] for b in bodies for m in REGISTER_NAME.finditer(b)} - had)
 
 
+def call_arguments(text: str, fn: str) -> list[list[str]]:
+    """The arguments of every call of FN in TEXT."""
+    out = []
+    for m in re.finditer(rf"\b{fn}\(", text):
+        args, depth, start = [], 1, m.end()
+        for i in range(m.end(), len(text)):
+            depth += {"(": 1, ")": -1}.get(text[i], 0)
+            if depth == 0 or depth == 1 and text[i] == ",":
+                args.append(text[start:i].strip())
+                start = i + 1
+            if depth == 0:
+                break
+        out.append(args)
+    return out
+
+
+def null_for_a_register(code: str) -> list[str]:
+    """Where a function passes NULL to one of this part that the adapter gives a real pointer: a value the C made up. The test enters through the
+    adapter, so only a route sees it (battle_runBossAttackPhase, 2027-01-01: 2 of 140 routes)."""
+    bodies = functions(code)
+    adapters = [b for _, b in bodies if re.search(r"(?m)^Next\s", b.strip())]
+    return [f"{fn} passes NULL as argument {i + 1} of {callee}, the adapter passes {real[i]}: take the value as a parameter or read it from a struct"
+            for fn, body in bodies if body not in adapters for callee, _ in bodies if callee != fn
+            for args in call_arguments(body, callee) for i, a in enumerate(args) if a == "NULL"
+            for adapter in adapters for real in call_arguments(adapter, callee) if i < len(real) and "G(" in real[i]]
+
+
 def tricks(code: str, old: str) -> list[str]:
     """Ways around the idiomatic rule that north_star's criteria do not name: what CODE has and OLD (the part before) has not."""
     import lint
@@ -1157,6 +1200,7 @@ def tricks(code: str, old: str) -> list[str]:
     for m in re.finditer(r"\?\s*([^?:;{}]+?)\s*:\s*\1\s*[;,)]", new):       # 2026-12-28: a NULL made to look like the AI data; four routes differed
         if squash(m[0]) not in squash(was):
             out.append(f"`{squash(m[0])}`: both sides of the choice are the same, so a value is missing here; pass the real one")
+    out += [n for n in null_for_a_register(new) if n not in null_for_a_register(was)]
     if code.count("register form:") > old.count("register form:"):
         out.append("a new `register form` note: this rewrite may not add one")
     if names := register_names(new, was):
@@ -1916,7 +1960,7 @@ def cmd_exports(a: argparse.Namespace) -> None:
     warm()
     cs = interfaces()
     offered = {c for n in ns.typed_parts() if n in testable() and dispatched(n) is not None for c in direct_callees(n)}
-    handlers = {h for n in ns.typed_parts() if n in testable() for t in dispatched(n) or () for h in t.handlers}     # callable_handler() ones too
+    handlers = {h for n in ns.typed_parts() if n in testable() for t in dispatched(n) or () for h in entries(t)}     # callable_handler() ones too
     passing = {c for n in ns.typed_parts() if n in testable() for c in ns.untyped_callees(n) if c != "(code address)" and callable_from(n, c)}
     used = {c for c in offered if (callable_callee(c) or c in handlers or c in passing) and c in cs and (cs[c].static or cs[c].types or cs[c].new_name)}
     left: dict[str, str] = {}

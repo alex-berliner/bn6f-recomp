@@ -6330,128 +6330,80 @@ Next object_addHP(void) {
 }
 
 /* ── battleObject_applyHPAndHandleSpecial_800E2FC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
-    u32 r0, r2, r3;
-} call_getTable2036720EntryFields_802CE78_result_battleObject_applyHPAndHandleSpecial_800E2FC;
-/* register form: generated wrapper: getTable2036720EntryFields_802CE78 has no typed C interface yet */
-static inline call_getTable2036720EntryFields_802CE78_result_battleObject_applyHPAndHandleSpecial_800E2FC
-call_getTable2036720EntryFields_802CE78_battleObject_applyHPAndHandleSpecial_800E2FC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getTable2036720EntryFields_802CE78);
-    return (call_getTable2036720EntryFields_802CE78_result_battleObject_applyHPAndHandleSpecial_800E2FC){R0, R2, R3};
-}
+    u32 tookSpecialPath;
+    u32 effectHeight; /* height of the last effect spawned; callers find it after the call */
+} HpChangeOutcome;
 
+TableEntryFields read_table_entry(u32 index);
 void object_add_hp(BattleObject *object, s32 amount);
-/* generated wrapper: object_addHP calls its typed function object_add_hp directly (C values, no guest registers) */
-static inline void call_object_addHP(u32 r0, BattleObject *object) {
-    object_add_hp(object, (s32)r0);
-}
-
-typedef struct {
-    u32 r2;
-} call_spawn_t1_0x0_EffectObject_result;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObject(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result){R2};
-}
-
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_battleObject_applyHPAndHandleSpecial_800E2FC(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
-
-typedef struct {
-    u32 r0, r4;
-} call_sub_80E37D2_result;
-/* register form: generated wrapper: battle_spawnType4Obj2CAtPanel_80E37D2 has no typed C interface yet */
-static inline call_sub_80E37D2_result call_sub_80E37D2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_spawnType4Obj2CAtPanel_80E37D2);
-    return (call_sub_80E37D2_result){R0, R4};
-}
-
-/* register form: generated wrapper: battle_queueEffectRequest has no typed C interface yet */
-static inline void call_battle_queueEffectRequest(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_queueEffectRequest);
-}
-
+SpawnRelatedResult_sub_80E37D2 spawn_related_object_sub_80E37D2(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z,
+                                                                u32 spawn_params, BattleObject *related, u32 damage,
+                                                                u32 chip_id_word);
+QueueResult queue_effect_with_head(u32 effect_id, u32 kind, u32 payload, u32 aux);
 void spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(u32 panelX, u32 panelY);
-/* generated wrapper: battle_spawnPanelEffectWithSound_800ABC6 calls its typed function spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6 directly (C values, no guest registers) */
-static inline void call_sub_800ABC6_battleObject_applyHPAndHandleSpecial_800E2FC(u32 panelX, u32 panelY) {
-    spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(panelX, panelY);
-}
-
 u32 clear_impact_slot(u32 slotIndex, u32 unlinked);
-/* generated wrapper: battle_clearImpactSlot calls its typed function clear_impact_slot directly (C values, no guest registers) */
-static inline void call_battle_clearImpactSlot(u32 slotIndex) {
-    clear_impact_slot(slotIndex, 0);
-}
+
+enum {
+    HP_TO_EFFECT_ENTRY_ID = 0xBD, /* opponent's table entry that turns an HP change into an effect */
+    HIT_SPARK_PARAMS = 6
+};
+
+/* added to the HP amount when it is handed to the special effect object */
+#define SPECIAL_EFFECT_DAMAGE_BITS (0x1E << 16)
+/* height at which the panel effect appears over the object's panel */
+#define PANEL_EFFECT_HEIGHT (0x20 << 16)
 
 /* Damage/heal a battle object. If special handling is requested and the opposing
- * side's table entry is 0xBD, the HP change is turned into a special effect
- * request instead of being applied: a value of hp + 0x1E0000 goes to battle_spawnType4Obj2CAtPanel_80E37D2,
- * the effect is queued on the object's panel, the panel is processed, and the
+ * side's table entry is HP_TO_EFFECT_ENTRY_ID, the HP change is turned into a
+ * special effect request instead of being applied: the effect object is spawned
+ * on the object's panel, the effect is queued, the panel is processed, and the
  * opponent's impact slot is cleared. Otherwise the HP is applied with a hit spark
- * and sound.
- * Returns 1 if the special path was taken, 0 if HP was applied normally. */
-u32 apply_hp_and_handle_special(u32 hp, u32 checkSpecial, u32 savedR4, BattleObject *obj) {
+ * and sound. */
+static HpChangeOutcome resolve_hp_change(u32 hp, u32 checkSpecial, u32 spawnParams, BattleObject *obj) {
     if (checkSpecial != 0) {
-        u32 opponent = obj->Alliance ^ 1;
-        call_getTable2036720EntryFields_802CE78_result_battleObject_applyHPAndHandleSpecial_800E2FC entry =
-            call_getTable2036720EntryFields_802CE78_battleObject_applyHPAndHandleSpecial_800E2FC(opponent);
+        TableEntryFields entry = read_table_entry(obj->Alliance ^ 1);
 
-        if (entry.r0 == 0xBD) {
-            u32 panelX = obj->PanelX;
-            u32 panelY = obj->PanelY;
-            call_sub_80E37D2_result special =
-                call_sub_80E37D2(panelX, panelY, 0, entry.r3, savedR4, (uintptr_t)obj, hp + (0x1E << 16), entry.r0);
+        if (entry.hw_00 == HP_TO_EFFECT_ENTRY_ID) {
+            SpawnRelatedResult_sub_80E37D2 special =
+                spawn_related_object_sub_80E37D2(obj->PanelX, obj->PanelY, 0, entry.word_08, spawnParams, obj,
+                                                 hp + SPECIAL_EFFECT_DAMAGE_BITS, entry.hw_00);
 
-            call_battle_queueEffectRequest(obj->Alliance, 1, special.r0, special.r4, (uintptr_t)obj);
-
-            call_sub_800ABC6_battleObject_applyHPAndHandleSpecial_800E2FC(obj->PanelX, obj->PanelY);
-
-            call_battle_clearImpactSlot(obj->Alliance ^ 1);
-            return 1;
+            queue_effect_with_head(obj->Alliance, 1, special.object, (uintptr_t)special.related);
+            spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(obj->PanelX, obj->PanelY);
+            clear_impact_slot(obj->Alliance ^ 1, 0);
+            return (HpChangeOutcome){1, PANEL_EFFECT_HEIGHT};
         }
     }
 
     /* Normal path: apply the HP change, spawn a hit effect at the object's
-     * position (three words at +0x34), and play the hit sound. */
-    call_object_addHP(hp, obj);
-    call_spawn_t1_0x0_EffectObject_result spawned =
-        call_spawn_t1_0x0_EffectObject(obj->XCoord, obj->YCoord, obj->ZCoord, 6);
-    call_PlaySoundEffect_battleObject_applyHPAndHandleSpecial_800E2FC(SOUND_UNK_8A, spawned.r2);
-    return 0;
+     * position, and play the hit sound. */
+    object_add_hp(obj, hp);
+
+    u32 x = obj->XCoord;
+    u32 y = obj->YCoord;
+    u32 z = obj->ZCoord;
+    spawn_effect_object_0(x, y, z, HIT_SPARK_PARAMS);
+    play_sound_effect(SOUND_UNK_8A, y);
+    return (HpChangeOutcome){0, z};
+}
+
+/* Returns 1 if the special path was taken, 0 if HP was applied normally. */
+u32 apply_hp_and_handle_special(u32 hp, u32 checkSpecial, u32 savedR4, BattleObject *obj) {
+    return resolve_hp_change(hp, checkSpecial, savedR4, obj).tookSpecialPath;
 }
 
 /* battleObject_applyHPAndHandleSpecial_800E2FC(r0 = hp delta, r1 = check special,
  *   r5 = battle object) -> r0 = 1 if special effect path taken, else 0.
- * The original pushes/pops r4, r6, r7, so they are restored after the callees. */
+ * The original keeps r4-r7, so they are restored after the callees. */
 Next battleObject_applyHPAndHandleSpecial_800E2FC(void) {
-    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    R0 = apply_hp_and_handle_special(R0, R1, savedR4, G(BattleObject, R5));
-    R4 = savedR4;
-    R6 = savedR6;
-    R7 = savedR7;
+    u32 savedR4 = R4, object = R5, savedR6 = R6, savedR7 = R7;
+    HpChangeOutcome outcome = resolve_hp_change(R0, R1, savedR4, G(BattleObject, R5));
+    R0 = outcome.tookSpecialPath;
+    R3 = outcome.effectHeight;
+    R4 = savedR4, R5 = object, R6 = savedR6, R7 = savedR7;
     RETURN_TO_CALLER();
 }
 

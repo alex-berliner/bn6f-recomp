@@ -116,23 +116,37 @@ Next gfxTransfer_8033978(void) {
  * PET menu scene dispatcher (singleton scene state eS2011E30).
  *
  * Each tick this runs the handler selected by the scene's state byte
- * (oS2011E30_PETStateIndex). The real-world and internet variants of the scene
- * have separate handler tables; in the real world the CopyBot / PetNavi
- * event flags choose between the two table entries allocated per state
- * (PetNavi active picks the even entry, otherwise the odd one). If the
- * PET menu data check fails the scene does nothing this tick.
- *
- * The original wraps the whole dispatch in a push/pop of the callee-saved
- * values: the handlers are guest code that clobber them, so the caller's
- * values always come back unchanged (handled by the adapter).
+ * (PETStateIndex). The real-world and internet variants of the scene have
+ * separate handler tables; in the real world the CopyBot / PetNavi event flags
+ * choose between the two table entries allocated per state (PetNavi active
+ * picks the even entry, otherwise the odd one). If the PET menu data check
+ * fails the scene does nothing this tick.
  */
+
+PetMenuFlagTest test_pet_menu_flag(u32 mask);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+void callback_noop(void);
+u32 init_battle_start_overlay(Rec_apply_offset_and_tick_state_ptr *state_ptr);
+void update_real_world_battle_object(Rec_apply_offset_and_tick_state_ptr *battle_object);
+void run_start_anim_frame(S2011E30 *anim_state);
+void battle_resetState(S2011E30 *work);
+void step_battle_start_overlay(S2011E30 *overlay);
+void queue_battle_intro_oam(S2011E30 *intro);
+void noop_8033B08_typed(void);
+hp_draw_regs draw_internet_hud(S2011E30 *self, u32 carriedValue);
+hp_draw_regs update_in_internet(S2011E30 *self, u32 digit_draw_value);
+hp_draw_regs update_overworld_hud(S2011E30 *hud, u32 incoming_ease_direction);
+hp_draw_regs redraw_overworld_ui(S2011E30 *ui_state, u32 incoming_ease_dir);
+hp_draw_regs draw_hud_overlays(S2011E30 *hudObject, u32 hpDigitsInput);
+hp_draw_regs draw_overworld_hud(S2011E30 *hud, u32 digit_carry);
 
 #define HANDLER_ENTRY_BYTES 4 /* each jump table entry is 4 bytes */
 #define STATE_SLOT_BYTES    8 /* a scene state owns two adjacent entries */
 
-#define PET_MENU_FLAG_BANK     0x17 /* event flag bank for CopyBot / PetNavi */
-#define PET_MENU_FLAG_COPYBOT  0x29 /* EVENT_COPYBOT_ACTIVE */
-#define PET_MENU_FLAG_PET_NAVI 0x1D /* EVENT_PET_NAVI_ACTIVE */
+#define PET_MENU_SKIP_SCENE_MASK 1    /* PET menu flag that suspends the scene */
+#define PET_MENU_FLAG_BANK       0x17 /* event flag bank for CopyBot / PetNavi */
+#define PET_MENU_FLAG_COPYBOT    0x29 /* EVENT_COPYBOT_ACTIVE */
+#define PET_MENU_FLAG_PET_NAVI   0x1D /* EVENT_PET_NAVI_ACTIVE */
 
 /* Byte offsets of the real-world handler table entries (entry * 4). */
 enum {
@@ -164,185 +178,96 @@ enum {
     INTERNET_SLOT_OVERLAY_C = 40      /* entry 10 */
 };
 
-/* register form: calls TestPETMenuDataFlag outside this file, which has no typed C interface yet */
-bool pet_menu_data_flag_set(u32 mode) {
-    R0 = mode;
-    GUEST_CALL(TestPETMenuDataFlag);
-    return !ZERO_FLAG(); /* Z clear: check says "skip the scene update" */
-}
-
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
+/* True when the given story event flag is set. */
 static bool event_flag_set_dispatch_80339CC(u32 bank, u32 flag) {
-    R0 = bank; /* movflag loads the flag bank into r0 ... */
-    R1 = flag; /* ... and the flag index into r1 */
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();
-}
-
-/* register form: calls callback_noop_8033A7C outside this file, which has no typed C interface yet */
-static void call_callback_noop_8033A7C(u32 self) {
-    R5 = self;
-    GUEST_CALL(callback_noop_8033A7C);
-}
-
-/* register form: calls battle_initBattleStartOverlay_8033A80 outside this file, which has no typed C interface yet */
-static void call_sub_8033A80(u32 self) {
-    R5 = self;
-    GUEST_CALL(battle_initBattleStartOverlay_8033A80);
-}
-
-/* register form: calls onUpdateInRealWorld_8033A96 outside this file, which has no typed C interface yet */
-static void call_onUpdateInRealWorld_8033A96(u32 self) {
-    R5 = self;
-    GUEST_CALL(onUpdateInRealWorld_8033A96);
-}
-
-/* register form: calls battle_runStartAnimFrame outside this file, which has no typed C interface yet */
-static void call_sub_8033AB0(u32 self) {
-    R5 = self;
-    GUEST_CALL(battle_runStartAnimFrame);
-}
-
-/* register form: calls battle_resetState_8033AC4 outside this file, which has no typed C interface yet */
-static void call_battle_resetState_8033AC4(u32 self) {
-    R5 = self;
-    GUEST_CALL(battle_resetState_8033AC4);
-}
-
-/* register form: calls battle_stepBattleStartOverlay outside this file, which has no typed C interface yet */
-static void call_sub_8033ADC(u32 self) {
-    R5 = self;
-    GUEST_CALL(battle_stepBattleStartOverlay);
-}
-
-/* register form: calls battle_queueBattleIntroOam outside this file, which has no typed C interface yet */
-static void call_sub_8033AF0(u32 self) {
-    R5 = self;
-    GUEST_CALL(battle_queueBattleIntroOam);
-}
-
-/* register form: calls noop_8033B08 outside this file, which has no typed C interface yet */
-static void call_noop_8033B08(u32 self) {
-    R5 = self;
-    GUEST_CALL(noop_8033B08);
-}
-
-/* register form: calls ow_drawInternetHud outside this file, which has no typed C interface yet */
-static void call_sub_8033B0C(S2011E30 *self) {
-    R5 = (u32)(uintptr_t)self;
-    GUEST_CALL(ow_drawInternetHud);
-}
-
-/* register form: calls onUpdateInInternet_8033B1E outside this file, which has no typed C interface yet */
-static void call_onUpdateInInternet_8033B1E(S2011E30 *self) {
-    R5 = (u32)(uintptr_t)self;
-    GUEST_CALL(onUpdateInInternet_8033B1E);
-}
-
-/* register form: calls internet_updateOverworldHud outside this file, which has no typed C interface yet */
-static void call_sub_8033B30(S2011E30 *self) {
-    R5 = (u32)(uintptr_t)self;
-    GUEST_CALL(internet_updateOverworldHud);
-}
-
-/* register form: calls internet_redrawOverworldUi outside this file, which has no typed C interface yet */
-static void call_sub_8033B46(S2011E30 *self) {
-    R5 = (u32)(uintptr_t)self;
-    GUEST_CALL(internet_redrawOverworldUi);
-}
-
-/* register form: calls ow_drawHudOverlays outside this file, which has no typed C interface yet */
-static void call_sub_8033B5C(S2011E30 *self) {
-    R5 = (u32)(uintptr_t)self;
-    GUEST_CALL(ow_drawHudOverlays);
-}
-
-/* register form: calls ow_drawOverworldHud outside this file, which has no typed C interface yet */
-static void call_sub_8033B6E(S2011E30 *self) {
-    R5 = (u32)(uintptr_t)self;
-    GUEST_CALL(ow_drawOverworldHud);
+    EventFlagByte eventFlag = story_flag_test_from_immediate(bank, flag);
+    return (eventFlag.value & eventFlag.mask) != 0;
 }
 
 /* Run the real-world handler for the table byte offset `slot`
  * (JumpTable8033A1C entry slot / 4). */
-static void run_real_world_handler(u32 slot, u32 self) {
+static void run_real_world_handler(u32 slot, S2011E30 *self) {
     switch (slot) {
     case REAL_SLOT_NOOP:
-        call_callback_noop_8033A7C(self);
+        callback_noop();
         break;
     case REAL_SLOT_START_OVERLAY:
     case REAL_SLOT_START_OVERLAY_B:
     case REAL_SLOT_START_OVERLAY_C:
-        call_sub_8033A80(self);
+        init_battle_start_overlay((Rec_apply_offset_and_tick_state_ptr *)self);
         break;
     case REAL_SLOT_UPDATE_A:
     case REAL_SLOT_UPDATE_B:
     case REAL_SLOT_UPDATE_C:
-        call_onUpdateInRealWorld_8033A96(self);
+        update_real_world_battle_object((Rec_apply_offset_and_tick_state_ptr *)self);
         break;
     case REAL_SLOT_START_ANIM:
-        call_sub_8033AB0(self);
+        run_start_anim_frame(self);
         break;
     case REAL_SLOT_RESET:
-        call_battle_resetState_8033AC4(self);
+        battle_resetState(self);
         break;
     case REAL_SLOT_STEP_OVERLAY:
-        call_sub_8033ADC(self);
+        step_battle_start_overlay(self);
         break;
     case REAL_SLOT_INTRO_OAM:
-        call_sub_8033AF0(self);
+        queue_battle_intro_oam(self);
+        break;
+    default: /* outside the table */
         break;
     }
 }
 
 /* Run the internet handler for the table byte offset `slot`
- * (JumpTableInternet8033A4C entry slot / 4). */
-static void run_internet_handler(u32 slot, S2011E30 *self) {
+ * (JumpTableInternet8033A4C entry slot / 4). Returns what the HUD drawing
+ * handler produced, or `hud` unchanged if no HUD was drawn. */
+static hp_draw_regs run_internet_handler(u32 slot, S2011E30 *self, u32 easeDirection, hp_draw_regs hud) {
     switch (slot) {
     case INTERNET_SLOT_NOOP:
-        call_noop_8033B08((u32)(uintptr_t)self);
+        noop_8033B08_typed();
         break;
     case INTERNET_SLOT_OVERLAY:
     case INTERNET_SLOT_OVERLAY_B:
     case INTERNET_SLOT_OVERLAY_C:
-        call_sub_8033B0C(self);
+        hud = draw_internet_hud(self, easeDirection);
         break;
     case INTERNET_SLOT_UPDATE_A:
     case INTERNET_SLOT_UPDATE_B:
     case INTERNET_SLOT_UPDATE_C:
-        call_onUpdateInInternet_8033B1E(self);
+        hud = update_in_internet(self, easeDirection);
         break;
     case INTERNET_SLOT_HUD:
-        call_sub_8033B30(self);
+        hud = update_overworld_hud(self, easeDirection);
         break;
     case INTERNET_SLOT_REDRAW:
-        call_sub_8033B46(self);
+        hud = redraw_overworld_ui(self, easeDirection);
         break;
     case INTERNET_SLOT_HUD_OVERLAYS:
-        call_sub_8033B5C(self);
+        hud = draw_hud_overlays(self, easeDirection);
         break;
     case INTERNET_SLOT_OVERWORLD_HUD:
-        call_sub_8033B6E(self);
+        hud = draw_overworld_hud(self, easeDirection);
+        break;
+    default: /* outside the table */
         break;
     }
+    return hud;
 }
 
-/* Advance the PET menu scene by one tick. The handler callees leave their
- * results in the guest registers; the adapter restores the caller's
- * saved values afterwards. */
-void dispatch_pet_menu_scene(void) {
-    if (pet_menu_data_flag_set(1)) {
-        return;
+/* Advance the PET menu scene by one tick. `easeDirection` goes to the internet
+ * HUD drawers; `hudValue` is the drawers' last output value, kept when nothing
+ * draws the HUD this tick. */
+hp_draw_regs run_pet_menu_scene(u32 easeDirection, u32 hudValue) {
+    hp_draw_regs hud = {0, 0, 0, hudValue};
+
+    if (test_pet_menu_flag(PET_MENU_SKIP_SCENE_MASK).result != 0) {
+        return hud;
     }
 
-    GameState *gameState = eToolkit.GameStatePtr;
-    u32 mapGroup = gameState->MapGroup;
-
-    if (mapGroup >= INTERNET_MAP_GROUP_START) {
+    if (eToolkit.GameStatePtr->MapGroup >= INTERNET_MAP_GROUP_START) {
         /* Internet: the state byte indexes the internet table directly. */
-        u32 slot = eS2011E30.PETStateIndex * STATE_SLOT_BYTES;
-        run_internet_handler(slot, &eS2011E30);
-        return;
+        u32 internetSlot = eS2011E30.PETStateIndex * STATE_SLOT_BYTES;
+        return run_internet_handler(internetSlot, &eS2011E30, easeDirection, hud);
     }
 
     /* Real world: each state owns two table entries; the CopyBot/PetNavi
@@ -360,15 +285,20 @@ void dispatch_pet_menu_scene(void) {
         slot = state * STATE_SLOT_BYTES - HANDLER_ENTRY_BYTES; /* neither flag: odd entry */
     }
 
-    run_real_world_handler(slot, A_eS2011E30);
+    run_real_world_handler(slot, &eS2011E30);
+    return hud;
 }
 
-/* Entry point: runs one tick of the PET menu scene dispatcher. The
- * caller's saved values are handed back unchanged, since the handlers
- * are guest code that clobbers them. */
+/* One tick of the PET menu scene for C callers, which supply no HUD input. */
+void dispatch_pet_menu_scene(void) {
+    run_pet_menu_scene(0, 0);
+}
+
+/* Entry point: runs one tick of the PET menu scene dispatcher. The caller's
+ * saved values are handed back unchanged. */
 Next dispatch_80339CC(void) {
     u32 callerR4 = R4, callerR5 = R5, callerR6 = R6, callerR7 = R7;
-    dispatch_pet_menu_scene();
+    R8 = run_pet_menu_scene(R6, R8).r8;
     R4 = callerR4, R5 = callerR5, R6 = callerR6, R7 = callerR7;
     RETURN_TO_CALLER();
 }

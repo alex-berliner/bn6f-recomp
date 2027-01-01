@@ -986,7 +986,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
  * install its scroll callbacks, turn on the LCD control bits it needs and
  * load its background animation. The two extra values are handed through
  * the callback installation, and what comes back goes on to the loader. */
-static BGAnimLoadResult load_map_bg_anim_RobotControlComp_LoadBGAnim(u32 extra_a, u32 extra_b) {
+BGAnimLoadResult load_map_bg_anim_RobotControlComp_LoadBGAnim(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
 
     /* Per-map table of scroll callbacks and LCD control flags */
@@ -1235,7 +1235,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
 /* Install the current map's BG scroll callbacks, enable its extra LCD control
  * bits, then load the map's BG animation data. The two extra values are passed
  * through the scroll callback setup. */
-static BGAnimLoadResult load_aquarium_map_background(u32 extra_a, u32 extra_b) {
+BGAnimLoadResult load_aquarium_map_background(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     /* Per map: three scroll callbacks, then the LCD control bits to OR in. */
@@ -1504,7 +1504,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
  * control value, then load its BG animation data. The two extra values are
  * handed on to the scroll callback setup. Returns what the BG animation load
  * leaves behind. */
-static BGAnimLoadResult load_judge_tree_bg(u32 scroll_extra_a, u32 scroll_extra_b) {
+BGAnimLoadResult load_judge_tree_bg(u32 scroll_extra_a, u32 scroll_extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
 
@@ -1777,7 +1777,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
  * off_806A18C holds one BG animation data address per map.
  * The extra values are handed through the scroll callback setup; the result is
  * what the animation load hands back. */
-static BGAnimLoadResult load_map_background(u32 extra_a, u32 extra_b) {
+BGAnimLoadResult load_map_background(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     const Rec_off_806A158 *setup = &off_806A158[map_number];
@@ -2061,7 +2061,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
 /* Set up the animated, scrolling background for the current Pavilion comp map:
  * install its BG scroll callbacks, enable its LCD control bits and load its BG animation.
  * The two extra values are handed on to the callback installer. Returns what the BG animation load leaves. */
-static BGAnimLoadResult load_current_pavilion_bg(u32 extra_a, u32 extra_b) {
+BGAnimLoadResult load_current_pavilion_bg(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     const Rec_off_806ABCC *scroll_entry = &off_806ABCC[game_state->MapNumber];
 
@@ -2341,7 +2341,7 @@ static inline u32 call_GetRenderInfoLCDControl_HomePages_LoadBGAnim(void) {
  * register, and start its BG animation data. The two extra values are handed
  * through the scroll callback installer; the result is that of the animation
  * loader. */
-static BGAnimLoadResult load_home_page_bg_anim(u32 extraA, u32 extraB) {
+BGAnimLoadResult load_home_page_bg_anim(u32 extraA, u32 extraB) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 mapNumber = gameState->MapNumber;
     /* Per map: three BG scroll callbacks and the extra LCD control bits. */
@@ -2752,7 +2752,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
 /* Set up the background scrolling and animation for the current Comps1 map.
  * The two extra values are passed through the scroll callback setup to the
  * animation loader, whose result is returned. */
-static BGAnimLoadResult load_map_bg_anim_Comps1_LoadBGAnim(u32 extra_a, u32 extra_b) {
+BGAnimLoadResult load_map_bg_anim_Comps1_LoadBGAnim(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     /* Per-map entry: three scroll callbacks, then the bits to turn on in the LCD control value. */
@@ -3105,7 +3105,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
 /* Set up the current Comps2 (computer area) map's background: install its BG
  * scroll callbacks, enable its extra LCD control bits and load its BG animation.
  * The two extra values are handed through the scroll callback installation. */
-static BGAnimLoadResult setup_comps2_background(u32 extra_a, u32 extra_b) {
+BGAnimLoadResult setup_comps2_background(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     /* Per-map entry: three BG scroll callbacks and LCD control bits. */
     const Rec_off_806FD8C *scroll_entry = &off_806FD8C[game_state->MapNumber];
@@ -3445,7 +3445,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
  * enable its extra LCD control bits and load its animated-background data.
  * The two extra values are only handed through the scroll callback setup;
  * the result is that of the background animation load. */
-static BGAnimLoadResult load_central_area_bg(u32 extraA, u32 extraB) {
+BGAnimLoadResult load_central_area_bg(u32 extraA, u32 extraB) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 mapNumber = gameState->MapNumber;
 
@@ -3699,7 +3699,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
 /* Set up the background of the current Seaside Area map: install its scroll callbacks,
  * enable its LCD control bits and load its BG tile animation.
  * The two extra values are handed through the callees and come back in the result when unchanged. */
-static BGAnimLoadResult setup_seaside_area_bg(u32 extra_a, u32 extra_b) {
+BGAnimLoadResult setup_seaside_area_bg(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     Rec_off_8075568 *setup = &off_8075568[game_state->MapNumber];
 
@@ -3939,7 +3939,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
  * turn on its extra LCD control bits and start its background tile animation.
  * The two extra values are handed through the callback installation; the result
  * is what loading the animation leaves behind. */
-static BGAnimLoadResult load_green_area_background(u32 extra_a, u32 extra_b) {
+BGAnimLoadResult load_green_area_background(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     const Rec_off_8077E18 *scroll_setup = &off_8077E18[game_state->MapNumber];
 
@@ -4178,7 +4178,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
 /* Set up the background of the current Underground map: install its scroll
  * callbacks, enable its LCD control bits and load its BG tile animation.
  * The incoming extra values are only handed on to the callees. */
-static BGAnimLoadResult setup_underground_background(u32 extra_in_a, u32 extra_in_b) {
+BGAnimLoadResult setup_underground_background(u32 extra_in_a, u32 extra_in_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     Rec_off_8079420 *bg_entry = &off_8079420[game_state->MapNumber];
 
@@ -4422,7 +4422,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
 /* Set up the BG scroll callbacks and LCD control bits for the current Sky/ACDC
  * area map, then load its BG animation data. The extra values are handed through
  * the callback setup; the result is what the animation loader leaves. */
-static BGAnimLoadResult load_map_bg_effects(u32 extra_a, u32 extra_b) {
+BGAnimLoadResult load_map_bg_effects(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
 
@@ -4750,7 +4750,7 @@ static inline u32 call_GetRenderInfoLCDControl_Undernet_LoadBGAnim(void) {
 /* Set up the animated background of the current Undernet map: install its BG
  * scroll callbacks, enable its extra LCD control bits and load its BG animations.
  * The two extra values are handed through the scroll callback installation. */
-static BGAnimLoadResult install_undernet_bg_anim(u32 extra_a, u32 extra_b) {
+BGAnimLoadResult install_undernet_bg_anim(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     const Rec_off_807CF5C *scroll_entry = &off_807CF5C[game_state->MapNumber];
 
@@ -5026,7 +5026,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
 /* Set up the animated background of the current Graveyard / Immortal Area map:
  * install its BG scroll callbacks, enable its LCD control bits and load its BG animation.
  * The two extra values are handed to the callback installer, which may give them back. */
-static BGAnimLoadResult load_map_bg_anim(u32 extra_a, u32 extra_b) {
+BGAnimLoadResult load_map_bg_anim(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     const Rec_off_807EE0C *scroll_entry = &off_807EE0C[game_state->MapNumber];
 

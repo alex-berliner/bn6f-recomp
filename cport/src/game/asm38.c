@@ -3731,188 +3731,134 @@ Next object_applyElementPanelRules_3007708(void) {
 }
 
 /* ── object_updateCollisionPanels_300777C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setPanelCollisionBit has no typed C interface yet */
-static inline void call_object_setPanelCollisionBit(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(object_setPanelCollisionBit);
-}
+/* Region byte of a collision object: bit 7 picks the fixed panel block, the rest indexes a table. */
+enum {
+    REGION_FIXED_BLOCK = 0x80,
+    REGION_INDEX_MASK = 0x7F,
+    OFFSET_LIST_END = 0x7F, /* dx value that ends a panel offset list */
+    FIRST_PANEL_COLUMN_object_updateCollisionPanels_300777C = 1,
+    FIRST_PANEL_ROW_object_updateCollisionPanels_300777C = 1,
+    LAST_PANEL_COLUMN_object_updateCollisionPanels_300777C = 6,
+    LAST_PANEL_ROW_object_updateCollisionPanels_300777C = 3
+};
 
+/* One entry of a region's panel offset list (layout as this function uses it). */
 typedef struct {
-    u32 r1, r2, r3, r4;
-    CollisionData *r5;
-    u32 r6, r7;
-} call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C;
-/* register form: generated wrapper: _object_updatePanelParameters has no typed C interface yet */
-static inline call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C
-call__object_updatePanelParameters_object_updateCollisionPanels_300777C(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6,
-                                                                        u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(_object_updatePanelParameters);
-    return (call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C){
-        R1, R2, R3, R4, G(CollisionData, R5), R6, R7};
-}
+    s8 dx;
+    s8 dy;
+} PanelOffset;
 
-/* Operands of the final compare. The adapter sets N Z C V from lhs - rhs. */
+/* Operands of the walk's final compare. */
 typedef struct {
-    u32 lhs;
-    u32 rhs;
-} CompareOperands;
+    u32 compared;
+    u32 limit;
+} CollisionWalkCompare;
 
-/* Exit state that the adapter writes back to the guest registers. */
-
-/* register form: the original sets r2 to the function pointer and r3 to the
- * entry r8 (mov r3, r8 at entry) before this call, and the callee sees both. */
-static u32 guest_getFlipDirection(u32 alliance, u32 flip, u32 entry_r8) {
-    R2 = A_object_getFlipDirection + 1;
-    R3 = entry_r8;
-    R0 = alliance;
-    R1 = flip;
-    GUEST_CALL(object_getFlipDirection);
-    return R0;
-}
-
-/* register form: the original loads PanelY into r2 and the function pointer into r3
- * before object_isValidPanel. Returns the Z flag: Z set means skip this panel. */
-static bool guest_isValidPanel_Z(u32 panel_x, u32 panel_y, u32 panel_y_byte) {
-    R0 = panel_x;
-    R1 = panel_y;
-    R2 = panel_y_byte;
-    R3 = A_object_isValidPanel + 1;
-    GUEST_CALL(object_isValidPanel);
-    return ZERO_FLAG();
-}
-
-/* register form: the original keeps the table words in r2/r3 and pushes/pops r4
- * around the call. Returns r0: nonzero means the slot is in use. */
-static u32 guest_checkPanelParameters(u32 column, u32 row, u32 table_word0, u32 table_word1) {
-    u32 saved_r4 = R4;
-    R0 = column;
-    R1 = row;
-    R2 = table_word0;
-    R3 = table_word1;
-    R4 = A_object_checkPanelParameters + 1;
-    GUEST_CALL(object_checkPanelParameters);
-    R4 = saved_r4;
-    return R0;
-}
-
-/* register form: the original reloads r2/r3 with the table words (ldr at block
- * start, pop at each iteration end). */
-static void guest_setBlockTableRegs(u32 table_word0, u32 table_word1) {
-    R2 = table_word0;
-    R3 = table_word1;
-}
+u32 set_panel_collision_bit(u32 panelIndex, u32 column, CollisionData *collisionData);
+u32 update_panel_parameters__object_updatePanelParameters(u32 panelX, u32 panelY);
+u32 flip_direction(u32 a, u32 b);
+PanelOnGrid panel_on_grid(u32 column, u32 row);
+PanelTest test_panel_with_checked_index(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear, u32 *checked_index);
 
 /* Region bit 7 clear: walk this region's panel offset list. Each entry is a signed
- * (dx, dy) byte pair, ended by 0x7F. dx is scaled by the flip direction. */
-static CompareOperands update_offset_list_panels(CollisionData *object, u32 entry_r8) {
-    CompareOperands last;
-    u32 region = object->Region;
-    u32 list = (u32)(uintptr_t)PanelOffsetListsPointerTable[region];
-    CollisionData *data = object;
-    u32 flip = guest_getFlipDirection(data->Alliance, data->Flip, entry_r8);
+ * (dx, dy) pair relative to the object's panel; dx is mirrored by the facing direction.
+ * The three out values are the walk's working values; the panel parameter update
+ * leaves its own behind, so nothing is stored after it. */
+static CollisionWalkCompare update_offset_list_panels(CollisionData *object, u32 region, u32 params_row, u32 *row_out,
+                                                      u32 *bitmap_out, u32 *filter_out) {
+    const PanelOffset *offset = (const PanelOffset *)PanelOffsetListsPointerTable[region];
+    u32 direction = flip_direction(object->Alliance, object->Flip);
+    CollisionWalkCompare out;
+
+    /* values left if the list is empty */
+    *row_out = object->Flip;
+    *bitmap_out = A_object_getFlipDirection + 1;
+    *filter_out = params_row;
 
     for (;;) {
-        s32 dx = LDS8(list);
-        if (dx == 0x7F) {
-            break; /* end-of-list marker */
+        s32 dx = offset->dx;
+        if (dx == OFFSET_LIST_END) {
+            break;
         }
 
-        s32 dy = LDS8(list + 1);
-        u32 panel_y_byte = data->PanelY;
-        u32 panel_x = dx * flip + data->PanelX;
-        u32 panel_y = dy + panel_y_byte;
+        s32 dy = offset->dy;
+        u32 panel_y_origin = object->PanelY;
+        u32 panel_x = dx * direction + object->PanelX;
+        u32 panel_y = dy + panel_y_origin;
+        PanelOnGrid on_grid = panel_on_grid(panel_x, panel_y);
 
-        if (!guest_isValidPanel_Z(panel_x, panel_y, panel_y_byte)) {
-            call_object_setPanelCollisionBit(panel_x, panel_y, (u32)(uintptr_t)data);
-            call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C upd =
-                call__object_updatePanelParameters_object_updateCollisionPanels_300777C(
-                    panel_x, panel_y, list, (u32)(uintptr_t)data, flip, panel_x);
-            list = upd.r4;
-            data = upd.r5;
-            flip = upd.r6;
+        *row_out = on_grid.row;
+        *bitmap_out = panel_y_origin;
+        *filter_out = A_object_isValidPanel + 1;
+        if (on_grid.valid != 0) {
+            *row_out = panel_y;
+            *bitmap_out = set_panel_collision_bit(panel_x, panel_y, object);
+            update_panel_parameters__object_updatePanelParameters(panel_x, panel_y);
         }
-        list += 2;
+        offset++;
     }
 
-    last.lhs = 0x7F; /* final cmp: 0x7F against 0x7F */
-    last.rhs = 0x7F;
-    return last;
-}
-
-/* Region bit 7 set: check a fixed block of panel slots (columns 1..6, rows 1..3).
- * Each accepted slot gets its collision bit set and its parameters updated. */
-static CompareOperands update_fixed_block_panels(CollisionData *object, u32 entry_r4, u32 entry_r8) {
-    CompareOperands last;
-    CollisionData *data = object;
-    u32 region = data->Region;
-    const Rec_byte_8019C34 *table = &byte_8019C34[(region & 0x7F)]; /* 8-byte entries */
-    u32 word0 = table->unk_00;
-    u32 word1 = table->unk_04;
-    u32 r4 = entry_r4;
-    u32 column;
-    u32 row;
-
-    guest_setBlockTableRegs(word0, word1);
-    for (row = 1; (s32)row <= 3; row++) {
-        for (column = 1; (s32)column <= 6; column++) {
-            if (guest_checkPanelParameters(column, row, word0, word1) != 0) {
-                call_object_setPanelCollisionBit(column, row, (u32)(uintptr_t)data);
-                call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C upd =
-                    call__object_updatePanelParameters_object_updateCollisionPanels_300777C(
-                        row, entry_r8, r4, (u32)(uintptr_t)data, column, row);
-                r4 = upd.r4;
-                data = upd.r5;
-                column = upd.r6; /* loop counters come back from the callee */
-                row = upd.r7;
-            }
-            guest_setBlockTableRegs(word0, word1); /* iteration end restores r2/r3 */
-        }
-    }
-
-    last.lhs = row; /* final cmp: row (now 4) against 3 */
-    last.rhs = 3;
-    return last;
-}
-
-/* Typed core. Registers the original restores on exit are passed in and returned. */
-CollisionUpdateExit update_collision_panels_object_updateCollisionPanels_300777C(CollisionData *object, u32 entry_r4,
-                                                                                 u32 entry_r5, u32 entry_r6,
-                                                                                 u32 entry_r7, u32 entry_r8) {
-    CollisionUpdateExit out;
-    CompareOperands last;
-    u32 region = object->Region;
-
-    if (region & 0x80) {
-        last = update_fixed_block_panels(object, entry_r4, entry_r8);
-    } else {
-        last = update_offset_list_panels(object, entry_r8);
-    }
-
-    out.object = (u32)(uintptr_t)object;
-    out.r4 = entry_r4;
-    out.r5 = entry_r5;
-    out.r6 = entry_r6;
-    out.r7 = entry_r7;
-    out.flag_lhs = last.lhs;
-    out.flag_rhs = last.rhs;
+    out.compared = OFFSET_LIST_END;
+    out.limit = OFFSET_LIST_END;
     return out;
 }
 
+/* Region bit 7 set: scan the whole grid (columns 1..6, rows 1..3). Each panel that
+ * passes the region's flag filter gets its collision bit set. */
+static CollisionWalkCompare update_fixed_block_panels(CollisionData *object, u32 region, u32 params_row, u32 *row_out,
+                                                      u32 *bitmap_out, u32 *filter_out) {
+    const Rec_byte_8019C34 *filter = &byte_8019C34[region & REGION_INDEX_MASK];
+    u32 wanted_set = filter->unk_00;
+    u32 wanted_clear = filter->unk_04;
+    CollisionWalkCompare out;
+    s32 column;
+    s32 row;
+
+    for (row = FIRST_PANEL_ROW_object_updateCollisionPanels_300777C;
+         row <= LAST_PANEL_ROW_object_updateCollisionPanels_300777C; row++) {
+        for (column = FIRST_PANEL_COLUMN_object_updateCollisionPanels_300777C;
+             column <= LAST_PANEL_COLUMN_object_updateCollisionPanels_300777C; column++) {
+            *filter_out = wanted_clear;
+            PanelTest test = test_panel_with_checked_index(column, row, wanted_set, wanted_clear, filter_out);
+
+            *row_out = test.check.panel_aux;
+            if (test.check.result != 0) {
+                *row_out = row;
+                *bitmap_out = set_panel_collision_bit(column, row, object);
+                /* the parameters are recomputed for (row, params_row), not (column, row) */
+                *row_out = params_row;
+                update_panel_parameters__object_updatePanelParameters(row, params_row);
+            }
+        }
+    }
+
+    *bitmap_out = wanted_set;
+    *filter_out = wanted_clear;
+    out.compared = row;
+    out.limit = LAST_PANEL_ROW_object_updateCollisionPanels_300777C;
+    return out;
+}
+
+/* Set the collision bits of the panels covered by this object's collision region. */
+CollisionWalkCompare update_collision_panels_object_updateCollisionPanels_300777C(CollisionData *object, u32 params_row,
+                                                                                  u32 *row_out, u32 *bitmap_out,
+                                                                                  u32 *filter_out) {
+    u32 region = object->Region;
+
+    if (region & REGION_FIXED_BLOCK) {
+        return update_fixed_block_panels(object, region, params_row, row_out, bitmap_out, filter_out);
+    }
+    return update_offset_list_panels(object, region, params_row, row_out, bitmap_out, filter_out);
+}
+
 Next object_updateCollisionPanels_300777C(void) {
-    CollisionUpdateExit out =
-        update_collision_panels_object_updateCollisionPanels_300777C(G(CollisionData, R0), R4, R5, R6, R7, R8);
-    R0 = R8 = out.object;
-    R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
-    SET_FLAGS_CMP(out.flag_lhs, out.flag_rhs);
+    u32 object = R0;
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    CollisionWalkCompare out =
+        update_collision_panels_object_updateCollisionPanels_300777C(G(CollisionData, object), R8, &R1, &R2, &R3);
+    R0 = R8 = object;
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
+    SET_FLAGS_CMP(out.compared, out.limit);
     RETURN_TO_CALLER();
 }
 

@@ -13,7 +13,7 @@
  * The attack's AttackStep byte is a byte offset into the handler table (unscaled). */
 
 u32 attack_begin_or_end(BattleObject *obj, AIAttackVars *attack);
-void spawn_attack_effect_and_hit(BattleObject *actor);
+u32 spawn_effect_then_hit(BattleObject *actor, AIAttackVars *attackVars);
 HitElementCheck apply_attack_step_if_flagged(BattleObject *battleObject, AIAttackVars *attackVars);
 u32 end_attack_if_frame_flagged(BattleObject *object);
 
@@ -34,7 +34,7 @@ static void dispatch_hit_element(BattleObject *object, AIAttackVars *attackVars,
         *handlerValue = attack_begin_or_end(object, attackVars);
         break;
     case HIT_HANDLER_SPAWN_EFFECT:
-        spawn_attack_effect_and_hit(object);
+        *handlerValue = spawn_effect_then_hit(object, (AIAttackVars *)object->AIDataPtr->AttackVars);
         break;
     case HIT_HANDLER_APPLY_ON_FRAME_FLAG: {
         HitElementCheck check = apply_attack_step_if_flagged(object, attackVars);
@@ -139,89 +139,49 @@ Next battle_attackStartAnim1WaitFrameFlag_810C46C(void) {
 }
 
 /* ── aiAttack_spawnEffectAndHitObject_810C4B4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1;
-} call_object_getCoordinatesForPanels_result;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result call_object_getCoordinatesForPanels(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result){R0, R1};
-}
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnOnPanelResult spawn_object3C_on_panel(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams,
+                                           BattleObject *parent, u32 damage);
 
-typedef struct {
-    BattleObject *r5;
-    AIAttackVars *r7;
-} call_spawn_t1_0x0_EffectObject_result;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObject(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result){G(BattleObject, R5), G(AIAttackVars, R7)};
-}
+enum {
+    ATTACK_EFFECT_ID = 0x61,  /* effect spawned on the attacker's panel */
+    EFFECT_SIDE_SHIFT = 8,    /* the side bit sits above the effect ID */
+    HIT_SPAWN_Z = 0x10 << 16, /* 16.16 height of the hit object */
+    HIT_SPAWN_PARAMS = 0x10000
+};
 
-typedef struct {
-    u32 r1, r2, r3, r5;
-    AIAttackVars *r7;
-} call_battle_spawnObject3COnPanel_result;
-/* register form: generated wrapper: battle_spawnObject3COnPanel has no typed C interface yet */
-static inline call_battle_spawnObject3COnPanel_result call_battle_spawnObject3COnPanel(u32 r0, u32 r1, u32 r2, u32 r3,
-                                                                                       u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_spawnObject3COnPanel);
-    return (call_battle_spawnObject3COnPanel_result){R1, R2, R3, R5, G(AIAttackVars, R7)};
-}
-
-/* aiAttack_spawnEffectAndHitObject_810C4B4: 0810C4B4-0810C4EE THUMB, bn6f dat31.s:109.
- * Sets the actor's animation to 2, spawns an effect object on its panel
- * (effect ID depends on alliance XOR direction flip), then spawns the hit
- * object on the same panel with the effect's attack vars' damage and sets
- * the attack step to 8. The wrappers leave r1/r3/r5 (and r7) as the
- * original returns them. */
-void spawn_attack_effect_and_hit(BattleObject *actor) {
+/* Sets the actor's animation, spawns an effect object on its panel (the variant
+ * depends on alliance XOR direction flip), then spawns the hit object on the
+ * same panel with the attack's damage and advances the attack step.
+ * Returns the panel column that the hit spawn hands back. */
+u32 spawn_effect_then_hit(BattleObject *actor, AIAttackVars *attackVars) {
     actor->CurAnim = CUR_ANIM_SETTLE;
 
-    /* Effect object, spawned at the actor's panel. */
-    call_object_getCoordinatesForPanels_result coords =
-        call_object_getCoordinatesForPanels(actor->PanelX, actor->PanelY);
+    PanelPos_object_getCoordinatesForPanels pos = panel_to_screen_coords(actor->PanelX, actor->PanelY);
 
     u32 side = actor->Alliance ^ actor->DirectionFlip;
-    u32 effectId = (side << 8) + 0x61;
-    call_spawn_t1_0x0_EffectObject_result effect = call_spawn_t1_0x0_EffectObject(coords.r0, coords.r1, 0, effectId);
+    spawn_effect_object_0(pos.x, pos.y, 0, (side << EFFECT_SIDE_SHIFT) + ATTACK_EFFECT_ID);
 
-    /* The effect call returns the actor (r5) and attack vars (r7) used below. */
-    BattleObject *hitActor = effect.r5;
-    AIAttackVars *hitAttackVars = effect.r7;
+    SpawnOnPanelResult hit = spawn_object3C_on_panel(actor->PanelX, actor->PanelY, 0, HIT_SPAWN_Z, HIT_SPAWN_PARAMS,
+                                                     actor, attackVars->DamageAndExtraDamage);
 
-    /* Hit object, spawned on the same panel with the attack's damage. */
-    u32 panelX = hitActor->PanelX;
-    u32 panelY = hitActor->PanelY;
-    u32 damage = hitAttackVars->DamageAndExtraDamage;
-    call_battle_spawnObject3COnPanel_result hit =
-        call_battle_spawnObject3COnPanel(panelX, panelY, 0, 0x10u << 16, 0x10000, (u32)(uintptr_t)hitActor, damage);
+    attackVars->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
+    return hit.panel_x;
+}
 
-    /* Store the attack step through the attack vars the hit call returned (r7). */
-    hit.r7->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
+void spawn_attack_effect_and_hit(BattleObject *actor) {
+    spawn_effect_then_hit(actor, (AIAttackVars *)actor->AIDataPtr->AttackVars);
 }
 
 Next aiAttack_spawnEffectAndHitObject_810C4B4(void) {
-    /* The wrappers overwrite r4 and r6, but the original pushes and pops them,
-     * so put back the entry values. */
+    /* The spawns can change these registers, but the original keeps them. */
     u32 savedR4 = R4;
+    u32 object = R5;
     u32 savedR6 = R6;
-    spawn_attack_effect_and_hit(G(BattleObject, R5));
+    R1 = spawn_effect_then_hit(G(BattleObject, object), G(AIAttackVars, R7));
     R4 = savedR4;
+    R5 = object;
     R6 = savedR6;
     RETURN_TO_CALLER();
 }

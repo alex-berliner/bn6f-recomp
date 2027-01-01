@@ -220,14 +220,12 @@ def two_parts(monkeypatch):
 def test_the_prompt_lists_the_callers_and_their_registers(two_parts) -> None:
     two_parts("")
     assert mt.caller_needs("callee") == {"caller": ["r3"]}
-    note = mt.needs_note("callee")
-    assert "- caller (calls remove_reserve): r3" in note and "must return what r3 holds at the end" in note
 
 
 def test_a_caller_that_writes_the_register_itself_needs_nothing(two_parts, monkeypatch) -> None:
     two_parts("")
     mt.carry_tree().adapters["caller"].out["R3"] = "result.index"
-    assert mt.needs_note("callee") == ""
+    assert mt.caller_needs("callee") == {}
     mt.carry_tree().adapters["caller"].out["R3"] = "left_r3"            # a pointer: some path may leave the call's value
     assert mt.caller_needs("callee") == {"caller": ["r3"]}
 
@@ -506,3 +504,34 @@ def test_registers_kept_at_a_call_follow_the_original() -> None:
     assert "R5" in mt.kept_at("battle_dispatchStepFadeSet64_803A0A4", "battle_stepFrame")
     assert "R0" not in mt.kept_at("battle_dispatchStepFadeSet64_803A0A4", "battle_stepFrame")
     assert "R5" not in mt.kept_at("battle_drawBattleBottomBar", "rfu_drawConnectedPlayerEntries")
+
+
+def test_tables_with_gaps(monkeypatch, tmp_path: Path) -> None:
+    """A table whose first entry is 0 is a jump table too; its empty entry is no handler (dword_804991C: menu states from 1 on)."""
+    import dispatch_tables
+    units = dispatch_tables.lifted_units()
+    monkeypatch.setattr(dispatch_tables, "lifted_units", lambda: units)
+    (tmp_path / "menu.c").write_text("handler = LD32(A_dword_804991C + 4 * state);")
+    monkeypatch.setattr(mt.cc, "GAME", tmp_path)
+    t = mt.tables_with_gaps(set())["dword_804991C"]
+    assert t.words[0] == 0 and t.handlers[0] == mt.EMPTY and "submenu_tryExit" in mt.entries(t)
+    assert None not in t.handlers and mt.EMPTY not in mt.entries(t)
+
+
+def test_null_where_the_adapter_passes_a_register_is_refused() -> None:
+    part = """static void attack(BattleObject *self, AIAttackVars *vars) {
+    self->Timer = vars->StepTimer;
+}
+
+void run_attack(BattleObject *self%s) {
+    attack(self, %s);
+}
+
+Next battle_attack(void) {
+    attack(G(BattleObject, R5), G(AIAttackVars, R7));
+    RETURN_TO_CALLER();
+}
+"""
+    made_up, right = part % ("", "NULL"), part % (", AIAttackVars *vars", "vars")
+    assert [t for t in mt.tricks(made_up, right) if "run_attack passes NULL as argument 2 of attack" in t]
+    assert not mt.null_for_a_register(right)

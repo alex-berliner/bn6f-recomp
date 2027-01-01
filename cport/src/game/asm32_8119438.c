@@ -6250,7 +6250,7 @@ Next sprite_shrinkStep(void) {
  * Runs the handler for the object's current state. The state byte is a byte
  * offset into the three-entry handler table at off_811B200. */
 
-void setup_object_sprite(S2008450 *obj);
+SpriteUpdateResult setup_gui_object_sprite(S2008450 *obj);
 SpriteUpdateResult sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(S2008450 *sprite);
 void clear_sprite_scale_counter_with_offset_or_mask(S2008450 *sprite, u32 *offset_or_mask);
 
@@ -6266,7 +6266,9 @@ enum {
 static void run_object_state_handler(S2008450 *object, u32 *palette_record, u32 *last_sub_frame) {
     switch (object->CurState) {
     case STATE_SETUP_SPRITE:
-        setup_object_sprite(object);
+        SpriteUpdateResult update_result = setup_gui_object_sprite(object);
+        *last_sub_frame = update_result.last_sub_frame;
+        *palette_record = update_result.palette_record;
         break;
     case STATE_UPDATE_ANIMATION: {
         SpriteUpdateResult update = sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(object);
@@ -6291,110 +6293,80 @@ Next battle_runObjectStateHandler_811B1EC(void) {
 }
 
 /* ── setupGuiObjectSprite_811B20C ── */
-/* register form: calls initGuiSprite_8002770 outside this file, which has no typed C interface yet */
-static void init_gui_sprite_sub_811B20C(u32 gfxId, u32 resourceAddr) {
-    R0 = gfxId;
-    R1 = resourceAddr;
-    GUEST_CALL(initGuiSprite_8002770);
-}
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
+                                                                                   u32 object_addr);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+u32 sprite_update_animation(S2008450 *sprite_ptr);
+SpriteUpdateResult sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(S2008450 *sprite);
 
-/* register form: calls sprite_setAnimation outside this file, which has no typed C interface yet */
-static void sprite_set_animation_sub_811B20C(u32 anim) {
-    R0 = anim;
-    GUEST_CALL(sprite_setAnimation);
-}
+enum {
+    GUI_OBJECT_SPRITE_ID = 9,                                  /* sprite id given to the GUI sprite init */
+    GUI_SPRITE_INIT_BYTE3_setupGuiObjectSprite_811B20C = 0x80, /* value the GUI sprite init puts in sprite byte 3 */
+    ANIM_KIND_ZERO = 0,                                        /* animation for kind 0 */
+    ANIM_OTHER_KIND = 1,                                       /* animation for other kinds */
+    ANIM_OTHER_KIND_ALTERNATE = 2,                             /* same, while the menu's alternate byte is set */
+    GUI_SPRITE_PRIORITY_setupGuiObjectSprite_811B20C = 2,
+    GUI_SPRITE_SLOT_VALUE = 0x130, /* halfword stored in the sprite's slot */
+    GUI_SPRITE_PALETTE_BANK = 2,
+    GUI_SPRITE_SUB_RECORD_FIELD_A = 5 /* byte stored at +0xA of the sprite's sub-record */
+};
 
-/* register form: calls sprite_loadAnimationData outside this file, which has no typed C interface yet */
-static void sprite_load_animation_data_sub_811B20C(void) {
-    GUEST_CALL(sprite_loadAnimationData);
-}
-
-/* register form: calls sprite_noShadow outside this file, which has no typed C interface yet */
-static void sprite_no_shadow_sub_811B20C(void) {
-    GUEST_CALL(sprite_noShadow);
-}
-
-/* register form: calls sprite_setPalette outside this file, which has no typed C interface yet */
-static void sprite_set_palette_sub_811B20C(u32 palette) {
-    R0 = palette;
-    GUEST_CALL(sprite_setPalette);
-}
-
-/* register form: calls sprite_setPriority_8002E14 outside this file, which has no typed C interface yet */
-static void sprite_set_priority_sub_811B20C(u32 priority) {
-    R0 = priority;
-    GUEST_CALL(sprite_setPriority_8002E14);
-}
-
-/* register form: calls slotList_storeHalfwordAndClearField_800306C outside this file, which has no typed C interface yet */
-static void slot_list_store_halfword_and_clear_field_sub_811B20C(u32 value) {
-    R0 = value;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
-}
-
-/* register form: calls sprite_setSubEntryPaletteBank_800304A outside this file, which has no typed C interface yet */
-static void sprite_set_sub_entry_palette_bank_sub_811B20C(u32 bank) {
-    R0 = bank;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-}
-
-/* register form: calls sprite_setSubRecordFieldA_8003060 outside this file, which has no typed C interface yet */
-static void sprite_set_sub_record_field_a_sub_811B20C(u32 value) {
-    R0 = value;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-/* register form: calls sprite_submenuUpdateAnimAndPos_811B298 outside this file, which has no typed C interface yet */
-static void call_sub_811B298(void) {
-    GUEST_CALL(sprite_submenuUpdateAnimAndPos_811B298);
-}
-
-/* register form: calls sprite_objectUpdateAnimation_811B284 outside this file, which has no typed C interface yet */
-static void sprite_object_update_animation(void) {
-    GUEST_CALL(sprite_objectUpdateAnimation_811B284);
-}
-
-/* Initialise the sprite of a GUI object: mark it state 0x23, bind the GUI
- * sprite resource selected by the object's kind byte, pick the animation,
+/* Initialise the sprite of a GUI object: mark it active and visible, bind the
+ * GUI sprite resource selected by the object's kind byte, pick the animation,
  * apply the standard palette/priority/slot settings, then run the first
- * animation update. Leaves r0-r3 holding whatever the last callee left. */
-void setup_object_sprite(S2008450 *obj) {
-    obj->Flags = 0x23; /* obj->state = 0x23 */
+ * animation update and return what that update produced. */
+SpriteUpdateResult setup_gui_object_sprite(S2008450 *obj) {
+    ObjectHeader *header = (ObjectHeader *)obj;
+
+    obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
 
     u32 kind = obj->Param1;
-    init_gui_sprite_sub_811B20C(9, off_811B278[kind]); /* unk_2020484 / unk_202458C */
+    init_gui_sprite_initGuiSprite_8002770(GUI_OBJECT_SPRITE_ID, off_811B278[kind], /* unk_2020484 / unk_202458C */
+                                          (uintptr_t)obj, GUI_SPRITE_INIT_BYTE3_setupGuiObjectSprite_811B20C);
 
-    /* Animation: 0 when the kind byte is clear; otherwise 2 once byte_203778C
-     * is set, else 1. The kind byte is re-read after the sprite init call,
-     * exactly as the original does. */
+    /* The kind byte is re-read after the sprite init call. */
     kind = obj->Param1;
-    u32 anim;
+    u8 anim;
     if (kind == 0) {
-        anim = 0;
+        anim = ANIM_KIND_ZERO;
     } else if (unk_2037780.unk_0C != 0) { /* byte_203778C */
-        anim = 2;
+        anim = ANIM_OTHER_KIND_ALTERNATE;
     } else {
-        anim = 1;
+        anim = ANIM_OTHER_KIND;
     }
 
-    sprite_set_animation_sub_811B20C(anim);
-    sprite_load_animation_data_sub_811B20C();
-    sprite_no_shadow_sub_811B20C();
-    sprite_set_palette_sub_811B20C(0);
-    sprite_set_priority_sub_811B20C(2);
-    slot_list_store_halfword_and_clear_field_sub_811B20C(0x130);
-    sprite_set_sub_entry_palette_bank_sub_811B20C(2);
-    sprite_set_sub_record_field_a_sub_811B20C(5);
-    call_sub_811B298();
-    obj->CurState = 4;  /* obj->field08 = 4 */
-    obj->Animation = 0; /* obj->field0C = 0 */
-    sprite_object_update_animation();
+    set_sprite_animation_sprite_setAnimation(header, anim);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sprite_palette(0, header);
+    set_sprite_priority_sprite_setPriority_8002E14(GUI_SPRITE_PRIORITY_setupGuiObjectSprite_811B20C, header);
+    slot_store_halfword_and_clear_field(GUI_SPRITE_SLOT_VALUE, obj);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(GUI_SPRITE_PALETTE_BANK, header, (uintptr_t)obj);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, GUI_SPRITE_SUB_RECORD_FIELD_A);
+    sprite_update_animation(obj);
+    obj->CurState = CUR_STATE_UPDATE;
+    obj->Animation = 0;
+    return sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(obj);
 }
 
-/* setupGuiObjectSprite_811B20C(r4, r5 = object, r6, r7, lr): no result of its own; flags and
- * r0-r3 are left exactly as the final callee leaves them. */
+void setup_object_sprite(S2008450 *obj) {
+    setup_gui_object_sprite(obj);
+}
+
+/* setupGuiObjectSprite_811B20C(r5 = object) -> r2 = palette record, r3 = last sub-frame index */
 Next setupGuiObjectSprite_811B20C(void) {
-    setup_object_sprite(G(S2008450, R5));
+    u32 object = R5;
+    SpriteUpdateResult result = setup_gui_object_sprite(G(S2008450, object));
+    R2 = result.palette_record;
+    R3 = result.last_sub_frame;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

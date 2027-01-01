@@ -7559,7 +7559,7 @@ Next CutsceneCmd_set_player_coords_anim_facing_as_npc(void) {
 /* ── CutsceneCmd_spawn_free_ow_map_object_specials ── */
 u8 read_map_script_byte(u8 *base, u32 offset);
 OwMapObjectSpawnResult spawn_ow_map_object_from_script(CutsceneState *cutscene_state_addr, u32 slot, u8 *command);
-u32 spawn_map_object_near_player(u32 slot_arg, CutsceneState *cutscene_state_addr, u8 *script);
+NearPlayerSpawn spawn_near_player(u32 slot_arg, CutsceneState *cutscene_state, u8 *script);
 SpawnRelativeResult spawn_map_object_relative_to_npc(u32 slot_sel, CutsceneState *cutscene_state_addr,
                                                      u8 *script_cursor);
 FreedMapObjectSlot free_cutscene_map_object(u32 argument, CutsceneState *state, u32 script_pos, u32 pass, u32 offset);
@@ -7609,7 +7609,9 @@ static void run_cutscene_special(u8 *script, CutsceneState *state, u32 *selected
         break;
     }
     case SUBCMD_SPAWN_NEAR_PLAYER:
-        *script_pos = spawn_map_object_near_player(script_byte, state_addr, command);
+        NearPlayerSpawn player_spawn = spawn_near_player(script_byte, state_addr, command);
+        *map_param = player_spawn.spawn_param;
+        *script_pos = player_spawn.next_script;
         *state_address = (uintptr_t)state_addr;
         break;
     case SUBCMD_SPAWN_NEAR_NPC: {
@@ -7741,68 +7743,11 @@ Next MapScriptSubCmd_spawn_ow_map_object(void) {
 }
 
 /* ── MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 OWPlayerCoords read_ow_player_coords(void);
-typedef struct {
-    u32 x;
-    u32 y;
-    u32 z;
-} call_ReadOWPlayerObjectCoords_result;
-/* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
-static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords(void) {
-    OWPlayerCoords result = read_ow_player_coords();
-    return (call_ReadOWPlayerObjectCoords_result){result.x, result.y, result.z};
-}
-
-typedef struct {
-    u32 r4, r7;
-} call_ReadMapScriptHalfword_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player;
-/* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
-static inline call_ReadMapScriptHalfword_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player
-call_ReadMapScriptHalfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptHalfword);
-    return (call_ReadMapScriptHalfword_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player){R4, R7};
-}
-
-typedef struct {
-    u32 r4, r7;
-} call_ReadMapScriptByte_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player;
-/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
-static inline call_ReadMapScriptByte_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player
-call_ReadMapScriptByte_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptByte);
-    return (call_ReadMapScriptByte_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player){R4, R7};
-}
-
-typedef struct {
-    u32 r4, r7;
-} call_ReadMapScriptWord_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player
-call_ReadMapScriptWord_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player){R4, R7};
-}
-
-typedef struct {
-    u32 r5, r6;
-} call_SpawnOverworldMapObject_result;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result){R5, R6};
-}
+MapScriptHalfword read_map_script_halfword(const u8 *operand);
+u8 read_map_script_byte(u8 *base, u32 offset);
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 
 /* Offsets of this command's arguments from the script pointer */
 enum {
@@ -7811,47 +7756,49 @@ enum {
     ARG_Y_OFFSET = 5,    /* halfword */
     ARG_Z_OFFSET = 7,    /* halfword */
     ARG_SPAWN_PARAM = 9, /* word */
-    COMMAND_LENGTH = 0xD
+    COMMAND_LENGTH = 0xD,
+    OBJECT_SLOT_MASK_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player =
+        0xF /* the cutscene keeps 16 map object pointers */
 };
 
 /* Spawn an overworld map object at an offset from the overworld player, and
- * keep its pointer in one of the cutscene's 16 map object slots.
- * Returns the script pointer advanced past this command. */
-u32 spawn_map_object_near_player(u32 slot_arg, CutsceneState *cutscene_state_addr, u8 *script) {
-    u32 *slot =
-        G(u32, (u32)(uintptr_t)cutscene_state_addr + oCutsceneState_owMapObjectPtrs_44 + ((slot_arg & 0xF) << 2));
+ * keep its pointer in one of the cutscene's map object slots. */
+NearPlayerSpawn spawn_near_player(u32 slot_arg, CutsceneState *cutscene_state, u8 *script) {
+    u32 *object_slots = (u32 *)cutscene_state->owMapObjectPtrs_44;
 
-    call_ReadOWPlayerObjectCoords_result player = call_ReadOWPlayerObjectCoords();
+    OWPlayerCoords player = read_ow_player_coords();
 
     /* The script's offsets are whole units; coordinates are 16.16 fixed point */
-    call_ReadMapScriptHalfword_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player x_offset =
-        call_ReadMapScriptHalfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(ARG_X_OFFSET,
-                                                                                             (u32)(uintptr_t)script);
-    call_ReadMapScriptHalfword_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player y_offset =
-        call_ReadMapScriptHalfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(ARG_Y_OFFSET, x_offset.r7);
-    call_ReadMapScriptHalfword_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player z_offset =
-        call_ReadMapScriptHalfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(ARG_Z_OFFSET, y_offset.r7);
-    u32 x = player.x + (x_offset.r4 << 16);
-    u32 y = player.y + (y_offset.r4 << 16);
-    u32 z = player.z + (z_offset.r4 << 16);
+    MapScriptHalfword x_offset = read_map_script_halfword(script + ARG_X_OFFSET);
+    MapScriptHalfword y_offset = read_map_script_halfword(script + ARG_Y_OFFSET);
+    MapScriptHalfword z_offset = read_map_script_halfword(script + ARG_Z_OFFSET);
+    u32 x = player.x + (x_offset.halfword << 16);
+    u32 y = player.y + (y_offset.halfword << 16);
+    u32 z = player.z + (z_offset.halfword << 16);
 
-    call_ReadMapScriptByte_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player type =
-        call_ReadMapScriptByte_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(ARG_OBJECT_TYPE, z_offset.r7);
-    call_ReadMapScriptWord_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player param =
-        call_ReadMapScriptWord_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(ARG_SPAWN_PARAM, type.r7);
+    u8 object_type = read_map_script_byte(script, ARG_OBJECT_TYPE);
+    MapScriptWord param = map_script_word_at(ARG_SPAWN_PARAM, (uintptr_t)script);
 
-    /* r5 of the result is the new object */
-    call_SpawnOverworldMapObject_result spawned = call_SpawnOverworldMapObject(type.r4, x, y, z, param.r4);
-    *slot = spawned.r5;
+    MapObjectSpawn spawned = spawn_overworld_map_object(object_type, x, y, z, param.word, 0);
+    object_slots[slot_arg & OBJECT_SLOT_MASK_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player] =
+        (uintptr_t)spawned.object;
 
-    return param.r7 + COMMAND_LENGTH;
+    return (NearPlayerSpawn){param.word, (uintptr_t)script + COMMAND_LENGTH};
+}
+
+/* Returns the script pointer advanced past this command. */
+u32 spawn_map_object_near_player(u32 slot_arg, CutsceneState *cutscene_state_addr, u8 *script) {
+    return spawn_near_player(slot_arg, cutscene_state_addr, script).next_script;
 }
 
 /* MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(r4 = slot, r5 = cutscene state,
- * r7 = script pointer) -> r7; r5 is kept, Z clear (continue the script) */
+ * r7 = script pointer) -> r4 = spawn parameter, r7 = next script pointer; r5 is kept,
+ * Z clear (continue the script) */
 Next MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(void) {
-    u32 cutscene_state = R5; /* spawning leaves the new object in r5 */
-    R7 = spawn_map_object_near_player(R4, G(CutsceneState, cutscene_state), G(u8, R7));
+    u32 cutscene_state = R5;
+    NearPlayerSpawn result = spawn_near_player(R4, G(CutsceneState, cutscene_state), G(u8, R7));
+    R4 = result.spawn_param;
+    R7 = result.next_script;
     R5 = cutscene_state;
     R0 = 1;
     SET_FLAGS_NZ(R0);

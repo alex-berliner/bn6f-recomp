@@ -1942,187 +1942,163 @@ Next rfu_endSlotConnections(void) {
 }
 
 /* ── rfu_updateConnState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* States of the link manager (the state byte of the connection struct). */
+enum {
+    LINK_STATE_START_SEARCH_CHILD = 5,
+    LINK_STATE_POLL_SEARCH_CHILD = 6,
+    LINK_STATE_END_SEARCH_CHILD = 7,
+    LINK_STATE_WAIT_CHILD_NAME = 8,
+    LINK_STATE_START_SEARCH_PARENT = 9,
+    LINK_STATE_POLL_SEARCH_PARENT = 10,
+    LINK_STATE_END_SEARCH_PARENT = 11,
+    LINK_STATE_START_CONNECT_PARENT = 12,
+    LINK_STATE_POLL_CONNECT_PARENT = 13,
+    LINK_STATE_END_CONNECT_PARENT = 14,
+    LINK_STATE_WAIT_SEND_NAME = 15,
+    LINK_STATE_START_RECOVERY = 16,
+    LINK_STATE_POLL_RECOVERY = 17,
+    LINK_STATE_END_RECOVERY = 18,
+    LINK_STATE_FORCED_STOP = 0x17
+};
+
+/* Message codes given to the connection callback. */
+enum {
+    LINK_MSG_SEARCH_CHILD_EXPIRED = 0x13,
+    LINK_MSG_SEARCH_PARENT_EXPIRED = 0x21,
+    LINK_MSG_CONNECT_PARENT_FAILED = 0x23,
+    LINK_MSG_RECOVERY_FAILED = 0x33,
+    LINK_MSG_MANAGER_STOPPED = 0x43
+};
+
+enum {
+    RECOVERY_FAILED_PARAM_COUNT = 1,
+    LAST_LINK_SLOT = 3 /* the clear ends by comparing its slot count with this */
+};
+
+/* Link status record that dword_2010CC0 points to; layout as this function uses it. */
 typedef struct {
-    u32 r1, r2, r3, r5;
-    bool c, v;
-} call_rfu_clearConnState_result_rfu_updateConnState;
-/* register form: generated wrapper: rfu_clearConnState has no typed C interface yet */
-static inline call_rfu_clearConnState_result_rfu_updateConnState call_rfu_clearConnState_rfu_updateConnState(void) {
-    GUEST_CALL(rfu_clearConnState);
-    return (call_rfu_clearConnState_result_rfu_updateConnState){R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: rfu_forceDisconnect has no typed C interface yet */
-static inline void call_rfu_forceDisconnect(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_forceDisconnect);
-}
+    u8 pad_00[3];
+    u8 linkLossSlotFlag;
+} RfuUpdateConnStateRecord;
 
 typedef struct {
-    u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_rfu_fireConnCallbackAndClearState_result_rfu_updateConnState;
-/* register form: generated wrapper: rfu_fireConnCallbackAndClearState has no typed C interface yet */
-static inline call_rfu_fireConnCallbackAndClearState_result_rfu_updateConnState
-call_rfu_fireConnCallbackAndClearState_rfu_updateConnState(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_fireConnCallbackAndClearState);
-    return (call_rfu_fireConnCallbackAndClearState_result_rfu_updateConnState){
-        R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+    u32 message; /* message code, or what the called routine left in its place */
+    bool carry, overflow;
+} ConnUpdateOutcome;
+
+ConnStateRegs clear_conn_state(void);
+ForceDisconnectResult force_disconnect(u32 reason, u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d,
+                                       u32 carried_e);
+ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result);
+
+/* Fires the connection callback with a message code and its parameter count. */
+static ConnUpdateOutcome report_link_message(u8 message, u8 param_count) {
+    ConnCallbackResult fired = fire_conn_callback_and_clear_state(message, param_count);
+    return (ConnUpdateOutcome){fired.message, fired.carry, fired.overflow};
 }
 
-/* Connection-state update for the RFU link (rfu_updateConnState).
- * Only the low byte of the request matters: non-zero means "clear the link".
- * The connection struct is at A_eStruct200FE00; the state byte is at +0x04 and
- * the sub-state byte at +0x05. */
+/* Drops the link and marks the manager as force-stopped. */
+static ConnUpdateOutcome clear_link(u32 *link_value) {
+    ConnStateRegs cleared = clear_conn_state();
+    u32 count = cleared.slot_count;
+    ConnUpdateOutcome out;
 
-/* Everything the adapter writes back. */
-
-/* Turns a callee's Z/N flags into a value whose N/Z match them. */
-static u32 nz_value_from_flags_rfu_updateConnState(bool z, bool n) {
-    if (z) {
-        return 0;
-    }
-    if (n) {
-        return 0x80000000u;
-    }
-    return 1;
-}
-
-/* Fires connection callback 'code' with argument 'arg'. The callee's r1/r2 and
- * flags are what the original leaves behind. */
-static conn_update_result fire_callback_result(conn_update_result out, u32 code, u32 arg) {
-    call_rfu_fireConnCallbackAndClearState_result_rfu_updateConnState fire =
-        call_rfu_fireConnCallbackAndClearState_rfu_updateConnState(code, arg);
-    out.r1 = fire.r1;
-    out.r2 = fire.r2;
-    out.nz_value = nz_value_from_flags_rfu_updateConnState(fire.z, fire.n);
-    out.carry = fire.c;
-    out.overflow = fire.v;
+    byte_200FE04 = LINK_STATE_FORCED_STOP;
+    *link_value = count;
+    out.message = cleared.table_address;
+    out.carry = count >= LAST_LINK_SLOT;
+    out.overflow = (((count ^ LAST_LINK_SLOT) & (count ^ (count - LAST_LINK_SLOT))) >> 31) != 0;
     return out;
 }
 
-/* Request != 0: drop the link and set the state byte to 0x17. */
-static conn_update_result clear_link(conn_update_result out) {
-    call_rfu_clearConnState_result_rfu_updateConnState clear = call_rfu_clearConnState_rfu_updateConnState();
-    /* The original stores through its struct base register, not the callee's r5. */
-    byte_200FE04 = 0x17;
-    out.r1 = clear.r1;
-    out.r2 = clear.r2;
-    /* MOVS #0x17 sets N and Z from 0x17; C and V stay as the callee left them. */
-    out.nz_value = 0x17;
-    out.carry = clear.c;
-    out.overflow = clear.v;
-    return out;
-}
-
-/* State 16: restore the saved state pair, force-disconnect using the toolkit byte,
- * record that byte in the halfword at +0x14, then fire callback 0x33. */
-static conn_update_result force_disconnect_and_fire(conn_update_result out) {
+/* Link recovery is being stopped: restore the saved state pair, disconnect the lost
+ * slots, record them and report that recovery failed. */
+static ConnUpdateOutcome abort_link_recovery(u32 *link_value, u32 context_a, u32 context_b, u32 context_c,
+                                             u32 context_d, u32 context_e) {
     byte_200FE04 = byte_200FE11;
     byte_200FE05 = byte_200FE12;
-    call_rfu_forceDisconnect(LD8((u32)(uintptr_t)dword_2010CC0 + 3));
-    /* The original re-reads the pointer after the call, so read it again here. */
-    word_200FE14.unk_00 = LD8((u32)(uintptr_t)dword_2010CC0 + 3);
-    return fire_callback_result(out, 0x33, 1);
+    force_disconnect(((const RfuUpdateConnStateRecord *)dword_2010CC0)->linkLossSlotFlag, context_a, context_b,
+                     context_c, context_d, context_e);
+    *link_value = A_pSTWIWork;
+    /* The pointer is read again after the call. */
+    word_200FE14.unk_00 = ((const RfuUpdateConnStateRecord *)dword_2010CC0)->linkLossSlotFlag;
+    return report_link_message(LINK_MSG_RECOVERY_FAILED, RECOVERY_FAILED_PARAM_COUNT);
 }
 
-conn_update_result update_conn_state(u32 request, u32 saved_r4, u32 saved_r5, u32 return_address) {
-    conn_update_result out;
-    u32 r1 = A_eStruct200FE00; /* struct base, unless the jump table path replaces it */
-    u32 r2 = 0;
-    u32 state;
-
-    out.return_address = return_address;
-    out.r4 = saved_r4;
-    out.r5 = saved_r5;
+/* Connection-state update for the RFU link: a non-zero request clears the link,
+ * otherwise the current state is wound down and, once idle, reported. */
+static ConnUpdateOutcome advance_link_state(u8 request, u32 *link_value, u32 context_a, u32 context_b, u32 context_c,
+                                            u32 context_d, u32 context_e) {
+    u8 message = 0;
 
     byte_200FE07 = 0; /* cleared on every path */
 
-    if ((u8)request != 0) {
-        return clear_link(out);
+    if (request != 0) {
+        return clear_link(link_value);
     }
 
-    state = byte_200FE04;
-    if (state < 5 || state > 18) {
-        /* Unknown state: reset both bytes and fire 0x43 at the tail. */
+    switch (byte_200FE04) {
+    case LINK_STATE_START_SEARCH_CHILD:
+        byte_200FE04 = LINK_STATE_WAIT_CHILD_NAME;
+        byte_200FE05 = 0;
+        message = LINK_MSG_SEARCH_CHILD_EXPIRED;
+        break;
+    case LINK_STATE_POLL_SEARCH_CHILD:
+    case LINK_STATE_END_SEARCH_CHILD:
+        byte_200FE04 = LINK_STATE_END_SEARCH_CHILD;
+        byte_200FE05 = LINK_STATE_WAIT_CHILD_NAME;
+        break;
+    case LINK_STATE_WAIT_CHILD_NAME:
+        break;
+    case LINK_STATE_START_SEARCH_PARENT:
         byte_200FE05 = 0;
         byte_200FE04 = 0;
-        r2 = 0x43;
-    } else {
-        /* The original loads the jump-table address into r1 before dispatching. */
-        r1 = A_jpt_8145150;
-        switch (state) {
-        case 5:
-            r1 = 0;
-            byte_200FE04 = 8;
-            byte_200FE05 = 0;
-            r2 = 0x13;
-            break;
-        case 6:
-        case 7:
-            byte_200FE04 = 7;
-            byte_200FE05 = 8;
-            break;
-        case 8:
-            break;
-        case 9:
-            byte_200FE05 = 0;
-            byte_200FE04 = 0;
-            r2 = 0x21;
-            break;
-        case 10:
-        case 11:
-            r1 = 0;
-            byte_200FE04 = 0xB;
-            byte_200FE05 = 0;
-            break;
-        case 12:
-            byte_200FE05 = 0;
-            byte_200FE04 = 0;
-            r2 = 0x23;
-            break;
-        case 13:
-        case 14:
-            byte_200FE04 = 0xE;
-            break;
-        case 15:
-            break;
-        case 16:
-            return force_disconnect_and_fire(out);
-        case 17:
-        case 18:
-            byte_200FE04 = 0x12;
-            break;
-        default:
-            break;
-        }
+        message = LINK_MSG_SEARCH_PARENT_EXPIRED;
+        break;
+    case LINK_STATE_POLL_SEARCH_PARENT:
+    case LINK_STATE_END_SEARCH_PARENT:
+        byte_200FE04 = LINK_STATE_END_SEARCH_PARENT;
+        byte_200FE05 = 0;
+        break;
+    case LINK_STATE_START_CONNECT_PARENT:
+        byte_200FE05 = 0;
+        byte_200FE04 = 0;
+        message = LINK_MSG_CONNECT_PARENT_FAILED;
+        break;
+    case LINK_STATE_POLL_CONNECT_PARENT:
+    case LINK_STATE_END_CONNECT_PARENT:
+        byte_200FE04 = LINK_STATE_END_CONNECT_PARENT;
+        break;
+    case LINK_STATE_WAIT_SEND_NAME:
+        break;
+    case LINK_STATE_START_RECOVERY:
+        return abort_link_recovery(link_value, context_a, context_b, context_c, context_d, context_e);
+    case LINK_STATE_POLL_RECOVERY:
+    case LINK_STATE_END_RECOVERY:
+        byte_200FE04 = LINK_STATE_END_RECOVERY;
+        break;
+    default:
+        /* Any other state: reset both bytes and report that the manager stopped. */
+        byte_200FE05 = 0;
+        byte_200FE04 = 0;
+        message = LINK_MSG_MANAGER_STOPPED;
+        break;
     }
 
-    /* Common tail: a non-zero state byte means nothing is fired. The original's
-     * CMP against 0 gives C set and V clear. */
-    state = byte_200FE04;
-    if (state != 0) {
-        out.r1 = r1;
-        out.r2 = r2;
-        out.nz_value = state;
-        out.carry = true;
-        out.overflow = false;
-        return out;
+    /* A non-zero state means nothing is reported yet; comparing it with 0 leaves
+     * carry set and overflow clear. */
+    if (byte_200FE04 != 0) {
+        return (ConnUpdateOutcome){message, true, false};
     }
 
-    /* Zero state: fire the callback with the code in r2 and argument 0. */
-    return fire_callback_result(out, r2, 0);
+    return report_link_message(message, 0);
 }
 
 Next rfu_updateConnState(void) {
-    conn_update_result r = update_conn_state(R0, R4, R5, LR);
-    R0 = r.return_address;
-    R1 = r.r1, R2 = r.r2;
-    R4 = r.r4, R5 = r.r5;
-    SET_FLAGS_NZ(r.nz_value);
+    u32 return_address = LR, saved_r4 = R4, saved_r5 = R5, saved_r9 = R9, saved_r11 = R11;
+    ConnUpdateOutcome r = advance_link_state((u8)R0, &R3, R7, R8, R9, R11, R12);
+    R0 = return_address, R2 = r.message;
+    R4 = saved_r4, R5 = saved_r5, R9 = saved_r9, R11 = saved_r11;
     cpu.c = r.carry, cpu.v = r.overflow;
     RETURN_TO_CALLER();
 }
@@ -8047,22 +8023,26 @@ Next rfu_dispatchLinkEvent(void) {
 }
 
 /* ── rfu_armDataReceive_81475B8 ── */
-AddOperands_rfu_REQ_recvData request_recv_data(void);
+RequestRecvDataResult request_recv_data_full(u32 errorOrReturnAddress, u32 sioControlOrCallback, u32 callbackOrOldIme,
+                                             u32 hookArgB, u32 hookArgC, u32 hookArgD, u32 hookArgE, u32 hookArgF);
 
-/* Arms a wireless data receive. The five values are whatever the caller was
- * holding; they are handed on unchanged to the receive request. The result is
- * the pair of operands whose addition gives the request's condition flags. */
-static AddOperands_rfu_REQ_recvData arm_data_receive(void) {
-    return request_recv_data();
+/* Arms a wireless data receive (librfu REQ_recvData).
+ * The values the caller was holding are handed on and come back when no request is armed. */
+static RequestRecvDataResult arm_data_receive(u32 error_or_return_address, u32 sio_control_or_callback,
+                                              u32 callback_or_old_ime, u32 hook_arg_b, u32 hook_arg_c, u32 hook_arg_d,
+                                              u32 hook_arg_e, u32 hook_arg_f) {
+    return request_recv_data_full(error_or_return_address, sio_control_or_callback, callback_or_old_ime, hook_arg_b,
+                                  hook_arg_c, hook_arg_d, hook_arg_e, hook_arg_f);
 }
 
-/* Entry adapter: the return address is read before the call, because the
- * original leaves it in r0 when it returns. */
+/* r0 comes back as the return address, which the original pops into it. */
 Next rfu_armDataReceive_81475B8(void) {
-    u32 callerReturnAddress = LR;
-    AddOperands_rfu_REQ_recvData flagOperands = arm_data_receive();
-    R0 = callerReturnAddress;
-    SET_FLAGS_ADD(flagOperands.a, flagOperands.b);
+    u32 return_address = LR;
+    RequestRecvDataResult result = arm_data_receive(R1, R2, R3, R7, R8, R9, R11, R12);
+    R0 = return_address;
+    R1 = result.errorOrReturnAddress, R2 = result.sioControlOrCallback, R3 = result.callbackOrOldIme;
+    R7 = result.hookArgB;
+    SET_FLAGS_ADD(result.flags.a, result.flags.b);
     RETURN_TO_CALLER();
 }
 
@@ -9858,22 +9838,26 @@ Next rfu_handleLinkCommand(void) {
 }
 
 /* ── rfu_callRecvData_8148208 ── */
-AddOperands_rfu_REQ_recvData request_recv_data(void);
+RequestRecvDataResult request_recv_data_full(u32 errorOrReturnAddress, u32 sioControlOrCallback, u32 callbackOrOldIme,
+                                             u32 hookArgB, u32 hookArgC, u32 hookArgD, u32 hookArgE, u32 hookArgF);
 
-/* Ask the wireless adapter for the data it has received (librfu REQ_recvData).
- * The values held by the caller are handed through to the request unchanged.
- * Returns the operands of the request's last addition, which give the
- * condition flags the caller sees. */
-static AddOperands_rfu_REQ_recvData request_received_data(void) {
-    return request_recv_data();
+/* Asks the wireless adapter for the data it has received (librfu REQ_recvData).
+ * The values the caller was holding are handed on and come back when no request is armed. */
+static RequestRecvDataResult request_received_data(u32 error_or_return_address, u32 sio_control_or_callback,
+                                                   u32 callback_or_old_ime, u32 hook_arg_b, u32 hook_arg_c,
+                                                   u32 hook_arg_d, u32 hook_arg_e, u32 hook_arg_f) {
+    return request_recv_data_full(error_or_return_address, sio_control_or_callback, callback_or_old_ime, hook_arg_b,
+                                  hook_arg_c, hook_arg_d, hook_arg_e, hook_arg_f);
 }
 
-/* rfu_callRecvData_8148208() -> r0 = caller's return address */
+/* r0 comes back as the return address, which the original pops into it. */
 Next rfu_callRecvData_8148208(void) {
     u32 return_address = LR;
-    AddOperands_rfu_REQ_recvData flag_operands_sub_8148208 = request_received_data();
-    SET_FLAGS_ADD(flag_operands_sub_8148208.a, flag_operands_sub_8148208.b);
+    RequestRecvDataResult result = request_received_data(R1, R2, R3, R7, R8, R9, R11, R12);
     R0 = return_address;
+    R1 = result.errorOrReturnAddress, R2 = result.sioControlOrCallback, R3 = result.callbackOrOldIme;
+    R7 = result.hookArgB;
+    SET_FLAGS_ADD(result.flags.a, result.flags.b);
     RETURN_TO_CALLER();
 }
 
@@ -10345,7 +10329,8 @@ Next rfu_handleLinkEventCode_8148738(void) {
 }
 
 /* ── rfu_startDataReceive_8148878 ── */
-AddOperands_rfu_REQ_recvData request_recv_data(void);
+RequestRecvDataResult request_recv_data_full(u32 errorOrReturnAddress, u32 sioControlOrCallback, u32 callbackOrOldIme,
+                                             u32 hookArgB, u32 hookArgC, u32 hookArgD, u32 hookArgE, u32 hookArgF);
 
 /* What arming a data receive hands back: where to return to, and the operands of the
  * addition that rfu_REQ_recvData's condition flags come from. */
@@ -10355,18 +10340,27 @@ typedef struct {
 } StartDataReceiveResult;
 
 /* Arms a wireless data receive by forwarding the caller's values to rfu_REQ_recvData.
- * The result carries the caller's return address. */
-static StartDataReceiveResult start_data_receive(u32 return_address) {
+ * The result carries the caller's return address.
+ * error_or_return_address is set from the last request_recv_data call; it stays as it is when there is none.
+ * sio_control_or_callback is set from the last request_recv_data_full call; it stays as it is when there is none.
+ * callback_or_old_ime is set from the last request_recv_data_full call; it stays as it is when there is none. */
+static StartDataReceiveResult start_data_receive(u32 return_address, u32 *error_or_return_address,
+                                                 u32 *sio_control_or_callback, u32 *callback_or_old_ime) {
     StartDataReceiveResult result;
 
-    result.flag_operands_rfu_startDataReceive_8148878 = request_recv_data();
+    RequestRecvDataResult data_result =
+        request_recv_data_full(*error_or_return_address, *sio_control_or_callback, *callback_or_old_ime, 0, 0, 0, 0, 0);
+    *callback_or_old_ime = data_result.callbackOrOldIme;
+    *sio_control_or_callback = data_result.sioControlOrCallback;
+    *error_or_return_address = data_result.errorOrReturnAddress;
+    result.flag_operands_rfu_startDataReceive_8148878 = data_result.flags;
     result.return_address = return_address;
     return result;
 }
 
 /* rfu_startDataReceive_8148878(r7, r8, r9, r11, r12, lr) -> r0 = saved lr, flags from rfu_REQ_recvData */
 Next rfu_startDataReceive_8148878(void) {
-    StartDataReceiveResult result = start_data_receive(LR);
+    StartDataReceiveResult result = start_data_receive(LR, &R1, &R2, &R3);
     R0 = result.return_address;
     SET_FLAGS_ADD(result.flag_operands_rfu_startDataReceive_8148878.a,
                   result.flag_operands_rfu_startDataReceive_8148878.b);
@@ -12687,50 +12681,53 @@ Next rfu_CB_reset(void) {
 }
 
 /* ── rfu_REQ_configSystem ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void stwi_set_callback(u32 callback);
-/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
-static inline void call_STWI_set_Callback_M_rfu_REQ_configSystem(u32 callback) {
-    stwi_set_callback(callback);
-}
-
-/* register form: generated wrapper: STWI_send_SystemConfigREQ has no typed C interface yet */
-static inline void call_STWI_send_SystemConfigREQ(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(STWI_send_SystemConfigREQ);
-}
-
 /* Frames per second times 10: divided by the MC timer to get the watch interval. */
 #define RFU_MC_TIMER_DIVIDEND 600
-/* Offset in the rfu fixed struct of the halfword set from the MC timer. */
-#define RFU_FIXED_WATCH_INTERVAL 0x1A
+
+enum {
+    RFU_AVAIL_SLOT_MASK = 3,      /* available-slot bits of the system config word */
+    RFU_SYSTEM_CONFIG_BITS = 0x3C /* bits always set in the system config word */
+};
+
+/* The part of the rfu fixed state written here; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x1A];
+    u16 watchInterval;
+} RfuReqConfigSystemRecord;
+
+void stwi_set_callback(u32 callback);
+void send_system_config_req(u16 config_word, u8 config_byte1, u8 config_byte2, u32 pass_a, u32 pass_b, u32 pass_c,
+                            u32 pass_d, u32 pass_e, u32 pass_f);
 
 /* Send the wireless adapter's system configuration request, then derive the
- * watch interval from the MC timer (1 if the timer is 0). */
-void rfu_req_config_system(u32 availSlotFlag, u32 maxMFrame, u32 mcTimer) {
-    u8 frames = (u8)maxMFrame;
-    u8 timer = (u8)mcTimer;
+ * watch interval from the MC timer (1 if the timer is 0).
+ * The command words are handed on unchanged to the request sender. */
+void rfu_req_config_system(u32 availSlotFlag, u32 maxMFrame, u32 mcTimer, u32 commandWordA, u32 commandWordB,
+                           u32 commandWordC, u32 commandWordD, u32 commandWordE, u32 commandWordF) {
+    u8 frames = maxMFrame;
+    u8 timer = mcTimer;
 
-    call_STWI_set_Callback_M_rfu_REQ_configSystem(A_rfu_STC_REQ_callback + 1);
-    call_STWI_send_SystemConfigREQ((availSlotFlag & 3) | 0x3C, frames, timer);
+    stwi_set_callback(A_rfu_STC_REQ_callback + 1);
+    send_system_config_req((availSlotFlag & RFU_AVAIL_SLOT_MASK) | RFU_SYSTEM_CONFIG_BITS, frames, timer, commandWordA,
+                           commandWordB, commandWordC, commandWordD, commandWordE, commandWordF);
 
     if (timer == 0) {
-        ST16((u32)(uintptr_t)dword_2010CC4 + RFU_FIXED_WATCH_INTERVAL, 1);
+        (dword_2010CC4)->watchInterval = 1;
     } else {
         /* Keep interrupts off around the BIOS division. */
         u16 savedIme = REG_IME;
         REG_IME = 0;
-        u32 interval = (u32)bios_divide(RFU_MC_TIMER_DIVIDEND, timer).quotient;
-        ST16((u32)(uintptr_t)dword_2010CC4 + RFU_FIXED_WATCH_INTERVAL, interval);
+        u32 interval = bios_divide(RFU_MC_TIMER_DIVIDEND, timer).quotient;
+        (dword_2010CC4)->watchInterval = interval;
         REG_IME = savedIme;
     }
 }
 
 /* rfu_REQ_configSystem(r0 = available slot flags, r1 = max MFrame, r2 = MC timer) */
 Next rfu_REQ_configSystem(void) {
-    rfu_req_config_system(R0, R1, R2);
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
+    rfu_req_config_system(R0, R1, R2, R3, R7, R8, R9, R11, R12);
+    R4 = savedR4, R5 = savedR5, R6 = savedR6;
     RETURN_TO_CALLER();
 }
 
@@ -16719,60 +16716,67 @@ static inline void call_STWI_set_Callback_M_rfu_REQ_recvData(u32 callback) {
     stwi_set_callback(callback);
 }
 
-typedef struct {
-    u32 r1, r2, r3, r5, r6, r10;
-    bool z, n, c, v;
-} call_STWI_send_DataRxREQ_result;
-/* register form: generated wrapper: STWI_send_DataRxREQ has no typed C interface yet */
-static inline call_STWI_send_DataRxREQ_result call_STWI_send_DataRxREQ(void) {
-    GUEST_CALL(STWI_send_DataRxREQ);
-    return (call_STWI_send_DataRxREQ_result){
-        R1, R2, R3, R5, R6, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+StwiDataRxResult stwi_send_data_rx_req(u32 hookArgA, u32 hookArgB, u32 hookArgC, u32 hookArgD, u32 hookArgE,
+                                       u32 hookArgF);
 
 /* rfu_REQ_recvData: 0814B694-0814B6D4 THUMB, bn6f libs.s:16589.
  * If the RFU receive request block is armed (first byte not 0xFF), OR its three flag bytes
  * into the context byte at +3, clear the context byte at +4, install rfu_CB_recvData as the
  * STWI callback and send the data-receive request.
  *
- * The flags come from the last flag-setting instruction: the cmp on the early-exit path,
+ * The flags come from the last flag-setting instruction: the compare on the early-exit path,
  * or STWI_send_DataRxREQ on the request path. The adapter sets them with SET_FLAGS_ADD,
  * using operands chosen by operands_for_flags_rfu_REQ_recvData so the resulting N, Z, C and V match. */
 
+enum { REQUEST_NOT_ARMED = 0xFF };
+
+/* addends used to reproduce a given set of flags */
+#define SIGN_BIT_ADDEND           0x80000000u
+#define ALL_ONES_ADDEND           0xFFFFFFFFu
+#define TOP_TWO_BITS_ADDEND       0xC0000000u
+#define SECOND_BIT_ADDEND         0x40000000u
+#define WRAP_PAST_ALL_ONES_ADDEND 2u
+
+/* layout of the receive context as this function uses it */
+typedef struct {
+    u8 pad_00[3];
+    u8 unk_03; /* combined flag byte of the request */
+    u8 unk_04; /* cleared before the request is sent */
+} RfuRecvDataContext;
+
 /* Operands a, b such that ADDS a, b (SET_FLAGS_ADD(a, b)) sets the given N, Z, C and V.
  * Covers every combination an ARM flag-setting instruction can produce. */
-
 static AddOperands_rfu_REQ_recvData operands_for_flags_rfu_REQ_recvData(bool n, bool z, bool c, bool v) {
     AddOperands_rfu_REQ_recvData ops;
     if (z) { /* sum is zero */
         if (c && v) {
-            ops.a = 0x80000000u;
-            ops.b = 0x80000000u;
+            ops.a = SIGN_BIT_ADDEND;
+            ops.b = SIGN_BIT_ADDEND;
         } else if (c) {
             ops.a = 1u;
-            ops.b = 0xFFFFFFFFu;
+            ops.b = ALL_ONES_ADDEND;
         } else {
             ops.a = 0u;
             ops.b = 0u;
         }
     } else if (n) { /* negative sum */
         if (c) {
-            ops.a = 0xC0000000u;
-            ops.b = 0xC0000000u;
+            ops.a = TOP_TWO_BITS_ADDEND;
+            ops.b = TOP_TWO_BITS_ADDEND;
         } else if (v) {
-            ops.a = 0x40000000u;
-            ops.b = 0x40000000u;
+            ops.a = SECOND_BIT_ADDEND;
+            ops.b = SECOND_BIT_ADDEND;
         } else {
             ops.a = 1u;
-            ops.b = 0x80000000u;
+            ops.b = SIGN_BIT_ADDEND;
         }
     } else { /* positive, non-zero sum */
         if (c && v) {
-            ops.a = 0x80000000u;
-            ops.b = 0x80000001u;
+            ops.a = SIGN_BIT_ADDEND;
+            ops.b = SIGN_BIT_ADDEND + 1u;
         } else if (c) {
-            ops.a = 0xFFFFFFFFu;
-            ops.b = 2u;
+            ops.a = ALL_ONES_ADDEND;
+            ops.b = WRAP_PAST_ALL_ONES_ADDEND;
         } else {
             ops.a = 1u;
             ops.b = 1u;
@@ -16781,28 +16785,49 @@ static AddOperands_rfu_REQ_recvData operands_for_flags_rfu_REQ_recvData(bool n, 
     return ops;
 }
 
-AddOperands_rfu_REQ_recvData request_recv_data(void) {
+/* Send the armed receive request. The three result words and the second hook argument
+ * come back as passed in when no request is armed. */
+RequestRecvDataResult request_recv_data_full(u32 errorOrReturnAddress, u32 sioControlOrCallback, u32 callbackOrOldIme,
+                                             u32 hookArgB, u32 hookArgC, u32 hookArgD, u32 hookArgE, u32 hookArgF) {
+    RequestRecvDataResult result;
+    result.errorOrReturnAddress = errorOrReturnAddress;
+    result.sioControlOrCallback = sioControlOrCallback;
+    result.callbackOrOldIme = callbackOrOldIme;
+    result.hookArgB = hookArgB;
+
     Rec_request_recv_data_request *request = (Rec_request_recv_data_request *)dword_2010CC0;
-    if (request->unk_00 == 0xFF) {
-        /* No receive request armed: the cmp r0, #0xFF leaves Z and C set, N and V clear. */
-        return operands_for_flags_rfu_REQ_recvData(false, true, true, false);
+    if (request->unk_00 == REQUEST_NOT_ARMED) {
+        /* No receive request armed: the equal compare leaves Z and C set, N and V clear. */
+        result.flags = operands_for_flags_rfu_REQ_recvData(false, true, true, false);
+        return result;
     }
 
     /* Publish the combined flag byte, then clear the context byte at +4. */
-    u32 flags = request->unk_04 | request->unk_05 | request->unk_06;
-    Rec_request_recv_data_context *context = (Rec_request_recv_data_context *)dword_2010CC4;
-    context->unk_03 = flags;
-    ST8((u32)(uintptr_t)dword_2010CC4 + 4, 0);
+    RfuRecvDataContext *context = (RfuRecvDataContext *)dword_2010CC4;
+    context->unk_03 = request->unk_04 | request->unk_05 | request->unk_06;
+    ((RfuRecvDataContext *)dword_2010CC4)->unk_04 = 0;
 
     call_STWI_set_Callback_M_rfu_REQ_recvData(A_rfu_CB_recvData + 1);
-    call_STWI_send_DataRxREQ_result sent = call_STWI_send_DataRxREQ();
-    return operands_for_flags_rfu_REQ_recvData(sent.n, sent.z, sent.c, sent.v);
+    StwiDataRxResult sent = stwi_send_data_rx_req((uintptr_t)context, hookArgB, hookArgC, hookArgD, hookArgE, hookArgF);
+
+    result.errorOrReturnAddress = sent.errorOrReturnAddress;
+    result.sioControlOrCallback = sent.sioControlOrCallback;
+    result.callbackOrOldIme = sent.callbackOrOldIme;
+    result.flags = operands_for_flags_rfu_REQ_recvData((s32)sent.flagValue < 0, sent.flagValue == 0, sent.carry, false);
+    return result;
 }
 
-/* Thin adapter: r7 r8 r9 r11 r12 are the request arguments; r10 is the toolkit. */
+AddOperands_rfu_REQ_recvData request_recv_data(void) {
+    return request_recv_data_full(0, 0, 0, 0, 0, 0, 0, 0).flags;
+}
+
+/* Thin adapter: r7 r8 r9 r11 r12 are the request arguments. */
 Next rfu_REQ_recvData(void) {
-    AddOperands_rfu_REQ_recvData ops = request_recv_data();
-    SET_FLAGS_ADD(ops.a, ops.b);
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
+    RequestRecvDataResult result = request_recv_data_full(R1, R2, R3, R7, R8, R9, R11, R12);
+    R1 = result.errorOrReturnAddress, R2 = result.sioControlOrCallback, R3 = result.callbackOrOldIme;
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = result.hookArgB;
+    SET_FLAGS_ADD(result.flags.a, result.flags.b);
     RETURN_TO_CALLER();
 }
 
@@ -18974,111 +18999,75 @@ Next STWI_send_CP_EndREQ(void) {
 }
 
 /* ── STWI_send_DataTxREQ ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r10;
-} call_STWI_init_result_STWI_send_DataTxREQ;
-/* register form: generated wrapper: STWI_init has no typed C interface yet */
-static inline call_STWI_init_result_STWI_send_DataTxREQ call_STWI_init_STWI_send_DataTxREQ(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(STWI_init);
-    return (call_STWI_init_result_STWI_send_DataTxREQ){R0, R1, R2, R3, R4, R5, R6, R10};
-}
+StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+StwiStartResult stwi_start_command(void);
 
-typedef struct {
-    u32 r1, r2, r3;
-    bool z, n, c, v;
-} call_STWI_start_Command_result_STWI_send_DataTxREQ;
-/* register form: generated wrapper: STWI_start_Command has no typed C interface yet */
-static inline call_STWI_start_Command_result_STWI_send_DataTxREQ call_STWI_start_Command_STWI_send_DataTxREQ(void) {
-    GUEST_CALL(STWI_start_Command);
-    return (call_STWI_start_Command_result_STWI_send_DataTxREQ){
-        R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum {
+    ID_DATA_TX_REQ = 0x24, /* wireless adapter command: send data */
+    BYTES_PER_WORD_STWI_send_DataTxREQ = 4,
+    TX_PACKET_DATA = 4,       /* payload follows the 32-bit command header */
+    SEND_SIO_CONTROL = 0x5083 /* serial control word that starting the command leaves */
+};
 
-#define ID_DATA_TX_REQ   0x24 /* RFU command: send data */
-#define STWI_WORK_LENGTH 0x04 /* u8: payload length in words */
-#define TX_PACKET_DATA   4    /* payload follows the 32-bit command header */
-#define CPUSET_32BIT     0x04000000
-
-/* The callees return through r1, so it is left holding the (Thumb) address after each call. */
+/* Code addresses just past each of the two calls. */
 #define AFTER_STWI_INIT          0x0814C67B
 #define AFTER_STWI_START_COMMAND 0x0814C6AB
 
-/* Two values whose ADDS yields the wanted N/Z/C/V, so the adapter can set flags without branching. */
+/* What the caller finds after a data send request. */
+typedef struct {
+    u32 returnAddress;
+    u32 callbackOrSioControl;
+    u32 sendingOrOldIme;
+    u32 flagLhs, flagRhs; /* operands of an addition that gives the final condition flags */
+} DataTxRequest;
 
-static FlagOperands_STWI_send_DataTxREQ flag_operands(bool n, bool z, bool c, bool v) {
-    FlagOperands_STWI_send_DataTxREQ ops;
-    if (z) {
-        if (!c) {
-            ops.lhs = 0;
-            ops.rhs = 0;
-        } else if (v) {
-            ops.lhs = 0x80000000;
-            ops.rhs = 0x80000000;
-        } else {
-            ops.lhs = 1;
-            ops.rhs = 0xFFFFFFFF;
-        }
-    } else if (n) {
-        if (v) {
-            ops.lhs = 0x7FFFFFFF;
-            ops.rhs = 1;
-        } else {
-            ops.lhs = c ? 0xFFFFFFFF : 0;
-            ops.rhs = 0xFFFFFFFF;
-        }
-    } else {
-        if (!c) {
-            ops.lhs = 0;
-            ops.rhs = 1;
-        } else if (v) {
-            ops.lhs = 0x80000000;
-            ops.rhs = 0x80000001;
-        } else {
-            ops.lhs = 2;
-            ops.rhs = 0xFFFFFFFF;
-        }
-    }
-    return ops;
-}
+/* Send `size` bytes (low 8 bits) from `data` over the wireless adapter. */
+DataTxRequest send_data_tx_request(const u8 *data, u32 size, u32 callbackParam, u32 callbackState, u32 callbackMode,
+                                   u32 callbackContext, u32 callbackTable, u32 callbackExtra) {
+    DataTxRequest result;
+    u8 bytes = size;
+    StwiInitResult init = stwi_init_STWI_init(ID_DATA_TX_REQ, callbackParam, callbackState, callbackMode,
+                                              callbackContext, callbackTable, callbackExtra);
+    u32 status = init.failed << 16;
 
-/* Send `size` bytes (low 8 bits) from `src` over the wireless adapter. */
-SendResult_STWI_send_DataTxREQ send_data_tx_request(u32 src, u32 size) {
-    SendResult_STWI_send_DataTxREQ result;
-    u8 bytes = (u8)size;
-    u32 status = (u32)call_STWI_init_STWI_send_DataTxREQ(ID_DATA_TX_REQ).r0 << 16;
-
-    /* The adapter can't take a request right now: flags as for `cmp status, #0`. */
+    /* The adapter can't take a request right now: flags as for comparing the status with 0. */
     if (status != 0) {
-        result.flags = flag_operands((s32)status < 0, false, true, false);
         result.returnAddress = AFTER_STWI_INIT;
+        result.callbackOrSioControl = init.callback_or_sio_control;
+        result.sendingOrOldIme = init.sending_or_callback;
+        result.flagLhs = status + 1;
+        result.flagRhs = -1;
         return result;
     }
 
     /* Payload length in words, rounded up. */
-    u32 words = bytes >> 2;
-    if (bytes & 3) {
+    u32 words = bytes / BYTES_PER_WORD_STWI_send_DataTxREQ;
+    if (bytes % BYTES_PER_WORD_STWI_send_DataTxREQ) {
         words++;
     }
-    ST8((u32)(uintptr_t)pSTWIWork + STWI_WORK_LENGTH, words);
-
     Rec_send_data_tx_request_work *work = (Rec_send_data_tx_request_work *)pSTWIWork;
-    u32 dest = work->unk_24 + TX_PACKET_DATA;
-    bios_cpu_set((const void *)(uintptr_t)src, dest, work->unk_04 | CPUSET_32BIT);
+    work->unk_04 = words;
 
-    /* The flags on return are the ones STWI_start_Command leaves. */
-    call_STWI_start_Command_result_STWI_send_DataTxREQ started = call_STWI_start_Command_STWI_send_DataTxREQ();
-    result.flags = flag_operands(started.n, started.z, started.c, started.v);
+    u32 dest = work->unk_24 + TX_PACKET_DATA;
+    bios_cpu_set(data, dest, work->unk_04 | BIOS_WORDS);
+
+    /* The flags on return are the ones starting the command leaves. */
+    StwiStartResult started = stwi_start_command();
     result.returnAddress = AFTER_STWI_START_COMMAND;
+    result.callbackOrSioControl = SEND_SIO_CONTROL;
+    result.sendingOrOldIme = started.old_ime;
+    result.flagLhs = 0u - started.carry;
+    result.flagRhs = started.carry;
     return result;
 }
 
-/* STWI_send_DataTxREQ(r0 = source data, r1 = size in bytes) -> r1, nz, c, v */
+/* STWI_send_DataTxREQ(r0 = source data, r1 = size in bytes) -> r1, r2, r3, nz, c, v */
 Next STWI_send_DataTxREQ(void) {
-    SendResult_STWI_send_DataTxREQ result = send_data_tx_request(R0, R1);
-    R1 = result.returnAddress;
-    SET_FLAGS_ADD(result.flags.lhs, result.flags.rhs);
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
+    DataTxRequest result = send_data_tx_request(G(u8, R0), R1, R3, R7, R8, R9, R11, R12);
+    R4 = savedR4, R5 = savedR5, R6 = savedR6;
+    R1 = result.returnAddress, R2 = result.callbackOrSioControl, R3 = result.sendingOrOldIme;
+    SET_FLAGS_ADD(result.flagLhs, result.flagRhs);
     RETURN_TO_CALLER();
 }
 

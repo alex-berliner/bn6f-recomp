@@ -958,26 +958,12 @@ Next goldMysteryData_GetEntryDataIfIdMatches_809FE44(void) {
 /* ── chatbox_setTextParamsFromBcdByte_809FE5E ── */
 void chatbox_set_text_params(u32 text_param1, u32 text_param2, u32 param_c, u32 text_param4);
 
-/* layout as this function uses it */
-typedef struct {
-    u8 pad_00[4];
-    u8 NumberBcd;  /* two-digit BCD number */
-    u8 TextParam2; /* passed to the chatbox as is */
-} ChatboxBcdParamRecord;
-
 enum { BCD_DIGIT_BASE = 16, DECIMAL_BASE = 10 };
-
-/* the text parameters handed to the chatbox besides the number */
-typedef struct {
-    u32 text_param2;
-    u32 param_c;
-    u32 text_param4;
-} ChatboxExtraParams;
 
 /* Set up the chatbox text parameters from the record: the BCD number is passed on as
  * its binary value, the second byte is passed through as is.
  * The original splits the digits with the BIOS Div call; plain C division gives the same result. */
-static ChatboxExtraParams set_chatbox_params_from_bcd(const ChatboxBcdParamRecord *record) {
+ChatboxExtraParams set_chatbox_params_from_bcd(const ChatboxBcdParamRecord *record) {
     u32 bcd = record->NumberBcd;
     u32 number = (bcd / BCD_DIGIT_BASE) * DECIMAL_BASE + (bcd % BCD_DIGIT_BASE);
     ChatboxExtraParams params = {record->TextParam2, 0, 0};

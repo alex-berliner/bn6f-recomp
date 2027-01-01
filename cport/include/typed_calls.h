@@ -18145,4 +18145,437 @@ typedef struct {
     u8 pad_after_header[0x58 - sizeof(ObjectHeader)];
 } Struct2008450Entry_sprite_startAnimationNoShadow_811A940;
 
+/* battleObject_applyFullscreenShakeAndCameraBump_8031388 */
+typedef struct {
+    u32 cameraMoved;
+    u32 shakeFlags;
+} CameraShakeBump;
+
+/* battleObject_checkInAttackRange_08031BE2 */
+/* Result of the check: the blink state, and the extent value the lookup left behind. */
+typedef struct {
+    u32 blinkState;
+    u32 extent;
+} CheckInRangeResult;
+
+/* battle_advanceCinematicCameraByTextboxCharCount_8031264 */
+/* Battle cinematic: nudges the camera by the textbox's character progress, then
+ * sets the status bits of the status word (which the caller reads).
+ * The character count, the two saved arguments, the camera context and the
+ * status word are returned unchanged, apart from the status bits. */
+typedef struct {
+    u32 char_count;
+    u32 saved_arg1;
+    u32 saved_arg2;
+    u32 camera_pos_a;
+    u32 camera_context;
+    u32 status_word;
+} CinematicCameraResult;
+
+/* battle_aiStorySub3_8031C94 */
+/* battle_aiStorySub3_8031C94: runs the relative-position calculation, advances the
+ * textbox cursor blink with fixed parameters (mode 0, step 0x10, rate 2, count 2),
+ * then reads the chatbox cursor blink state. The result is the chatbox's state and flag. */
+typedef struct {
+    u32 blink_state;
+    u32 blink_flag;
+} StoryBlinkResult;
+
+/* battle_aiUpdate_8031BFA */
+/* Result of battle_aiUpdate_8031BFA: the chatbox cursor blink state and the
+ * second value the blink read leaves behind. */
+typedef struct {
+    u32 blinkState;
+    u32 blinkAux;
+} AiUpdateResult;
+
+/* battle_camScrollTwoPass_8031478 */
+typedef struct {
+    u32 last_move;
+    u32 scroll_bits;
+} cam_scroll_result_t;
+
+/* battle_runTextboxUpdateAndSetStateBit1_80313D4 */
+typedef struct {
+    u32 cameraMoved;
+    u32 stateFlags;
+} TextboxUpdateResult;
+
+/* battle_scrollAdvanceByPanelStep_8031520 */
+/* What the panel-step scroll reports to its caller. */
+typedef struct {
+    u32 lastMoveFlag; /* flag of the last camera move made */
+    u32 hitMask;      /* the caller's mask with the move flags added */
+} ScrollStepResult;
+
+/* battle_scrollStep_80314CC */
+/* Everything battle_scrollStep_80314CC leaves in registers. */
+typedef struct {
+    u32 r3, r4, r6, r7, r8, r9, scroll_bits;
+} StepResult_battle_scrollStep_80314CC;
+
+/* battle_scrollTickStepOrStop_80313FC */
+/* battle_scrollTickStepOrStop_80313FC (080313FC): advance the scroll step, hit-test
+ * the scroll wedge, move the camera, and set the arrived flag in the status flags. */
+typedef struct {
+    CameraDeltaResult camera;
+    u32 statusFlags;
+} battle_scrollTickResult;
+
+/* battle_setupMessageWindow_80313B0 */
+/* Values the message window setup computes for the caller. */
+typedef struct {
+    u32 camera_move_value, request_flags;
+} MessageWindowOutputs;
+
+/* battle_spawnType14Object */
+typedef struct {
+    BattleObject *object; /* new battle object, NULL if none could be spawned */
+    u32 panelY;
+    u32 element;
+    BattleObject *parent;
+} Type14Spawn;
+
+/* camera_edgeScrollTwoPass_8031420 */
+/* Everything the routine leaves behind: r0/r1/r2/r5 unchanged from entry,
+ * r3 = status of the last camera move, r12 = accumulated status bits. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r2;
+    u32 r3;
+    u32 r5;
+    u32 r12;
+} EdgeScrollResult;
+
+/* camera_initAndActivate_803123E */
+/* Result values of the camera init. The entry values setupArg, entryArg1,
+ * entryArg2 and cameraArg are handed back as they came in. */
+typedef struct {
+    u32 setupArg, entryArg1, entryArg2, moveResult, cameraArg, statusWord;
+} CameraInitResult;
+
+/* camera_panOnScrollLineTest_803128E */
+typedef struct {
+    u32 worldPos;
+    u32 passThroughA;
+    u32 passThroughB;
+    u32 cameraMoveValue;
+    u32 viewOwner;
+    u32 cameraState;
+} ScrollCheckResult;
+
+/* camera_recenterAndSetCtrlBits_803135E */
+typedef struct {
+    CameraDeltaResult move; /* what the camera move leaves for the caller */
+    u32 ctrl;               /* control word with the recenter bits set */
+} RecenterResult;
+
+/* chatbox_80426C4 */
+/* Outcome of the chatbox fade script step. */
+typedef struct {
+    ScreenFadeResult fade; /* what starting the screen fade left behind */
+    u32 cursor;            /* script position after this step */
+    u32 succeeded;
+} ChatboxFadeStep;
+
+/* chatbox_80426D4 */
+/* Outcome of the program-granting script step. */
+typedef struct {
+    u32 next_cursor; /* script position after the skipped word */
+    u32 status;
+} ChatboxStep_chatbox_80426D4;
+
+/* chatbox_80426F4 */
+/* What the script branch leaves behind for its caller. */
+typedef struct {
+    u32 script_offset;       /* which script ID of the entry was chosen */
+    NaviStats *stats_record; /* navi-stats record the choice was read from */
+    u32 next_cursor;         /* from the chatbox setup, or the position after a skipped entry */
+    bool started;            /* a script was started: the setup's carry and overflow stand */
+    bool skip_carry;         /* carry of the cursor step over an empty entry */
+    bool skip_overflow;      /* overflow of the cursor step over an empty entry */
+} ChatboxScriptState;
+
+/* chatbox_804271C */
+typedef struct {
+    u32 result;        /* always 1 */
+    u32 table_address; /* always the address of off_804275C */
+    u32 queue_offset;  /* offset in the chat box of the last queue field addressed */
+    u32 tile_offset;   /* tile buffer offset stored in the slot, if one was claimed */
+    u32 next_command;  /* script position after this command */
+} ChatboxQueueResult_chatbox_804271C;
+
+/* chatbox_80427B4 */
+typedef struct {
+    u32 keep_going;
+    u32 points_field_offset;
+    u32 old_points;
+    u32 next_script;
+} ChatboxAdvanceResult;
+
+/* chatbox_80427E4 */
+typedef struct {
+    u32 success;       /* 1 when the step completed */
+    u32 store_offset;  /* offset of the stored value inside the chatbox */
+    u32 next_text_pos; /* text cursor after the step */
+} ChatboxStepResult;
+
+/* chatbox_8042804 */
+typedef struct {
+    u32 eventFlag; /* what marking the request handed back */
+    u32 cursor;    /* text cursor after the step */
+} Chatbox8042804Result;
+
+/* chatbox_processScriptEntry_8042678 */
+typedef struct {
+    u32 processed;
+    u32 scriptCursor;
+} ScriptEntryResult;
+
+/* chatbox_setTextParamsFromBcdByte_809FE5E */
+/* layout as this function uses it */
+typedef struct {
+    u8 pad_00[4];
+    u8 NumberBcd;  /* two-digit BCD number */
+    u8 TextParam2; /* passed to the chatbox as is */
+} ChatboxBcdParamRecord;
+
+/* chatbox_setTextParamsFromBcdByte_809FE5E */
+/* the text parameters handed to the chatbox besides the number */
+typedef struct {
+    u32 text_param2;
+    u32 param_c;
+    u32 text_param4;
+} ChatboxExtraParams;
+
+/* chatbox_sprite_8042770 */
+typedef struct {
+    u32 scratch_a, scratch_b, scratch_c;
+} call_sprite_update_result_chatbox_sprite_8042770;
+
+/* chatbox_sprite_8042770 */
+/* Result of the chatbox sprite setup: the values left by the sprite update and
+ * the position just past the consumed entry. */
+typedef struct {
+    call_sprite_update_result_chatbox_sprite_8042770 update;
+    Rec_init_chatbox_sprite_entry_ptr *next_entry;
+} ChatboxSpriteResult;
+
+/* chatbox_stepUpdateAndContinue_8042820 */
+typedef struct {
+    u32 scriptCursor; /* text script cursor past this command */
+    u32 lookupStride; /* stride left by the tile lookup */
+} ChatboxTileStepResult;
+
+/* findFirstEntryWithId_8030B1E */
+/* Table header and its entries, sorted by id; layout as this function uses it. */
+typedef struct {
+    u16 id;
+    u16 offset;
+} IdEntry;
+
+/* findFirstEntryWithId_8030B1E */
+typedef struct {
+    IdEntry *entries;
+    u16 count;
+} IdTable;
+
+/* findFirstEntryWithId_8030B1E */
+typedef struct {
+    IdEntry *first;  /* first entry with the id, or NULL if absent */
+    u32 upper_bound; /* where the binary search's upper bound ended up */
+} EntrySearch;
+
+/* getOWObjectGridCellIndex_80316F8 */
+/* An overworld object's position, layout as this function uses it: the pixel coordinates. */
+typedef struct {
+    u8 pad_00[oOWObjectCoords_X];
+    s16 x;
+    u8 pad_after_x[oOWObjectCoords_Y - oOWObjectCoords_X - sizeof(s16)];
+    s16 y;
+} OWObjectGridCoords;
+
+/* getOWObjectGridCellIndex_80316F8 */
+typedef struct {
+    u32 cellIndex;
+    u32 tileMask; /* the original also hands the tile mask back to the caller */
+} GridCellResult;
+
+/* object_spawnType4Obj8CAtPanel_80EA11C */
+/* Spawn object type 0x8C and copy the panel, element and alliance data from
+ * the source object into it. Spawning can fail (null pointer), in which case
+ * nothing is written. If the new object's Param1 is non-zero, the caller's
+ * address is stored in the object and the byte there is set, if it is RAM.
+ * FIXED BUG (docs/ORIGINAL_BUGS.md, 8): the original also writes when the address is a jump table in ROM. */
+typedef struct {
+    u32 panel_x_or_param_set; /* panel X if the spawn failed, else whether Param1 was set (0 or 1) */
+    u32 element;
+    BattleObject *source;
+} SpawnedPanelObjectResult;
+
+/* pet_writeNaviStatPair10And2_813CDC0 */
+typedef struct {
+    u32 callee_result; /* the result the pet stat writer leaves behind */
+    u32 caller_a;      /* caller's first saved value, restored by the pop */
+    u32 caller_b;      /* caller's second saved value, restored by the pop */
+} Sub813CDC0Result;
+
+/* reqBBS_addRangeRequests */
+typedef struct {
+    u32 requestCount;  /* requests queued for the last base id */
+    u32 baseTableAddr; /* address of the base id table */
+} RangeResult;
+
+/* sub_80311F4 */
+typedef struct {
+    CameraDeltaResult camera; /* left by the camera move, all zero when nothing was hit */
+    u32 flags;
+} CameraNudgeResult_sub_80311F4;
+
+/* sub_80312D0 */
+/* Values produced by the nudge: the moved camera position and the updated state word. */
+typedef struct {
+    u32 moved_pos;
+    u32 state_word;
+} CameraNudgeResult;
+
+/* text_setupTextboxAndStartPrint_8031BB2 */
+/* Result of the two-value return: the final blink state and the auxiliary value
+ * the original leaves in the second return register. */
+typedef struct {
+    u32 blink_state;
+    u32 cursor_aux;
+} TextboxSetupResult;
+
+/* textbox_StepAndRefreshWindow_8031BCA */
+/* textbox_StepAndRefreshWindow_8031BCA: 08031BCA-08031BE2 THUMB, bn6f asm03_0.s:26471
+ * Steps the textbox cursor: derive the battle target's relative position, advance the
+ * cursor blink with fixed parameters, then read back the blink state.
+ * Returns the blink state and the extra value the original leaves in r0 and r5. */
+typedef struct {
+    u32 blinkState;
+    u32 blinkExtra;
+} CursorRefreshResult;
+
+/* MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player */
+typedef struct {
+    u32 spawn_param; /* the command's spawn parameter word */
+    u32 next_script; /* script pointer past this command */
+} NearPlayerSpawn;
+
+/* aiAttack_handleMoveDirectionTimerAndStartNewAttack_80EB502 */
+/* What the movement window hands back to the attack dispatcher. */
+typedef struct {
+    u32 stepDetail;    /* value left by the last step that ran */
+    u32 objectAddress; /* address of the battle object */
+} MoveWindowResult;
+
+/* ai_attackStrikeFrontPanel */
+/* The frame's compare result, plus the other values the attack hands back to its dispatcher. */
+typedef struct {
+    StrikeStepResult step;
+    u32 collisionDataOrAlliance;
+    u32 spawnZOrElement;
+    u32 spawnParam;
+    u32 damage;
+} FrontPanelStrikeFrame;
+
+/* ai_chipAttackWaitStep */
+typedef struct {
+    u32 attack_data; /* temp attack object's counted-down animation, or what leaving the attack state reports */
+    u32 ai_data;     /* AI data address after leaving the attack state, else as passed in */
+} ChipAttackWaitResult;
+
+/* battleObject_chipSelectAnimTick_8029C08 */
+/* The two affine setup values the tick leaves behind for its caller. */
+typedef struct {
+    u32 tableIndex;
+    u32 scaleY;
+} ChipSelectAffineValues;
+
+/* battle_deleteObjectWithEffect */
+/* What the deletion last looked up: the end of the alive-actor list and its size,
+ * or, during a time stop, the tested battle flag and the count passed in. */
+typedef struct {
+    u32 list_end;
+    u32 slot_count;
+} DeleteObjectScan;
+
+/* battle_destroyObjectWithEffect */
+typedef struct {
+    u32 stateOrTimeStop;    /* the new object state, or the time-stop flag while waiting */
+    u32 timeStopMaskOrZero; /* the time-stop flag mask while waiting, else 0 */
+} DestroyOutcome;
+
+/* battle_spawnEnemyForSlotTick_802AC10 */
+/* What the spawn step hands on to its callers */
+typedef struct {
+    u32 slotOffsetOrFlags; /* offset of the slot's sprite byte, or the sprite's updated flags2 */
+    u32 recordSizeOrEntry; /* secondary value of the object spawn */
+    u32 bubbleSource;      /* 0 after a spawn: the enemy does not come from a bubble */
+} SpawnEnemyStepResult;
+
+/* battle_stateIntroEffectWait */
+/* Values the state handler hands back to its caller. */
+typedef struct {
+    u32 effectArg2;
+    u32 effectArg3;
+    u32 savedEffectArg; /* the effect dispatch keeps the third effect argument here */
+    u32 stateAddress;   /* the battle state the handler worked on */
+} IntroEffectWaitResult;
+
+/* check_playerCanAdvanceForward_8034C36 */
+/* The gate's verdict, with the values left by the last checks that produce them. */
+typedef struct {
+    bool allowed;
+    u32 check_detail;      /* the running-fade value, the tested flag's bit or the game state's address */
+    u32 flag_byte_address; /* byte of the last event flag tested, 0 if the fade stopped the gate first */
+} AdvanceGate;
+
+/* object_updateSpriteObjA1 */
+/* What the sprite update reports and the callers of this update receive. */
+typedef struct {
+    u32 palette_record; /* address of the palette record */
+    u32 last_sub_frame; /* index of the last sub-frame read */
+} LaneSpriteFrame;
+
+/* ow_updateObjectSprite */
+typedef struct {
+    u32 z;              /* the object's Z coordinate */
+    u32 last_sub_frame; /* index of the last sub-frame read by the first animation frame */
+} OwObjectSpriteRefresh;
+
+/* rfu_REQ_recvData */
+typedef struct {
+    AddOperands_rfu_REQ_recvData flags;
+    u32 errorOrReturnAddress;
+    u32 sioControlOrCallback;
+    u32 callbackOrOldIme;
+    u32 hookArgB;
+} RequestRecvDataResult;
+
+/* rfu_updateLinkManager */
+typedef struct {
+    u32 status;
+    u32 cleared_value;     /* always zero after the poll */
+    u32 link_flag_address; /* left behind by the poll's state-change check */
+    u32 status_state;      /* left behind by the poll's status flag test */
+} LinkManagerTick;
+
+/* riskyHoneyAttack_init_80EDDA0 */
+typedef struct {
+    u32 vars_address;       /* address of the attack variables */
+    u32 ai_data_flags;      /* AI data flag word after the attack starts */
+    u32 spawn_z_or_ai_data; /* spawn height, or the AI data address once the attack starts */
+} RiskyHoneyStepResult;
+
+/* sprite_dispatchObjectUpdate_811BDCC */
+/* What one object update hands back to its callers. */
+typedef struct {
+    u32 object;              /* address of the updated object */
+    u32 table_address;       /* status flag table, or the palette record if the sprite advanced */
+    u32 offset_or_sub_frame; /* offset adjustment result, or the last sub-frame index if the sprite advanced */
+} ObjectUpdateDispatchResult;
+
 #endif

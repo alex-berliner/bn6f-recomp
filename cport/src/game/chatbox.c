@@ -8261,28 +8261,165 @@ Next chatbox_launchMailOption_80425F0(void) {
 }
 
 /* ── chatbox_FC_interface ── */
-/* Chatbox FC handler table (at A_off_8042624), indexed by the byte at r4+1 * 4:
- *   0 processScriptEntry  3 80426A8  4 80426C4  5 80426D4  6 setFlag0x1000AndAdvanceStep
- *   8 80426F4  9 804271C  15 8042770  16 80427B4  17 80427E4  19 8042804  20 stepUpdateAndContinue
- *   all other entries are NULL. Entries are used exactly as stored (Thumb bit included). */
+ScriptEntryResult chatbox_processScriptEntry(u32 argument, u32 soundContext, u32 scriptContext, u32 scriptCursor,
+                                             const u8 *entry, u32 chatbox, u32 savedContextA, u32 savedContextB,
+                                             u32 savedContextC, u32 savedContextD, u32 savedContextE,
+                                             u32 savedContextF);
+u32 advance_chatbox_cursor_chatbox_80426A8(Rec_advance_chatbox_cursor_chatbox_80426A8_cursor *cursor);
+ChatboxFadeStep open_chatbox_and_advance(u32 cursor);
+ChatboxStep_chatbox_80426D4 chatbox_grant_then_step(u32 script_cursor, u32 chatbox_state, u32 carried_value,
+                                                    u32 carried_scratch);
+u32 chatbox_set_flag_and_advance(u32 step, Chatbox *chatbox);
+ChatboxScriptState open_chatbox_script(const u8 *cursor, Chatbox *chatbox);
+ChatboxQueueResult_chatbox_804271C queue_chatbox_slot(Rec_queue_chatbox_slot_request_ptr *command, Chatbox *chatbox,
+                                                      u32 previous_tile_offset);
+ChatboxSpriteResult init_chatbox_sprite(Rec_init_chatbox_sprite_entry_ptr *entry);
+ChatboxAdvanceResult chatbox_advance_chatbox_80427B4(u32 script);
+ChatboxStepResult chatbox_step_chatbox_80427E4(Chatbox *chatbox, u32 text_pos);
+Chatbox8042804Result chatbox_mark_bbs_request(u32 cursor);
+ChatboxTileStepResult store_tile_text_param(Chatbox *chatbox, u32 scriptCursor, u32 prevStride);
 
-/* Calls the handler at `handler` with r0 = handler and r1 = table byte offset,
- * as the original leaves them. Register form: the call goes through a code address. */
-static void call_chatbox_handler_chatbox_FC_interface(u32 handler, u32 table_offset) {
-    R0 = handler;
-    R1 = table_offset;
-    GUEST_CALL_ADDR(handler);
-}
+/* Byte offsets into the chatbox 0xFC handler table, named for each handler's work.
+ * The other offsets have no handler. */
+enum {
+    ACTION_PROCESS_SCRIPT_ENTRY = 0x00,
+    ACTION_RUN_SUBCOMMAND = 0x0C,
+    ACTION_START_SCREEN_FADE = 0x10,
+    ACTION_GRANT_NAVICUST_PROGRAMS = 0x14,
+    ACTION_SET_CHATBOX_FLAG = 0x18,
+    ACTION_OPEN_SCRIPT_BY_SAVE_DATA = 0x20,
+    ACTION_QUEUE_SLOT = 0x24,
+    ACTION_SWITCH_NAVI_SPRITE = 0x3C,
+    ACTION_AWARD_BBS_POINTS = 0x40,
+    ACTION_STORE_BBS_TEXT_PARAM = 0x44,
+    ACTION_MARK_BBS_REQUEST = 0x4C,
+    ACTION_STORE_TILE_TEXT_PARAM = 0x50
+};
 
-/* Looks up the handler for the chatbox object at obj and calls it. */
-static void chatbox_dispatch_step(Rec_chatbox_dispatch_step_obj *obj) {
-    u32 table_offset = (u32)obj->unk_01 << 2;
-    u32 handler = LD32(A_off_8042624 + table_offset);
-    call_chatbox_handler_chatbox_FC_interface(handler, table_offset);
+typedef struct {
+    u32 status;      /* what the handler reports to the script interpreter */
+    u32 next_cursor; /* script position after the command */
+} ChatboxDispatchResult;
+
+/* The words handed back by the navi sprite update, layout as this function uses it. */
+typedef union {
+    call_sprite_update_result_chatbox_sprite_8042770 update;
+    struct {
+        u32 unk_00;
+        u32 unk_04;
+        u32 unk_08;
+    } words;
+} SpriteUpdateWords;
+
+/* Runs the handler selected by the action byte of the chatbox 0xFC command. */
+static ChatboxDispatchResult chatbox_dispatch_step(Rec_chatbox_dispatch_step_obj *command, Chatbox *chatbox,
+                                                   u32 *soundContext, u32 *scriptContext, u32 savedContextA,
+                                                   u32 savedContextB, u32 savedContextC, u32 savedContextD,
+                                                   u32 savedContextE, u32 savedContextF) {
+    u32 table_offset = command->unk_01 << 2;
+    u32 cursor = (uintptr_t)command;
+    ChatboxDispatchResult result = {0, cursor};
+
+    switch (table_offset) {
+    case ACTION_PROCESS_SCRIPT_ENTRY: {
+        ScriptEntryResult entry = chatbox_processScriptEntry(
+            table_offset, *soundContext, *scriptContext, cursor, (const u8 *)command, (uintptr_t)chatbox, savedContextA,
+            savedContextB, savedContextC, savedContextD, savedContextE, savedContextF);
+        result.status = entry.processed;
+        result.next_cursor = entry.scriptCursor;
+        break;
+    }
+    case ACTION_RUN_SUBCOMMAND:
+        result.next_cursor =
+            advance_chatbox_cursor_chatbox_80426A8((Rec_advance_chatbox_cursor_chatbox_80426A8_cursor *)command);
+        result.status = 1;
+        break;
+    case ACTION_START_SCREEN_FADE: {
+        ChatboxFadeStep step = open_chatbox_and_advance(cursor);
+        *soundContext = step.fade.fade_params;
+        *scriptContext = step.fade.slot_offset;
+        result.next_cursor = step.cursor;
+        result.status = step.succeeded;
+        break;
+    }
+    case ACTION_GRANT_NAVICUST_PROGRAMS: {
+        ChatboxStep_chatbox_80426D4 step = chatbox_grant_then_step(cursor, savedContextD, savedContextE, savedContextF);
+        result.status = step.status;
+        result.next_cursor = step.next_cursor;
+        break;
+    }
+    case ACTION_SET_CHATBOX_FLAG:
+        result.next_cursor = chatbox_set_flag_and_advance(cursor, chatbox);
+        result.status = 1;
+        break;
+    case ACTION_OPEN_SCRIPT_BY_SAVE_DATA: {
+        ChatboxScriptState script = open_chatbox_script((const u8 *)command, chatbox);
+        *soundContext = script.script_offset;
+        *scriptContext = (uintptr_t)script.stats_record;
+        result.next_cursor = script.next_cursor;
+        result.status = 1;
+        break;
+    }
+    case ACTION_QUEUE_SLOT: {
+        ChatboxQueueResult_chatbox_804271C queued =
+            queue_chatbox_slot((Rec_queue_chatbox_slot_request_ptr *)command, chatbox, *scriptContext);
+        *soundContext = queued.queue_offset;
+        *scriptContext = queued.tile_offset;
+        result.status = queued.result;
+        result.next_cursor = queued.next_command;
+        break;
+    }
+    case ACTION_SWITCH_NAVI_SPRITE: {
+        ChatboxSpriteResult sprite = init_chatbox_sprite((Rec_init_chatbox_sprite_entry_ptr *)command);
+        SpriteUpdateWords handed_back = {sprite.update};
+        *soundContext = handed_back.words.unk_04;
+        *scriptContext = handed_back.words.unk_08;
+        result.next_cursor = (uintptr_t)sprite.next_entry;
+        result.status = 1;
+        break;
+    }
+    case ACTION_AWARD_BBS_POINTS: {
+        ChatboxAdvanceResult award = chatbox_advance_chatbox_80427B4(cursor);
+        *soundContext = award.points_field_offset;
+        *scriptContext = award.old_points;
+        result.status = award.keep_going;
+        result.next_cursor = award.next_script;
+        break;
+    }
+    case ACTION_STORE_BBS_TEXT_PARAM: {
+        ChatboxStepResult step = chatbox_step_chatbox_80427E4(chatbox, cursor);
+        *soundContext = step.store_offset;
+        result.status = step.success;
+        result.next_cursor = step.next_text_pos;
+        break;
+    }
+    case ACTION_MARK_BBS_REQUEST: {
+        Chatbox8042804Result marked = chatbox_mark_bbs_request(cursor);
+        *scriptContext = marked.eventFlag;
+        result.next_cursor = marked.cursor;
+        result.status = 1;
+        break;
+    }
+    case ACTION_STORE_TILE_TEXT_PARAM: {
+        ChatboxTileStepResult step = store_tile_text_param(chatbox, cursor, *soundContext);
+        *soundContext = step.lookupStride;
+        result.next_cursor = step.scriptCursor;
+        result.status = 1;
+        break;
+    }
+    default:
+        break; /* no handler: out of domain */
+    }
+    return result;
 }
 
 Next chatbox_FC_interface(void) {
-    chatbox_dispatch_step(G(Rec_chatbox_dispatch_step_obj, R4));
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    ChatboxDispatchResult res =
+        chatbox_dispatch_step(G(Rec_chatbox_dispatch_step_obj, R4), G(Chatbox, R5), &R2, &R3, R6, R7, R8, R9, R11, R12);
+    R0 = res.status;
+    R4 = res.next_cursor;
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -8342,16 +8479,11 @@ call_chatbox_config_80408D0_chatbox_processScriptEntry_8042678(u32 r1, u32 r5) {
 
 enum { SCRIPT_ENTRY_HEADER_SIZE = 2, SCRIPT_ENTRY_END_MARKER = 0xFF, SCRIPT_ENTRY_SIZE = 5 };
 
-typedef struct {
-    u32 processed;
-    u32 scriptCursor;
-} ScriptEntryResult;
-
 /* Play the text blip when idle, then select the script for the current status. */
-static ScriptEntryResult chatbox_processScriptEntry(u32 argument, u32 soundContext, u32 scriptContext, u32 scriptCursor,
-                                                    const u8 *entry, u32 chatbox, u32 savedContextA, u32 savedContextB,
-                                                    u32 savedContextC, u32 savedContextD, u32 savedContextE,
-                                                    u32 savedContextF) {
+ScriptEntryResult chatbox_processScriptEntry(u32 argument, u32 soundContext, u32 scriptContext, u32 scriptCursor,
+                                             const u8 *entry, u32 chatbox, u32 savedContextA, u32 savedContextB,
+                                             u32 savedContextC, u32 savedContextD, u32 savedContextE,
+                                             u32 savedContextF) {
     call_sub_803F798_result check =
         call_sub_803F798(argument, soundContext, scriptContext, scriptCursor, chatbox, savedContextA, savedContextB,
                          savedContextC, savedContextD, savedContextE, savedContextF);
@@ -8401,7 +8533,7 @@ static u32 call_chatbox_handler(u32 handler, u32 arg, u32 cursor) {
 }
 
 /* Runs the chatbox command at cursor and returns the advanced cursor. */
-static u32 advance_chatbox_cursor_chatbox_80426A8(Rec_advance_chatbox_cursor_chatbox_80426A8_cursor *cursor) {
+u32 advance_chatbox_cursor_chatbox_80426A8(Rec_advance_chatbox_cursor_chatbox_80426A8_cursor *cursor) {
     u32 table_index = cursor->unk_02;
     u32 handler = LD32(A_jt_8043B00 + (table_index << 2));
     u32 arg = cursor->unk_03;
@@ -8426,16 +8558,9 @@ enum {
     SCRIPT_STEP_SIZE_chatbox_80426C4 = 2 /* how far this step moves the script cursor */
 };
 
-/* Outcome of the chatbox fade script step. */
-typedef struct {
-    ScreenFadeResult fade; /* what starting the screen fade left behind */
-    u32 cursor;            /* script position after this step */
-    u32 succeeded;
-} ChatboxFadeStep;
-
 /* Chatbox script step: start a screen fade, move the script cursor past the next
  * script word and report success. */
-static ChatboxFadeStep open_chatbox_and_advance(u32 cursor) {
+ChatboxFadeStep open_chatbox_and_advance(u32 cursor) {
     ChatboxFadeStep step;
 
     step.fade = set_screen_fade(CHATBOX_FADE_ID, CHATBOX_FADE_TIMER, CHATBOX_FADE_SLOT);
@@ -8462,15 +8587,9 @@ enum {
     SCRIPT_STEP_SUCCESS = 1
 };
 
-/* Outcome of the program-granting script step. */
-typedef struct {
-    u32 next_cursor; /* script position after the skipped word */
-    u32 status;
-} ChatboxStep_chatbox_80426D4;
-
 /* Grant NaviCust programs to the player, skip the next script word and report success. */
-static ChatboxStep_chatbox_80426D4 chatbox_grant_then_step(u32 script_cursor, u32 chatbox_state, u32 carried_value,
-                                                           u32 carried_scratch) {
+ChatboxStep_chatbox_80426D4 chatbox_grant_then_step(u32 script_cursor, u32 chatbox_state, u32 carried_value,
+                                                    u32 carried_scratch) {
     ChatboxStep_chatbox_80426D4 step;
     grant_programs_from_table(chatbox_state, carried_value, carried_scratch);
     step.next_cursor = script_cursor + SCRIPT_WORD_BYTES;
@@ -8498,7 +8617,7 @@ enum {
 
 /* Raises the step flag in the chatbox's flag word, then returns the step
  * advanced by CHATBOX_STEP_ADVANCE. */
-static u32 chatbox_set_flag_and_advance(u32 step, Chatbox *chatbox) {
+u32 chatbox_set_flag_and_advance(u32 step, Chatbox *chatbox) {
     chatbox_set_flags(CHATBOX_STEP_FLAG, chatbox);
     return step + CHATBOX_STEP_ADVANCE;
 }
@@ -8523,20 +8642,10 @@ enum {
     SCRIPT_ENTRY_SIZE_chatbox_80426F4 = 4
 };
 
-/* What the script branch leaves behind for its caller. */
-typedef struct {
-    u32 script_offset;       /* which script ID of the entry was chosen */
-    NaviStats *stats_record; /* navi-stats record the choice was read from */
-    u32 next_cursor;         /* from the chatbox setup, or the position after a skipped entry */
-    bool started;            /* a script was started: the setup's carry and overflow stand */
-    bool skip_carry;         /* carry of the cursor step over an empty entry */
-    bool skip_overflow;      /* overflow of the cursor step over an empty entry */
-} ChatboxScriptState;
-
 /* Starts the chatbox text script named by the table entry at `cursor`.
  * A navi stat picks which of the entry's two script IDs is used. If that ID is
  * empty, the entry is skipped by advancing the cursor past it. */
-static ChatboxScriptState open_chatbox_script(const u8 *cursor, Chatbox *chatbox) {
+ChatboxScriptState open_chatbox_script(const u8 *cursor, Chatbox *chatbox) {
     ChatboxScriptState state;
     NaviStatsLookup lookup = navi_stats_lookup_GetNaviStatsByte(0, SCRIPT_CHOICE_NAVI_STAT);
     u32 script_offset = (lookup.value == 1) ? SCRIPT_OFFSET_STAT_SET : SCRIPT_OFFSET_STAT_OTHER;
@@ -8594,16 +8703,8 @@ typedef struct {
     u8 SlotTextByte[CHATBOX_MAX_SLOTS]; /* byte 2 of the script command */
 } ChatboxSlotQueue;
 
-typedef struct {
-    u32 result;        /* always 1 */
-    u32 table_address; /* always the address of off_804275C */
-    u32 queue_offset;  /* offset in the chat box of the last queue field addressed */
-    u32 tile_offset;   /* tile buffer offset stored in the slot, if one was claimed */
-    u32 next_command;  /* script position after this command */
-} ChatboxQueueResult_chatbox_804271C;
-
-static ChatboxQueueResult_chatbox_804271C queue_chatbox_slot(Rec_queue_chatbox_slot_request_ptr *command,
-                                                             Chatbox *chatbox, u32 previous_tile_offset) {
+ChatboxQueueResult_chatbox_804271C queue_chatbox_slot(Rec_queue_chatbox_slot_request_ptr *command, Chatbox *chatbox,
+                                                      u32 previous_tile_offset) {
     ChatboxSlotQueue *queue = (ChatboxSlotQueue *)chatbox;
     ChatboxQueueResult_chatbox_804271C out;
     u32 count;
@@ -8673,14 +8774,12 @@ static inline u32 call_sprite_loadAnimationData_chatbox_sprite_8042770(ObjectHea
     return (u32)(uintptr_t)object;
 }
 
-typedef struct {
-    u32 scratch_a, scratch_b, scratch_c;
-} call_sprite_update_result;
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
-static inline call_sprite_update_result call_sprite_update(ObjectHeader *r5) {
+static inline call_sprite_update_result_chatbox_sprite_8042770 call_sprite_update(ObjectHeader *r5) {
     SpriteUpdateResult result = sprite_update_frame(r5);
-    return (call_sprite_update_result){result.palette_row, result.palette_record, result.last_sub_frame};
+    return (call_sprite_update_result_chatbox_sprite_8042770){result.palette_row, result.palette_record,
+                                                              result.last_sub_frame};
 }
 
 enum {
@@ -8689,16 +8788,9 @@ enum {
     CHATBOX_SPRITE_ANIMATION = 0      /* idle animation */
 };
 
-/* Result of the chatbox sprite setup: the values left by the sprite update and
- * the position just past the consumed entry. */
-typedef struct {
-    call_sprite_update_result update;
-    Rec_init_chatbox_sprite_entry_ptr *next_entry;
-} ChatboxSpriteResult;
-
 /* Records the PET navi named by the entry, then loads that navi's sprite onto the
  * overworld player object and starts its idle animation. */
-static ChatboxSpriteResult init_chatbox_sprite(Rec_init_chatbox_sprite_entry_ptr *entry) {
+ChatboxSpriteResult init_chatbox_sprite(Rec_init_chatbox_sprite_entry_ptr *entry) {
     u8 navi_index = entry->unk_02;
 
     /* Record the selected PET navi in the game state. */
@@ -8741,14 +8833,7 @@ enum {
     REQ_BBS_SCRIPT_CMD_SIZE = 2 /* bytes the script pointer advances */
 };
 
-typedef struct {
-    u32 keep_going;
-    u32 points_field_offset;
-    u32 old_points;
-    u32 next_script;
-} ChatboxAdvanceResult;
-
-static ChatboxAdvanceResult chatbox_advance_chatbox_80427B4(u32 script) {
+ChatboxAdvanceResult chatbox_advance_chatbox_80427B4(u32 script) {
     u32 step_index = eReqBBSGui.SelectedRequestId;
     u32 step = byte_813F380[step_index] + 1;
     u32 old_points = eReqBBSGui.NumPoints;
@@ -8781,13 +8866,7 @@ Next chatbox_80427B4(void) {
 /* Bytes the text cursor advances per step. */
 enum { TEXT_CURSOR_STEP_BYTES = 2 };
 
-typedef struct {
-    u32 success;       /* 1 when the step completed */
-    u32 store_offset;  /* offset of the stored value inside the chatbox */
-    u32 next_text_pos; /* text cursor after the step */
-} ChatboxStepResult;
-
-static ChatboxStepResult chatbox_step_chatbox_80427E4(Chatbox *chatbox, u32 text_pos) {
+ChatboxStepResult chatbox_step_chatbox_80427E4(Chatbox *chatbox, u32 text_pos) {
     ChatboxStepResult result;
 
     /* Read the pending request index from the BBS GUI request block, then map it through the table. */
@@ -8818,15 +8897,10 @@ u32 mark_bbs_request_read(u32 flagIndex, const u32 *textTable);
 /* Bytes the text cursor moves forward after the request is marked. */
 enum { BBS_CURSOR_ENTRY_BYTES = 2 };
 
-typedef struct {
-    u32 eventFlag; /* what marking the request handed back */
-    u32 cursor;    /* text cursor after the step */
-} Chatbox8042804Result;
-
 /* chatbox_8042804: 08042804-08042820 THUMB, bn6f chatbox.s:6333
  * Marks the BBS request currently selected in the request GUI as read,
  * then steps the chatbox text cursor forward by one entry. */
-static Chatbox8042804Result chatbox_mark_bbs_request(u32 cursor) {
+Chatbox8042804Result chatbox_mark_bbs_request(u32 cursor) {
     u32 eventFlag = mark_bbs_request_read(eReqBBSGui.SelectedRequestId, reqBBS_textualPointers);
 
     return (Chatbox8042804Result){eventFlag, cursor + BBS_CURSOR_ENTRY_BYTES};
@@ -8848,15 +8922,10 @@ enum {
     TEXT_COMMAND_BYTES = 2 /* how far this step moves the text script cursor */
 };
 
-typedef struct {
-    u32 scriptCursor; /* text script cursor past this command */
-    u32 lookupStride; /* stride left by the tile lookup */
-} ChatboxTileStepResult;
-
 /* Chatbox text script step: look up the scenario data of the tile the overworld
  * player is standing on, keep it as the chatbox's first text parameter, and
  * move the script cursor past this command. */
-static ChatboxTileStepResult store_tile_text_param(Chatbox *chatbox, u32 scriptCursor, u32 prevStride) {
+ChatboxTileStepResult store_tile_text_param(Chatbox *chatbox, u32 scriptCursor, u32 prevStride) {
     struct TileLookupResult tile = tile_lookup(prevStride);
 
     chatbox->TextParam1 = tile.value;

@@ -3401,18 +3401,24 @@ Next ow_bg2WipeTransitionStep(void) {
 }
 
 /* ── battle_dispatchCursorStateHandler_802ABF4 ── */
-u32 spawn_enemy_step(S20364C0 *spawner, u32 r4, u32 r2);
+SpawnEnemyStepResult spawn_enemy_step_full(S20364C0 *spawner, u32 slotOffsetOrFlags, u32 recordSizeOrEntry,
+                                           u32 bubbleSource);
 u32 update_panel_target_cursor(S20364C0 *menu, u32 r2);
 
 /* The object's state byte is a byte offset into the two-entry handler table. */
 enum { CURSOR_STATE_SPAWN_ENEMY = 0, CURSOR_STATE_PANEL_TARGET = 4 };
 
 /* Run the handler for the object's current cursor state. Each handler has its
- * own result slot; the slot of the handler that does not run is not written. */
-void run_cursor_state(S20364C0 *object, u32 spawnArg, u32 handlerArg, u32 *spawnResult, u32 *cursorResult) {
+ * own result slot; the slot of the handler that does not run is not written.
+ * bubble_source is set from the last spawn_enemy_step_full call; it stays as it is when there is none. */
+void run_cursor_state_with_bubble_source(S20364C0 *object, u32 spawnArg, u32 handlerArg, u32 *spawnResult,
+                                         u32 *cursorResult, u32 *bubble_source) {
     switch (object->StateHandled) {
     case CURSOR_STATE_SPAWN_ENEMY:
-        *spawnResult = spawn_enemy_step(object, spawnArg, handlerArg);
+        SpawnEnemyStepResult step_result = spawn_enemy_step_full(object, handlerArg, *cursorResult, spawnArg);
+        *bubble_source = step_result.bubbleSource;
+        *cursorResult = step_result.recordSizeOrEntry;
+        *spawnResult = step_result.slotOffsetOrFlags;
         break;
     case CURSOR_STATE_PANEL_TARGET:
         *cursorResult = update_panel_target_cursor(object, handlerArg);
@@ -3422,104 +3428,90 @@ void run_cursor_state(S20364C0 *object, u32 spawnArg, u32 handlerArg, u32 *spawn
     }
 }
 
+/* The same for callers that do not need bubble_source. */
+void run_cursor_state(S20364C0 *object, u32 spawnArg, u32 handlerArg, u32 *spawnResult, u32 *cursorResult) {
+    u32 bubble_source = 0;
+    run_cursor_state_with_bubble_source(object, spawnArg, handlerArg, spawnResult, cursorResult, &bubble_source);
+}
+
 /* battle_dispatchCursorStateHandler_802ABF4(r5 = object); all results are whatever the handler leaves */
 Next battle_dispatchCursorStateHandler_802ABF4(void) {
-    run_cursor_state(G(S20364C0, R5), R4, R2, &R2, &R3);
+    run_cursor_state_with_bubble_source(G(S20364C0, R5), R4, R2, &R2, &R3, &R4);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_spawnEnemyForSlotTick_802AC10 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r3, r5, r6, r7, r8, r9, r12;
-} call_battle_spawnEnemyDecompressSprite_result;
-/* register form: generated wrapper: battle_spawnEnemyDecompressSprite has no typed C interface yet */
-static inline call_battle_spawnEnemyDecompressSprite_result call_battle_spawnEnemyDecompressSprite(u32 r0, u32 r4) {
-    R0 = r0;
-    R4 = r4;
-    GUEST_CALL(battle_spawnEnemyDecompressSprite);
-    return (call_battle_spawnEnemyDecompressSprite_result){R0, R1, R3, R5, R6, R7, R8, R9, R12};
-}
-
+DecompressedEnemySpawn spawn_enemy_with_sprite(u32 enemy_id);
 BattleObject *get_enemy_sprite_by_slot(S20364C0 *object);
-/* generated wrapper: battle_getEnemySpriteBySlot calls its typed function get_enemy_sprite_by_slot directly (C values, no guest registers) */
-static inline BattleObject *call_battle_getEnemySpriteBySlot_sub_802AC10(S20364C0 *object) {
-    return get_enemy_sprite_by_slot(object);
-}
+ObjectFlags2Update set_flag_80000_update(BattleObject *object);
 
-typedef struct {
-    u32 r1, r2, r5;
-    bool c, v;
-} call_object_setFlag80000_result_sub_802AC10;
-/* register form: generated wrapper: object_setFlag80000 has no typed C interface yet */
-static inline call_object_setFlag80000_result_sub_802AC10 call_object_setFlag80000_sub_802AC10(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(object_setFlag80000);
-    return (call_object_setFlag80000_result_sub_802AC10){R1, R2, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Fields of the controller object in r5 */
 enum {
-    SPAWNER_SLOT_BYTES = 0x0A, /* u8 per slot */
-    SPAWNER_SLOT_WORDS = 0x30, /* u32 per slot */
+    ENEMY_SLOT_COUNT = 2,            /* at most this many enemies are spawned */
+    ENEMY_IDS_PER_CURSOR_POS = 6,    /* enemy ids in each cursor position's group */
+    SPAWNED_CHIP_COUNT = 2,          /* written to both selection counts after a spawn */
+    SPRITE_ACTION_READY = 1,         /* the sprite's action once it can be used */
+    MENU_STATE_ENEMY_SPAWNED = 0x28, /* phase that follows the spawn */
+    MENU_STATE_HANDLED_SPAWNED = 4,  /* state-handled byte for that phase; clears the step */
+    SPAWNED_WAIT_FRAMES = 8,
 };
 
-/* Output registers, and the values that reproduce the final condition flags */
-
 /* Spawn the enemy for the current slot (at most two slots), then wait for its
- * sprite to report state 1 before moving on to the next phase. */
-u32 spawn_enemy_step(S20364C0 *spawner, u32 r4, u32 r2) {
-    u32 result;
+ * sprite to report state 1 before moving on to the next phase. The values passed
+ * in are returned unchanged on the paths that do not replace them. */
+SpawnEnemyStepResult spawn_enemy_step_full(S20364C0 *spawner, u32 slotOffsetOrFlags, u32 recordSizeOrEntry,
+                                           u32 bubbleSource) {
+    SpawnEnemyStepResult result = {slotOffsetOrFlags, recordSizeOrEntry, bubbleSource};
 
     if (spawner->CustMenuStep == 0) {
-        u32 slot;
-
         spawner->CustMenuStep = 1;
-        slot = spawner->Unk_05;
 
-        if (slot >= 2) {
+        if (spawner->Unk_05 >= ENEMY_SLOT_COUNT) {
             /* No slots left: reset the phase */
             spawner->CustMenuState = 0;
             spawner->StateHandledAndCustMenuStep = 0;
-
-            result = r2;
             return result;
         }
 
-        u32 spawnIndex = (spawner->ChipSelectCursorPos - 1) * 6 + 1;
-        call_battle_spawnEnemyDecompressSprite_result spawned = call_battle_spawnEnemyDecompressSprite(spawnIndex, r4);
+        u32 enemyId = (spawner->ChipSelectCursorPos - 1) * ENEMY_IDS_PER_CURSOR_POS + 1;
+        DecompressedEnemySpawn spawn = spawn_enemy_with_sprite(enemyId);
+        result.recordSizeOrEntry = spawn.record_size_or_entry;
+        result.bubbleSource = spawn.bubble_source;
 
-        ST32((uintptr_t)spawner + (spawner->Unk_05 << 2) + SPAWNER_SLOT_WORDS, spawned.r0);
-        r2 = spawner->Unk_05 + SPAWNER_SLOT_BYTES;
-        ST8((uintptr_t)spawner + r2, spawned.r1);
+        /* Remember the spawned object and its sprite value in the slot tables */
+        (&spawner->ConfirmCount)[spawner->Unk_05] = spawn.spawned.object;
+        result.slotOffsetOrFlags = spawner->Unk_05 + offsetof(S20364C0, Unk_0a);
+        (&spawner->Unk_0a)[spawner->Unk_05] = spawn.spawned.sprite;
 
-        spawner->NumChipsSelected = 2;
-        spawner->Unk_09 = 2;
+        spawner->NumChipsSelected = SPAWNED_CHIP_COUNT;
+        spawner->Unk_09 = SPAWNED_CHIP_COUNT;
     }
 
-    BattleObject *sprite = call_battle_getEnemySpriteBySlot_sub_802AC10(spawner);
-    u32 spriteState = sprite->CurAction;
+    BattleObject *sprite = get_enemy_sprite_by_slot(spawner);
 
-    if (spriteState != 1) {
+    if (sprite->CurAction != SPRITE_ACTION_READY) {
         /* Still waiting */
-        result = r2;
         return result;
     }
 
     sprite->PanelXY = 0;
-    call_object_setFlag80000_result_sub_802AC10 flagged = call_object_setFlag80000_sub_802AC10((uintptr_t)sprite);
+    result.slotOffsetOrFlags = set_flag_80000_update(sprite).flags2;
 
-    spawner->CustMenuState = 0x28;
-    spawner->StateHandledAndCustMenuStep = 4;
-    spawner->WaitTimer = 8;
+    spawner->CustMenuState = MENU_STATE_ENEMY_SPAWNED;
+    spawner->StateHandledAndCustMenuStep = MENU_STATE_HANDLED_SPAWNED;
+    spawner->WaitTimer = SPAWNED_WAIT_FRAMES;
 
-    result = flagged.r2;
     return result;
 }
 
+u32 spawn_enemy_step(S20364C0 *spawner, u32 bubbleSource, u32 slotOffsetOrFlags) {
+    return spawn_enemy_step_full(spawner, slotOffsetOrFlags, 0, bubbleSource).slotOffsetOrFlags;
+}
+
 Next battle_spawnEnemyForSlotTick_802AC10(void) {
-    u32 result = spawn_enemy_step(G(S20364C0, R5), R4, R2);
-    R2 = result;
+    SpawnEnemyStepResult result = spawn_enemy_step_full(G(S20364C0, R5), R2, R3, R4);
+    R2 = result.slotOffsetOrFlags;
+    R3 = result.recordSizeOrEntry;
+    R4 = result.bubbleSource;
     RETURN_TO_CALLER();
 }
 
@@ -9044,58 +9036,12 @@ Next eStruct200A008_redrawOnDirtyFlags_802CA82(void) {
 }
 
 /* ── battle_applyRewardByType_802CAA6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_effects_GetBattleEffects(void);
-/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
-static inline u32 call_GetBattleEffects_sub_802CAA6(void) {
-    return get_battle_effects_GetBattleEffects();
-}
-
-typedef struct {
-    u32 low_nibble;
-} call_battle_getStateByteNibbles_800A832_result_sub_802CAA6;
-/* register form: generated wrapper: battle_getStateByteNibbles_800A832 has no typed C interface yet */
-static inline call_battle_getStateByteNibbles_800A832_result_sub_802CAA6
-call_battle_getStateByteNibbles_800A832_sub_802CAA6(void) {
-    GUEST_CALL(battle_getStateByteNibbles_800A832);
-    return (call_battle_getStateByteNibbles_800A832_result_sub_802CAA6){R0};
-}
-
-/* GiveChips returns no documented result; its fields are the registers it leaves behind. */
-/* register form: generated wrapper: GiveChips has no typed C interface yet */
-static inline void call_GiveChips(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(GiveChips);
-}
-
-/* TakeChips: owned_count is the owned count left (or the empty sentinel), status is its status code. */
-/* register form: generated wrapper: TakeChips has no typed C interface yet */
-static inline void call_TakeChips(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(TakeChips);
-}
-
-/* GiveZenny: status is its status code. */
-typedef struct {
-    u32 status, out_b, out_c, out_d, out_e, out_f;
-} call_GiveZenny_result;
-/* register form: generated wrapper: GiveZenny has no typed C interface yet */
-static inline call_GiveZenny_result call_GiveZenny(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GiveZenny);
-    return (call_GiveZenny_result){R2, R3, R4, R5, R6, R7};
-}
-
-/* GiveBugfrags: no documented result; the fields are the registers it leaves behind. */
+BattleResultNibbles get_battle_result_nibbles(void);
+GiveChipsResult give_chips_keeping_status(u32 chipIdx, u32 codeLetter, u32 count, u32 priorStatus);
+struct TakeChipsResult take_chips(u32 chip_idx, u32 chip_code, u32 amount);
+GiveZennyResult give_zenny(u32 amount, u32 kept1, u32 kept2, u32 kept3);
 BugfragGrant grant_bugfrags(u32 amount, u32 previous_state_address, u32 previous_grant_status);
-/* generated wrapper: GiveBugfrags calls its typed function give_bugfrags directly (C values, no guest registers) */
-static inline void call_GiveBugfrags(u32 amount, u32 *game_state_address) {
-    *game_state_address = grant_bugfrags(amount, *game_state_address, 0).game_state_address;
-}
 
 /* Reward dispatch: the first argument selects what is granted. */
 #define REWARD_CHIPS    0 /* chips, or a chip take on the battle-effect path */
@@ -9110,53 +9056,52 @@ static inline void call_GiveBugfrags(u32 amount, u32 *game_state_address) {
 #define KEEP_OUTPUT_FROM_CALLEE 0x00000000u
 #define FORCE_OUTPUT_TO_ONE     0xFFFFFFFFu
 
-/* Grants or takes a reward. Returns FORCE_OUTPUT_TO_ONE when nothing is granted and
- * the result must be 1. Otherwise returns KEEP_OUTPUT_FROM_CALLEE: the result is either
- * the callee's value (already set by its wrapper) or unchanged.
- * game_state_address is set from the last give_bugfrags call; it stays as it is when there is none. */
-u32 dispatch_reward_with_game_state_address(u32 kind, u32 reward_value, u32 chip_code, u32 *game_state_address) {
+typedef struct {
+    u32 force_one_mask; /* FORCE_OUTPUT_TO_ONE when the chip check changed no chips */
+    u32 reported_value; /* chip count, game state address, or the chip code as passed in */
+} RewardOutcome;
+
+/* Grants or takes a reward: one chip, zenny or bug fragments. */
+static RewardOutcome apply_reward(u32 kind, u32 reward_value, u32 chip_code) {
+    RewardOutcome outcome = {KEEP_OUTPUT_FROM_CALLEE, chip_code};
+
     if (kind == REWARD_CHIPS) {
-        if (call_GetBattleEffects_sub_802CAA6() & BATTLE_EFFECT_CHIP_BIT) {
-            u32 chip_state = call_battle_getStateByteNibbles_800A832_sub_802CAA6().low_nibble;
-            if (chip_state == CHIP_STATE_GIVE) {
-                call_GiveChips(reward_value, chip_code, 1);
-                return KEEP_OUTPUT_FROM_CALLEE;
-            }
+        u32 chip_count = 1;
+        if (get_battle_effects_GetBattleEffects() & BATTLE_EFFECT_CHIP_BIT) {
+            u32 chip_state = get_battle_result_nibbles().low;
             if (chip_state == CHIP_STATE_TAKE) {
-                call_TakeChips(reward_value, chip_code, 1);
-                return KEEP_OUTPUT_FROM_CALLEE;
+                outcome.reported_value = take_chips(reward_value, chip_code, chip_count).amount;
+                return outcome;
             }
-            return FORCE_OUTPUT_TO_ONE; /* no chips changed */
+            if (chip_state != CHIP_STATE_GIVE) {
+                /* no chips changed */
+                outcome.force_one_mask = FORCE_OUTPUT_TO_ONE;
+                outcome.reported_value = chip_count;
+                return outcome;
+            }
         }
-        call_GiveChips(reward_value, chip_code, 1);
-        return KEEP_OUTPUT_FROM_CALLEE;
+        outcome.reported_value = give_chips_keeping_status(reward_value, chip_code, chip_count, 0).countField;
+    } else if (kind == REWARD_ZENNY) {
+        outcome.reported_value = give_zenny(reward_value, reward_value, chip_code, 0).game_state_address;
+    } else if (kind == REWARD_BUGFRAGS) {
+        outcome.reported_value = grant_bugfrags(reward_value, chip_code, 0).game_state_address;
     }
 
-    if (kind == REWARD_ZENNY) {
-        call_GiveZenny(reward_value);
-        return KEEP_OUTPUT_FROM_CALLEE;
-    }
-
-    if (kind == REWARD_BUGFRAGS) {
-        call_GiveBugfrags(reward_value, game_state_address);
-        return KEEP_OUTPUT_FROM_CALLEE;
-    }
-
-    /* REWARD_NO_OP and unknown kinds: the result is left as it was on entry */
-    return KEEP_OUTPUT_FROM_CALLEE;
+    /* REWARD_NO_OP and unknown kinds grant nothing */
+    return outcome;
 }
 
-/* The same for callers that do not need game_state_address. */
+/* For callers that only need to know whether the result is forced to 1. */
 u32 dispatch_reward(u32 kind, u32 reward_value, u32 chip_code) {
-    u32 game_state_address = 0;
-    return dispatch_reward_with_game_state_address(kind, reward_value, chip_code, &game_state_address);
+    return apply_reward(kind, reward_value, chip_code).force_one_mask;
 }
 
 /* battle_applyRewardByType_802CAA6(r0 = kind, r1 = argument, r2 = extra) -> r2 */
 Next battle_applyRewardByType_802CAA6(void) {
-    u32 force_output_to_one = dispatch_reward_with_game_state_address(R0, R1, R2, &R2);
-    /* Read R2 only after the call, so a callee's value is kept when the mask is 0 */
-    R2 = (R2 & ~force_output_to_one) | (1u & force_output_to_one);
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    RewardOutcome outcome = apply_reward(R0, R1, R2);
+    R2 = outcome.reported_value;
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -9278,30 +9223,56 @@ Next battle_setR5WordTo4_802CBA4(void) {
 }
 
 /* ── battle_dispatchByStateByte1_802CBAC ── */
-/* Effect handlers reached through the table at A_off_802CBC0. The byte at object+1 selects the
- * entry (byte offsets 0, 4, 8). Each handler is a Thumb address with the low bit set. */
+/* The byte at object+1 selects the object's effect step (byte offsets 0, 4, 8 into the
+ * handler table at off_802CBC0). */
 
-/* Calls the handler at the given code address. r0 = the kind byte, r1 = the handler address. */
-/* register form: the callee reads r0 and r1 directly, and the call goes through a code address */
-static void call_effect_handler(u32 kind, u32 handler) {
-    R0 = kind;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+enum {
+    STEP_SPAWN_EFFECT = 0, /* spawn the kind effect at the object's position */
+    STEP_RUN_SUBSTATE = 4, /* dispatch on the object's next state byte */
+    STEP_DELAY_TICK = 8    /* wait before switching the object's mode */
+};
 
-/* Looks up and runs the effect handler for the object's kind byte. */
-static void run_object_effect_handler(Rec_run_object_effect_handler_object *object) {
-    u8 kind = object->unk_01;
-    u32 handler = off_802CBC0[kind / sizeof(*off_802CBC0)];
-    call_effect_handler(kind, handler);
+SpawnedKindEffect spawn_kindEffect40_at_object_pos(KindEffectSpawner *obj, bool entryOverflow);
+u32 dispatch_state_handler_sub_802CBF2(Rec_dispatch_state_handler_obj *obj, RandomPairObject *object_addr,
+                                       u32 carried_value, u32 *shared_field, u32 *pair_bcd_value);
+u32 object_state_delay_tick(Rec_object_state_delay_tick_object *object,
+                            Rec_set_byte_2036847_for_state_block *marker_block, u32 marker_block_address);
+
+/* Runs the effect step selected by the object's step byte. The different views all refer to
+ * the same object. */
+static void run_object_effect_handler(Rec_run_object_effect_handler_object *object, KindEffectSpawner *spawner,
+                                      Rec_dispatch_state_handler_obj *substate_object, RandomPairObject *pair_object,
+                                      Rec_object_state_delay_tick_object *delay_object,
+                                      Rec_set_byte_2036847_for_state_block *marker_block, bool overflow,
+                                      u32 substate_value, u32 *shared_value, u32 *pair_bcd_value) {
+    switch (object->unk_01) {
+    case STEP_SPAWN_EFFECT: {
+        SpawnedKindEffect spawned = spawn_kindEffect40_at_object_pos(spawner, overflow);
+        *pair_bcd_value = spawned.dispatch.effect_arg3;
+        break;
+    }
+    case STEP_RUN_SUBSTATE:
+        dispatch_state_handler_sub_802CBF2(substate_object, pair_object, substate_value, shared_value, pair_bcd_value);
+        break;
+    case STEP_DELAY_TICK:
+        *shared_value = object_state_delay_tick(delay_object, marker_block, *shared_value);
+        break;
+    default: /* past the handler table: out of domain */
+        break;
+    }
 }
 
 /* battle_dispatchByStateByte1_802CBAC(r5 = object) -> returns to the caller.
- * The original's push/pop of lr is replaced by saving the caller's return address
- * and restoring it before returning. */
+ * The caller's return address and the object registers are held across the handler. */
 Next battle_dispatchByStateByte1_802CBAC(void) {
-    u32 caller_lr = LR;
-    run_object_effect_handler(G(Rec_run_object_effect_handler_object, R5));
+    u32 caller_lr = LR, object = R5, preserved6 = R6, preserved7 = R7;
+    run_object_effect_handler(G(Rec_run_object_effect_handler_object, object), G(KindEffectSpawner, object),
+                              G(Rec_dispatch_state_handler_obj, object), G(RandomPairObject, object),
+                              G(Rec_object_state_delay_tick_object, object),
+                              G(Rec_set_byte_2036847_for_state_block, A_byte_2036840), OVERFLOW_FLAG(), R4, &R2, &R3);
+    R5 = object;
+    R6 = preserved6;
+    R7 = preserved7;
     LR = caller_lr;
     RETURN_TO_CALLER();
 }
@@ -10669,7 +10640,7 @@ Next clearWord2006740_802D150(void) {
 
 /* ── setWord2006740_802D158 ── */
 /* Store r0 into the 32-bit word at dword_2006740. */
-static void store_to_dword_2006740(u32 value) {
+void store_to_dword_2006740(u32 value) {
     dword_2006740.unk_00 = value;
 }
 

@@ -2908,7 +2908,7 @@ Next sub_800110A(void) {
 /* ── nullsub_8001154 ── */
 /* nullsub_8001154: push {r4-r7,lr} / pop {r4-r7,pc}. The routine saves r4-r7 and
  * restores them unchanged before returning, so there is no work to do here. */
-static void return_keeping_saved_regs(void) {
+void return_keeping_saved_regs(void) {
 }
 
 /* nullsub_8001154(lr) -> r4-r7 unchanged, returns to caller */

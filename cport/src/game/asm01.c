@@ -253,11 +253,11 @@ static void run_state_handler(S203CBE0 *mode, Struct203F7D8 *link, u32 *handlerS
     }
 }
 
-/* Entry for callers that supply only the mode: they have no link record to hand on. */
-void dispatch_state_handler(S203CBE0 *ctx) {
+/* Entry for C callers, which use neither the handler slot nor the state entry. */
+void dispatch_state_handler(S203CBE0 *ctx, Struct203F7D8 *link) {
     u32 stateEntry = 0;
     u32 handlerSlot;
-    run_state_handler(ctx, NULL, &handlerSlot, &stateEntry);
+    run_state_handler(ctx, link, &handlerSlot, &stateEntry);
 }
 
 /* eStruct200BC30_dispatchStateHandler_801FEEE: r0 = context -> handler runs, r0 clobbered */

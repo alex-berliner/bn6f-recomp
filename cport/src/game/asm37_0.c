@@ -1411,7 +1411,7 @@ enum {
 
 /* Look up the table byte at index in the toolkit's Unk200431c table and cap it at STAT_LEVEL_MAX.
  * Returns the capped value (the original computes the minimum unsigned). */
-static u32 get_unk200431c_byte_capped3(u32 index) {
+u32 get_unk200431c_byte_capped3(u32 index) {
     u8 *table = eToolkit.Unk200431c_Ptr;
     u32 value = table[index];
     if (value > STAT_LEVEL_MAX) {
@@ -1566,7 +1566,7 @@ static inline void call_ZeroFillByByte_pet_zeroStatSlotBuffer(u8 *dst, u32 num_b
 
 enum { STAT_SLOT_BUFFER_SIZE = 0x10 };
 
-static void zero_stat_slot_buffer(void) {
+void zero_stat_slot_buffer(void) {
     u8 *buffer = eToolkit.Unk200431c_Ptr;
 
     call_ZeroFillByByte_pet_zeroStatSlotBuffer(buffer, STAT_SLOT_BUFFER_SIZE);
@@ -2137,7 +2137,7 @@ NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
 enum { CHECKED_NAVI_STAT_OFFSET = 0x1F };
 
 /* Returns 1 if the current PET navi's stat byte at CHECKED_NAVI_STAT_OFFSET is 1, else 0. */
-static u32 cur_pet_navi_stat_1f_is_one(void) {
+u32 cur_pet_navi_stat_1f_is_one(void) {
     u32 stat_value = find_curpet_navi_stats_byte(0, CHECKED_NAVI_STAT_OFFSET).value;
     if (stat_value == 1) {
         return 1;
@@ -3759,7 +3759,7 @@ L_0813CCE8:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in no
  * register, and LR is kept as GUEST_CALL keeps it
  */
-static void sub_813CCE8_typed(void) {
+void sub_813CCE8_typed(void) {
     u32 return_address = LR;
     run(L_pet_nullStub_813CCE8);
     LR = return_address;
@@ -3781,7 +3781,7 @@ enum { NAVI_STATS_FLAG_BYTE = 0x31 };
 
 /* Set flag byte NAVI_STATS_FLAG_BYTE to 1 on the current PET navi (navi argument 0).
  * Returns the value stored, which the original leaves behind as its output. */
-static u8 set_curNaviStatsFlag31(void) {
+u8 set_curNaviStatsFlag31(void) {
     u8 flag_value = 1;
 
     store_cur_pet_navi_stats_byte(0, NAVI_STATS_FLAG_BYTE, flag_value);
@@ -3834,7 +3834,7 @@ L_0813CCFC:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in no
  * register, and LR is kept as GUEST_CALL keeps it
  */
-static void sub_813CCFC_typed(void) {
+void sub_813CCFC_typed(void) {
     u32 return_address = LR;
     run(L_pet_emptyStub_813CCFC);
     LR = return_address;
@@ -3857,7 +3857,7 @@ enum {
 };
 
 /* Set the PET bug flag in the current PET navi's stats; returns where the stats record is. */
-static NaviStatsSlot set_cur_navi_pet_bug_flag(u8 value) {
+NaviStatsSlot set_cur_navi_pet_bug_flag(u8 value) {
     return store_cur_pet_navi_stats_byte(CUR_NAVI_ARG, NAVI_STATS_PET_BUG_FLAG, value);
 }
 
@@ -3907,7 +3907,7 @@ L_0813CD10:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in no
  * register, and LR is kept as GUEST_CALL keeps it
  */
-static void sub_813CD10_typed(void) {
+void sub_813CD10_typed(void) {
     u32 return_address = LR;
     run(L_pet_emptyStub_813CD10);
     LR = return_address;
@@ -3932,7 +3932,7 @@ NaviStatsSlot clear_cur_navi_stats_byte19(u32 value);
 
 /* Re-initialize the current navi's per-round stats, then clear stats byte 19.
  * Returns the passthrough value and the address of the navi's stats record. */
-static u32 reset_cur_navi_stats_byte19(void) {
+u32 reset_cur_navi_stats_byte19(void) {
     init_navi_stats_for_round();
     clear_cur_navi_stats_byte19(CLEAR_BYTE19_PASSTHROUGH_VALUE);
     u32 result = CLEAR_BYTE19_PASSTHROUGH_VALUE;
@@ -3955,7 +3955,7 @@ NaviStatsSlot clear_cur_navi_stats_byte19(u32 value);
 /* Per-round reset of the current navi's stats: set up round control, then
  * clear stats byte 0x19. Returns the current navi's stats slot and, through
  * clear_arg, the value that was handed to the clearing call. */
-static NaviStatsSlot reset_cur_navi_round_stats(u32 *clear_arg) {
+NaviStatsSlot reset_cur_navi_round_stats(u32 *clear_arg) {
     init_navi_stats_for_round();
     *clear_arg = NAVI_STATS_BYTE19_CLEAR_ARG_sub_813CD22;
     return clear_cur_navi_stats_byte19(*clear_arg);
@@ -3984,7 +3984,7 @@ enum { NAVI_STATS_BYTE19_CLEAR_ARG = 4 };
 /* Reset the current navi's per-round control stats and its battle flags
  * (byte 0x13 of the navi stats) for a new round. Returns the address of the
  * navi's stats record, as found by the byte-19 clear. */
-static u8 *clear_cur_navi_round_and_battle_flags(void) {
+u8 *clear_cur_navi_round_and_battle_flags(void) {
     call_pet_initCurNaviStatsRoundControl();
     NaviStatsSlot slot = clear_cur_navi_stats_byte19(NAVI_STATS_BYTE19_CLEAR_ARG);
     return slot.entry;
@@ -4081,7 +4081,7 @@ L_0813CD58:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in no
  * register, and LR is kept as GUEST_CALL keeps it
  */
-static void sub_813CD58_typed(void) {
+void sub_813CD58_typed(void) {
     u32 return_address = LR;
     run(L_pet_noOp_813CD58);
     LR = return_address;
@@ -4103,7 +4103,7 @@ NaviStatsSlot clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(u32 value)
 
 /* Writes NAVI_STAT_BYTE63_VALUE into byte 0x63 of the selected PET navi's NaviStats record
  * (through pet_clearCurNaviStatsByte63) and returns the value written. */
-static u32 set_cur_navi_stats_byte63(void) {
+u32 set_cur_navi_stats_byte63(void) {
     clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(NAVI_STAT_BYTE63_VALUE);
     return NAVI_STAT_BYTE63_VALUE;
 }
@@ -4121,7 +4121,7 @@ NaviStatsSlot clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(u32 value)
 enum { NAVI_STAT_BYTE63_CLEAR_LEVEL = 3 };
 
 /* Clear byte 0x63 of the current navi's stats at the clear level; returns where that navi's stats record is. */
-static NaviStatsSlot clear_cur_navi_stats_byte63(void) {
+NaviStatsSlot clear_cur_navi_stats_byte63(void) {
     return clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(NAVI_STAT_BYTE63_CLEAR_LEVEL);
 }
 
@@ -4139,7 +4139,7 @@ NaviStatsSlot clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(u32 value)
 enum { CLEAR_BYTE63_CALLER_ARG = 2 };
 
 /* Clear byte 0x63 of the current PET navi's stats record. */
-static u32 clear_cur_navi_stats_byte63_sub_813CD70(void) {
+u32 clear_cur_navi_stats_byte63_sub_813CD70(void) {
     clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(CLEAR_BYTE63_CALLER_ARG);
     return CLEAR_BYTE63_CALLER_ARG;
 }
@@ -4209,7 +4209,7 @@ L_0813CD88:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in no
  * register, and LR is kept as GUEST_CALL keeps it
  */
-static void sub_813CD88_typed(void) {
+void sub_813CD88_typed(void) {
     u32 return_address = LR;
     run(L_pet_noOp_813CD88);
     LR = return_address;
@@ -4233,7 +4233,7 @@ enum {
 
 /* Set the cleared flag of the currently selected PET Navi's stats to 1.
  * Returns the flag value that was written. */
-static u8 clear_selected_pet_navi_stats(void) {
+u8 clear_selected_pet_navi_stats(void) {
     u8 cleared = 1;
 
     store_cur_pet_navi_stats_byte(0, NAVI_STATS_CLEARED_OFFSET, cleared);
@@ -4287,7 +4287,7 @@ L_0813CD9C:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in no
  * register, and LR is kept as GUEST_CALL keeps it
  */
-static void sub_813CD9C_typed(void) {
+void sub_813CD9C_typed(void) {
     u32 return_address = LR;
     run(L_pet_noOp_813CD9C);
     LR = return_address;
@@ -4312,7 +4312,7 @@ enum {
 
 /* Turn on a flag byte in the stats record of the navi selected in the PET.
  * Returns where that record is. */
-static NaviStatsSlot set_cur_navi_stat_flag_on(void) {
+NaviStatsSlot set_cur_navi_stat_flag_on(void) {
     return store_cur_pet_navi_stats_byte(NAVI_STATS_INDEX_sub_813CDA0, NAVI_STATS_FLAG_OFFSET, NAVI_STATS_FLAG_ON);
 }
 
@@ -4362,7 +4362,7 @@ L_0813CDB0:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in no
  * register, and LR is kept as GUEST_CALL keeps it
  */
-static void sub_813CDB0_typed(void) {
+void sub_813CDB0_typed(void) {
     u32 return_address = LR;
     run(L_pet_noOp_813CDB0);
     LR = return_address;
@@ -4387,7 +4387,7 @@ static inline NaviStatsSlot call_pet_writeNaviStatPair_813CDD8(u32 stat_a, u32 s
 enum { PET_BUG_STAT_SLOT = 6 };
 
 /* Select the bug stat slot in mode 1 for the current PET Navi. */
-static NaviStatsSlot pet_select_bug_stat_slot_mode1(void) {
+NaviStatsSlot pet_select_bug_stat_slot_mode1(void) {
     return call_pet_writeNaviStatPair_813CDD8(PET_BUG_STAT_SLOT, 1);
 }
 
@@ -4417,15 +4417,9 @@ enum {
  * through, and preserves the caller's two saved values: the original pushes them around
  * the call and pops them afterwards, so the caller's values survive the callee. */
 
-typedef struct {
-    u32 callee_result; /* the result the pet stat writer leaves behind */
-    u32 caller_a;      /* caller's first saved value, restored by the pop */
-    u32 caller_b;      /* caller's second saved value, restored by the pop */
-} Sub813CDC0Result;
-
 /* Run the stat writer with its fixed arguments and report what the caller
  * sees afterwards: the callee's result plus the saved values it popped back. */
-static Sub813CDC0Result sub_813CDC0_body(u32 caller_a, u32 caller_b) {
+Sub813CDC0Result sub_813CDC0_body(u32 caller_a, u32 caller_b) {
     u32 res = call_sub_813CDD8(FIXED_NAVI_STAT_A, FIXED_NAVI_STAT_B);
 
     Sub813CDC0Result out;
@@ -4458,7 +4452,7 @@ enum {
 };
 
 /* Run pet_writeNaviStatPair_813CDD8 with its fixed parameters (0xD, 3). */
-static NaviStatsSlot run_sub_813CDD8_with_defaults(void) {
+NaviStatsSlot run_sub_813CDD8_with_defaults(void) {
     return call_sub_813CDD8_sub_813CDCC(SUB_813CDD8_ARG_R4, SUB_813CDD8_ARG_R6);
 }
 
@@ -4532,7 +4526,7 @@ L_0813CDF0:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in no
  * register, and LR is kept as GUEST_CALL keeps it
  */
-static void sub_813CDF0_typed(void) {
+void sub_813CDF0_typed(void) {
     u32 return_address = LR;
     run(L_pet_emptyStub_813CDF0);
     LR = return_address;
@@ -4557,7 +4551,7 @@ enum {
 
 /* Set navi stats byte 0x0D of the navi selected in the PET to 0xFF.
  * Returns the location of that navi's stats record. */
-static NaviStatsSlot set_navi_stats_byte_0d_to_ff(void) {
+NaviStatsSlot set_navi_stats_byte_0d_to_ff(void) {
     return store_cur_pet_navi_stats_byte(STATS_NAVI_INDEX, STATS_BYTE_OFFSET, STATS_BYTE_VALUE);
 }
 
@@ -4607,7 +4601,7 @@ L_0813CE04:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in no
  * register, and LR is kept as GUEST_CALL keeps it
  */
-static void sub_813CE04_typed(void) {
+void sub_813CE04_typed(void) {
     u32 return_address = LR;
     run(L_pet_emptyStub_813CE04);
     LR = return_address;
@@ -4632,7 +4626,7 @@ static inline void call_pet_addNaviStatsByte18AndMarkField16(u32 amount) {
 }
 
 /* Add 1 to byte 0x18 of the navi stats (the callee also marks field 0x16). */
-static void increment_navi_stats_byte18(void) {
+void increment_navi_stats_byte18(void) {
     call_pet_addNaviStatsByte18AndMarkField16(1);
 }
 
@@ -4663,7 +4657,7 @@ enum { NAVI_STATS_BYTE18_INCREMENT = 2 };
 
 /* Raise byte 0x18 of the Navi stats by 2 (the callee also marks field 0x16).
  * r0-r3 and the flags are left as the callee sets them. */
-static void increment_navi_stats_byte18_by_2(void) {
+void increment_navi_stats_byte18_by_2(void) {
     call_pet_addNaviStatsByte18AndMarkField16_pet_incrementNaviStatsByte18By2(NAVI_STATS_BYTE18_INCREMENT);
 }
 
@@ -4691,7 +4685,7 @@ static inline void call_pet_addNaviStatsByte18AndMarkField16_sub_813CE1C(u32 amo
 
 /* Apply a fixed 3 to byte 0x18 of the Navi stats and mark the related field.
  * r0-r3 and the flags are left as the callee sets them. */
-static void add_three_to_navi_stats_byte18(void) {
+void add_three_to_navi_stats_byte18(void) {
     call_pet_addNaviStatsByte18AndMarkField16_sub_813CE1C(NAVI_STATS_BYTE18_ARG);
 }
 
@@ -4778,7 +4772,7 @@ L_0813CE48:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in no
  * register, and LR is kept as GUEST_CALL keeps it
  */
-static void sub_813CE48_typed(void) {
+void sub_813CE48_typed(void) {
     u32 return_address = LR;
     run(L_pet_noOp_813CE48);
     LR = return_address;
@@ -4845,7 +4839,7 @@ L_0813CE4C:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in no
  * register, the result comes from r0, and LR is kept as GUEST_CALL keeps it
  */
-static u32 sub_813CE4C_typed(void) {
+u32 sub_813CE4C_typed(void) {
     u32 return_address = LR;
     run(L_pet_call813CE6AWithR2Is3_813CE4C);
     LR = return_address;
@@ -4914,7 +4908,7 @@ L_0813CE56:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in no
  * register, the result comes from r0, and LR is kept as GUEST_CALL keeps it
  */
-static u32 sub_813CE56_typed(void) {
+u32 sub_813CE56_typed(void) {
     u32 return_address = LR;
     run(L_pet_call813CE6AWithR2Is2_813CE56);
     LR = return_address;
@@ -4983,7 +4977,7 @@ L_0813CE60:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in no
  * register, the result comes from r0, and LR is kept as GUEST_CALL keeps it
  */
-static u32 sub_813CE60_typed(void) {
+u32 sub_813CE60_typed(void) {
     u32 return_address = LR;
     run(L_pet_setCurNaviStatByte62To1_813CE60);
     LR = return_address;
@@ -5115,7 +5109,7 @@ L_0813CE78:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in no
  * register, and LR is kept as GUEST_CALL keeps it
  */
-static void sub_813CE78_typed(void) {
+void sub_813CE78_typed(void) {
     u32 return_address = LR;
     run(L_pet_bugHandlerNoOp_813CE78);
     LR = return_address;
@@ -5140,7 +5134,7 @@ enum {
 };
 
 /* Set one byte in the current PET navi's stats and return the value written. */
-static u32 set_cur_navi_stat_1a(void) {
+u32 set_cur_navi_stat_1a(void) {
     store_cur_pet_navi_stats_byte(0, PATCHED_NAVI_STAT_OFFSET, PATCHED_NAVI_STAT_VALUE);
     return PATCHED_NAVI_STAT_VALUE;
 }
@@ -5192,7 +5186,7 @@ L_0813CE8C:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in no
  * register, and LR is kept as GUEST_CALL keeps it
  */
-static void sub_813CE8C_typed(void) {
+void sub_813CE8C_typed(void) {
     u32 return_address = LR;
     run(L_pet_noOp_813CE8C);
     LR = return_address;
@@ -5214,7 +5208,7 @@ enum { PET_NAVI_STAT_SELECTOR = 0, PET_NAVI_STAT_OFFSET = 0x1A, PET_NAVI_STAT_RE
 
 /* Reset byte 0x1A of the current PET navi's stats to its cleared value (10, not zero).
  * Returns the address of the navi's stats record. */
-static u8 *reset_selected_pet_navi_stat(void) {
+u8 *reset_selected_pet_navi_stat(void) {
     NaviStatsSlot slot =
         store_cur_pet_navi_stats_byte(PET_NAVI_STAT_SELECTOR, PET_NAVI_STAT_OFFSET, PET_NAVI_STAT_RESET_VALUE);
     return slot.entry;

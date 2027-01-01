@@ -13489,165 +13489,54 @@ Next battle_getPlayerEmotionPriority(void) {
 }
 
 /* ── battle_setPlayerNaviStatsField0E_8015BEC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    BattleObject *r0;
-    u32 r1, r2, r4, r6;
-} call_battle_findPlayer_result_battle_setPlayerNaviStatsField0E_8015BEC;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result_battle_setPlayerNaviStatsField0E_8015BEC
-call_battle_findPlayer_battle_setPlayerNaviStatsField0E_8015BEC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_battle_setPlayerNaviStatsField0E_8015BEC){G(BattleObject, R0), R1, R2, R4,
-                                                                                    R6};
-}
-
 u32 counter_hit_chain_flag(BattleObject *battle_object);
-typedef struct {
-    u32 result;
-    bool z;
-    bool n;
-    bool c;
-    bool v;
-} call_battle_aiAIDataUnk32IsZero_801445C_result;
-/* generated wrapper: battle_aiAIDataUnk32IsZero_801445C calls its typed function counter_hit_chain_flag directly (C values, no guest registers) */
-static inline call_battle_aiAIDataUnk32IsZero_801445C_result call_battle_aiAIDataUnk32IsZero_801445C(
-    BattleObject *battle_object) {
-    u32 result = counter_hit_chain_flag(battle_object);
-    return (call_battle_aiAIDataUnk32IsZero_801445C_result){result, result == 0, (s32)result < 0, true, false};
-}
-
 u32 get_poison_damage_per_tick(BattleObject *battle_object);
-typedef struct {
-    u32 result;
-    bool z;
-    bool n;
-    bool c;
-    bool v;
-} call_battle_checkAIDataUnk36IsNonZero_8014490_result;
-/* generated wrapper: battle_checkAIDataUnk36IsNonZero_8014490 calls its typed function get_poison_damage_per_tick directly (C values, no guest registers) */
-static inline call_battle_checkAIDataUnk36IsNonZero_8014490_result call_battle_checkAIDataUnk36IsNonZero_8014490(
-    BattleObject *battle_object) {
-    u32 result = get_poison_damage_per_tick(battle_object);
-    return (call_battle_checkAIDataUnk36IsNonZero_8014490_result){result, result == 0, (s32)result < 0, true, false};
-}
-
+PlayerSearch search_player_actor(u32 alliance, u32 version);
 NaviStatsAddr navi_stats_addr(u32 navi_index);
-typedef struct {
-    u32 entry_address;
-    u32 table_base;
-    bool z;
-    bool n;
-    bool c;
-    bool v;
-} call_GetBattleNaviStatsAddr_result_battle_setPlayerNaviStatsField0E_8015BEC;
-/* generated wrapper: GetBattleNaviStatsAddr calls its typed function navi_stats_addr directly (C values, no guest registers) */
-static inline call_GetBattleNaviStatsAddr_result_battle_setPlayerNaviStatsField0E_8015BEC
-call_GetBattleNaviStatsAddr_battle_setPlayerNaviStatsField0E_8015BEC(u32 navi_index) {
-    NaviStatsAddr result = navi_stats_addr(navi_index);
-    return (call_GetBattleNaviStatsAddr_result_battle_setPlayerNaviStatsField0E_8015BEC){
-        (u32)(uintptr_t)result.entry_address,
-        result.table_base,
-        (u32)result.entry_offset + (u32)result.table_base == 0,
-        (s32)((u32)result.entry_offset + (u32)result.table_base) < 0,
-        (u32)result.entry_offset + (u32)result.table_base < (u32)result.entry_offset,
-        ((~((u32)result.entry_offset ^ (u32)result.table_base) &
-          ((u32)result.entry_offset ^ ((u32)result.entry_offset + (u32)result.table_base))) >>
-         31) != 0};
-}
 
-/* Combinations that no subtraction can produce (N=0 C=0 V=1, and N=C=V=1) fall back to 0 - 0 and are
- * not expected on real paths. */
-static CmpOperands_battle_setPlayerNaviStatsField0E_8015BEC cmp_operands_for_flags(bool z, bool n, bool c, bool v) {
-    CmpOperands_battle_setPlayerNaviStatsField0E_8015BEC op;
-    if (z) { /* 0 - 0: Z=1 N=0 C=1 V=0 */
-        op.lhs = 0;
-        op.rhs = 0;
-    } else if (n) {
-        if (!c && !v) { /* N=1 only */
-            op.lhs = 0;
-            op.rhs = 1;
-        } else if (c && !v) { /* N=1 C=1 */
-            op.lhs = 0x80000001u;
-            op.rhs = 1;
-        } else if (!c && v) { /* N=1 V=1 */
-            op.lhs = 1;
-            op.rhs = 0x80000000u;
-        } else {
-            op.lhs = 0;
-            op.rhs = 0; /* unreachable */
-        }
-    } else {
-        if (!c && !v) { /* all clear */
-            op.lhs = 0;
-            op.rhs = 0x80000001u;
-        } else if (c && !v) { /* C=1 only */
-            op.lhs = 1;
-            op.rhs = 0;
-        } else if (c && v) { /* C=1 V=1 */
-            op.lhs = 0x80000000u;
-            op.rhs = 1;
-        } else {
-            op.lhs = 0;
-            op.rhs = 0; /* unreachable */
-        }
+/* Sets the mood byte in the navi stats of the given side's player, but only if that player exists
+ * and neither AI data check is non-zero.
+ * The result is built in order: value left by the last step, player search index, actor version,
+ * and the operands of that value's comparison with zero. */
+NaviFieldResult set_mood_of_free_player(u32 alliance, u32 value, u32 version) {
+    PlayerSearch search = search_player_actor(alliance, version);
+    BattleObject *player = search.found.actor;
+    u32 side_bytes_or_ai_index = search.side_bytes_or_ai_index;
+
+    if (player == NULL) {
+        return (NaviFieldResult){0, side_bytes_or_ai_index, search.version, {0, 0}};
     }
-    return op;
+
+    u32 chain_flag = counter_hit_chain_flag(player);
+    if (chain_flag != 0) {
+        return (NaviFieldResult){chain_flag, side_bytes_or_ai_index, search.version, {chain_flag, 0}};
+    }
+
+    u32 poison_damage = get_poison_damage_per_tick(player);
+    if (poison_damage != 0) {
+        return (NaviFieldResult){poison_damage, side_bytes_or_ai_index, search.version, {poison_damage, 0}};
+    }
+
+    NaviStatsAddr navi = navi_stats_addr(alliance);
+    NaviStats *stats = (NaviStats *)navi.entry_address;
+    stats->Mood = value;
+
+    u32 stats_address = (uintptr_t)stats;
+    return (NaviFieldResult){stats_address, navi.table_base, search.version, {stats_address, 0}};
 }
 
-static void set_callee_outcome(NaviFieldResult *res, u32 r0, bool z, bool n, bool c, bool v) {
-    res->r0 = r0;
-    res->flags = cmp_operands_for_flags(z, n, c, v);
-}
-
-/* Sets the navi stats byte at offset 0xE for the player on the given side,
- * but only if that player exists and is not busy with AI data. */
+/* Entry for the other typed callers, which have no actor version to hand to the player search. */
 NaviFieldResult set_player_navi_field_0e(u32 alliance, u32 value) {
-    NaviFieldResult res;
-    BattleObject *player;
-    call_battle_findPlayer_result_battle_setPlayerNaviStatsField0E_8015BEC found;
-    call_battle_aiAIDataUnk32IsZero_801445C_result ai;
-    call_battle_checkAIDataUnk36IsNonZero_8014490_result check;
-    call_GetBattleNaviStatsAddr_result_battle_setPlayerNaviStatsField0E_8015BEC navi;
-
-    found = call_battle_findPlayer_battle_setPlayerNaviStatsField0E_8015BEC(alliance);
-    player = found.r0;
-    res.r1 = found.r1;
-    res.r2 = found.r2;
-    if (player == 0) {
-        res.r0 = (uintptr_t)player;
-        res.flags.lhs = (uintptr_t)player;
-        res.flags.rhs = 0;
-        return res;
-    }
-
-    ai = call_battle_aiAIDataUnk32IsZero_801445C(player);
-    if (!ai.z) {
-        set_callee_outcome(&res, ai.result, ai.z, ai.n, ai.c, ai.v);
-        return res;
-    }
-
-    check = call_battle_checkAIDataUnk36IsNonZero_8014490(player);
-    if (!check.z) {
-        set_callee_outcome(&res, check.result, check.z, check.n, check.c, check.v);
-        return res;
-    }
-
-    navi = call_GetBattleNaviStatsAddr_battle_setPlayerNaviStatsField0E_8015BEC(alliance);
-    res.r1 = navi.table_base;
-    ST8(navi.entry_address + 0xE, value);
-    set_callee_outcome(&res, navi.entry_address, navi.z, navi.n, navi.c, navi.v);
-    return res;
+    return set_mood_of_free_player(alliance, value, 0);
 }
 
 /* battle_setPlayerNaviStatsField0E_8015BEC(r0 = alliance, r1 = value) -> r1, r2 */
 Next battle_setPlayerNaviStatsField0E_8015BEC(void) {
-    BattleObject *saved_r5 = G(BattleObject, R5); /* the AI data checks take the player in r5 */
-    NaviFieldResult res = set_player_navi_field_0e(R0, R1);
+    u32 saved_r5 = R5;
+    NaviFieldResult res = set_mood_of_free_player(R0, R1, R2);
     R1 = res.r1;
     R2 = res.r2;
-    R5 = (u32)(uintptr_t)saved_r5;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -17769,7 +17658,7 @@ Next battleObject_updateSprite_8016E64(void) {
 enum { DEFEAT_PHASE_DEFEAT_OBJECT = 0, DEFEAT_PHASE_DELETE_WITH_EFFECT = 4 };
 
 SlotReleaseResult reset_defeated_object_with_checked_battle_flag(BattleObject *object, u32 *checked_battle_flag);
-DeleteObjectResult delete_object_with_effect(BattleObject *object, u32 entry_r4);
+DeleteObjectScan delete_object_unless_time_stopped(BattleObject *object, u32 slot_count);
 
 /* Run the defeat step for the object based on its current phase.
  * carried_value is handed on to the deletion step.
@@ -17782,7 +17671,9 @@ void dispatch_defeat_phase(BattleObject *object, u32 carried_value, u32 *checked
         *remaining = reset_defeated_object_with_checked_battle_flag(object, checked_battle_flag).remaining;
         break;
     case DEFEAT_PHASE_DELETE_WITH_EFFECT:
-        delete_object_with_effect(object, carried_value);
+        DeleteObjectScan object_scan = delete_object_unless_time_stopped(object, *remaining);
+        *remaining = object_scan.slot_count;
+        *checked_battle_flag = object_scan.list_end;
         break;
     default: /* no handler for any other phase */
         break;
@@ -17791,8 +17682,9 @@ void dispatch_defeat_phase(BattleObject *object, u32 carried_value, u32 *checked
 
 /* battle_defeatPhaseDispatch (08016EC4): r5 = battle object. */
 Next battle_defeatPhaseDispatch(void) {
-    u32 saved_r5 = R5;
+    u32 saved_r4 = R4, saved_r5 = R5;
     dispatch_defeat_phase(G(BattleObject, R5), R4, &R1, &R3);
+    R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }
@@ -17863,34 +17755,6 @@ Next battle_defeatObject(void) {
 }
 
 /* ── battle_deleteObjectWithEffect ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1;
-    bool z, n;
-} call_battle_isTimeStop_result_battle_deleteObjectWithEffect;
-/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
-static inline call_battle_isTimeStop_result_battle_deleteObjectWithEffect
-call_battle_isTimeStop_battle_deleteObjectWithEffect(void) {
-    GUEST_CALL(battle_isTimeStop);
-    return (call_battle_isTimeStop_result_battle_deleteObjectWithEffect){R0, R1, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    ObjectHeader *r0;
-    u32 r3, r4, r5, r6, r7;
-} call_spawn_t1_0x0_EffectObject_result_battle_deleteObjectWithEffect;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_battle_deleteObjectWithEffect
-call_spawn_t1_0x0_EffectObject_battle_deleteObjectWithEffect(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_battle_deleteObjectWithEffect){
-        G(ObjectHeader, R0), R3, R4, R5, R6, R7};
-}
-
 void clear_alliance_target_slot_if_self(BattleObject *battle_object);
 /* generated wrapper: battle_ClearAllianceTargetSlotIfSelf_802CDD0 calls its typed function clear_alliance_target_slot_if_self directly (C values, no guest registers) */
 static inline void call_battle_ClearAllianceTargetSlotIfSelf_802CDD0_battle_deleteObjectWithEffect(
@@ -17898,82 +17762,62 @@ static inline void call_battle_ClearAllianceTargetSlotIfSelf_802CDD0_battle_dele
     clear_alliance_target_slot_if_self(battle_object);
 }
 
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline void call_object_removePanelReserve_battle_deleteObjectWithEffect(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-}
+u32 battle_time_stop_flag(void);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+RemovePanelReserveOutcome release_panel_reservation(u32 gridX, u32 gridY, u32 reserver);
+u32 notify_spawner_if_present(BattleObject *spawner, u32 unchanged_value);
+RemoveActorScan remove_alive_actor(u32 actor_id);
 
-/* register form: generated wrapper: battle_notifySpawnerIfPresent_80E1A86 has no typed C interface yet */
-static inline void call_battle_notifySpawnerIfPresent_80E1A86(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_notifySpawnerIfPresent_80E1A86);
-}
-
-typedef struct {
-    u32 r1, r2, r3;
-    bool c, v;
-} call_RemoveGivenAliveBattleActorFromList_result_battle_deleteObjectWithEffect;
-/* register form: generated wrapper: RemoveGivenAliveBattleActorFromList has no typed C interface yet */
-static inline call_RemoveGivenAliveBattleActorFromList_result_battle_deleteObjectWithEffect
-call_RemoveGivenAliveBattleActorFromList_battle_deleteObjectWithEffect(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(RemoveGivenAliveBattleActorFromList);
-    return (call_RemoveGivenAliveBattleActorFromList_result_battle_deleteObjectWithEffect){R1, R2, R3, CARRY_FLAG(),
-                                                                                           OVERFLOW_FLAG()};
-}
-
-/* Result of battle_deleteObjectWithEffect's body. r4 is the caller's r4, which the original restores
- * from its push. */
+enum {
+    TIME_STOP_BATTLE_FLAG_battle_deleteObjectWithEffect = 4, /* battle flag that the time-stop check tests */
+    DELETION_EFFECT_PARAMS = 0x14,                           /* spawn parameters of the deletion poof */
+    ALIVE_LIST_SLOT_COUNT = 8                                /* entries in the alive-actor list */
+};
 
 /* Delete a battle object unless time is stopped. The object's effect is spawned
  * first, then it is removed from its panel, the spawner is notified, and it is
  * taken off the alive list and marked for destruction. */
-DeleteObjectResult delete_object_with_effect(BattleObject *object, u32 entry_r4) {
-    DeleteObjectResult out;
-    out.r4 = entry_r4;
-
-    call_battle_isTimeStop_result_battle_deleteObjectWithEffect stop =
-        call_battle_isTimeStop_battle_deleteObjectWithEffect();
-    if (!stop.z) {
-        /* Time stop: nothing happens. Z is clear here, so only N is carried over. */
-        out.r0 = stop.r0;
-        out.flagSource = stop.n ? 0x80000000u : 1u;
-        return out;
+DeleteObjectScan delete_object_unless_time_stopped(BattleObject *object, u32 slot_count) {
+    if (battle_time_stop_flag() != 0) {
+        /* Time stop: nothing happens. */
+        return (DeleteObjectScan){TIME_STOP_BATTLE_FLAG_battle_deleteObjectWithEffect, slot_count};
     }
 
-    /* Spawn the destruction effect from the object's spawn parameter block (0x34). */
-    Rec_delete_object_with_effect_paramBlock *paramBlock =
-        G(Rec_delete_object_with_effect_paramBlock, (u32)(uintptr_t)object + 0x34);
-    call_spawn_t1_0x0_EffectObject_result_battle_deleteObjectWithEffect effect =
-        call_spawn_t1_0x0_EffectObject_battle_deleteObjectWithEffect(paramBlock->unk_00, paramBlock->unk_04,
-                                                                     paramBlock->unk_08, 0x14);
-    ObjectHeader *effectObject = effect.r0;
-    effectObject->Flags = effectObject->Flags | 4;
+    /* Spawn the destruction effect at the object's position. */
+    BattleObject *effect =
+        spawn_effect_object_0(object->XCoord, object->YCoord, object->ZCoord, DELETION_EFFECT_PARAMS);
+    effect->Flags |= OBJECT_FLAG_PAUSE_UPDATE;
 
     call_battle_ClearAllianceTargetSlotIfSelf_802CDD0_battle_deleteObjectWithEffect(object);
 
     /* Release the panel the object had reserved for its next move. */
-    call_object_removePanelReserve_battle_deleteObjectWithEffect(object->FuturePanelX, object->FuturePanelY,
-                                                                 (u32)(uintptr_t)object);
+    RemovePanelReserveOutcome release =
+        release_panel_reservation(object->FuturePanelX, object->FuturePanelY, (uintptr_t)object);
 
     /* Tell the spawner, if there is one, that this object is gone. */
-    BattleObject *spawnerSource = object->AIDataPtr->SpawnedSourceObjectPtr;
-    call_battle_notifySpawnerIfPresent_80E1A86((u32)(uintptr_t)spawnerSource);
+    notify_spawner_if_present(object->AIDataPtr->SpawnedSourceObjectPtr, release.result.panel_flags_or_owner);
 
-    call_RemoveGivenAliveBattleActorFromList_battle_deleteObjectWithEffect((u32)(uintptr_t)object);
+    RemoveActorScan scan = remove_alive_actor((uintptr_t)object);
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
-    out.r0 = CUR_STATE_DESTROY;
-    out.flagSource = CUR_STATE_DESTROY;
-    return out;
+    return (DeleteObjectScan){scan.end_ptr, ALIVE_LIST_SLOT_COUNT};
+}
+
+/* Entry for other C code, which has no use for the result. */
+DeleteObjectResult delete_object_with_effect(BattleObject *object, u32 preserved_value) {
+    (void)preserved_value;
+    delete_object_unless_time_stopped(object, 0);
+    return (DeleteObjectResult){0};
 }
 
 Next battle_deleteObjectWithEffect(void) {
-    DeleteObjectResult res = delete_object_with_effect(G(BattleObject, R5), R4);
-    R4 = res.r4;
+    u32 saved_value = R4;
+    u32 object = R5;
+    DeleteObjectScan scan = delete_object_unless_time_stopped(G(BattleObject, R5), R3);
+    R1 = scan.list_end;
+    R3 = scan.slot_count;
+    R4 = saved_value;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

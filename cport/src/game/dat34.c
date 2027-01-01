@@ -472,27 +472,39 @@ Next submenu_linkCheckSelection_812DBE0(void) {
 }
 
 /* ── submenu_dispatchByJumpOffset03_812DD08 ── */
-/* Handler jump table: the byte at object+3 is an unscaled byte offset into the table. */
+/* Handler jump table: the byte at JumpOffset03 is an unscaled byte offset into the table. */
+enum {
+    STEP_RUN_MODE_AND_FADE = 0,
+    STEP_RUN_MODE_AND_FADE_AGAIN = 4,
+    STEP_COMPARE_RECORDS = 8,
+    STEP_CHECK_BOTH_RECORDS = 0xC
+};
 
-/* register form: a call through a code address (the original's mov lr, pc; bx r0).
- * Sets r0 to the handler address and r1 to the index byte, then returns the handler's r0. */
-static void call_handler(u32 target, u32 index) {
-    R0 = target;
-    R1 = index;
-    GUEST_CALL_ADDR(target);
-}
+void fade_dispatch(SubMenu *menu, u32 map_argument);
+void update_link_menu_sub_812DDE8(SubMenu *menu);
+void check_both_records_link_checkTwoRecordsForState8_812DF00(SubMenu *menu);
 
-/* Calls the handler selected by object+3. */
-static void dispatch_handler(SubMenu *object) {
-    u32 index = object->JumpOffset03;
-    u32 target = off_812DD1C[index / sizeof(*off_812DD1C)];
-
-    call_handler(target, index);
+/* Runs the submenu step handler selected by the menu's jump offset. */
+static void dispatch_handler(SubMenu *menu, u32 map_argument) {
+    switch (menu->JumpOffset03) {
+    case STEP_RUN_MODE_AND_FADE:
+    case STEP_RUN_MODE_AND_FADE_AGAIN:
+        fade_dispatch(menu, map_argument);
+        break;
+    case STEP_COMPARE_RECORDS:
+        update_link_menu_sub_812DDE8(menu);
+        break;
+    case STEP_CHECK_BOTH_RECORDS:
+        check_both_records_link_checkTwoRecordsForState8_812DF00(menu);
+        break;
+    default:
+        break; /* past the end of the table: out of domain */
+    }
 }
 
 Next submenu_dispatchByJumpOffset03_812DD08(void) {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
-    dispatch_handler(G(SubMenu, R5));
+    dispatch_handler(G(SubMenu, R5), R6);
     R4 = r4, R5 = r5, R6 = r6, R7 = r7;
     RETURN_TO_CALLER();
 }

@@ -1066,7 +1066,7 @@ enum {
 
 /* Clears the scenario effect block, then sets story flag EVENT_740.
  * Returns the flag's byte, bit and address as the flag setter reports them. */
-static EventFlagByte clear_scenario_effect_state(void) {
+EventFlagByte clear_scenario_effect_state(void) {
     u32 effect_block = A_eScenarioEffectState2000780 + SCENARIO_EFFECT_BLOCK_OFFSET;
 
     zero_fill_by_word(effect_block, SCENARIO_EFFECT_BLOCK_SIZE);
