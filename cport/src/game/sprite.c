@@ -318,7 +318,7 @@ Next sprite_initBattleFadeGfxState_80027C4(void) {
 enum { PALETTE_DMA_ENTRY_SIZE = 4, PALETTE_DMA_ENTRY_COUNT = 10, PALETTE_DMA_TRANSFER_LENGTH = 0x2FF };
 
 /* Initialize the palette DMA transfer task. */
-static void palette_init_transfer_state(void) {
+void palette_init_transfer_state(void) {
     byte_20098A8.unk_01 = PALETTE_DMA_ENTRY_SIZE;
     byte_20098A8.unk_00 = PALETTE_DMA_ENTRY_COUNT;
     byte_20098A8.unk_02 = PALETTE_DMA_TRANSFER_LENGTH;
@@ -342,7 +342,7 @@ Next palette_InitTransferState_80027D4(void) {
 #define SPRITE_PROJECTION_LIMIT  0x2FF
 
 /* Reset the sprite projection parameter block. */
-static void init_sprite_projection(void) {
+void init_sprite_projection(void) {
     SPRITE_PROJECTION_BLOCK.unk_01 = SPRITE_PROJECTION_MODE_B;
     SPRITE_PROJECTION_BLOCK.unk_00 = SPRITE_PROJECTION_MODE_A;
     SPRITE_PROJECTION_BLOCK.unk_02 = SPRITE_PROJECTION_LIMIT;
@@ -374,22 +374,10 @@ Next sprite_initPlacementSettings(void) {
 }
 
 /* ── sprite_loadPalette_8002818 ── */
-#define PALETTE_SIZE 0x20 /* 16 colours, 2 bytes each */
+#define PALETTE_SIZE            0x20   /* 16 colours, 2 bytes each */
+#define CARRY_BITS_LEFT_BY_TINT 0x8420 /* in r3, which the callers hand on */
 
-/* register form: no generated wrapper covers palette_addOrSubtractColor, which
- * takes its arguments in r0, r2, r6 and r7.  It tints `size` bytes of colours at
- * `palette` by `color`; `operation` is 0 to add or 4 to subtract.  r1 holds the
- * routine's own address, as in the original.  Returns r3 as the routine leaves it. */
-static u32 tint_palette(u32 color, u32 operation, u32 palette, u32 size) {
-    R0 = color;
-    R1 = A_palette_addOrSubtractColor + 1;
-    R2 = operation;
-    R3 = palette;
-    R6 = size;
-    R7 = palette;
-    GUEST_CALL(palette_addOrSubtractColor);
-    return R3;
-}
+void tint_colors(u32 color, bool subtract, u16 *colors, s32 byte_count);
 
 /* Load a sprite's 16-colour palette into its slot of the sprite palette buffer,
  * then apply the sprite's optional colour tint.  Returns the palette slot's
@@ -421,8 +409,8 @@ u32 load_sprite_palette(u32 sprite) {
     }
 
     u32 color = tint & 0x7FFF;
-    u32 operation = (tint >> 15) * 4;
-    return tint_palette(color, operation, dest, PALETTE_SIZE);
+    tint_colors(color, tint >> 15, G(u16, dest), PALETTE_SIZE);
+    return CARRY_BITS_LEFT_BY_TINT;
 }
 
 /* sprite_loadPalette_8002818(r5 = sprite) -> r3 = palette slot */

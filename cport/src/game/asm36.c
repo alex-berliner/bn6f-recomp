@@ -1559,7 +1559,7 @@ static void reset_object_state(Rec_reset_object_state_object *object) {
  * was started; when neither applies, returns 0 and leaves the object alone.
  * detail receives the chip list address, which the limit check may replace with
  * its own leftover value; after a message it is the offset of the saved state. */
-static u32 show_flagged_chip_message(Rec_reset_object_state_object *object, u32 *detail) {
+u32 show_flagged_chip_message(Rec_reset_object_state_object *object, u32 *detail) {
     FlaggedChipSearch folder = find_flagged_chip_in_folder();
     *detail = folder.chips;
 
@@ -5637,6 +5637,25 @@ Next startLinkSceneSetup(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── eStruct200BC30_dispatchByFirstByte ── */
+JumpOffsetResult read_jump_offset00(void);
+void dispatch_submenu_state(Rec_dispatch_submenu_state_object *object);
+
+enum { LINK_MENU_OFFSET_SUBMENU = 8 /* the only entry of byte_8131F94 that is no null pointer */ };
+
+/* Run the link scene's submenu when the eStruct200BC30 record asks for it. */
+static void run_link_scene_submenu(Rec_dispatch_submenu_state_object *object) {
+    if (read_jump_offset00().offset_byte == LINK_MENU_OFFSET_SUBMENU) {
+        dispatch_submenu_state(object);
+    }
+}
+
+/* eStruct200BC30_dispatchByFirstByte(r5 = submenu) */
+Next eStruct200BC30_dispatchByFirstByte(void) {
+    run_link_scene_submenu(G(Rec_dispatch_submenu_state_object, R5));
+    RETURN_TO_CALLER();
+}
+
 /* ── submenu_dispatchStateHandler ── */
 /* submenu state dispatch: 08131FA0-08131FC4 THUMB, bn6f asm36.s:4092.
  * Calls the handler for the object's current state from a table of 4-byte entries.
@@ -5650,7 +5669,7 @@ static u32 call_state_handler_submenu_dispatchStateHandler(
 }
 
 /* Looks up the handler for the object's state byte (object + 3) and runs it. */
-static void dispatch_submenu_state(Rec_dispatch_submenu_state_object *object) {
+void dispatch_submenu_state(Rec_dispatch_submenu_state_object *object) {
     u32 state = object->unk_03;
     u32 handler = off_8131FB4[state / sizeof(*off_8131FB4)];
     call_state_handler_submenu_dispatchStateHandler(handler, state);
@@ -5790,6 +5809,68 @@ Next t4_tickSubsystemE290(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_step ── */
+LinkStateResult step_link_state(void);
+FlagByteRead read_eS200BC50_flag_byte(void);
+LinkCommandChange end_rfu_link_state(void);
+void rfu_tick_connection_state(void);
+void cancel_or_jack_in_start(SubMenu *menu, u32 *inputStatus, u32 *rfuState);
+void update_jack_in_menu(SubMenu *menu, u32 passedThrough1, u32 passedThrough2);
+void init_or_restart_session(SubMenu *r5, u32 r8, u32 r9);
+void update_object_state(Rec_update_object_state_obj *obj);
+
+/* SubMenu.SubStateOffset in the link menu: a byte offset into off_8132070. */
+enum {
+    LINK_MENU_STATE_START = 0,
+    LINK_MENU_STATE_CHOOSE = 4,
+    LINK_MENU_STATE_SESSION = 8,
+    LINK_MENU_STATE_LEAVE = 0xC,
+    LINK_MENU_STATE_NO_LINK = 0x10, /* behind the end of the table */
+};
+
+enum { LINK_REQUEST_END = 1 };
+
+/* Step the link, then the link menu's own state. */
+static void step_link_submenu(SubMenu *menu) {
+    LinkStateResult link = step_link_state();
+    if (link.busy == 0) {
+        if (link.request == LINK_REQUEST_END) {
+            end_rfu_link_state();
+        } else if (read_eS200BC50_flag_byte().value == 0) {
+            menu->SubStateOffset = LINK_MENU_STATE_NO_LINK;
+        }
+    }
+    rfu_tick_connection_state();
+
+    u32 pressed = 0;
+    u32 wireless_state = 0;
+    switch (menu->SubStateOffset) {
+    case LINK_MENU_STATE_START:
+        cancel_or_jack_in_start(menu, &pressed, &wireless_state);
+        break;
+    case LINK_MENU_STATE_CHOOSE:
+        update_jack_in_menu(menu, 0, 0);
+        break;
+    case LINK_MENU_STATE_SESSION:
+        init_or_restart_session(menu, 0, 0);
+        break;
+    case LINK_MENU_STATE_LEAVE:
+        update_object_state((Rec_update_object_state_obj *)menu);
+        break;
+    default:
+        /* LINK_MENU_STATE_NO_LINK: the original reads its handler from the code behind the table */
+        break;
+    }
+}
+
+Next submenu_step(void) {
+    u32 caller_r4 = R4, caller_r5 = R5, caller_r6 = R6, caller_r7 = R7, caller_r8 = R8, caller_r9 = R9;
+    step_link_submenu(&sSubmenu);
+    R4 = caller_r4, R5 = caller_r5, R6 = caller_r6, R7 = caller_r7;
+    R8 = caller_r8, R9 = caller_r9;
+    RETURN_TO_CALLER();
+}
+
 /* ── linkMenu_stepCancelOrJackInStart_8132080 ── */
 void set_rfu_state_ended(void);
 /* generated wrapper: rfu_setStateEnded calls its typed function set_rfu_state_ended directly (C values, no guest registers) */
@@ -5814,7 +5895,7 @@ enum {
  * inputStatus receives the pressed buttons, then the wireless status word once it
  * has been tested; rfuState receives the wireless state from that test. Ending the
  * link session may replace both, so neither is written after it. */
-static void cancel_or_jack_in_start(SubMenu *menu, u32 *inputStatus, u32 *rfuState) {
+void cancel_or_jack_in_start(SubMenu *menu, u32 *inputStatus, u32 *rfuState) {
     u32 pressed = read_pressed_buttons();
     *inputStatus = pressed;
 
@@ -5900,7 +5981,7 @@ enum {
 /* Update the jack-in menu: close it if the jack-in flag is clear, switch menu
  * state for the two overriding global states, otherwise move the cursor up/down.
  * The entry values are passed in because some paths leave them unchanged. */
-static void update_jack_in_menu(SubMenu *menu, u32 passedThrough1, u32 passedThrough2) {
+void update_jack_in_menu(SubMenu *menu, u32 passedThrough1, u32 passedThrough2) {
     u32 optionCount = call_ow_checkJackInFlag_sub_81320AC();
     u32 loopEnd = optionCount;
     u32 spins;
@@ -6031,7 +6112,7 @@ static inline u32 call_sub_81469E8(void) {
 
 #define SESSION_STATE_RESTART 0xC
 
-static void init_or_restart_session(SubMenu *r5, u32 r8, u32 r9) {
+void init_or_restart_session(SubMenu *r5, u32 r8, u32 r9) {
     /* Status flag 0x8 set: go straight to the restart state. */
     if (!call_rfu_testStatusFlags_rfu_initOrRestartSession(0x8)) {
         r5->SubStateOffset = SESSION_STATE_RESTART;
@@ -6079,7 +6160,7 @@ enum {
 
 /* Unless the eS200BC50 flag byte is set, advance the submenu to its next state
  * and look up the byte at 0x02 from one of two tables, chosen by the mode. */
-static void update_object_state(Rec_update_object_state_obj *obj) {
+void update_object_state(Rec_update_object_state_obj *obj) {
     FlagByteRead flag = read_eS200BC50_flag_byte();
 
     if (flag.value != 0) {
@@ -7503,6 +7584,65 @@ void store_result_to_word_2023BA0(void) {
 /* copyHalfword2001800To2023BA0_81328C0: no inputs used; clobbers r0 r1 lr. */
 Next copyHalfword2001800To2023BA0_81328C0(void) {
     store_result_to_word_2023BA0();
+    RETURN_TO_CALLER();
+}
+
+/* ── copyTwoFixedEntriesAndRunEntry0_81328D0 ── */
+u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
+
+/* A text script of one entry. */
+typedef struct {
+    u16 ScriptOffset;
+    u8 Script[0x20];
+} SlotText;
+
+/* register form: sprite_runDefaultAnimation takes eight registers and runs the script's opcodes on them */
+static void draw_slot_text(const SlotText *text, u32 script, u32 glyph_buffer, u32 position, u32 width, u32 height,
+                           u32 work_buffer) {
+    R0 = (uintptr_t)text;
+    R1 = script;
+    R2 = glyph_buffer;
+    R3 = position;
+    R4 = width;
+    R5 = height;
+    R6 = A_chatboxFontGlyphTiles_86ACD60;
+    R7 = work_buffer;
+    GUEST_CALL(sprite_runDefaultAnimation);
+}
+
+enum {
+    FIXED_TEXT_SLOTS = 2,
+    FIXED_TEXT_SCRIPT = 0,
+    SLOT_TEXT_SCRIPT_OFFSET = 2 /* the one script starts behind its offset */
+};
+
+#define FIRST_FIXED_TEXT     ((const u8 *)(uintptr_t)A_unk_201FD60)
+#define SECOND_FIXED_TEXT    ((const u8 *)(uintptr_t)A_unk_201FD80)
+#define FIXED_SLOT_TEXTS     ((SlotText *const *)(uintptr_t)A_off_8132978)
+#define FIXED_SLOT_GLYPHS    ((const u32 *)(uintptr_t)A_off_8132960)
+#define FIXED_SLOT_BUFFERS   ((const u32 *)(uintptr_t)A_off_813296C)
+#define FIXED_SLOT_POSITIONS ((const u32 *)(uintptr_t)A_byte_813293C)
+#define FIXED_SLOT_WIDTHS    ((const u32 *)(uintptr_t)A_byte_8132948)
+#define FIXED_SLOT_HEIGHTS   ((const u32 *)(uintptr_t)A_byte_8132954)
+
+/* Draw the two fixed texts: put each behind a one-entry script table, then run it as a script. */
+static void draw_two_fixed_texts(void) {
+    const u8 *const texts[FIXED_TEXT_SLOTS] = {FIRST_FIXED_TEXT, SECOND_FIXED_TEXT};
+
+    for (u32 slot = 0; slot < FIXED_TEXT_SLOTS; slot++) {
+        SlotText *text = FIXED_SLOT_TEXTS[slot];
+
+        text->ScriptOffset = SLOT_TEXT_SCRIPT_OFFSET;
+        copy_bytes_backward(texts[slot], text->Script, sizeof(text->Script));
+        draw_slot_text(text, FIXED_TEXT_SCRIPT, FIXED_SLOT_GLYPHS[slot], FIXED_SLOT_POSITIONS[slot],
+                       FIXED_SLOT_WIDTHS[slot], FIXED_SLOT_HEIGHTS[slot], FIXED_SLOT_BUFFERS[slot]);
+    }
+}
+
+Next copyTwoFixedEntriesAndRunEntry0_81328D0(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    draw_two_fixed_texts();
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -9885,6 +10025,26 @@ u32 react_to_jack_in_check(SubMenu *battleObj) {
 /* battle_handleSub8133D64Result_8133648: r5 -> r5 (r4 and r10 are not read; r10 is preserved by the callees). */
 Next battle_handleSub8133D64Result_8133648(void) {
     R5 = react_to_jack_in_check(G(SubMenu, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_showCantJackInMsg ── */
+void run_eTextScript2028A20_script(u32 scriptIdx);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
+#define CANT_JACK_IN_SCRIPTS ((const u32 *)(uintptr_t)A_byte_8133694)
+
+enum { CANT_JACK_IN_FIRST_REASON = 4 /* the reasons are 4, 8 and 12: byte offsets past this one */ };
+
+/* Show why the player cannot jack in, with the error sound. */
+static void show_cant_jack_in_message(u32 reason) {
+    run_eTextScript2028A20_script(CANT_JACK_IN_SCRIPTS[(reason - CANT_JACK_IN_FIRST_REASON) / sizeof(u32)]);
+    play_sound_effect(SOUND_CANT_JACK_IN, 0);
+}
+
+/* chatbox_showCantJackInMsg(r0 = reason) */
+Next chatbox_showCantJackInMsg(void) {
+    show_cant_jack_in_message(R0);
     RETURN_TO_CALLER();
 }
 

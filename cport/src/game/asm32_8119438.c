@@ -6132,7 +6132,7 @@ static inline u32 call_sprite_setCoordinates_object_setPositionIfEntryActive(u32
 
 /* Set the sprite coordinates for an active entry.
  * Inactive entries leave the previous sprite block value unchanged. */
-static void set_position_if_entry_active(u32 x, u32 y, u32 entry_index) {
+void set_position_if_entry_active(u32 x, u32 y, u32 entry_index) {
     call_getStructFrom2008450_result_object_setPositionIfEntryActive entry =
         call_getStructFrom2008450_object_setPositionIfEntryActive(entry_index);
 

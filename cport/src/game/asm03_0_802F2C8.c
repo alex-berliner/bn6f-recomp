@@ -3148,14 +3148,9 @@ typedef struct {
     u16 TileIds[BG_TILE_ID_ROWS][BG_TILE_ID_COLUMNS];
 } BGTileIdBlock;
 
-typedef struct {
-    u32 endBlock;  /* block index after the last one written */
-    u32 rowOffset; /* byte offset of the written row within a block */
-} SetBGTileIdsResult;
-
 /* Write the tile id at (col, row) of BG tile id blocks 1 and 2:
  * tileId1 goes to block 1 and tileId2 to block 2. */
-static SetBGTileIdsResult set_bg_tile_ids_blocks_1_and_2(u32 tileId1, u32 tileId2, u32 col, u32 row) {
+SetBGTileIdsResult set_bg_tile_ids_blocks_1_and_2(u32 tileId1, u32 tileId2, u32 col, u32 row) {
     u32 rowOffset = row << 6; /* 32 u16 entries per row */
     u32 block;
 
@@ -3412,7 +3407,7 @@ static void draw_window_cell(u32 tile_ids0, u32 tile_ids1, u32 bg_x, u32 bg_y, u
 
 /* Redraw every cell of the BG window around the camera.
  * Returns the camera's cell x, where each row starts. */
-static u32 redraw_window_cells(u32 map_state) {
+u32 redraw_window_cells(u32 map_state) {
     u32 camera = LD32(A_eToolkit + oToolkit_CameraPtr);
     /* camera position in pixels is signed: the division by 8 keeps the sign */
     u32 camera_cell_x = (s32)LDS16(camera + 4) >> 3;

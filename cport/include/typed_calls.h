@@ -807,7 +807,7 @@ typedef struct {
 } Param2RecordPtrs;
 
 /* battle_getPlayerEmotionPriorityThunk_8015B5C */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_sub_8015BA8_result;
+typedef struct { u32 emotion, transformation, r2, beast_out_counter, r4, r5, r6; } call_sub_8015BA8_result;
 
 /* battle_getSpecialActorSlotIfAiMatches_80EBB78 */
 typedef struct {
@@ -18776,5 +18776,128 @@ typedef struct {
     ChipEffectResult effect; /* what the chip effect handler returned */
     u32 countedChipId;       /* chip ID added to the record counter, 0 if the use was not counted */
 } ChipParamsLoad;
+
+/* battle_findStopColumnInRow2_8103038 */
+typedef struct {
+    u32 column; /* 0 if the panel check failed */
+    u32 row;
+} PanelSearchResult;
+
+/* Lists of panels, as steps from the enemy's own panel towards the player. */
+#define PANELS_ONE_COLUMN_AHEAD           ((const PanelOffset_sub_810222C *)(uintptr_t)A_byte_8101DBC)
+#define PANELS_TWO_OR_THREE_COLUMNS_AHEAD ((const PanelOffset_sub_810222C *)(uintptr_t)A_byte_8101DC3)
+#define PANELS_THREE_COLUMNS_AHEAD        ((const PanelOffset_sub_810222C *)(uintptr_t)A_byte_8101DD0)
+
+/* AIState.ScriptId: a byte offset into off_8101A84, the scripts that ai_battleObjectStateDispatch runs. */
+enum AiScript {
+    AI_SCRIPT_OBJECT_PANEL = 0x04,         /* ai_attack9Step */
+    AI_SCRIPT_FILTERED_FRONT_PANEL = 0x08, /* ai_dispatchAttack9 */
+    AI_SCRIPT_CHECKED_FRONT_PANEL = 0x0C,  /* aiAttack_frontPanelCheckTick_8101E70 */
+    AI_SCRIPT_FIRST_FRONT_PANEL = 0x10,    /* ai_attack9PanelChooseState */
+    AI_SCRIPT_STOP_COLUMN = 0x14,          /* aiAttack_alternateSetupOrResetTick_8101EBC */
+    AI_SCRIPT_STOP_COLUMN_STRONGER = 0x18, /* aiAttack_choosePanelOrResetState_8101EE2 */
+};
+
+enum {
+    TURNS_BEFORE_ACTION = 3,
+    SECOND_TURN_STEP_BIT = 1 << 5, /* bit of the roll that counts the turn twice */
+    SECOND_COUNT_BIT = 1 << 3,     /* bit of the roll that counts an attack or a step twice */
+};
+
+/* AIAttackVars.AttackStep as the step of a navi change: a byte offset into off_802D72C and off_802D944. */
+enum {
+    NAVI_CHANGE_STEP_LEAVE = 0,
+    NAVI_CHANGE_STEP_LOAD = 4,
+    NAVI_CHANGE_STEP_WAIT = 8,
+};
+
+/* CurAction during the time freeze: a byte offset into off_80E7294. */
+enum {
+    FREEZE_ACTION_DIM_SCREEN = 0,
+    FREEZE_ACTION_DRAW_CHIP_NAME = 4,
+    FREEZE_ACTION_SYNC_HP = 8,
+    FREEZE_ACTION_UNDIM_SCREEN = 0xC,
+};
+
+/* CurPhase while the action runs: a byte offset into off_80E72B8. */
+enum {
+    HP_SYNC_PHASE_FIND_TARGET = 0,
+    HP_SYNC_PHASE_WAIT = 4,
+    HP_SYNC_PHASE_SHOW_GAUGES = 8,
+    HP_SYNC_PHASE_END = 0xC,
+};
+
+/* battle_targetActorTwoColumnsAhead_80E72C8: how many opponents it can track */
+enum { TRACKED_OPPONENTS = 4 };
+
+/* CounterAdd: what adding to a counter of word_200DCF0 leaves */
+typedef struct {
+    u32 old_value;
+    u32 sum;
+} CounterAdd;
+
+/* CounterAddResult: what adding to a counter of word_200DCF0 leaves */
+typedef struct {
+    u32 old_value;
+    u32 sum;
+} CounterAddResult;
+
+/* CounterAdd_sub_81231A4: what adding to a counter of word_200DCF0 leaves */
+typedef struct {
+    u32 old_value;
+    u32 sum;
+} CounterAdd_sub_81231A4;
+
+/* CounterAdd_sub_81231BC: what adding to a counter of word_200DCF0 leaves */
+typedef struct {
+    u32 old_value;
+    u32 sum;
+} CounterAdd_sub_81231BC;
+
+/* TimerSum: what adding to a counter of word_200DCF0 leaves */
+typedef struct {
+    u32 old;
+    u32 sum;
+} TimerSum;
+
+/* setBGTileIdsBlocks1And2_8030628 */
+typedef struct {
+    u32 endBlock;  /* block index after the last one written */
+    u32 rowOffset; /* byte offset of the written row within a block */
+} SetBGTileIdsResult;
+
+/* Which edge of the BG window a camera move brings into view (bg_scroll.c). */
+typedef enum { SCROLL_EDGE_LEFT, SCROLL_EDGE_RIGHT, SCROLL_EDGE_TOP, SCROLL_EDGE_BOTTOM } ScrollEdge;
+
+/* chatbox_80434E0, chatbox_80436E8: one selectable slot of a number entry */
+typedef struct {
+    u8 pad_00[4];
+    u16 CursorTargets; /* one nibble per direction: the slot to move to */
+    u8 pad_06[2];
+    u32 TileBufferOffset;
+    u8 pad_0C[4];
+} ChoiceSlot;
+
+/* one number drawn in the box */
+typedef struct {
+    u8 ValueIndex;
+    u8 pad_01[3];
+    u32 unk_04; /* position of its graphics */
+    u8 pad_08[4];
+} ChoiceLine;
+
+/* chatbox_applyRowOffsets */
+typedef struct {
+    u32 remainder;  /* what is left of the number after the last digit */
+    u32 row_number; /* advanced once per digit */
+    u32 rows_drawn; /* digit rows copied to the destination */
+} RowOffsetsResult;
+
+/* battle_initDisplayTables_8007628 */
+typedef struct {
+    S200F3A0 *base_ptr; /* second destination region */
+    u32 table_end;      /* address of the terminator in table 2 */
+    u16 value;          /* last value written to the second region */
+} InitTablesResult;
 
 #endif

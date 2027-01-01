@@ -270,15 +270,7 @@ static inline u32 call_sub_80303FC(Rec_position_outside_map_pos *pos) {
     return position_outside_map(pos);
 }
 
-typedef struct {
-    u32 r7;
-} call_sprite_queueIndexedOamEntry_result;
-/* register form: generated wrapper: sprite_queueIndexedOamEntry has no typed C interface yet */
-static inline call_sprite_queueIndexedOamEntry_result call_sprite_queueIndexedOamEntry(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_queueIndexedOamEntry);
-    return (call_sprite_queueIndexedOamEntry_result){R7};
-}
+void queue_fixed_oam_entry(u32 index);
 
 u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z);
 /* generated wrapper: SetCameraXYZ calls its typed function set_camera_xyz directly (C values, no guest registers) */
@@ -365,7 +357,7 @@ static u32 camera_scriptedMoveStep(u32 unk_r1, u32 unk_r2) {
     u32 reached = call_sub_80303FC(record);
     if (reached != 0) {
         /* Target reached: queue the move's sprite and keep the camera where it is. */
-        call_sprite_queueIndexedOamEntry(queue_arg);
+        queue_fixed_oam_entry(queue_arg);
         call_SetCameraXYZ(cam_x, cam_y, 0);
     } else {
         /* Still moving: put the camera at the target (the record may have been updated). */

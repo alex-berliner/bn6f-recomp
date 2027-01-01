@@ -41010,24 +41010,25 @@ PositiveRngResult step_positive_rng(void);
 RemovePanelReserveOutcome release_panel_reservation(u32 gridX, u32 gridY, u32 reserver);
 
 /* A panel list entry is (column | row << 4). */
-enum { PANEL_ENTRY_COLUMN_MASK_battle_pickRandomPanelPreferOtherRows_80F36A2 = 7, PANEL_ENTRY_ROW_SHIFT = 4 };
+enum {
+    PANEL_ENTRY_COLUMN_MASK_battle_pickRandomPanelPreferOtherRows_80F36A2 = 7,
+    PANEL_ENTRY_ROW_SHIFT = 4,
+    RESERVED_PICK_LIST_SIZE = 0x24
+};
 
-/* The picked panel, plus what releasing the reservation returned (the original
- * leaves its flags and third value to the caller). */
+/* The picked panel, and the panel index the released reservation was looked up at. */
 typedef struct {
     u32 column; /* 0 if no panel was found */
     u32 row;    /* not meaningful if no panel was found */
-    RemovePanelReserveResult release;
+    u32 checked_index;
 } PanelPick_battle_pickRandomPanelPreferOtherRows_80F36A2;
 
 /* Pick a random filtered panel outside the row of search_obj, or in that row if
  * there is none outside it. A reservation of the owner's panel is attempted
- * first and released afterwards.
- * checked_index is set from the last remove_panel_reserve call. */
-static PanelPick_battle_pickRandomPanelPreferOtherRows_80F36A2
-pick_reserved_panel_battle_pickRandomPanelPreferOtherRows_80F36A2(BattleObject *search_obj, u32 wanted_set,
-                                                                  u32 wanted_clear, u8 *panel_list, BattleObject *owner,
-                                                                  u32 *checked_index) {
+ * first and released afterwards. */
+static PanelPick_battle_pickRandomPanelPreferOtherRows_80F36A2 pick_panel_preferring_other_rows(
+    BattleObject *search_obj, u32 wanted_set, u32 wanted_clear, BattleObject *owner) {
+    u8 panel_list[RESERVED_PICK_LIST_SIZE];
     PanelPick_battle_pickRandomPanelPreferOtherRows_80F36A2 picked;
     u32 row_search_second = 0;
     u32 count;
@@ -41059,27 +41060,17 @@ pick_reserved_panel_battle_pickRandomPanelPreferOtherRows_80F36A2(BattleObject *
     /* Release the owner's reservation. */
     RemovePanelReserveOutcome reserve_outcome =
         release_panel_reservation(owner->PanelX, owner->PanelY, (uintptr_t)owner);
-    *checked_index = reserve_outcome.checkedIndex;
-    picked.release = reserve_outcome.result;
+    picked.checked_index = reserve_outcome.checkedIndex;
     return picked;
 }
 
-/* battle_pickRandomPanelPreferOtherRows_80F36A2(r0 = search obj, r2 = wanted set, r3 = wanted clear, r5 = owner) -> r0, r1, r2, flags */
+/* battle_pickRandomPanelPreferOtherRows_80F36A2(r0 = search obj, r2 = wanted set, r3 = wanted clear, r5 = owner) -> r0, r1, r3 */
 Next battle_pickRandomPanelPreferOtherRows_80F36A2(void) {
-    /* register form: the panel list is a stack buffer whose guest address is
-     * passed to the callees. The original pushes r6,r7,lr (0x0C bytes) and
-     * then reserves a 0x24-byte frame, so the frame is 0x30 bytes and the
-     * list buffer sits at SP + 0xC. */
-    SP -= 0x30;
     PanelPick_battle_pickRandomPanelPreferOtherRows_80F36A2 picked =
-        pick_reserved_panel_battle_pickRandomPanelPreferOtherRows_80F36A2(G(BattleObject, R0), R2, R3, G(u8, SP + 0xC),
-                                                                          G(BattleObject, R5), &R3);
-    SP += 0x30;
+        pick_panel_preferring_other_rows(G(BattleObject, R0), R2, R3, G(BattleObject, R5));
     R0 = picked.column;
     R1 = picked.row;
-    R2 = picked.release.reserve_flag_or_lookup_address;
-    SET_FLAGS_CMP(picked.release.cmp_a, picked.release.cmp_b);
-    SET_FLAGS_NZ(picked.release.released);
+    R3 = picked.checked_index;
     RETURN_TO_CALLER();
 }
 
@@ -89439,498 +89430,344 @@ Next battle_objectDispatchAiState(void) {
 }
 
 /* ── ai_advanceAIActionCounters ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r3, r7;
-    bool v;
-} call_GetPositiveSignedRNG_result_ai_advanceAIActionCounters;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_ai_advanceAIActionCounters
-call_GetPositiveSignedRNG_ai_advanceAIActionCounters(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_ai_advanceAIActionCounters){R0, R2, R3, R7, OVERFLOW_FLAG()};
+void setup_attack_9_panel_choose(u32 panel_choose_callback, BattleObject *battle_object, AIAttackVars *attack_vars);
+PanelListMatch find_panel_in_offset_list(u32 base_x, u32 base_y, BattleObject *target,
+                                         const PanelOffset_sub_810222C *entry, BattleObject *facing_object);
+PositiveRngResult step_positive_rng(void);
+void start_attack_0a(BattleObject *attacker, AIAttackVars *attack_vars);
+void load_step_params_and_start(BattleObject *object, AIAttackVars *attackVars);
+u32 get_opponent_navi_stats_byte(BattleObject *object);
+
+/* Let the next frames run `script` from its start. */
+void start_ai_script(AIState *ai_state, enum AiScript script) {
+    ai_state->ScriptId = script;
+    /* One halfword store: clears SubState and AttackDecisionFlag. */
+    *(u16 *)&ai_state->SubState = 0;
 }
 
-typedef struct {
-    u32 r0, r2, r6, r7;
-    bool c, v;
-} call_sub_810222C_result;
-/* register form: generated wrapper: battle_isPanelInOffsetList_810222C has no typed C interface yet */
-static inline call_sub_810222C_result call_sub_810222C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(battle_isPanelInOffsetList_810222C);
-    return (call_sub_810222C_result){R0, R2, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
+/* Move to a random panel. */
+void move_to_random_panel(BattleObject *object, AIAttackVars *attack_vars) {
+    setup_attack_9_panel_choose(A_object_pickRandomPanelByAttr + 1, object, attack_vars);
 }
 
-/* This function has no epilogue of its own. It branches into the shared code at
- * loc_8101D64..loc_8101D9A with its {r4, r6, lr} frame still on the stack, so each
- * exit below rebuilds that frame and then enters the tail by name.
- * Assumption to check if a test fails: each tail ends by popping {r4, r6, pc}
- * (the tails' code was not part of the conversion input). */
-
-/* register form: the tail code pops this frame from the guest stack */
-static void push_tail_frame(u32 saved_r4, u32 ai_state, u32 return_address) {
-    SP -= 12;
-    ST32(SP, saved_r4);
-    ST32(SP + 4, ai_state);
-    ST32(SP + 8, return_address);
+/* Attack from a panel in the stop column; which attack depends on a byte of the opponent's stats. */
+void start_stop_column_script(BattleObject *object, AIState *ai_state) {
+    if (get_opponent_navi_stats_byte(object) != 0) {
+        start_ai_script(ai_state, AI_SCRIPT_STOP_COLUMN);
+    } else {
+        start_ai_script(ai_state, AI_SCRIPT_STOP_COLUMN_STRONGER);
+    }
 }
 
-/* register form: enters shared tail code with r0 set; r1 is left as it was */
-static void run_turn_tail(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(loc_8101D64);
+/* Flip a 0/1 byte and tell whether it is 1 now. */
+bool flip_toggle(u8 *toggle) {
+    *toggle ^= 1;
+    return *toggle != 0;
 }
 
-/* register form: enters shared tail code with r0 and r1 set */
-static void run_tail_8101D6C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(loc_8101D6C);
+/* Take the two plain attacks in turn. */
+void alternate_plain_attacks(BattleObject *object, AIState *ai_state, AIAttackVars *attack_vars) {
+    if (flip_toggle(&ai_state->Unk_0d)) {
+        start_attack_0a(object, attack_vars);
+    } else {
+        start_ai_script(ai_state, AI_SCRIPT_OBJECT_PANEL);
+    }
 }
 
-/* register form: enters shared tail code with r0 and r1 set */
-static void run_tail_8101D72(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(loc_8101D72);
+/* Take the two attacks on a player one column ahead in turn. */
+void alternate_near_attacks(AIState *ai_state) {
+    if (flip_toggle(&ai_state->Unk_0f)) {
+        start_ai_script(ai_state, AI_SCRIPT_FILTERED_FRONT_PANEL);
+    } else {
+        start_ai_script(ai_state, AI_SCRIPT_FIRST_FRONT_PANEL);
+    }
 }
 
-/* register form: enters shared tail code with r0 and r1 set */
-static void run_tail_8101D7C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(loc_8101D7C);
+/* Take the two attacks on a player two or three columns ahead in turn. */
+void alternate_far_attacks(BattleObject *object, AIState *ai_state, AIAttackVars *attack_vars) {
+    if (flip_toggle(&ai_state->Unk_0e)) {
+        start_ai_script(ai_state, AI_SCRIPT_CHECKED_FRONT_PANEL);
+    } else {
+        load_step_params_and_start(object, attack_vars);
+    }
 }
 
-/* register form: enters shared tail code with r0 and r1 set */
-static void run_tail_8101D90(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(loc_8101D90);
+/* Whether the AI's target stands on one of the panels of the list. */
+bool target_is_on(const PanelOffset_sub_810222C *panels, BattleObject *object) {
+    return find_panel_in_offset_list(0, 0, object->AIDataPtr->BattleObjectPtr, panels, object).found != 0;
 }
 
-/* register form: enters shared tail code with r0 and r1 set */
-static void run_tail_8101D86(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(loc_8101D86);
+/* Count one up, or two when the roll has `second_step_bit` set. */
+void count_with_roll(u8 *counter, u32 second_step_bit) {
+    *counter += 1;
+    if (step_positive_rng().value & second_step_bit) {
+        *counter += 1;
+    }
 }
 
-/* register form: enters shared tail code with r0 and r1 set */
-static void run_tail_8101D9A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(loc_8101D9A);
-}
-
-/* Add one to a counter byte and return the new (untruncated) value. */
-static u32 increment_byte(u8 *address_addr) {
-    u8 *address = address_addr;
-    u32 value = (u32)*address + 1;
-    *address = value;
-    return value;
-}
-
-/* Flip one of the AI's alternation bits and return its new value. */
-static u32 flip_toggle(u8 *address_addr) {
-    u8 *address = address_addr;
-    u32 value = *address ^ 1;
-    *address = value;
-    return value;
-}
-
-/* Ask battle_isPanelInOffsetList_810222C about the AI's battle object, using the given table. */
-static bool check_ai_table(BattleObject *object, u32 table) {
-    AIData *ai_data = object->AIDataPtr;
-    BattleObject *target = ai_data->BattleObjectPtr;
-    return call_sub_810222C(0, 0, (uintptr_t)target, table, (uintptr_t)object).r0 != 0;
-}
-
-/* Advance the AI's action counters and continue with the matching action.
- * A counter steps once per visit, sometimes twice at random, and resets at its limit. */
-static void advance_ai_action_counters(u32 saved_r4, BattleObject *object, AIState *ai_state, u32 return_address) {
-    u32 toggle;
-
-    /* The turn counter runs first, until it reaches 3. */
-    if (ai_state->TurnCounter < 3) {
-        increment_byte(&ai_state->TurnCounter);
-        u32 roll = call_GetPositiveSignedRNG_ai_advanceAIActionCounters().r0;
-        u32 result = roll >> 6;
-        if (roll & (1 << 5)) {
-            result = increment_byte(&ai_state->TurnCounter);
-        }
-        push_tail_frame(saved_r4, (uintptr_t)ai_state, return_address);
-        run_turn_tail(result);
+/* Enemy with more than half of its HP: move for three turns, then act. Every other time the action depends on how far the player is. */
+static void advance_ai_action_counters(BattleObject *object, AIState *ai_state, AIAttackVars *attack_vars) {
+    if (ai_state->TurnCounter < TURNS_BEFORE_ACTION) {
+        count_with_roll(&ai_state->TurnCounter, SECOND_TURN_STEP_BIT);
+        move_to_random_panel(object, attack_vars);
         return;
     }
     ai_state->TurnCounter = 0;
 
-    /* Every other time, try the attack counter and then the step counter. */
-    if (flip_toggle(&ai_state->Unk_0c) == 0) {
-        if (check_ai_table(object, A_byte_8101DBC)) {
+    if (!flip_toggle(&ai_state->Unk_0c)) {
+        if (target_is_on(PANELS_ONE_COLUMN_AHEAD, object)) {
             if (ai_state->AttackCounter >= 1) {
                 ai_state->AttackCounter = 0;
-                toggle = flip_toggle(&ai_state->Unk_0f);
-                push_tail_frame(saved_r4, (uintptr_t)ai_state, return_address);
-                if (toggle) {
-                    run_tail_8101D7C(toggle, 1);
-                } else {
-                    run_tail_8101D90(toggle, 1);
-                }
+                alternate_near_attacks(ai_state);
                 return;
             }
-            increment_byte(&ai_state->AttackCounter);
-            if (call_GetPositiveSignedRNG_ai_advanceAIActionCounters().r0 & (1 << 3)) {
-                increment_byte(&ai_state->AttackCounter);
-            }
+            count_with_roll(&ai_state->AttackCounter, SECOND_COUNT_BIT);
         }
-
-        if (check_ai_table(object, A_byte_8101DC3)) {
+        if (target_is_on(PANELS_TWO_OR_THREE_COLUMNS_AHEAD, object)) {
             if (ai_state->StepCounter >= 1) {
                 ai_state->StepCounter = 0;
-                toggle = flip_toggle(&ai_state->Unk_0e);
-                push_tail_frame(saved_r4, (uintptr_t)ai_state, return_address);
-                if (toggle) {
-                    run_tail_8101D86(toggle, 1);
-                } else {
-                    run_tail_8101D9A(toggle, 1);
-                }
+                alternate_far_attacks(object, ai_state, attack_vars);
                 return;
             }
-            increment_byte(&ai_state->StepCounter);
-            if (call_GetPositiveSignedRNG_ai_advanceAIActionCounters().r0 & (1 << 3)) {
-                increment_byte(&ai_state->StepCounter);
-            }
+            count_with_roll(&ai_state->StepCounter, SECOND_COUNT_BIT);
         }
     }
-
-    /* Otherwise alternate between the two remaining actions. */
-    toggle = flip_toggle(&ai_state->Unk_0d);
-    push_tail_frame(saved_r4, (uintptr_t)ai_state, return_address);
-    if (toggle) {
-        run_tail_8101D6C(toggle, 1);
-    } else {
-        run_tail_8101D72(toggle, 1);
-    }
+    alternate_plain_attacks(object, ai_state, attack_vars);
 }
 
-/* ai_advanceAIActionCounters(r4, r5 = battle object, r6 = AI state) -> r1, r3, r5 from the tail */
+/* ai_advanceAIActionCounters(r5 = battle object, r6 = AI state, r7 = attack vars) */
 Next ai_advanceAIActionCounters(void) {
-    advance_ai_action_counters(R4, G(BattleObject, R5), G(AIState, R6), LR);
+    advance_ai_action_counters(G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
 /* ── ai_decidePatternAction ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r3, r7;
-} call_GetPositiveSignedRNG_result_ai_decidePatternAction;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_ai_decidePatternAction call_GetPositiveSignedRNG_ai_decidePatternAction(
-    void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_ai_decidePatternAction){R0, R2, R3, R7};
-}
-
-typedef struct {
-    u32 r0, r2, r6, r7;
-    bool c, v;
-} call_sub_810222C_result_ai_decidePatternAction;
-/* register form: generated wrapper: battle_isPanelInOffsetList_810222C has no typed C interface yet */
-static inline call_sub_810222C_result_ai_decidePatternAction call_sub_810222C_ai_decidePatternAction(u32 r0, u32 r1,
-                                                                                                     u32 r2, u32 r3,
-                                                                                                     u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(battle_isPanelInOffsetList_810222C);
-    return (call_sub_810222C_result_ai_decidePatternAction){R0, R2, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* ai_decidePatternAction: advance the AI's pattern counters and toggles, then finish in one of
- * the shared exit blocks that follow it in the ROM (loc_8101D64 .. loc_8101D9A), which choose
- * the action. */
-
-enum PatternExit {
-    EXIT_TURN_DONE,
-    EXIT_TURN_TOGGLE_SET,
-    EXIT_TURN_TOGGLE_CLEAR,
-    EXIT_ATTACK_TOGGLE_SET,
-    EXIT_ATTACK_TOGGLE_CLEAR,
-    EXIT_STEP_TOGGLE_SET,
-    EXIT_STEP_TOGGLE_CLEAR
+bool target_is_on(const PanelOffset_sub_810222C *panels, BattleObject *object);
+void move_to_random_panel(BattleObject *object, AIAttackVars *attack_vars);
+bool flip_toggle(u8 *toggle);
+void alternate_plain_attacks(BattleObject *object, AIState *ai_state, AIAttackVars *attack_vars);
+void alternate_near_attacks(AIState *ai_state);
+void alternate_far_attacks(BattleObject *object, AIState *ai_state, AIAttackVars *attack_vars);
+enum {
+    PATTERN_ADVANCE_ROLL_MASK = 0xF,
+    PATTERN_ROLL_FAILS_BELOW = 4,
 };
 
-typedef struct {
-    enum PatternExit exit;
-    u32 r0; /* value the exit block is entered with */
-    u32 r1;
-} PatternChoice;
-
-/* Flip a 0/1 toggle in the AI state and leave through the matching exit. */
-static PatternChoice toggle_and_exit(u8 *toggle_addr, enum PatternExit if_set, enum PatternExit if_clear) {
-    u32 value = *toggle_addr ^ 1;
-    *toggle_addr = value;
-    PatternChoice choice = {value != 0 ? if_set : if_clear, value, 1};
-    return choice;
-}
-
-/* Run battle_isPanelInOffsetList_810222C on the object's AI target with the given pattern table. */
-static bool target_matches(BattleObject *object, u32 table) {
-    AIData *ai_data = object->AIDataPtr;
-    BattleObject *target = ai_data->BattleObjectPtr;
-    return call_sub_810222C_ai_decidePatternAction(0, 0, (uintptr_t)target, table, (uintptr_t)object).r0 != 0;
-}
-
-/* One chance in four of failing: true for rolls 4..15. */
+/* True three times out of four. */
 static bool roll_advances(void) {
-    return (call_GetPositiveSignedRNG_ai_decidePatternAction().r0 & 0xF) >= 4;
+    return (step_positive_rng().value & PATTERN_ADVANCE_ROLL_MASK) >= PATTERN_ROLL_FAILS_BELOW;
 }
 
-static PatternChoice choose_pattern_exit(Rec_choose_pattern_exit_ai_state *ai_state, BattleObject *object,
-                                         u32 entry_r1) {
+/* Enemy with less than half of its HP: move and act in turn. Every other time the action depends on how far the player is. */
+static void decide_pattern_action(BattleObject *object, AIState *ai_state, AIAttackVars *attack_vars) {
     if (ai_state->TurnCounter >= 1) {
         ai_state->TurnCounter = 0;
-        PatternChoice done = {EXIT_TURN_DONE, 0, entry_r1};
-        return done;
+        move_to_random_panel(object, attack_vars);
+        return;
     }
 
     if (roll_advances()) {
-        ai_state->TurnCounter = ai_state->TurnCounter + 1;
-
-        u32 phase = ai_state->Unk_0c ^ 1;
-        ai_state->Unk_0c = phase;
-        if (phase != 0) {
-            return toggle_and_exit(G(u8, (uintptr_t)ai_state + oAIState_Unk_0d), EXIT_TURN_TOGGLE_SET,
-                                   EXIT_TURN_TOGGLE_CLEAR);
+        ai_state->TurnCounter += 1;
+        if (flip_toggle(&ai_state->Unk_0c)) {
+            alternate_plain_attacks(object, ai_state, attack_vars);
+            return;
         }
-
-        if (target_matches(object, A_byte_8101DBC)) {
+        if (target_is_on(PANELS_ONE_COLUMN_AHEAD, object)) {
             if (ai_state->AttackCounter >= 1) {
                 ai_state->AttackCounter = 0;
-                return toggle_and_exit(G(u8, (uintptr_t)ai_state + oAIState_Unk_0f), EXIT_ATTACK_TOGGLE_SET,
-                                       EXIT_ATTACK_TOGGLE_CLEAR);
+                alternate_near_attacks(ai_state);
+                return;
             }
             if (roll_advances()) {
-                ai_state->AttackCounter = ai_state->AttackCounter + 1;
+                ai_state->AttackCounter += 1;
             }
         }
     }
 
-    if (target_matches(object, A_byte_8101DC3)) {
+    if (target_is_on(PANELS_TWO_OR_THREE_COLUMNS_AHEAD, object)) {
         if (ai_state->StepCounter >= 1) {
             ai_state->StepCounter = 0;
-            return toggle_and_exit(G(u8, (uintptr_t)ai_state + oAIState_Unk_0e), EXIT_STEP_TOGGLE_SET,
-                                   EXIT_STEP_TOGGLE_CLEAR);
+            alternate_far_attacks(object, ai_state, attack_vars);
+            return;
         }
-        ai_state->StepCounter = ai_state->StepCounter + 1;
+        ai_state->StepCounter += 1;
     }
-
-    return toggle_and_exit(G(u8, (uintptr_t)ai_state + oAIState_Unk_0d), EXIT_TURN_TOGGLE_SET, EXIT_TURN_TOGGLE_CLEAR);
+    alternate_plain_attacks(object, ai_state, attack_vars);
 }
 
-/* register form: the exit blocks are entered with this function's stack frame and pop it */
-static void run_pattern_exit(enum PatternExit exit, u32 r0, u32 r1, u32 return_address) {
-    R0 = r0;
-    R1 = r1;
-    switch (exit) {
-    case EXIT_TURN_DONE:
-        GUEST_CALL(loc_8101D64);
-        break;
-    case EXIT_TURN_TOGGLE_SET:
-        GUEST_CALL(loc_8101D6C);
-        break;
-    case EXIT_TURN_TOGGLE_CLEAR:
-        GUEST_CALL(loc_8101D72);
-        break;
-    case EXIT_ATTACK_TOGGLE_SET:
-        GUEST_CALL(loc_8101D7C);
-        break;
-    case EXIT_ATTACK_TOGGLE_CLEAR:
-        GUEST_CALL(loc_8101D90);
-        break;
-    case EXIT_STEP_TOGGLE_SET:
-        GUEST_CALL(loc_8101D86);
-        break;
-    case EXIT_STEP_TOGGLE_CLEAR:
-        GUEST_CALL(loc_8101D9A);
-        break;
-    }
-    LR = return_address;
-}
-
-/* register form: builds the guest stack frame {r4, r6, lr} that the exit blocks pop */
-static void decide_pattern_action(u32 entry_r1, u32 saved_r4, BattleObject *object,
-                                  Rec_choose_pattern_exit_ai_state *ai_state, u32 return_address) {
-    SP -= 12;
-    ST32(SP, saved_r4);
-    ST32(SP + 4, (u32)(uintptr_t)ai_state);
-    ST32(SP + 8, return_address);
-
-    PatternChoice choice = choose_pattern_exit(ai_state, object, entry_r1);
-    run_pattern_exit(choice.exit, choice.r0, choice.r1, return_address);
-}
-
-/* ai_decidePatternAction(r5 = battle object, r6 = AI state) -> r1, r3 (set by the exit block) */
+/* ai_decidePatternAction(r5 = battle object, r6 = AI state, r7 = attack vars) */
 Next ai_decidePatternAction(void) {
-    decide_pattern_action(R1, R4, G(BattleObject, R5), G(Rec_choose_pattern_exit_ai_state, R6), LR);
+    decide_pattern_action(G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
 /* ── ai_advanceTurnStateCounters ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r3, r7;
-} call_GetPositiveSignedRNG_result_ai_advanceTurnStateCounters;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_ai_advanceTurnStateCounters
-call_GetPositiveSignedRNG_ai_advanceTurnStateCounters(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_ai_advanceTurnStateCounters){R0, R2, R3, R7};
-}
+bool target_is_on(const PanelOffset_sub_810222C *panels, BattleObject *object);
+void start_stop_column_script(BattleObject *object, AIState *ai_state);
+void start_ai_script(AIState *ai_state, enum AiScript script);
+void move_to_random_panel(BattleObject *object, AIAttackVars *attack_vars);
+void count_with_roll(u8 *counter, u32 second_step_bit);
+void alternate_plain_attacks(BattleObject *object, AIState *ai_state, AIAttackVars *attack_vars);
+enum {
+    STOP_COLUMN_AFTER_ATTACKS = 3,
+    SEARCH_AFTER_STEPS = 2,
+};
 
-typedef struct {
-    u32 r0, r1, r2;
-    AIState *r6;
-    u32 r7;
-    bool c, v;
-} call_sub_810222C_result_ai_advanceTurnStateCounters;
-/* register form: generated wrapper: battle_isPanelInOffsetList_810222C has no typed C interface yet */
-static inline call_sub_810222C_result_ai_advanceTurnStateCounters call_sub_810222C_ai_advanceTurnStateCounters(
-    u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(battle_isPanelInOffsetList_810222C);
-    return (call_sub_810222C_result_ai_advanceTurnStateCounters){
-        R0, R1, R2, G(AIState, R6), R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Turn/attack/step bookkeeping for an AI object. Each path ends in one of the shared
- * epilogues that follow this function and pick the action.
- *
- * NOT VERIFIED: the epilogues' code was not available. This assumes each one pops the
- * {r4, r6, pc} frame pushed here and can be run with GUEST_CALL. If GUEST_CALL requires
- * the popped pc to be its own return address, this needs the epilogues inlined. */
-
-/* register form: the shared epilogues pop this function's {r4, r6, lr} frame off the guest stack */
-static void push_epilogue_frame(u32 savedR4, u32 savedR6, u32 returnAddress) {
-    SP -= 12;
-    ST32(SP, savedR4);
-    ST32(SP + 4, savedR6);
-    ST32(SP + 8, returnAddress);
-}
-
-/* register form: the epilogues are code fragments that take their state in registers */
-static void finish_turn_done(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(loc_8101D64);
-}
-
-/* register form: see finish_turn_done */
-static void finish_attacks_exhausted(void) {
-    R0 = 0;
-    GUEST_CALL(loc_8101DA0);
-}
-
-/* register form: see finish_turn_done; r0-r3 are still as the first target search left them */
-static void finish_first_target_found(void) {
-    GUEST_CALL(loc_8101D7C);
-}
-
-/* register form: see finish_turn_done; r0-r3 are still as the second target search left them */
-static void finish_second_target_found(void) {
-    GUEST_CALL(loc_8101D86);
-}
-
-/* register form: see finish_turn_done; r1 holds the toggle mask, as in the original */
-static void finish_toggled(u32 toggle) {
-    R0 = toggle;
-    R1 = 1;
-    if (toggle != 0) {
-        GUEST_CALL(loc_8101D6C);
-    } else {
-        GUEST_CALL(loc_8101D72);
-    }
-}
-
-/* Add one to a byte counter in the AI state and return the new value. */
-static u32 increment_counter(u8 *address) {
-    u32 count = *address + 1;
-    *address = count;
-    return count;
-}
-
-static void advance_turn_state_counters(u32 savedR4, AIState *aiState, u32 returnAddress, BattleObject *battleObject) {
-    push_epilogue_frame(savedR4, (u32)(uintptr_t)aiState, returnAddress);
-
-    /* The first three turns only advance the turn counter (sometimes by two). */
-    if (aiState->TurnCounter < 3) {
-        increment_counter(&aiState->TurnCounter);
-        u32 roll = call_GetPositiveSignedRNG_ai_advanceTurnStateCounters().r0;
-        u32 result = roll >> 6;
-        if (roll & (1u << 5)) {
-            result = increment_counter(&aiState->TurnCounter);
-        }
-        finish_turn_done(result);
-        return;
-    }
-    aiState->TurnCounter = 0;
-
-    if (aiState->AttackCounter >= 3) {
-        aiState->AttackCounter = 0;
-        finish_attacks_exhausted();
-        return;
-    }
-    increment_counter(&aiState->AttackCounter);
-    if (call_GetPositiveSignedRNG_ai_advanceTurnStateCounters().r0 & (1u << 3)) {
-        increment_counter(&aiState->AttackCounter);
-    }
-
-    /* Every third step, search for a target with two patterns in turn. */
-    if (aiState->StepCounter >= 2) {
-        aiState->StepCounter = 0;
-
-        AIData *aiData = battleObject->AIDataPtr;
-        BattleObject *object = aiData->BattleObjectPtr;
-        if (call_sub_810222C_ai_advanceTurnStateCounters(0, 0, (uintptr_t)object, A_byte_8101DBC,
-                                                         (uintptr_t)battleObject)
-                .r0 != 0) {
-            finish_first_target_found();
+/* Every third time, attack by where the player stands; else, and when he stands elsewhere, take a plain attack. */
+void attack_by_distance(BattleObject *object, AIState *ai_state, AIAttackVars *attack_vars) {
+    if (ai_state->StepCounter >= SEARCH_AFTER_STEPS) {
+        ai_state->StepCounter = 0;
+        if (target_is_on(PANELS_ONE_COLUMN_AHEAD, object)) {
+            start_ai_script(ai_state, AI_SCRIPT_FILTERED_FRONT_PANEL);
             return;
         }
-
-        aiData = battleObject->AIDataPtr;
-        object = aiData->BattleObjectPtr;
-        call_sub_810222C_result_ai_advanceTurnStateCounters search = call_sub_810222C_ai_advanceTurnStateCounters(
-            0, 0, (uintptr_t)object, A_byte_8101DD0, (uintptr_t)battleObject);
-        if (search.r0 != 0) {
-            finish_second_target_found();
+        if (target_is_on(PANELS_THREE_COLUMNS_AHEAD, object)) {
+            start_ai_script(ai_state, AI_SCRIPT_CHECKED_FRONT_PANEL);
             return;
         }
-        aiState = search.r6; /* the original keeps using r6 as the search left it */
     } else {
-        increment_counter(&aiState->StepCounter);
+        ai_state->StepCounter += 1;
     }
-
-    u32 toggle = aiState->Unk_0d ^ 1;
-    aiState->Unk_0d = toggle;
-    finish_toggled(toggle);
+    alternate_plain_attacks(object, ai_state, attack_vars);
 }
 
-/* ai_advanceTurnStateCounters(r4, r5 = battle object, r6 = AI state, lr) -> r1, r3, r5 */
+/* Stronger variant with more than half of its HP: move for three turns, then attack; after three attacks use the stop column. */
+static void advance_turn_state_counters(BattleObject *object, AIState *ai_state, AIAttackVars *attack_vars) {
+    if (ai_state->TurnCounter < TURNS_BEFORE_ACTION) {
+        count_with_roll(&ai_state->TurnCounter, SECOND_TURN_STEP_BIT);
+        move_to_random_panel(object, attack_vars);
+        return;
+    }
+    ai_state->TurnCounter = 0;
+
+    if (ai_state->AttackCounter >= STOP_COLUMN_AFTER_ATTACKS) {
+        ai_state->AttackCounter = 0;
+        start_stop_column_script(object, ai_state);
+        return;
+    }
+    count_with_roll(&ai_state->AttackCounter, SECOND_COUNT_BIT);
+    attack_by_distance(object, ai_state, attack_vars);
+}
+
+/* ai_advanceTurnStateCounters(r5 = battle object, r6 = AI state, r7 = attack vars) */
 Next ai_advanceTurnStateCounters(void) {
-    advance_turn_state_counters(R4, G(AIState, R6), LR, G(BattleObject, R5));
+    advance_turn_state_counters(G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
+}
+
+/* ── ai_chooseActionScript ── */
+void start_stop_column_script(BattleObject *object, AIState *ai_state);
+void start_attack_0a(BattleObject *attacker, AIAttackVars *attack_vars);
+void start_ai_script(AIState *ai_state, enum AiScript script);
+void move_to_random_panel(BattleObject *object, AIAttackVars *attack_vars);
+void load_step_params_and_start(BattleObject *object, AIAttackVars *attackVars);
+u32 get_opponent_navi_stats_byte(BattleObject *object);
+PanelListMatch find_panel_in_offset_list(u32 base_x, u32 base_y, BattleObject *target,
+                                         const PanelOffset_sub_810222C *entry, BattleObject *facing_object);
+void count_with_roll(u8 *counter, u32 second_step_bit);
+void attack_by_distance(BattleObject *object, AIState *ai_state, AIAttackVars *attack_vars);
+ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self);
+PanelSearchResult find_front_panel_sub_8103038(BattleObject *battleObject,
+                                               const Rec_find_front_panel_sub_8103038_entry *panelParams,
+                                               u32 *checked_index);
+
+/* Panels the player can be hit on from the stop column, by a byte of the opponent's stats. */
+#define PANELS_HIT_FROM_STOP_COLUMN          ((const PanelOffset_sub_810222C *)(uintptr_t)A_byte_8101DD7)
+#define PANELS_HIT_FROM_STOP_COLUMN_BY_OTHER ((const PanelOffset_sub_810222C *)(uintptr_t)A_byte_8101DE6)
+#define STOP_COLUMN_PANEL_PARAMS             ((const Rec_find_front_panel_sub_8103038_entry *)(uintptr_t)A_byte_810308C)
+
+enum {
+    OPPOSITE_SIDE = 1,
+    STOP_COLUMN_TOGGLE = 4, /* bit of Unk_0c: a hit from the stop column was possible last time */
+    MOVES_BEFORE_ATTACK = 4,
+    SECOND_MOVE_BIT = 1 << 4, /* bit of the roll that counts the move twice */
+};
+
+/* Whether the closest opponent can be hit from the panel in the stop column. */
+static bool can_hit_from_stop_column(BattleObject *object) {
+    u32 checked_index = 0;
+    PanelSearchResult panel = find_front_panel_sub_8103038(object, STOP_COLUMN_PANEL_PARAMS, &checked_index);
+    if (panel.column == 0) {
+        return false;
+    }
+    BattleObject *opponent = find_closest_enemy(object->Alliance ^ OPPOSITE_SIDE, object).object;
+    if (opponent == NULL) {
+        return false;
+    }
+    const PanelOffset_sub_810222C *panels = PANELS_HIT_FROM_STOP_COLUMN;
+    if (get_opponent_navi_stats_byte(object) != 0) {
+        panels = PANELS_HIT_FROM_STOP_COLUMN_BY_OTHER;
+    }
+    return find_panel_in_offset_list(panel.column, panel.row, opponent, panels, object).found != 0;
+}
+
+/* Stronger variant with less than half of its HP: use the stop column every second time it can hit from there;
+ * else move four times, then attack. */
+static void choose_action_script(BattleObject *object, AIState *ai_state, AIAttackVars *attack_vars) {
+    if (can_hit_from_stop_column(object)) {
+        ai_state->Unk_0c ^= STOP_COLUMN_TOGGLE;
+        if (ai_state->Unk_0c == 0) {
+            start_stop_column_script(object, ai_state);
+            return;
+        }
+    }
+
+    if (ai_state->AttackCounter < MOVES_BEFORE_ATTACK) {
+        count_with_roll(&ai_state->AttackCounter, SECOND_MOVE_BIT);
+        move_to_random_panel(object, attack_vars);
+        return;
+    }
+    /* The original clears TurnCounter here, not AttackCounter: from now on it attacks every time. */
+    ai_state->TurnCounter = 0;
+    attack_by_distance(object, ai_state, attack_vars);
+}
+
+/* ai_chooseActionScript(r5 = battle object, r6 = AI state, r7 = attack vars) */
+Next ai_chooseActionScript(void) {
+    choose_action_script(G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7));
+    RETURN_TO_CALLER();
+}
+
+/* The ends of ai_chooseActionScript that the other three run into, entered with the frame {r4, r6, lr} on the stack. */
+
+Next loc_8101D64(void) {
+    move_to_random_panel(G(BattleObject, R5), G(AIAttackVars, R7));
+    RETURN_POP_FRAME((1 << 4) | (1 << 6));
+}
+
+Next loc_8101D6C(void) {
+    start_attack_0a(G(BattleObject, R5), G(AIAttackVars, R7));
+    RETURN_POP_FRAME((1 << 4) | (1 << 6));
+}
+
+Next loc_8101D72(void) {
+    start_ai_script(G(AIState, R6), AI_SCRIPT_OBJECT_PANEL);
+    RETURN_POP_FRAME((1 << 4) | (1 << 6));
+}
+
+Next loc_8101D7C(void) {
+    start_ai_script(G(AIState, R6), AI_SCRIPT_FILTERED_FRONT_PANEL);
+    RETURN_POP_FRAME((1 << 4) | (1 << 6));
+}
+
+Next loc_8101D86(void) {
+    start_ai_script(G(AIState, R6), AI_SCRIPT_CHECKED_FRONT_PANEL);
+    RETURN_POP_FRAME((1 << 4) | (1 << 6));
+}
+
+Next loc_8101D90(void) {
+    start_ai_script(G(AIState, R6), AI_SCRIPT_FIRST_FRONT_PANEL);
+    RETURN_POP_FRAME((1 << 4) | (1 << 6));
+}
+
+Next loc_8101D9A(void) {
+    load_step_params_and_start(G(BattleObject, R5), G(AIAttackVars, R7));
+    RETURN_POP_FRAME((1 << 4) | (1 << 6));
+}
+
+Next loc_8101DA0(void) {
+    start_stop_column_script(G(BattleObject, R5), G(AIState, R6));
+    RETURN_POP_FRAME((1 << 4) | (1 << 6));
 }
 
 /* ── ai_attack9Step ── */
@@ -90242,13 +90079,26 @@ static void load_attack_vars_sub_8101F2A(BattleObject *attacker, u32 attacker_ad
     set_attack_zero(LOADED_ATTACK_ACTION, attacker_address);
 }
 
+/* Attack 0xA's values by AI difficulty tier, and its damage by AI version. */
+#define ATTACK_0A_DURATIONS    ((const u8 *)(uintptr_t)A_dword_8101980)
+#define ATTACK_0A_BOOSTS       ((const u8 *)(uintptr_t)A_dword_8101984)
+#define ATTACK_0A_TIMERS       ((const u8 *)(uintptr_t)A_dword_8101988)
+#define ATTACK_0A_SUB_STEPS    ((const u8 *)(uintptr_t)A_dword_810198C)
+#define ATTACK_0A_STEPS        ((const u8 *)(uintptr_t)A_dword_8101990)
+#define ATTACK_0A_DAMAGE       ((u16 *)(uintptr_t)A_byte_8101994)
+#define ATTACK_0A_EXTRA_DAMAGE ((u16 *)(uintptr_t)A_byte_810199C)
+
+/* Load the attack's parameters from its own tables and start it. */
+void start_attack_0a(BattleObject *attacker, AIAttackVars *attack_vars) {
+    const AttackTables tables = {ATTACK_0A_DURATIONS, ATTACK_0A_BOOSTS, ATTACK_0A_TIMERS,      ATTACK_0A_SUB_STEPS,
+                                 ATTACK_0A_STEPS,     ATTACK_0A_DAMAGE, ATTACK_0A_EXTRA_DAMAGE};
+    /* The first lookup's incoming difficulty only feeds values that are not used. */
+    load_attack_vars_sub_8101F2A(attacker, (uintptr_t)attacker, attack_vars, &tables, 0);
+}
+
 /* aiAttack_loadVarsAndSetAttack0A_8101F2A(r5 = attacking object, r7 = attack-vars block) */
 Next aiAttack_loadVarsAndSetAttack0A_8101F2A(void) {
-    load_attack_vars_sub_8101F2A(G(BattleObject, R5), R5, G(AIAttackVars, R7),
-                                 &(AttackTables){G(u8, A_dword_8101980), G(u8, A_dword_8101984), G(u8, A_dword_8101988),
-                                                 G(u8, A_dword_810198C), G(u8, A_dword_8101990), G(u16, A_byte_8101994),
-                                                 G(u16, A_byte_810199C)},
-                                 R2);
+    start_attack_0a(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -90469,7 +90319,7 @@ enum {
 /* aiAttack_loadStepParamsAndStart_810205C: 0810205C-0810209E THUMB Fills the AI attack variables for
  * the current attack from two tier table entries and two damage table entries, resets the step
  * counters, then starts the attack action state on the object. */
-static void load_step_params_and_start(BattleObject *object, AIAttackVars *attackVars) {
+void load_step_params_and_start(BattleObject *object, AIAttackVars *attackVars) {
     /* Scratch value and attack parameter are picked by AI difficulty tier */
     attackVars->ScratchVarWord = call_sub_800FE28_aiAttack_loadStepParamsAndStart_810205C(dword_8101A10, object);
     attackVars->AiAttackParamWord = call_sub_800FE28_aiAttack_loadStepParamsAndStart_810205C(dword_8101A14, object);
@@ -90878,7 +90728,7 @@ enum {
 };
 
 /* Read the AI script input byte from the battle stats of the navi on the other side from `object`. */
-static u32 get_opponent_navi_stats_byte(BattleObject *object) {
+u32 get_opponent_navi_stats_byte(BattleObject *object) {
     u32 opponent_alliance = object->Alliance ^ 1;
 
     return get_navi_stats_byte_GetBattleNaviStatsByte(opponent_alliance, NAVI_STATS_AI_SCRIPT_INPUT_OFFSET);
@@ -94090,20 +93940,14 @@ enum {
     SEARCH_ROW = 2
 };
 
-/* The column found, and the panel check that accepted or rejected it. */
-typedef struct {
-    u32 column; /* 0 if the panel check failed */
-    u32 row;
-} PanelSearchResult;
-
 /* Start at the column for the object's alliance and step against its front direction. Stop at
  * the first column that is not a valid panel or that has adjacent panels of the other alliance.
  * Then run the panel-parameter check on the column reached, with the parameters of the
  * object's alliance (one table entry per alliance).
  * checked_index is set from the last count_column_panels_of_other_alliance call; it stays as it is when there is none. */
-static PanelSearchResult find_front_panel_sub_8103038(BattleObject *battleObject,
-                                                      const Rec_find_front_panel_sub_8103038_entry *panelParams,
-                                                      u32 *checked_index) {
+PanelSearchResult find_front_panel_sub_8103038(BattleObject *battleObject,
+                                               const Rec_find_front_panel_sub_8103038_entry *panelParams,
+                                               u32 *checked_index) {
     PanelSearchResult out;
     u32 step = 0u - front_direction_of(battleObject).facing_multiplier;
     u32 column = ALLIANCE_0_START_COLUMN_sub_8103038 - battleObject->Alliance * START_COLUMN_SPACING;
@@ -122317,30 +122161,23 @@ Next ai_cycleAttackPatterns(void) {
 }
 
 /* ── ai_invalidateRelatedObjectAnimCopy ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_objectInvalidateAnimCopy has no typed C interface yet */
-static inline void call_battle_objectInvalidateAnimCopy_ai_invalidateRelatedObjectAnimCopy(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_objectInvalidateAnimCopy);
+u32 invalidate_anim_copy(BattleObject *obj, u32 previous_result);
+RemovePanelReserveResult reset_collision_and_release_panel(BattleObject *object, u32 *checked_index);
+
+/* Attack handler: make the second related object copy its animation again, then end the attack with the
+ * shared reset (collision data, status slot, reserved panel). */
+static void invalidate_related_anim_and_reset(BattleObject *object) {
+    u32 checked_index = 0;
+
+    invalidate_anim_copy(object->RelatedObject2Ptr, 0);
+    reset_collision_and_release_panel(object, &checked_index);
 }
 
-/* ai_invalidateRelatedObjectAnimCopy: if this object has a second related object, mark that
- * object's animation copy as stale.
- *
- * register form: the routine does not return through lr. It ends by branching into the shared exit
- * loc_8107E74, whose pop {pc} returns straight out of the caller's frame. The exit's own return
- * target must therefore be handed back as this routine's result (`return loc_8107E74();`), which
- * RETURN_TO_CALLER cannot express. */
+/* ai_invalidateRelatedObjectAnimCopy(r5 = battle object). The original returns past its caller
+ * (docs/ORIGINAL_BUGS.md 17); this one returns to it. */
 Next ai_invalidateRelatedObjectAnimCopy(void) {
-    u32 related = LD32(R5 + oBattleObject_RelatedObject2Ptr);
-
-    R0 = related;
-    SET_FLAGS_NZ(related);
-    if (related != 0) {
-        call_battle_objectInvalidateAnimCopy_ai_invalidateRelatedObjectAnimCopy(related);
-        LR = 0x8107E70 | 1u; /* left behind by the bl; harmless, as the exit pops pc */
-    }
-    return loc_8107E74(); /* branch, not a call: keep the exit's return target */
+    invalidate_related_anim_and_reset(G(BattleObject, R5));
+    RETURN_TO_CALLER();
 }
 
 /* ── sub_8107E72 ── */
@@ -122363,7 +122200,7 @@ enum {
  * copies the damage-disabler counter into the collision record, and releases
  * the panel reservation for the AI target panel.
  * checked_index is set from the last remove_panel_reserve call. */
-static RemovePanelReserveResult reset_collision_and_release_panel(BattleObject *object, u32 *checked_index) {
+RemovePanelReserveResult reset_collision_and_release_panel(BattleObject *object, u32 *checked_index) {
     clear_object_flags(RESET_CLEARED_OBJECT_FLAG_sub_8107E72, object);
     claim_status_slot(0, 0, object);
     update_collision_data(object, RESET_HIT_MODIFIER_BASE_sub_8107E72, RESET_SELF_COLLISION_TYPE,

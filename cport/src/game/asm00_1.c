@@ -1590,7 +1590,7 @@ Next cameraProjectObject_8003694(void) {
 /* ── object_Clear3RAMBytes_800371A ── */
 /* Clear three one-byte game variables (byte_2036778, dword_203CA7C, byte_2036830). Each store is a
  * single byte, even though dword_203CA7C is named as a dword. Takes no arguments and returns nothing. */
-static void clear_three_ram_bytes(void) {
+void clear_three_ram_bytes(void) {
     byte_2036778 = 0;
     dword_203CA7C = 0;
     byte_2036830 = 0;
@@ -7409,11 +7409,7 @@ static void call_randomize_extra_toolkit_pointers(void) {
     GUEST_CALL(RandomizeExtraToolkitPointers);
 }
 
-/* register form: calls initBattleStructsAndVram_80071D4 outside this file, which has no typed C interface yet */
-static void init_battle_structs_and_vram(u32 battleData) {
-    R0 = battleData;
-    GUEST_CALL(initBattleStructsAndVram_80071D4);
-}
+void init_battle_structs_and_vram(BattleSettingsRecord *settings);
 
 /* register form: calls WordFill outside this file, which has no typed C interface yet */
 void word_fill(u32 dst, u32 word, u32 count) {
@@ -7442,7 +7438,7 @@ void finish_battle_and_enter_map(void) {
     /* queue the enter-map transition */
     gameState->SubsystemIndex = SUBSYSTEM_MAP_ENTRY;
 
-    init_battle_structs_and_vram((uintptr_t)gameState->CurBattleDataPtr);
+    init_battle_structs_and_vram((BattleSettingsRecord *)gameState->CurBattleDataPtr);
 
     word_fill(A_eLogoScreenState, LOGO_SCREEN_STATE_FILL_WORD, ~0u);
 }

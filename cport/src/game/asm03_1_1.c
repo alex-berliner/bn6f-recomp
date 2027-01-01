@@ -4012,19 +4012,7 @@ static inline u32 call_getBattleSettingsFromList0(u32 index) {
     return (u32)(uintptr_t)battle_settings_list0_entry(index);
 }
 
-typedef struct {
-    u32 r1, r2, r3;
-    Rec_battle_run_boot_state_battle *r5;
-    u32 r8, r9, r10, r11, r12;
-    bool c, v;
-} call_initBattleStructsAndVram_80071D4_result;
-/* register form: generated wrapper: initBattleStructsAndVram_80071D4 has no typed C interface yet */
-static inline call_initBattleStructsAndVram_80071D4_result call_initBattleStructsAndVram_80071D4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(initBattleStructsAndVram_80071D4);
-    return (call_initBattleStructsAndVram_80071D4_result){
-        R1, R2, R3, G(Rec_battle_run_boot_state_battle, R5), R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+void init_battle_structs_and_vram(BattleSettingsRecord *settings);
 
 /* register form: generated wrapper: rfu_drawConnectedPlayerEntries has no typed C interface yet */
 static inline void call_rfu_drawConnectedPlayerEntries_battle_runBattleBootState(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
@@ -4071,7 +4059,8 @@ static void battle_run_boot_state(u32 r2, u32 r4, u32 r5, u32 r6, u32 r8, u32 r9
 
     /* Battle settings from list 0, then build the battle structs and VRAM. */
     u32 settings = call_getBattleSettingsFromList0(0);
-    Rec_battle_run_boot_state_battle *battle = call_initBattleStructsAndVram_80071D4(settings).r5;
+    Rec_battle_run_boot_state_battle *battle = G(Rec_battle_run_boot_state_battle, dispatch.r5);
+    init_battle_structs_and_vram(G(BattleSettingsRecord, settings));
 
     /* Mark the battle as booted. */
     battle->unk_01 = BATTLE_BOOT_FLAG_VALUE;

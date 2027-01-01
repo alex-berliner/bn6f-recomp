@@ -3561,6 +3561,78 @@ Next sprite_spawnEffect(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_setupGuiSpriteVariantA_811DAF0 ── */
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
+                                                                                   u32 object_addr);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+
+/* A GUI object that shows one of several variants of this sprite. */
+typedef struct {
+    u8 state; /* 0x00 */
+    u8 pad_01[4];
+    u8 variant; /* 0x05: byte offset into the table of positions, and index of the time */
+    u8 pad_06[6];
+    u16 time; /* 0x0C */
+} GuiSpriteVariant;
+
+/* Where a variant stands, as steps from the middle of the screen. */
+typedef struct {
+    s16 x;
+    s16 y;
+} GuiSpriteOffset;
+
+#define GUI_SPRITE_OFFSETS ((const GuiSpriteOffset *)(uintptr_t)A_byte_811DB58)
+#define GUI_SPRITE_TIMES   ((const u8 *)(uintptr_t)A_off_811DB74)
+
+enum {
+    GUI_SPRITE_VARIANT = 0x97,
+    GUI_SPRITE_VARIANT_FLAGS = 0x80,
+    GUI_SPRITE_VARIANT_PALETTE_BANK = 6,
+    GUI_SPRITE_VARIANT_TILE = 0x320,
+    GUI_SPRITE_VARIANT_PRIORITY = 2,
+    GUI_SPRITE_VARIANT_FIELD_A = 1,
+    GUI_SPRITE_VARIANT_X = 0xB0,
+    GUI_SPRITE_VARIANT_Y = 0x6C,
+    GUI_SPRITE_VARIANT_RUNNING = 1,
+};
+
+/* Set the sprite up, and place it and set its time by its variant. */
+static void set_up_gui_sprite_variant(GuiSpriteVariant *gui) {
+    ObjectHeader *object = (ObjectHeader *)gui;
+
+    init_gui_sprite_initGuiSprite_8002770(GUI_SPRITE_VARIANT, 0, (uintptr_t)gui, GUI_SPRITE_VARIANT_FLAGS);
+    gui->state = GUI_SPRITE_VARIANT_RUNNING;
+    set_sprite_animation_sprite_setAnimation(object, 0);
+    load_sprite_animation_data_sprite_loadAnimationData(object);
+    set_sprite_no_shadow(object);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(GUI_SPRITE_VARIANT_PALETTE_BANK, object,
+                                                                     (uintptr_t)gui);
+    set_sprite_palette(0, object);
+    slot_store_halfword_and_clear_field(GUI_SPRITE_VARIANT_TILE, (S2008450 *)gui);
+    set_sprite_priority_sprite_setPriority_8002E14(GUI_SPRITE_VARIANT_PRIORITY, object);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(object, GUI_SPRITE_VARIANT_FIELD_A);
+
+    const GuiSpriteOffset *offset = &GUI_SPRITE_OFFSETS[gui->variant];
+    set_sprite_coordinates(GUI_SPRITE_VARIANT_X + offset->x, GUI_SPRITE_VARIANT_Y + offset->y, (BattleObject *)gui);
+    gui->time = GUI_SPRITE_TIMES[gui->variant];
+}
+
+/* object_setupGuiSpriteVariantA_811DAF0(r5 = GUI object) */
+Next object_setupGuiSpriteVariantA_811DAF0(void) {
+    u32 gui = R5;
+    set_up_gui_sprite_variant(G(GuiSpriteVariant, gui));
+    R5 = gui;
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_initGuiSprite1E_811DB7C ── */
 void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
@@ -13479,6 +13551,45 @@ void clear_work_area_clearWorkArea_200DCF0_8121144(void) {
 /* clearWorkArea_200DCF0_8121144(lr = return address). Inputs and outputs are unchanged. */
 Next clearWorkArea_200DCF0_8121144(void) {
     clear_work_area_clearWorkArea_200DCF0_8121144();
+    RETURN_TO_CALLER();
+}
+
+/* ── pet_reloadCurNaviEffects ── */
+void clear_work_area_clearWorkArea_200DCF0_8121144(void);
+CurPETNaviInfo read_cur_pet_navi(void);
+void apply_navi_effect(u32 effect, u32 amount);
+u32 apply_navi_stat_updates(void);
+
+/* One step of a list of navi effects; the list ends with NAVI_EFFECTS_END. */
+typedef struct {
+    u32 effect; /* byte offset into off_81211D0 */
+    u32 amount;
+} NaviEffect;
+
+#define NAVI_EFFECTS_END 0xFFFFFFFF
+
+/* Where the save data keeps the number of the current navi's level; each navi has its own range of 15. */
+typedef struct {
+    u8 pad_00[0x30];
+    u32 level_number;
+} NaviLevelRecord;
+
+/* Add up the effects of the program list that the current navi uses, and put them into its stats. Hands on what that update returns. */
+u32 reload_cur_navi_effects(void) {
+    clear_work_area_clearWorkArea_200DCF0_8121144();
+
+    u32 navi = read_cur_pet_navi().navi;
+    u32 level = ((const NaviLevelRecord *)eToolkit.S2001c04_Ptr)->level_number - byte_81211B4[navi];
+    const u32 *effect_lists = (const u32 *)(uintptr_t)*pt_8121200[navi];
+    for (const NaviEffect *step = (const NaviEffect *)(uintptr_t)effect_lists[level]; step->effect != NAVI_EFFECTS_END;
+         step++) {
+        apply_navi_effect(step->effect, step->amount);
+    }
+    return apply_navi_stat_updates();
+}
+
+Next pet_reloadCurNaviEffects(void) {
+    R2 = reload_cur_navi_effects();
     RETURN_TO_CALLER();
 }
 

@@ -2766,6 +2766,160 @@ Next link_checkRecordsOnFolderScreen_812FA0C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_812FAE4 ── */
+LinkFrameResult link_dispatch_mode_handler(void);
+LinkSyncRecord *copy_link_state_to_end(void);
+void make_sprite_unscalable_by_index(u32 index);
+void set_position_if_entry_active(u32 x, u32 y, u32 entry_index);
+FlaggedChipSearch find_flagged_chip_in_folder(void);
+ChipLimitCheck check_element_chip_limits(u32 folder_chips);
+LinkState *eLinkState_address(void);
+LinkSyncRecord *get_link_state_unk38(void);
+LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
+LinkConnectionTypes read_link_connection_type(const LinkSyncRecord *base);
+u32 show_flagged_chip_message(Rec_reset_object_state_object *object, u32 *detail);
+void run_chatbox_text_script(u32 script_idx);
+void start_npc_dialog(SubMenu *menu);
+
+enum {
+    FOLDER_SLIDE_PLAYERS = 2,
+    FOLDER_SLIDE_TEXT_PARAM = 0x19,
+    FOLDER_DIFFERENT_TEXT_PARAM = 0x1C,
+    FOLDER_SAME_TEXT_PARAM = 0x1E,
+
+    /* LinkSyncRecord.State while the players wait for each other */
+    FOLDER_STATE_REFUSED = 8, /* the folder breaks a rule of the link battle */
+    FOLDER_STATE_READY = 0x20,
+
+    FOLDER_SLIDE_FRAMES = 0x32, /* the slide starts this many frames before the end */
+    FOLDER_SCALED_SPRITE = 6,
+    FOLDER_LEFT_SPRITE = 0,
+    FOLDER_RIGHT_SPRITE = 1,
+    FOLDER_SLIDE_SPEED = 8,
+    FOLDER_LEFT_X = 0x40,
+    FOLDER_RIGHT_X = 0xB0,
+    FOLDER_SPRITE_Y = 0x44,
+
+    PARTNER_FOLDER_REFUSED_SCRIPT = 0x42,
+    STEP_FOLDER_REFUSED = 0x1C,
+    STEP_FOLDERS_READY = 0x2C
+};
+
+/* Slide the two sprites past each other. */
+static void slide_folder_sprites(SubMenu *menu) {
+    s32 slide = menu->ListTop + FOLDER_SLIDE_SPEED;
+    menu->ListTop = slide;
+
+    s32 x = FOLDER_LEFT_X + slide;
+    set_position_if_entry_active(x < FOLDER_RIGHT_X ? x : FOLDER_RIGHT_X, FOLDER_SPRITE_Y, FOLDER_LEFT_SPRITE);
+    x = FOLDER_RIGHT_X - slide;
+    set_position_if_entry_active(x > FOLDER_LEFT_X ? x : FOLDER_LEFT_X, FOLDER_SPRITE_Y, FOLDER_RIGHT_SPRITE);
+}
+
+/* Does the folder break a rule of the link battle? */
+static bool folder_breaks_rules(void) {
+    FlaggedChipSearch flagged = find_flagged_chip_in_folder();
+    return flagged.found != 0 || check_element_chip_limits(flagged.chips).over_limit != 0;
+}
+
+/* Count the wait down, sliding the sprites near its end, and fill in the record to send. At the end
+ * it says whether our folder keeps the rules. */
+static void tick_folder_slide(SubMenu *menu, LinkSyncRecord *outgoing) {
+    s32 frames_left = menu->PieceXOrCount - 1;
+
+    if (frames_left == 0) {
+        u32 state = folder_breaks_rules() ? FOLDER_STATE_REFUSED : FOLDER_STATE_READY;
+        menu->CursorBPrev = state;
+        outgoing->State = state;
+        outgoing->unk_0A = LINK_VALUE_FEDC;
+        return;
+    }
+
+    menu->PieceXOrCount = frames_left;
+    if (frames_left == FOLDER_SLIDE_FRAMES) {
+        make_sprite_unscalable_by_index(FOLDER_SCALED_SPRITE);
+        menu->ListTop = 0;
+    } else if (frames_left < FOLDER_SLIDE_FRAMES) {
+        slide_folder_sprites(menu);
+    }
+    menu->CursorBPrev = 0;
+    outgoing->State = 0;
+    outgoing->unk_0A = 0;
+}
+
+/* Do both records belong to our link, from players who have finished the slide? */
+static bool both_folder_records_match(const LinkSyncRecord *records, const LinkState *link) {
+    for (u32 i = 0; i < FOLDER_SLIDE_PLAYERS; i++) {
+        if (records[i].unk_04 != link->Unk_1c || records[i].LinkModeId != link->LinkModeId ||
+            records[i].unk_0A != LINK_VALUE_FEDC) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Once both players have checked their folders, go on, or back when a folder breaks a rule. */
+static void check_both_folders(SubMenu *menu) {
+    const LinkState *link = eLinkState_address();
+    u32 counter = 0;
+    const LinkSyncRecord *records = scan_with_counter(get_link_state_unk38(), menu, &counter);
+
+    if (records == NULL || !both_folder_records_match(records, link)) {
+        return;
+    }
+
+    /* The states come from the pair behind the one just checked, as in the original. */
+    LinkConnectionTypes states = read_link_connection_type(&records[FOLDER_SLIDE_PLAYERS]);
+    if (states.first == FOLDER_STATE_REFUSED || states.second == FOLDER_STATE_REFUSED) {
+        Rec_reset_object_state_object *object = (Rec_reset_object_state_object *)menu;
+        u32 detail;
+        if (show_flagged_chip_message(object, &detail) != 0) {
+            return; /* our own folder: the message says why */
+        }
+        run_chatbox_text_script(PARTNER_FOLDER_REFUSED_SCRIPT);
+        object->unk_49 = menu->JumpOffset02;
+        menu->JumpOffset02 = STEP_FOLDER_REFUSED;
+        menu->SubStateOffset = 0;
+        menu->JumpOffset03 = 0;
+    } else if (states.first == FOLDER_STATE_READY && states.second == FOLDER_STATE_READY) {
+        menu->JumpOffset02 = STEP_FOLDERS_READY;
+        menu->SubStateOffset = 0;
+        menu->JumpOffset03 = 0;
+        menu->TextParam = menu->ListRow == menu->PieceY ? FOLDER_SAME_TEXT_PARAM : FOLDER_DIFFERENT_TEXT_PARAM;
+    }
+}
+
+/* Link menu step: slide the two players' sprites, then compare what their folder checks say. */
+static void update_folder_slide(SubMenu *menu) {
+    menu->TextParam = FOLDER_SLIDE_TEXT_PARAM;
+    u32 status = link_dispatch_mode_handler().status;
+
+    if (status == LINK_FRAME_FAILED) {
+        start_npc_dialog(menu);
+        return;
+    }
+    if (status == LINK_FRAME_WAITING) {
+        return;
+    }
+
+    if (!(status & LINK_FRAME_SKIP_SEND)) {
+        LinkSyncRecord *outgoing = copy_link_state_to_end();
+        if (status & LINK_FRAME_SKIP_CHECK) {
+            return;
+        }
+        tick_folder_slide(menu, outgoing);
+    }
+    check_both_folders(menu);
+}
+
+/* sub_812FAE4(r5 = menu) */
+Next sub_812FAE4(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    update_folder_slide(G(SubMenu, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── subMenu_dispatchSubState_812FC2C ── */
 void run_comm_step_sub_state(u8 *comm);
 void update_chip_folder(SubMenu *obj, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6, u32 entry_r7,

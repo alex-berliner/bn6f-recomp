@@ -210,3 +210,4 @@ So (a) is 433, (b) 41, (c) 115 of 589. Only (c) is worth a model call.
 | 2027-01-01 | Near misses of older runs corrected by hand | 48 of 68 pass, 31 installed in the first batch, 9 waited for a test call | 0 model tokens, session only | kept: cheaper than a new pass |
 | 2027-01-01 | Sonnet 5.6 on 55 functions made offerable by the last landing | 25 of 55 passed, 6 more after hand corrections | 1.87M tokens, 75k per pass (earlier runs 56k) | kept; the rest of the pool is harder |
 | 2027-01-01 | Hand-written test calls and proofs for rewrites that waited for a branch | 33 rewrites freed, 4 of them went out again in the whole program | 0 model tokens, session only | kept |
+| 2027-01-01 | An agent writes C for functions no tool ever offered (lifted only, register form) | 35 of 36 idiomatic, 1 typed, plus their neighbours; opens 23 held functions | 526k tokens, 15k per function | kept: a second agent does the functions that call through a fixed address |

@@ -2298,6 +2298,37 @@ Next chipTrader_slideSpritesAndRunScript33_809A6EC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chipTrader_drawAndRunScript_809A75C ── */
+void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+
+/* The chip trader with the script it runs next. */
+typedef struct {
+    Rec_chip_trader_menu_step_traderObj trader;
+    u32 script_index; /* 0x8C */
+} ChipTraderWithScript;
+
+#define TRADER_TEXT_ARCHIVE ((u16 *)(uintptr_t)A_eTextScript2033404)
+
+enum { CHIP_TRADER_SCRIPT_ASKS = 0x37 /* the script after which the trader waits in state 1 */ };
+
+/* Draw the trader's screen and run its script. */
+static void draw_trader_and_run_script(ChipTraderWithScript *menu) {
+    draw_trader_tiles_and_text(menu->trader.unk_74, &menu->trader, TRADER_TEXT_ARCHIVE);
+    chatbox_runScript_impl(TextScriptChipTrader86C580C, menu->script_index);
+    menu->trader.unk_09 = menu->script_index == CHIP_TRADER_SCRIPT_ASKS;
+}
+
+/* chipTrader_drawAndRunScript_809A75C(r5 = chip trader) -> r0 = 0, Z set */
+Next chipTrader_drawAndRunScript_809A75C(void) {
+    u32 caller_r4 = R4, trader = R5, caller_r6 = R6, caller_r7 = R7;
+    draw_trader_and_run_script(G(ChipTraderWithScript, trader));
+    R4 = caller_r4, R5 = trader, R6 = caller_r6, R7 = caller_r7;
+    R0 = 0;
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
 /* ── mysteryData_advanceSlideWhenClear_809A784 ── */
 u32 chatbox_mask_eFlags(u32 flag_mask);
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);

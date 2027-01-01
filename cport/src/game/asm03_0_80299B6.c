@@ -1332,7 +1332,7 @@ static inline call_callPossiblyGetBattleEmotion_8015B54_result call_callPossibly
 call_sub_8015BA8_result sub_8015B5C_forward(u32 arg);
 /* generated wrapper: battle_getPlayerEmotionPriorityThunk_8015B5C calls its typed function sub_8015B5C_forward directly (C values, no guest registers) */
 static inline u32 call_battle_getPlayerEmotionPriorityThunk_8015B5C(u32 arg) {
-    return sub_8015B5C_forward(arg).r1;
+    return sub_8015B5C_forward(arg).transformation;
 }
 
 u32 emotion_bonus(u32 slot, Rec_emotion_bonus_object *object);
@@ -1397,7 +1397,7 @@ call_callPossiblyGetBattleEmotion_8015B54_sub_802A088(u32 r0) {
 call_sub_8015BA8_result sub_8015B5C_forward(u32 arg);
 /* generated wrapper: battle_getPlayerEmotionPriorityThunk_8015B5C calls its typed function sub_8015B5C_forward directly (C values, no guest registers) */
 static inline u32 call_battle_getPlayerEmotionPriorityThunk_8015B5C_sub_802A088(u32 arg) {
-    return sub_8015B5C_forward(arg).r1;
+    return sub_8015B5C_forward(arg).transformation;
 }
 
 u32 emotion_bonus(u32 slot, Rec_emotion_bonus_object *object);
@@ -2259,7 +2259,7 @@ call_callPossiblyGetBattleEmotion_8015B54_tickBeastOutCounter_802A49C(u32 r0) {
 call_sub_8015BA8_result sub_8015B5C_forward(u32 arg);
 /* generated wrapper: battle_getPlayerEmotionPriorityThunk_8015B5C calls its typed function sub_8015B5C_forward directly (C values, no guest registers) */
 static inline u32 call_battle_getPlayerEmotionPriorityThunk_8015B5C_tickBeastOutCounter_802A49C(u32 arg) {
-    return sub_8015B5C_forward(arg).r1;
+    return sub_8015B5C_forward(arg).transformation;
 }
 
 enum {
@@ -5561,16 +5561,7 @@ static inline call_PlaySoundEffect_result_chipAnimFolderCycle call_PlaySoundEffe
     return (call_PlaySoundEffect_result_chipAnimFolderCycle){R3, R4, R5, R6, R7, R10};
 }
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6;
-} call_sub_802B8B0_result;
-/* register form: generated wrapper: chip_drawNameGlyphStrip_802B8B0 has no typed C interface yet */
-static inline call_sub_802B8B0_result call_sub_802B8B0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chip_drawNameGlyphStrip_802B8B0);
-    return (call_sub_802B8B0_result){R2, R3, R4, R5, R6};
-}
+void draw_name_glyph_strip(u32 first_tile, u32 slot);
 
 enum {
     /* fields of the folder-cycle animation state */
@@ -5632,7 +5623,7 @@ static u32 chip_anim_folder_cycle(Rec_queue_copy_for_state_object *entry_r5) {
             tile = 0xA0AB;
         }
 
-        call_sub_802B8B0(tile + 0x12 * (timer >> 3), LD32(anim + FOLDER_ANIM_TIMER) >> 3);
+        draw_name_glyph_strip(tile + 0x12 * (timer >> 3), LD32(anim + FOLDER_ANIM_TIMER) >> 3);
 
         /* after the last chip, move on to the next step of the animation */
         s32 nextIndex = (s32)((LD32(anim + FOLDER_ANIM_TIMER) >> 3) + 1);
@@ -5668,47 +5659,29 @@ enum {
     STRIP_HEIGHT = 2,
     STRIP_TILE_BLOCK = 3, /* tile_block argument of the background tile copy */
     STRIP_FIRST_LINE = 5, /* tile line of slot 0 */
-    STRIP_LINES_PER_SLOT = 3,
-    STRIP_FRAME_SIZE = 0x30 /* stack frame: 0xC bytes of saved values + the 0x24-byte tile buffer */
+    STRIP_LINES_PER_SLOT = 3
 };
 
-/* layout as this function uses it: the tile numbers of the strip, row by row */
-typedef struct {
-    u16 tile[STRIP_HEIGHT][STRIP_WIDTH];
-} NameGlyphStrip;
-
 /* Draw a 9x2 strip of chip name glyph tiles on BG2. Tile numbers run down each column then across,
- * starting at first_tile. The strip goes at the current BG2 scroll column, on the tile line of its slot.
- * `strip_address` is the game address of the `strip` buffer, as the tile copy takes it.
- * Returns the result of copy_requested_bg_tiles(). */
-static CopyTilesResult draw_tile_strip(u32 first_tile, u32 slot, NameGlyphStrip *strip, u16 *strip_address) {
+ * starting at first_tile. The strip goes at the current BG2 scroll column, on the tile line of its slot. */
+void draw_name_glyph_strip(u32 first_tile, u32 slot) {
+    u16 strip[STRIP_HEIGHT][STRIP_WIDTH];
     u32 tile = first_tile;
 
     for (u32 column = 0; column < STRIP_WIDTH; column++) {
-        strip->tile[0][column] = tile;
-        tile++;
-        strip->tile[1][column] = tile;
-        tile++;
+        strip[0][column] = tile++;
+        strip[1][column] = tile++;
     }
 
-    u32 line = slot * STRIP_LINES_PER_SLOT + STRIP_FIRST_LINE;
-    u32 column = bg2_scroll_x_tile();
-    return copy_requested_bg_tiles(column, line, STRIP_TILE_BLOCK, strip_address, STRIP_WIDTH, STRIP_HEIGHT);
+    copy_requested_bg_tiles(bg2_scroll_x_tile(), slot * STRIP_LINES_PER_SLOT + STRIP_FIRST_LINE, STRIP_TILE_BLOCK,
+                            strip[0], STRIP_WIDTH, STRIP_HEIGHT);
 }
 
-/* chip_drawNameGlyphStrip_802B8B0(r0 = first tile, r1 = slot); r2, r3, r6 are left as the tile copy leaves them */
-/* register form: the tile buffer lives on the guest stack and its address is passed to the tile copy;
- * r2/r3 hold the copy's arguments going into it, and r4/r5 must be restored after it */
+/* chip_drawNameGlyphStrip_802B8B0(r0 = first tile, r1 = slot) */
 Next chip_drawNameGlyphStrip_802B8B0(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    R3 = SP -= STRIP_FRAME_SIZE;
-    R2 = STRIP_TILE_BLOCK;
-    CopyTilesResult tiles_result = draw_tile_strip(R0, R1, G(NameGlyphStrip, SP), G(u16, SP));
-    R2 = tiles_result.offset;
-    R3 = tiles_result.tile_ptr;
-    SP += STRIP_FRAME_SIZE;
-    R4 = saved_r4;
-    R5 = saved_r5;
+    draw_name_glyph_strip(R0, R1);
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -5798,17 +5771,7 @@ static inline call_sub_802B9E4_result_chip_previewShowSelectedChip call_sub_802B
     return (call_sub_802B9E4_result_chip_previewShowSelectedChip){R1, R2, R3, R4, R6};
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6;
-} call_sub_802B8B0_result_chip_previewShowSelectedChip;
-/* register form: generated wrapper: chip_drawNameGlyphStrip_802B8B0 has no typed C interface yet */
-static inline call_sub_802B8B0_result_chip_previewShowSelectedChip call_sub_802B8B0_chip_previewShowSelectedChip(
-    u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chip_drawNameGlyphStrip_802B8B0);
-    return (call_sub_802B8B0_result_chip_previewShowSelectedChip){R3, R4, R5, R6};
-}
+void draw_name_glyph_strip(u32 first_tile, u32 slot);
 
 NameTextTableSelection select_name_text_table(u32 chip_id);
 typedef struct {
@@ -5913,7 +5876,7 @@ static PreviewRegs show_selected_chip(Rec_queue_copy_for_state_object *preview, 
         regs.r6 = played.r6;
     } else if (timer == PREVIEW_SHOW_FRAME) {
         u32 slot = preview->unk_06;
-        call_sub_802B8B0_chip_previewShowSelectedChip(0xA0AB + 0x12 * slot, slot);
+        draw_name_glyph_strip(0xA0AB + 0x12 * slot, slot);
 
         /* Render the chip's name into this slot's tiles. */
         call_chip_SelectNameTextTable_8027D10_result_chip_previewShowSelectedChip name =
@@ -9667,7 +9630,7 @@ enum { WORK_BLOCK_SIZE = 0x20 };
 
 /* Clear the 0x20-byte block at unk_2036720 (a word-aligned fill of 0x20 bytes).
  * The original leaves r2/r3 as ZeroFillByWord returns them, so nothing is returned here. */
-static void clear_work_block(void) {
+void clear_work_block(void) {
     call_ZeroFillByWord_zeroFill_802CE54(A_unk_2036720, WORK_BLOCK_SIZE);
 }
 
@@ -10054,7 +10017,7 @@ enum {
 
 /* Look up the table entry for the given index, clear its byte at 0x10,
  * and set both state counters to 100. */
-static void init_state_counters_100(u32 table_index) {
+void init_state_counters_100(u32 table_index) {
     Table32Entry lookup = table32_entry_address(table_index);
 
     StateCounterEntry *entry = lookup.entry;
@@ -12659,6 +12622,41 @@ Next battle_tickTwoSlotStateMachine_802D6C4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_applyHitElementEffect ── */
+void ai_attackLandDelayedHitStep_body(BattleObject *obj, AIAttackVars *vars);
+void change_navi_from_stats(BattleObject *object, AIAttackVars *attack_vars);
+void step_attack_timer(BattleObject *object, AIAttackVars *attack_vars);
+SpriteAnimRefresh refresh_sprite_animation_battleObject_updateSpriteAnimIfChanged_801BCD0(
+    BattleObject *obj, ObjectHeader *objAddr, u32 paletteRecord, u32 lastUpdateValue, bool carry, bool overflow);
+
+/* Run one step of the attack action that changes the navi, then keep its sprite up to date. */
+void step_navi_change(BattleObject *object, AIAttackVars *attack_vars) {
+    switch (attack_vars->AttackStep) {
+    case NAVI_CHANGE_STEP_LEAVE:
+        ai_attackLandDelayedHitStep_body(object, attack_vars);
+        break;
+    case NAVI_CHANGE_STEP_LOAD:
+        change_navi_from_stats(object, attack_vars);
+        break;
+    case NAVI_CHANGE_STEP_WAIT:
+        step_attack_timer(object, attack_vars);
+        break;
+    default:
+        /* the game has no handler for any other step */
+        break;
+    }
+    refresh_sprite_animation_battleObject_updateSpriteAnimIfChanged_801BCD0(object, (ObjectHeader *)object, 0, 0, false,
+                                                                            false);
+}
+
+/* battle_applyHitElementEffect(r5 = battle object, r7 = attack vars) */
+Next battle_applyHitElementEffect(void) {
+    u32 caller_r4 = R4, object = R5, caller_r6 = R6, attack_vars = R7, caller_r8 = R8;
+    step_navi_change(G(BattleObject, object), G(AIAttackVars, attack_vars));
+    R4 = caller_r4, R5 = object, R6 = caller_r6, R7 = attack_vars, R8 = caller_r8;
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_attackLandDelayedHitStep ── */
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 void set_coordinates_from_panels(BattleObject *battleObject);
@@ -12680,7 +12678,7 @@ enum {
 /* Delayed-hit landing step of the attack AI. On the first call the attacker snaps onto its future
  * panel, refreshes its sprite and clears its related pointers. Every call then counts down the step
  * timer, and once it runs out the attack step is set. */
-static void ai_attackLandDelayedHitStep_body(BattleObject *obj, AIAttackVars *vars) {
+void ai_attackLandDelayedHitStep_body(BattleObject *obj, AIAttackVars *vars) {
     if (vars->StepInitialized == 0) {
         /* First call: land on the future panel. */
         u8 panelX = obj->FuturePanelX;
@@ -12720,6 +12718,164 @@ Next ai_attackLandDelayedHitStep(void) {
     R4 = caller_r4;
     R6 = caller_r6;
     LR = return_addr;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_initNaviFromStats ── */
+void battle_getObjectNameID(BattleObject *battleObject);
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
+u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset);
+u32 get_navi_stats_2034a60_byte(u32 record_index, u32 offset);
+void detach_related_object_dispatch(u32 type_index, BattleObject *object);
+u32 mark_used_action(BattleObject *battleObject);
+void set_navi_stats_hword_for_object(BattleObject *battle_object, u32 stat_offset, u16 value);
+NaviStatsAddr navi_stats_addr(u32 navi_index);
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+u8 get_loaded_navi_id(u32 slotIndex);
+void init_navi_for_alliance(u32 alliance, u32 navi_index);
+void navi_stats_setup(BattleObject *object, u32 *collision_addr);
+u32 chip_class_lookup(u32 class, u32 code, u32 *flag_out);
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+NaviPaletteChoice pick_palette_index_for_navi(BattleObject *battle_obj);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+ObjectFlip read_object_flip(BattleObject *obj);
+SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
+u32 dispatch_popup_for_object(u32 object_addr, BattleObject *battle_object, u32 routine_arg);
+void dispatch_mode_dispatchMode_8011268(u32 mode, u32 spawn_z, BattleObject *object);
+void dispatch_actor_by_type_and_ai_index(u32 *actorTypeTable, BattleObject *actor, u32 handlerValue, u32 handlerData,
+                                         u32 handlerExtra);
+StatusClearResult reset_object_status(BattleObject *object);
+AllianceStatHword look_up_navi_stat_hword(BattleObject *battle_object, u32 stat_offset);
+u32 lookup_row_entry(u32 row, u32 column);
+void set_struct2035280_byte_1c(u8 value);
+ArmRefreshResult refresh_tracked_arm_pos(BattleObject *object, u32 r1_in);
+CollisionClearResult clear_collision_data(BattleObject *object);
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+ElementWeaknessSetup apply_navi_element_weakness(BattleObject *battle_object);
+void begin_turn_for_side(BattleObject *battleObj, u32 scratch, u32 skipAiInit);
+ObjectFlagsResult end_invulnerability(BattleObject *object);
+
+#define ACTOR_TYPE_TABLE ((u32 *)(uintptr_t)A_off_800F388)
+
+enum {
+    CHANGED_NAVI_STATS_SIZE = 0x64,
+    CHANGED_NAVI_STAT_AI_INDEX = 0x29,
+    CHANGED_NAVI_STAT_FORM = 0x2C,
+    CHANGED_NAVI_STAT_HP = 0x40,
+    CHANGED_NAVI_STAT_MAX_HP = 0x42,
+    CHANGED_NAVI_NAME_ID_BASE = 0x1A0,
+    CHANGED_NAVI_SPRITE_FLAGS = 0x80,
+    CHANGED_NAVI_START_ANIM = 3,
+    CHANGED_NAVI_HUD_VALUE = 1,
+    CHANGED_NAVI_CLEARED_FLAG = 0x08000000,
+};
+
+/* The side's stats as they were loaded for the battle. */
+static u32 loaded_navi_stats(const BattleObject *object) {
+    return (uintptr_t)(&eBattleNaviStats2034A60 + object->Alliance);
+}
+
+/* Leave the old navi. When the side's stats are the loaded navi's, keep its HP by storing the stats. */
+static void put_away_old_navi(BattleObject *object) {
+    detach_related_object_dispatch(get_alliance_navi_stats_byte(object, CHANGED_NAVI_STAT_FORM), object);
+    battle_getObjectNameID(object);
+    mark_used_action(object);
+
+    u32 loaded_navi = get_navi_stats_2034a60_byte(object->Alliance, CHANGED_NAVI_STAT_AI_INDEX);
+    if (get_alliance_navi_stats_byte(object, CHANGED_NAVI_STAT_AI_INDEX) == loaded_navi) {
+        set_navi_stats_hword_for_object(object, CHANGED_NAVI_STAT_HP, object->HP);
+        copy_words_CopyWords((uintptr_t)navi_stats_addr(object->Alliance).entry_address, loaded_navi_stats(object),
+                             CHANGED_NAVI_STATS_SIZE);
+    }
+}
+
+/* Get the stats of the navi to change to: the stored ones when it is the loaded navi, else new ones. */
+static void load_new_navi_stats(BattleObject *object) {
+    u32 loaded_navi = get_navi_stats_2034a60_byte(object->Alliance, CHANGED_NAVI_STAT_AI_INDEX);
+    u32 new_navi = get_loaded_navi_id(object->Alliance);
+    u32 collision_address = 0;
+
+    if (new_navi == loaded_navi) {
+        copy_words_CopyWords(loaded_navi_stats(object), (uintptr_t)navi_stats_addr(object->Alliance).entry_address,
+                             CHANGED_NAVI_STATS_SIZE);
+    } else {
+        init_navi_for_alliance(object->Alliance, new_navi);
+    }
+    navi_stats_setup(object, &collision_address);
+}
+
+/* Load the sprite of the new navi and its form, standing. */
+static void load_new_navi_sprite(BattleObject *object) {
+    ObjectHeader *header = (ObjectHeader *)object;
+    u32 form = get_alliance_navi_stats_byte(object, CHANGED_NAVI_STAT_FORM);
+    u32 navi = get_alliance_navi_stats_byte(object, CHANGED_NAVI_STAT_AI_INDEX);
+    u32 category;
+    u32 sprite = chip_class_lookup(navi, form, &category);
+
+    load_object_sprite_sprite_load(CHANGED_NAVI_SPRITE_FLAGS, category, sprite, header);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_shadow_flags(header);
+    object->CurAnim = CHANGED_NAVI_START_ANIM;
+    set_sprite_animation_sprite_setAnimation(header, CHANGED_NAVI_START_ANIM);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_palette(pick_palette_index_for_navi(object).palette, header);
+    set_sprite_flip_sprite_setFlip(read_object_flip(object).flipped, (uintptr_t)object);
+}
+
+/* MegaMan's HP comes from his stats, that of another navi from a table. */
+static void set_new_navi_hp(BattleObject *object) {
+    u32 navi = get_alliance_navi_stats_byte(object, CHANGED_NAVI_STAT_AI_INDEX);
+
+    if (navi == 0) {
+        object->MaxHP = look_up_navi_stat_hword(object, CHANGED_NAVI_STAT_MAX_HP).value;
+        object->HP = look_up_navi_stat_hword(object, CHANGED_NAVI_STAT_HP).value;
+    } else {
+        u32 hp = lookup_row_entry(navi, object->Alliance);
+        object->HP = hp;
+        object->MaxHP = hp;
+    }
+}
+
+/* Turn the object into the navi chosen for its side. */
+void change_navi_from_stats(BattleObject *object, AIAttackVars *attack_vars) {
+    AIData *ai_data = object->AIDataPtr;
+
+    put_away_old_navi(object);
+    load_new_navi_stats(object);
+
+    u32 navi = get_navi_stats_byte_GetBattleNaviStatsByte(object->Alliance, CHANGED_NAVI_STAT_AI_INDEX);
+    ai_data->AIIndex = navi;
+    object->NameID = navi + CHANGED_NAVI_NAME_ID_BASE;
+    load_new_navi_sprite(object);
+
+    if (get_alliance_navi_stats_byte(object, CHANGED_NAVI_STAT_AI_INDEX) == 0) {
+        dispatch_mode_dispatchMode_8011268(get_alliance_navi_stats_byte(object, CHANGED_NAVI_STAT_FORM), 0, object);
+    } else {
+        dispatch_popup_for_object((uintptr_t)object, object, 0);
+    }
+    dispatch_actor_by_type_and_ai_index(ACTOR_TYPE_TABLE, object, (uintptr_t)ai_data, (uintptr_t)attack_vars, 0);
+    reset_object_status(object);
+    mark_used_action(object);
+    set_new_navi_hp(object);
+
+    set_struct2035280_byte_1c(CHANGED_NAVI_HUD_VALUE);
+    refresh_tracked_arm_pos(object, 0);
+    clear_collision_data(object);
+    clear_object_flags(CHANGED_NAVI_CLEARED_FLAG, object);
+    apply_navi_element_weakness(object);
+    begin_turn_for_side(object, (uintptr_t)ai_data, (uintptr_t)attack_vars);
+    end_invulnerability(object);
+    attack_vars->StepAndInitFlag = NAVI_CHANGE_STEP_WAIT;
+}
+
+/* battle_initNaviFromStats(r5 = battle object, r7 = attack vars) */
+Next battle_initNaviFromStats(void) {
+    u32 caller_r4 = R4, object = R5, attack_vars = R7, caller_r8 = R8;
+    change_navi_from_stats(G(BattleObject, object), G(AIAttackVars, attack_vars));
+    R4 = caller_r4, R5 = object, R7 = attack_vars, R8 = caller_r8;
     RETURN_TO_CALLER();
 }
 
@@ -12774,7 +12930,7 @@ enum {
 
 /* Counts down the attack's step timer. A new attack starts with the default
  * timeout and attack element. When the timer runs out, the attack ends. */
-static void step_attack_timer(BattleObject *object, AIAttackVars *attack_vars) {
+void step_attack_timer(BattleObject *object, AIAttackVars *attack_vars) {
     if (attack_vars->StepInitialized == 0) {
         attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_TIMEOUT;
         attack_vars->StepInitialized = AI_STEP_INITIALIZED;
@@ -12800,6 +12956,43 @@ Next aiAttack_waitThenExitAttackState_802D8F0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── aiAttack_dispatchByHitElement_802D926 ── */
+SpriteAnimRefresh refresh_sprite_animation_battleObject_updateSpriteAnimIfChanged_801BCD0(
+    BattleObject *obj, ObjectHeader *objAddr, u32 paletteRecord, u32 lastUpdateValue, bool carry, bool overflow);
+void returnToFuturePanelTick(BattleObject *object, AIAttackVars *attackVars);
+u32 init_navi_object_from_stats(BattleObject *obj, u32 combat_flags, AIAttackVars *attack_vars);
+u32 countdown_and_exit_attack(BattleObject *battle_object, AIAttackVars *attack_vars);
+
+/* Run one step of the attack action that changes the navi back; its plain variant keeps the sprite up to date. */
+void step_navi_change_back(BattleObject *object, AIAttackVars *attack_vars) {
+    switch (attack_vars->AttackStep) {
+    case NAVI_CHANGE_STEP_LEAVE:
+        returnToFuturePanelTick(object, attack_vars);
+        break;
+    case NAVI_CHANGE_STEP_LOAD:
+        init_navi_object_from_stats(object, 0, attack_vars);
+        break;
+    case NAVI_CHANGE_STEP_WAIT:
+        countdown_and_exit_attack(object, attack_vars);
+        break;
+    default:
+        /* the game has no handler for any other step */
+        break;
+    }
+    if (attack_vars->AttackVariant == 0) {
+        refresh_sprite_animation_battleObject_updateSpriteAnimIfChanged_801BCD0(object, (ObjectHeader *)object, 0, 0,
+                                                                                false, false);
+    }
+}
+
+/* aiAttack_dispatchByHitElement_802D926(r5 = battle object, r7 = attack vars) */
+Next aiAttack_dispatchByHitElement_802D926(void) {
+    u32 caller_r4 = R4, object = R5, caller_r6 = R6, attack_vars = R7;
+    step_navi_change_back(G(BattleObject, object), G(AIAttackVars, attack_vars));
+    R4 = caller_r4, R5 = object, R6 = caller_r6, R7 = attack_vars;
+    RETURN_TO_CALLER();
+}
+
 /* ── aiAttack_returnToFuturePanelTick_802D950 ── */
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 void set_coordinates_from_panels(BattleObject *battleObject);
@@ -12820,7 +13013,7 @@ enum {
 /* On the first tick the object is snapped to its future panel, its panel reservation and collision are
  * refreshed, and its animation and AI links are reset. Every tick then counts the step timer down, and
  * when it runs out the attack goes back to its starting step. */
-static void returnToFuturePanelTick(BattleObject *object, AIAttackVars *attackVars) {
+void returnToFuturePanelTick(BattleObject *object, AIAttackVars *attackVars) {
     /* StepInitialized is zero until the return has been set up. */
     if (attackVars->StepInitialized == 0) {
         u8 futurePanelX = object->FuturePanelX;
@@ -12948,7 +13141,7 @@ enum {
 
 /* Initialize a navi battle object from its side's stats block.
  * Returns the attack step stored in the AI attack vars. */
-static u32 init_navi_object_from_stats(BattleObject *obj, u32 combat_flags, AIAttackVars *attack_vars) {
+u32 init_navi_object_from_stats(BattleObject *obj, u32 combat_flags, AIAttackVars *attack_vars) {
     /* Refresh the object's name lookup first (its result is not needed here). */
     battle_getObjectNameID(obj);
 
@@ -13058,7 +13251,7 @@ enum {
 /* Counts down the attack's step timer. When the timer runs out, it clears the
  * attack's flags and leaves the attack state. Returns the address of the attack
  * variables, as handed back by the exit routine once it has run. */
-static u32 countdown_and_exit_attack(BattleObject *battle_object, AIAttackVars *attack_vars) {
+u32 countdown_and_exit_attack(BattleObject *battle_object, AIAttackVars *attack_vars) {
     u32 attack_vars_address = (uintptr_t)attack_vars;
     s32 timer;
 
@@ -14379,7 +14572,7 @@ typedef struct {
 } LoadedNaviRecord;
 
 /* Returns the NAVI id stored in the given loaded-NAVI slot. */
-static u8 get_loaded_navi_id(u32 slotIndex) {
+u8 get_loaded_navi_id(u32 slotIndex) {
     const LoadedNaviRecord *records = (const LoadedNaviRecord *)unk_203A980;
     return records[slotIndex].NaviId;
 }
@@ -14707,7 +14900,7 @@ enum {
     ENTRY_SIZE = 2       /* bytes per table entry */
 };
 
-static u32 lookup_row_entry(u32 row, u32 column) {
+u32 lookup_row_entry(u32 row, u32 column) {
     u32 offset = (row * ENTRIES_PER_ROW + column) * ENTRY_SIZE;
     return byte_802DD88[offset / sizeof(*byte_802DD88)]; /* zero-extended, like ldrh */
 }

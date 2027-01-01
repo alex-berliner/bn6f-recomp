@@ -11,12 +11,7 @@
 /* ── sub_8123198 ── */
 /* Halfword counter at word_200DCF0 (no game-side name yet). Adds delta to it,
  * storing the low 16 bits. Returns the old value and the full 32-bit sum. */
-typedef struct {
-    u32 old_value;
-    u32 sum;
-} CounterAdd;
-
-static CounterAdd add_to_counter_200DCF0(u32 delta) {
+CounterAdd add_to_counter_200DCF0(u32 delta) {
     CounterAdd result;
     result.old_value = word_200DCF0[0];
     result.sum = result.old_value + delta; /* full 32-bit sum */
@@ -32,12 +27,7 @@ Next sub_8123198(void) {
 /* ── sub_81231A4 ── */
 /* Halfword counter at word_200DCF0 + 2 (a running total). Adds delta to it and returns both
  * the old value and the new sum; the 16-bit store keeps the low half, as strh does. */
-typedef struct {
-    u32 old_value;
-    u32 sum;
-} CounterAdd_sub_81231A4;
-
-static CounterAdd_sub_81231A4 add_to_word_200DCF0_counter(u32 delta) {
+CounterAdd_sub_81231A4 add_to_word_200DCF0_counter(u32 delta) {
     CounterAdd_sub_81231A4 result;
     result.old_value = word_200DCF0[1];
     result.sum = result.old_value + delta;
@@ -56,12 +46,7 @@ enum {
 };
 
 /* Adds delta to the 16-bit counter in word_200DCF0 (the stored value keeps only the low 16 bits). */
-typedef struct {
-    u32 old_value;
-    u32 sum;
-} CounterAddResult;
-
-static CounterAddResult add_to_word_200DCF0_counter_sub_81231B0(u32 delta) {
+CounterAddResult add_to_word_200DCF0_counter_sub_81231B0(u32 delta) {
     CounterAddResult result;
     result.old_value = word_200DCF0[COUNTER_INDEX];
     result.sum = result.old_value + delta;
@@ -80,12 +65,7 @@ enum { ADJUSTED_VALUE_INDEX = 3 };
 
 /* Add a signed delta to one halfword of word_200DCF0.
  * Returns the old halfword and the full 32-bit sum (the flags come from that sum). */
-typedef struct {
-    u32 old_value;
-    u32 sum;
-} CounterAdd_sub_81231BC;
-
-static CounterAdd_sub_81231BC add_to_counter_6(u32 delta) {
+CounterAdd_sub_81231BC add_to_counter_6(u32 delta) {
     CounterAdd_sub_81231BC result;
     result.old_value = word_200DCF0[ADJUSTED_VALUE_INDEX];
     result.sum = result.old_value + delta;
@@ -101,11 +81,6 @@ Next sub_81231BC(void) {
 
 /* ── timerAccumulate ── */
 /* Result of timerAccumulate: the timer value before and after the add. */
-typedef struct {
-    u32 old;
-    u32 sum;
-} TimerSum;
-
 enum {
     /* halfword index of the accumulator in the global timer state (byte offset 8) */
     TIMER_ACCUMULATOR_INDEX = 4
@@ -113,7 +88,7 @@ enum {
 
 /* Add delta to the 16-bit accumulator in the global timer state (stored as a halfword).
  * Returns the previous value and the full 32-bit sum; the flags come from that sum. */
-static TimerSum timer_accumulate(u32 delta) {
+TimerSum timer_accumulate(u32 delta) {
     u16 *accumulator = &word_200DCF0[TIMER_ACCUMULATOR_INDEX];
     TimerSum result;
 
@@ -138,7 +113,7 @@ enum { COUNTER_INDEX_sub_81231D4 = 5 };
  * old_value: the halfword before the add. */
 
 /* Adds delta to the halfword counter in word_200DCF0 and stores it back. */
-static void add_to_word_200DCF0_counter_sub_81231D4(u32 delta) {
+void add_to_word_200DCF0_counter_sub_81231D4(u32 delta) {
     u16 *counter = &word_200DCF0[COUNTER_INDEX_sub_81231D4];
     u32 old_value = *counter;
     u32 sum = old_value + delta;
@@ -157,7 +132,7 @@ enum {
 };
 
 /* Set the flag halfword at word_200DCF0 + 0xC to 1. */
-static void set_flag_word_200DCF0(void) {
+void set_flag_word_200DCF0(void) {
     u16 *base = word_200DCF0;
     base[FLAG_HALFWORD_INDEX] = 1;
 }
@@ -173,7 +148,7 @@ enum {
 };
 
 /* Sets the flag halfword in the shared state block word_200DCF0. */
-static void set_state_flag_e(void) {
+void set_state_flag_e(void) {
     word_200DCF0[SHARED_STATE_FLAG_INDEX] = 1;
 }
 
@@ -188,7 +163,7 @@ Next sub_81231E8(void) {
 enum { SET_FLAG_HALFWORD_INDEX = 0x10 / sizeof(u16) };
 
 /* Set the flag halfword of word_200DCF0 to 1. */
-static void set_word_200DCF0_halfword_flag(void) {
+void set_word_200DCF0_halfword_flag(void) {
     word_200DCF0[SET_FLAG_HALFWORD_INDEX] = 1;
 }
 
@@ -206,7 +181,7 @@ enum {
 /* Sets the block's flag halfword to 1.
  * Returns the value written and the block address. */
 
-static void set_block_flag_halfword(void) {
+void set_block_flag_halfword(void) {
     u16 *block = word_200DCF0;
     block[BLOCK_FLAG_INDEX] = 1;
 }
@@ -219,6 +194,16 @@ Next sub_81231F8(void) {
 }
 
 /* ── sub_8123200 ── */
+TimerSum timer_accumulate(u32 delta);
+void set_word_200DCF0_halfword_flag(void);
+void set_state_flag_e(void);
+void set_flag_word_200DCF0(void);
+void set_block_flag_halfword(void);
+void add_to_word_200DCF0_counter_sub_81231D4(u32 delta);
+CounterAddResult add_to_word_200DCF0_counter_sub_81231B0(u32 delta);
+CounterAdd_sub_81231A4 add_to_word_200DCF0_counter(u32 delta);
+CounterAdd_sub_81231BC add_to_counter_6(u32 delta);
+CounterAdd add_to_counter_200DCF0(u32 delta);
 /* Halfword of word_200DCF0 that is raised to 1 (byte offset 0x14); layout as this function uses it. */
 enum { WORD_200DCF0_FLAG_INDEX = 10 };
 
@@ -230,6 +215,63 @@ static void set_word_200DCF0_flag(void) {
 Next sub_8123200(void) {
     set_word_200DCF0_flag();
     RETURN_TO_CALLER();
+}
+
+/* What an entry of a navi's list does: a byte offset into off_81211D0. */
+enum NaviEffectKind {
+    NAVI_EFFECT_ADD_00 = 0x00, /* add to the halfword at 0x00 of word_200DCF0, and so on */
+    NAVI_EFFECT_ADD_02 = 0x04,
+    NAVI_EFFECT_ADD_04 = 0x08,
+    NAVI_EFFECT_ADD_06 = 0x0C,
+    NAVI_EFFECT_ADD_08 = 0x10,
+    NAVI_EFFECT_ADD_0A = 0x14,
+    NAVI_EFFECT_SET_0C = 0x18, /* set the halfword at 0x0C, and so on */
+    NAVI_EFFECT_SET_0E = 0x1C,
+    NAVI_EFFECT_SET_10 = 0x20,
+    NAVI_EFFECT_SET_12 = 0x24,
+    NAVI_EFFECT_SET_14 = 0x28,
+};
+
+/* Add one effect of the current navi's list to the work area. */
+void apply_navi_effect(u32 effect, u32 amount) {
+    switch (effect) {
+    case NAVI_EFFECT_ADD_00:
+        add_to_counter_200DCF0(amount);
+        break;
+    case NAVI_EFFECT_ADD_02:
+        add_to_word_200DCF0_counter(amount);
+        break;
+    case NAVI_EFFECT_ADD_04:
+        add_to_word_200DCF0_counter_sub_81231B0(amount);
+        break;
+    case NAVI_EFFECT_ADD_06:
+        add_to_counter_6(amount);
+        break;
+    case NAVI_EFFECT_ADD_08:
+        timer_accumulate(amount);
+        break;
+    case NAVI_EFFECT_ADD_0A:
+        add_to_word_200DCF0_counter_sub_81231D4(amount);
+        break;
+    case NAVI_EFFECT_SET_0C:
+        set_flag_word_200DCF0();
+        break;
+    case NAVI_EFFECT_SET_0E:
+        set_state_flag_e();
+        break;
+    case NAVI_EFFECT_SET_10:
+        set_word_200DCF0_halfword_flag();
+        break;
+    case NAVI_EFFECT_SET_12:
+        set_block_flag_halfword();
+        break;
+    case NAVI_EFFECT_SET_14:
+        set_word_200DCF0_flag();
+        break;
+    default:
+        /* the lists in ROM hold no other effect */
+        break;
+    }
 }
 
 /* ── pet_applyNaviStatUpdates ── */
@@ -303,7 +345,7 @@ static void add_capped_navi_stat(u32 navi, u32 stat_id, u32 bonus_slot, s32 cap)
 
 /* Applies the pending stat bonuses to the current PET navi.
  * Returns the value of the last grant if its flag is set, otherwise 0. */
-static u32 apply_navi_stat_updates(void) {
+u32 apply_navi_stat_updates(void) {
     u32 navi = call_GetCurPETNavi_pet_applyNaviStatUpdates();
 
     /* The max HP bonus has no cap. */

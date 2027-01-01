@@ -114,17 +114,25 @@ class Part:
 
 
 def original_calls() -> dict[str, set[str]]:
-    """function of bn6f -> the names its code branches to or loads."""
+    """function of bn6f -> the names its code branches to or loads, with the entries of a jump table it loads."""
     out: dict[str, set[str]] = {}
+    code: set[str] = set()                      # labels with an instruction behind them: no tables
+    label = ""
     for f in [*(ROOT / "bn6f/asm").glob("*.s"), *(ROOT / "bn6f/data").glob("*.s")]:
         names: set[str] = set()
         for line in f.read_text().splitlines():
             line = line.split("//")[0] if "=" not in line else line
             if m := re.match(r"(\w+):", line):
+                label = m[1]
                 if not m[1].startswith(("loc_", "locret_", "off_", "dword_", "byte_", "word_")) or m[1] not in out:
                     names = out.setdefault(m[1], set()) if not m[1].startswith(("loc_", "locret_", "off_", "dword_", "byte_", "word_")) else names
             elif m := re.match(r"\s+(?:bl|b|\.word|ldr)\s+(?:r\d+, )?(?:\w+\s*// =)?(\w+)", line):
                 names.add(m[1])
+                if not line.lstrip().startswith(".word"):
+                    code.add(label)
+    for name in code & set(out):
+        for table in [x for x in out[name] if x in out and x not in code and x != name]:
+            out[name] = out[name] | out[table]
     return out
 
 

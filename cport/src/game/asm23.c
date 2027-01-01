@@ -150,15 +150,7 @@ static inline call_SetCameraXYZ_result call_SetCameraXYZ(u32 r0, u32 r1, u32 r2)
     return (call_SetCameraXYZ_result){R3};
 }
 
-typedef struct {
-    u32 r3, r7;
-} call_sprite_queueIndexedOamEntry_result;
-/* register form: generated wrapper: sprite_queueIndexedOamEntry has no typed C interface yet */
-static inline call_sprite_queueIndexedOamEntry_result call_sprite_queueIndexedOamEntry(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_queueIndexedOamEntry);
-    return (call_sprite_queueIndexedOamEntry_result){R3, R7};
-}
+void queue_fixed_oam_entry(u32 index);
 
 CmpOperands_sprite_runFrameAlternatingLists run_alternating_lists(void);
 /* generated wrapper: sprite_runFrameAlternatingLists calls its typed function run_alternating_lists directly (C values, no guest registers) */
@@ -249,7 +241,7 @@ u32 update_camera_scroll(u32 soundArg, u32 state) {
         if (check.z) {
             call_SetCameraXYZ(LD32(SP), LD32(SP + 4), LD32(SP + 8));
         } else {
-            call_sprite_queueIndexedOamEntry(check.r4);
+            queue_fixed_oam_entry(check.r4);
         }
 
         SP += 0xC;
@@ -393,6 +385,31 @@ CmpOperands_sprite_runFrameAlternatingLists run_alternating_lists(void) {
 
 Next sprite_runFrameAlternatingLists(void) {
     CmpOperands_sprite_runFrameAlternatingLists ops = run_alternating_lists();
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_queueIndexedOamEntry ── */
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+
+/* One fixed sprite: OAM attributes 0 and 1 in a word, attribute 2 in the next. */
+typedef struct {
+    u32 attr01;
+    u32 attr2;
+} FixedOamEntry;
+
+#define FIXED_OAM_ENTRIES ((const FixedOamEntry *)(uintptr_t)A_byte_808938C)
+
+enum { FIXED_OAM_LAYER = 0, FIXED_OAM_ORDER = 1 };
+
+/* Queue one of the scene's eight fixed sprites. */
+void queue_fixed_oam_entry(u32 index) {
+    const FixedOamEntry *entry = &FIXED_OAM_ENTRIES[index];
+    queue_sprite_oam_entry(entry->attr01, entry->attr2, FIXED_OAM_LAYER, FIXED_OAM_ORDER);
+}
+
+/* sprite_queueIndexedOamEntry(r0 = index) */
+Next sprite_queueIndexedOamEntry(void) {
+    queue_fixed_oam_entry(R0);
     RETURN_TO_CALLER();
 }
 

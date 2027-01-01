@@ -7806,46 +7806,16 @@ Next battle_setupBegin(void) {
 }
 
 /* ── chatbox_closeFadeHandler_80499CE ── */
-void store_random_seed(void);
-/* generated wrapper: storeNextRngSeed_8049D70 calls its typed function store_random_seed directly (C values, no guest registers) */
-static inline void call_sub_8049D70(void) {
-    store_random_seed();
-}
-
-u32 set_flag_byte_2001802(void);
-/* generated wrapper: setByte2001802_8049D3A calls its typed function set_flag_byte_2001802 directly (C values, no guest registers) */
-static inline u32 call_sub_8049D3A(void) {
-    return set_flag_byte_2001802();
-}
-
-void zero_fill_vram_zeroFillVRAM(void);
-/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
-static inline void call_zeroFillVRAM_chatbox_closeFadeHandler_80499CE(void) {
-    zero_fill_vram_zeroFillVRAM();
-}
-
-void zero_fill_bg_tile_id_blocks(void);
-/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
-static inline void call_ZeroFillGFX30025c0_chatbox_closeFadeHandler_80499CE(void) {
-    zero_fill_bg_tile_id_blocks();
-}
-
-void copy_init_data_blocks(void);
-/* generated wrapper: copyMemory_8001850 calls its typed function copy_init_data_blocks directly (C values, no guest registers) */
-static inline void call_copyMemory_8001850_chatbox_closeFadeHandler_80499CE(void) {
-    copy_init_data_blocks();
-}
-
-u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
-/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
-static inline void call_SetRenderInfoLCDControl(u32 lcd_control) {
-    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
-}
-
 u32 screen_fade_active_flag(void);
 u32 load_status_byte(void);
+void store_random_seed(void);
 void copy_palette_slices_to_buffer(void);
+u32 set_flag_byte_2001802(void);
 u32 write_and_verify_save(u32 keepStoredPosition, u32 r8, u32 r9, u32 r11, u32 r12);
+void zero_fill_vram_zeroFillVRAM(void);
+void zero_fill_bg_tile_id_blocks(void);
+void copy_init_data_blocks(void);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 u32 hide_chatbox_visible(void);
 void reset_and_init_scene(u32 r4, Rec_init_battle_scene_sub_8129248_state_r5 *r5, u32 r6, u32 r7, u32 r9, u32 r11,
                           u32 r12);
@@ -7862,11 +7832,10 @@ typedef struct {
     u8 HadStateFlag;
 } ChatboxCloseRecord;
 
-/* chatbox_closeFadeHandler_80499CE: 080499CE-08049A18 THUMB, bn6f asm03_2.s:6268
- * If the screen fade is not running, close the chatbox: record its state, save,
- * reset the screen and reinitialize the scene. Otherwise only run
- * battle_moduleInit_803A820. */
-static void chatbox_closeFadeHandler(Rec_init_battle_scene_sub_8129248_state_r5 *chatbox, u32 caller_word_a,
+/* Once the screen fade has ended, close the chatbox: record its state flag, save, reset the screen
+ * and start the scene again. Until then only the battle module runs. The caller_ values are the
+ * caller's registers, which the save and the scene setup hand on. */
+static void close_chatbox_after_fade(Rec_init_battle_scene_sub_8129248_state_r5 *chatbox, u32 caller_word_a,
                                      u32 caller_word_b, u32 caller_high_a, u32 caller_high_b, u32 caller_high_c,
                                      u32 caller_high_d) {
     if (screen_fade_active_flag() == SCREEN_FADE_RUNNING_chatbox_closeFadeHandler_80499CE) {
@@ -7874,42 +7843,28 @@ static void chatbox_closeFadeHandler(Rec_init_battle_scene_sub_8129248_state_r5 
         return;
     }
 
-    /* 1 if the saved state flag byte was set, otherwise 0 */
-    u8 had_state_flag = load_status_byte() == 0 ? 0 : 1;
+    u32 had_state_flag = load_status_byte() != 0;
     ((ChatboxCloseRecord *)chatbox)->HadStateFlag = had_state_flag;
 
-    call_sub_8049D70();
+    store_random_seed();
     copy_palette_slices_to_buffer();
-    u32 keep_stored_position = call_sub_8049D3A();
-    write_and_verify_save(keep_stored_position, caller_high_a, caller_high_b, caller_high_c, caller_high_d);
+    write_and_verify_save(set_flag_byte_2001802(), caller_high_a, caller_high_b, caller_high_c, caller_high_d);
 
-    call_zeroFillVRAM_chatbox_closeFadeHandler_80499CE();
-    call_ZeroFillGFX30025c0_chatbox_closeFadeHandler_80499CE();
-    call_copyMemory_8001850_chatbox_closeFadeHandler_80499CE();
-    call_SetRenderInfoLCDControl(LCD_CONTROL_OBJ_1D_MAPPING);
+    zero_fill_vram_zeroFillVRAM();
+    zero_fill_bg_tile_id_blocks();
+    copy_init_data_blocks();
+    set_render_info_lcd_control_SetRenderInfoLCDControl(LCD_CONTROL_OBJ_1D_MAPPING);
 
     hide_chatbox_visible();
     reset_and_init_scene(had_state_flag, chatbox, caller_word_a, caller_word_b, caller_high_b, caller_high_c,
                          caller_high_d);
 }
 
-/* Thin adapter: runs the typed chain, then restores the preserved registers r4-r7.
- * The callees may leave their own values in r4-r7; the original's pop restores
- * the entry values. */
+/* chatbox_closeFadeHandler_80499CE(r5 = chatbox state) */
 Next chatbox_closeFadeHandler_80499CE(void) {
-    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
-    /* what the screen fade check leaves in r3, c and v when the fade is running;
-     * the full close path overwrites them in its callees */
-    R3 = 0;
-    SET_FLAGS_CMP(SCREEN_FADE_RUNNING_chatbox_closeFadeHandler_80499CE,
-                  SCREEN_FADE_RUNNING_chatbox_closeFadeHandler_80499CE);
-    chatbox_closeFadeHandler(G(Rec_init_battle_scene_sub_8129248_state_r5, entry_r5), entry_r6, entry_r7, R8, R9, R11,
-                             R12);
-    /* register form: restores the preserved r4-r7 that the callees overwrite; the original pops them from the stack */
-    R4 = entry_r4;
-    R5 = entry_r5;
-    R6 = entry_r6;
-    R7 = entry_r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    close_chatbox_after_fade(G(Rec_init_battle_scene_sub_8129248_state_r5, R5), R6, R7, R8, R9, R11, R12);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -8695,67 +8650,86 @@ Next chatbox_dispatchSubstateStep_8049E84(void) {
 }
 
 /* ── battle_initOverlayScene_8049EBC ── */
-/* battle_initOverlayScene_8049EBC: scene initializer / fade-in setup.
- * Inputs: r5 = state struct pointer, r10 = preserved across the call, lr = return address.
- * Outputs: r8/r9/r11/r12 untouched (preserved); r10 preserved; ends with state->field_1 = 4. */
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+void reset_frame_render_info(void);
+void clear_render_mosaic_size(void);
+u32 apply_overlay_palette(u32 entry_index);
+void reset_records(u32 *flag_word);
+void load_screen_graphics_copyData_804A0AC(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+void build_text_records(void);
+u32 load_sprite_block_and_count(SpriteBlockObject *object);
+void call_entries_4_to_9(u32 arg1, u32 arg2, u32 arg3);
+CallerRegs_sub_803A752 process_entries_4_to_15(CallerRegs_sub_803A752 saved);
+void load_overlay_tile_blocks(void);
+void queue_sprite_frames_and_gfx(u32 table_index);
+u32 hide_chatbox_visible(void);
+
+enum {
+    OVERLAY_LCD_CONTROL = 0x1F40, /* all four backgrounds and sprites on, 1D sprite mapping */
+    OVERLAY_PALETTE_ENTRY = 0x13,
+    OVERLAY_FADE_TYPE = 8,
+    OVERLAY_FADE_STEP = 0x10,
+    OVERLAY_STEP_SETUP_DONE = 4
+};
+
+/* Set up the overlay scene: display registers, graphics, screen fade, text records, sprite block,
+ * tile blocks and the first sprite frames, with the chatbox hidden. */
+static void init_overlay_scene(SubMenu *menu) {
+    Rec_battle_initOverlayScene_8049EBC_state *state = (Rec_battle_initOverlayScene_8049EBC_state *)menu;
+
+    set_render_info_lcd_control_SetRenderInfoLCDControl(OVERLAY_LCD_CONTROL);
+    reset_frame_render_info();
+    clear_render_mosaic_size();
+    u32 flag_word = apply_overlay_palette(OVERLAY_PALETTE_ENTRY);
+
+    reset_records(&flag_word);
+    load_screen_graphics_copyData_804A0AC();
+    set_screen_fade(OVERLAY_FADE_TYPE, OVERLAY_FADE_STEP, 0);
+
+    state->unk_08 = 0;
+    state->unk_1C = 0;
+    menu->AnimArg = 0;
+    menu->RowIndexPrev = 0;
+    menu->RowIndex = 0;
+
+    build_text_records();
+    load_sprite_block_and_count((SpriteBlockObject *)menu);
+    call_entries_4_to_9(0, 0, 0);
+    process_entries_4_to_15((CallerRegs_sub_803A752){0, 0});
+    load_overlay_tile_blocks();
+
+    queue_sprite_frames_and_gfx(0);
+    queue_sprite_frames_and_gfx(1);
+    hide_chatbox_visible();
+
+    menu->JumpOffset01 = OVERLAY_STEP_SETUP_DONE;
+}
+
+/* battle_initOverlayScene_8049EBC(r5 = menu state) */
 Next battle_initOverlayScene_8049EBC(void) {
-    Rec_battle_initOverlayScene_8049EBC_state *state = G(Rec_battle_initOverlayScene_8049EBC_state, R5);
-
-    /* Configure LCD for the upcoming transition. */
-    R0 = 0x1F40;
-    GUEST_CALL(SetRenderInfoLCDControl);
-
-    GUEST_CALL(renderInfo_8001788);
-    GUEST_CALL(renderInfo_80017A0);
-
-    /* 0x13 = palette slot count or bg layer id for the fade prep. */
-    R0 = 0x13;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
-
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-    GUEST_CALL(copyData_804A0AC);
-
-    /* SetScreenFade(speed=8, target=0x10) -- a two-tone screen fade in. */
-    R0 = 8;
-    R1 = 0x10;
-    GUEST_CALL(SetScreenFade);
-
-    /* Zero out a batch of state flags / counters. */
-    ST8((u32)(uintptr_t)state + 8, 0);
-    ST8((u32)(uintptr_t)state + 0x1C, 0);
-    ST8((u32)(uintptr_t)state + 0x1D, 0);
-    ST8((u32)(uintptr_t)state + 0x13, 0);
-    ST8((u32)(uintptr_t)state + 0x12, 0);
-
-    GUEST_CALL(chatbox_buildTextRecordTable_803BEC0);
-    GUEST_CALL(sprite_loadTilesAndPlaySfx_804A14C);
-    GUEST_CALL(sub_803A740);
-    GUEST_CALL(sub_803A752);
-    GUEST_CALL(battle_loadBgTileBlocks29To2C_8049F20);
-
-    /* Run the per-frame setup hooks twice (idx 0 then idx 1). */
-    R0 = 0;
-    GUEST_CALL(battle_runSpriteAnimsAndQueueGfx_803BE30);
-    R0 = 1;
-    GUEST_CALL(battle_runSpriteAnimsAndQueueGfx_803BE30);
-
-    GUEST_CALL(chatbox_8040818);
-
-    /* Mark the next scene state (0x04 = "ready / transitioned in"). */
-    ST8((u32)(uintptr_t)state + 1, 4);
-
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    init_overlay_scene(G(SubMenu, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_loadBgTileBlocks29To2C_8049F20 ── */
-/* battle_loadBgTileBlocks29To2C_8049F20(r10 = ?, lr):
- * Call battle_loadBackgroundTileBlockByIndex_803B674 with the args 0x29, 0x2A and 0x2B (then terminate).
- * Preserved: r4 r5 r6 r7. Output: r5 (battle_loadBackgroundTileBlockByIndex_803B674's R5 is observed by callers). */
-Next battle_loadBgTileBlocks29To2C_8049F20(void) {
-    for (u32 arg = 0x29; (s32)arg <= 0x2C; arg++) {
-        R0 = arg;
-        GUEST_CALL(battle_loadBackgroundTileBlockByIndex_803B674);
+CopyTilesResult build_and_copy_background_tile_block(u32 index);
+
+enum { OVERLAY_FIRST_TILE_BLOCK = 0x29, OVERLAY_LAST_TILE_BLOCK = 0x2C };
+
+/* Draw the overlay scene's four background tile blocks. */
+void load_overlay_tile_blocks(void) {
+    for (u32 block = OVERLAY_FIRST_TILE_BLOCK; block <= OVERLAY_LAST_TILE_BLOCK; block++) {
+        build_and_copy_background_tile_block(block);
     }
+}
+
+Next battle_loadBgTileBlocks29To2C_8049F20(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
+    load_overlay_tile_blocks();
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

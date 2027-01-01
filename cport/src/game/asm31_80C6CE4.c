@@ -69401,60 +69401,30 @@ typedef struct {
     u32 HoldOff; /* nonzero holds off starting the wait */
 } WaitClearExtraVars;
 
-/* The state value the routine returns, the auxiliary value it passes through, and the timer
- * value it counted down from (if it did). */
-typedef struct {
-    u32 nextState;
-    u32 auxValue;
-    u32 timerBefore;
-    bool ticked;
-} WaitClearResult;
-
 /* Wait 30 frames, then clear the related object's header flags and put this battle object
  * into its destroy state. A nonzero word in ExtraVars holds off starting the wait. */
-static WaitClearResult wait_clear_related_and_destroy(BattleObject *battleObj, u32 auxValue) {
-    WaitClearResult result = {0, auxValue, 0, false};
-    u32 timer;
-
+static void wait_clear_related_and_destroy(BattleObject *battleObj) {
     if (battleObj->PhaseInitialized == 0) {
-        WaitClearExtraVars *extraVars = (WaitClearExtraVars *)battleObj->ExtraVars;
-        u32 holdOff = extraVars->HoldOff;
-        if (holdOff != 0) {
-            result.nextState = holdOff;
-            return result;
+        const WaitClearExtraVars *extraVars = (const WaitClearExtraVars *)battleObj->ExtraVars;
+        if (extraVars->HoldOff != 0) {
+            return;
         }
         battleObj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
         battleObj->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
     }
 
-    timer = battleObj->Timer;
-    battleObj->Timer = timer - 1;
-    result.timerBefore = timer;
-    result.ticked = true;
-
-    if ((s32)(timer - 1) >= 0) {
-        result.nextState = timer - 1;
-        return result;
+    s32 framesLeft = battleObj->Timer - 1;
+    battleObj->Timer = framesLeft;
+    if (framesLeft < 0) {
+        /* Time is up: remove the related object and destroy this one. */
+        battleObj->RelatedObject1Ptr->Flags = 0;
+        battleObj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     }
-
-    /* Time is up: remove the related object and destroy this one. */
-    battleObj->RelatedObject1Ptr->Flags = 0;
-    battleObj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-    result.nextState = CUR_STATE_DESTROY;
-    result.auxValue = 0;
-    return result;
 }
 
-/* register form: while the wait is held off, C and V must stay as the caller left them, but
- * once the timer ticks they come from the countdown, so setting them has to be conditional. */
+/* battle_objectWaitClearRelatedAndDestroy(r5 = battle object) */
 Next battle_objectWaitClearRelatedAndDestroy(void) {
-    WaitClearResult result = wait_clear_related_and_destroy(G(BattleObject, R5), R1);
-    R0 = result.nextState;
-    R1 = result.auxValue;
-    if (result.ticked) {
-        SET_FLAGS_CMP(result.timerBefore, 1); /* C and V from the countdown */
-    }
-    SET_FLAGS_NZ(result.nextState); /* N and Z always reflect the state value */
+    wait_clear_related_and_destroy(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

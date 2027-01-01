@@ -14849,11 +14849,7 @@ static inline u32 call_getBattleSettings_200AF60(void) {
     return get_battle_settings_address();
 }
 
-/* register form: generated wrapper: initBattleStructsAndVram_80071D4 has no typed C interface yet */
-static inline void call_initBattleStructsAndVram_80071D4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(initBattleStructsAndVram_80071D4);
-}
+void init_battle_structs_and_vram(BattleSettingsRecord *settings);
 
 /* ow_postBattleResetState: 0812B640-0812B698 THUMB
  * Resets the overworld after a battle. r5 is the overworld state base.
@@ -14888,7 +14884,7 @@ void post_battle_reset_state(SubMenu *overworld) {
     call_ClearEventFlagFromImmediate_ow_postBattleResetState(0x17, 0x2F);
 
     u32 battle_settings = call_getBattleSettings_200AF60();
-    call_initBattleStructsAndVram_80071D4(battle_settings);
+    init_battle_structs_and_vram(G(BattleSettingsRecord, battle_settings));
 }
 
 /* Adapter. The wrappers leave their results and flags in the guest registers,

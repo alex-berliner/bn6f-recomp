@@ -21,7 +21,7 @@ enum { NO_CHARACTER_SLOT = 0xFF, LINK_TRANSFER_BUFFER_BYTES = 0x200, BUFFER_203C
 /* Reset the chatbox printer state: clear the pending word at eStruct203F7D8 and
  * the printer flags, mark the character slot as empty, then zero-fill the link
  * transfer buffer and the buffer at dword_203CBE0. */
-static void reset_printer_state(void) {
+void reset_printer_state(void) {
     /* the four bytes of the struct are cleared with a single word write */
     *(u32 *)&eStruct203F7D8 = 0;
     eFlags2036782 = 0;
@@ -545,7 +545,7 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
 }
 
 /* Zero-fill the eStruct2038160 block: 4 bytes (one word) at its address. */
-static void clear_eStruct2038160(void) {
+void clear_eStruct2038160(void) {
     call_ZeroFillByWord(A_eStruct2038160, ZERO_FILL_ONE_WORD_FIELD);
 }
 

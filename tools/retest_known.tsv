@@ -208,6 +208,7 @@ ai_initBeastPwrAtkAttack	nothing	1	dead code (north_star.dead_code()), no call o
 ai_initChargeShotVars	nothing	1	dead code (north_star.dead_code()), no call of it exists
 ai_initGregarAttack	nothing	1	dead code (north_star.dead_code()), no call of it exists
 ai_initGregarAttackVars	nothing	1	dead code (north_star.dead_code()), no call of it exists
+ai_invalidateRelatedObjectAnimCopy	captured	2	the original returns to the caller of its caller (docs/ORIGINAL_BUGS.md 17)
 ai_loadAttackParamPair	nothing	1	dead code (north_star.dead_code()), no call of it exists
 ai_loadAttackTimings	nothing	1	dead code (north_star.dead_code()), no call of it exists
 ai_pickRandomPanel	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -677,6 +678,7 @@ battle_syncRelatedAndTimeout	nothing	1	dead code (north_star.dead_code()), no ca
 battle_t3Ce_init_80DF1AC	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_t3Ce_runThreeTimedSteps_80DF218	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_t3Ce_update_80DF1FC	nothing	1	dead code (north_star.dead_code()), no call of it exists
+battle_targetActorTwoColumnsAhead_80E72C8	captured	10	the original returns to the caller of its callers (docs/ORIGINAL_BUGS.md 14)
 battle_testActorAiFlags	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_testConditionByParam2_80D3F96	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_testPanelFlagsByAlliance_80E6458	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -784,14 +786,16 @@ loc_8013956	captured	9	entry inside a function, its contract names every registe
 loc_8013956	filled	4	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_80143B6	captured	39	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_8039578	captured	1	entry inside a function, its contract names every register: only r0-r3 or a flag differs
+loc_8043804	nothing	1	entry inside chatbox_80436E8 that nothing outside jumps to; its code is compared there
 loc_80D35FE	captured	30	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_80DC562	captured	31	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_80DC562	filled	2	entry inside a function, its contract names every register: only r0-r3 or a flag differs
+loc_8101D90	nothing	1	an end of ai_chooseActionScript that no code enters any more; no call of it was recorded
 loc_810C7F4	captured	3	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_810C7F4	filled	1	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_8126FC4	captured	1	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_812BA1C	captured	1	entry inside a function, its contract names every register: only r0-r3 or a flag differs
-loc_812BA1C	filled	5	entry inside a function, its contract names every register: only r0-r3 or a flag differs
+loc_812BA1C	filled	6	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_812D922	captured	2	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_812EDEA	captured	12	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_812EE38	captured	12	entry inside a function, its contract names every register: only r0-r3 or a flag differs
@@ -807,8 +811,6 @@ loc_8142BFE	filled	7	entry inside a function, its contract names every register:
 main_awaitFrame	nothing	1	no call compared: the original takes none of its calls (all out of domain)
 naviAi_dashToPanel	nothing	1	dead code (north_star.dead_code()), no call of it exists
 noOpStub	nothing	1	dead code (north_star.dead_code()), no call of it exists
-npc_doDiagonalMovement_809E878	nothing	1	no call compared: it has no calls
-npc_doVerticalMovement_809e84e	nothing	1	no call compared: it has no calls
 npc_runScript41OncePerCooldown	nothing	1	dead code (north_star.dead_code()), no call of it exists
 nullsub_101	nothing	1	dead code (north_star.dead_code()), no call of it exists
 nullsub_102	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -973,8 +975,6 @@ ow_removeQueuedEvent	nothing	1	dead code (north_star.dead_code()), no call of it
 ow_selectHandlerGuarded	nothing	1	dead code (north_star.dead_code()), no call of it exists
 ow_startWarpTransition	nothing	1	dead code (north_star.dead_code()), no call of it exists
 ow_updateEventObjectSprite	nothing	1	dead code (north_star.dead_code()), no call of it exists
-palette_addOrSubtractColor	nothing	1	no call compared: it has no calls
-palette_fadeTowardWhiteOrBlack	nothing	1	no call compared: it has no calls
 petSetCurNaviStatId	nothing	1	dead code (north_star.dead_code()), no call of it exists
 pet_addCurNaviStat18	nothing	1	dead code (north_star.dead_code()), no call of it exists
 pet_addCurNaviStatsByteCapped7	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -1007,7 +1007,6 @@ returnZero_8031B94	nothing	1	dead code (north_star.dead_code()), no call of it e
 rfu_CB_recvData	filled	2	shown by calls generated on 2026-12-26: r2 left over by a callee on a filled-in branch (wireless adapter)
 rfu_STC_readChildList	captured	2	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 10
 rfu_STC_readChildList	filled	4	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 10
-scrollBGTileMapToCamera_8030580	filled	1	its C is right: the comparison calls the installed drawBGTileMapTopRows_8030722, which promises only r5 and r10 (difftest.cfg), not the carry flag
 setByte11ToFFIfNonNull_80C04A2	nothing	1	dead code (north_star.dead_code()), no call of it exists
 setByte9To0x10AndClearHalfA_80DF8B6	nothing	1	dead code (north_star.dead_code()), no call of it exists
 setByte9To0x14AndClearHalfA_80DF8C4	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -1083,6 +1082,7 @@ start_writeChipParamsA2	nothing	1	dead code (north_star.dead_code()), no call of
 storeByteToArray2000070_802D658	nothing	1	dead code (north_star.dead_code()), no call of it exists
 struct2008450_flagEntries7To9ByIndex_8123E24	nothing	1	dead code (north_star.dead_code()), no call of it exists
 stub_810AC96	nothing	1	dead code (north_star.dead_code()), no call of it exists
+sub_3006C8E	nothing	1	no call compared: the original reads a wrong address (docs/ORIGINAL_BUGS.md 16), which the test program does not map
 sub_800397ASetScenarioEffectStateByte3_800397A	nothing	1	dead code (north_star.dead_code()), no call of it exists
 sub_8004864	nothing	1	dead code (north_star.dead_code()), no call of it exists
 sub_80049F8_emptyStub_80049F8	nothing	1	dead code (north_star.dead_code()), no call of it exists

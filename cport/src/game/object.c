@@ -1610,7 +1610,7 @@ void zero_fill_by_word(u32 dest, u32 size);
 /* Clears the 0xA0-byte work buffer at byte_203CF00 by word-filling it with zeros. */
 #define BLOCK_203CF00_SIZE 0xA0
 
-static void clear_block_203CF00(void) {
+void clear_block_203CF00(void) {
     zero_fill_by_word(A_byte_203CF00, BLOCK_203CF00_SIZE);
 }
 
@@ -8510,7 +8510,7 @@ Next battle_computeEnemyEncounterRarity_800EC80(void) {
 #define AI_DATA_FIRST_OWNER_MASK                        0x80000000u
 
 /* Assign each AI slot a unique owner bit, highest bit first, then free all slots. */
-static u32 reset_ai_data_slots(void) {
+u32 reset_ai_data_slots(void) {
     u32 owner_mask = AI_DATA_FIRST_OWNER_MASK;
     u32 i;
 

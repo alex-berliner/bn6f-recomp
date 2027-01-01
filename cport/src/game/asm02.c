@@ -648,7 +648,7 @@ void zero_fill_halfwords(u32 dest, u32 size);
  * halfword by halfword. */
 enum { BATTLE_WORK_BUFFER_SIZE = 0x2E0 };
 
-static void clear_battle_work_buffer(void) {
+void clear_battle_work_buffer(void) {
     zero_fill_halfwords(A_unk_203A0A0, BATTLE_WORK_BUFFER_SIZE);
 }
 

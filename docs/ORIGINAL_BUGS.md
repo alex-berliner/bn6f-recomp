@@ -108,12 +108,44 @@ the original.
 - **Seen:** nowhere; the value is the same.
 - **Show:** `grep -n -A50 '^battle_runBossAttackPhase:' bn6f/asm/asm31.s; grep -n -A62 'ldr r7, .eBattleObjectsLinkedListStart_p' bn6f/asm/asm00_1.s`
 
+### 14. Chip that shares HP, without a target: `battle_targetActorTwoColumnsAhead_80E72C8`
+- **Original:** when the battle forbids the chip, when nobody stands two columns ahead, or when there is no other opponent, it
+  branches to `loc_80E73C4`, in the middle of `battle_updateTrackedHpGauges`. That code ends in `add sp,#0xc; pop {r4,r6,r7,pc}` on a
+  frame of four words, so it returns to the caller of `t4_0x5c_80E7260`, three callers up, with return addresses in r4, r6 and r7.
+- **Meant:** a normal return. None of the three callers had anything left to do. The code it runs on the way is useful: it
+  counts the timer down and then ends the action, as after a hit, so the battle goes on.
+- **C:** does the same count (`tick_hp_gauges`) and returns normally. When no object slot is free for the marker, the original writes the
+  marker's position to address 0x34; the C leaves it out.
+- **Seen:** nothing differs on the screen. Recorded play takes the path (`scn_c11_6`), so its 10 calls are listed in
+  `tools/retest_known.tsv` ("return target differs").
+- **Show:** `grep -n -A100 '^battle_targetActorTwoColumnsAhead_80E72C8:' bn6f/asm/asm31.s`
+
+### 15. Link menu without a link: `submenu_step`
+- **Original:** when the link step is not busy, asks for nothing and byte 5 of `eS200BC50` is 0, it sets the menu's state to 0x10. Its table has
+  only the states 0 to 0xC, so the handler's address is read from the code behind the table.
+- **Meant:** a fifth handler, which this version does not have. No recorded play sets the state.
+- **C:** sets the state and runs no handler.
+- **Show:** `grep -n -A46 '^submenu_step:' bn6f/asm/asm36.s`
+
+### 16. Length of a text command: `sub_3006C8E`
+- **Original:** to skip a command of the stream it loads the first word of its table of lengths (0x05040404) instead of the table's address, and
+  takes the length from palette memory ("oops! forgot the pool label!", bn6f).
+- **Meant:** the length from the table `byte_3006C9C`, by the command's kind.
+- **C:** does. No recorded play runs it.
+- **Show:** `grep -n -A14 '^sub_3006C8E:' bn6f/asm/asm38.s`
+
+### 17. Return of an attack step: `ai_invalidateRelatedObjectAnimCopy`
+- **Original:** the call inside it overwrites its return address, which it never saved. It then branches into `sub_8107E72` behind that
+  function's `push {lr}`, so the `pop {pc}` there takes the frame of `indexByActorTypeAndAIIdxThenDispatch_800F420`, its caller, and returns
+  to the caller of that.
+- **Meant:** a normal return. The caller had only its own `pop {pc}` left to do.
+- **C:** does the same work and returns normally. The C of the caller has no such frame, so the old return would have taken a wrong word.
+- **Seen:** nothing differs on the screen. Recorded play runs it (`scn_n_r4_ai18`), so its 2 calls are listed in
+  `tools/retest_known.tsv` ("return target differs").
+- **Show:** `grep -n -A10 '^ai_invalidateRelatedObjectAnimCopy:' bn6f/asm/asm31.s`
+
 ## Open
-- `battle_targetActorTwoColumnsAhead_80E72C8`: without a target it jumps into `battle_updateTrackedHpGauges`, which returns on a
-  frame that is not its own. Recorded play takes this path. What was meant is not clear yet (which phase comes next?), so
-  the C still does the same (`loc_80E73C4` in asm31_80E0F02.c).
-- `ai_invalidateRelatedObjectAnimCopy` overwrites its return address and leaves through another function's `pop {pc}`. bn6f
-  explains why this does no harm; to be written as a plain return when its table is typed.
+Nothing at the moment.
 
 ## Looked at, not a fault of the game
 - **Garbage colours:** three made-up boss attack steps (AI index 1, 5 and 16) load a palette through an invalid pointer,

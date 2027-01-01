@@ -10163,7 +10163,7 @@ enum { HP_PER_HUNDRED = 100 };
 /* At battle start: stores the navi's max base HP in hundreds in the navi stats,
  * then copies the battle type and battlefield from the battle settings into the
  * battle state. */
-static void battle_init_type_and_field(void) {
+void battle_init_type_and_field(void) {
     NaviStats *navi_stats = eToolkit.NaviStatsPtr;
     ((NaviStatsHpHundreds *)navi_stats)->MaxBaseHPHundreds =
         bios_divide(navi_stats->MaxBaseHP, HP_PER_HUNDRED).quotient;
@@ -11491,7 +11491,7 @@ enum { SFX_PLAY_REQUEST = 0xC };
 
 /* sfx_playSfx0C_800A79C: 0800A79C-0800A7A6 THUMB
  * Requests the sound effect by passing it to the battle state routine. */
-static void play_sfx_0c(void) {
+void play_sfx_0c(void) {
     call_battle_SetStateUnk5c_80013A2(SFX_PLAY_REQUEST);
 }
 
@@ -12033,7 +12033,7 @@ void init_id_list_struct(IdListStruct *structAddr);
 enum { ID_LIST_EMPTY_ENTRY_battle_initIdListStructs_800A954 = 0xFF };
 
 /* Empties the two battle ID list structs. */
-static void init_both_id_lists(void) {
+void init_both_id_lists(void) {
     init_id_list_struct(byte_20349C0);
     init_id_list_struct(byte_2034A10);
 }
@@ -12784,13 +12784,13 @@ static inline void call_ZeroFillByWord_zeroFill_800AB70(u32 dest, u32 size) {
 #define ZERO_FILL_BLOCK_ADDR  A_byte_203EAE0
 #define ZERO_FILL_BLOCK_BYTES 0x20
 
-static void clear_shared_block(void) {
+void clear_shared_block_800AB70(void) {
     call_ZeroFillByWord_zeroFill_800AB70(ZERO_FILL_BLOCK_ADDR, ZERO_FILL_BLOCK_BYTES);
 }
 
 /* zeroFill_800AB70: no inputs used; returns to the caller in lr. */
 Next zeroFill_800AB70(void) {
-    clear_shared_block();
+    clear_shared_block_800AB70();
     RETURN_TO_CALLER();
 }
 
@@ -15551,7 +15551,7 @@ enum { CANCEL_REQUEST_NONE = 0xFF };
 
 /* Clears the cancel-request byte to the "none" value.
  * Called from battle_setByte203C960ToFF_800B75A; the original clobbers r0 and r1 only. */
-static void clear_cancel_request_byte(void) {
+void clear_cancel_request_byte(void) {
     /* Byte_203C960 is not a declared global in the header */
     byte_203C960 = CANCEL_REQUEST_NONE;
 }

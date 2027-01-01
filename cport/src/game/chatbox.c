@@ -412,11 +412,7 @@ static inline call_chatbox_checkAdvanceTextPrint_8040154_result call_chatbox_che
     return (call_chatbox_checkAdvanceTextPrint_8040154_result){R2};
 }
 
-/* register form: generated wrapper: chatbox_8040CD0 has no typed C interface yet */
-static inline void call_chatbox_8040CD0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(chatbox_8040CD0);
-}
+void draw_chatbox_icons(const Chatbox *chatbox);
 
 /* Run the selected dialog interpreter with the current chatbox and input context. */
 static Chatbox *call_dialog_interpreter(
@@ -468,7 +464,7 @@ static void update_chatbox(Joypad *joypad) {
     chatbox = call_dialog_interpreter(interpreter, tableOffset, (uintptr_t)chatbox, (uintptr_t)joypad);
 
     if (LD16((uintptr_t)chatbox + off_803FF3C) != 0) {
-        call_chatbox_8040CD0((uintptr_t)chatbox);
+        draw_chatbox_icons(chatbox);
     }
 }
 
@@ -2478,6 +2474,59 @@ static void chatbox_advance_next_state(Chatbox *chatbox) {
 Next chatbox_advanceNextState_8040C9C(void) {
     /* The original's push/pop of r0, r1, lr is not reproduced: r0 and r1 end unchanged. */
     chatbox_advance_next_state(G(Chatbox, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_8040CD0 ── */
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+
+enum {
+    CHATBOX_ICON_SLOTS = 4,
+    ICON_ROW_HEIGHT = 14, /* pixels from one text row to the next */
+    ICON_ROW_RISE = 4,    /* the icon starts this many pixels above its text row */
+    ICON_LAYER = 0,
+    ICON_ORDER = 4
+};
+
+/* The icons shown next to the chatbox's text, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x1D6];
+    u16 IconCount;
+    u32 IconX[CHATBOX_ICON_SLOTS];
+    u8 IconRow[CHATBOX_ICON_SLOTS];
+    u8 IconKind[CHATBOX_ICON_SLOTS];
+} ChatboxIcons;
+
+/* One kind of icon: its sprite, and the tiles and palette it needs. */
+typedef struct {
+    u32 Attr01;
+    u32 Attr2;
+    u32 TilesSource, TilesDest, TilesSize;
+    u32 PaletteSource, PaletteDest, PaletteSize;
+} ChatboxIconGfx;
+
+#define CHATBOX_ICON_GFX ((const ChatboxIconGfx *const *)(uintptr_t)A_off_8045DD4)
+
+/* Draw the icons that stand next to the text. */
+void draw_chatbox_icons(const Chatbox *chatbox) {
+    const ChatboxIcons *icons = (const ChatboxIcons *)chatbox;
+
+    for (s32 i = icons->IconCount - 1; i >= 0; i--) {
+        const ChatboxIconGfx *gfx = CHATBOX_ICON_GFX[icons->IconKind[i]];
+
+        queue_eight_word_transfer(gfx->TilesSource, gfx->TilesDest, gfx->TilesSize);
+        queue_eight_word_transfer(gfx->PaletteSource, gfx->PaletteDest, gfx->PaletteSize);
+
+        u32 y = icons->IconRow[i] * ICON_ROW_HEIGHT + chatbox->CursorY - ICON_ROW_RISE;
+        u32 x = icons->IconX[i] + chatbox->Unk_94;
+        queue_sprite_oam_entry(gfx->Attr01 | y | (x << 16), gfx->Attr2, ICON_LAYER, ICON_ORDER);
+    }
+}
+
+/* chatbox_8040CD0(r5 = chatbox) */
+Next chatbox_8040CD0(void) {
+    draw_chatbox_icons(G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11318,23 +11367,6 @@ enum {
 #define KEY_DOWN_HELD          0x80
 #define KEY_UP_HELD            0x40
 
-/* one selectable slot, layout as this function uses it */
-typedef struct {
-    u8 pad_00[4];
-    u16 CursorTargets; /* one nibble per direction: the slot to move to */
-    u8 pad_06[2];
-    u32 TileBufferOffset;
-    u8 pad_0C[4];
-} ChoiceSlot;
-
-/* one digit line, layout as this function uses it */
-typedef struct {
-    u8 ValueIndex;
-    u8 pad_01[3];
-    u32 unk_04; /* position of the digit's graphics */
-    u8 pad_08[4];
-} ChoiceLine;
-
 /* the chatbox as a number entry menu, layout as this function uses it */
 typedef struct {
     u8 pad_00[0x4C];
@@ -11569,6 +11601,207 @@ Next chatbox_80436B0(void) {
     R4 = R4 + 3;
     R0 = 1;
     RETURN_TO_CALLER();
+}
+
+/* ── chatbox_80436E8 ── */
+u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
+void chatbox_clear_flags(u32 bits, Chatbox *chatbox);
+void chatbox_or_eFlags2009F38(u32 bits);
+void update_choice_cursor(Chatbox *chatbox);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void pack_subtitle_line(u32 line_index, u32 x_pixel);
+u32 chatbox_accumulate_text_params(Chatbox *chatbox);
+ChatboxTableLookup lookup_chatbox_text_id(Rec_lookup_chatbox_text_id_chatbox *chatbox);
+Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *out_r1);
+
+enum {
+    CHIP_NUMBER_MAX = 0x1B9,
+    CHIP_NUMBER_SLOTS = 11,
+    CHIP_NUMBER_VALUES = 0x1A,
+    FIRST_DIRECTION_SHIFT = 12, /* a slot's target for the first direction key: top nibble */
+    DIRECTION_BITS = 4,
+    DIRECTION_MASK = 0xF,
+    DIRECTION_KEYS = 0xF0,
+    KEY_A_PRESSED = 1,
+    KEY_B_PRESSED = 2,
+    KEY_START_PRESSED = 8,
+    KEY_UP = 0x40,
+    KEY_DOWN = 0x80,
+    NUMBER_ENTRY_READS_KEYS = 1,
+    FIRST_PRINT_LINE = 2, /* the PrintLine whose start x is the first entry of byte_803FCE4 */
+    NUMBER_ENTRY_PRINT_DELAY = 4,
+    NUMBER_ENTERED_FLAG = 0x20
+};
+
+/* The command in the text script: 0xFE, its kind, then the scripts to go on with. */
+typedef struct {
+    u8 Command;
+    u8 Kind;
+    u8 AcceptScript;
+    u8 RefuseScript;
+    u8 CancelScript;
+} NumberEntryCommand;
+
+enum {
+    NUMBER_ENTRY_SUM = 3,       /* compare the sum of two numbers; the other kinds refuse the words of a list */
+    NUMBER_ENTRY_NO_CANCEL = 5, /* B does nothing */
+    GO_ON_BEHIND_COMMAND = 0xFF
+};
+
+/* The chatbox as a number entry, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x4C];
+    u16 Values[CHIP_NUMBER_VALUES];
+    u8 SlotCount; /* the last slot confirms */
+    u8 pad_81[0x1F];
+    ChoiceSlot Slots[CHIP_NUMBER_SLOTS];
+    u8 pad_150[4];
+    ChoiceLine Lines[];
+} NumberEntry;
+
+/* Where the text script goes on. */
+typedef struct {
+    u32 new_script; /* 1 if another script starts */
+    const u8 *script;
+} NumberEntryResult;
+
+#define DIRECTION_KEY_MASKS ((const u16 *)(uintptr_t)A_byte_80438A8) /* up, down, left, right */
+
+/* A direction key moves the cursor to the slot's neighbour on that side. */
+static void move_number_cursor(Chatbox *chatbox, u32 neighbours) {
+    const u16 *key = DIRECTION_KEY_MASKS;
+
+    for (s32 shift = FIRST_DIRECTION_SHIFT; shift >= 0; shift -= DIRECTION_BITS, key++) {
+        if (chatbox->JoypadDown & *key) {
+            u32 old_slot = chatbox->ChoiceCursorPos;
+            chatbox->JoypadDown &= ~DIRECTION_KEYS;
+            chatbox->ChoiceCursorPos = (neighbours >> shift) & DIRECTION_MASK;
+            if (chatbox->ChoiceCursorPos != old_slot) {
+                play_sound_effect(chatbox->CursorSoundId, 0);
+            }
+            return;
+        }
+    }
+}
+
+/* Up and down change the number in the slot, from 1 to CHIP_NUMBER_MAX and round again. */
+static u32 stepped_chip_number(u32 number) {
+    u32 held = eToolkit.JoypadPtr->LowSensitivityHeld;
+
+    if (held & KEY_DOWN) {
+        return number + 1 > CHIP_NUMBER_MAX ? 1 : number + 1;
+    }
+    if (held & KEY_UP) {
+        return number <= 1 ? CHIP_NUMBER_MAX : number - 1;
+    }
+    return number;
+}
+
+/* Leave the number entry: start the script `script_id`, or go on behind the command. */
+static NumberEntryResult leave_number_entry(const NumberEntryCommand *command, u32 script_id, Chatbox *chatbox) {
+    if (script_id == GO_ON_BEHIND_COMMAND) {
+        return (NumberEntryResult){0, (const u8 *)(command + 1)};
+    }
+    u32 entry_info;
+    return (NumberEntryResult){1, (const u8 *)chatbox_config(chatbox, script_id, &entry_info)};
+}
+
+/* A on the last slot checks what was entered; START jumps to that slot. */
+static NumberEntryResult check_number_confirm(const NumberEntryCommand *command, Chatbox *chatbox) {
+    NumberEntry *entry = (NumberEntry *)chatbox;
+    const NumberEntryResult stay = {0, (const u8 *)command};
+    const u32 confirm_slot = entry->SlotCount - 1;
+
+    if (!(chatbox->JoypadPressed & KEY_A_PRESSED)) {
+        if ((chatbox->JoypadPressed & KEY_START_PRESSED) && chatbox->ChoiceCursorPos != confirm_slot) {
+            play_sound_effect(chatbox->CursorSoundId, 0);
+            chatbox->ChoiceCursorPos = confirm_slot;
+        }
+        return stay;
+    }
+    if (chatbox->ChoiceCursorPos != confirm_slot) {
+        return stay;
+    }
+
+    chatbox_clear_flags(FLAGS_3E_UNK_0010, chatbox);
+    chatbox->CommandState = 0;
+    chatbox->WaitTimer = 0;
+    chatbox->PrintDelay = NUMBER_ENTRY_PRINT_DELAY;
+    chatbox_or_eFlags2009F38(NUMBER_ENTERED_FLAG);
+
+    u32 accepted = command->Kind == NUMBER_ENTRY_SUM
+                       ? chatbox_accumulate_text_params(chatbox)
+                       : lookup_chatbox_text_id((Rec_lookup_chatbox_text_id_chatbox *)chatbox).found;
+    if (!accepted) {
+        return leave_number_entry(command, command->RefuseScript, chatbox);
+    }
+    play_sound_effect(chatbox->Unk_6E, 0);
+    return leave_number_entry(command, command->AcceptScript, chatbox);
+}
+
+/* One frame of entering a number: move the cursor, change the number, draw all numbers, then look at
+ * the buttons. */
+static NumberEntryResult update_number_entry(const NumberEntryCommand *command, Chatbox *chatbox) {
+    NumberEntry *entry = (NumberEntry *)chatbox;
+    const NumberEntryResult stay = {0, (const u8 *)command};
+    const u32 confirm_slot = entry->SlotCount - 1;
+
+    chatbox_set_flags(FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001, chatbox);
+    chatbox->CurrLine = 1;
+    chatbox->DroppedName = 1;
+
+    /* The cursor is drawn in the slot it leaves, one line higher. */
+    const ChoiceSlot *slot = &entry->Slots[chatbox->ChoiceCursorPos];
+    move_number_cursor(chatbox, slot->CursorTargets);
+    chatbox->TileBufferOffset = slot->TileBufferOffset;
+    chatbox->PrintLine--;
+    update_choice_cursor(chatbox);
+    chatbox->PrintLine++;
+
+    if (chatbox->ChoiceCursorPos != confirm_slot) {
+        u16 *number = &entry->Values[chatbox->ChoiceCursorPos];
+        *number = stepped_chip_number(*number);
+    }
+
+    const ChoiceLine *line = entry->Lines;
+    for (s32 left = confirm_slot; left > 0; left--, line++) {
+        pack_subtitle_line(entry->Values[line->ValueIndex],
+                           (line->unk_04 << 2) + byte_803FCE4[chatbox->PrintLine - FIRST_PRINT_LINE]);
+    }
+
+    /* Wait, then one more frame, before the buttons count. */
+    if (chatbox->WaitTimer != 0) {
+        chatbox->WaitTimer--;
+        return stay;
+    }
+    if (chatbox->CommandState != NUMBER_ENTRY_READS_KEYS) {
+        chatbox->CommandState = NUMBER_ENTRY_READS_KEYS;
+        return stay;
+    }
+
+    if (command->Kind != NUMBER_ENTRY_NO_CANCEL && (chatbox->JoypadPressed & KEY_B_PRESSED)) {
+        play_sound_effect(chatbox->CancelSoundId, 0);
+        return leave_number_entry(command, command->CancelScript, chatbox);
+    }
+
+    return check_number_confirm(command, chatbox);
+}
+
+/* chatbox_80436E8(r4 = command in the text script, r5 = chatbox) -> r0 = 1 if another script starts, r4 = where the
+ * text script goes on */
+Next chatbox_80436E8(void) {
+    NumberEntryResult result = update_number_entry(G(NumberEntryCommand, R4), G(Chatbox, R5));
+    R0 = result.new_script;
+    R4 = (uintptr_t)result.script;
+    RETURN_TO_CALLER();
+}
+
+/* loc_8043804: the same unit from its button check on, with the return address already pushed. */
+Next loc_8043804(void) {
+    NumberEntryResult result = check_number_confirm(G(NumberEntryCommand, R4), G(Chatbox, R5));
+    R0 = result.new_script;
+    R4 = (uintptr_t)result.script;
+    RETURN_POP_FRAME(0);
 }
 
 /* ── chatbox_80438B4 ── */

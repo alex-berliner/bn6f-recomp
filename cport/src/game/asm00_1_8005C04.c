@@ -1421,7 +1421,7 @@ enum {
 };
 
 /* Resets the sprite layer lists and sprite pool from layout table 1, then clears the shared work buffer. */
-static void run_sub_8005F78(void) {
+void run_sub_8005F78(void) {
     start_screen_init_sprite_pool(SPRITE_LAYOUT_TABLE_1);
     clear_work_buffers();
 }
@@ -3050,7 +3050,7 @@ static inline call_SetPrimaryToolkitPointers_result call_SetPrimaryToolkitPointe
 
 /* Calls SetPrimaryToolkitPointers and passes back the toolkit base it sets.
  * The original wrapper only forwards the call and returns to the saved caller. */
-static u32 set_primary_toolkit_pointers_SetPrimaryToolkitPointersWrapper(void) {
+u32 set_primary_toolkit_pointers_SetPrimaryToolkitPointersWrapper(void) {
     return call_SetPrimaryToolkitPointers().toolkit_base;
 }
 
@@ -4550,7 +4550,7 @@ Next get_flags32_20093A4(void) {
 /* ── set_flags32_20093A4 ── */
 /* Set the given bits in the global flags32 word.
  * The original's ORR also updates N/Z, but callers don't use them. */
-static void set_flags32_bits(u32 bits) {
+void set_flags32_bits(u32 bits) {
     /* The header declares no global for this flags word */
     u32 flags = flags32_20093A4;
     flags32_20093A4 = flags | bits;
@@ -4635,6 +4635,160 @@ void reset_flags32(void) {
 /* reset_flags32_20093A4: () -> void. Clears the flag word; no registers are returned. */
 Next reset_flags32_20093A4(void) {
     reset_flags32();
+    RETURN_TO_CALLER();
+}
+
+/* ── initBattleStructsAndVram_80071D4 ── */
+void zero_fill_by_word(u32 dest, u32 size);
+void zero_fill_bytes_ZeroFillByByte(u8 *dst, u32 num_bytes);
+void zero_fill_by_eight_words(u32 dest, u32 size);
+u32 set_primary_toolkit_pointers_SetPrimaryToolkitPointersWrapper(void);
+u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
+void run_sub_8005F78(void);
+u32 get_battle_mode(void);
+void palette_init_transfer_state(void);
+void init_sprite_projection(void);
+void set_flags32_bits(u32 bits);
+void clear_enemy_fadein_list(void);
+u32 fifo_clearWriteCounter(void);
+void load_scene_gfx(void);
+void clear_scroll_cb_counters(void);
+void init_puzzle_field_bg_and_anims(void);
+InitTablesResult init_toolkit_display_tables(void);
+void reset_printer_state(void);
+void clear_eStruct2038160(void);
+u32 reset_ai_data_slots(void);
+void init_navi_stats_by_index(u32 index);
+void clear_block_203CF00(void);
+void battle_init_type_and_field(void);
+void init_both_id_lists(void);
+void clear_shared_block_800AB70(void);
+void clear_work_block(void);
+void play_sfx_0c(void);
+void clear_battle_paused(void);
+void clear_three_ram_bytes(void);
+void init_battle_work_area(void);
+void clear_battle_work_buffer(void);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+void eOWPlayerObject_setUnk04(u32 value);
+void set_ow_player_object_field06(u16 value);
+void set_ow_player_object_end(u8 value);
+void clear_cancel_request_byte(void);
+void init_state_counters_100(u32 table_index);
+
+enum {
+    BATTLE_WORK_BYTES = 0x6AA0, /* from dword_2033000 on */
+    EWRAM_END = 0x02040000,
+    BATTLE_START_FLAG = 1,
+    BATTLE_SELECTION_BYTES = 0x10,
+    BG_TILE_ID_BLOCK_BYTES = 0x800,
+    BATTLE_BG_BLOCKS = 3, /* the blocks behind the first */
+    BATTLE_OBJ_VRAM_START = 0x6014000,
+
+    EVENT_1733_GROUP = 0x17,
+    EVENT_1733_BIT = 0x33,
+    EVENT_1735_GROUP = 0x17,
+    EVENT_1735_BIT = 0x35,
+};
+
+/* The custom screen's record at the start of a battle, layout as this function uses it. */
+typedef struct {
+    u32 NextVram;
+    u32 NextEntry;
+    u8 Entries[];
+} CustomScreenUploads;
+
+/* Reset everything a battle uses and start it with `settings`. After an escape event 1735 keeps its state. */
+void init_battle(BattleSettingsRecord *settings, bool keep_event_1735) {
+    BattleState *battle = eToolkit.BattleStatePtr;
+    CustomScreenUploads *uploads = (CustomScreenUploads *)&eS20364C0;
+
+    zero_fill_by_word((uintptr_t)battle, sizeof(BattleState));
+    battle->BattleSettings = settings;
+    battle->PauseFlag = TRUE;
+
+    reset_all_graphics_state_resetAllGraphicsState_8005F40();
+    run_sub_8005F78();
+    if (get_battle_mode() == BATTLE_MODE_CROSSOVER) {
+        init_sprite_projection();
+    } else {
+        palette_init_transfer_state();
+    }
+    set_flags32_bits(BATTLE_START_FLAG);
+    clear_enemy_fadein_list();
+    battle->PanelSelectedCount = 1;
+    zero_fill_bytes_ZeroFillByByte((u8 *)dword_2036820, BATTLE_SELECTION_BYTES);
+    zero_fill_by_eight_words((uintptr_t)eToolkit.iBGTileIdBlocks_Ptr + BG_TILE_ID_BLOCK_BYTES,
+                             BATTLE_BG_BLOCKS * BG_TILE_ID_BLOCK_BYTES);
+    eCamera.pad_4C[0] = 0; /* the player's side: left */
+
+    fifo_clearWriteCounter();
+    load_scene_gfx();
+    clear_scroll_cb_counters();
+    init_puzzle_field_bg_and_anims();
+    init_toolkit_display_tables();
+    reset_printer_state();
+    clear_eStruct2038160();
+    reset_ai_data_slots();
+    init_navi_stats_by_index(0);
+    init_navi_stats_by_index(1);
+    clear_block_203CF00();
+    battle_init_type_and_field();
+    init_both_id_lists();
+    clear_shared_block_800AB70();
+    clear_work_block();
+    play_sfx_0c();
+    clear_battle_paused();
+    clear_three_ram_bytes();
+    init_battle_work_area();
+    clear_battle_work_buffer();
+
+    uploads->NextVram = BATTLE_OBJ_VRAM_START;
+    uploads->NextEntry = (uintptr_t)uploads->Entries;
+
+    story_flag_clear_from_immediate(EVENT_1733_GROUP, EVENT_1733_BIT);
+    if (!keep_event_1735) {
+        story_flag_clear_from_immediate(EVENT_1735_GROUP, EVENT_1735_BIT);
+    }
+
+    eOWPlayerObject_setUnk04(0);
+    set_ow_player_object_field06(0);
+    set_ow_player_object_end(0);
+    clear_cancel_request_byte();
+    init_state_counters_100(0);
+    init_state_counters_100(1);
+}
+
+/* Clear the battle's memory, then start the battle with `settings`. */
+void init_battle_structs_and_vram(BattleSettingsRecord *settings) {
+    zero_fill_by_word((uintptr_t)dword_2033000, BATTLE_WORK_BYTES);
+    zero_fill_by_word(A_unk_2039ADC, A_eNaviStats203CCE0 - A_unk_2039ADC);
+    zero_fill_by_word(A_byte_203CDA8, EWRAM_END - A_byte_203CDA8);
+    set_primary_toolkit_pointers_SetPrimaryToolkitPointersWrapper();
+    init_battle(settings, false);
+}
+
+/* initBattleStructsAndVram_80071D4(r0 = battle settings) */
+Next initBattleStructsAndVram_80071D4(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    init_battle_structs_and_vram(G(BattleSettingsRecord, R0));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* loc_80071FE(r0 = battle settings): restart after an escape */
+Next loc_80071FE(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    init_battle(G(BattleSettingsRecord, R0), true);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* loc_8007204(r0 = battle settings): the next round of the same battle */
+Next loc_8007204(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    init_battle(G(BattleSettingsRecord, R0), false);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -5617,7 +5771,7 @@ enum {
  * - clear the tile buffer in VRAM (the original clears it twice),
  * - queue the VRAM/palette transfers described by the list at off_80075F0,
  * - LZ77-decompress the tile set sceneTileSetLz77_86DDBA0 into VRAM. */
-static void load_scene_gfx(void) {
+void load_scene_gfx(void) {
     zero_fill_by_word(SCENE_TILE_BUFFER_VRAM, SCENE_TILE_BUFFER_BYTES);
     zero_fill_by_word(SCENE_TILE_BUFFER_VRAM, SCENE_TILE_BUFFER_BYTES);
     call_queue_gfx_transfers_in_list(A_off_80075F0);
@@ -5634,17 +5788,11 @@ Next loadSceneGfx_80075CA(void) {
 /* Table-driven init of two display memory regions from toolkit pointers.
  * Each table is a sequence of (u16 byte-offset, u16 value) pairs terminated by offset 0xFF. */
 
-typedef struct {
-    S200F3A0 *base_ptr; /* second destination region */
-    u32 table_end;      /* address of the terminator in table 2 */
-    u16 value;          /* last value written to the second region */
-} InitTablesResult;
-
 enum {
     TABLE_END = 0xFF /* offset that terminates an (offset, value) table */
 };
 
-static InitTablesResult init_toolkit_display_tables(void) {
+InitTablesResult init_toolkit_display_tables(void) {
     InitTablesResult result;
     u16 offset;
     u16 value;
@@ -7967,23 +8115,7 @@ call_SetPrimaryToolkitPointers_battle_state_tick_8007CA0(void) {
 #define MAX_FORM_LEVEL       3
 #define BATTLE_COUNTER_MAX   0x11
 
-/* register form: loc_8007204 is a mid-function entry (no wrapper) that takes the
- * battle settings in r0 and the toolkit pointers in r6/r7. */
-static void restart_battle_8007204(u32 settings, u32 main_jumptable_ptr, u32 game_state) {
-    R0 = settings;
-    R6 = main_jumptable_ptr;
-    R7 = game_state;
-    GUEST_CALL(loc_8007204);
-}
-
-/* register form: loc_80071FE is a mid-function entry (no wrapper) that takes the
- * battle settings in r0 and the toolkit pointers in r6/r7. */
-static void restart_battle_80071FE(u32 settings, u32 main_jumptable_ptr, u32 game_state) {
-    R0 = settings;
-    R6 = main_jumptable_ptr;
-    R7 = game_state;
-    GUEST_CALL(loc_80071FE);
-}
+void init_battle(BattleSettingsRecord *settings, bool keep_event_1735);
 
 /* Clear the screen layers used by the battle before restarting it. */
 static void clear_battle_screen(void) {
@@ -8011,7 +8143,7 @@ static void battle_state_tick(BattleState *battle_state, u32 r9, u32 r11, u32 r1
                 clear_battle_screen();
                 u32 step = LD32((u32)(uintptr_t)battle_state + oBattleState_RoundsWon);
                 u32 settings = call_battleSettings_802D2B2();
-                restart_battle_8007204(settings, main_jumptable, (u32)(uintptr_t)game_state);
+                init_battle(G(BattleSettingsRecord, settings), false);
                 ST32((u32)(uintptr_t)battle_state + oBattleState_RoundsWon, step);
                 return;
             }
@@ -8040,8 +8172,7 @@ static void battle_state_tick(BattleState *battle_state, u32 r9, u32 r11, u32 r1
             call_setByte_200AD04_803F4EC(0);
             if (!call_TestEventFlagFromImmediate(0x17, 0x33).z) { /* EVENT_1733 set */
                 clear_battle_screen();
-                restart_battle_80071FE((u32)(uintptr_t)battle_state->BattleSettings, main_jumptable,
-                                       (u32)(uintptr_t)game_state);
+                init_battle(battle_state->BattleSettings, true);
                 return;
             }
         }

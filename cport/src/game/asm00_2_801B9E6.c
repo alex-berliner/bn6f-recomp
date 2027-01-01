@@ -5200,6 +5200,43 @@ Next eBgCounterDrawStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── eBgCounterBuildHexTileIds ── */
+u32 count_hex_digits_countHexDigits_8000C5C(u32 value);
+
+enum {
+    HEX_TILE_DIGITS = 4,
+    HEX_TILE_DIGIT_BITS = 4,
+    HEX_TILE_DIGIT_MASK = 0xF,
+    HEX_TILE_TOP_ROW = 0xD1B8, /* tile 0x1B8 in palette 13: the upper half of 0, its lower half comes next */
+    HEX_TILE_ROWS = 2,
+    HEX_TILE_BLANK = 0
+};
+
+/* The tiles as eBgCounterDrawStep finds them on its stack. */
+typedef struct {
+    u16 Top[HEX_TILE_DIGITS];
+    u16 Bottom[HEX_TILE_DIGITS];
+} HexTileIds;
+
+/* The tiles of a number with up to four hex digits, right-aligned, two rows high. */
+static void build_hex_tile_ids(u32 value, HexTileIds *tiles) {
+    s32 blanks = HEX_TILE_DIGITS - count_hex_digits_countHexDigits_8000C5C(value);
+
+    for (s32 i = HEX_TILE_DIGITS - 1; i >= 0; i--) {
+        u32 top = HEX_TILE_TOP_ROW + (value & HEX_TILE_DIGIT_MASK) * HEX_TILE_ROWS;
+        tiles->Top[i] = i < blanks ? HEX_TILE_BLANK : top;
+        tiles->Bottom[i] = i < blanks ? HEX_TILE_BLANK : top + 1;
+        value >>= HEX_TILE_DIGIT_BITS;
+    }
+}
+
+/* eBgCounterBuildHexTileIds(r0 = value): leaves the tiles on the guest stack, where eBgCounterDrawStep takes them */
+Next eBgCounterBuildHexTileIds(void) {
+    SP -= sizeof(HexTileIds);
+    build_hex_tile_ids(R0, G(HexTileIds, SP));
+    RETURN_TO_CALLER();
+}
+
 /* ── req_countdownDispatch ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask);
@@ -10983,6 +11020,7 @@ Next battle_getEmotionAdjustedBaseValue_801E660(void) {
 
 /* ── battleObject_resolveEmotionPaletteAltEntry ── */
 call_sub_8015BA8_result sub_8015B5C_forward(u32 arg);
+EmotionPaletteResult resolve_emotion_palette(u32 emotion, u32 transformation, u32 beastOutCounter);
 
 /* The record the emotion palette is resolved for; layout as this function uses it. */
 typedef struct {
@@ -10990,24 +11028,18 @@ typedef struct {
     BattleObject *Object;
 } EmotionPaletteRecord;
 
-/* Look up the emotion priority of the player on the battle object's side. */
-static call_sub_8015BA8_result request_player_emotion_priority(const EmotionPaletteRecord *record) {
-    return sub_8015B5C_forward(record->Object->Alliance);
+/* The palette for the priority emotion of the player on the battle object's side. */
+static EmotionPaletteResult resolve_priority_emotion_palette(const EmotionPaletteRecord *record) {
+    call_sub_8015BA8_result priority = sub_8015B5C_forward(record->Object->Alliance);
+    return resolve_emotion_palette(priority.emotion, priority.transformation, priority.beast_out_counter);
 }
 
-/* register form: alternate entry that falls into the shared palette resolver
- * loc_801E6B2, which pops this entry's saved r4, r6 and return address from the
- * guest stack and returns to this function's caller. The adapter builds that frame
- * and leaves the priority lookup's results where the resolver reads them. */
+/* battleObject_resolveEmotionPaletteAltEntry(r5 = record) -> r0 = palette, r1 = Beast Out counter */
 Next battleObject_resolveEmotionPaletteAltEntry(void) {
-    ST32(SP - 4, LR);
-    ST32(SP - 8, R6);
-    ST32(SP -= 12, R4);
-    call_sub_8015BA8_result priority = request_player_emotion_priority(G(EmotionPaletteRecord, R5));
-    R0 = priority.r0;
-    R1 = priority.r1;
-    R3 = priority.r3;
-    return loc_801E6B2();
+    EmotionPaletteResult out = resolve_priority_emotion_palette(G(EmotionPaletteRecord, R5));
+    R0 = out.palette;
+    R1 = out.mood;
+    RETURN_TO_CALLER();
 }
 
 /* ── battleObject_resolveEmotionPalette_801E6A8 ── */
@@ -11035,7 +11067,7 @@ static u32 palette_for_emotion(u32 emotion) {
 
 /* Shared tail of battleObject_resolveEmotionPalette_801E6A8 (entered at loc_801E6B2):
  * pick the palette for the current emotion and transformation. */
-static EmotionPaletteResult resolve_emotion_palette(u32 emotion, u32 transformation, u32 beastOutCounter) {
+EmotionPaletteResult resolve_emotion_palette(u32 emotion, u32 transformation, u32 beastOutCounter) {
     EmotionPaletteResult out;
     out.mood = beastOutCounter;
 

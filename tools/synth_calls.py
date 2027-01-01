@@ -266,6 +266,7 @@ def synthetic(path: str) -> list[str]:
 NULL_FIELD = 0x200         # a field of a null pointer is below this
 MISALIGNED = {             # functions whose own code reads a word at a halfword's offset (the ARM7 rotates it, cpu.h does the same): that is no fault of the call
     "handlePanelDamage_8013F1E",       # 0x8013f34: the damage halfwords of CollisionData, from 0x82, two at a time
+    "object_setupGuiSpriteVariantA_811DAF0",   # 0x811db36: y of a variant's position, the second halfword of a pair
 }
 
 

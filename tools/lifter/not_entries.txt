@@ -62,3 +62,5 @@ locret_811083E   # the value is inside byte_8079C92+0xe; 4 bytes of ai_attackDas
 loc_812111E   # the value is inside CompText87A3180+0x2e0; 16 bytes of get_progressStageFlagIndex's frame are on the stack here, so nothing outside can enter it
 locret_813080C   # the value is inside text_86CB360+0x1e4; 4 bytes of t4_updateChoiceOamAndPlayerBox's frame are on the stack here, so nothing outside can enter it
 locret_81370AA   # the value is inside comp_82DD9A8+0x260; 4 bytes of battleObject_beastSpDialogWaitChatIdle_813709C's frame are on the stack here, so nothing outside can enter it
+loc_8001440   # the only aligned match in code is off_8015928, the flag mask that 0x080156A0 passes to object_clearFlag; 84 bytes of sub_80013AA's frame are on the stack here, so nothing outside can enter it
+loc_812FBE0   # the value is inside musicWave_818A044+0x9d; 20 bytes of sub_812FAE4's frame are on the stack here, so nothing outside can enter it

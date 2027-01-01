@@ -1879,7 +1879,7 @@ static inline void call_initNaviStats_WithDefaultStatsMaybe_8013438(NaviStats *s
 
 /* Initialize the Navi battle-stats record at the given index with default stats.
  * The records are consecutive, starting at eBattleNaviStats0. */
-static void init_navi_stats_by_index(u32 index) {
+void init_navi_stats_by_index(u32 index) {
     NaviStats *stats = &eBattleNaviStats0 + index;
     call_initNaviStats_WithDefaultStatsMaybe_8013438(stats);
 }
@@ -3235,7 +3235,7 @@ static inline NaviStats *call_GetBattleNaviStats2034A60Addr_GetBattleNaviStats20
 
 /* Returns one byte of the battle-side NaviStats record number `record_index`,
  * at byte position `offset` within the record. */
-static u32 get_navi_stats_2034a60_byte(u32 record_index, u32 offset) {
+u32 get_navi_stats_2034a60_byte(u32 record_index, u32 offset) {
     NaviStats *stats = call_GetBattleNaviStats2034A60Addr_GetBattleNaviStats2034A60Byte(record_index);
     const u8 *stats_bytes = (const u8 *)stats; /* the caller picks which stat by its offset */
     return stats_bytes[offset];
@@ -4267,7 +4267,7 @@ static void load_navi_stats_from_table(NaviStats *stats, u32 navi_index) {
 }
 
 /* Look up the alliance's NaviStats block, then fill it for the given navi. */
-static void init_navi_for_alliance(u32 alliance, u32 navi_index) {
+void init_navi_for_alliance(u32 alliance, u32 navi_index) {
     NaviStats *stats = (NaviStats *)navi_stats_addr(alliance).entry_address;
     load_navi_stats_from_table(stats, navi_index);
 }
@@ -13349,10 +13349,10 @@ call_sub_8015BA8_result sub_8015B5C_forward(u32 arg) {
 Next battle_getPlayerEmotionPriorityThunk_8015B5C(void) {
     call_sub_8015BA8_result res = sub_8015B5C_forward(R0);
 
-    R0 = res.r0;
-    R1 = res.r1;
+    R0 = res.emotion;
+    R1 = res.transformation;
     R2 = res.r2;
-    R3 = res.r3;
+    R3 = res.beast_out_counter;
     RETURN_TO_CALLER();
 }
 

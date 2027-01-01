@@ -103,3 +103,11 @@ submenuDrawHpGauges	jump 0x801e534	r0 is 0xd1d6 + 2 here, so the add that sets t
 aiAttackVars_updateIllusionSpawnState_80EB79C	0x80eb81a	AiAttackParam is set to 0 at 0x80eb7d8 and nothing called before the test writes it.
 aiAttackVars_updateIllusionSpawnState_80EB79C	next 0x80eb818	AiAttackParam is set to 0 at 0x80eb7d8 and nothing called before the test writes it.
 shuffleFolder_800A570	jump 0x800a5b4	A folder of only giga chips: the folder rules allow at most five or so, and with no other chip the original never returns.
+battle_targetActorTwoColumnsAhead_80E72C8	jump 0x80e72d2; jump 0x80e7308; jump 0x80e7312; jump 0x80e737a	A bug of the original, fixed in the C (docs/ORIGINAL_BUGS.md 14): the original returns to the caller of its callers there, so no call comes back.
+submenu_step	jump 0x8132052	0x8132050 is reached only by the beq at 0x8132042 after the same cmp r0, #1, and nothing changes r0 or the flags between.
+submenu_step	0x813204a; next 0x8132048	A bug of the original, fixed in the C (docs/ORIGINAL_BUGS.md 15): the state it sets has no handler, so the original jumps into data and no call comes back.
+chatbox_80436E8	jump 0x8043768	0x8043764 compares the cursor with the slot count less one again: 0x804375e has left already when they are equal, and the bytes behind the count are 0.
+initBattleStructsAndVram_80071D4	0x80072ba	r7 == 2 chooses this fill, and the three entries set r7 only to 0 (0x80071D4, 0x8007204) or 1 (0x80071FE)
+initBattleStructsAndVram_80071D4	jump 0x80072b2	r7 == 2, as 0x80072ba
+initBattleStructsAndVram_80071D4	jump 0x80072d8	r7 is 0 from this entry; only the entry loc_80071FE sets it to 1, and the round restart calls that one
+sub_812FAE4	jump 0x812fbc6	r3 starts at 8 and each of the two records shifts it right twice, or the loop is left; so it is 0 at the `tst r3,r3` after the loop. The loop runs twice: r7 is the first record + 0x10, both in the table at 0x2033800

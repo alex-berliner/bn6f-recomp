@@ -34714,7 +34714,7 @@ Next battle_spawnObj5bWithChipFields(void) {
 
 /* ── t4_0x5c_80E7260 ── */
 void object_timefreeze_begin(BattleObject *obj);
-void run_freeze_step(u32 object);
+void run_freeze_step(BattleObject *object);
 u32 end_time_freeze(BattleObject *obj);
 
 /* Run the time freeze step of the object's state: begin the freeze, run its effect, or end it.
@@ -34725,7 +34725,7 @@ static void run_timefreeze_state_t4_0x5c_80E7260(BattleObject *obj, u32 *object_
         object_timefreeze_begin(obj);
         break;
     case CUR_STATE_UPDATE:
-        run_freeze_step(*object_address);
+        run_freeze_step(obj);
         break;
     case CUR_STATE_DESTROY:
         *object_address = end_time_freeze(obj);
@@ -34743,274 +34743,286 @@ Next t4_0x5c_80E7260(void) {
 }
 
 /* ── battleObject_dispatchFreezeStateVariant_80E7280 ── */
-/* register form: a handler reached through a code address. This function's return address has to be on the guest stack
- * while it runs: battle_targetActorTwoColumnsAhead_80E72C8, further down, leaves through another function's epilogue and takes the return addresses
- * of three callers off the stack. SP is then set from the frame, whatever the handler popped. */
-static void call_freeze_step_handler(u32 offset, u32 handler) {
-    u32 frame = SP - 4;
+void update_dim_screen(BattleObject *obj);
+void chip_name_dispatch(BattleObject *obj);
+void run_hp_sync_phase(BattleObject *obj);
+u32 undim_battle_object(BattleObject *object);
 
-    ST32(frame, LR);
-    SP = frame;
-    R0 = offset;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-    SP = frame + 4;
-}
-
-/* Run the handler of the object's action during its time freeze: dim the screen, draw the chip name, act, undim.
- * The action is a byte offset into the table. */
-void run_freeze_step(u32 object) {
-    u32 offset = LD8(object + oBattleObject_CurAction);
-
-    call_freeze_step_handler(offset, LD32(A_off_80E7294 + offset));
+/* Run the handler of the object's action during its time freeze: dim the screen, draw the chip name, act, undim. */
+void run_freeze_step(BattleObject *object) {
+    switch (object->CurAction) {
+    case FREEZE_ACTION_DIM_SCREEN:
+        update_dim_screen(object);
+        break;
+    case FREEZE_ACTION_DRAW_CHIP_NAME:
+        chip_name_dispatch(object);
+        break;
+    case FREEZE_ACTION_SYNC_HP:
+        run_hp_sync_phase(object);
+        break;
+    case FREEZE_ACTION_UNDIM_SCREEN:
+        undim_battle_object(object);
+        break;
+    default:
+        /* the game has no handler for any other action */
+        break;
+    }
 }
 
 /* battleObject_dispatchFreezeStateVariant_80E7280(r5 = battle object) */
 Next battleObject_dispatchFreezeStateVariant_80E7280(void) {
-    run_freeze_step(R5);
+    run_freeze_step(G(BattleObject, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_dispatchPhase_80E72A4 ── */
+void start_hp_sync(BattleObject *controller);
+void tick_hp_sync_wait(BattleObject *obj);
+void update_tracked_hp_gauges(BattleObject *controller);
+void tick_hp_sync_end(BattleObject *object);
+
+/* Give the opponents the HP of the one that is hit: find it, wait, show the gauges and copy the HP, wait again. */
+void run_hp_sync_phase(BattleObject *obj) {
+    switch (obj->CurPhase) {
+    case HP_SYNC_PHASE_FIND_TARGET:
+        start_hp_sync(obj);
+        break;
+    case HP_SYNC_PHASE_WAIT:
+        tick_hp_sync_wait(obj);
+        break;
+    case HP_SYNC_PHASE_SHOW_GAUGES:
+        update_tracked_hp_gauges(obj);
+        break;
+    case HP_SYNC_PHASE_END:
+        tick_hp_sync_end(obj);
+        break;
+    default:
+        /* the game has no handler for any other phase */
+        break;
+    }
+}
+
+/* battleObject_dispatchPhase_80E72A4(r5 = battle object) */
+Next battleObject_dispatchPhase_80E72A4(void) {
+    run_hp_sync_phase(G(BattleObject, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_targetActorTwoColumnsAhead_80E72C8 ── */
+u32 get_battle_effects_GetBattleEffects(void);
+FrontDirection front_direction_of(BattleObject *obj);
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+SpawnedBattleObject spawn_type4_object_60(u32 x, u32 y, u32 z, u32 params);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 panel_y, u32 layer);
+ArmPositionValues lookup_arm_position(u32 arm_id, u32 unchanged_unk_04);
+IndexedBytePair get_indexed_signed_byte_pair(u32 tableOffset, u32 rowIndex, u32 index, u32 preservedValue);
+void tick_hp_gauges(BattleObject *controller);
+
+enum {
+    HP_SYNC_BLOCKING_EFFECTS = 9, /* battle effects in which the chip does nothing */
+    HP_SYNC_COLUMNS_AHEAD = 2,
+    HP_SYNC_MARKER_PARAMS = 0x50,
+    SOUND_HP_SYNC_START = 0xBD,
+    FIRST_SHARED_HP_NAME = 0x49, /* navis with these name IDs are left out */
+    LAST_SHARED_HP_NAME = 0x4E,
+    HP_SYNC_MARKER_POSITION = 0x1B, /* index of the marker's offset in the target's table of positions */
+    HP_SYNC_MARKER_DELAY = 20,
+    FIXED_POINT_SHIFT_80E72C8 = 16,
+};
+
+static bool can_share_hp(const BattleObject *actor) {
+    return actor->NameID < FIRST_SHARED_HP_NAME || actor->NameID > LAST_SHARED_HP_NAME;
+}
+
+/* Put the marker on the target. */
+static void move_marker_to_target(BattleObject *controller, BattleObject *marker, const BattleObject *target) {
+    if (marker == NULL) {
+        return; /* no object slot was free; the original writes to address 0x34 then */
+    }
+    ArmPositionValues arm = lookup_arm_position(target->NameID, 0);
+    IndexedBytePair offset = get_indexed_signed_byte_pair(arm.x, arm.y, HP_SYNC_MARKER_POSITION, 0);
+
+    marker->XCoord =
+        target->XCoord - (offset.first << FIXED_POINT_SHIFT_80E72C8) * front_direction_of(controller).facing_multiplier;
+    marker->YCoord = target->YCoord;
+    marker->ZCoord = target->ZCoord + (offset.second << FIXED_POINT_SHIFT_80E72C8);
+}
+
+/* Note the other opponents that are alive, and return how many there are. */
+static u32 track_other_opponents(BattleObject *controller, const BattleObject *target) {
+    BattleObject **tracked = &controller->ExtraObject64;
+    BattleObject **opponents = (BattleObject **)eToolkit.BattleStatePtr->AliveOpponentActors;
+    u32 count = 0;
+
+    for (u32 i = 0; i < TRACKED_OPPONENTS; i++) {
+        tracked[i] = NULL;
+    }
+    for (u32 i = 0; i < TRACKED_OPPONENTS; i++) {
+        BattleObject *actor = opponents[i];
+        if (actor != NULL && can_share_hp(actor) && actor != target) {
+            tracked[count] = actor;
+            count++;
+        }
+    }
+    return count;
+}
+
+/* Put a marker two columns ahead. With a target there, note it and the opponents that will get its HP, and go on.
+ * Without one, look again on the next frame, until the object's timer ends the action. */
+void start_hp_sync(BattleObject *controller) {
+    if (get_battle_effects_GetBattleEffects() & HP_SYNC_BLOCKING_EFFECTS) {
+        tick_hp_gauges(controller);
+        return;
+    }
+
+    u32 panel_x = front_direction_of(controller).facing_multiplier * HP_SYNC_COLUMNS_AHEAD + controller->PanelX;
+    u32 panel_y = controller->PanelY;
+    PanelPos_object_getCoordinatesForPanels position = panel_to_screen_coords(panel_x, panel_y);
+    BattleObject *marker = spawn_type4_object_60(position.x, position.y, 0, HP_SYNC_MARKER_PARAMS).object;
+    controller->ExtraObject74 = marker;
+    play_sound_effect(SOUND_HP_SYNC_START, 0);
+
+    BattleObject *target = find_actor_with_collision_on_panel(panel_x, panel_y, controller->Alliance).actor;
+    if (target != NULL && can_share_hp(target)) {
+        controller->ExtraObject60 = target;
+        move_marker_to_target(controller, marker, target);
+        if (track_other_opponents(controller, target) != 0) {
+            controller->Timer = HP_SYNC_MARKER_DELAY;
+            controller->CurPhaseAndPhaseInitialized = HP_SYNC_PHASE_WAIT;
+            return;
+        }
+    }
+    /* The original jumps into battle_updateTrackedHpGauges here and returns with a frame that is not its own. */
+    tick_hp_gauges(controller);
+}
+
+/* battle_targetActorTwoColumnsAhead_80E72C8(r5 = battle object) */
+Next battle_targetActorTwoColumnsAhead_80E72C8(void) {
+    start_hp_sync(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_waitTimerThenAdvancePhase_80E7394 ── */
-typedef struct {
-    u32 timer_or_phase; /* the new timer, or the new phase once expired */
-    u32 old_timer;      /* timer before the tick, needed for the carry/overflow flags */
-} TimerTick;
+/* Count down the object's timer; when it runs out, show the gauges. */
+void tick_hp_sync_wait(BattleObject *obj) {
+    s32 time_left = obj->Timer - 1;
 
-/* Phase the object moves to when its timer runs out (phase 8, not yet initialized). */
-enum { PHASE_TIMER_EXPIRED = 8 };
-
-/* Count down the battle object's timer by one frame. Once it runs past zero,
- * switch the object to PHASE_TIMER_EXPIRED (with the phase marked as not yet initialized). */
-static TimerTick tick_phase_timer(BattleObject *obj) {
-    TimerTick tick;
-    s32 timer;
-
-    tick.old_timer = obj->Timer;
-    timer = tick.old_timer - 1;
-    obj->Timer = timer;
-    tick.timer_or_phase = timer;
-
-    if (timer < 0) {
-        tick.timer_or_phase = PHASE_TIMER_EXPIRED;
-        obj->CurPhaseAndPhaseInitialized = tick.timer_or_phase;
+    obj->Timer = time_left;
+    if (time_left < 0) {
+        obj->CurPhaseAndPhaseInitialized = HP_SYNC_PHASE_SHOW_GAUGES;
     }
-    return tick;
 }
 
-/* battleObject_waitTimerThenAdvancePhase_80E7394(battle object = R5) */
+/* battleObject_waitTimerThenAdvancePhase_80E7394(r5 = battle object) */
 Next battleObject_waitTimerThenAdvancePhase_80E7394(void) {
-    TimerTick tick = tick_phase_timer(G(BattleObject, R5));
+    tick_hp_sync_wait(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_updateTrackedHpGauges ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3, r4, r5, r6, r7;
-} call_QueueEightWordAlignedGFXTransfer_result_battle_updateTrackedHpGauges;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_battle_updateTrackedHpGauges
-call_QueueEightWordAlignedGFXTransfer_battle_updateTrackedHpGauges(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_battle_updateTrackedHpGauges){R3, R4, R5, R6, R7};
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+ScreenProjection project_object_to_screen(Rec_draw_and_refresh_hp_gauges_position *object);
+HpGaugeQueueValues queue_hp_gauge(u32 x, u32 y);
 
-typedef struct {
-    u32 r0, r1;
-} call_object_getCoordinatesForPanels_result_battle_updateTrackedHpGauges;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result_battle_updateTrackedHpGauges
-call_object_getCoordinatesForPanels_battle_updateTrackedHpGauges(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result_battle_updateTrackedHpGauges){R0, R1};
-}
+#define HP_GAUGE_TILES   ((const GfxTransferRequest *)(uintptr_t)A_byte_80E7438)
+#define HP_GAUGE_PALETTE ((const GfxTransferRequest *)(uintptr_t)A_byte_80E7444)
 
-typedef struct {
-    u32 r0, r1, r4, r5, r6, r7;
-} call_projectObjectToScreen_800362C_result_battle_updateTrackedHpGauges;
-/* register form: generated wrapper: projectObjectToScreen_800362C has no typed C interface yet */
-static inline call_projectObjectToScreen_800362C_result_battle_updateTrackedHpGauges
-call_projectObjectToScreen_800362C_battle_updateTrackedHpGauges(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(projectObjectToScreen_800362C);
-    return (call_projectObjectToScreen_800362C_result_battle_updateTrackedHpGauges){R0, R1, R4, R5, R6, R7};
-}
+enum {
+    HP_GAUGE_TIME = 60,
+    HP_SYNC_END_DELAY = 30,
+    SOUND_HP_RAISED = 0x119,
+    SOUND_HP_LOWERED = 0x11A,
+};
 
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r10;
-} call_sprite_queueHpGaugeEntry_result_battle_updateTrackedHpGauges;
-/* register form: generated wrapper: sprite_queueHpGaugeEntry has no typed C interface yet */
-static inline call_sprite_queueHpGaugeEntry_result_battle_updateTrackedHpGauges
-call_sprite_queueHpGaugeEntry_battle_updateTrackedHpGauges(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sprite_queueHpGaugeEntry);
-    return (call_sprite_queueHpGaugeEntry_result_battle_updateTrackedHpGauges){R1, R2, R3, R4, R5, R6, R7, R10};
-}
+/* Queue an HP gauge at the panel of each tracked opponent. */
+static void draw_hp_gauges(BattleObject *controller) {
+    BattleObject **tracked = &controller->ExtraObject64;
 
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r10;
-} call_PlaySoundEffect_result_battle_updateTrackedHpGauges;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_updateTrackedHpGauges
-call_PlaySoundEffect_battle_updateTrackedHpGauges(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_updateTrackedHpGauges){R1, R2, R3, R4, R5, R6, R7, R10};
-}
-
-#define TRACKED_SLOTS      4
-#define TRACKED_Z_OFFSET   0x3C
-#define TRACKED_PANELS_PTR 0x54
-#define POSITION_BYTES     0x0C /* x, y, z words on the stack */
-#define PUSHED_BYTES       0x10 /* r4, r6, r7, lr */
-#define SOUND_HP_UP        0x119
-#define SOUND_HP_DOWN      0x11A
-
-typedef struct {
-    u32 r0, r1, r2;
-    u32 cmp_a, cmp_b; /* operands of the last compare (carry and overflow) */
-    u32 flag_value;   /* last value that set negative and zero */
-} HpGaugeResult;
-
-/* Queue an HP gauge for each tracked object every frame. When the timer runs out,
- * copy the source HP into the tracked objects with an up/down sound.
- * `position` is the guest address of a 3-word stack buffer. */
-static HpGaugeResult draw_and_refresh_hp_gauges(BattleObject *controller, u32 r1,
-                                                Rec_draw_and_refresh_hp_gauges_position *position) {
-    HpGaugeResult result;
-    u32 r2 = 0;
-    u32 *list = &controller->ExtraWord64;
-
-    for (s32 i = 0; i < TRACKED_SLOTS; i++) {
-        Rec_draw_and_refresh_hp_gauges_tracked *tracked = G(Rec_draw_and_refresh_hp_gauges_tracked, list[i]);
-        r2 = (u32)(uintptr_t)tracked;
-        if (tracked != 0) {
-            position->unk_08 = LD32((u32)(uintptr_t)tracked + TRACKED_Z_OFFSET);
-            Rec_draw_and_refresh_hp_gauges_panels *panels =
-                G(Rec_draw_and_refresh_hp_gauges_panels, LD32((u32)(uintptr_t)tracked + TRACKED_PANELS_PTR));
-            u32 panel_x = panels->unk_0A;
-            u32 panel_y = panels->unk_0B;
-            call_object_getCoordinatesForPanels_result_battle_updateTrackedHpGauges coords =
-                call_object_getCoordinatesForPanels_battle_updateTrackedHpGauges(panel_x, panel_y);
-            position->unk_00 = coords.r0;
-            position->unk_04 = coords.r1;
-            call_projectObjectToScreen_800362C_result_battle_updateTrackedHpGauges screen =
-                call_projectObjectToScreen_800362C_battle_updateTrackedHpGauges((uintptr_t)position);
-            call_sprite_queueHpGaugeEntry_result_battle_updateTrackedHpGauges queued =
-                call_sprite_queueHpGaugeEntry_battle_updateTrackedHpGauges(screen.r0, screen.r1);
-            r1 = queued.r1;
-            r2 = queued.r2;
+    for (u32 i = 0; i < TRACKED_OPPONENTS; i++) {
+        BattleObject *actor = tracked[i];
+        if (actor != NULL) {
+            CollisionData *collision = actor->CollisionDataPtr;
+            PanelPos_object_getCoordinatesForPanels panel =
+                panel_to_screen_coords(collision->PanelX, collision->PanelY);
+            Rec_draw_and_refresh_hp_gauges_position position = {
+                .unk_00 = panel.x, .unk_04 = panel.y, .unk_08 = actor->ZCoord};
+            ScreenProjection screen = project_object_to_screen(&position);
+            queue_hp_gauge(screen.x, screen.y);
         }
     }
+}
 
-    u32 timer = controller->Timer;
-    controller->Timer = timer - 1;
-    if (timer != 0) {
-        result.r0 = timer - 1;
-        result.r1 = r1;
-        result.r2 = r2;
-        result.cmp_a = timer;
-        result.cmp_b = 1;
-        result.flag_value = timer - 1;
-        return result;
-    }
+/* Give each tracked opponent the HP of the target, with a sound for up or down. */
+static void copy_target_hp(BattleObject *controller) {
+    BattleObject **tracked = &controller->ExtraObject64;
 
-    BattleObject *source = controller->ExtraObject60;
-    u32 new_hp = source->HP;
-    for (s32 i = 0; i < TRACKED_SLOTS; i++) {
-        BattleObject *tracked = G(BattleObject, list[i]);
-        r1 = (u32)(uintptr_t)tracked;
-        if (tracked != 0) {
-            u32 shown_hp = tracked->HP;
-            u32 sound = (shown_hp < new_hp) ? SOUND_HP_UP : SOUND_HP_DOWN;
-            r2 = call_PlaySoundEffect_battle_updateTrackedHpGauges(sound, shown_hp).r2;
-            tracked->HP = new_hp;
+    for (u32 i = 0; i < TRACKED_OPPONENTS; i++) {
+        BattleObject *actor = tracked[i];
+        if (actor != NULL) {
+            u32 new_hp = controller->ExtraObject60->HP;
+            play_sound_effect(actor->HP < new_hp ? SOUND_HP_RAISED : SOUND_HP_LOWERED, actor->HP);
+            actor->HP = new_hp;
         }
     }
-
-    controller->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
-    controller->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_ACTION;
-    result.r0 = 0x0C;
-    result.r1 = r1;
-    result.r2 = r2;
-    result.cmp_a = TRACKED_SLOTS; /* the loop's final compare */
-    result.cmp_b = TRACKED_SLOTS;
-    result.flag_value = 0x0C;
-    return result;
 }
 
-/* First run loads the gauge graphics and palette and starts the timer. */
-/* register form: the position buffer lives on the guest stack and its address is passed to a callee */
-static HpGaugeResult update_tracked_hp_gauges(BattleObject *controller, u32 r1) {
-    if (LD8((u32)(uintptr_t)controller + oBattleObject_PhaseInitialized) == 0) {
-        call_QueueEightWordAlignedGFXTransfer_battle_updateTrackedHpGauges(
-            LD32(A_byte_80E7438), LD32(A_byte_80E7438 + 4), LD32(A_byte_80E7438 + 8));
-        r1 = LD32(A_byte_80E7444 + 4);
-        call_QueueEightWordAlignedGFXTransfer_battle_updateTrackedHpGauges(LD32(A_byte_80E7444), r1,
-                                                                           LD32(A_byte_80E7444 + 8));
-        ST16((u32)(uintptr_t)controller + oBattleObject_Timer, 0x3C);
-        ST8((u32)(uintptr_t)controller + oBattleObject_PhaseInitialized, 4);
+/* Show the gauges for one frame. When the timer runs out, copy the HP and end the action after another wait. */
+void tick_hp_gauges(BattleObject *controller) {
+    draw_hp_gauges(controller);
+
+    s32 time_left = controller->Timer - 1;
+    controller->Timer = time_left;
+    if (time_left < 0) {
+        copy_target_hp(controller);
+        controller->Timer = HP_SYNC_END_DELAY;
+        controller->CurPhaseAndPhaseInitialized = HP_SYNC_PHASE_END;
     }
-
-    SP -= PUSHED_BYTES + POSITION_BYTES;
-    HpGaugeResult result = draw_and_refresh_hp_gauges(controller, r1, G(Rec_draw_and_refresh_hp_gauges_position, SP));
-    SP += PUSHED_BYTES + POSITION_BYTES;
-    return result;
 }
 
+/* Queue the gauge's tiles and palette on the first frame, then show the gauges until the timer runs out. */
+void update_tracked_hp_gauges(BattleObject *controller) {
+    if (controller->PhaseInitialized == 0) {
+        queue_eight_word_transfer(HP_GAUGE_TILES->source, HP_GAUGE_TILES->dest,
+                                  (uintptr_t)HP_GAUGE_TILES->buffer_or_size);
+        queue_eight_word_transfer(HP_GAUGE_PALETTE->source, HP_GAUGE_PALETTE->dest,
+                                  (uintptr_t)HP_GAUGE_PALETTE->buffer_or_size);
+        controller->Timer = HP_GAUGE_TIME;
+        controller->PhaseInitialized = BATTLE_OBJECT_PHASE_INITIALIZED;
+    }
+    tick_hp_gauges(controller);
+}
+
+/* battle_updateTrackedHpGauges(r5 = battle object) */
 Next battle_updateTrackedHpGauges(void) {
-    HpGaugeResult result = update_tracked_hp_gauges(G(BattleObject, R5), R1);
-    R0 = result.r0;
-    R1 = result.r1;
-    R2 = result.r2;
-    SET_FLAGS_CMP(result.cmp_a, result.cmp_b);
-    SET_FLAGS_NZ(result.flag_value);
+    update_tracked_hp_gauges(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
-/* register form: entered with the frame already on the stack; SP is the position buffer */
+/* The part after the first frame, entered with battle_updateTrackedHpGauges's frame: 12 bytes and {r4, r6, r7, lr}. */
+#define HP_GAUGE_FRAME_LOCALS 12
+
 Next loc_80E73C4(void) {
-    HpGaugeResult result =
-        draw_and_refresh_hp_gauges(G(BattleObject, R5), R1, G(Rec_draw_and_refresh_hp_gauges_position, SP));
-    R0 = result.r0;
-    R1 = result.r1;
-    R2 = result.r2;
-    SET_FLAGS_CMP(result.cmp_a, result.cmp_b);
-    SET_FLAGS_NZ(result.flag_value);
-    SP += POSITION_BYTES;
+    tick_hp_gauges(G(BattleObject, R5));
+    SP += HP_GAUGE_FRAME_LOCALS;
     RETURN_POP_FRAME((1 << 4) | (1 << 6) | (1 << 7));
 }
 
 /* ── battleObject_waitTimerThenSetAction_80E7450 ── */
-enum { ACTION_AFTER_TIMEOUT = 0xC };
+/* Count down the object's timer; when it runs out, light the screen up again. */
+void tick_hp_sync_end(BattleObject *object) {
+    s32 time_left = object->Timer - 1;
 
-/* Count down the battle object's timer. When it runs out, switch the object to
- * action 0xC and restart that action from its first phase. */
-static u32 tick_action_timer(BattleObject *object) {
-    u32 tick;
-    s32 time_left;
-
-    tick = object->Timer;
-    time_left = tick - 1;
     object->Timer = time_left;
-
     if (time_left < 0) {
-        object->CurAction = ACTION_AFTER_TIMEOUT;
+        object->CurAction = FREEZE_ACTION_UNDIM_SCREEN;
         object->CurPhaseAndPhaseInitialized = 0;
     }
-    return tick;
 }
 
+/* battleObject_waitTimerThenSetAction_80E7450(r5 = battle object) */
 Next battleObject_waitTimerThenSetAction_80E7450(void) {
-    u32 tick = tick_action_timer(G(BattleObject, R5));
+    tick_hp_sync_end(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -35815,7 +35827,7 @@ enum { SPAWNED_OBJECT_INDEX_battle_spawnType4Object0x60_80E7774 = 0x60 };
 
 /* Spawn type-4 battle object 0x60 at the given position with the given spawn parameters.
  * Returns the spawner's result, which holds the new object (or 0). */
-static SpawnedBattleObject spawn_type4_object_60(u32 x, u32 y, u32 z, u32 params) {
+SpawnedBattleObject spawn_type4_object_60(u32 x, u32 y, u32 z, u32 params) {
     return spawn_type4(SPAWNED_OBJECT_INDEX_battle_spawnType4Object0x60_80E7774, x, y, z, params);
 }
 

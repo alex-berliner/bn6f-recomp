@@ -2195,22 +2195,16 @@ static ChipOverlayTickResult chip_select_overlay_tick(u32 elementQuery, S20364C0
     return leftByCallees;
 }
 
-/* battleObject_chipSelectOverlayTick(r5 = self) */
-/* register form: r3 is an output that on some paths is whatever the callees leave in it (possibly an
- * address that depends on the stack depth), which no typed callee returns; so r3 is seeded and SP set
- * to the original's depth around the tick, and the saved registers are restored after it */
+/* battleObject_chipSelectOverlayTick(r5 = self) -> r2, r3. On some paths these two are what the callees leave in
+ * them, possibly an address in the stack frame, so r3 starts as the original loads it and SP is at its depth. */
 Next battleObject_chipSelectOverlayTick(void) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
-    R3 = (u32)(uintptr_t)eToolkit.RenderInfoPtr; /* callees may leave it as they found it */
-    SP -= TICK_FRAME_SIZE;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R3 = (uintptr_t)eToolkit.RenderInfoPtr, SP -= TICK_FRAME_SIZE;
     ChipOverlayTickResult result = chip_select_overlay_tick(R2, G(S20364C0, R5), R4);
     SP += TICK_FRAME_SIZE;
     R2 = (R2 & result.keepFillResult) | result.fillResult;
     R3 = (R3 & result.keepRenderInfoOrZero) | result.renderInfoOrZero;
-    R4 = kept_r4;
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -6057,7 +6051,7 @@ void build_folder_entry_records(FolderEntryRecord *records, S20364C0 *source, u3
 call_sub_8015BA8_result sub_8015B5C_forward(u32 arg);
 /* generated wrapper: battle_getPlayerEmotionPriorityThunk_8015B5C calls its typed function sub_8015B5C_forward directly (C values, no guest registers) */
 static inline u32 call_battle_getPlayerEmotionPriorityThunk_8015B5C(u32 arg) {
-    return sub_8015B5C_forward(arg).r1;
+    return sub_8015B5C_forward(arg).transformation;
 }
 
 typedef struct {

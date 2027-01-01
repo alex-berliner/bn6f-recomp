@@ -20,7 +20,7 @@ static inline void call_ZeroFillByByte(u8 *dst, u32 num_bytes) {
 enum { BG_SCROLL_CB_COUNTERS_BYTES = sizeof(BGScrollCBCounters) };
 
 /* Zero the eight bytes of background scroll callback counters. */
-static void clear_scroll_cb_counters(void) {
+void clear_scroll_cb_counters(void) {
     call_ZeroFillByByte((u8 *)&eBGScrollCBCounters, BG_SCROLL_CB_COUNTERS_BYTES);
 }
 
@@ -89,7 +89,7 @@ static inline void call_battle_loadDeathAnims_8035424(void) {
 
 /* Set up the BG scroll, LCD control and animation data for the current puzzle field.
  * The death animations are loaded only when the battle is not in mode 1. */
-static void init_puzzle_field_bg_and_anims(void) {
+void init_puzzle_field_bg_and_anims(void) {
     enum { BATTLE_MODE_WITHOUT_DEATH_ANIMS = 1 };
 
     u32 field = call_sub_8081308();

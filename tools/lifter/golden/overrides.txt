@@ -844,6 +844,7 @@ aiAttack_dispatchAttackHandler_8109804
 aiAttack_dispatchBeastJumpStep_80EEE60
 aiAttack_dispatchBurrowStep_80EED56
 aiAttack_dispatchByHitElement
+aiAttack_dispatchByHitElement_802D926
 aiAttack_dispatchByScriptId_80F3A04
 aiAttack_dispatchChargeProjectileStep_80F020E
 aiAttack_dispatchChargeShotPhase_80EE2A0
@@ -1866,6 +1867,7 @@ ai_chipAttackDispatch
 ai_chipAttackTick
 ai_chipAttackWaitStep
 ai_chipLockoutWaitState
+ai_chooseActionScript
 ai_chooseAttackByTurnCounters_8106964
 ai_chooseAttackPanel
 ai_chooseSpecialOrAttack9
@@ -2947,6 +2949,7 @@ battleObject_dispatchPhaseTick_80C0B76
 battleObject_dispatchPhaseUnlessTimeStop_80D41FC
 battleObject_dispatchPhase_80CBCF4
 battleObject_dispatchPhase_80E4450
+battleObject_dispatchPhase_80E72A4
 battleObject_dispatchRunActionByState_80A6A16
 battleObject_dispatchShuffleAttackPhase_80E2BC0
 battleObject_dispatchSinkLeavePhase_80C06BC
@@ -4230,6 +4233,7 @@ battle_applyFlattenHitStatus_800EB26
 battle_applyFormColorCyclingShader
 battle_applyGuardStatus
 battle_applyHPRecovery
+battle_applyHitElementEffect
 battle_applyHitModifierFlags
 battle_applyInvisibleClear_80106C0
 battle_applyInvulnerableAndResetAi_80147B2
@@ -5364,6 +5368,7 @@ battle_initMoveObjectFromTable
 battle_initMovingAttackObject_80DD382
 battle_initMultiEnemyAIAndTick
 battle_initNaviCustomizerScene_81356F4
+battle_initNaviFromStats
 battle_initNaviObjectFromStats
 battle_initNaviSprite_80B8CF8
 battle_initNextState
@@ -7077,6 +7082,7 @@ battle_t3Ce_update_80DF1FC
 battle_t3id3_main_80c52b0
 battle_t3x4aInit_80CD50C
 battle_t4FadeWaitStep
+battle_targetActorTwoColumnsAhead_80E72C8
 battle_teardownObject_80165F8
 battle_testActorAiFlags
 battle_testConditionByParam2_80D3F96
@@ -7526,6 +7532,7 @@ chatbox_80409E0
 chatbox_8040A9A
 chatbox_8040B8C
 chatbox_8040C44
+chatbox_8040CD0
 chatbox_8040D5C
 chatbox_8040DBC
 chatbox_8041090
@@ -7602,6 +7609,7 @@ chatbox_80432C8
 chatbox_804330C
 chatbox_80434E0
 chatbox_80436B0
+chatbox_80436E8
 chatbox_80438B4
 chatbox_80438EC
 chatbox_8043A5C
@@ -7679,6 +7687,7 @@ chatbox_copyScriptExpandEndMarkersSet30_803BA64
 chatbox_copyScriptExpandEndMarkersSet90_803BA74
 chatbox_copyTextWindowTiles
 chatbox_countChipAcrossFolders
+chatbox_dispatchByEntryByte1_3006DA4
 chatbox_dispatchByStateByte_804C30C
 chatbox_dispatchEventByOffset
 chatbox_dispatchNetworkScript_803BB2C
@@ -7811,6 +7820,7 @@ chatbox_setTextParams_8045EFC
 chatbox_setVar4CFromTable
 chatbox_set_eFlags2009F38
 chatbox_setflags_3e
+chatbox_showCantJackInMsg
 chatbox_skipRows
 chatbox_sprite_8042770
 chatbox_stackPop
@@ -7901,6 +7911,7 @@ chipTraderPickCode
 chipTraderRedrawChance_804BEEC
 chipTraderRollReward
 chipTraderWeightedRandomMaybe_804BD7C
+chipTrader_drawAndRunScript_809A75C
 chipTrader_gatherFlaggedChips_804BDB4
 chipTrader_initChipSelectScreen_804A360
 chipTrader_loadChipSelectGraphics_804A61C
@@ -8065,6 +8076,7 @@ copyTileData_803FC64
 copyTilemapLayerRowsToWindow_8030892
 copyToVRAMAndClear_iBGTileIdBlocks_Ptr
 copyTwoDigitNumberTiles_8117B94
+copyTwoFixedEntriesAndRunEntry0_81328D0
 copyTwoS200A290BlocksTo2001808_8049D4A
 copyTwoWorkBufEntriesAndRunEntry0_813281C
 copyUnk20018C0WithByteSum_812C21C
@@ -8304,6 +8316,7 @@ drawPanel_800C01C
 drawPlainChipRow_804760E
 drawSplitStripScroll
 drawWindowBackdrop_801E1E4
+eBgCounterBuildHexTileIds
 eBgCounterDrawStep
 eEaseToward
 eEnableTimer5
@@ -8325,6 +8338,7 @@ eStruct200A008_setUnk03
 eStruct200A008_setUnk04
 eStruct200A008_setUnk06
 eStruct200BC30_clearAndFadeIfFlag8_812CDF4
+eStruct200BC30_dispatchByFirstByte
 eStruct200BC30_dispatchJumpOffset00_8007BF0
 eStruct200BC30_dispatchStateHandler_801FEEE
 eStruct200BC30_getByte0D_803EF54
@@ -8796,6 +8810,7 @@ initAreaScene
 initBackgroundTilemap
 initBattleFieldTable
 initBattleNaviData_8013554
+initBattleStructsAndVram_80071D4
 initChapterSlots_80478B8
 initChipParams09
 initCopyStatusData
@@ -9086,6 +9101,8 @@ loc_8002F02
 loc_8006274
 loc_80062DA
 loc_80068F2
+loc_80071FE
+loc_8007204
 loc_80076A8
 loc_800BF30
 loc_8011368
@@ -9122,6 +9139,7 @@ loc_803FDA8
 loc_803FE14
 loc_8040086
 loc_80400E2
+loc_8043804
 loc_8045FE4
 loc_8045FEE
 loc_808FA90
@@ -9149,6 +9167,14 @@ loc_80F2C92
 loc_80F9DF4
 loc_80FE95A
 loc_810141E
+loc_8101D64
+loc_8101D6C
+loc_8101D72
+loc_8101D7C
+loc_8101D86
+loc_8101D90
+loc_8101D9A
+loc_8101DA0
 loc_8107E74
 loc_81097BE
 loc_81097E0
@@ -10327,6 +10353,7 @@ object_setWord08To8IfNonNull_80BC3AE
 object_setWord50To1_80D29B2
 object_setupActorVariant
 object_setupCollisionData
+object_setupGuiSpriteVariantA_811DAF0
 object_setupOfffieldHpReciprocal
 object_setupSelfDamageCollision
 object_setupSpriteAndEnterUpdate
@@ -11125,6 +11152,7 @@ pet_prepareMenuOnReturn_811F6C0
 pet_processPETNaviStatSlots_813CBCC
 pet_randomEncounterRewardStep_808CD24
 pet_recalcCurrentNaviHp
+pet_reloadCurNaviEffects
 pet_resetCurNaviStatByte07_8131694
 pet_resetCurNaviStatByte0A_8131674
 pet_resetCurNaviStatsByte19
@@ -12289,6 +12317,7 @@ sprite_queueFramePiecesViaSub_8002694
 sprite_queueGfxBatchAndDispatch
 sprite_queueHorizontalStrip
 sprite_queueHpGaugeEntry
+sprite_queueIndexedOamEntry
 sprite_queueIndexedTileBlock
 sprite_queueOamByFrameIndex_8033B80
 sprite_queueOamEntries
@@ -12587,9 +12616,12 @@ subMenu_loadFirstEnemySpriteState_8128DF4
 subMenu_runEventSceneState_8128CBC
 subMenu_updateListCursor_8128E2C
 sub_3006C38
+sub_3006C8E
 sub_3006CA8
 sub_8001040
 sub_800110A
+sub_80013AA
+sub_8001C52
 sub_8002E7E
 sub_800397ASetScenarioEffectStateByte3_800397A
 sub_80042A6
@@ -12824,6 +12856,7 @@ sub_8129FE0
 sub_812AC14
 sub_812B430
 sub_812EFE4_callUnlessEntry6Byte1Is1E_812EFE4
+sub_812FAE4
 sub_813061C
 sub_8132310
 sub_8132330
@@ -13005,6 +13038,7 @@ submenu_showScriptAndSetPhase2C
 submenu_showSelectedFastestTime
 submenu_spawnEStructRecordsFromTable
 submenu_stageEntry
+submenu_step
 submenu_stepGuiSprite
 submenu_stepSlideToSelection
 submenu_storeHalfwordListRecord

@@ -714,19 +714,10 @@ Next palette_subtractScaledColor_3005FFA(void) {
 }
 
 /* ── sprite_acquireObjPaletteSlot ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3, r5, r6, r9, r10, r11, r12;
-} call_palette_addOrSubtractColor_result;
-/* register form: generated wrapper: palette_addOrSubtractColor has no typed C interface yet */
-static inline call_palette_addOrSubtractColor_result call_palette_addOrSubtractColor(u32 r0, u32 r2, u32 r6, u32 r7) {
-    R0 = r0;
-    R2 = r2;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(palette_addOrSubtractColor);
-    return (call_palette_addOrSubtractColor_result){R3, R5, R6, R9, R10, R11, R12};
-}
+void tint_colors(u32 color, bool subtract, u16 *colors, s32 byte_count);
+
+/* What the tint leaves in r3 and r6, which the callers hand on. */
+enum { CARRY_BITS_LEFT_BY_TINT = 0x8420, OFFSET_LEFT_BY_TINT = -2 };
 
 ThresholdCompare compare_with_threshold(s32 value);
 typedef struct {
@@ -830,12 +821,10 @@ static PaletteSlotResult acquire_obj_palette_slot(ObjectSprite *object, u32 r3_i
     /* With a colour shader, match and store a shaded copy of the palette. */
     if (shader != 0) {
         copy_palette_words(A_iPallete3001750, src);
-        call_palette_addOrSubtractColor_result shaded =
-            call_palette_addOrSubtractColor(shader, (shader >> 15) << 2, 0x20, A_iPallete3001750);
+        tint_colors(shader, shader >> 15, G(u16, A_iPallete3001750), 0x20);
         src = A_iPallete3001750;
-        obj = G(ObjectSprite, shaded.r5);
-        r3 = shaded.r3;
-        r6 = shaded.r6;
+        r3 = CARRY_BITS_LEFT_BY_TINT;
+        r6 = OFFSET_LEFT_BY_TINT;
     }
 
     if (count >= PALETTE_SLOT_MAX) {
@@ -1959,6 +1948,29 @@ Next chatbox_skipRows(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_3006C8E ── */
+/* A command of the stream: its kind in byte 1 gives its length. */
+typedef struct {
+    u8 command;
+    u8 kind;
+} StreamCommand;
+
+/* byte_3006C9C of the original */
+static const u8 STREAM_COMMAND_LENGTHS[] = {4, 4, 4, 5, 5, 0, 3, 4, 4, 4, 4, 0};
+
+/* The command behind this one. The original loads the table's first word as its address; the C reads the table. */
+static const StreamCommand *skip_stream_command(const StreamCommand *command, u32 *length) {
+    *length = STREAM_COMMAND_LENGTHS[command->kind];
+    return (const StreamCommand *)((const u8 *)command + *length);
+}
+
+/* sub_3006C8E(r0 = command) -> r0 = the next command, r1 = this one's length, r4 = 1 */
+Next sub_3006C8E(void) {
+    R0 = (u32)(uintptr_t)skip_stream_command(G(StreamCommand, R0), &R1);
+    R4 = 1;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_3006CA8 ── */
 /* A tile grid command entry is a 3-byte record; these index its bytes. */
 enum {
@@ -2180,6 +2192,54 @@ Next chatbox_printNumber(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_dispatchByEntryByte1_3006DA4 ── */
+u32 copy_table_block(Rec_copy_table_block_request *request);
+RowOffsetsResult apply_row_offsets(const Rec_apply_row_offsets_header *header, const u32 *digit_rows, u32 *dst,
+                                   u32 row_number);
+
+enum {
+    GLYPH_COMMAND_COPY_BLOCK = 1, /* 2 and 3 draw a number */
+    NUMBER_COMMAND_BYTES = 4,
+    GLYPH_ROW_BYTES = 0x40
+};
+
+/* A command in the glyph stream: its kind picks what is drawn. */
+typedef struct {
+    u8 Opcode;
+    u8 Kind;
+} GlyphCommand;
+
+/* What the command stream goes on with. */
+typedef struct {
+    u32 next;
+    u32 glyphs_drawn;
+    u32 glyph_number;
+} GlyphCommandResult;
+
+/* Run a command that draws a block from a table, or one of the script's numbers. */
+static GlyphCommandResult run_glyph_command(const GlyphCommand *command, const u32 *digit_rows, u32 *dst,
+                                            u32 glyph_number) {
+    if (command->Kind == GLYPH_COMMAND_COPY_BLOCK) {
+        return (GlyphCommandResult){copy_table_block((Rec_copy_table_block_request *)command), 0, glyph_number};
+    }
+    RowOffsetsResult number =
+        apply_row_offsets((const Rec_apply_row_offsets_header *)command, digit_rows, dst, glyph_number);
+    return (GlyphCommandResult){(uintptr_t)command + NUMBER_COMMAND_BYTES, number.rows_drawn, number.row_number};
+}
+
+/* chatbox_dispatchByEntryByte1_3006DA4(r0 = command, r2 = destination, r4/r5 = glyph counters, r6 = digit graphics,
+ * r9 = glyph number) -> r0 = what follows; r2, r4, r5 move on by the glyphs drawn, r9 = glyph number */
+Next chatbox_dispatchByEntryByte1_3006DA4(void) {
+    u32 saved_r7 = R7;
+    GlyphCommandResult result = run_glyph_command(G(GlyphCommand, R0), G(u32, R6), G(u32, R2), R9);
+    R0 = result.next;
+    R2 += result.glyphs_drawn * GLYPH_ROW_BYTES;
+    R4 += result.glyphs_drawn, R5 += result.glyphs_drawn;
+    R9 = result.glyph_number;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── copyTableBlockToNextSlot_3006DC8 ── */
 /* CopyBytes is reached through a literal-pool pointer, so the call goes to its typed function. */
 u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
@@ -2199,7 +2259,7 @@ typedef struct {
  * Bumps the call counter, looks up {source, length} in byte_8043B54 by the request's
  * index byte, copies into the slot chosen by the slot counter, then advances that
  * counter and records the slot and the request's following data. Returns the slot address. */
-static u32 copy_table_block(Rec_copy_table_block_request *request) {
+u32 copy_table_block(Rec_copy_table_block_request *request) {
     S200A220 *block = &byte_200A220;
     CopyTableRecord *record = (CopyTableRecord *)block;
 
@@ -2247,16 +2307,10 @@ typedef struct {
     u32 numbers[]; /* values the script can print, chosen by a 1-based index */
 } ChatboxNumberBlock;
 
-typedef struct {
-    u32 remainder;  /* what is left of the number after the last digit */
-    u32 row_number; /* advanced once per digit */
-    u32 rows_drawn; /* digit rows copied to the destination */
-} RowOffsetsResult;
-
 /* Draw one of the chatbox's numbers digit by digit: each digit picks a row of the digit graphics.
  * header->unk_02 holds the digit count in its low nibble, header->unk_03 the 1-based number index. */
-static RowOffsetsResult apply_row_offsets(const Rec_apply_row_offsets_header *header, const u32 *digit_rows, u32 *dst,
-                                          u32 row_number) {
+RowOffsetsResult apply_row_offsets(const Rec_apply_row_offsets_header *header, const u32 *digit_rows, u32 *dst,
+                                   u32 row_number) {
     u32 row_info = header->unk_02;
     s32 number_index = header->unk_03;
     const ChatboxNumberBlock *block = (const ChatboxNumberBlock *)eToolkit.Unk200a220_Ptr;

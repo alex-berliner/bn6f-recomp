@@ -3411,6 +3411,99 @@ Next battle_SetStateUnk5c_80013A2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80013AA ── */
+/* One entry of a sprite table; the offsets count from the start of the table. */
+typedef struct {
+    u32 FirstDataOffset;
+    u32 SecondDataOffset;
+    u32 ListNumberOffset; /* to a word that leads, from its own place, to the number of the part list */
+    u32 PartListsOffset;  /* to the offsets of the part lists, which count from there */
+} OamTableEntry;
+
+/* One part of a sprite. */
+typedef struct {
+    u8 Tile;
+    s8 X, Y;
+    u8 SizeAndFlips; /* bits 0-3 size, bits 4-7 go to the flip bits of the attributes */
+    u8 Shape;
+} OamPart;
+
+typedef struct {
+    u8 Width, Height;
+} OamPartSize;
+
+typedef struct {
+    u32 attr01;
+    u32 attr2;
+} OamAttributes;
+
+typedef struct {
+    const u8 *first_data, *second_data; /* what the entry points to */
+    u32 count;                          /* OAM entries written */
+} OamBuildResult;
+
+enum {
+    OAM_PART_LIST_END = 0xFF,
+    OAM_PART_SIZE_MASK = 0xF,
+    OAM_PART_FLIP_MASK = 0xF0,
+    OAM_SIZES_PER_SHAPE = 4,
+    OAM_COORDINATE_MASK = 0x1FF,
+    OAM_ENTRY_NUMBER_MASK = 0xFF
+};
+
+#define OAM_PART_SIZES ((const OamPartSize *)(uintptr_t)A_byte_80014BC)
+
+/* Where a part goes along one axis: mirrored about the origin when the sprite is flipped. */
+static u32 oam_part_coordinate(s32 origin, s32 offset, u32 size, bool flip) {
+    return (flip ? origin - offset - size : origin + offset) & OAM_COORDINATE_MASK;
+}
+
+/* Write the OAM entries of a sprite's parts, until the list ends or `bytes_left` is used up.
+ * entry_and_flips: bits 0-7 the entry of the table, bit 8 flips sideways, bit 9 upside down. */
+static OamBuildResult build_oam_entries(const u8 *table, u32 entry_and_flips, OamAttributes *oam, s32 x, s32 y,
+                                        u32 palette, u32 first_tile, s32 bytes_left) {
+    const u32 *entries = (const u32 *)table;
+    const OamTableEntry *entry = (const OamTableEntry *)(table + entries[entry_and_flips & OAM_ENTRY_NUMBER_MASK]);
+    bool flip_x = ((entry_and_flips >> 8) & 1) ^ eCamera.pad_4C[0]; /* the camera's side mirrors the field */
+    bool flip_y = (entry_and_flips >> 9) & 1;
+
+    const u32 *list_number = (const u32 *)(table + entry->ListNumberOffset);
+    u32 number = *((const u8 *)list_number + *list_number);
+    const u32 *part_lists = (const u32 *)(table + entry->PartListsOffset);
+    const OamPart *part = (const OamPart *)((const u8 *)part_lists + part_lists[number]);
+
+    u32 count = 0;
+    for (; part->Tile != OAM_PART_LIST_END; part++, count++) {
+        bytes_left -= sizeof(OamAttributes);
+        if (bytes_left < 0) {
+            break;
+        }
+
+        u32 size = part->SizeAndFlips & OAM_PART_SIZE_MASK;
+        const OamPartSize *pixels = &OAM_PART_SIZES[part->Shape * OAM_SIZES_PER_SHAPE + size];
+        u32 attr01 = (part->Shape << 14) + (size << 30);
+        attr01 += oam_part_coordinate(y, part->Y, pixels->Height, flip_y);
+        attr01 += oam_part_coordinate(x, part->X, pixels->Width, flip_x) << 16;
+        attr01 += (flip_x << 28) ^ ((part->SizeAndFlips & OAM_PART_FLIP_MASK) << 22);
+        attr01 += flip_y << 29;
+
+        oam[count].attr01 = attr01;
+        oam[count].attr2 = part->Tile + (palette << 12) + first_tile;
+    }
+
+    return (OamBuildResult){table + entry->FirstDataOffset, table + entry->SecondDataOffset, count};
+}
+
+/* sub_80013AA(r0 = table, r1 = entry and flips, r2 = OAM entries, r3 = x, r4 = y, r5 = palette, r6 = first tile,
+ * r7 = bytes left) -> r0, r1 = the entry's data, r2 = entries written */
+Next sub_80013AA(void) {
+    OamBuildResult built = build_oam_entries(G(u8, R0), R1, G(OamAttributes, R2), R3, R4, R5, R6, R7);
+    R0 = (uintptr_t)built.first_data;
+    R1 = (uintptr_t)built.second_data;
+    R2 = built.count;
+    RETURN_TO_CALLER();
+}
+
 /* ── calc_hypotFixed12 ── */
 /* Hypotenuse of a 12-bit fixed-point vector (x, y), returned in 12-bit fixed point.
  * Squares the integer parts, takes the BIOS square root of the sum, and shifts back. */
@@ -4945,6 +5038,49 @@ static void queue_anim_frame_gfx_upload(const u32 *anim_data, const GFXAnimState
 /* sprite_QueueAnimFrameGfxUpload_8001C44(r0 = anim data, r7 = anim state) */
 Next sprite_QueueAnimFrameGfxUpload_8001C44(void) {
     queue_anim_frame_gfx_upload(G(u32, R0), G(GFXAnimState, R7));
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8001C52 ── */
+u32 redraw_window_cells(u32 map_state);
+
+/* One tile to change: where in the layer (in bytes), and its new tile and flip bits. */
+typedef struct {
+    u32 offset;
+    u32 tile;
+} MapTileChange;
+
+enum { MAP_TILE_PALETTE_MASK = 0xF000 };
+
+/* The layers' offsets follow the first word of the tilemap. */
+static u8 *tilemap_layer(u32 layer) {
+    const u32 *header = (const u32 *)eMapTilesState200be70.TilemapPtr;
+    return (u8 *)header + header[1 + layer];
+}
+
+/* Graphics animation command: change CopyCount tiles of a layer, which keep their palette, and draw the window again. */
+static void change_map_tiles(const MapTileChange *change, GFXAnimState *state) {
+    u8 *layer = tilemap_layer(state->Param3);
+    s32 changes_left = state->CopyCount;
+
+    do {
+        u16 *tile = (u16 *)(layer + change->offset);
+        *tile = (*tile & MAP_TILE_PALETTE_MASK) | change->tile;
+        change++;
+        changes_left--;
+    } while (changes_left > 0);
+
+    redraw_window_cells((uintptr_t)&eMapTilesState200be70);
+    state->IsActive = 0;
+}
+
+/* sub_8001C52(r0 = the tiles to change, r7 = animation state) -> r5 = the map's tile state */
+Next sub_8001C52(void) {
+    u32 caller_r4 = R4, state = R7;
+    change_map_tiles(G(MapTileChange, R0), G(GFXAnimState, state));
+    R4 = caller_r4;
+    R7 = state;
+    R5 = A_eMapTilesState200be70;
     RETURN_TO_CALLER();
 }
 

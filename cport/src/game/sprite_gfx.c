@@ -226,15 +226,13 @@ static inline int palettes_equal(u32 a, u32 b) {
     return 1;
 }
 
+void tint_colors(u32 color, bool subtract, u16 *colors, s32 byte_count); /* palette_effects.c */
+
 /* A tinted copy of a palette in the scratch buffer (palette_effects.c);
  * rare, so it stays out of IWRAM. */
 COLD_PATH static u32 tinted_palette(u32 pal, u32 effect) {
     copy_palette(PALETTE_SCRATCH, pal);
-    R0 = effect;
-    R2 = (effect >> 15) << 2;
-    R6 = 0x20;
-    R7 = PALETTE_SCRATCH;
-    GUEST_CALL(palette_addOrSubtractColor);
+    tint_colors(effect, effect >> 15, G(u16, PALETTE_SCRATCH), 0x20);
     return PALETTE_SCRATCH;
 }
 
