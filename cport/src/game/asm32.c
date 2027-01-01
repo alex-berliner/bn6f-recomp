@@ -7287,8 +7287,7 @@ void spawn_effect_on_object(BattleObject *object, u32 caller_params) {
     spawn_effect_object_0(center.x, center.y, EFFECT_SPAWN_HEIGHT, side_bits | caller_params);
 }
 
-/* battle_spawnEffectOnOwnPanel_8110222(r0 = caller's parameter bits, r5 = battle object) -> r2/r3 left by the spawn call.
- * The spawn code can change r4-r7, which the original keeps. */
+/* battle_spawnEffectOnOwnPanel_8110222(r0 = caller's parameter bits, r5 = battle object) */
 Next battle_spawnEffectOnOwnPanel_8110222(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     spawn_effect_on_object(G(BattleObject, R5), R0);

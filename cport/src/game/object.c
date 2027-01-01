@@ -2870,6 +2870,11 @@ CrackPanelResult_object_crackPanelDup1 crack_panel_object_crackPanelDup1(u32 x, 
     return damage_panel_at(x, y).result;
 }
 
+/* damage_panel_at for callers that only need to know whether the panel changed. */
+bool crack_panel_at(u32 panel_x, u32 panel_y) {
+    return damage_panel_at(panel_x, panel_y).result.changed != 0;
+}
+
 /* object_crackPanelDup1(r0 = panel x, r1 = panel y) -> r0 = 1 if the panel changed, else 0 */
 Next object_crackPanelDup1(void) {
     CrackPanelOutcome_object_crackPanelDup1 outcome = damage_panel_at(R0, R1);
@@ -3184,6 +3189,12 @@ BreakPanelResult break_or_crack_panel(u32 x, u32 y) {
     return break_panel(x, y, &checked_index);
 }
 
+/* break_panel for callers that only need to know whether the panel changed. */
+bool break_panel_at(u32 panel_x, u32 panel_y) {
+    u32 checked_index;
+    return break_panel(panel_x, panel_y, &checked_index).changed != 0;
+}
+
 /* object_breakPanel_dup3(r0 = panel x, r1 = panel y) -> r0 = 1 if broken or cracked */
 Next object_breakPanel_dup3(void) {
     u32 checked_index;
@@ -3293,6 +3304,11 @@ static SetPoisonResult set_panel_poison(u32 panelX, u32 panelY) {
 
     play_sound_effect(POISON_PANEL_SOUND, POISON_PANEL_TYPE);
     return (SetPoisonResult){1, flags, lookup.checkedIndex};
+}
+
+/* set_panel_poison for callers that only need to know whether the panel changed. */
+bool poison_panel_at(u32 panel_x, u32 panel_y) {
+    return set_panel_poison(panel_x, panel_y).changed != 0;
 }
 
 Next object_panel_setPoison(void) {

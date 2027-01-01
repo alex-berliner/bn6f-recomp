@@ -4795,16 +4795,10 @@ Next loc_8007204(void) {
 void map_tiles_reset_dimensions_to_default(void);
 Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
 
-/* register form: camera_init leaves the camera's position source in the second result register, and its typed
- * result (CameraSavedRegisters) does not carry that value. */
-static inline u32 call_camera_init_802FF4C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return R1;
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
+/* generated wrapper: camera_writeUnk03_14_80301b2 calls its typed function set_camera_shake_and_source directly (C values, no guest registers) */
+static inline void call_camera_writeUnk03_14_80301b2(u32 shakeEffectIndex, u32 positionSrcPtr) {
+    set_camera_shake_and_source((u8)shakeEffectIndex, positionSrcPtr);
 }
 
 enum {
@@ -4816,9 +4810,10 @@ enum {
 void camera_reset_to_origin(void) {
     map_tiles_reset_dimensions_to_default();
 
-    u32 position_source = call_camera_init_802FF4C(0, 0, 0, CAMERA_RESET_MAP_GROUP, 0);
+    u32 saved_y = camera_init(0, 0, 0, CAMERA_RESET_MAP_GROUP, 0);
 
-    set_camera_shake_and_source(CAMERA_NO_SHAKE, position_source);
+    /* the original hands on the Y scroll position that camera_init leaves as the source pointer */
+    call_camera_writeUnk03_14_80301b2(CAMERA_NO_SHAKE, saved_y);
 }
 
 Next camera_resetToOrigin_8007338(void) {
@@ -8355,7 +8350,6 @@ FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask);
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
 sub_80062EC_result run_sub_80062EC(u32 slot);
 CurPETNaviInfo read_cur_pet_navi(void);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* battle_showCommError (0x08007EB8): shows the comm-error text box and moves the
  * battle state to index 4. The script depends on the pet navi and battle effect bits. */

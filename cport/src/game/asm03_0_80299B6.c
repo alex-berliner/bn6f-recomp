@@ -215,11 +215,8 @@ static u32 sub_8029B16_register_form(void) {
     return R0;
 }
 
-/* register form: calls chatbox_runScript outside this file, which has no typed C interface yet */
-static void chatbox_runScript_register_form(u32 script_archive, u32 script_idx) {
-    R0 = script_archive;
-    R1 = script_idx;
-    GUEST_CALL(chatbox_runScript);
+static inline void chatbox_runScript_register_form(u32 archive, u32 script_idx) {
+    chatbox_runScript_impl((u16 *)(uintptr_t)archive, script_idx);
 }
 
 /* Drive one step of the first-battle tutorial chatbox.
@@ -435,11 +432,8 @@ static u32 step6_script_index(void) {
     return R0;
 }
 
-/* register form: calls chatbox_runScript outside this file, which has no typed C interface yet */
-static void chatbox_show_script(u32 archive, u32 script_idx) {
-    R0 = archive;
-    R1 = script_idx;
-    GUEST_CALL(chatbox_runScript);
+static inline void chatbox_show_script(u32 archive, u32 script_idx) {
+    chatbox_runScript_impl((u16 *)(uintptr_t)archive, script_idx);
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
@@ -5090,7 +5084,6 @@ Next sound_playSfx66(void) {
 }
 
 /* ── chatbox_runEText2030860Script_802B5DC ── */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* Run text script `script_idx` from the given text script archive in the chatbox. */
 void show_chatbox_script(u16 *archive, u32 script_idx) {
@@ -5110,7 +5103,6 @@ Next chatbox_runEText2030860Script_802B5DC(void) {
 }
 
 /* ── RunTextScriptBattleRunDialog ── */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* Run one script from the battle "Run" dialog text archive in the chatbox. */
 void run_battle_run_dialog_script(u16 *archive, u32 script_idx) {
@@ -6106,101 +6098,58 @@ Next sound_previewPlayIfReady(void) {
 }
 
 /* ── battle_initChipSelect_802BD60 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2;
-} call_battle_getStateTableEntryPtr_802C8EA_result;
-/* register form: generated wrapper: battle_getStateTableEntryPtr_802C8EA has no typed C interface yet */
-static inline call_battle_getStateTableEntryPtr_802C8EA_result call_battle_getStateTableEntryPtr_802C8EA(void) {
-    GUEST_CALL(battle_getStateTableEntryPtr_802C8EA);
-    return (call_battle_getStateTableEntryPtr_802C8EA_result){R0, R2};
+void run_chip_select_step(S20364C0 *menu);
+void clear_object_flag_byte(BattleObject *obj);
+S20364C0 *finish_timer_window_step(S20364C0 *window);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
+StateTableLookup find_state_table_entry(void);
+void clear_chip_select_strip(const S20364C0 *chip_select);
+
+enum {
+    /* phases: byte offsets into off_802BDA0 */
+    CHIP_SELECT_PHASE_START = 0,
+    CHIP_SELECT_PHASE_RUN = 4,
+    CHIP_SELECT_PHASE_END = 8,
+
+    CHIP_SELECT_WINDOW_ROW = 2,
+    CHIP_SELECT_WINDOW_MAP = 3, /* the background map */
+    CHIP_SELECT_WINDOW_WIDTH = 24,
+    CHIP_SELECT_WINDOW_HEIGHT = 18
+};
+
+/* One frame of the chip select: run its phase, put the window at its scroll column and clear the columns it left.
+ * Returns 0 once it is over. */
+u32 update_chip_select_screen(void) {
+    S20364C0 *menu = &eS20364C0;
+
+    menu->Unk_05 = TRUE; /* still running */
+    menu->TableEntryPtr = find_state_table_entry().entry;
+    menu->ChipSelectCursorPos = menu->Unk_06; /* the window's column in the frame before */
+
+    switch (menu->JumpOffset00) {
+    case CHIP_SELECT_PHASE_START:
+        finish_timer_window_step(menu);
+        break;
+    case CHIP_SELECT_PHASE_RUN:
+        run_chip_select_step(menu);
+        break;
+    case CHIP_SELECT_PHASE_END:
+        clear_object_flag_byte((BattleObject *)menu);
+        break;
+    default:
+        break; /* past the end of the table: out of domain */
+    }
+
+    copy_background_tile_block((s8)menu->Unk_06, CHIP_SELECT_WINDOW_ROW, CHIP_SELECT_WINDOW_MAP, unk_2034B30,
+                               CHIP_SELECT_WINDOW_WIDTH, CHIP_SELECT_WINDOW_HEIGHT);
+    clear_chip_select_strip(menu);
+    return menu->Unk_05;
 }
 
-typedef struct {
-    u32 r6, r7;
-} call_CopyBackgroundTiles_result_battle_initChipSelect_802BD60;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_battle_initChipSelect_802BD60
-call_CopyBackgroundTiles_battle_initChipSelect_802BD60(u32 r0, u32 r1, u32 r2, u16 *r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = (u32)(uintptr_t)r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_battle_initChipSelect_802BD60){R6, R7};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r4;
-    S20364C0 *r5;
-    u32 r6, r7;
-    bool c, v;
-} call_battle_chipSelect_handleUpDownInput_802C460_result;
-/* register form: generated wrapper: battle_chipSelect_handleUpDownInput_802C460 has no typed C interface yet */
-static inline call_battle_chipSelect_handleUpDownInput_802C460_result call_battle_chipSelect_handleUpDownInput_802C460(
-    u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_chipSelect_handleUpDownInput_802C460);
-    return (call_battle_chipSelect_handleUpDownInput_802C460_result){
-        R1, R2, R3, R4, G(S20364C0, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* eS20364C0: the chip select (Custom screen) state */
-#define oChipSelect_Phase        0x00 /* byte offset into the phase handler table */
-#define oChipSelect_Active       0x05
-#define oChipSelect_ScrollColumn 0x06 /* signed tile column of the window */
-#define oChipSelect_PrevColumn   0x07
-#define oChipSelect_TableEntry   0x18
-
-/* Run the handler for the current chip select phase (it expects the state in r5). */
-static void run_chip_select_phase(
-    u32 phase, u32 handler,
-    u32 chip_select) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = phase;
-    R1 = handler;
-    R5 = chip_select;
-    GUEST_CALL_ADDR(handler);
-}
-
-/* Per-frame chip select update: run the current phase, redraw the window and
- * handle up/down input. Returns the active flag. */
-/* register form: the callees must run at the original's stack depth, because a
- * stack address is left behind in r6 and is visible to the caller. */
-static u32 update_chip_select(void) {
-    u32 chip_select = A_eS20364C0;
-
-    SP -= 8; /* the original's frame: saved r5 and lr */
-
-    ST8(chip_select + oChipSelect_Active, 1);
-    ST32(chip_select + oChipSelect_TableEntry, call_battle_getStateTableEntryPtr_802C8EA().r0);
-    ST8(chip_select + oChipSelect_PrevColumn, LD8(chip_select + oChipSelect_ScrollColumn));
-
-    u32 phase = LD8(chip_select + oChipSelect_Phase);
-    run_chip_select_phase(phase, LD32(A_off_802BDA0 + phase), chip_select);
-    chip_select = R5;
-
-    /* copy the 24x18 tile window to tile block 3, at row 2 and the scroll column */
-    u32 column = (u32)LDS8(chip_select + oChipSelect_ScrollColumn);
-    SP -= 4; /* the state pointer is saved across the copy */
-    call_CopyBackgroundTiles_result_battle_initChipSelect_802BD60 copied =
-        call_CopyBackgroundTiles_battle_initChipSelect_802BD60(column, 2, 3, unk_2034B30, 0x18, 0x12);
-    SP += 4;
-
-    call_battle_chipSelect_handleUpDownInput_802C460_result input =
-        call_battle_chipSelect_handleUpDownInput_802C460(chip_select, copied.r6);
-
-    SP += 8;
-    return LD8((u32)(uintptr_t)input.r5 + oChipSelect_Active);
-}
-
-/* battle_initChipSelect_802BD60() -> r0 = active flag; r5 is preserved */
+/* battle_initChipSelect_802BD60() -> r0 = 0 once the chip select is over */
 Next battle_initChipSelect_802BD60(void) {
-    u32 caller_r5 = R5;
-    R0 = update_chip_select();
-    R5 = caller_r5;
+    R0 = update_chip_select_screen();
     RETURN_TO_CALLER();
 }
 
@@ -6224,7 +6173,7 @@ enum {
 
 /* Ends the timer-window step: the substate check runs first, then the state
  * word of the battle state it hands back is advanced. Returns that battle state. */
-static S20364C0 *finish_timer_window_step(S20364C0 *window) {
+S20364C0 *finish_timer_window_step(S20364C0 *window) {
     S20364C0 *checked = call_battle_checkTimerWindowSubstate_802C97E(window);
     ((TimerWindowHeader *)checked)->State = TIMER_WINDOW_NEXT_STATE;
     return checked;
@@ -6237,103 +6186,73 @@ Next battle_checkTimerWindowThenSetState4_802BDB4(void) {
 }
 
 /* ── battle_chipSelectStep_802BDC0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r5, r6, r7;
-} call_battle_chipSelectDrawMeterBlocks_802C85C_result;
-/* register form: generated wrapper: battle_chipSelectDrawMeterBlocks_802C85C has no typed C interface yet */
-static inline call_battle_chipSelectDrawMeterBlocks_802C85C_result call_battle_chipSelectDrawMeterBlocks_802C85C(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_chipSelectDrawMeterBlocks_802C85C);
-    return (call_battle_chipSelectDrawMeterBlocks_802C85C_result){R5, R6, R7};
-}
+void advance_battle_fade(BattleState *state);
+void advance_new_virus_notice(S20364C0 *menu, u16 *notice_archive);
+bool chip_select_wait_button_then_branch(S20364C0 *menu);
+void dispatch_battle_object_state_sub_802BE90(S20364C0 *menu);
+void dispatch_by_step(S20364C0 *object);
+void draw_meter_blocks(S20364C0 *chip_select);
+void sound_pushRequest(BattleObject *obj);
 
-typedef struct {
-    u32 r6, r7;
-} call_sound_pushRequest_802CA5C_result;
-/* register form: generated wrapper: sound_pushRequest_802CA5C has no typed C interface yet */
-static inline call_sound_pushRequest_802CA5C_result call_sound_pushRequest_802CA5C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sound_pushRequest_802CA5C);
-    return (call_sound_pushRequest_802CA5C_result){R6, R7};
-}
+/* One frame of the battle chip-select screen: run the current step, then draw the meter blocks and push any pending
+ * sound request. The frame in which the button wait ends with new virus data to show leaves both out. */
+void run_chip_select_step(S20364C0 *menu) {
+    switch (menu->CustMenuState) {
+    case CHIP_SELECT_OPEN:
+        dispatch_by_step(menu);
+        break;
+    case CHIP_SELECT_MENU:
+        dispatch_battle_object_state_sub_802BE90(menu);
+        break;
+    case CHIP_SELECT_WAIT_BUTTON:
+        if (chip_select_wait_button_then_branch(menu)) {
+            return;
+        }
+        break;
+    case CHIP_SELECT_VIRUS_DATA_NOTICE:
+        advance_new_virus_notice(menu, (u16 *)(uintptr_t)A_TextScriptYouGotNewVirusData);
+        break;
+    case CHIP_SELECT_FADE:
+        advance_battle_fade((BattleState *)menu);
+        break;
+    default:
+        break; /* past the end of the table: out of domain */
+    }
 
-/* Run the handler for the current chip-select step through its code address.
- * The handler gets the step's table offset in r0 and the state in r5; any other
- * registers it reads are still as on entry. Returns r5 as the handler leaves it. */
-static u32 run_chip_select_handler(
-    u32 stepOffset, u32 handler,
-    u32 state) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = stepOffset;
-    R1 = handler;
-    R5 = state;
-    GUEST_CALL_ADDR(handler);
-    return R5;
-}
-
-/* One frame of the battle chip-select screen: run the current step, then draw
- * the meter blocks and push any pending sound request. */
-/* register form: the callees must run at the original's stack depth (one word
- * below entry), because a stack address is left behind in r6 for the caller. */
-static void chip_select_step(S20364C0 *state) {
-    /* byte 1 of the state is the current step, stored as a byte offset into the handler table */
-    u32 stepOffset = LD8((u32)(uintptr_t)state + 1);
-    u32 handler = LD32(A_off_802BDDC + stepOffset);
-
-    SP -= 4; /* the word the original uses to save its return address */
-    state = G(S20364C0, run_chip_select_handler(stepOffset, handler, (u32)(uintptr_t)state));
-    state = G(S20364C0, call_battle_chipSelectDrawMeterBlocks_802C85C((u32)(uintptr_t)state).r5);
-    call_sound_pushRequest_802CA5C((u32)(uintptr_t)state);
-    SP += 4;
+    draw_meter_blocks(menu);
+    sound_pushRequest((BattleObject *)menu);
 }
 
 /* battle_chipSelectStep_802BDC0(r5 = chip-select state) */
 Next battle_chipSelectStep_802BDC0(void) {
-    chip_select_step(G(S20364C0, R5));
+    run_chip_select_step(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── object_dispatchByStep ── */
-/* object_dispatchByStep (0802BDF0): calls the handler for the object's current step.
- * The step is a byte at object+2, used directly as a byte offset into the handler table
- * at off_802BE04. Handler 0 is objStepFinishSetState4 (802BE0C), handler 4 is battleObject_tickProgressCounter_802BE36.
- * Returns the caller's return address, which the adapter restores into lr. */
+void finish_step_and_set_state4(S20364C0 *object);
+void tick_object(S20364C0 *obj);
 
-/* Calls a step handler through its code address. The original sets r0 to the step and
- * r1 to the handler address, then does mov lr, pc; bx r1. */
-/* register form: the handler is reached through a code address loaded from a table */
-static u32 call_step_handler(u32 step, u32 handler) {
-    R0 = step;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-    return R0;
+/* Steps of opening the chip select: byte offsets into off_802BE04 */
+enum { OPEN_STEP_CLEAR_STRIP = 0, OPEN_STEP_SCROLL_IN = 4 };
+
+/* Run the handler for the object's current step. */
+void dispatch_by_step(S20364C0 *object) {
+    switch (object->StateHandled) {
+    case OPEN_STEP_CLEAR_STRIP:
+        finish_step_and_set_state4(object);
+        break;
+    case OPEN_STEP_SCROLL_IN:
+        tick_object(object);
+        break;
+    default:
+        break; /* past the end of the table: out of domain */
+    }
 }
 
-/* Runs the handler for the object's current step. The original pushes the return
- * address before the call and pops it after, so the handler sees the same SP. */
-/* register form: the handler reads SP, so the return address is pushed and popped
- * around the call exactly as the original does */
-static u32 dispatch_by_step(S20364C0 *object, u32 return_addr) {
-    u32 step;
-    u32 handler;
-    u32 popped;
-
-    SP -= 4;
-    ST32(SP, return_addr);
-
-    step = LD8((u32)(uintptr_t)object + 2);
-    handler = LD32(A_off_802BE04 + step);
-    (void)call_step_handler(step, handler);
-
-    popped = LD32(SP);
-    SP += 4;
-    return popped;
-}
-
-/* object_dispatchByStep: r5 = object, lr = return address. Returns to the caller in lr. */
+/* object_dispatchByStep(r5 = object) */
 Next object_dispatchByStep(void) {
-    LR = dispatch_by_step(G(S20364C0, R5), LR);
+    dispatch_by_step(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6362,7 +6281,7 @@ enum {
 /* Finish the object's current step: blank a small rectangle at the top-left of
  * the background (tile 0), clear the BG2 horizontal scroll, post battle event
  * (0, 0), and move the object to the finished state. */
-static void finish_step_and_set_state4(S20364C0 *object) {
+void finish_step_and_set_state4(S20364C0 *object) {
     call_call_sub_3005EBA_objStepFinishSetState4_802BE0C(0, 0, CLEARED_RECT_BACKGROUND, 0, CLEARED_RECT_WIDTH,
                                                          CLEARED_RECT_HEIGHT);
 
@@ -6411,7 +6330,7 @@ static inline void call_run_display_update(u32 id) {
  * sequence is finished: the counter is pinned at 3, the state moves on
  * to 4 and the timer restarts.  Unless the object is in mode 2 (frozen),
  * its component and display are refreshed afterwards. */
-static void tick_object(S20364C0 *obj) {
+void tick_object(S20364C0 *obj) {
     /* register form: the callees bake the guest stack pointer into r6 (an
      * output the caller reads), so SP must sit exactly where the original's
      * push {lr} leaves it -- 4 below entry, holding the saved return address
@@ -6445,47 +6364,26 @@ Next battleObject_tickProgressCounter_802BE36(void) {
 /* ── battle_dispatchBattleObjectState_802BE90 ── */
 MenuDispatchResult dispatch_battle_object_battle_objectDispatchByType_802BEB4(S20364C0 *menu, u32 menuAddress,
                                                                               u32 animState);
-void dispatch_behavior_vtable(void);
+void dispatch_behavior_vtable(S20364C0 *menu);
 u32 update_heal_effect(S20364C0 *effect, u32 previous_address);
 StateHandlerResult run_object_state_handler_runObjectStateHandler_802C1D4(S20364C0 *object, u32 folder_open_value,
                                                                           u32 order_reset_value);
 
-/* State byte values: byte offsets into the four-entry handler table. */
-enum {
-    STATE_DISPATCH_BY_TYPE = 0x0,
-    STATE_DISPATCH_BEHAVIOR = 0x4,
-    STATE_HEAL_EFFECT = 0x8,
-    STATE_RUN_OBJECT_HANDLER = 0xC
-};
-
-/* Run the behavior routine for the battle object's current state. Only the
- * values the chosen handler produces are updated; the others stay as the
- * handler left them. */
-static void dispatch_battle_object_state_sub_802BE90(S20364C0 *menu, u32 *menuAddress, u32 *folderOpenValue,
-                                                     u32 *animState) {
+/* Run the routine for the menu's current state. */
+void dispatch_battle_object_state_sub_802BE90(S20364C0 *menu) {
     switch (menu->StateHandled) {
-    case STATE_DISPATCH_BY_TYPE: {
-        MenuDispatchResult byType =
-            dispatch_battle_object_battle_objectDispatchByType_802BEB4(menu, *menuAddress, *animState);
-
-        *menuAddress = byType.menuAddress;
-        *animState = byType.animState;
+    case STATE_DISPATCH_BY_TYPE:
+        dispatch_battle_object_battle_objectDispatchByType_802BEB4(menu, 0, 0);
         break;
-    }
     case STATE_DISPATCH_BEHAVIOR:
-        dispatch_behavior_vtable();
+        dispatch_behavior_vtable(menu);
         break;
     case STATE_HEAL_EFFECT:
-        *animState = update_heal_effect(menu, *animState);
+        update_heal_effect(menu, 0);
         break;
-    case STATE_RUN_OBJECT_HANDLER: {
-        StateHandlerResult handled =
-            run_object_state_handler_runObjectStateHandler_802C1D4(menu, *folderOpenValue, *animState);
-
-        *folderOpenValue = handled.folder_open_value;
-        *animState = handled.order_reset_value;
+    case STATE_RUN_OBJECT_HANDLER:
+        run_object_state_handler_runObjectStateHandler_802C1D4(menu, 0, 0);
         break;
-    }
     default:
         /* the table has only four entries; other states do not occur */
         break;
@@ -6494,9 +6392,7 @@ static void dispatch_battle_object_state_sub_802BE90(S20364C0 *menu, u32 *menuAd
 
 /* battle_dispatchBattleObjectState_802BE90: dispatch the battle object to its per-state handler. */
 Next battle_dispatchBattleObjectState_802BE90(void) {
-    SP -= 4;
-    dispatch_battle_object_state_sub_802BE90(G(S20364C0, R5), &R5, &R6, &R7);
-    SP += 4;
+    dispatch_battle_object_state_sub_802BE90(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6651,36 +6547,30 @@ Next battle_pickObjectAnimState_802BF0C(void) {
 }
 
 /* ── dispatchBattleObjectBehavior_802BF4C ── */
-/* register form: calls one of three behavior handlers outside this file via a
- * 3-entry Thumb function-pointer table indexed by the byte at [object+3].
- * The callee receives R0=selector, R1=its own function pointer, and a stack
- * frame offset by 4 (from the push {lr}), so SP must be decremented first.
- * The if/else picks the handler; GUEST_CALL cannot do dynamic dispatch. */
-void dispatch_behavior_vtable(void) {
-    u32 selector = LD8(R5 + 3);
-    R0 = selector;
-    R1 = LD32(A_off_802BF60 + selector);
+void chipSelectAnimTileStep(S20364C0 *menu);
+void dispatch_pending_selection(S20364C0 *menu);
+u32 setup_chip_soul_visual(S20364C0 *menu);
 
-    /* register form: push {lr} – callee builds its frame relative to SP;
-     * without this the returned stack-pointer values in r2/r6 are offset by 4 */
-    SP -= 4;
-    ST32(SP, LR);
-
-    if (selector == 0) {
-        GUEST_CALL(setupChipListVisual_802BF6C);
-    } else if (selector == 4) {
-        GUEST_CALL(battle_chipSelectAnimTileStep);
-    } else {
-        GUEST_CALL(submenu_dispatchPendingSelection);
+/* Run the menu's current step of showing the picked chip. */
+void dispatch_behavior_vtable(S20364C0 *menu) {
+    switch (menu->CustMenuStep) {
+    case PREVIEW_STEP_LOAD:
+        setup_chip_soul_visual(menu);
+        break;
+    case PREVIEW_STEP_TILES:
+        chipSelectAnimTileStep(menu);
+        break;
+    case PREVIEW_STEP_NAME:
+        dispatch_pending_selection(menu);
+        break;
+    default:
+        break; /* past the end of the table: out of domain */
     }
-
-    /* register form: pop {pc} – undo the push so SP is restored */
-    SP += 4;
 }
 
-/* dispatchBattleObjectBehavior_802BF4C: vtable tail-dispatch to a battle-object behavior handler */
+/* dispatchBattleObjectBehavior_802BF4C(r5 = menu) */
 Next dispatchBattleObjectBehavior_802BF4C(void) {
-    dispatch_behavior_vtable();
+    dispatch_behavior_vtable(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6746,7 +6636,7 @@ static inline void call_queue_gfx_transfer_sub_802BF6C(u32 src, u32 dest, u32 si
  * sources based on the menu's packed preview ID, queue two GFX transfers to VRAM,
  * and advance the custom menu to the next step.
  * Returns the chip data record's address for a chip preview, otherwise the pool's. */
-static u32 setup_chip_soul_visual(S20364C0 *menu) {
+u32 setup_chip_soul_visual(S20364C0 *menu) {
     /* Fill the chip pool with sequential indices, then shuffle them */
     u8 *pool = unk_2035320;
     for (u32 i = 0; i < CHIP_LIST_SIZE; i++) {
@@ -6827,238 +6717,111 @@ Next setupChipListVisual_802BF6C(void) {
 }
 
 /* ── battle_chipSelectAnimTileStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void battle_fillChipSelectRow(u16 *dest);
-/* generated wrapper: battle_fillChipSelectRow_802C588 calls its typed function battle_fillChipSelectRow directly (C values, no guest registers) */
-static inline void call_battle_fillChipSelectRow_802C588(u16 *dest) {
-    battle_fillChipSelectRow(dest);
-}
+u16 *copy_tile_block_rows(u32 column, u32 row, u16 *src, u32 width, u32 height);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct {
-    u32 r2, r6, r7;
-} call_blitTileBlockToRowBuffer_802C4B6_result_battle_chipSelectAnimTileStep;
-/* register form: generated wrapper: blitTileBlockToRowBuffer_802C4B6 has no typed C interface yet */
-static inline call_blitTileBlockToRowBuffer_802C4B6_result_battle_chipSelectAnimTileStep
-call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectAnimTileStep(u32 r0, u32 r1, u16 *r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = (u32)(uintptr_t)r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(blitTileBlockToRowBuffer_802C4B6);
-    return (call_blitTileBlockToRowBuffer_802C4B6_result_battle_chipSelectAnimTileStep){R2, R6, R7};
-}
+enum {
+    PREVIEW_TILE_COUNT = 42, /* 7 columns of 6 tiles */
+    PREVIEW_TILE_COLUMNS = 7,
+    PREVIEW_LEFT_COLUMN = 14,
+    PREVIEW_TOP_ROW = 10,
+    PREVIEW_TILES_PER_SOUND = 4,
+    PREVIEW_NAME_DELAY = 30 /* frames */
+};
 
-typedef struct {
-    u32 r1, r3, r4, r5, r6, r7, r10;
-    bool z, n, c, v;
-} call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){
-        R1, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+/* Shows one more tile of the picked chip's picture, in the shuffled order of unk_2035320, with a sound for every fourth.
+ * CustMenuStepTimer counts the tiles. After the last one the name follows, half a second later. */
+void chipSelectAnimTileStep(S20364C0 *menu) {
+    u16 tiles[PREVIEW_TILE_COUNT];
+    battle_fillChipSelectRow(tiles);
 
-/* battle_chipSelectAnimTileStep (0802C044): advances the chip-select tile animation.
- * Fills the row buffer, reads the animation index at obj+0x0B and blits one tile
- * block per step. Every 4th step plays the cursor sound. An index of 0x2A or more
- * ends the animation: obj+3 = 8 and the index becomes 0x1E. */
-
-typedef struct {
-    S20364C0 *r5;
-    u32 r6, r7, r10;
-} ChipSelectRegs;
-
-static ChipSelectRegs chipSelectAnimTileStep(S20364C0 *obj, u32 r7_entry, u32 r10_entry, u16 *row_buf) {
-    u32 index, tile, quotient, remainder;
-    call_blitTileBlockToRowBuffer_802C4B6_result_battle_chipSelectAnimTileStep blit;
-    call_PlaySoundEffect_result sound;
-
-    /* register form: the wrappers return r6/r7 as the callee leaves the guest registers.
-     * The original has r6 = row buffer for the whole body and r7 = tile table just before
-     * the blit, so those guest registers are set here. */
-    R6 = (u32)(uintptr_t)row_buf;
-    call_battle_fillChipSelectRow_802C588(G(u16, (u32)(uintptr_t)row_buf + 4));
-
-    index = LD8((u32)(uintptr_t)obj + 0xB);
-    if (index >= 0x2A) {
-        /* Animation finished: switch the object's state and restart the index. */
-        ST8((u32)(uintptr_t)obj + 3, 8);
-        ST8((u32)(uintptr_t)obj + 0xB, 0x1E);
-        return (ChipSelectRegs){obj, (u32)(uintptr_t)row_buf, r7_entry, r10_entry};
+    u32 shown = menu->CustMenuStepTimer;
+    if (shown >= PREVIEW_TILE_COUNT) {
+        menu->CustMenuStep = PREVIEW_STEP_NAME;
+        menu->CustMenuStepTimer = PREVIEW_NAME_DELAY;
+        return;
     }
 
-    /* The table byte selects the tile. Its halfword is copied to the row buffer head. */
-    tile = LD8(A_unk_2035320 + index);
-    ST16((u32)(uintptr_t)row_buf, LD16((u32)(uintptr_t)row_buf + 4 + tile * 2));
+    u32 tile = unk_2035320[shown];
+    copy_tile_block_rows(PREVIEW_LEFT_COLUMN + tile % PREVIEW_TILE_COLUMNS,
+                         PREVIEW_TOP_ROW + tile / PREVIEW_TILE_COLUMNS, &tiles[tile], 1, 1);
 
-    /* Split the tile into a column and a row for the blit (same as BIOS Div by 7). */
-    quotient = tile / 7;
-    remainder = tile % 7;
-    /* register form: r7 holds the tile table address when the blit is called. */
-    R7 = A_unk_2035320;
-    blit = call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectAnimTileStep(remainder + 0xE, quotient + 0xA, row_buf,
-                                                                               1, 1);
-
-    index += 1;
-    ST8((u32)(uintptr_t)obj + 0xB, index);
-
-    /* Every 4th step plays the cursor sound. */
-    if ((index & 3) == 3) {
-        sound = call_PlaySoundEffect(SOUND_UNK_7E, blit.r2);
-        return (ChipSelectRegs){G(S20364C0, sound.r5), sound.r6, sound.r7, sound.r10};
+    shown++;
+    menu->CustMenuStepTimer = shown;
+    if (shown % PREVIEW_TILES_PER_SOUND == PREVIEW_TILES_PER_SOUND - 1) {
+        play_sound_effect(SOUND_UNK_7E, 0);
     }
-    return (ChipSelectRegs){obj, blit.r6, blit.r7, r10_entry};
 }
 
-/* register form: the 0x74-byte row buffer lives on the guest stack, and its guest
- * address (SP after reserving the frame, which includes the lr slot) is passed to callees. */
+/* battle_chipSelectAnimTileStep(r5 = menu) */
 Next battle_chipSelectAnimTileStep(void) {
-    SP -= 0x78;
-    ChipSelectRegs regs = chipSelectAnimTileStep(G(S20364C0, R5), R7, R10, G(u16, SP));
-    SP += 0x78;
-    R5 = (u32)(uintptr_t)regs.r5;
-    R6 = regs.r6;
-    R7 = regs.r7;
-    R10 = regs.r10;
+    chipSelectAnimTileStep(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── submenu_dispatchPendingSelection ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2;
-} call_decodePackedIdFields_802C54C_result_submenu_dispatchPendingSelection;
-/* register form: generated wrapper: decodePackedIdFields_802C54C has no typed C interface yet */
-static inline call_decodePackedIdFields_802C54C_result_submenu_dispatchPendingSelection
-call_decodePackedIdFields_802C54C_submenu_dispatchPendingSelection(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(decodePackedIdFields_802C54C);
-    return (call_decodePackedIdFields_802C54C_result_submenu_dispatchPendingSelection){R0, R1, R2};
-}
+PackedIdFields decode_packed_id_decodePackedIdFields_802C54C(u32 packed, u32 high_in);
+void draw_chip_name_tile_row(u32 chip, u32 code);
+u32 textWindow_openDialog(u32 windowId, u16 *textScript);
+NumberPanel draw_number_panel(u16 *text_script, u32 value);
+CounterPanelResult draw_counter_panel(u32 value, u16 *text_archive);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct {
-    u32 r2, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_drawChipNameTileRow_result;
-/* register form: generated wrapper: drawChipNameTileRow has no typed C interface yet */
-static inline call_drawChipNameTileRow_result call_drawChipNameTileRow(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(drawChipNameTileRow);
-    return (call_drawChipNameTileRow_result){R2, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+enum {
+    PENDING_ID_NONE = 0xFFFF,
+    /* kinds of a packed ID */
+    PENDING_CHIP = 0,
+    PENDING_DIALOG = 1,
+    PENDING_HEAL = 2, /* goes on to STATE_HEAL_EFFECT */
+    PENDING_COUNTER = 3,
+    HEAL_EFFECT_DELAY = 30, /* frames */
+    SFX_CHIP_NAME_SHOWN = 0x96,
+    SFX_SELECTION_CONFIRM = 0x95
+};
 
-typedef struct {
-    u32 r1, r3, r4, r5, r6, r7, r10;
-    bool c, v;
-} call_PlaySoundEffect_result_submenu_dispatchPendingSelection;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_submenu_dispatchPendingSelection
-call_PlaySoundEffect_submenu_dispatchPendingSelection(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_submenu_dispatchPendingSelection){
-        R1, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_textWindow_openDialog_802C5B0_result;
-/* register form: generated wrapper: textWindow_openDialog_802C5B0 has no typed C interface yet */
-static inline call_textWindow_openDialog_802C5B0_result call_textWindow_openDialog_802C5B0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(textWindow_openDialog_802C5B0);
-    return (call_textWindow_openDialog_802C5B0_result){R2, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r2, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_submenu_drawNumberPanel_802C646_result;
-/* register form: generated wrapper: submenu_drawNumberPanel_802C646 has no typed C interface yet */
-static inline call_submenu_drawNumberPanel_802C646_result call_submenu_drawNumberPanel_802C646(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(submenu_drawNumberPanel_802C646);
-    return (call_submenu_drawNumberPanel_802C646_result){R2, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r2, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_submenu_drawCounterPanel_802C5E6_result;
-/* register form: generated wrapper: submenu_drawCounterPanel_802C5E6 has no typed C interface yet */
-static inline call_submenu_drawCounterPanel_802C5E6_result call_submenu_drawCounterPanel_802C5E6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(submenu_drawCounterPanel_802C5E6);
-    return (call_submenu_drawCounterPanel_802C5E6_result){R2, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-#define PENDING_ID_NONE          0xFFFF
-#define SUBMENU_TIMER_AFTER_PICK 0x1E /* frames before the menu accepts input again */
-#define SUBMENU_STATE_AFTER_PICK 0x08
-#define SFX_CHIP_NAME_SHOWN      0x96
-#define SFX_SELECTION_CONFIRM    0x95
-
-/* Finishes a pending menu selection once its countdown runs out.
- * Takes the submenu object pointer and returns it (the original leaves r5 as the callees left it). */
-static u32 dispatch_pending_selection(S20364C0 *obj) {
-    /* Count down; nothing else happens until the timer reaches zero. */
-    u8 timer = (u32)obj->CustMenuStepTimer - 1;
-    obj->CustMenuStepTimer = timer;
-    if (timer != 0) {
-        return (u32)(uintptr_t)obj;
+/* Once the countdown has run out, write the name of the pending selection with its sound, and go back to waiting for the
+ * next one. */
+void dispatch_pending_selection(S20364C0 *menu) {
+    menu->CustMenuStepTimer--;
+    if (menu->CustMenuStepTimer != 0) {
+        return;
     }
 
-    u16 pending = obj->ChipSelectScrollTimer;
-    if (pending == PENDING_ID_NONE) {
-        obj->StateHandledAndCustMenuStep = 0;
-        return (u32)(uintptr_t)obj;
-    }
+    if (menu->ChipSelectScrollTimer != PENDING_ID_NONE) {
+        u16 *texts = (u16 *)(uintptr_t)A_TextScript8736D74;
+        PackedIdFields id = decode_packed_id_decodePackedIdFields_802C54C(menu->ChipSelectScrollTimer, 0);
 
-    call_decodePackedIdFields_802C54C_result_submenu_dispatchPendingSelection sel =
-        call_decodePackedIdFields_802C54C_submenu_dispatchPendingSelection(pending);
-
-    if (sel.r0 == 0) {
-        /* Chip name row: draw it, then play the chip-name sound.
-         * The original also looks up the chip's code table here, but every outcome of that
-         * lookup reaches this same draw call, so the lookup does not change the result. */
-        call_drawChipNameTileRow_result row = call_drawChipNameTileRow(sel.r1, sel.r2);
-        call_PlaySoundEffect_result_submenu_dispatchPendingSelection snd =
-            call_PlaySoundEffect_submenu_dispatchPendingSelection(SFX_CHIP_NAME_SHOWN, row.r2);
-        obj = G(S20364C0, snd.r5);
-    } else if (sel.r0 == 1) {
-        /* Open a text dialog for the selection. */
-        call_textWindow_openDialog_802C5B0_result dialog = call_textWindow_openDialog_802C5B0(sel.r1);
-        call_PlaySoundEffect_result_submenu_dispatchPendingSelection snd =
-            call_PlaySoundEffect_submenu_dispatchPendingSelection(SFX_SELECTION_CONFIRM, dialog.r2);
-        obj = G(S20364C0, snd.r5);
-    } else if (sel.r0 == 2) {
-        /* Run the menu action, then reset the menu and return early (no state clear below). */
-        call_submenu_drawNumberPanel_802C646_result action = call_submenu_drawNumberPanel_802C646(sel.r1);
-        call_PlaySoundEffect_result_submenu_dispatchPendingSelection snd =
-            call_PlaySoundEffect_submenu_dispatchPendingSelection(SFX_SELECTION_CONFIRM, action.r2);
-        obj = G(S20364C0, snd.r5);
-        obj->CustMenuStepTimer = SUBMENU_TIMER_AFTER_PICK;
-        obj->StateHandled = SUBMENU_STATE_AFTER_PICK;
-        obj->CustMenuStep = 0;
-        return (u32)(uintptr_t)obj;
-    } else if (sel.r0 == 3) {
-        /* Run the second menu action. */
-        call_submenu_drawCounterPanel_802C5E6_result panel = call_submenu_drawCounterPanel_802C5E6(sel.r1);
-        call_PlaySoundEffect_result_submenu_dispatchPendingSelection snd =
-            call_PlaySoundEffect_submenu_dispatchPendingSelection(SFX_SELECTION_CONFIRM, panel.r2);
-        obj = G(S20364C0, snd.r5);
+        switch (id.kind) {
+        case PENDING_CHIP:
+            draw_chip_name_tile_row(id.low, id.high);
+            play_sound_effect(SFX_CHIP_NAME_SHOWN, 0);
+            break;
+        case PENDING_DIALOG:
+            textWindow_openDialog(id.low, texts);
+            play_sound_effect(SFX_SELECTION_CONFIRM, 0);
+            break;
+        case PENDING_HEAL:
+            draw_number_panel(texts, id.low);
+            play_sound_effect(SFX_SELECTION_CONFIRM, 0);
+            menu->CustMenuStepTimer = HEAL_EFFECT_DELAY;
+            menu->StateHandled = STATE_HEAL_EFFECT;
+            menu->CustMenuStep = 0;
+            return;
+        case PENDING_COUNTER:
+            draw_counter_panel(id.low, texts);
+            play_sound_effect(SFX_SELECTION_CONFIRM, 0);
+            break;
+        default: /* nothing to show */
+            break;
+        }
     }
-    /* Every other kind just clears the menu state. */
-    obj->StateHandledAndCustMenuStep = 0;
-    return (u32)(uintptr_t)obj;
+    menu->StateHandledAndCustMenuStep = 0;
 }
 
-/* submenu_dispatchPendingSelection: r5 -> r5 (thin adapter; other outputs come from the callees). */
+/* submenu_dispatchPendingSelection(r5 = menu) */
 Next submenu_dispatchPendingSelection(void) {
-    R5 = dispatch_pending_selection(G(S20364C0, R5));
+    dispatch_pending_selection(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7258,78 +7021,48 @@ Next sub_802C218(void) {
 }
 
 /* ── battle_chipSelectWaitButtonThenBranch_802C280 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r3;
-} call_table_GetByte16Row_203EAE0_800AB3A_result;
-/* register form: generated wrapper: table_GetByte16Row_203EAE0_800AB3A has no typed C interface yet */
-static inline call_table_GetByte16Row_203EAE0_800AB3A_result call_table_GetByte16Row_203EAE0_800AB3A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(table_GetByte16Row_203EAE0_800AB3A);
-    return (call_table_GetByte16Row_203EAE0_800AB3A_result){R0, R3};
-}
+ByteRowLookup get_byte_in_row(u32 row, u32 index);
 
-/* battle_chipSelectWaitButtonThenBranch_802C280 (0802C280-0802C2D0, THUMB, bn6f asm03_0.s:13242)
- * Chip-select wait state. obj = r5 (the state block). r7 is the input and output pointer register.
- * r6 is never written. Returns the new r7.
- */
+enum {
+    WAIT_BUTTON_IDLE = 0, /* CustMenuStep: wait for the button */
+    WAIT_BUTTON_COUNTDOWN = 4,
+    WAIT_BUTTON_KEYS = 0x0009, /* A or Start */
+    WAIT_BUTTON_FRAMES = 20,
+    NEW_VIRUS_DATA_BYTE = 10 /* of row 0 of the table at 0x203EAE0 */
+};
 
-/* The original's `b loc_802C4B2` is a tail jump into code that finishes the state change and
- * returns to our caller. Here it is a call through the code address; the caller then returns
- * straight away. Caveat: loc_802C4B2 may expect the lr pushed on entry, which this port does not
- * model. */
-static void tail_branch_to_802C4B2(void) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL(loc_802C4B2);
-}
-
-static u32 chip_select_wait_button_then_branch(S20364C0 *obj, u32 r7_in) {
-    if (obj->CustMenuStep == 0) {
-        /* Idle phase: wait for a key in mask 0x9 in either of the two key words. */
+/* Chip-select step that waits for A or Start on either side, lets 20 frames pass and goes on to the notice about new
+ * virus data, if there is some, or else to the fade. True when it went on to the notice: the original then leaves the
+ * step that called this one as well, by a branch to the end of a function with one more register on the stack. */
+bool chip_select_wait_button_then_branch(S20364C0 *menu) {
+    if (menu->CustMenuStep == WAIT_BUTTON_IDLE) {
         u32 keys = dword_2036824.unk_00_u16 | dword_203682C.unk_00_u16;
-
-        if (keys & 9) {
-            obj->CustMenuStepTimer = 0x14; /* start the countdown */
-            obj->CustMenuStep = 4;         /* advance to the countdown phase */
+        if (keys & WAIT_BUTTON_KEYS) {
+            menu->CustMenuStepTimer = WAIT_BUTTON_FRAMES;
+            menu->CustMenuStep = WAIT_BUTTON_COUNTDOWN;
         }
-        /* The original leaves r7 at dword_2036820 + 8 on this path. */
-        return A_dword_2036820 + 8;
+        return false;
     }
 
-    /* Countdown phase: decrement the byte counter. */
-    {
-        u32 remaining = (u32)obj->CustMenuStepTimer - 1u;
-        obj->CustMenuStepTimer = remaining;
-        if (remaining != 0) {
-            return r7_in; /* still counting down; r7 is untouched */
-        }
+    menu->CustMenuStepTimer--;
+    if (menu->CustMenuStepTimer != 0) {
+        return false;
     }
 
-    /* Countdown finished: look up the table row and pick the next state. */
-    {
-        u32 row_found = call_table_GetByte16Row_203EAE0_800AB3A(0, 0xA).r0;
-
-        if (row_found != 0) {
-            obj->CustMenuState = 0x0C;
-            obj->StateHandledAndCustMenuStep = 0;
-            tail_branch_to_802C4B2(); /* b loc_802C4B2 */
-            return r7_in;
-        }
-        obj->CustMenuState = 0x10;
-        obj->StateHandledAndCustMenuStep = 0;
-    }
-    return r7_in;
+    bool new_virus_data = get_byte_in_row(0, NEW_VIRUS_DATA_BYTE).byte_value != 0;
+    menu->CustMenuState = new_virus_data ? CHIP_SELECT_VIRUS_DATA_NOTICE : CHIP_SELECT_FADE;
+    menu->StateHandledAndCustMenuStep = 0;
+    return new_virus_data;
 }
 
-/* battle_chipSelectWaitButtonThenBranch_802C280(r5 = state block, r7 = r7) -> r7 */
+/* battle_chipSelectWaitButtonThenBranch_802C280(r5 = state block): always back to its caller, as only chip select's own C runs it */
 Next battle_chipSelectWaitButtonThenBranch_802C280(void) {
-    R7 = chip_select_wait_button_then_branch(G(S20364C0, R5), R7);
+    (void)chip_select_wait_button_then_branch(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_newVirusDataMessageStep_802C2D0 ── */
 ByteRowLookup get_byte_in_row(u32 row, u32 index);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 u32 chatbox_mask_eFlags(u32 flag_mask);
 
@@ -7369,7 +7102,7 @@ static void wait_for_chatbox_clear(S20364C0 *menu) {
 /* "New virus data" notice step. First counts a delay timer up on each call; once
  * it reaches the end, looks up the script index and runs the notice script.
  * Later calls wait for the chatbox to clear. */
-static void advance_new_virus_notice(S20364C0 *menu, u16 *notice_archive) {
+void advance_new_virus_notice(S20364C0 *menu, u16 *notice_archive) {
     s32 timer;
     u32 script_index;
 
@@ -7417,7 +7150,7 @@ void call_set_screen_fade(u32 duration, u32 mode) {
 }
 
 /* Start the battle's screen fade once, then move on when it has finished. */
-static void advance_battle_fade(BattleState *state) {
+void advance_battle_fade(BattleState *state) {
     if (state->SubPhaseInitFlag == 0) {
         call_set_screen_fade(BATTLE_FADE_ID, BATTLE_FADE_TIMER);
         state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
@@ -7438,7 +7171,7 @@ Next battle_advanceFade_802C328(void) {
 /* Clear the byte at offset 5 of the battle object (the header of a chip-select
  * entry). ASSUMPTION: the struct is BattleObject and offset 5 is its Param2 byte;
  * the summary does not name the struct, so confirm the field and its width (u8). */
-static void clear_object_flag_byte(BattleObject *obj) {
+void clear_object_flag_byte(BattleObject *obj) {
     obj->Param2 = 0;
 }
 
@@ -7575,82 +7308,35 @@ Next setupNaviDisplay_802C34E(void) {
 }
 
 /* ── battle_chipSelect_handleUpDownInput_802C460 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RowSpan clamp_row_span(s32 start, u32 length);
-typedef struct {
-    u32 start;
-    u32 drawable;
-    u32 length;
-    bool c;
-    bool v;
-} call_battle_chipSelectClampRowSpan_802C490_result;
-/* generated wrapper: battle_chipSelectClampRowSpan_802C490 calls its typed function clamp_row_span directly (C values, no guest registers) */
-static inline call_battle_chipSelectClampRowSpan_802C490_result call_battle_chipSelectClampRowSpan_802C490(u32 r0,
-                                                                                                           u32 length) {
-    RowSpan result = clamp_row_span((s32)r0, length);
-    return (call_battle_chipSelectClampRowSpan_802C490_result){result.start, result.drawable, result.length, false,
-                                                               false};
-}
-
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
-/* generated wrapper: call_sub_3005EBA calls its typed function fill_background_rect directly (C values, no guest registers) */
-static inline u32 call_call_sub_3005EBA_battle_chipSelect_handleUpDownInput_802C460(u32 x, u32 y, u32 background,
-                                                                                    u32 tile, u32 width, u32 height) {
-    return fill_background_rect(x, y, background, tile, width, height);
-}
 
 enum {
-    WRAPPED_SPAN_COLUMN_OFFSET = 0x18, /* added to the start when the cursor is past the other position */
+    STRIP_RIGHT_OF_WINDOW = 24, /* the width of the window */
     STRIP_TOP_ROW = 2,
     STRIP_BACKGROUND = 3,
-    STRIP_HEIGHT_battle_chipSelect_handleUpDownInput_802C460 = 0x12
+    STRIP_HEIGHT_battle_chipSelect_handleUpDownInput_802C460 = 18
 };
 
-typedef struct {
-    u32 status; /* whether the span is drawable, or the fill's result */
-    u32 tile;   /* tile used by the fill */
-} ChipSelectStripResult;
-
-/* When the chip-select cursor differs from the position in Unk_06, fills the background
- * strip between the two with tile 0, after clamping its column span.
- * Both incoming values are returned unchanged where nothing replaces them. */
-static ChipSelectStripResult chip_select_handle_updown(const S20364C0 *chip_select, u32 status, u32 tile) {
-    ChipSelectStripResult result = {status, tile};
-    s32 previous_pos = (s8)chip_select->Unk_06;
-    s32 cursor_pos = (s8)chip_select->ChipSelectCursorPos;
-    s32 start_column, column_count;
-    call_battle_chipSelectClampRowSpan_802C490_result span;
-
-    if (previous_pos == cursor_pos) {
-        return result;
+/* When the chip-select window moved in this frame, clears the columns of the background that it left. */
+void clear_chip_select_strip(const S20364C0 *chip_select) {
+    s32 column = (s8)chip_select->Unk_06;
+    s32 column_before = (s8)chip_select->ChipSelectCursorPos;
+    if (column == column_before) {
+        return;
     }
 
-    if (previous_pos > cursor_pos) {
-        column_count = previous_pos - cursor_pos;
-        start_column = cursor_pos;
-    } else {
-        column_count = cursor_pos - previous_pos;
-        start_column = previous_pos + WRAPPED_SPAN_COLUMN_OFFSET;
+    RowSpan span = column > column_before ? clamp_row_span(column_before, column - column_before)
+                                          : clamp_row_span(column + STRIP_RIGHT_OF_WINDOW, column_before - column);
+    if (span.drawable != 0) {
+        fill_background_rect(span.start, STRIP_TOP_ROW, STRIP_BACKGROUND, 0, span.length,
+                             STRIP_HEIGHT_battle_chipSelect_handleUpDownInput_802C460);
     }
-
-    span = call_battle_chipSelectClampRowSpan_802C490(start_column, column_count);
-    result.status = span.drawable;
-    if (span.drawable == 0) { /* nothing of the span is left after clamping */
-        return result;
-    }
-
-    result.status = call_call_sub_3005EBA_battle_chipSelect_handleUpDownInput_802C460(
-        span.start, STRIP_TOP_ROW, STRIP_BACKGROUND, 0, span.length,
-        STRIP_HEIGHT_battle_chipSelect_handleUpDownInput_802C460);
-    result.tile = 0;
-    return result;
 }
 
-/* battle_chipSelect_handleUpDownInput_802C460: 0802C460-0802C490 THUMB */
+/* battle_chipSelect_handleUpDownInput_802C460(r5 = chip-select state) */
 Next battle_chipSelect_handleUpDownInput_802C460(void) {
-    ChipSelectStripResult result = chip_select_handle_updown(G(S20364C0, R5), R2, R3);
-    R2 = result.status;
-    R3 = result.tile;
+    clear_chip_select_strip(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8194,83 +7880,43 @@ Next battle_drawCounterDigitsToRow_802C6EC(void) {
 }
 
 /* ── drawChipNameTileRow ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline void call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines,
+                               u32 glyph_tiles, u32 palette_offset);
+u16 *copy_tile_block_rows(u32 column, u32 row, u16 *src, u32 width, u32 height);
+
+enum {
+    CHIP_LABEL_WIDTH = 8,
+    CHIP_LABEL_VRAM = 0x600BA80,
+    CHIP_LETTER_WIDTH = 1,
+    CHIP_LETTER_VRAM = 0x600BC80,
+    CHIP_LETTER_TILES = 0x91E4, /* the background entries of its upper and lower tile */
+    CHIP_LABEL_LINES = 1,
+    CHIP_TEXT_PALETTE = 8,
+
+    CHIP_NAME_COLUMN = 2,
+    CHIP_CODE_COLUMN = 11,
+    CHIP_TEXT_ROW = 12,
+    CHIP_NAME_BLOCK_WIDTH = 9,
+    CHIP_TEXT_BLOCK_HEIGHT = 2
+};
+
+/* Write a chip's name and its code letter into the window of the chip select. The names come in two archives of 256. */
+void draw_chip_name_tile_row(u32 chip, u32 code) {
+    u16 *const *names = (u16 *const *)(uintptr_t)A_off_802C7C4;
+    render_text_entry(names[chip >> 8], chip & 0xFF, A_unk_2035320, CHIP_LABEL_VRAM, CHIP_LABEL_WIDTH, CHIP_LABEL_LINES,
+                      A_dword_86B7AE0, CHIP_TEXT_PALETTE);
+    copy_tile_block_rows(CHIP_NAME_COLUMN, CHIP_TEXT_ROW, (u16 *)&byte_802C7EC, CHIP_NAME_BLOCK_WIDTH,
+                         CHIP_TEXT_BLOCK_HEIGHT);
+
+    u16 code_tiles[CHIP_TEXT_BLOCK_HEIGHT] = {CHIP_LETTER_TILES, CHIP_LETTER_TILES + 1};
+    copy_tile_block_rows(CHIP_CODE_COLUMN, CHIP_TEXT_ROW, code_tiles, 1, CHIP_TEXT_BLOCK_HEIGHT);
+    render_text_entry((u16 *)(uintptr_t)A_TextScript86EF71C, code, A_unk_2035520, CHIP_LETTER_VRAM, CHIP_LETTER_WIDTH,
+                      CHIP_LABEL_LINES, A_dword_86B7AE0, CHIP_TEXT_PALETTE);
 }
 
-typedef struct {
-    u32 r5, r7;
-} call_blitTileBlockToRowBuffer_802C4B6_result_drawChipNameTileRow;
-/* register form: generated wrapper: blitTileBlockToRowBuffer_802C4B6 has no typed C interface yet */
-static inline call_blitTileBlockToRowBuffer_802C4B6_result_drawChipNameTileRow
-call_blitTileBlockToRowBuffer_802C4B6_drawChipNameTileRow(u32 r0, u32 r1, Rec_byte_802C7EC *r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = (u32)(uintptr_t)r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(blitTileBlockToRowBuffer_802C4B6);
-    return (call_blitTileBlockToRowBuffer_802C4B6_result_drawChipNameTileRow){R5, R7};
-}
-
-/* Tile constants from the original's literal pool. */
-#define CHIP_NAME_TILE_PAIR  0x91E4u    /* first of two consecutive tile numbers (second is +1) */
-#define CHIP_NAME_LINE1_DEST 0x600BA80u /* destination for the first name line */
-#define CHIP_NAME_LINE2_DEST 0x600BC80u /* destination for the second name line */
-
-/* Draws one chip-name tile row. packed = (name table index << 8) | glyph.
- * caller_r1 is the caller's r1, passed to the final text draw as the original does. */
-void draw_chip_name_tile_row(u32 packed, u32 caller_r1) {
-    u32 name_index, name_ptr, glyph;
-    Rec_byte_802C7EC *row_buf;
-
-    /* register form: the 0x70-byte row buffer lives on the guest stack and is passed to
-     * blitTileBlockToRowBuffer by address, so SP must be moved to place it. The 12 bytes
-     * above it stand in for the original's saved r0/r1/buffer pushes, keeping callees at
-     * the same stack depth. */
-    SP -= 0x84;
-    row_buf = G(Rec_byte_802C7EC, SP + 12);
-
-    /* Look up the chip name text for this table index and draw it. */
-    name_index = (packed >> 8) << 2;
-    name_ptr = LD32(A_off_802C7C4 + name_index);
-    glyph = packed & 0xFF;
-    call_renderTextGfx_8045F8C(name_ptr, glyph, A_unk_2035320, CHIP_NAME_LINE1_DEST, 8, 1, A_dword_86B7AE0, 8);
-
-    /* Blit the separator tiles into the first line. */
-    call_blitTileBlockToRowBuffer_802C4B6_drawChipNameTileRow(2, 0xC, &byte_802C7EC, 9, 2);
-
-    /* Build the two-tile pair in the row buffer and blit it into the second line. */
-    ST16((u32)(uintptr_t)row_buf, CHIP_NAME_TILE_PAIR);
-    ST16((u32)(uintptr_t)row_buf + 2, CHIP_NAME_TILE_PAIR + 1);
-    call_blitTileBlockToRowBuffer_802C4B6_drawChipNameTileRow(0xB, 0xC, row_buf, 1, 2);
-
-    /* Final text draw, with the caller's r1 restored as the original does. */
-    call_renderTextGfx_8045F8C(A_TextScript86EF71C, caller_r1, A_unk_2035520, CHIP_NAME_LINE2_DEST, 1, 1,
-                               A_dword_86B7AE0, 8);
-
-    /* register form: releases the frame reserved above. */
-    SP += 0x84;
-}
-
-/* drawChipNameTileRow: 0802C75C-0802C810 THUMB.
- * inputs: r0 r1 r10 lr; outputs: r2 r5 r6 r7 r8 r9 r10 r11 r12;
- * clobbers: nz c v r0 r1 r3 r4 lr; preserved: r5 r8 r9. */
+/* drawChipNameTileRow(r0 = chip, r1 = code) */
 Next drawChipNameTileRow(void) {
-    /* The original pops r5 back on exit, and the calls clobber it, so keep the entry value. */
-    u32 saved_r5 = R5;
     draw_chip_name_tile_row(R0, R1);
-    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -8308,15 +7954,7 @@ Next battle_drawChipSelectRowTilemapBlock_802C810(void) {
 }
 
 /* ── battle_chipSelectDrawMeterBlocks_802C85C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u16 *copy_tile_block_rows(u32 column, u32 row, u16 *src, u32 width, u32 height);
-/* generated wrapper: blitTileBlockToRowBuffer_802C4B6 calls its typed function copy_tile_block_rows directly (C values, no guest registers) */
-static inline void call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMeterBlocks_802C85C(u32 column, u32 row,
-                                                                                                  u16 *src, u32 width,
-                                                                                                  u32 height) {
-    (u32)(uintptr_t) copy_tile_block_rows(column, row, src, width, height);
-}
-
 /* battle_chipSelectDrawMeterBlocks_802C85C: 0802C85C-0802C8B0 THUMB, bn6f asm03_0.s:14067 */
 
 enum {
@@ -8330,26 +7968,22 @@ enum {
 
 /* Draws the blinking meter blocks of the chip-select screen.
  * Does nothing while the pulse phase is zero. Otherwise it picks one of two
- * tile sets from a bit of the current frame flags and blits it into the row buffer.
- * Returns the current frame pointer if it drew, else previous_value unchanged. */
-static u32 draw_meter_blocks(S20364C0 *chip_select, u32 previous_value) {
+ * tile sets from a bit of the current frame flags and blits it into the row buffer. */
+void draw_meter_blocks(S20364C0 *chip_select) {
     if (chip_select->PulsePhase == 0) {
-        return previous_value;
+        return;
     }
 
-    u16 *frame = eToolkit.CurFramePtr;
-    u16 frame_flags = *frame;
+    u16 frame_flags = *eToolkit.CurFramePtr;
     u32 table_offset = (frame_flags & METER_BLINK_FRAME_FLAG) ? SECOND_TILE_SET_OFFSET : 0;
     u16 *tile_blocks = meter_tile_sets[table_offset / sizeof(*meter_tile_sets)];
 
-    call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMeterBlocks_802C85C(METER_COLUMN, METER_ROW, tile_blocks,
-                                                                                   METER_WIDTH, METER_HEIGHT);
-    return (uintptr_t)frame;
+    copy_tile_block_rows(METER_COLUMN, METER_ROW, tile_blocks, METER_WIDTH, METER_HEIGHT);
 }
 
-/* battle_chipSelectDrawMeterBlocks_802C85C(r5 = object, r10 = toolkit) -> r7 */
+/* battle_chipSelectDrawMeterBlocks_802C85C(r5 = object) */
 Next battle_chipSelectDrawMeterBlocks_802C85C(void) {
-    R7 = draw_meter_blocks(G(S20364C0, R5), R7);
+    draw_meter_blocks(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8496,12 +8130,8 @@ enum {
 
 /* Find this side's entry in the battle state table.
  * Returns the table entry address and its byte offset in the table. */
-typedef struct {
-    u32 entry;       /* dword_2036820 + side_offset */
-    u32 side_offset; /* PlayerSide * entry size */
-} StateTableLookup;
 
-static StateTableLookup find_state_table_entry(void) {
+StateTableLookup find_state_table_entry(void) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
     u32 player_side = battle_state->PlayerSide;
     u32 side_offset = player_side * STATE_TABLE_ENTRY_SIZE;
@@ -8927,7 +8557,7 @@ static inline void call_fifo_pushRecord16_8009FF8_sound_pushRequest_802CA5C(u32 
 #define SOUND_REQ_FLAG_BIT   0x40000000u
 #define SOUND_REQ_PARAM      0xB200u
 
-static void sound_pushRequest(BattleObject *obj) {
+void sound_pushRequest(BattleObject *obj) {
     s32 slot = (s8)obj->Param3;
     u32 word = (slot << 3) + SOUND_REQ_SLOT_BIAS;
     word &= SOUND_REQ_SLOT_MASK;

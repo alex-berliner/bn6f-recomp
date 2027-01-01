@@ -427,6 +427,8 @@ battle_checkBgParamsUnset_802E86C	nothing	1	dead code (north_star.dead_code()), 
 battle_checkEnemySameRowNearTarget	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_checkPanelForOpposingObject_80E02AC	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_checkPanelTypeMatch	nothing	1	dead code (north_star.dead_code()), no call of it exists
+battle_chipSelectAnimTileStep	filled	4	synthetic calls with a tile number of 42 or more in the shuffled list of 0 to 41: the original copies a word of its stack behind its row buffer
+battle_chipSelectStep_802BDC0	filled	2	snap_fill_2: a tile number of 0xBD in the shuffled list of 0 to 41: the original copies a word of its stack behind its row buffer; snap_fill_10: the reference run calls the installed adapter of battle_chipSelectWaitButtonThenBranch_802C280, which returns one level where the original leaves two, so the reference draws the meter blocks and the C, like the original, does not
 battle_clearEntryByteByMode_802D1EC	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_clearExtraVarsSetUpdateState	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_clearFlag8AndCall3005EBA_801DD60	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -734,6 +736,7 @@ dead_802FA44	nothing	1	dead code (north_star.dead_code()), no call of it exists
 dead_811019C	nothing	1	dead code (north_star.dead_code()), no call of it exists
 dead_8128A38	nothing	1	dead code (north_star.dead_code()), no call of it exists
 dead_813D658	nothing	1	dead code (north_star.dead_code()), no call of it exists
+dispatchBattleObjectBehavior_802BF4C	filled	2	synthetic calls with a tile number of 42 or more in the shuffled list of 0 to 41: the original copies a word of its stack behind its row buffer
 eStruct200A008_getUnk00	nothing	1	dead code (north_star.dead_code()), no call of it exists
 eStruct200A008_getUnk02	nothing	1	dead code (north_star.dead_code()), no call of it exists
 eStruct200A008_getUnk03	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -874,6 +877,7 @@ object_despawn	nothing	1	dead code (north_star.dead_code()), no call of it exist
 object_destroyClearRelatedAlways	nothing	1	dead code (north_star.dead_code()), no call of it exists
 object_destroyWithHitEffect	nothing	1	dead code (north_star.dead_code()), no call of it exists
 object_dimStateUpdate	nothing	1	dead code (north_star.dead_code()), no call of it exists
+object_dispatchByType_8003AFA	filled	1	snap_fill_3: object type 0x80, past the six entries of off_80039F8: the original jumps through a word of code behind the table
 object_dispatchScreenDimAction	nothing	1	dead code (north_star.dead_code()), no call of it exists
 object_dispatchTypeUpdate	nothing	1	dead code (north_star.dead_code()), no call of it exists
 object_emptyHandler_80E7D80	nothing	1	dead code (north_star.dead_code()), no call of it exists

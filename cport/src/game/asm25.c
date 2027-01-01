@@ -1538,8 +1538,6 @@ Next cutsceneWeather_update_808FE74(void) {
 Rec_battleObject_togglePlayerAllyLockout_object *battleObject_togglePlayerAllyLockout(
     Rec_battleObject_togglePlayerAllyLockout_object *object);
 void run_ai_dispatch(void);
-SavedRegs_battleObject_updateSpriteGfxForAll_8046854 battleObject_updateSpriteGfxForAll(
-    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller);
 
 enum {
     CYBER_WORLD_MAP_GROUP = 0x83,
@@ -1552,9 +1550,8 @@ enum {
  * The frame logic only applies in the Cyber World maps.  There it re-applies
  * the player-ally lockout and, unless the ally is locked out, dispatches
  * enemy AI and refreshes every object's sprite graphics.
- *
- * `caller` holds the values the sprite refresh carries over for the caller. */
-static void runCyberWorldFrame(SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller) {
+ */
+void runCyberWorldFrame(void) {
     GameState *gameState = eToolkit.GameStatePtr;
     u8 mapGroup = gameState->MapGroup;
     u8 mapNumber = gameState->MapNumber;
@@ -1574,16 +1571,13 @@ static void runCyberWorldFrame(SavedRegs_battleObject_updateSpriteGfxForAll_8046
 
     run_ai_dispatch();
 
-    battleObject_updateSpriteGfxForAll(caller);
+    battleObject_updateSpriteGfxForAll();
 }
 
 Next battle_runBattleFrameForCyberWorld_808FEA4(void) {
-    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 saved = {R4, R5, R6, R7, R8, R9, R12};
-
-    runCyberWorldFrame(saved);
-
-    R4 = saved.r4, R5 = saved.r5, R6 = saved.r6, R7 = saved.r7;
-    R8 = saved.r8, R9 = saved.r9, R12 = saved.r12;
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    runCyberWorldFrame();
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
 

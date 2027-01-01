@@ -280,195 +280,63 @@ Next e_getField18Ptr(void) {
 }
 
 /* ── battle_performBeastOutBattleAiTick_81419A0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    bool z, n;
-} call_pet_testIsMapGroupAllowed_8141AA8_result;
-/* register form: generated wrapper: pet_testIsMapGroupAllowed_8141AA8 has no typed C interface yet */
-static inline call_pet_testIsMapGroupAllowed_8141AA8_result call_pet_testIsMapGroupAllowed_8141AA8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(pet_testIsMapGroupAllowed_8141AA8);
-    return (call_pet_testIsMapGroupAllowed_8141AA8_result){ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
+u32 check_map_group_allowed(void);
 work_area_init_result do_work_area_init(void);
-/* generated wrapper: initWorkArea5_80468BA calls its typed function do_work_area_init directly (C values, no guest registers) */
-static inline void call_sub_80468BA(void) {
-    do_work_area_init();
-}
-
 AiChipQueueSlot init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(u32 owner, u32 index, u32 data);
-/* generated wrapper: battleObject_initAIChipQueueSlot_80468C6 calls its typed function init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6 directly (C values, no guest registers) */
-static inline void call_battleObject_initAIChipQueueSlot_80468C6(u32 owner, u32 index, u32 data) {
-    init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(owner, index, data);
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_callAIDispatch_8046818_result;
-/* register form: generated wrapper: battle_callAIDispatch_8046818 has no typed C interface yet */
-static inline call_battle_callAIDispatch_8046818_result call_battle_callAIDispatch_8046818(void) {
-    GUEST_CALL(battle_callAIDispatch_8046818);
-    return (call_battle_callAIDispatch_8046818_result){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9;
-    Toolkit *r10;
-    u32 r11, r12;
-} call_battleObject_updateSpriteGfxForAll_8046854_result;
-/* register form: generated wrapper: battleObject_updateSpriteGfxForAll_8046854 has no typed C interface yet */
-static inline call_battleObject_updateSpriteGfxForAll_8046854_result call_battleObject_updateSpriteGfxForAll_8046854(
-    void) {
-    GUEST_CALL(battleObject_updateSpriteGfxForAll_8046854);
-    return (call_battleObject_updateSpriteGfxForAll_8046854_result){R2,  R3, R4, R5, R6, R7, R8, R9, G(Toolkit, R10),
-                                                                    R11, R12};
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_battle_gfx_renderLatticeOrSpinner_811E0BA_result;
-/* register form: generated wrapper: battle_gfx_renderLatticeOrSpinner_811E0BA has no typed C interface yet */
-static inline call_battle_gfx_renderLatticeOrSpinner_811E0BA_result call_battle_gfx_renderLatticeOrSpinner_811E0BA(
-    void) {
-    GUEST_CALL(battle_gfx_renderLatticeOrSpinner_811E0BA);
-    return (call_battle_gfx_renderLatticeOrSpinner_811E0BA_result){R4, R5, R6, R7};
-}
-
+void run_ai_dispatch(void);
+void render_lattice_or_spinner(void);
 u32 cutscene_script_position(void);
-/* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
-static inline bool call_IsCutsceneScriptNonNull(void) {
-    u32 result = cutscene_script_position();
-    return result == 0;
-}
-
 OwBusyQuery owPlayer_queryBusy(void);
-/* generated wrapper: owPlayer_isBusyOrCutsceneActive_809E462 calls its typed function owPlayer_queryBusy directly (C values, no guest registers) */
-static inline bool call_owPlayer_isBusyOrCutsceneActive_809E462(void) {
-    OwBusyQuery result = owPlayer_queryBusy();
-    return result.busy == 0;
-}
-
 u32 screen_fade_active_flag(void);
-/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
-static inline bool call_IsScreenFadeActive_battle_performBeastOutBattleAiTick_81419A0(void) {
-    u32 result = screen_fade_active_flag();
-    return (u32)result == (u32)1;
-}
-
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_battle_performBeastOutBattleAiTick_81419A0(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7;
-    bool z, n;
-} call_battle_canBeastOut_8141AD2_result;
-/* register form: generated wrapper: battle_canBeastOut_8141AD2 has no typed C interface yet */
-static inline call_battle_canBeastOut_8141AD2_result call_battle_canBeastOut_8141AD2(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_canBeastOut_8141AD2);
-    return (call_battle_canBeastOut_8141AD2_result){R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-/* register form: generated wrapper: battle_beastSpEvolveStep_8141A10 has no typed C interface yet */
-static inline void call_battle_beastSpEvolveStep_8141A10(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_beastSpEvolveStep_8141A10);
-}
-
+u32 can_beast_out(Rec_can_beast_out_battle_object *battle_object);
+s32 beast_sp_evolve_step(Rec_beast_sp_evolve_step_obj *obj);
 void tickBeastOutActionCooldown(BattleObject *obj);
-/* generated wrapper: battleObject_tickBeastOutActionCooldown_8141A70 calls its typed function tickBeastOutActionCooldown directly (C values, no guest registers) */
-static inline void call_battleObject_tickBeastOutActionCooldown_8141A70(BattleObject *obj) {
-    tickBeastOutActionCooldown(obj);
-}
 
-/* Per-frame beast-out battle AI tick.
- * Gates beast evolution / action-cooldown behind map-group check, one-shot init,
- * per-frame helpers, cutscene/busy/fade/chatbox gates, and the pet subsystem.
- * Original saves r4-r7 via push/pop; we restore r5 (the only preserved register
- * not also listed as an input) in the adapter. */
+enum {
+    PET_ACTOR = 1, /* actors of the two AI chip queues */
+    PET_RIVAL_ACTOR = 2,
+    SCREEN_FADE_RUNNING = 1,
+    CHATBOX_OPEN = 0x80,    /* bit of the chatbox event flags */
+    SUBSYSTEM_OVERWORLD = 4 /* value of SubsystemIndex */
+};
 
-#define A_byte_2001013 0x2001013u /* offset +3 within eStruct2001010 */
-
-static void performBeastOutBattleAiTick(void) {
-    /* Check whether the pet's map group is allowed in battle. */
-    call_pet_testIsMapGroupAllowed_8141AA8_result petOk = call_pet_testIsMapGroupAllowed_8141AA8(A_eStruct2001010);
-    if (!petOk.z) {
-        return; /* group not allowed → exit */
-    }
-
-    /* One-shot "initialise this battle" flag at eStruct2001010 + 3. */
-    u8 *flagAddr = &eStruct2001010.Unk_03;
-    if (*flagAddr != 0) {
-        *flagAddr = 0; /* consume the flag */
-        call_sub_80468BA();
-        call_battleObject_initAIChipQueueSlot_80468C6(1, 0, 0);
-        call_battleObject_initAIChipQueueSlot_80468C6(2, 1, 0);
-    }
-
-    /* Unconditional per-frame helpers (these set r4-r12, r10). */
-    call_battle_callAIDispatch_8046818();
-    call_battleObject_updateSpriteGfxForAll_8046854_result gfx = call_battleObject_updateSpriteGfxForAll_8046854();
-    call_battle_gfx_renderLatticeOrSpinner_811E0BA_result lattice = call_battle_gfx_renderLatticeOrSpinner_811E0BA();
-
-    /* r10 (toolkit ptr) is live from updateSpriteGfxForAll; subsequent
-     * gate calls read it but do not modify it. */
-    Toolkit *toolkitPtr = gfx.r10;
-
-    /* Gate: no cutscene script running (Z must be set). */
-    if (!call_IsCutsceneScriptNonNull()) {
+/* The beast-out battle's frame on the overworld map. It sets up the two AI chip queues once, runs the AI and the sprites, and
+ * with nothing else going on (cutscene, busy player, fade, chatbox, other screen) moves the beast-out on or counts
+ * its cooldown down. */
+void performBeastOutBattleAiTick(void) {
+    if (check_map_group_allowed() != 0) {
         return;
     }
 
-    /* Gate: overworld player not busy / no cutscene (Z must be set). */
-    if (!call_owPlayer_isBusyOrCutsceneActive_809E462()) {
+    if (eStruct2001010.Unk_03 != 0) {
+        eStruct2001010.Unk_03 = 0;
+        do_work_area_init();
+        init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(PET_ACTOR, 0, 0);
+        init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(PET_RIVAL_ACTOR, 1, 0);
+    }
+
+    run_ai_dispatch();
+    battleObject_updateSpriteGfxForAll();
+    render_lattice_or_spinner();
+
+    if (cutscene_script_position() != 0 || owPlayer_queryBusy().busy != 0 ||
+        screen_fade_active_flag() == SCREEN_FADE_RUNNING || chatbox_mask_eFlags(CHATBOX_OPEN) != 0 ||
+        eToolkit.GameStatePtr->SubsystemIndex != SUBSYSTEM_OVERWORLD) {
         return;
     }
 
-    /* Gate: screen fade must be active (Z clear → NE to continue). */
-    if (call_IsScreenFadeActive_battle_performBeastOutBattleAiTick_81419A0()) {
-        return;
-    }
-
-    /* Gate: chatbox mask flag 0x80 must be clear (Z set → continue). */
-    if (!call_chatbox_mask_eFlags2009F38_battle_performBeastOutBattleAiTick_81419A0(0x80)) {
-        return;
-    }
-
-    /* Gate: game subsystem index must be 4 (pet subsystem). */
-    GameState *gameStatePtr = G(GameState, G(Toolkit, toolkitPtr)->GameStatePtr);
-    if (gameStatePtr->SubsystemIndex != 4) {
-        return;
-    }
-
-    /* Decide: beast-out or tick the action cooldown.
-     * Uses the live r5 left by renderLatticeOrSpinner. */
-    call_battle_canBeastOut_8141AD2_result can = call_battle_canBeastOut_8141AD2(lattice.r5);
-
-    if (can.z) {
-        call_battle_beastSpEvolveStep_8141A10(can.r4, can.r5, can.r6, can.r7);
+    if (can_beast_out((Rec_can_beast_out_battle_object *)&eStruct2001010) == 0) {
+        beast_sp_evolve_step((Rec_beast_sp_evolve_step_obj *)&eStruct2001010);
     } else {
-        call_battleObject_tickBeastOutActionCooldown_8141A70(G(BattleObject, can.r5));
+        tickBeastOutActionCooldown((BattleObject *)&eStruct2001010);
     }
 }
 
-/* battle_performBeastOutBattleAiTick_81419A0(r4, r6, r7, r10, lr) */
 Next battle_performBeastOutBattleAiTick_81419A0(void) {
-    /* register form: the original saves/restores r4-r7 via push {r4-r7,lr}/pop; the wrappers
-     * set r5 and battle_beastSpEvolveStep_8141A10 may change r4, r6 and r7 */
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     performBeastOutBattleAiTick();
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -510,7 +378,7 @@ enum {
 
 /* Advances one step of the Beast SP-evolve sequence on the object at obj (r5).
  * Returns one of the SPEVO_* exits above. */
-static s32 beast_sp_evolve_step(Rec_beast_sp_evolve_step_obj *obj) {
+s32 beast_sp_evolve_step(Rec_beast_sp_evolve_step_obj *obj) {
     /* Paused while the lock byte is set. */
     if (obj->unk_0D != 0) {
         return SPEVO_RETURN;
@@ -1416,8 +1284,6 @@ u32 get_beast_out_availability(void);
 work_area_init_result do_work_area_init(void);
 AiChipQueueSlot init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(u32 owner, u32 index, u32 data);
 void run_ai_dispatch(void);
-SavedRegs_battleObject_updateSpriteGfxForAll_8046854 battleObject_updateSpriteGfxForAll(
-    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller);
 void battleObject_emptyStub(void);
 
 /* Scenario effect state, layout as this function uses it. */
@@ -1433,7 +1299,7 @@ enum {
 /* Per-frame battle object update. The beast-out check gates the AI work. When it passes,
  * a pending reset flag is consumed once (re-initialising the AI chip queue), then AI dispatch
  * and sprite graphics run. The empty stub is called on every path. */
-static void battleObject_perFrameUpdate(SavedRegs_battleObject_updateSpriteGfxForAll_8046854 saved) {
+void battleObject_perFrameUpdate(void) {
     if (get_beast_out_availability() == 0) {
         ScenarioEffectResetState *state = (ScenarioEffectResetState *)eScenarioEffectState2000780;
 
@@ -1444,7 +1310,7 @@ static void battleObject_perFrameUpdate(SavedRegs_battleObject_updateSpriteGfxFo
         }
 
         run_ai_dispatch();
-        battleObject_updateSpriteGfxForAll(saved);
+        battleObject_updateSpriteGfxForAll();
     }
 
     battleObject_emptyStub();
@@ -1453,12 +1319,9 @@ static void battleObject_perFrameUpdate(SavedRegs_battleObject_updateSpriteGfxFo
 /* battleObject_perFrameUpdate_8142248: no arguments; r4-r9 and r12 are kept as they were.
  * r0 and the flags are clobbered. */
 Next battleObject_perFrameUpdate_8142248(void) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
-    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 saved = {
-        kept_r4, A_eScenarioEffectState2000780, kept_r6, kept_r7, kept_r8, kept_r9, kept_r12};
-    battleObject_perFrameUpdate(saved);
-    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7;
-    R8 = kept_r8, R9 = kept_r9, R12 = kept_r12;
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    battleObject_perFrameUpdate();
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -4508,9 +4371,6 @@ static inline void call_battle_callAIDispatch_8046818_sub_8143482(void) {
     run_ai_dispatch();
 }
 
-SavedRegs_battleObject_updateSpriteGfxForAll_8046854 battleObject_updateSpriteGfxForAll(
-    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller);
-
 enum {
     LESSON_FIRST_SLOT_OWNER = 8,  /* actor of the first AI chip queue slot set up for the lesson */
     LESSON_SECOND_SLOT_OWNER = 9, /* actor of the second one */
@@ -4520,7 +4380,7 @@ enum {
  * If the lesson test is not available, do nothing. Otherwise, if the
  * lesson-pending flag is set, clear it and re-init the two AI chip queue
  * slots, then run the AI dispatch and sprite update. */
-static void update_crow_lesson_state(SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller) {
+void update_crow_lesson_state(void) {
     if (!call_ow_crowLessonTestAvailable_81434BA()) {
         return;
     }
@@ -4533,15 +4393,13 @@ static void update_crow_lesson_state(SavedRegs_battleObject_updateSpriteGfxForAl
     }
 
     call_battle_callAIDispatch_8046818_sub_8143482();
-    battleObject_updateSpriteGfxForAll(caller);
+    battleObject_updateSpriteGfxForAll();
 }
 
 Next ow_crowLessonUpdateAiObjects_8143482(void) {
-    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7, entry_r8 = R8, entry_r9 = R9, entry_r12 = R12;
-    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 saved = {R4, A_eStruct2001010, R6, R7, R8, R9, R12};
-    update_crow_lesson_state(saved);
-    R4 = entry_r4, R5 = entry_r5, R6 = entry_r6, R7 = entry_r7;
-    R8 = entry_r8, R9 = entry_r9, R12 = entry_r12;
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    update_crow_lesson_state();
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -6130,8 +5988,6 @@ Next groundmanMinigame_getGaugeLevel_8144010(void) {
 }
 
 /* ── battle_initMultiEnemyAIAndTick ── */
-SavedRegs_battleObject_updateSpriteGfxForAll_8046854 battleObject_updateSpriteGfxForAll(
-    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller);
 u32 build_gauge_tiles(u32 saved_r5);
 
 enum {
@@ -6203,9 +6059,8 @@ static inline void call_sub_8143F1C(void) {
  * If the skip condition is clear, consume the pending init flag (byte_2001013) and
  * queue the three enemy AI chip slots. Then run the AI dispatch and sprite updates,
  * and decrement the countdown while the screen is not fading and the game is in
- * the countdown subsystem. The battle_emptyStub_8143F1C call always runs last.
- * The sprite update is given the values held while this function runs. */
-static void run_multi_enemy_ai_tick(SavedRegs_battleObject_updateSpriteGfxForAll_8046854 held) {
+ * the countdown subsystem. The battle_emptyStub_8143F1C call always runs last. */
+void run_multi_enemy_ai_tick(void) {
     bool run_tick = call_get_groundmanMinigameSkipCondition();
     if (run_tick) {
 
@@ -6222,7 +6077,7 @@ static void run_multi_enemy_ai_tick(SavedRegs_battleObject_updateSpriteGfxForAll
         }
 
         call_battle_callAIDispatch_8046818_battle_initMultiEnemyAIAndTick();
-        battleObject_updateSpriteGfxForAll(held);
+        battleObject_updateSpriteGfxForAll();
 
         if (!call_battle_testEntityStateFlag(GAUGE_AI_SLOT)) {
             build_gauge_tiles(A_eStruct2001010);
@@ -6238,15 +6093,10 @@ static void run_multi_enemy_ai_tick(SavedRegs_battleObject_updateSpriteGfxForAll
     call_sub_8143F1C();
 }
 
-/* Thin adapter: the sprite update sees the address of eStruct2001010 in the second
- * held value. The caller's saved values are restored afterwards. */
 Next battle_initMultiEnemyAIAndTick(void) {
-    u32 kept4 = R4, kept5 = R5, kept6 = R6, kept7 = R7;
-    u32 kept8 = R8, kept9 = R9, kept12 = R12;
-    run_multi_enemy_ai_tick((SavedRegs_battleObject_updateSpriteGfxForAll_8046854){kept4, A_eStruct2001010, kept6,
-                                                                                   kept7, kept8, kept9, kept12});
-    R4 = kept4, R5 = kept5, R6 = kept6, R7 = kept7;
-    R8 = kept8, R9 = kept9, R12 = kept12;
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    run_multi_enemy_ai_tick();
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
 

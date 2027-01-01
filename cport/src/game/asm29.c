@@ -11812,10 +11812,8 @@ Next object_updateMovementAngle(void) {
 
 /* ── ow_cybercrowUpdateObjectFromRecord_80A8AB4 ── */
 u8 *cybercrow_record_address(u32 index);
-CybercrowInitResult init_cybercrow(u32 caller_context, OverworldMapObject *crow, u32 dispatch_context,
-                                   BattleObject *behavior);
-void dispatch_cybercrow_behavior(ObjectHeader *cybercrow, u32 arg4, u32 obj, u32 arg6, u32 arg7, u32 ctx2,
-                                 OverworldMapObject *crow, u8 *activeFlagAddr_addr);
+void init_cybercrow(OverworldMapObject *crow, BattleObject *behavior);
+void dispatch_cybercrow_behavior(ObjectHeader *state, OverworldMapObject *crow);
 u32 free_cybercrow_map_object(OverworldMapObject *map_object);
 
 /* One crow's record, layout as this function uses it: the position is kept here in s16.16. */
@@ -11835,7 +11833,7 @@ enum {
 
 /* Update one overworld CyberCrow: load its position from the crow record into the object,
  * run the handler for its current state, then save the position back to the record. */
-static void update_cybercrow(OverworldMapObject *object, u32 caller_context, u32 dispatch_context) {
+static void update_cybercrow(OverworldMapObject *object) {
     CybercrowRecord *record = (CybercrowRecord *)cybercrow_record_address(object->Param1);
 
     s32 x = record->X;
@@ -11847,11 +11845,10 @@ static void update_cybercrow(OverworldMapObject *object, u32 caller_context, u32
 
     switch (object->CurState) {
     case STATE_INIT_ow_cybercrowUpdateObjectFromRecord_80A8AB4:
-        init_cybercrow(caller_context, object, dispatch_context, (BattleObject *)record);
+        init_cybercrow(object, (BattleObject *)record);
         break;
     case STATE_BEHAVIOR:
-        dispatch_cybercrow_behavior((ObjectHeader *)record, caller_context, (uintptr_t)object, dispatch_context,
-                                    (uintptr_t)record, z, object, (u8 *)record);
+        dispatch_cybercrow_behavior((ObjectHeader *)record, object);
         break;
     case STATE_FREE_ow_cybercrowUpdateObjectFromRecord_80A8AB4:
         free_cybercrow_map_object(object);
@@ -11870,99 +11867,46 @@ static void update_cybercrow(OverworldMapObject *object, u32 caller_context, u32
 
 /* ow_cybercrowUpdateObjectFromRecord_80A8AB4(r5 = CyberCrow object) */
 Next ow_cybercrowUpdateObjectFromRecord_80A8AB4(void) {
-    u32 caller_context = R4, saved_r5 = R5, saved_r6 = R6;
-    u32 saved_r7 = R7;
-    update_cybercrow(G(OverworldMapObject, R5), caller_context, R6);
-    R4 = caller_context;
-    R7 = saved_r7;
-    R5 = saved_r5, R6 = saved_r6;
+    update_cybercrow(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── ow_cybercrowInitObject_80A8AF4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
-static inline void call_sprite_load_sub_80A8AF4(u32 flags2, u32 category, u32 index, ObjectHeader *object) {
-    load_object_sprite_sprite_load(flags2, category, index, object);
-}
-
 u32 dir_to_anim_index(BattleObject *object_addr);
-/* generated wrapper: sprite_dirToAnimIndex calls its typed function dir_to_anim_index directly (C values, no guest registers) */
-static inline u32 call_sprite_dirToAnimIndex_sub_80A8AF4(BattleObject *object_addr) {
-    return dir_to_anim_index(object_addr);
-}
-
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_sub_80A8AF4(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline u32 call_sprite_loadAnimationData_sub_80A8AF4(ObjectHeader *object) {
-    return load_sprite_animation_data_sprite_loadAnimationData(object).sum;
-}
-
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow_sub_80A8AF4(ObjectHeader *object) {
-    set_sprite_no_shadow(object);
-}
-
-void dispatch_cybercrow_behavior(ObjectHeader *cybercrow, u32 arg4, u32 obj, u32 arg6, u32 arg7, u32 ctx2,
-                                 OverworldMapObject *crow, u8 *activeFlagAddr_addr);
-/* generated wrapper: ow_cybercrowDispatchBehavior_80A8B2C calls its typed function dispatch_cybercrow_behavior directly (C values, no guest registers) */
-static inline void call_ow_cybercrowDispatchBehavior_80A8B2C(u32 ctx2, u32 arg4, OverworldMapObject *r5, u32 arg6,
-                                                             ObjectHeader *r7) {
-    dispatch_cybercrow_behavior(r7, arg4, (u32)(uintptr_t)r5, arg6, (u32)(uintptr_t)r7, ctx2, r5,
-                                (u8 *)(uintptr_t)(u32)(uintptr_t)r7);
-}
+void dispatch_cybercrow_behavior(ObjectHeader *state, OverworldMapObject *crow);
 
 enum { CROW_INITIAL_FLAGS = 3, CROW_INITIAL_STATE = 4, CROW_INITIAL_TIMER = 0 };
 
 /* sprite_load arguments for the Cybercrow's sprite */
 enum { CROW_SPRITE_LOAD_MODE = 0x80, CROW_SPRITE_CATEGORY = 0x1C, CROW_SPRITE_INDEX = 0x66 };
 
-/* Values the initialisation hands back to its caller */
-
 /* Initialise the overworld Cybercrow: load its sprite, face it the right way
- * without a shadow, then run its behaviour for the first time.
- * The two context values and the behaviour object are read by the callees. */
-CybercrowInitResult init_cybercrow(u32 caller_context, OverworldMapObject *crow, u32 dispatch_context,
-                                   BattleObject *behavior) {
+ * without a shadow, then run its behaviour for the first time. */
+void init_cybercrow(OverworldMapObject *crow, BattleObject *behavior) {
     ObjectHeader *crow_header = (ObjectHeader *)crow;
 
     crow->Flags = CROW_INITIAL_FLAGS;
+    load_object_sprite_sprite_load(CROW_SPRITE_LOAD_MODE, CROW_SPRITE_CATEGORY, CROW_SPRITE_INDEX, crow_header);
 
-    call_sprite_load_sub_80A8AF4(CROW_SPRITE_LOAD_MODE, CROW_SPRITE_CATEGORY, CROW_SPRITE_INDEX, crow_header);
-
-    u32 anim_index = call_sprite_dirToAnimIndex_sub_80A8AF4(behavior);
+    u32 anim_index = dir_to_anim_index(behavior);
     crow->Param4 = anim_index;
-    call_sprite_setAnimation_sub_80A8AF4(anim_index, crow_header);
-
-    /* the dispatcher receives the sum left by the animation data load */
-    u32 anim_data_sum = call_sprite_loadAnimationData_sub_80A8AF4(crow_header);
-    call_sprite_noShadow_sub_80A8AF4(crow_header);
+    set_sprite_animation_sprite_setAnimation(crow_header, anim_index);
+    load_sprite_animation_data_sprite_loadAnimationData(crow_header);
+    set_sprite_no_shadow(crow_header);
 
     crow->Timer = CROW_INITIAL_TIMER;
     crow->CurState = CROW_INITIAL_STATE;
 
-    call_ow_cybercrowDispatchBehavior_80A8B2C(anim_data_sum, caller_context, crow, dispatch_context,
-                                              (ObjectHeader *)behavior);
-
-    CybercrowInitResult result = {caller_context, (uintptr_t)behavior};
-    return result;
+    dispatch_cybercrow_behavior((ObjectHeader *)behavior, crow);
 }
 
-/* ow_cybercrowInitObject_80A8AF4(r4, r5 = Cybercrow object, r6, r7) */
+/* ow_cybercrowInitObject_80A8AF4(r5 = Cybercrow object, r7 = its state) */
 Next ow_cybercrowInitObject_80A8AF4(void) {
-    u32 saved_r5 = R5, saved_r6 = R6;
-    CybercrowInitResult result = init_cybercrow(R4, G(OverworldMapObject, R5), R6, G(BattleObject, R7));
-    R4 = result.callerContext;
-    R7 = result.behaviorAddr;
-    R5 = saved_r5, R6 = saved_r6;
+    init_cybercrow(G(OverworldMapObject, R5), G(BattleObject, R7));
     RETURN_TO_CALLER();
 }
 
@@ -11984,8 +11928,8 @@ Next ow_freeCybercrowObject_80A8B24(void) {
 
 /* ── ow_cybercrowDispatchBehavior_80A8B2C ── */
 /* the handlers of off_80A8B40 (typed functions, called directly) */
-void update_cybercrow_orbit(u32 r4, u32 obj, u32 r6, u32 r7);
-CybercrowStepResult cybercrow_step(u32 ctx2, u32 ctx4, u32 obj, u32 ctx6, u32 state);
+void update_cybercrow_orbit(OverworldMapObject *crow, void *state);
+void cybercrow_step(OverworldMapObject *crow, Rec_cybercrow_countdown_near_player_state *state);
 void update_cybercrow_sub_80A8C08(OverworldMapObject *crow, u8 *activeFlagAddr_addr);
 /* Selectors of off_80A8B40 (a byte offset; the ROM words, in order: 0x080a8b4d, 0x080a8bbd, 0x080a8c09). */
 enum {
@@ -11996,419 +11940,132 @@ enum {
 
 /* Run the cybercrow's current behaviour. Byte 1 of its object header is the behaviour,
  * stored as a byte offset into the handler table (orbit update and two others). */
-void dispatch_cybercrow_behavior(ObjectHeader *cybercrow, u32 arg4, u32 obj, u32 arg6, u32 arg7, u32 ctx2,
-                                 OverworldMapObject *crow, u8 *activeFlagAddr_addr) {
-    u32 behaviorOffset = cybercrow->Index;
+void dispatch_cybercrow_behavior(ObjectHeader *state, OverworldMapObject *crow) {
+    u32 behaviorOffset = state->Index;
     /* ROM table of cybercrow behaviour handler addresses, indexed by byte offset */
 
     switch (behaviorOffset) {
     case RUN_OBJECT_CYBERCROW_ORBIT_UPDATE:
-        update_cybercrow_orbit(arg4, obj, arg6, arg7);
+        update_cybercrow_orbit(crow, state);
         break;
     case RUN_SUB_80A8BBC:
-        cybercrow_step(ctx2, arg4, obj, arg6, arg7);
+        cybercrow_step(crow, (Rec_cybercrow_countdown_near_player_state *)state);
         break;
     case RUN_OW_CYBERCROW_ORBIT_AND_HOVER_STEP_80A8C08:
-        update_cybercrow_sub_80A8C08(crow, activeFlagAddr_addr);
+        update_cybercrow_sub_80A8C08(crow, (u8 *)state);
         break;
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf000b5f0) */
         break;
     }
 }
 
-/* ow_cybercrowDispatchBehavior_80A8B2C(r7 = cybercrow object); r2, r4-r6 and r10 pass to the handler */
+/* ow_cybercrowDispatchBehavior_80A8B2C(r7 = cybercrow state, r5 = its object) */
 Next ow_cybercrowDispatchBehavior_80A8B2C(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    dispatch_cybercrow_behavior(G(ObjectHeader, R7), R4, R5, R6, R7, R2, G(OverworldMapObject, R5), G(u8, R7));
-    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    dispatch_cybercrow_behavior(G(ObjectHeader, R7), G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── object_cybercrowOrbitUpdate ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r4, r5, r6, r7;
-    bool z, n;
-} call_ow_cybercrowIsUpdateBlocked_80A8DF0_result;
-/* register form: generated wrapper: ow_cybercrowIsUpdateBlocked_80A8DF0 has no typed C interface yet */
-static inline call_ow_cybercrowIsUpdateBlocked_80A8DF0_result call_ow_cybercrowIsUpdateBlocked_80A8DF0(u32 r4, u32 r5,
-                                                                                                       u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ow_cybercrowIsUpdateBlocked_80A8DF0);
-    return (call_ow_cybercrowIsUpdateBlocked_80A8DF0_result){R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r5, r7, r10;
-} call_npc_triggerCutscene_result;
-/* register form: generated wrapper: npc_triggerCutscene has no typed C interface yet */
-static inline call_npc_triggerCutscene_result call_npc_triggerCutscene(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R2 = r2;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(npc_triggerCutscene);
-    return (call_npc_triggerCutscene_result){R5, R7, R10};
-}
-
-typedef struct {
-    u32 r5, r7;
-} call_ow_cybercrowCountdownWhileNearPlayer_80A8D42_result;
-/* register form: generated wrapper: ow_cybercrowCountdownWhileNearPlayer_80A8D42 has no typed C interface yet */
-static inline call_ow_cybercrowCountdownWhileNearPlayer_80A8D42_result
-call_ow_cybercrowCountdownWhileNearPlayer_80A8D42(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(ow_cybercrowCountdownWhileNearPlayer_80A8D42);
-    return (call_ow_cybercrowCountdownWhileNearPlayer_80A8D42_result){R5, R7};
-}
-
-typedef struct {
-    u32 r5, r7;
-} call_sub_80A8CCC_result;
-/* register form: generated wrapper: ow_cybercrowWobbleHeadingTick_80A8CCC has no typed C interface yet */
-static inline call_sub_80A8CCC_result call_sub_80A8CCC(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(ow_cybercrowWobbleHeadingTick_80A8CCC);
-    return (call_sub_80A8CCC_result){R5, R7};
-}
-
+void trigger_npc_cutscene(OverworldMapObject *npc);
+u32 cybercrow_update_blocked_head(void);
 AngleStep step_angle_toward_target(s32 maxStep, Rec_step_angle_toward_target_mover *mover,
                                    Rec_step_angle_toward_target_state *state);
-typedef struct {
-    u32 angle;
-    u32 mover;
-} call_ow_stepAngleTowardTarget_result;
-/* generated wrapper: ow_stepAngleTowardTarget calls its typed function step_angle_toward_target directly (C values, no guest registers) */
-static inline call_ow_stepAngleTowardTarget_result call_ow_stepAngleTowardTarget(
-    u32 r0, Rec_step_angle_toward_target_mover *mover, Rec_step_angle_toward_target_state *state) {
-    AngleStep result = step_angle_toward_target((s32)r0, mover, state);
-    return (call_ow_stepAngleTowardTarget_result){result.angle, (u32)(uintptr_t)mover};
-}
-
-OWPlayerCoords read_ow_player_coords(void);
-/* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
-static inline u32 call_ReadOWPlayerObjectCoords_object_cybercrowOrbitUpdate(void) {
-    return read_ow_player_coords().z;
-}
-
-typedef struct {
-    u32 r5, r7, r8, r9, r10, r11, r12;
-} call_ow_refreshObjectSpritePriority_result;
-/* register form: generated wrapper: ow_refreshObjectSpritePriority has no typed C interface yet */
-static inline call_ow_refreshObjectSpritePriority_result call_ow_refreshObjectSpritePriority(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ow_refreshObjectSpritePriority);
-    return (call_ow_refreshObjectSpritePriority_result){R5, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r0, r4, r5, r6;
-} call_sprite_dirToAnimIndex_result;
-/* register form: generated wrapper: sprite_dirToAnimIndex has no typed C interface yet */
-static inline call_sprite_dirToAnimIndex_result call_sprite_dirToAnimIndex(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(sprite_dirToAnimIndex);
-    return (call_sprite_dirToAnimIndex_result){R0, R4, R5, R6};
-}
-
+void refresh_object_sprite_priority(OverworldMapObject *object);
+u32 dir_to_anim_index(BattleObject *object);
 void change_sprite_animation(u32 animation, BattleObject *object);
-/* generated wrapper: sprite_changeAnimation calls its typed function change_sprite_animation directly (C values, no guest registers) */
-static inline u32 call_sprite_changeAnimation(u32 animation, BattleObject *object) {
-    change_sprite_animation(animation, object);
-    return (u32)(uintptr_t)object;
-}
-
-typedef struct {
-    Rec_enqueue_object_interaction_area_object *r5;
-} call_ow_enqueueObjectInteractionArea_result;
-/* register form: generated wrapper: ow_enqueueObjectInteractionArea has no typed C interface yet */
-static inline call_ow_enqueueObjectInteractionArea_result call_ow_enqueueObjectInteractionArea(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ow_enqueueObjectInteractionArea);
-    return (call_ow_enqueueObjectInteractionArea_result){G(Rec_enqueue_object_interaction_area_object, R5)};
-}
-
+Rec_enqueue_object_interaction_area_object *enqueue_object_interaction_area(
+    Rec_enqueue_object_interaction_area_object *object);
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
-/* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
-static inline void call_sprite_update_object_cybercrowOrbitUpdate(ObjectHeader *header) {
-    sprite_update_frame(header);
-}
-
-/* Overworld object position fields (16.16 fixed point) */
-enum { CROW_X = 0x0C, CROW_Y = 0x10, CROW_Z = 0x14 };
+void cybercrow_countdown_near_player(OverworldMapObject *crow, Rec_cybercrow_countdown_near_player_state *state);
+void update_jittering_effect(OverworldMapObject *object, Rec_update_jittering_effect_effect *effect);
+OWPlayerCoords read_ow_player_coords(void);
 
 enum {
-    CROW_ANGLE_STEP_PARAM = 0x85, /* argument for ow_stepAngleTowardTarget */
-    CROW_STEP_SPEED = 8,          /* multiplier for the cos/sin of the heading */
+    CROW_ORBIT_TURN_STEP = 0x85, /* the most it turns in a frame, 8.8 fixed point */
+    CROW_ANGLE_FRACTION_BITS = 8,
+    CROW_ANGLE_STEPS = 0x100, /* of a full turn, in the tables */
+    CROW_STEP_SPEED = 8,      /* multiplier for the cos/sin of the heading */
+    CROW_STEP_SHIFT = 5,
     CROW_HEIGHT_ABOVE_PLAYER = 0x14 << 16
 };
+
+/* Turn the crow's sprite as its state says and queue its interaction area. */
+void refresh_cybercrow_sprite(OverworldMapObject *crow, void *state) {
+    refresh_object_sprite_priority(crow);
+    change_sprite_animation(dir_to_anim_index(state), (BattleObject *)crow);
+    enqueue_object_interaction_area((Rec_enqueue_object_interaction_area_object *)crow);
+}
 
 /* Per-frame update of the Cybercrow: unless blocked, run its trigger and timers,
  * steer it around, hover it above the player's height and refresh its sprite.
  * The sprite is always advanced. */
-void update_cybercrow_orbit(u32 r4, u32 obj, u32 r6, u32 r7) {
-    call_ow_cybercrowIsUpdateBlocked_80A8DF0_result blocked = call_ow_cybercrowIsUpdateBlocked_80A8DF0(r4, obj, r6, r7);
-    obj = blocked.r5;
+void update_cybercrow_orbit(OverworldMapObject *crow, void *state) {
+    if (cybercrow_update_blocked_head() == 0) {
+        trigger_npc_cutscene(crow);
+        cybercrow_countdown_near_player(crow, state);
+        update_jittering_effect(crow, state);
 
-    if (blocked.z) {
-        call_npc_triggerCutscene_result cutscene =
-            call_npc_triggerCutscene(blocked.r2, blocked.r4, blocked.r5, blocked.r6, blocked.r7);
-        call_ow_cybercrowCountdownWhileNearPlayer_80A8D42_result countdown =
-            call_ow_cybercrowCountdownWhileNearPlayer_80A8D42(cutscene.r5, cutscene.r7);
-        call_sub_80A8CCC_result state = call_sub_80A8CCC(countdown.r5, countdown.r7);
+        u32 heading =
+            step_angle_toward_target(CROW_ORBIT_TURN_STEP, (Rec_step_angle_toward_target_mover *)crow, state).angle;
+        u32 table_index = (heading >> CROW_ANGLE_FRACTION_BITS) % CROW_ANGLE_STEPS;
+        s32 cosine = math_cosTable[table_index];
+        s32 sine = (s16)math_sinTable[table_index];
+        crow->X -= (cosine * CROW_STEP_SPEED) << CROW_STEP_SHIFT;
+        crow->Y -= (sine * CROW_STEP_SPEED) << CROW_STEP_SHIFT;
+        crow->Z = CROW_HEIGHT_ABOVE_PLAYER + read_ow_player_coords().z;
 
-        /* turn toward the target; the heading's integer part indexes the trig tables */
-        call_ow_stepAngleTowardTarget_result heading =
-            call_ow_stepAngleTowardTarget(CROW_ANGLE_STEP_PARAM, G(Rec_step_angle_toward_target_mover, state.r5),
-                                          G(Rec_step_angle_toward_target_state, state.r7));
-        u32 table_offset = ((heading.angle >> 8) & 0xFF) * 2;
-        s32 cos_value = math_cosTable[table_offset / sizeof(*math_cosTable)];
-        s32 sin_value = (s16)math_sinTable[table_offset / sizeof(*math_sinTable)];
-        u32 step_x = (cos_value * CROW_STEP_SPEED) << 5;
-        u32 step_y = (sin_value * CROW_STEP_SPEED) << 5;
-        obj = heading.mover;
-
-        ST32(obj + CROW_X, LD32(obj + CROW_X) - step_x);
-        ST32(obj + CROW_Y, LD32(obj + CROW_Y) - step_y);
-
-        /* keep a fixed height above the player */
-        u32 player = call_ReadOWPlayerObjectCoords_object_cybercrowOrbitUpdate();
-        ST32(obj + CROW_Z, CROW_HEIGHT_ABOVE_PLAYER + player);
-
-        /* face the direction of travel */
-        call_ow_refreshObjectSpritePriority_result priority = call_ow_refreshObjectSpritePriority(obj);
-        call_sprite_dirToAnimIndex_result anim = call_sprite_dirToAnimIndex(priority.r7);
-        u32 changed = call_sprite_changeAnimation(anim.r0, G(BattleObject, anim.r5));
-        obj = (u32)(uintptr_t)call_ow_enqueueObjectInteractionArea(changed).r5;
+        refresh_cybercrow_sprite(crow, state);
     }
-
-    call_sprite_update_object_cybercrowOrbitUpdate(G(ObjectHeader, obj));
+    sprite_update_frame((ObjectHeader *)crow);
 }
 
+/* object_cybercrowOrbitUpdate(r5 = crow object, r7 = its state) */
 Next object_cybercrowOrbitUpdate(void) {
-    update_cybercrow_orbit(R4, R5, R6, R7);
+    update_cybercrow_orbit(G(OverworldMapObject, R5), G(void, R7));
     RETURN_TO_CALLER();
 }
 
 /* ── ow_cybercrowTurnUntilAligned_80A8BBC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r4, r5, r6, r7;
-    bool z, n;
-} call_ow_cybercrowIsUpdateBlocked_80A8DF0_result_sub_80A8BBC;
-/* register form: generated wrapper: ow_cybercrowIsUpdateBlocked_80A8DF0 has no typed C interface yet */
-static inline call_ow_cybercrowIsUpdateBlocked_80A8DF0_result_sub_80A8BBC
-call_ow_cybercrowIsUpdateBlocked_80A8DF0_sub_80A8BBC(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ow_cybercrowIsUpdateBlocked_80A8DF0);
-    return (call_ow_cybercrowIsUpdateBlocked_80A8DF0_result_sub_80A8BBC){
-        R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r5, r7, r10;
-} call_npc_triggerCutscene_result_sub_80A8BBC;
-/* register form: generated wrapper: npc_triggerCutscene has no typed C interface yet */
-static inline call_npc_triggerCutscene_result_sub_80A8BBC call_npc_triggerCutscene_sub_80A8BBC(u32 r2, u32 r4, u32 r5,
-                                                                                               u32 r6, u32 r7) {
-    R2 = r2;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(npc_triggerCutscene);
-    return (call_npc_triggerCutscene_result_sub_80A8BBC){R5, R7, R10};
-}
-
+void trigger_npc_cutscene(OverworldMapObject *npc);
+u32 cybercrow_update_blocked_head(void);
 AngleStep step_angle_toward_target(s32 maxStep, Rec_step_angle_toward_target_mover *mover,
                                    Rec_step_angle_toward_target_state *state);
-typedef struct {
-    u32 step;
-    u32 mover;
-    u32 state;
-} call_ow_stepAngleTowardTarget_result_sub_80A8BBC;
-/* generated wrapper: ow_stepAngleTowardTarget calls its typed function step_angle_toward_target directly (C values, no guest registers) */
-static inline call_ow_stepAngleTowardTarget_result_sub_80A8BBC call_ow_stepAngleTowardTarget_sub_80A8BBC(
-    u32 r0, Rec_step_angle_toward_target_mover *mover, Rec_step_angle_toward_target_state *state) {
-    AngleStep result = step_angle_toward_target((s32)r0, mover, state);
-    return (call_ow_stepAngleTowardTarget_result_sub_80A8BBC){result.step, (u32)(uintptr_t)mover,
-                                                              (u32)(uintptr_t)state};
-}
-
-typedef struct {
-    u32 r4, r5, r7;
-} call_init_setRandomTimer_result_sub_80A8BBC;
-/* register form: generated wrapper: init_setRandomTimer has no typed C interface yet */
-static inline call_init_setRandomTimer_result_sub_80A8BBC call_init_setRandomTimer_sub_80A8BBC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(init_setRandomTimer);
-    return (call_init_setRandomTimer_result_sub_80A8BBC){R4, R5, R7};
-}
-
-typedef struct {
-    u32 r4, r5, r7;
-} call_ow_cybercrowRearmRandomCountdown_8143220_result;
-/* register form: generated wrapper: ow_cybercrowRearmRandomCountdown_8143220 has no typed C interface yet */
-static inline call_ow_cybercrowRearmRandomCountdown_8143220_result call_ow_cybercrowRearmRandomCountdown_8143220(
-    u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ow_cybercrowRearmRandomCountdown_8143220);
-    return (call_ow_cybercrowRearmRandomCountdown_8143220_result){R4, R5, R7};
-}
-
-typedef struct {
-    u32 r5, r7, r8, r9, r10, r11, r12;
-} call_ow_refreshObjectSpritePriority_result_sub_80A8BBC;
-/* register form: generated wrapper: ow_refreshObjectSpritePriority has no typed C interface yet */
-static inline call_ow_refreshObjectSpritePriority_result_sub_80A8BBC call_ow_refreshObjectSpritePriority_sub_80A8BBC(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ow_refreshObjectSpritePriority);
-    return (call_ow_refreshObjectSpritePriority_result_sub_80A8BBC){R5, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r0, r4, r5, r6, r7;
-} call_sprite_dirToAnimIndex_result_sub_80A8BBC;
-/* register form: generated wrapper: sprite_dirToAnimIndex has no typed C interface yet */
-static inline call_sprite_dirToAnimIndex_result_sub_80A8BBC call_sprite_dirToAnimIndex_sub_80A8BBC(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(sprite_dirToAnimIndex);
-    return (call_sprite_dirToAnimIndex_result_sub_80A8BBC){R0, R4, R5, R6, R7};
-}
-
-void change_sprite_animation(u32 animation, BattleObject *object);
-/* generated wrapper: sprite_changeAnimation calls its typed function change_sprite_animation directly (C values, no guest registers) */
-static inline u32 call_sprite_changeAnimation_sub_80A8BBC(u32 animation, BattleObject *object) {
-    change_sprite_animation(animation, object);
-    return (u32)(uintptr_t)object;
-}
-
-Rec_enqueue_object_interaction_area_object *enqueue_object_interaction_area(
-    Rec_enqueue_object_interaction_area_object *object);
-/* generated wrapper: ow_enqueueObjectInteractionArea calls its typed function enqueue_object_interaction_area directly (C values, no guest registers) */
-static inline Rec_enqueue_object_interaction_area_object *call_ow_enqueueObjectInteractionArea_sub_80A8BBC(
-    Rec_enqueue_object_interaction_area_object *object) {
-    return enqueue_object_interaction_area(object);
-}
-
+void refresh_cybercrow_sprite(OverworldMapObject *crow, void *state);
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
-typedef struct {
-    u32 value;
-    u32 value2;
-    u32 value3;
-    u32 value4;
-} call_sprite_update_result_sub_80A8BBC;
-/* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
-static inline call_sprite_update_result_sub_80A8BBC call_sprite_update_sub_80A8BBC(ObjectHeader *header) {
-    SpriteUpdateResult result = sprite_update_frame(header);
-    return (call_sprite_update_result_sub_80A8BBC){result.sub_frame_offset, result.palette_row, result.palette_record,
-                                                   result.last_sub_frame};
-}
+void set_random_timer(u32 crow_id);
+void reseed_crow_record(u32 crowId);
 
-/* Turn limit from the literal at off_80A8C04: the turn step is compared against it after << 8. */
-#define CYBERCROW_TURN_LIMIT 0x400
+enum {
+    CYBERCROW_TURN_STEP = 0x400,      /* the most it turns in a frame, 8.8 fixed point */
+    CYBERCROW_ALIGNED_WITHIN = 0x400, /* of its turn in this frame, 16.16 */
+    CYBERCROW_TURN_SHIFT = 8
+};
 
-/* sprite_update's r0-r3, plus r4-r7 as the caller passed them in (the original's pop restores them). */
+/* Per-frame step of a Cybercrow that turns on the spot. Unless blocked: run the cutscene trigger and turn toward the
+ * player; once the turn is small enough, fly on and set the crow's timers anew. The sprite is always advanced. */
+void cybercrow_step(OverworldMapObject *crow, Rec_cybercrow_countdown_near_player_state *state) {
+    if (cybercrow_update_blocked_head() == 0) {
+        trigger_npc_cutscene(crow);
 
-/* True when |turnStep << 8| is at most CYBERCROW_TURN_LIMIT, using a signed compare. */
-static bool turn_is_within_limit(u32 turnStep) {
-    u32 shifted = turnStep << 8;
-    u32 magnitude = ((s32)shifted < 0) ? 0u - shifted : shifted;
-    return (s32)magnitude <= CYBERCROW_TURN_LIMIT;
-}
-
-/* Per-frame step of one cybercrow object. obj (r5) is the object, state (r7) its sprite state.
- * When the update is not blocked: run the cutscene trigger, turn toward the target, re-arm the
- * random countdown if the turn is slow enough, then refresh the sprite and its animation.
- * sprite_update always runs last. */
-CybercrowStepResult cybercrow_step(u32 ctx2, u32 ctx4, u32 obj, u32 ctx6, u32 state) {
-    CybercrowStepResult out;
-    const u32 keep4 = ctx4, keep5 = obj, keep6 = ctx6, keep7 = state;
-
-    call_ow_cybercrowIsUpdateBlocked_80A8DF0_result_sub_80A8BBC check =
-        call_ow_cybercrowIsUpdateBlocked_80A8DF0_sub_80A8BBC(ctx4, obj, ctx6, state);
-    ctx2 = check.r2;
-    ctx4 = check.r4;
-    obj = check.r5;
-    ctx6 = check.r6;
-    state = check.r7;
-
-    /* Z set means the update may run; the original's bne skips this block otherwise. */
-    if (check.z) {
-        call_npc_triggerCutscene_result_sub_80A8BBC cutscene =
-            call_npc_triggerCutscene_sub_80A8BBC(ctx2, ctx4, obj, ctx6, state);
-        obj = cutscene.r5;
-        state = cutscene.r7;
-
-        call_ow_stepAngleTowardTarget_result_sub_80A8BBC turn =
-            call_ow_stepAngleTowardTarget_sub_80A8BBC(CYBERCROW_TURN_LIMIT, G(Rec_step_angle_toward_target_mover, obj),
-                                                      G(Rec_step_angle_toward_target_state, state));
-        obj = turn.mover;
-        state = turn.state;
-
-        /* Turn has settled: clear the state byte at +1 and re-arm the random countdown. */
-        if (turn_is_within_limit(turn.step)) {
-            ST8(state + 1, 0);
-            call_init_setRandomTimer_result_sub_80A8BBC timer = call_init_setRandomTimer_sub_80A8BBC(LD8(obj + 4));
-            ctx4 = timer.r4;
-            obj = timer.r5;
-            state = timer.r7;
-            call_ow_cybercrowRearmRandomCountdown_8143220_result rearm =
-                call_ow_cybercrowRearmRandomCountdown_8143220(LD8(obj + 4));
-            ctx4 = rearm.r4;
-            obj = rearm.r5;
-            state = rearm.r7;
+        u32 turned = step_angle_toward_target(CYBERCROW_TURN_STEP, (Rec_step_angle_toward_target_mover *)crow,
+                                              (Rec_step_angle_toward_target_state *)state)
+                         .step
+                     << CYBERCROW_TURN_SHIFT;
+        s32 amount = (s32)turned < 0 ? -turned : turned;
+        if (amount <= CYBERCROW_ALIGNED_WITHIN) {
+            state->unk_01 = 0; /* the orbit again */
+            set_random_timer(crow->Param1);
+            reseed_crow_record(crow->Param1);
         }
 
-        /* Refresh priority and animation for the sprite, and queue its interaction area. */
-        call_ow_refreshObjectSpritePriority_result_sub_80A8BBC priority =
-            call_ow_refreshObjectSpritePriority_sub_80A8BBC(obj);
-        obj = priority.r5;
-        state = priority.r7;
-
-        call_sprite_dirToAnimIndex_result_sub_80A8BBC anim = call_sprite_dirToAnimIndex_sub_80A8BBC(state);
-        ctx4 = anim.r4;
-        obj = anim.r5;
-        ctx6 = anim.r6;
-        state = anim.r7;
-
-        u32 changed = call_sprite_changeAnimation_sub_80A8BBC(anim.r0, G(BattleObject, obj));
-        obj = changed;
-
-        Rec_enqueue_object_interaction_area_object *queued =
-            call_ow_enqueueObjectInteractionArea_sub_80A8BBC(G(Rec_enqueue_object_interaction_area_object, obj));
-        obj = (u32)(uintptr_t)queued;
+        refresh_cybercrow_sprite(crow, state);
     }
-
-    call_sprite_update_result_sub_80A8BBC update = call_sprite_update_sub_80A8BBC(G(ObjectHeader, obj));
-    out.r0 = update.value;
-    out.r1 = update.value2;
-    out.r2 = update.value3;
-    out.r3 = update.value4;
-    out.r4 = keep4;
-    out.r5 = keep5;
-    out.r6 = keep6;
-    out.r7 = keep7;
-    return out;
+    sprite_update_frame((ObjectHeader *)crow);
 }
 
-/* ow_cybercrowTurnUntilAligned_80A8BBC(r2, r4, r5, r6, r7) -> r0-r3, r4-r7 unchanged.
- * Flags are not set here: the last flag-setting instruction is inside sprite_update,
- * and the wrapper leaves the flags it produced in place. */
+/* ow_cybercrowTurnUntilAligned_80A8BBC(r5 = crow object, r7 = its state) */
 Next ow_cybercrowTurnUntilAligned_80A8BBC(void) {
-    CybercrowStepResult out = cybercrow_step(R2, R4, R5, R6, R7);
-    R0 = out.r0, R1 = out.r1, R2 = out.r2, R3 = out.r3;
-    R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
+    cybercrow_step(G(OverworldMapObject, R5), G(Rec_cybercrow_countdown_near_player_state, R7));
     RETURN_TO_CALLER();
 }
 
@@ -12741,132 +12398,36 @@ Next ow_enqueueObjectInteractionArea(void) {
 }
 
 /* ── npc_triggerCutscene ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4;
-    ObjectHeader *r5;
-    bool z, n;
-} call_check_playerCanAdvanceForward_8034C36_result;
-/* register form: generated wrapper: check_playerCanAdvanceForward_8034C36 has no typed C interface yet */
-static inline call_check_playerCanAdvanceForward_8034C36_result call_check_playerCanAdvanceForward_8034C36(void) {
-    GUEST_CALL(check_playerCanAdvanceForward_8034C36);
-    return (call_check_playerCanAdvanceForward_8034C36_result){R4, G(ObjectHeader, R5), ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+bool player_advance_allowed(void);
+SubEntryAttr read_sub_entry_attr(ObjectHeader *obj);
+u32 crow_lesson_area_index(void);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void set_random_timer(u32 crow_id);
+void reseed_crow_record(u32 crowId);
 
-typedef struct {
-    u32 r3;
-    bool z, n;
-} call_checkSubEntryHiddenFlag_8002E04_result;
-/* register form: generated wrapper: checkSubEntryHiddenFlag_8002E04 has no typed C interface yet */
-static inline call_checkSubEntryHiddenFlag_8002E04_result call_checkSubEntryHiddenFlag_8002E04(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(checkSubEntryHiddenFlag_8002E04);
-    return (call_checkSubEntryHiddenFlag_8002E04_result){R3, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r4, r5;
-} call_ow_crowLessonGetAreaIndex_8143088_result;
-/* register form: generated wrapper: ow_crowLessonGetAreaIndex_8143088 has no typed C interface yet */
-static inline call_ow_crowLessonGetAreaIndex_8143088_result call_ow_crowLessonGetAreaIndex_8143088(void) {
-    GUEST_CALL(ow_crowLessonGetAreaIndex_8143088);
-    return (call_ow_crowLessonGetAreaIndex_8143088_result){R0, R4, R5};
-}
-
-typedef struct {
-    u32 r2, r3, r5;
-} call_StartCutscene_result;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result call_StartCutscene_npc_triggerCutscene(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result){R2, R3, R5};
-}
-
-typedef struct {
-    u32 r2, r3, r4;
-    Rec_PlaySoundEffect_result_npc_triggerCutscene_r5 *r5;
-    u32 r6, r7, r10;
-} call_PlaySoundEffect_result_npc_triggerCutscene;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_npc_triggerCutscene call_PlaySoundEffect_npc_triggerCutscene(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_npc_triggerCutscene){
-        R2, R3, R4, G(Rec_PlaySoundEffect_result_npc_triggerCutscene_r5, R5), R6, R7, R10};
-}
-
-typedef struct {
-    u32 r4, r5, r7;
-} call_init_setRandomTimer_result;
-/* register form: generated wrapper: init_setRandomTimer has no typed C interface yet */
-static inline call_init_setRandomTimer_result call_init_setRandomTimer(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(init_setRandomTimer);
-    return (call_init_setRandomTimer_result){R4, R5, R7};
-}
-
-/* register form: generated wrapper: ow_cybercrowRearmRandomCountdown_8143220 has no typed C interface yet */
-static inline void call_sub_8143220(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ow_cybercrowRearmRandomCountdown_8143220);
-}
-
-/* Sound played when the cutscene starts (0x23 + 0xFF) */
+/* Sound played when the cutscene starts */
 #define SOUND_TRIGGER_CUTSCENE  0x122
 #define CUTSCENE_SCRIPT_808C315 0x808C315
-#define NPC_CUTSCENE_FLAG       0x10000
+/* The word that the interaction area reports to, here in the object's Timer: the player acted on it */
+#define NPC_CUTSCENE_FLAG 0x10000
 
-/* register form: loc_80A8E0A is a branch target that shares this function's
- * stack frame and is expected to end with pop {r4-r7,pc}, so the frame has to
- * be on the guest stack when it runs.
- * NOTE: its body was not available for this conversion. The return through the
- * saved LR slot under GUEST_CALL is unverified and needs checking in testing. */
-static void run_hidden_entry_path(u32 saved_r5, u32 saved_r7) {
-    SP -= 20;
-    ST32(SP, R4);
-    ST32(SP + 4, saved_r5);
-    ST32(SP + 8, R6);
-    ST32(SP + 12, saved_r7);
-    ST32(SP + 16, LR);
-    GUEST_CALL(loc_80A8E0A);
+/* When the player may act and has acted on this visible object, start its cutscene and set the crow's timers anew. */
+void trigger_npc_cutscene(OverworldMapObject *npc) {
+    if (!player_advance_allowed() || read_sub_entry_attr((ObjectHeader *)npc).hidden == 0 ||
+        !(npc->Timer & NPC_CUTSCENE_FLAG)) {
+        return;
+    }
+
+    start_cutscene_StartCutscene(CUTSCENE_SCRIPT_808C315, crow_lesson_area_index());
+    play_sound_effect(SOUND_TRIGGER_CUTSCENE, 0);
+    set_random_timer(npc->Param1);
+    reseed_crow_record(npc->Param1);
 }
 
-/* If the player can advance into the object ahead, start its cutscene.
- * entry_r5 and entry_r7 are the caller's values, needed by the shared-frame path. */
-static void trigger_npc_cutscene(u32 entry_r5, u32 entry_r7) {
-    call_check_playerCanAdvanceForward_8034C36_result ahead = call_check_playerCanAdvanceForward_8034C36();
-    if (ahead.z) {
-        return;
-    }
-
-    u32 npc = (uintptr_t)ahead.r5;
-    if (call_checkSubEntryHiddenFlag_8002E04(npc).z) {
-        run_hidden_entry_path(entry_r5, entry_r7);
-        return;
-    }
-    if (!(LD32(npc + 0x24) & NPC_CUTSCENE_FLAG)) {
-        return;
-    }
-
-    call_ow_crowLessonGetAreaIndex_8143088_result area = call_ow_crowLessonGetAreaIndex_8143088();
-    call_StartCutscene_result cutscene = call_StartCutscene_npc_triggerCutscene(CUTSCENE_SCRIPT_808C315, area.r0);
-    call_PlaySoundEffect_result_npc_triggerCutscene sound =
-        call_PlaySoundEffect_npc_triggerCutscene(SOUND_TRIGGER_CUTSCENE, cutscene.r2);
-
-    /* each callee hands back the object pointer in r5 */
-    call_init_setRandomTimer_result timer = call_init_setRandomTimer(sound.r5->unk_04);
-    call_sub_8143220(LD8(timer.r5 + 4));
-}
-
+/* npc_triggerCutscene(r5 = object) */
 Next npc_triggerCutscene(void) {
-    u32 saved_r5 = R5;
-    u32 saved_r7 = R7;
-    trigger_npc_cutscene(saved_r5, saved_r7);
-    R5 = saved_r5;
-    R7 = saved_r7;
+    trigger_npc_cutscene(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
 }
 

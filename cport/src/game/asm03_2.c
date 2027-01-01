@@ -36,163 +36,99 @@ Next renderTextGfx_8045F8C(void) {
 }
 
 /* ── sprite_runDefaultAnimation ── */
-/* sprite_runDefaultAnimation: 08045FBC-08045FC6 THUMB, bn6f asm03_2.s:39.
- * Pushes lr and r0-r3 as a guest frame (r0 at sp-20 .. lr at sp-4), sets
- * r0 = r3 = 0, then jumps to loc_8045FEE, which consumes the frame.
- *
- * loc_8045FEE has no A_ macro, so its address is given as a literal.
- * The jump is made through GUEST_CALL_ADDR; if the callee's register
- * changes are not restored by the callee itself, the preservation check
- * will still report them. */
+TextDrawn draw_text_entry(const TextDrawing *text, u32 width_table, bool build_only);
 
-/* Enter loc_8045FEE with r0 = r0_val and r3 = r3_val.
- * Register form: GUEST_CALL_ADDR runs guest code at a label address
- * that no generated wrapper covers. */
-static void call_loc_8045FEE(u32 r0_val, u32 r3_val) {
-    R0 = r0_val;
-    R3 = r3_val;
-    GUEST_CALL(loc_8045FEE);
+/* Draw a string with the default glyph widths and queue its tiles. */
+void draw_default_text(const TextDrawing *text) {
+    draw_text_entry(text, TEXT_WIDTHS_DEFAULT, false);
 }
 
-/* Write the argument frame at frame (= the new sp) and hand off to
- * loc_8045FEE with r0 = 0 and r3 = 0, as the original does. */
-static void run_default_animation(Rec_run_default_animation_frame *frame, u32 r0, u32 r1, u32 r2, u32 r3, u32 lr) {
-    frame->unk_00 = r0;
-    frame->unk_04 = r1;
-    frame->unk_08 = r2;
-    frame->unk_0C = r3;
-    frame->unk_10 = lr;
-    call_loc_8045FEE(0, 0);
-}
-
-/* Thin adapter. The guest frame must be on the stack before the callee
- * runs, because loc_8045FEE pops it, so SP is lowered here and the typed
- * function writes into it. Register form: the SP change is the guest
- * stack frame itself. */
+/* sprite_runDefaultAnimation(r0 = archive, r1 = entry, r2 = bitmap, r3 = VRAM destination, r4 = columns, r5 = rows,
+ * r6 = glyphs, r7 = tile buffer): draw a string with the default glyph widths and queue its tiles */
 Next sprite_runDefaultAnimation(void) {
-    SP -= 20;
-    run_default_animation(G(Rec_run_default_animation_frame, SP), R0, R1, R2, R3, LR);
+    TextDrawing text = {G(u16, R0), R1, G(u8, R2), R3, R4, R5, G(Rec_byte_86ACD60, R6), G(Rec_copy_tile_dest, R7)};
+    draw_default_text(&text);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8045FC6 ── */
-/* register form: the shared body loc_8045FEE takes over the stack frame built here (the caller's
- * four argument words and return address) and pops it before returning. The frame must therefore
- * be on the guest stack, and the body's two selectors are passed in registers; no wrapper or typed
- * function for loc_8045FEE exists, so no C form can express this. */
-static void push_frame_and_run_shared_body(void) {
-    /* push {lr}; push {r0-r3} */
-    SP -= 20;
-    ST32(SP, R0);
-    ST32(SP + 4, R1);
-    ST32(SP + 8, R2);
-    ST32(SP + 12, R3);
-    ST32(SP + 16, LR);
+TextDrawn draw_text_entry(const TextDrawing *text, u32 width_table, bool build_only);
 
-    R0 = 1;
-    R3 = 0;
-    GUEST_CALL(loc_8045FEE);
+/* Draw a string with the glyph widths of the text archive and queue its tiles. */
+TextDrawn draw_archive_text(const TextDrawing *text) {
+    return draw_text_entry(text, TEXT_WIDTHS_ARCHIVE, false);
 }
 
-/* Entry variant 1 of the shared routine: runs it with the first selector set to 1 and the
- * second to 0, keeping the caller's arguments saved for the shared body. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void enter_shared_body_variant_1(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5,
-                                 u32 entry_r6, u32 entry_r7) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
-    /* the guest calls below take these registers from here */
-    R0 = entry_r0;
-    R1 = entry_r1;
-    R2 = entry_r2;
-    R3 = entry_r3;
-    R4 = entry_r4;
-    R5 = entry_r5;
-    R6 = entry_r6;
-    R7 = entry_r7;
-    push_frame_and_run_shared_body();
-    R4 = kept_r4;
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
-}
-
-/* sub_8045FC6: run the shared routine at loc_8045FEE, variant 1 */
+/* sub_8045FC6(r0 to r7 as sprite_runDefaultAnimation) -> r1 to r3 = what drawing leaves */
 Next sub_8045FC6(void) {
-    enter_shared_body_variant_1(R0, R1, R2, R3, R4, R5, R6, R7);
+    TextDrawing text = {G(u16, R0), R1, G(u8, R2), R3, R4, R5, G(Rec_byte_86ACD60, R6), G(Rec_copy_tile_dest, R7)};
+    TextDrawn drawn = draw_archive_text(&text);
+    R1 = A_byte_200A220;
+    R2 = drawn.tile_bytes;
+    R3 = drawn.queue_word;
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_runAnimationScript ── */
-/* Entry-point stack frames, taken from the assembly (they differ from the task's byte counts):
- * - loc_8045FE4 does its own push {lr} / push {r0-r3}, so nothing is on the stack at entry.
- * - loc_8045FEE is reached after one such pair, so 20 bytes (r0-r3, lr) are on the stack.
- *   r0-r3 are popped BEFORE the opcode stream runs, so the r2/r3 it leaves must survive. */
+TextDrawn draw_text_commands(const TextDrawing *text, const u8 *command);
 
-/* Run the opcode stream. It starts with r1 = r8, and r8, r9 and r12 are kept across it.
- * r2/r3 are left as the stream leaves them.
- * register form: call through a code address that also saves high registers. */
-static void run_opcode_stream(u32 stream, u32 arg2, u32 arg3) {
-    u32 saved_r8 = R8;
-    u32 saved_r9 = R9;
-    u32 saved_r12 = R12;
+enum {
+    TEXT_COLOUR_SHIFT = 16, /* an entry's high half: byte offset of its colour */
+    TEXT_ENTRY_MASK = 0xFFFF
+};
 
-    R0 = stream;
-    R1 = saved_r8;
-    R2 = arg2;
-    R3 = arg3;
-    GUEST_CALL(sprite_runAnimationOpcodeStream_8046154);
+/* Draw one string of a text archive: look up its colour and its commands, then run them. */
+TextDrawn draw_text_entry(const TextDrawing *text, u32 width_table, bool build_only) {
+    S200A220 *state = eToolkit.Unk200a220_Ptr;
+    state->GlyphWidthTableIndex = width_table;
+    state->Unk_04 = build_only;
+    state->PixelColorBase = text_pixel_colors[(text->entry >> TEXT_COLOUR_SHIFT) / sizeof(*text_pixel_colors)];
 
-    R8 = saved_r8;
-    R9 = saved_r9;
-    R12 = saved_r12;
+    u32 offset = text->archive[text->entry & TEXT_ENTRY_MASK];
+    return draw_text_commands(text, (const u8 *)text->archive + offset);
 }
 
-/* Start one animation script of a sprite.
- *   mode, flag:    stored in bytes 3 and 4 of the sprite work state
- *   script_table:  halfword offsets (relative to the table) of each animation's script
- *   anim:          low half = animation number, high half = byte offset into dword_3006B84
- * Returns the word at dword_200A25C after the script has run. */
-static u32 run_animation_script(u32 mode, u32 flag, u16 *script_table, u32 anim, u32 arg2, u32 arg3) {
-    S200A220 *work = eToolkit.Unk200a220_Ptr;
-    work->GlyphWidthTableIndex = mode;
-    work->Unk_04 = flag;
-    work->PixelColorBase = LD32(IWRAM_ROM(A_dword_3006B84) + (anim >> 16));
-
-    u32 anim_index = anim & 0xFFFF;
-    u32 stream = (uintptr_t)script_table + script_table[anim_index];
-    run_opcode_stream(stream, arg2, arg3);
-
-    return dword_200A25C;
+/* Draw a string with the glyph widths of the text archive, without queueing its tiles. */
+TextDrawn build_archive_text(const TextDrawing *text) {
+    return draw_text_entry(text, TEXT_WIDTHS_ARCHIVE, true);
 }
 
-/* register form: takes the caller's pushed r0-r3 back off the guest stack. */
-static void pop_saved_args(void) {
-    R0 = LD32(SP);
-    R1 = LD32(SP + 4);
-    R2 = LD32(SP + 8);
-    R3 = LD32(SP + 12);
-    SP += 16;
+/* Draw a string with the narrow glyph widths and queue its tiles. */
+TextDrawn draw_narrow_text(const TextDrawing *text) {
+    return draw_text_entry(text, TEXT_WIDTHS_NARROW, false);
 }
 
+/* sprite_runAnimationScript(r0 to r7 as sprite_runDefaultAnimation) -> r0 = width in pixels, r1 to r3 = what drawing leaves */
 Next sprite_runAnimationScript(void) {
-    R0 = run_animation_script(1, 1, G(u16, R0), R1, R2, R3);
+    TextDrawing text = {G(u16, R0), R1, G(u8, R2), R3, R4, R5, G(Rec_byte_86ACD60, R6), G(Rec_copy_tile_dest, R7)};
+    TextDrawn drawn = build_archive_text(&text);
+    R0 = drawn.pixel_width;
     R1 = A_byte_200A220;
+    R2 = drawn.tile_bytes;
+    R3 = drawn.queue_word;
     RETURN_TO_CALLER();
 }
 
 Next loc_8045FE4(void) {
-    R0 = run_animation_script(2, 0, G(u16, R0), R1, R2, R3);
+    TextDrawing text = {G(u16, R0), R1, G(u8, R2), R3, R4, R5, G(Rec_byte_86ACD60, R6), G(Rec_copy_tile_dest, R7)};
+    TextDrawn drawn = draw_narrow_text(&text);
+    R0 = drawn.pixel_width;
     R1 = A_byte_200A220;
+    R2 = drawn.tile_bytes;
+    R3 = drawn.queue_word;
     RETURN_TO_CALLER();
 }
 
+/* the shared tail of the entries: r0 = width table, r3 = build only; the caller's r0 to r3 and lr are on the stack */
 Next loc_8045FEE(void) {
-    u32 mode = R0;
-    u32 flag = R3;
-    pop_saved_args();
-    R0 = run_animation_script(mode, flag, G(u16, R0), R1, R2, R3);
-    R1 = A_byte_200A220;
-    RETURN_POP_FRAME(0u); /* only the pushed lr is left */
+    const u32 *pushed = G(u32, SP);
+    TextDrawing text = {
+        G(u16, pushed[0]),        pushed[1], G(u8, pushed[2]), pushed[3], R4, R5, G(Rec_byte_86ACD60, R6),
+        G(Rec_copy_tile_dest, R7)};
+    TextDrawn drawn = draw_text_entry(&text, R0, R3);
+    R0 = drawn.pixel_width, R1 = A_byte_200A220, R2 = drawn.tile_bytes, R3 = drawn.queue_word;
+    SP += sizeof(u32[4]); /* only the pushed lr is left */
+    RETURN_POP_FRAME(0u);
 }
 
 /* ── sprite_queueTileGrid ── */
@@ -242,152 +178,131 @@ Next sprite_queueTileGrid(void) {
 }
 
 /* ── sprite_runAnimationOpcodeStream_8046154 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: FillByEightWords has no typed C interface yet */
-static inline void call_FillByEightWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(FillByEightWords);
-}
+BlitTileResult blit_tile_entry(u32 entry_index);
+TileBuildResult build_and_queue_tiles(u32 vramDest, u32 lastRead);
+TextNumberResult print_number_cmd(const Rec_print_number_cmd_cmd *cmd);
+const u8 *text_insert(const u8 *command);
 
-typedef struct {
-    u32 r2;
-} call_ZeroFillByEightWords_result;
-/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
-static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByEightWords);
-    return (call_ZeroFillByEightWords_result){R2};
-}
+/* The bytes of a string below TEXT_LONG_GLYPH are glyphs; above it are commands (the table off_80460F4). */
+enum {
+    TEXT_LONG_GLYPH = 0xE4, /* the next byte counts on from 0xE4 */
+    TEXT_SKIP_1 = 0xE5,
+    TEXT_END = 0xE6,
+    TEXT_SKIP_2 = 0xE7,
+    TEXT_SKIP_BOX = 0xE8,
+    TEXT_NEW_LINE = 0xE9,
+    TEXT_SKIP_SELECT = 0xEA,
+    TEXT_MOVE_PEN = 0xEC,
+    TEXT_SKIP_4 = 0xEE,
+    TEXT_JUMP = 0xEF,
+    TEXT_SKIP_VARIANT = 0xF1,
+    TEXT_PRINT_NUMBER = 0xF2,
+    TEXT_SKIP_TYPED = 0xF5,
+    TEXT_SKIP_3 = 0xF6,
+    TEXT_INSERT = 0xFA,
+    LONG_GLYPH_SIZE = 2
+};
 
-typedef struct {
-    u32 r0, r3, r4, r5, r6, r8, r10, r12;
-} call_sub_80461D0_result;
-/* register form: generated wrapper: sprite_blitTileEntryToBitBuffer has no typed C interface yet */
-static inline call_sub_80461D0_result call_sub_80461D0(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(sprite_blitTileEntryToBitBuffer);
-    return (call_sub_80461D0_result){R0, R3, R4, R5, R6, R8, R10, R12};
-}
+/* Draw the glyphs of a string and run its commands, then build and queue the tiles of the finished bitmap. */
+TextDrawn draw_text_commands(const TextDrawing *text, const u8 *command) {
+    S200A220 *state = eToolkit.Unk200a220_Ptr;
+    u32 stride = text->columns << 3; /* bytes per pixel row */
+    u32 bitmap_bytes = stride * (text->rows << 4);
 
-/* register form: generated wrapper: sprite_buildTileBufferAndQueueGfx_8046290 has no typed C interface yet */
-static inline void call_sub_8046290(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_buildTileBufferAndQueueGfx_8046290);
-}
+    state->Unk_00 = stride;
+    state->Unk_01 = 0;
+    state->Unk_02 = text->rows;
+    state->GlyphTilesPtr = (uintptr_t)text->glyphs;
+    state->Unk_1c = 0;
+    state->BitmapBytes = text->bitmap;
+    state->Unk_24 = (uintptr_t)text->tiles;
+    state->InsertDepth = 0;
+    state->TextSlotIndex = 0;
+    state->TextPixelWidth = 0;
+    fill_by_eight_words((uintptr_t)text->bitmap, bitmap_bytes, state->PixelColorBase);
+    zero_fill_by_eight_words((uintptr_t)text->tiles, bitmap_bytes);
 
-/* Animation opcode stream parser.
- * Initializes a Toolkit animation-state block, fills/zeroes scratch buffers,
- * then decodes a byte-coded opcode stream via a jump table or helper calls
- * until a handler clears the continue flag. A finalizer processes the result.
- */
+    u32 running = 1;
+    while (running != 0) {
+        u32 code = *command;
 
-/* register form: jump-table handlers and sprite_blitTileEntryToBitBuffer read/write R4-R7 through the
- * register file; there is no typed interface that carries these per-call. */
-static void parse_stream(Rec_parse_stream_r0 *stream_ptr, u32 src, u32 saved_r3, u32 entry_r4, u32 entry_r5,
-                         u32 entry_r6, u32 entry_r7) {
-    /* Fetch the Toolkit's animation-state structure. */
-    Rec_parse_stream_state *state =
-        G(Rec_parse_stream_state, LD32((u32)(uintptr_t)&eToolkit + oToolkit_Unk200a220_Ptr));
-
-    /* Slot index = stream_id << 3, stored as a byte. */
-    u32 slot = entry_r4 << 3;
-
-    /* Initialize the state block for this animation packet. */
-    ST8((u32)(uintptr_t)state + 0x00, slot);
-    ST8((u32)(uintptr_t)state + 0x01, 0);
-    ST8((u32)(uintptr_t)state + 0x02, entry_r5);
-    ST32((u32)(uintptr_t)state + 0x18, entry_r6);
-    ST32((u32)(uintptr_t)state + 0x1C, 0);
-    ST32((u32)(uintptr_t)state + 0x20, src);
-    ST32((u32)(uintptr_t)state + 0x24, entry_r7);
-    ST32((u32)(uintptr_t)state + 0x30, 0);
-    ST32((u32)(uintptr_t)state + 0x34, 0);
-    ST32((u32)(uintptr_t)state + 0x3C, 0);
-
-    /* Fill scratch: (slot * (bank<<4)) 8-word blocks from the block table. */
-    u32 bank16 = entry_r5 << 4;
-    u32 fill_count = slot * bank16;
-    u32 fill_block = LD32((u32)(uintptr_t)state + 0x38);
-    call_FillByEightWords(src, fill_count, fill_block);
-    call_ZeroFillByEightWords(entry_r7, R1);
-
-    /* Opcode decode loop.  R3 is the continue flag; handlers modify R0-R7. */
-    Rec_parse_stream_r0 *r0 = stream_ptr;
-    u32 r3 = 1;
-    u32 r4 = fill_count;
-    u32 r5 = bank16;
-    u32 r6 = (u32)(uintptr_t)stream_ptr;
-    u32 r7 = entry_r7;
-
-    while (r3 != 0) {
-        u32 op = LD8((u32)(uintptr_t)r0);
-        if ((s32)op >= 0xE5) {
-            /* Long opcode (>= 0xE5): dispatch through jump table at off_80460F4. */
-            u32 idx = (op - 0xE5) << 2;
-            R7 = A_off_80460F4;
-            u32 handler = LD32(R7 + idx);
-            R0 = (u32)(uintptr_t)r0;
-            R1 = op;
-            R3 = r3;
-            R4 = r4;
-            R5 = r5;
-            R6 = r6;
-            GUEST_CALL_ADDR(handler);
-            r0 = G(Rec_parse_stream_r0, R0);
-            r3 = R3;
-            r4 = R4;
-            r5 = R5;
-            r6 = R6;
-            r7 = R7;
-        } else if (op == 0xE4) {
-            /* Two-byte opcode: argument = next byte + 0xE4. */
-            u32 arg = LD8((u32)(uintptr_t)r0 + 1) + 0xE4;
-            R0 = (u32)(uintptr_t)r0;
-            R3 = r3;
-            R4 = r4;
-            R5 = r5;
-            R6 = r6;
-            R7 = r7;
-            call_sub_80461D0(arg);
-            r0 = G(Rec_parse_stream_r0, R0 + 2);
-            r3 = R3;
-            r4 = R4;
-            r5 = R5;
-            r6 = R6;
-        } else {
-            /* Single-byte opcode (< 0xE4): argument is the opcode itself. */
-            R0 = (u32)(uintptr_t)r0;
-            R3 = r3;
-            R4 = r4;
-            R5 = r5;
-            R6 = r6;
-            R7 = r7;
-            call_sub_80461D0(op);
-            r0 = G(Rec_parse_stream_r0, R0 + 1);
-            r3 = R3;
-            r4 = R4;
-            r5 = R5;
-            r6 = R6;
+        switch (code) {
+        case TEXT_LONG_GLYPH:
+            blit_tile_entry(TEXT_LONG_GLYPH + command[1]);
+            command += LONG_GLYPH_SIZE;
+            break;
+        case TEXT_SKIP_1:
+            command = text_skip_command(command);
+            break;
+        case TEXT_END:
+            bitmap_reveal_step((uintptr_t)command);
+            running = 0;
+            break;
+        case TEXT_SKIP_2:
+            command = text_skip_two_byte_command(command);
+            break;
+        case TEXT_SKIP_BOX:
+            command = text_skip_box_command(command);
+            break;
+        case TEXT_NEW_LINE:
+            bitmap_reveal_step((uintptr_t)command);
+            command = text_skip_command(command);
+            break;
+        case TEXT_SKIP_SELECT:
+            command = text_skip_select_command(command);
+            break;
+        case TEXT_MOVE_PEN:
+            /* the pen's old position lands in the loop's flag: moving it at the very start of a string ends the string */
+            command = text_advance_pen(command, &running);
+            break;
+        case TEXT_SKIP_4:
+            command = text_skip_four_byte_command(command);
+            break;
+        case TEXT_JUMP:
+            command = text_jump(command);
+            break;
+        case TEXT_SKIP_VARIANT:
+            command = text_skip_variant_command(command);
+            break;
+        case TEXT_PRINT_NUMBER:
+            command = print_number_cmd((const Rec_print_number_cmd_cmd *)command).next_cmd;
+            break;
+        case TEXT_SKIP_TYPED:
+            command = text_skip_typed_command(command);
+            break;
+        case TEXT_SKIP_3:
+            command = text_skip_three_byte_command(command);
+            break;
+        case TEXT_INSERT:
+            command = text_insert(command);
+            break;
+        default:
+            if (code > TEXT_LONG_GLYPH) {
+                running = 0; /* no handler in the table: out of domain */
+            } else {
+                blit_tile_entry(code);
+                command++;
+            }
+            break;
         }
     }
 
-    /* Finalizer: processes the saved third argument (original's pop {r0}; bl sprite_buildTileBufferAndQueueGfx_8046290). */
-    call_sub_8046290(saved_r3);
-
-    /* Restore callee-saved registers (original's pop {r4-r7}). */
-    R4 = entry_r4;
-    R5 = entry_r5;
-    R6 = entry_r6;
-    R7 = entry_r7;
+    TileBuildResult built = build_and_queue_tiles(text->vram_dest, 0);
+    return (TextDrawn){state->TextPixelWidth, built.size, built.queueWord};
 }
 
-/* sprite_runAnimationOpcodeStream_8046154(r0 = stream ptr, r2 = src data, r3 = finalizer arg,
- *             r4 = stream ID, r5 = bank, r6 = base ptr, r7 = dest buf, r10 = toolkit) */
+/* sprite_runAnimationOpcodeStream_8046154(r0 = commands, r2 = bitmap, r3 = VRAM destination, r4 = columns, r5 = rows,
+ * r6 = glyphs, r7 = tile buffer) -> r2, r3 = what building the tiles leaves */
 Next sprite_runAnimationOpcodeStream_8046154(void) {
-    parse_stream(G(Rec_parse_stream_r0, R0), R2, R3, R4, R5, R6, R7);
+    TextDrawing text = {.bitmap = G(u8, R2),
+                        .vram_dest = R3,
+                        .columns = R4,
+                        .rows = R5,
+                        .glyphs = G(Rec_byte_86ACD60, R6),
+                        .tiles = G(Rec_copy_tile_dest, R7)};
+    TextDrawn drawn = draw_text_commands(&text, G(u8, R0));
+    R2 = drawn.tile_bytes;
+    R3 = drawn.queue_word;
     RETURN_TO_CALLER();
 }
 
@@ -527,14 +442,6 @@ enum {
     BLOCK_PIXEL_ROWS = 16
 };
 
-typedef struct {
-    u32 size; /* bytes written to the buffer */
-    u32 vramDest;
-    u32 queueWord; /* skip flag, or the word the queue routine leaves behind */
-    u32 lastRead;  /* source address of the end of the last half-block read */
-    u32 columns;   /* blocks per row */
-} TileBuildResult;
-
 /* Copy one 8x8 tile (8 rows of 4 bytes, `stride` bytes apart) from a linear bitmap. */
 static void copy_tile(Rec_copy_tile_dest *dest, const u8 *src, u32 stride) {
     for (u32 pair = 0; pair < PAIRS_PER_TILE; pair++) {
@@ -546,7 +453,7 @@ static void copy_tile(Rec_copy_tile_dest *dest, const u8 *src, u32 stride) {
 
 /* Rearrange a linear bitmap into tiles, in blocks of 2x2 tiles, into the work buffer,
  * then queue the buffer for transfer to vramDest unless the skip flag is set. */
-static TileBuildResult build_and_queue_tiles(u32 vramDest, u32 lastRead) {
+TileBuildResult build_and_queue_tiles(u32 vramDest, u32 lastRead) {
     u32 blockRows = GFX_BLOCK_ROWS;
     u32 stride = GFX_WIDTH_BYTE.Unk_00;
     u32 columns = stride >> 3;
@@ -733,12 +640,6 @@ typedef struct {
     u32 Variables[];
 } PrintNumberVars;
 
-typedef struct {
-    u32 next_cmd;        /* address of the next script command */
-    u32 bcd;             /* the printed value in BCD */
-    BlitTileResult blit; /* what the last tile blit left */
-} PrintNumberResult;
-
 BlitTileResult blit_tile_entry(u32 entry_index);
 
 BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
@@ -777,7 +678,7 @@ static BlitTileResult draw_padding(u32 tile, s32 count, BlitTileResult last) {
     return last;
 }
 
-static PrintNumberResult print_number_cmd(Rec_print_number_cmd_cmd *cmd) {
+TextNumberResult print_number_cmd(const Rec_print_number_cmd_cmd *cmd) {
     const PrintNumberVars *vars = (const PrintNumberVars *)&byte_200A220;
     u32 bcd = call_convert_to_bcd(vars->Variables[cmd->unk_01]);
     u32 num_digits = call_count_hex_digits(bcd);
@@ -786,7 +687,7 @@ static PrintNumberResult print_number_cmd(Rec_print_number_cmd_cmd *cmd) {
     bool align_right = width >= PRINT_NUM_ALIGN_RIGHT;
     u32 pad_tile = PRINT_NUM_TILE_BLANK;
     s32 pad_count;
-    PrintNumberResult result;
+    TextNumberResult result;
 
     if (align_right) {
         width -= PRINT_NUM_ALIGN_RIGHT;
@@ -809,15 +710,15 @@ static PrintNumberResult print_number_cmd(Rec_print_number_cmd_cmd *cmd) {
     }
 
     result.bcd = bcd;
-    result.next_cmd = (uintptr_t)cmd + PRINT_NUM_CMD_SIZE;
+    result.next_cmd = (const u8 *)cmd + PRINT_NUM_CMD_SIZE;
     return result;
 }
 
 /* printNumberCmd(r0 = script pointer) -> r0 = next command, r8 = BCD value,
  * r4/r5/r6/r12 = what the last tile blit left */
 Next printNumberCmd(void) {
-    PrintNumberResult out = print_number_cmd(G(Rec_print_number_cmd_cmd, R0));
-    R0 = out.next_cmd;
+    TextNumberResult out = print_number_cmd(G(Rec_print_number_cmd_cmd, R0));
+    R0 = (uintptr_t)out.next_cmd;
     R4 = out.blit.remaining_bits;
     R5 = out.blit.last_dst;
     R6 = out.blit.rows_left;
@@ -827,44 +728,24 @@ Next printNumberCmd(void) {
 }
 
 /* ── entity_runStateHandler_8046450 ── */
-/* entity_runStateHandler_8046450: run an entity's per-state handler.
- *
- * r0 points to the entity; byte 1 of the entity holds the state index. That
- * index selects one entry of the handler table at dword_8046464, and the
- * handler is entered with
- *   r0 = the entity pointer,
- *   r3 = index * 4 (the table offset the "lsl r3, r3, #2" left in r3),
- *   N/Z = flags of index * 4, C = clear (a byte shifted left by two never
- *         shifts a one out of bit 30),
- * via "mov lr, pc; bx r1", so it returns straight through the pop back to
- * entity_runStateHandler_8046450's caller. The caller's r3/r7 are pushed around the dispatch and
- * popped before the return, so both end unchanged; r0 and whatever the handler
- * leaves in r8/r10/r11/r12 are the results. */
+enum {
+    INSERT_KIND_TABLE = 1, /* the only kind: a text chosen by a table */
+    INSERT_COMMAND_SIZE = 3
+};
 
-/* register form: the handler address is read from the dispatch table at run
- * time, so the call must go through the code address itself (mov lr, pc; bx r1),
- * and the caller's r3/r7 must survive the dispatched call the way the
- * original's push {r3,r7,lr} / pop {r3,r7,pc} does. */
-static u32 run_entity_state_handler(Rec_run_entity_state_handler_entity *entity) {
-    u32 state = LD8((u32)(uintptr_t)entity + 1);
-    u32 slot = state << 2;
-    u32 handler = LD32(A_dword_8046464 + slot);
-    u32 saved_r3 = R3;
-    u32 saved_r7 = R7;
+/* The insert command: the text goes on in a copy of another text, chosen by the command. */
+const u8 *text_insert(const u8 *command) {
+    const TextInsertCommand *insert = (const TextInsertCommand *)command;
 
-    R0 = (u32)(uintptr_t)entity; /* handler receives the entity pointer ... */
-    R3 = slot;                   /* ...and the shifted state index in r3 */
-    SET_FLAGS_ADD(slot, 0);      /* N/Z of the shifted index, C clear: the lsl's flags */
-
-    GUEST_CALL_ADDR(handler); /* table entries are stored Thumb+1, as bx expects */
-
-    R3 = saved_r3; /* pop {r3,r7}: both preserved for the caller */
-    R7 = saved_r7;
-    return R0;
+    if (insert->kind != INSERT_KIND_TABLE) {
+        return command + INSERT_COMMAND_SIZE; /* no handler in the table: out of domain */
+    }
+    return (const u8 *)(uintptr_t)copy_table_block((Rec_copy_table_block_request *)command);
 }
 
+/* entity_runStateHandler_8046450(r0 = command) -> r0 = the next command */
 Next entity_runStateHandler_8046450(void) {
-    R0 = run_entity_state_handler(G(Rec_run_entity_state_handler_entity, R0));
+    R0 = (uintptr_t)text_insert(G(u8, R0));
     RETURN_TO_CALLER();
 }
 
@@ -1572,113 +1453,54 @@ Next battle_callAIDispatch_8046818(void) {
 }
 
 /* ── battleObject_updateSpriteGfxForAll_8046854 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-} call_battleObject_updateHitboxPanelOverlap_804692C_result;
-/* register form: generated wrapper: battleObject_updateHitboxPanelOverlap_804692C has no typed C interface yet */
-static inline call_battleObject_updateHitboxPanelOverlap_804692C_result
-call_battleObject_updateHitboxPanelOverlap_804692C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_updateHitboxPanelOverlap_804692C);
-    return (call_battleObject_updateHitboxPanelOverlap_804692C_result){R3};
-}
+u32 update_hitbox_panel_overlap(Rec_update_hitbox_panel_overlap_obj *obj);
 
-typedef struct {
-    u32 r3, r8, r9, r10, r11, r12;
-} call_sprite_loadPalette_8002818_result;
-/* register form: generated wrapper: sprite_loadPalette_8002818 has no typed C interface yet */
-static inline call_sprite_loadPalette_8002818_result call_sprite_loadPalette_8002818(
-    Rec_sprite_loadPalette_8002818_5 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_loadPalette_8002818);
-    return (call_sprite_loadPalette_8002818_result){R3, R8, R9, R10, R11, R12};
-}
-
-u32 upload_changed_frame_tiles(Rec_load_anim_frame_tiles_obj *obj, u32 queue_word);
-/* generated wrapper: sprite_loadAnimFrameTiles_8002874 calls its typed function load_anim_frame_tiles directly (C values, no guest registers) */
-static inline void call_sprite_loadAnimFrameTiles_8002874(Rec_load_anim_frame_tiles_obj *obj, u32 *queue_word) {
-    *queue_word = upload_changed_frame_tiles(obj, *queue_word);
-}
-
-/* register form: generated wrapper: sprite_queueFramePiecesViaSub_8002694 has no typed C interface yet */
-static inline void call_sprite_queueFramePiecesViaSub_8002694(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
+/* register form: the piece queue is IWRAM code that takes the sprite in r5 and uses all the other registers; they are put
+ * back, because the callers keep nothing for it */
+static void queue_frame_pieces(const SpriteObject2011860 *object) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
+    R0 = 0;
+    R1 = 0;
+    R5 = (uintptr_t)object->Sprite;
     GUEST_CALL(sprite_queueFramePiecesViaSub_8002694);
+    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7, R8 = kept_r8, R9 = kept_r9, R12 = kept_r12;
 }
-
-/* battleObject_updateSpriteGfxForAll_8046854: 08046854-080468BA THUMB, bn6f asm03_2.s:1228
- * Walks the five battle objects at byte_2011860 (stride 0x58). For each active object it
- * runs the hitbox/panel overlap check, loads palette and animation tiles as its flags
- * allow, then queues its sprite pieces. The sprite calls clobber r4-r9 and r12, so the
- * caller's values are passed in and handed back unchanged.
- *   inputs:  lr
- *   outputs: r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12
- *   clobbers (unused by callers): nz c v r0 r1 lr
- *   preserved: r4 r5 r6 r7 r8 r9 r12 */
-
-#define BOBJ_COUNT         5
-#define BOBJ_SPRITE_OFFSET 0x20 /* sprite sub-struct inside each battle object */
 
 enum {
-    BOBJ_FLAG_ACTIVE = 0x02,       /* object takes part in the sprite update */
-    BOBJ_FLAG_LOAD_ANIM = 0x20,    /* load animation frame tiles */
-    BOBJ_FLAG_NO_PALETTE = 0x80,   /* skip the palette load only */
-    BOBJ_FLAG_NO_ANIM_LOAD = 0x40, /* skip palette load and animation tiles */
+    SPRITE_OBJECT_COUNT = 5,
+    SPRITE_OBJECT_ACTIVE = 0x02,       /* the object takes part in the sprite update */
+    SPRITE_OBJECT_LOAD_TILES = 0x20,   /* load the tiles of its animation frame */
+    SPRITE_OBJECT_LOAD_NOTHING = 0x40, /* neither palette nor tiles */
+    SPRITE_OBJECT_KEEP_PALETTE = 0x80
 };
 
-/* Registers the original saves on the stack and restores before returning. */
+/* Update the sprites of the active objects at byte_2011860: what of the panels they cover, their palettes and tiles as
+ * their flags allow, and their pieces in the sprite queue. */
+void battleObject_updateSpriteGfxForAll(void) {
+    SpriteObject2011860 *objects = (SpriteObject2011860 *)byte_2011860;
 
-/* Update the sprite graphics of one battle object. flags is the object's flag byte
- * as read before the hitbox check. */
-static void update_object_sprite_gfx(u32 obj, u32 flags, u32 *queue_word) {
-    u32 sprite = obj + BOBJ_SPRITE_OFFSET;
-
-    call_battleObject_updateHitboxPanelOverlap_804692C(sprite);
-
-    if (!(flags & BOBJ_FLAG_NO_ANIM_LOAD)) {
-        if (!(flags & BOBJ_FLAG_NO_PALETTE)) {
-            call_sprite_loadPalette_8002818(G(Rec_sprite_loadPalette_8002818_5, sprite));
+    for (u32 i = 0; i < SPRITE_OBJECT_COUNT; i++) {
+        SpriteObject2011860 *object = &objects[i];
+        u32 flags = object->Flags; /* as they are before the panel check */
+        if (!(flags & SPRITE_OBJECT_ACTIVE)) {
+            continue;
         }
-        if (flags & BOBJ_FLAG_LOAD_ANIM) {
-            call_sprite_loadAnimFrameTiles_8002874(G(Rec_load_anim_frame_tiles_obj, sprite), queue_word);
+
+        update_hitbox_panel_overlap((Rec_update_hitbox_panel_overlap_obj *)object->Sprite);
+        if (!(flags & SPRITE_OBJECT_LOAD_NOTHING)) {
+            if (!(flags & SPRITE_OBJECT_KEEP_PALETTE)) {
+                load_sprite_palette((uintptr_t)object->Sprite);
+            }
+            if (flags & SPRITE_OBJECT_LOAD_TILES) {
+                upload_changed_frame_tiles((Rec_load_anim_frame_tiles_obj *)object->Sprite, 0);
+            }
         }
+        queue_frame_pieces(object);
     }
-
-    call_sprite_queueFramePiecesViaSub_8002694(0, 0, sprite);
 }
 
-/* queue_word is set from the last load_anim_frame_tiles call; it stays as it is when there is none. */
-SavedRegs_battleObject_updateSpriteGfxForAll_8046854 battleObject_updateSpriteGfxForAll_with_queue_word(
-    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller, u32 *queue_word) {
-    u8 *obj = byte_2011860;
-
-    for (u32 i = 0; i < BOBJ_COUNT; i++, obj += 88) {
-        u32 flags = *obj;
-        if (flags & BOBJ_FLAG_ACTIVE) {
-            update_object_sprite_gfx((uintptr_t)obj, flags, queue_word);
-        }
-    }
-
-    return caller;
-}
-
-/* The same for callers that do not need queue_word. */
-SavedRegs_battleObject_updateSpriteGfxForAll_8046854 battleObject_updateSpriteGfxForAll(
-    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller) {
-    u32 queue_word = 0;
-    return battleObject_updateSpriteGfxForAll_with_queue_word(caller, &queue_word);
-}
-
-/* Thin adapter: r4-r9 and r12 come back as the caller left them. */
 Next battleObject_updateSpriteGfxForAll_8046854(void) {
-    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 saved = {R4, R5, R6, R7, R8, R9, R12};
-    SavedRegs_battleObject_updateSpriteGfxForAll_8046854 out =
-        battleObject_updateSpriteGfxForAll_with_queue_word(saved, &R3);
-    R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
-    R8 = out.r8, R9 = out.r9, R12 = out.r12;
+    battleObject_updateSpriteGfxForAll();
     RETURN_TO_CALLER();
 }
 
@@ -2561,7 +2383,6 @@ static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C
     return (call_chatbox_GetState_8045F4C_result){R0, R1};
 }
 
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 /* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
 static inline void call_chatbox_runScript(u16 *archive, u32 script_idx) {
     chatbox_runScript_impl(archive, script_idx);
@@ -2717,11 +2538,8 @@ static void store_obfuscated_token(u32 value) {
     GUEST_CALL(storeObfuscatedRandomToken_804733C);
 }
 
-/* register form: calls chatbox_runScript outside this file, which has no typed C interface yet */
-static void run_chatbox_script_sub_8046ED2(u32 archive, u32 script_idx) {
-    R0 = archive;
-    R1 = script_idx;
-    GUEST_CALL(chatbox_runScript);
+static inline void run_chatbox_script_sub_8046ED2(u32 archive, u32 script_idx) {
+    chatbox_runScript_impl((u16 *)(uintptr_t)archive, script_idx);
 }
 
 /* register form: calls shop_consumeMatchingEntry_8048DAE outside this file, which has no typed C interface yet */
@@ -2902,7 +2720,6 @@ Next chatbox_confirmShopPurchase_8046ED2(void) {
 /* ── chatbox_stepContextScript_8047028 ── */
 ShopFrameEnd shop_buy_menu_update_frame(ShopBuyMenuState *menu);
 u32 chatbox_mask_eFlags(u32 flag_mask);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 enum {
     CHATBOX_CONTEXT_EVENT_MASK = 8,
@@ -2971,7 +2788,6 @@ Next shop_stateStepWaitText(void) {
 
 /* ── shopBuyMenu_handleDialogChoice ── */
 ShopFrameEnd shop_buy_menu_update_frame(ShopBuyMenuState *menu);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* The shop menu's fields used by the dialog choice; layout as this function uses it. */
 
@@ -3038,7 +2854,6 @@ void store_obfuscated_random_token(u32 base, ScrambledCounterRecord *object);
 u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub);
 u32 build_shop_list(u32 target, ShopMenuState_shop_buildFilteredList_8047B88 *state_ptr);
 void clamp_list_scroll_after_count_change(MenuListState *list);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* Shop menu state, layout as this function uses it */
@@ -3843,7 +3658,6 @@ static inline void call_sprite_setPositionForIdRange3_8119854(u32 x, u32 y, u32 
     setPositionForIdRange3(x, y, firstId, 0);
 }
 
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 /* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
 static inline void call_chatbox_runScript_ow_runEventStepFromStateTable(u16 *archive, u32 script_idx) {
     chatbox_runScript_impl(archive, script_idx);
@@ -4015,7 +3829,6 @@ Next mail_drawSelectedEntry_80478D4(void) {
 
 void menu_showDialogOnUnselect(Rec_menu_showDialogOnUnselect_menu *menu, u32 sound_param);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 u32 init_chapter_state_slots(u32 pass_through);
 void show_chip_info_battleMenu_showChipInfo(Rec_run_chip_script_silently_menu *menu);
 
@@ -4188,7 +4001,6 @@ Next battleMenu_navigate_8047950(void) {
 }
 
 /* ── menu_showDialogOnUnselect_8047A80 ── */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* Menu state struct, layout as this function uses it. */
@@ -4235,7 +4047,6 @@ void chatbox_set_text_params(u32 text_param1, u32 text_param2, u32 param_c, u32 
 u32 stub_return_zero(void);
 u32 find_id_in_list(u32 id);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 enum {
     /* chip list entries of this type number their ids from a higher base */
@@ -8776,7 +8587,6 @@ static inline call_sub_803BA64_result call_sub_803BA64(u8 *r5_in) {
 }
 
 u32 sub_803BAE2_logic(u32 table_index, BattleObject *obj);
-void run_script_entry(u32 index, u32 arg1, u32 arg2, u32 arg3, u32 caller_r8);
 void load_background_tile_block(u32 index);
 u32 draw_object_tiles(u32 row_offset, Rec_draw_object_tiles_sub_803A8E2_obj *object);
 
@@ -11902,7 +11712,7 @@ void run_chip_trader_script(u32 scriptIdx) {
     call_chatbox_runScript_803FD78(A_TextScriptChipTrader86C580C, scriptIdx);
 }
 
-/* chipTrader_runTextScript_804AF10(r0 = script index) -> r2, r5 (from chatbox_runScript_803FD78) */
+/* chipTrader_runTextScript_804AF10(r0 = script index) */
 Next chipTrader_runTextScript_804AF10(void) {
     run_chip_trader_script(R0);
     RETURN_TO_CALLER();

@@ -1651,21 +1651,22 @@ Next sprite_shellSortRecordsByField_3006A5E(void) {
 /* ── textGfx_renderScriptToBuffer_3006B94 ── */
 u32 chatbox_add_offset_to_row(const u32 *srcRow, u32 *dstRow);
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
-u32 increment_value(u32 value);
+const u8 *text_skip_command(const u8 *command);
+const u8 *text_skip_select_command(const u8 *command);
+const u8 *text_advance_pen(const u8 *command, u32 *position_before);
+const u8 *text_jump(const u8 *command);
 TakeOrPadResult chatbox_take_pending_or_pad_rows(u32 value, u32 *dstRow, u32 clearedWord, s32 row, const u32 *srcRow,
                                                  u32 lastPixelWord, u32 rowCount);
-u32 skip_tile_descriptor2(u32 descriptor);
-TileStep lookup_tile_step(Rec_lookup_tile_step_record *record, const u8 *step_sizes);
+const u8 *text_skip_two_byte_command(const u8 *command);
+const u8 *text_skip_box_command(const u8 *command);
 ChatboxSkipResult chatbox_skip_rows(u32 scriptCursor, const u32 *srcRow, u32 *dstRow, s32 rowIndex, u32 rowCounter,
                                     u32 lastRowValue);
-EntryAdvance advance_entry(const u8 *entry, u32 old_counter);
-u32 skip_descriptor_header(u32 descriptor);
-EntryAddress resolve_entry_address(Rec_resolve_entry_address_entry *entry);
-VariantPtr variant_offset_ptr(Rec_variant_offset_ptr_entry *entry, const u8 *variant_offsets);
+const u8 *text_skip_four_byte_command(const u8 *command);
+const u8 *text_skip_variant_command(const u8 *command);
 ScriptNumberResult chatbox_print_number(Rec_chatbox_print_number_descriptor *descriptor, u32 dst, u32 cursor, u32 slot,
                                         u32 glyphTable, u32 printed);
-TileDescriptorSkip skip_tile_descriptor_by_type(Rec_skip_tile_descriptor_by_type_descriptor *descriptor);
-u32 skip_three_descriptors(u32 descriptor);
+const u8 *text_skip_typed_command(const u8 *command);
+const u8 *text_skip_three_byte_command(const u8 *command);
 GlyphCommandResult run_glyph_command(const GlyphCommand *command, const u32 *digit_rows, u32 *dst, u32 glyph_number);
 u32 queue_anim_data(Rec_queue_anim_data_anim *anim);
 
@@ -1693,7 +1694,7 @@ enum {
 
 /* Where the renderer is in the script and in the tile buffer */
 typedef struct {
-    u8 *script;
+    const u8 *script;
     u32 *tiles;
     u32 running; /* 0 ends the script */
     u32 column;  /* glyphs drawn on this line */
@@ -1713,13 +1714,14 @@ static void draw_script_char(ScriptRender *state, const u32 *glyphTiles, u32 gly
 
 /* Run the command at the script position. */
 static void run_script_command(ScriptRender *state, const u32 *glyphTiles) {
-    u8 *command = state->script;
+    const u8 *command = state->script;
     u32 position = (uintptr_t)command;
+    const u8 *next = NULL; /* where the script goes on, for the commands that only move it */
 
     state->left = (uintptr_t)text_script_commands_rom;
     switch (*command) {
     case SCRIPT_SKIP_1:
-        position = increment_value(position);
+        next = text_skip_command(command);
         break;
     case SCRIPT_END: {
         TakeOrPadResult end = chatbox_take_pending_or_pad_rows(position, state->tiles, state->running, state->drawn,
@@ -1733,10 +1735,10 @@ static void run_script_command(ScriptRender *state, const u32 *glyphTiles) {
         break;
     }
     case SCRIPT_SKIP_2:
-        position = skip_tile_descriptor2(position);
+        next = text_skip_two_byte_command(command);
         break;
     case SCRIPT_SKIP_BY_KIND:
-        position = lookup_tile_step((Rec_lookup_tile_step_record *)command, byte_3006F84_rom).next;
+        next = text_skip_box_command(command);
         break;
     case SCRIPT_NEW_LINE: {
         ChatboxSkipResult line =
@@ -1748,29 +1750,23 @@ static void run_script_command(ScriptRender *state, const u32 *glyphTiles) {
         break;
     }
     case SCRIPT_SKIP_BY_KIND_RESTART:
-        /* the original reads the step size through a wrong address (docs/ORIGINAL_BUGS.md) */
-        position += byte_3006C9C_rom[command[1]];
+        next = text_skip_select_command(command);
         state->column = 1;
         break;
-    case SCRIPT_MOVE_PIXELS: {
-        EntryAdvance moved = advance_entry(command, state->running);
-        position = (uintptr_t)moved.next_entry;
-        state->running = moved.old_counter; /* a move from pixel 0 ends the script */
+    case SCRIPT_MOVE_PIXELS:
+        next = text_advance_pen(command, &state->running); /* a move from pixel 0 ends the script */
         state->column = 1;
         break;
-    }
     case SCRIPT_SKIP_4:
-        position = skip_descriptor_header(position);
+        next = text_skip_four_byte_command(command);
         break;
     case SCRIPT_JUMP:
-        position = resolve_entry_address((Rec_resolve_entry_address_entry *)command).address;
+        next = text_jump(command);
         break;
-    case SCRIPT_SKIP_BY_VARIANT: {
-        VariantPtr skipped = variant_offset_ptr((Rec_variant_offset_ptr_entry *)command, byte_3006F58_rom);
-        position = skipped.data;
-        state->left = skipped.variant;
+    case SCRIPT_SKIP_BY_VARIANT:
+        next = text_skip_variant_command(command);
+        state->left = command[1];
         break;
-    }
     case SCRIPT_NUMBER: {
         ScriptNumberResult number =
             chatbox_print_number((Rec_chatbox_print_number_descriptor *)command, (uintptr_t)state->tiles, state->column,
@@ -1783,15 +1779,12 @@ static void run_script_command(ScriptRender *state, const u32 *glyphTiles) {
         state->left = number.count_or_last_word;
         break;
     }
-    case SCRIPT_SKIP_BY_TYPE: {
-        TileDescriptorSkip skipped =
-            skip_tile_descriptor_by_type((Rec_skip_tile_descriptor_by_type_descriptor *)command);
-        position = skipped.next_address;
-        state->left = skipped.type_index;
+    case SCRIPT_SKIP_BY_TYPE:
+        next = text_skip_typed_command(command);
+        state->left = command[1];
         break;
-    }
     case SCRIPT_SKIP_3:
-        position = skip_three_descriptors(position);
+        next = text_skip_three_byte_command(command);
         break;
     case SCRIPT_GLYPHS: {
         GlyphCommandResult glyphs =
@@ -1810,7 +1803,7 @@ static void run_script_command(ScriptRender *state, const u32 *glyphTiles) {
         state->running = 0;
         break;
     }
-    state->script = (u8 *)(uintptr_t)position;
+    state->script = next != NULL ? next : (const u8 *)(uintptr_t)position;
 }
 
 /* Render a text script into a tile buffer of width by height glyphs, then queue the tiles for transfer to vramDest
@@ -1890,15 +1883,14 @@ Next chatbox_addOffsetToRow(void) {
 }
 
 /* ── sub_3006C38 ── */
-/* sub_3006C38: adds 1 to its argument and returns the result.
- * The original's flags (nz, c, v) are clobbered and no caller reads them. */
-u32 increment_value(u32 value) {
-    return value + 1;
+/* Step over a command of one byte. */
+const u8 *text_skip_command(const u8 *command) {
+    return command + 1;
 }
 
-/* sub_3006C38(r0 = value) -> r0 = value + 1 */
+/* sub_3006C38(r0 = command) -> r0 = the next command */
 Next sub_3006C38(void) {
-    R0 = increment_value(R0);
+    R0 = (uintptr_t)text_skip_command(G(u8, R0));
     RETURN_TO_CALLER();
 }
 
@@ -2008,59 +2000,46 @@ typedef struct {
 static const u8 STREAM_COMMAND_LENGTHS[] = {4, 4, 4, 5, 5, 0, 3, 4, 4, 4, 4, 0};
 
 /* The command behind this one. The original loads the table's first word as its address; the C reads the table. */
-static const StreamCommand *skip_stream_command(const StreamCommand *command, u32 *length) {
-    *length = STREAM_COMMAND_LENGTHS[command->kind];
-    return (const StreamCommand *)((const u8 *)command + *length);
+const u8 *text_skip_select_command(const u8 *command) {
+    return command + STREAM_COMMAND_LENGTHS[((const StreamCommand *)command)->kind];
 }
 
 /* sub_3006C8E(r0 = command) -> r0 = the next command, r1 = this one's length, r4 = 1 */
 Next sub_3006C8E(void) {
-    R0 = (u32)(uintptr_t)skip_stream_command(G(StreamCommand, R0), &R1);
+    u32 command = R0;
+    R0 = (uintptr_t)text_skip_select_command(G(u8, command));
+    R1 = R0 - command;
     R4 = 1;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_3006CA8 ── */
-/* A tile grid command entry is a 3-byte record; these index its bytes. */
+/* The pen command: three bytes. */
 enum {
-    ENTRY_TYPE = 1,       /* 1 = the entry advances the counters */
-    ENTRY_STEP_COUNT = 2, /* how far the counters move */
-    ENTRY_SIZE = 3
+    PEN_COMMAND_KIND = 1,   /* 1 = the pen moves */
+    PEN_COMMAND_PIXELS = 2, /* how far */
+    PEN_COMMAND_SIZE = 3
 };
 
-/* Entries whose type byte is 1 add their step count to two counters in the
- * toolkit's 200A220 block: counter 3C gains the step count and counter 1C gains
- * four times the step count. The cursor moves past the entry either way. */
-EntryAdvance advance_entry(const u8 *entry, u32 old_counter) {
-    EntryAdvance result;
-    S200A220 *state;
-    u32 steps;
-    u32 counter_before;
+/* Move the pen right by some pixels, if the command's kind is 1. position_before gets the pen's bit position from before
+ * the move; it stays as it is when the pen does not move. */
+const u8 *text_advance_pen(const u8 *command, u32 *position_before) {
+    if (command[PEN_COMMAND_KIND] == 1) {
+        S200A220 *state = eToolkit.Unk200a220_Ptr;
+        u32 pixels = command[PEN_COMMAND_PIXELS];
 
-    result.next_entry = &entry[ENTRY_SIZE];
-    result.old_counter = old_counter; /* passed through unless a counter is read */
-
-    if (entry[ENTRY_TYPE] != 1) {
-        return result;
+        state->TextPixelWidth += pixels;
+        *position_before = state->Unk_1c;
+        state->Unk_1c += pixels << 2; /* 4 bits per pixel */
     }
-
-    steps = entry[ENTRY_STEP_COUNT];
-    state = eToolkit.Unk200a220_Ptr;
-
-    state->TextPixelWidth += steps;
-
-    counter_before = state->Unk_1c;
-    state->Unk_1c = counter_before + (steps << 2);
-    result.old_counter = counter_before;
-
-    return result;
+    return command + PEN_COMMAND_SIZE;
 }
 
-/* sub_3006CA8(r0 = entry pointer, r3 = in/out) -> r0 = next entry, r3, r4 = 1 */
+/* sub_3006CA8(r0 = command, r3 = in/out) -> r0 = next command, r3, r4 = 1 */
 Next sub_3006CA8(void) {
-    EntryAdvance result = advance_entry(G(u8, R0), R3);
-    R0 = (uintptr_t)result.next_entry;
-    R3 = result.old_counter;
+    u32 position = R3;
+    R0 = (uintptr_t)text_advance_pen(G(u8, R0), &position);
+    R3 = position;
     R4 = 1;
     RETURN_TO_CALLER();
 }
@@ -2471,147 +2450,118 @@ Next sprite_queueAnimData(void) {
 }
 
 /* ── sprite_skipDescriptorHeader_3006F20 ── */
-/* Size of the header that precedes a sprite descriptor's data, in bytes. */
-enum { DESCRIPTOR_HEADER_SIZE = 4 };
+enum { FOUR_BYTE_COMMAND = 4 };
 
-/* Skip the descriptor header: returns the pointer to the data that follows it. */
-u32 skip_descriptor_header(u32 descriptor) {
-    return descriptor + DESCRIPTOR_HEADER_SIZE;
+/* Step over a command of four bytes. */
+const u8 *text_skip_four_byte_command(const u8 *command) {
+    return command + FOUR_BYTE_COMMAND;
 }
 
-/* sprite_skipDescriptorHeader_3006F20(r0 = descriptor) -> r0 = descriptor + 4 */
+/* sprite_skipDescriptorHeader_3006F20(r0 = command) -> r0 = the next command */
 Next sprite_skipDescriptorHeader_3006F20(void) {
-    R0 = skip_descriptor_header(R0);
+    R0 = (uintptr_t)text_skip_four_byte_command(G(u8, R0));
     RETURN_TO_CALLER();
 }
 
 /* ── getOffsetTableEntryOrInlinePtr_3006F24 ── */
-/* A command entry either names a slot in the text archive's table of 16-bit
- * offsets (byte +2), or carries its data inline right after that byte. */
+/* The jump command names a string of the text archive (byte 2), or goes on right behind itself. */
 enum {
-    NO_TABLE_INDEX = 0xFF, /* the entry has no table slot: its data is inline */
-    INLINE_DATA_OFFSET = 3 /* inline data starts just past the index byte */
+    JUMP_TARGET = 2,
+    JUMP_TO_NEXT = 0xFF, /* no string: go on behind the command */
+    JUMP_COMMAND_SIZE = 3
 };
 
-/* Resolve an entry to the absolute address of its data. */
-EntryAddress resolve_entry_address(Rec_resolve_entry_address_entry *entry) {
-    EntryAddress out;
-    u32 index = entry->unk_02;
+/* The address the text goes on at. */
+const u8 *text_jump(const u8 *command) {
+    u32 target = command[JUMP_TARGET];
 
-    if (index == NO_TABLE_INDEX) {
-        out.lhs = (uintptr_t)entry;
-        out.rhs = INLINE_DATA_OFFSET;
-        out.address = out.lhs + out.rhs;
-        return out;
+    if (target == JUMP_TO_NEXT) {
+        return command + JUMP_COMMAND_SIZE;
     }
 
-    u16 *archive_address = eToolkit.Unk200a220_Ptr->TextArchivePtr;
-    const u16 *offset_table = archive_address;
-    u32 offset = offset_table[index];
-
-    /* The offset is relative to the start of the table. */
-    out.lhs = (uintptr_t)archive_address;
-    out.rhs = offset;
-    out.address = out.lhs + out.rhs;
-    return out;
+    const u16 *archive = eToolkit.Unk200a220_Ptr->TextArchivePtr;
+    return (const u8 *)archive + archive[target];
 }
 
-/* getOffsetTableEntryOrInlinePtr_3006F24(r0 = entry pointer, r10 = toolkit) -> r0 = resolved address. */
+/* getOffsetTableEntryOrInlinePtr_3006F24(r0 = command) -> r0 = the next command */
 Next getOffsetTableEntryOrInlinePtr_3006F24(void) {
-    EntryAddress resolved = resolve_entry_address(G(Rec_resolve_entry_address_entry, R0));
-    R0 = resolved.address;
+    R0 = (uintptr_t)text_jump(G(u8, R0));
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_skipTileDescriptor2_3006F42 ── */
-/* Size of one 16-bit tile descriptor, in bytes. */
-enum { TILE_DESCRIPTOR_BYTES = 2 };
+enum { TWO_BYTE_COMMAND = 2 };
 
-/* sprite_skipTileDescriptor2_3006F42: step a tile-descriptor pointer past one
- * 16-bit descriptor (2 bytes) and return the advanced pointer. */
-u32 skip_tile_descriptor2(u32 descriptor) {
-    return descriptor + TILE_DESCRIPTOR_BYTES;
+/* Step over a command of two bytes. */
+const u8 *text_skip_two_byte_command(const u8 *command) {
+    return command + TWO_BYTE_COMMAND;
 }
 
+/* sprite_skipTileDescriptor2_3006F42(r0 = command) -> r0 = the next command */
 Next sprite_skipTileDescriptor2_3006F42(void) {
-    R0 = skip_tile_descriptor2(R0);
+    R0 = (uintptr_t)text_skip_two_byte_command(G(u8, R0));
     RETURN_TO_CALLER();
 }
 
 /* ── get_variantOffsetPtr ── */
-/* Read the entry's variant number and step the pointer by that variant's offset. */
-VariantPtr variant_offset_ptr(Rec_variant_offset_ptr_entry *entry, const u8 *variant_offsets) {
-    VariantPtr result;
+/* Length of the command by its variant, byte 1 */
+#define VARIANT_COMMAND_LENGTHS ((const u8 *)(uintptr_t)IWRAM_ROM(A_byte_3006F58))
 
-    result.variant = entry->unk_01;
-    result.data = (uintptr_t)entry + variant_offsets[result.variant];
-    return result;
+/* Step over a command whose variant gives its length. */
+const u8 *text_skip_variant_command(const u8 *command) {
+    return command + VARIANT_COMMAND_LENGTHS[command[1]];
 }
 
-/* get_variantOffsetPtr(r0 = entry) -> r0 = offset pointer, r7 = variant */
+/* get_variantOffsetPtr(r0 = command) -> r0 = the next command, r7 = the variant */
 Next get_variantOffsetPtr(void) {
-    VariantPtr result = variant_offset_ptr(G(Rec_variant_offset_ptr_entry, R0), byte_3006F58_rom);
-    R0 = result.data;
-    R7 = result.variant;
+    const u8 *command = G(u8, R0);
+    R0 = (uintptr_t)text_skip_variant_command(command);
+    R7 = command[1];
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_skipTileDescriptorByType_3006F5C ── */
-/* A tile descriptor starts with 2 bytes; byte 1 is a type index into a 4-entry
- * table of descriptor sizes (2, 2, 3, 3). Returns the address just past this
- * descriptor, the size used for the advance and the type index.
- * The headers have no typed declaration for the size table, so its address is
- * still cast to a pointer here. Declaring byte_3006F6C as a byte table in the
- * headers is needed to remove that cast. */
-TileDescriptorSkip skip_tile_descriptor_by_type(Rec_skip_tile_descriptor_by_type_descriptor *descriptor) {
-    u32 type_index = descriptor->unk_01;
-    const u8 *size_by_type = byte_3006F6C;
-    u32 skip_size = size_by_type[type_index];
-    TileDescriptorSkip result;
-    result.next_address = (uintptr_t)descriptor + skip_size;
-    result.type_index = type_index;
-    return result;
+/* Step over a command whose type, byte 1, gives its length: 2, 2, 3 or 3 bytes. */
+const u8 *text_skip_typed_command(const u8 *command) {
+    return command + byte_3006F6C[command[1]];
 }
 
+/* sprite_skipTileDescriptorByType_3006F5C(r0 = command) -> r0 = the next command, r7 = the type */
 Next sprite_skipTileDescriptorByType_3006F5C(void) {
-    TileDescriptorSkip skip = skip_tile_descriptor_by_type(G(Rec_skip_tile_descriptor_by_type_descriptor, R0));
-    R0 = skip.next_address;
-    R7 = skip.type_index;
+    const u8 *command = G(u8, R0);
+    R0 = (uintptr_t)text_skip_typed_command(command);
+    R7 = command[1];
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_skipTileDescriptor3_3006F70 ── */
-enum {
-    TILE_DESCRIPTOR_BYTES_sprite_skipTileDescriptor3_3006F70 = 3 /* size of the tile descriptor being skipped */
-};
+enum { THREE_BYTE_COMMAND = 3 };
 
-/* Skip one tile descriptor: returns the descriptor position advanced past it. */
-u32 skip_three_descriptors(u32 descriptor) {
-    return descriptor + TILE_DESCRIPTOR_BYTES_sprite_skipTileDescriptor3_3006F70;
+/* Step over a command of three bytes. */
+const u8 *text_skip_three_byte_command(const u8 *command) {
+    return command + THREE_BYTE_COMMAND;
 }
 
+/* sprite_skipTileDescriptor3_3006F70(r0 = command) -> r0 = the next command */
 Next sprite_skipTileDescriptor3_3006F70(void) {
-    u32 before = R0;
-    R0 = skip_three_descriptors(before);
+    R0 = (uintptr_t)text_skip_three_byte_command(G(u8, R0));
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_lookupTileStepOffset_3006F74 ── */
-/* Step past a sprite record: the step size (2 or 4 for the known kinds) is
- * looked up in the step table using the record's second byte. */
-TileStep lookup_tile_step(Rec_lookup_tile_step_record *record, const u8 *step_sizes) {
-    TileStep step;
+/* Length of the command by its kind, byte 1 */
+#define BOX_COMMAND_LENGTHS ((const u8 *)(uintptr_t)IWRAM_ROM(A_byte_3006F84))
 
-    step.kind = record->unk_01;
-    step.next = (uintptr_t)record + step_sizes[step.kind];
-    return step;
+/* Step over a command whose kind gives its length. */
+const u8 *text_skip_box_command(const u8 *command) {
+    return command + BOX_COMMAND_LENGTHS[command[1]];
 }
 
-/* sprite_lookupTileStepOffset_3006F74(r0 = record) -> r0 = next, r7 = kind */
+/* sprite_lookupTileStepOffset_3006F74(r0 = command) -> r0 = the next command, r7 = the kind */
 Next sprite_lookupTileStepOffset_3006F74(void) {
-    TileStep step = lookup_tile_step(G(Rec_lookup_tile_step_record, R0), G(u8, IWRAM_ROM(A_byte_3006F84)));
-    R0 = step.next;
-    R7 = step.kind;
+    const u8 *command = G(u8, R0);
+    R0 = (uintptr_t)text_skip_box_command(command);
+    R7 = command[1];
     RETURN_TO_CALLER();
 }
 
@@ -2757,116 +2707,62 @@ Next chatbox_renderLineSubtitleGfx_03007038(void) {
 }
 
 /* ── chatbox_drawCustomBoxTiles_30070B4 ── */
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+u32 mask_chatbox_flags_3e(u32 bits, const Chatbox *chatbox);
+
 enum {
-    BOX_TILE_COLUMNS = 4,
-    BOX_TILE_ROWS = 8,
-    BOX_TILE_ROW_STRIDE = 0x60, /* source bytes between two rows of a column */
-    BOX_LAYOUT_ENTRY_SIZE = 8,  /* u32 source pointer, then u8 step[4] */
-    BOX_TILES_SIZE = 0xF00
+    BOX_TILE_COLUMNS = 4, /* tiles of a source block, side by side */
+    BOX_TILE_WORDS = 8,   /* rows of a tile */
+    BOX_SOURCE_ROW = 24,  /* words from one row of pixels to the next */
+    BOX_TILES_SIZE = 0xF00,
+    BOX_TILES_VRAM = 0x6015700,
+
+    /* where the tiles of box type 1 and of box type 2 start in the buffer, in words */
+    BOX_TYPE_NAME = 1,
+    BOX_TYPE_NAME_START = 0x80 / 4,
+    BOX_TYPE_OTHER_START = 0x680 / 4,
+
+    DROPPED_NAME_DRAWN = 2
 };
 
-#define BOX_TILES_VRAM 0x6015700
-
+/* Four tiles of a box: their pixels, and for each the bytes from it to the next one in the buffer */
 typedef struct {
-    u32 r0;
-    u32 r1;
-} MaskFlagsRegs;
+    const u32 *Pixels; /* NULL ends the list */
+    u8 Step[BOX_TILE_COLUMNS];
+} BoxTileBlock;
 
-typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r8;
-    u32 r9;
-    u32 flagsValue; /* value the final N/Z flags reflect */
-} DrawBoxResult;
-
-/* QueueEightWordAlignedGFXTransfer(source, destination, size), called through r3. */
-static void queue_box_tiles_transfer(
-    u32 source, u32 dest, u32 size,
-    u32 target) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = source;
-    R1 = dest;
-    R2 = size;
-    R3 = target;
-    GUEST_CALL_ADDR(target);
-}
-
-/* chatbox_maskFlags_3e(mask) with the chatbox in r5, called through r3. */
-static MaskFlagsRegs mask_chatbox_flags(
-    u32 mask, u32 chatbox, u32 target) { /* register form: calls through a guest code address (noted by the tool) */
-    MaskFlagsRegs regs;
-    u32 savedR5 = R5;
-
-    R0 = mask;
-    R3 = target;
-    R5 = chatbox;
-    GUEST_CALL_ADDR(target);
-    regs.r0 = R0;
-    regs.r1 = R1;
-    R5 = savedR5;
-    return regs;
-}
-
-/* Build the tiles of a custom chatbox (box type 0, 1 or 2) and queue them to VRAM.
- * savedR8/savedR9 come back exchanged: the original restores them in the wrong order. */
-static DrawBoxResult draw_custom_box_tiles(u32 boxType, u32 savedR8, u32 savedR9) {
-    u32 dest = A_dword_200CDA0;
-    u32 layout = LD32(IWRAM_ROM(A_off_300720C) + boxType * 4);
-    u32 source;
-    Chatbox *chatbox;
-    MaskFlagsRegs masked;
-    DrawBoxResult result;
-
-    if (boxType == 1) {
-        dest += 0x80;
-    } else if (boxType != 0) {
-        dest += 0x680;
+/* Build the tiles of a custom chatbox (box type 0, 1 or 2) and queue them to VRAM. */
+void draw_custom_box_tiles(u32 box_type) {
+    const BoxTileBlock *const *layouts = (const BoxTileBlock *const *)(uintptr_t)IWRAM_ROM(A_off_300720C);
+    u32 *tile = dword_200CDA0;
+    if (box_type == BOX_TYPE_NAME) {
+        tile += BOX_TYPE_NAME_START;
+    } else if (box_type != 0) {
+        tile += BOX_TYPE_OTHER_START;
     }
 
-    /* The layout list ends with a null source pointer. */
-    while ((source = LD32(layout)) != 0) {
+    for (const BoxTileBlock *block = layouts[box_type]; block->Pixels != NULL; block++) {
         for (u32 column = 0; column < BOX_TILE_COLUMNS; column++) {
-            u32 columnSource = source + column * 4;
-
-            /* Gather one 8-word tile from rows that are 0x60 bytes apart. */
-            for (u32 row = 0; row < BOX_TILE_ROWS; row += 2) {
-                u32 rowSource = columnSource + (row / 2) * (2 * BOX_TILE_ROW_STRIDE);
-
-                ST32(dest + row * 4, LD32(rowSource));
-                ST32(dest + row * 4 + 4, LD32(rowSource + BOX_TILE_ROW_STRIDE));
+            const u32 *pixels = block->Pixels + column;
+            for (u32 row = 0; row < BOX_TILE_WORDS; row++) {
+                tile[row] = *pixels;
+                pixels += BOX_SOURCE_ROW;
             }
-            dest += LD8(layout + 4 + column);
+            tile += block->Step[column] / sizeof(*tile);
         }
-        layout += BOX_LAYOUT_ENTRY_SIZE;
     }
 
-    queue_box_tiles_transfer(A_dword_200CDA0, BOX_TILES_VRAM, BOX_TILES_SIZE, A_QueueEightWordAlignedGFXTransfer + 1);
+    queue_eight_word_transfer(A_dword_200CDA0, BOX_TILES_VRAM, BOX_TILES_SIZE);
 
-    chatbox = eToolkit.ChatboxPtr;
-    masked = mask_chatbox_flags(FLAGS_3E_UNK_0400, (uintptr_t)chatbox, A_chatbox_maskFlags_3e + 1);
-
-    result.r0 = masked.r0;
-    result.r1 = masked.r1;
-    result.r8 = savedR9;
-    result.r9 = savedR8;
-    result.flagsValue = masked.r0;
-    if (masked.r0 != 0) {
-        chatbox->DroppedName = 2;
-        result.r0 = 2;
-        result.r1 = 0x3D;
-        result.flagsValue = 0x3D;
+    Chatbox *chatbox = eToolkit.ChatboxPtr;
+    if (mask_chatbox_flags_3e(FLAGS_3E_UNK_0400, chatbox) != 0) {
+        chatbox->DroppedName = DROPPED_NAME_DRAWN;
     }
-    return result;
 }
 
-/* chatbox_drawCustomBoxTiles_30070B4(r0 = box type, r8, r9) -> r0, r1, r8, r9, N/Z */
+/* chatbox_drawCustomBoxTiles_30070B4(r0 = box type) */
 Next chatbox_drawCustomBoxTiles_30070B4(void) {
-    DrawBoxResult result = draw_custom_box_tiles(R0, R8, R9);
-    R0 = result.r0;
-    R1 = result.r1;
-    R8 = result.r8;
-    R9 = result.r9;
-    SET_FLAGS_NZ(result.flagsValue);
+    draw_custom_box_tiles(R0);
     RETURN_TO_CALLER();
 }
 

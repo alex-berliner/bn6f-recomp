@@ -6368,10 +6368,10 @@ Next submenu_updateFadeWaitState_803A79A(void) {
 }
 
 /* ── sub_803A7B8 ── */
+TextDrawn run_script_entry(u32 index, u32 param_0, u32 param_1, u32 param_2, u32 param_3);
 sub_803BA64_result copy_chatbox_script_standard_frame(u8 *r5_in);
 u32 copy_chatbox_script_end_markers(u8 *chatbox_buffer);
 u32 sub_803BAE2_logic(u32 table_index, BattleObject *obj_addr);
-void run_script_entry(u32 index, u32 arg1, u32 arg2, u32 arg3, u32 caller_r8);
 CopyTilesResult build_and_copy_background_tile_block(u32 index);
 u32 draw_object_tiles(u32 row_offset, Rec_draw_object_tiles_sub_803A8E2_obj *object);
 CopyTilesResult draw_object_tiles_sub_803A8E2(Rec_draw_object_tiles_sub_803A8E2_obj *obj);
@@ -6426,6 +6426,8 @@ Next sub_803A7B8(void) {
 }
 
 /* ── sub_803A7EC ── */
+TextDrawn run_script_entry(u32 index, u32 param_0, u32 param_1, u32 param_2, u32 param_3);
+
 /* Script table entries and background tile blocks used by this setup sequence,
  * named by their position in it. */
 enum {
@@ -6443,7 +6445,6 @@ enum {
 sub_803BA64_result copy_chatbox_script_standard_frame(u8 *r5_in);
 u32 copy_chatbox_script_end_markers(u8 *chatbox_buffer);
 u32 sub_803BAE2_logic(u32 table_index, BattleObject *obj_addr);
-void run_script_entry(u32 index, u32 arg1, u32 arg2, u32 arg3, u32 caller_r8);
 u32 draw_object_tiles(u32 row_offset, Rec_draw_object_tiles_sub_803A8E2_obj *object);
 CopyTilesResult draw_object_tiles_sub_803A8E2(Rec_draw_object_tiles_sub_803A8E2_obj *obj);
 
@@ -9290,76 +9291,40 @@ Next t3_loadToolkitBgTile10(void) {
 }
 
 /* ── sub_803B522 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8045FC6 has no typed C interface yet */
-static inline void call_sub_8045FC6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(sub_8045FC6);
-}
+enum {
+    NARROW_TEXT_FIRST = 10, /* texts from here on use the narrow glyph widths */
+    TEXT_COLOUR_SHIFT_sub_803B522 = 16
+};
 
-/* sub_803B522: stores three arguments and the caller's r8 into the toolkit state, then calls
- * one of two callees with values from a 16-byte script table entry chosen by index. */
-
-#define SCRIPT_FAST_LIMIT 0xA /* indices at or above this use the loc_8045FE4 path */
-
-/* register form: loc_8045FE4 has no generated wrapper, so the arguments are placed in the
- * registers and the call is made directly. Its results stay in the registers. */
-static void call_loc_8045FE4(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7) {
-    R0 = a0;
-    R1 = a1;
-    R2 = a2;
-    R3 = a3;
-    R4 = a4;
-    R5 = a5;
-    R6 = a6;
-    R7 = a7;
-    GUEST_CALL(loc_8045FE4);
-}
-
-/* Stores the toolkit state fields, then calls one of the two callees with the fields of the
- * table entry selected by index. */
-void run_script_entry(u32 index, u32 arg1, u32 arg2, u32 arg3, u32 caller_r8) {
+/* Draw a text of the battle screens: put its parameters where its commands read them, then draw the archive entry that
+ * the table gives for it. */
+TextDrawn run_script_entry(u32 index, u32 param_0, u32 param_1, u32 param_2, u32 param_3) {
     S200A220 *state = eToolkit.Unk200a220_Ptr;
-    state->Unk_08 = arg1;
-    state->Unk_0c = arg2;
-    state->Unk_10 = arg3;
-    state->Unk_14 = caller_r8;
+    state->Unk_08 = param_0;
+    state->Unk_0c = param_1;
+    state->Unk_10 = param_2;
+    state->Unk_14 = param_3;
 
-    /* Table entry: flags = byte0 | (byte3 << 16); byte1 and byte2 are passed as-is. */
     const Rec_byte_803B574 *entry = &byte_803B574[index];
-    u32 flags = entry->unk_00 | (entry->unk_03 << 16);
-    u32 byte1 = entry->unk_01;
-    u32 byte2 = entry->unk_02;
-    u32 word_04 = entry->unk_04;
-    u32 word_08 = entry->unk_08;
-    u32 word_0C = entry->unk_0C;
-
-    if ((s32)index < SCRIPT_FAST_LIMIT) {
-        call_sub_8045FC6(A_TextScript87E36F8, flags, word_04, word_0C, byte1, byte2, A_chatboxFontGlyphTiles_86ACD60,
-                         word_08);
-    } else {
-        call_loc_8045FE4(A_TextScript87E36F8, flags, word_04, word_0C, byte1, byte2, A_chatboxFontGlyphTiles_86ACD60,
-                         word_08);
-    }
+    TextDrawing text = {
+        .archive = TextScript87E36F8,
+        .entry = entry->unk_00 | (entry->unk_03 << TEXT_COLOUR_SHIFT_sub_803B522),
+        .bitmap = (u8 *)(uintptr_t)entry->unk_04,
+        .vram_dest = entry->unk_0C,
+        .columns = entry->unk_01,
+        .rows = entry->unk_02,
+        .glyphs = chatboxFontGlyphTiles_86ACD60,
+        .tiles = (Rec_copy_tile_dest *)(uintptr_t)entry->unk_08,
+    };
+    return (s32)index < NARROW_TEXT_FIRST ? draw_archive_text(&text) : draw_narrow_text(&text);
 }
 
+/* sub_803B522(r0 = text, r1, r2, r3, r8 = its parameters) -> r1 to r3 = what drawing leaves */
 Next sub_803B522(void) {
-    /* The callees overwrite r4..r8 with their own values, so save the entry values and
-     * restore them after the call, as the original's pops do. */
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8;
-    run_script_entry(R0, R1, R2, R3, saved_r8);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    R8 = saved_r8;
+    TextDrawn drawn = run_script_entry(R0, R1, R2, R3, R8);
+    R1 = A_byte_200A220;
+    R2 = drawn.tile_bytes;
+    R3 = drawn.queue_word;
     RETURN_TO_CALLER();
 }
 
@@ -10237,72 +10202,51 @@ Next submenu_drawOverlayFrameTiles_803BC7C(void) {
 
 /* ── battle_runSpriteAnimsAndQueueGfx_803BE30 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r8, r9, r10, r11, r12;
-} call_sprite_runAnimationScript_result;
-/* register form: generated wrapper: sprite_runAnimationScript has no typed C interface yet */
-static inline call_sprite_runAnimationScript_result call_sprite_runAnimationScript(u32 r0, u32 r1, u32 r2, u32 r3,
-                                                                                   u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(sprite_runAnimationScript);
-    return (call_sprite_runAnimationScript_result){R8, R9, R10, R11, R12};
-}
-
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 /* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
 static inline void call_QueueEightWordAlignedGFXTransfer_sub_803BE30(u32 src, u32 dest, u32 size) {
     queue_eight_word_transfer(src, dest, size);
 }
 
-/* Each 16-byte entry in the table at off_803BE8C is:
- *   +0    first sprite of the animation list
- *   +4    GFX destination (VRAM) base
- *   +8    aux value: r3 for every sprite call, r1 for the GFX transfer
- *   +0xC  GFX transfer size */
-#define SPRITE_ENTRY_STRIDE    8      /* bytes per sprite in the animation list */
-#define SPRITE_FRAME_VRAM_STEP 0x80   /* VRAM advance per sprite */
-#define SPRITE_SECOND_BANK     0x2000 /* offset added to the VRAM base for each sprite call */
-#define SPRITE_LIST_END_TYPE   0xE6   /* byte at sprite+2 that terminates the list */
+enum {
+    SLOT_BITMAP_OFFSET = 0x2000,                        /* the bitmaps lie this far behind the tiles */
+    TILES_PER_SLOT = 0x80 / sizeof(Rec_copy_tile_dest), /* one block of 2x2 tiles */
+    SLOT_LIST_END = 0xE6                                /* an empty text ends the list */
+};
 
-/* Runs the animation script of every sprite in the selected list, then queues
- * the GFX transfer for the whole block. */
+/* One short text: an archive of a single entry. */
+typedef struct {
+    u16 offset;
+    u8 commands[6];
+} SlotText_battle_runSpriteAnims;
+
+/* Draw every short text of a list into its own block of tiles, then queue all tiles at once. */
 void queue_sprite_frames_and_gfx(u32 table_index) {
-    const Rec_off_803BE8C *entry = &off_803BE8C[table_index];
-    u32 sprite = (uintptr_t)entry->unk_00;
-    u32 gfx_dest = entry->unk_04;
-    u32 aux = entry->unk_08;
-    u32 gfx_size = entry->unk_0C;
-    u32 frame_vram = gfx_dest;
+    const Rec_off_803BE8C *list = &off_803BE8C[table_index];
+    Rec_copy_tile_dest *tiles = (Rec_copy_tile_dest *)(uintptr_t)list->unk_04;
 
-    while (LD8(sprite + 2) != SPRITE_LIST_END_TYPE) {
-        call_sprite_runAnimationScript(sprite, 0, frame_vram + SPRITE_SECOND_BANK, aux, 1, 1,
-                                       A_chatboxFontGlyphTiles_86ACD60, frame_vram);
-        sprite += SPRITE_ENTRY_STRIDE;
-        frame_vram += SPRITE_FRAME_VRAM_STEP;
+    for (const SlotText_battle_runSpriteAnims *slot = (const SlotText_battle_runSpriteAnims *)list->unk_00;
+         slot->commands[0] != SLOT_LIST_END; slot++) {
+        TextDrawing text = {
+            .archive = &slot->offset,
+            .entry = 0,
+            .bitmap = (u8 *)tiles + SLOT_BITMAP_OFFSET,
+            .vram_dest = list->unk_08,
+            .columns = 1,
+            .rows = 1,
+            .glyphs = chatboxFontGlyphTiles_86ACD60,
+            .tiles = tiles,
+        };
+        build_archive_text(&text);
+        tiles += TILES_PER_SLOT;
     }
 
-    /* The GFX call's r1-r3 and C/V results are left in the guest registers. */
-    call_QueueEightWordAlignedGFXTransfer_sub_803BE30(gfx_dest, aux, gfx_size);
+    call_QueueEightWordAlignedGFXTransfer_sub_803BE30(list->unk_04, list->unk_08, list->unk_0C);
 }
 
-/* battle_runSpriteAnimsAndQueueGfx_803BE30(r0 = table index) -> r1 r2 r3 r5 r8-r12, C, V (left by the callees) */
+/* battle_runSpriteAnimsAndQueueGfx_803BE30(r0 = list) */
 Next battle_runSpriteAnimsAndQueueGfx_803BE30(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     queue_sprite_frames_and_gfx(R0);
-    /* register form: the sprite wrapper overwrites r4-r7 with its arguments and the
-     * callee's leftovers; the original saves them with push/pop around each call and
-     * returns them unchanged, so they are restored here. */
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -13782,12 +13726,11 @@ Next t1_setMainState1cWithArg(void) {
 }
 
 /* ── cb_803CBA6 ── */
-
 /* the handlers of off_803CBC0 (typed functions, called directly) */
 void init_scene(u8 *scene_state);
 void wait_fade_then_show_comm_error(u32 screen_address, u8 *screen_state);
 void advance_chatbox_fade(u8 *state);
-void screen_fade_blank_and_dispatch(Rec_screen_fade_blank_and_dispatch_state *state);
+void screen_fade_blank_and_dispatch(void);
 
 /* Selectors of off_803CBC0 (a byte offset; the ROM words, in order: 0x0803cbd1, 0x0803cc15, 0x0803cc29, 0x0803cc41). */
 enum {
@@ -13811,7 +13754,7 @@ static void update_comm_error_screen(void) {
         advance_chatbox_fade(&byte_2008978);
         break;
     case RUN_T1_SCREEN_FADE_BLANK_AND_DISPATCH:
-        screen_fade_blank_and_dispatch((Rec_screen_fade_blank_and_dispatch_state *)&byte_2008978);
+        screen_fade_blank_and_dispatch();
         break;
     default: /* out of domain: byte offset 16 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf003b5f0) */
         break;
@@ -13989,65 +13932,30 @@ Next screen_startFadeOnFlag_803CC28(void) {
 }
 
 /* ── t1_screenFadeBlankAndDispatch ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r3;
-    bool z, n, c, v;
-} call_IsScreenFadeActive_result_t1_screenFadeBlankAndDispatch;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_t1_screenFadeBlankAndDispatch
-call_IsScreenFadeActive_t1_screenFadeBlankAndDispatch(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_t1_screenFadeBlankAndDispatch){
-        R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+u32 screen_fade_active_flag(void);
+u32 hide_chatbox_visible(void);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+ResetStateResult reset_state_and_set_mode(u8 reset_param, u8 from_alt_entry);
 
-typedef struct {
-    u32 r2, r5;
-    bool z, n;
-} call_chatbox_8040818_result_t1_screenFadeBlankAndDispatch;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_t1_screenFadeBlankAndDispatch
-call_chatbox_8040818_t1_screenFadeBlankAndDispatch(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_t1_screenFadeBlankAndDispatch){R2, R5, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+enum {
+    COMM_ERROR_FADE_RUNNING = 1,
+    LCD_CONTROL_BLANK = 0x40 /* only the setting of one-dimensional OBJ tiles */
+};
 
-typedef struct {
-    u32 r1;
-} call_SetRenderInfoLCDControl_result_t1_screenFadeBlankAndDispatch;
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline call_SetRenderInfoLCDControl_result_t1_screenFadeBlankAndDispatch
-call_SetRenderInfoLCDControl_t1_screenFadeBlankAndDispatch(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-    return (call_SetRenderInfoLCDControl_result_t1_screenFadeBlankAndDispatch){R1};
-}
-
-static void call_screen_fade_handler(
-    u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    GUEST_CALL_ADDR(handler);
-}
-
-/* Blank the display and dispatch the next handler once the fade check passes. */
-void screen_fade_blank_and_dispatch(Rec_screen_fade_blank_and_dispatch_state *state) {
-    if (call_IsScreenFadeActive_t1_screenFadeBlankAndDispatch().z) {
+/* Once the comm error screen has faded out, blank the display and go back to the start of the game. The original calls
+ * the function stored at byte_2008978 + 4: every caller of t1_setMainState1cWithArg stores game_resetStateAndSetMode_8039570. */
+void screen_fade_blank_and_dispatch(void) {
+    if (screen_fade_active_flag() == COMM_ERROR_FADE_RUNNING) {
         return;
     }
 
-    call_chatbox_8040818_t1_screenFadeBlankAndDispatch();
-    call_SetRenderInfoLCDControl_t1_screenFadeBlankAndDispatch(0x40);
-    call_screen_fade_handler(state->unk_04);
+    hide_chatbox_visible();
+    set_render_info_lcd_control_SetRenderInfoLCDControl(LCD_CONTROL_BLANK);
+    reset_state_and_set_mode(0, 0);
 }
 
 Next t1_screenFadeBlankAndDispatch(void) {
-    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    screen_fade_blank_and_dispatch(G(Rec_screen_fade_blank_and_dispatch_state, saved5));
-    R4 = saved4;
-    R5 = saved5;
-    R6 = saved6;
-    R7 = saved7;
+    screen_fade_blank_and_dispatch();
     RETURN_TO_CALLER();
 }
 
@@ -14368,7 +14276,6 @@ Next clearVramAndTilemap(void) {
 }
 
 /* ── RunTextScriptCommError_803CD64 ── */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* Run the selected communication error message in the chatbox. */
 void run_comm_error_script(u32 script_index) {

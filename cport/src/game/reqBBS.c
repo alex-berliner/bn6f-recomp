@@ -745,7 +745,6 @@ Next reqBBS_draw_813E3F4(void) {
 }
 
 /* ── reqBBS_draw_813E450 ── */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 void draw_header_text(ReqBBSGui *gui);
 void reqBBS_update_and_queue(ReqBBSGui *bbs);
 
@@ -3032,7 +3031,6 @@ static inline void call_reqBBS_813F8F0_reqBBS_813F80C(ReqBBSGui *panel) {
     reqBBS_drawRequestPanel(panel);
 }
 
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 void render_selected_entry_header(ReqBBSGui *gui);
 
 enum {
@@ -3883,7 +3881,6 @@ Next reqBBS_813FC30(void) {
 
 /* ── reqBBS_813FC8C ── */
 u32 bbs_request(ReqBBSGui *board_state);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 u32 chatbox_mask_eFlags(u32 flag_mask);
 u32 hide_chatbox_visible(void);
 void load_request_entries(ReqBBSGui *menu);
@@ -5104,17 +5101,8 @@ static inline u32 call_reqBBS_getRequestBBSRank_reqBBS_changeChatboxHeader(void)
     return reqBBS_read_rank().rank;
 }
 
-void enter_shared_body_variant_1(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5,
-                                 u32 entry_r6, u32 entry_r7);
-/* generated wrapper: sub_8045FC6 calls its typed function enter_shared_body_variant_1 directly (C values, no guest registers) */
-static inline void call_sub_8045FC6(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5,
-                                    u32 entry_r6, u32 entry_r7) {
-    enter_shared_body_variant_1(entry_r0, entry_r1, entry_r2, entry_r3, entry_r4, entry_r5, entry_r6, entry_r7);
-}
-
 #define CHATBOX_HEADER_BASE_ID   8
-#define CHATBOX_HEADER_ARG_R4    0xC
-#define CHATBOX_HEADER_ARG_R5    1
+#define CHATBOX_HEADER_COLUMNS   12
 #define CHATBOX_HEADER_VRAM_DEST 0x6008400
 
 /* The caller's four register values, saved on entry and restored on return. */
@@ -5127,8 +5115,17 @@ void redraw_chatbox_header(void) {
     u32 rank = call_reqBBS_getRequestBBSRank_reqBBS_changeChatboxHeader();
     u32 header_id = CHATBOX_HEADER_BASE_ID + rank;
 
-    call_sub_8045FC6(A_reqBBS_eTextScript, header_id, A_byte_201B200, CHATBOX_HEADER_VRAM_DEST, CHATBOX_HEADER_ARG_R4,
-                     CHATBOX_HEADER_ARG_R5, A_chatboxFontGlyphTiles_86ACD60, A_unk_201C200);
+    TextDrawing text = {
+        .archive = (const u16 *)(uintptr_t)A_reqBBS_eTextScript,
+        .entry = header_id,
+        .bitmap = (u8 *)(uintptr_t)A_byte_201B200,
+        .vram_dest = CHATBOX_HEADER_VRAM_DEST,
+        .columns = CHATBOX_HEADER_COLUMNS,
+        .rows = 1,
+        .glyphs = chatboxFontGlyphTiles_86ACD60,
+        .tiles = (Rec_copy_tile_dest *)(uintptr_t)A_unk_201C200,
+    };
+    draw_archive_text(&text);
 }
 
 /* reqBBS_changeChatboxHeader(): the callee's results are left in the output
@@ -6219,7 +6216,6 @@ Next reqBBS_setFlags_8140A40(void) {
 }
 
 /* ── reqBBS_RunTextScriptWhoAmI ── */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* Run script `script_idx` from the "Who Am I" text script archive selected by `archive_idx`.
  * The archive pointer is looked up in the TextScriptWhoAmIPtr table. */

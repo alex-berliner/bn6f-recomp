@@ -986,7 +986,6 @@ Next ow_player_shiftUntilCountdownExpires_80931CA(void) {
 }
 
 /* ── chatbox_runScriptByGlobalIndex ── */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* Run a text script, chosen by its global index, from the text archive of the
  * current cutscene. */

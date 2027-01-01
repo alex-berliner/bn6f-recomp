@@ -384,7 +384,6 @@ CurPETNaviInfo read_cur_pet_navi(void);
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 NaviStatsLookup navi_stats_lookup_GetNaviStatsByte(u32 record_flag, u32 field_offset);
 u16 *decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(u16 *archive_ptr);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 void chatbox_uncomp_map_text_archives_chatbox_uncompMapTextArchives_803FD3C(void);
 void run_train_script(u32 script_idx);
 
@@ -754,7 +753,6 @@ Next ow_bugfragTrader_stepCountdown_809A03C(void) {
 }
 
 /* ── submenu_chipTraderRunResultScript ── */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object);
 
 /* Show the chip trader's result message from the trader's text archive, redraw
@@ -808,7 +806,6 @@ ChipTraderReward roll_chip_trader_reward(void);
 GiveChipsResult give_chips_keeping_status(u32 chipIdx, u32 codeLetter, u32 count, u32 priorStatus);
 u32 take_bugfrags(u32 amount);
 void start_at_first_index(void);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object);
 /* generated wrapper: ow_bugfragTraderDrawScreen calls its typed function draw_bugfrag_trader_screen directly (C values, no guest registers) */
@@ -1408,7 +1405,6 @@ Next chipTrader_stepValue74Down_809A3CC(void) {
 }
 
 /* ── chipTrader_runScriptAndDraw_809A3EC ── */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
 
 /* layout as this function uses it: the trader object's chat script index, in a gap of its record */
@@ -1450,7 +1446,6 @@ static inline void call_menu_drawTraderTilesAndText_809A80C_sub_809A404(u32 tile
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 u32 chatbox_get_state(void);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
 enum {
@@ -1522,7 +1517,6 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 u32 hide_chatbox_visible(void);
 u32 chatbox_mask_eFlags(u32 flag_mask);
 void set_chatbox_var4c_from_table(Rec_chip_trader_menu_step_traderObj *base);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 enum {
     EVENT_1725_HIGH_chipTrader_waitChatboxFlagOrBCancel_809A44C = 0x17, /* event flag 0x1725, high byte */
@@ -1862,11 +1856,9 @@ static inline u32 call_get_bugfragTraderCost(u32 r5) {
     return R0;
 }
 
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline void call_chatbox_runScript_sub_809A520(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
+/* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
+static inline void call_chatbox_runScript_sub_809A520(u32 archive, u32 script_idx) {
+    chatbox_runScript_impl((u16 *)(uintptr_t)archive, script_idx);
 }
 
 /* Wait for the trader prompt, then handle the player's choice and reward. */
@@ -2210,7 +2202,6 @@ u32 chatbox_get_state(void);
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
 IdRangePlacement place_id_range(u32 x, u32 y, u32 firstId, u32 preservedValue, u32 spriteBlock);
 EStructLastValues update_estruct_sprites(void);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
 enum {
@@ -2300,7 +2291,6 @@ Next chipTrader_slideSpritesAndRunScript33_809A6EC(void) {
 
 /* ── chipTrader_drawAndRunScript_809A75C ── */
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* The chip trader with the script it runs next. */
 typedef struct {
@@ -2376,7 +2366,6 @@ Next mysteryData_advanceSlideWhenClear_809A784(void) {
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
 u32 chatbox_mask_eFlags(u32 flag_mask);
 u32 chatbox_get_state(void);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 u32 hide_chatbox_visible(void);
 
@@ -2799,7 +2788,6 @@ Next scenario_resetEffectsAndStartPetEffect_809AA04(void) {
 PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
 u32 set_effect_bit_if_active(u32 caller_value);
 u32 set_flag2001010_bit7(u32 current_value);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 void reset_entity_records(void);
 
 enum {
@@ -2842,7 +2830,6 @@ static inline u32 call_chatbox_GetState_8045F4C(void) {
     return chatbox_get_state();
 }
 
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
 /* chatbox_stepScriptAdvance (0809AADC): advance the chatbox's text-script step.
@@ -2915,8 +2902,6 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
     play_sound_effect(sound_id, sound_param);
 }
-
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -3103,7 +3088,6 @@ Next get_valueFromIdPairTable(void) {
 
 /* ── lottery_clearFlagAndRunScript_809AC70 ── */
 EventFlagByte story_flag_clear(u32 flag);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* Clear the lottery's event flag, then run its result text script from the lottery archive. */
 static u32 lottery_clear_flag_and_run_script(Rec_lottery_clear_flag_and_run_script_lottery_state *lottery_state) {
@@ -3126,7 +3110,6 @@ Next lottery_clearFlagAndRunScript_809AC70(void) {
 
 /* ── npc_lotteryTalkStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 /* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
 static inline void call_chatbox_runScript_npc_lotteryTalkStep(u16 *archive, u32 script_idx) {
     chatbox_runScript_impl(archive, script_idx);
@@ -5226,7 +5209,6 @@ Next ow_lookupScenarioTileData_809CA84(void) {
 PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
 u32 set_effect_bit_if_active(u32 caller_value);
 u32 set_flag2001010_bit7(u32 current_value);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* Script index for the PET chatbox message shown by this routine. */
 #define PET_EFFECT0_CHATBOX_SCRIPT 0x1E
@@ -5260,7 +5242,6 @@ Next pet_runEffect0AndChatbox30(void) {
 
 /* ── petNaviSelectDialogStep ── */
 u32 chatbox_mask_eFlags(u32 flag_mask);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 u32 chatbox_get_state(void);
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(void);
@@ -5524,7 +5505,6 @@ static inline void call_PlaySoundEffect_pet_confirmNaviSelect(u32 sound_id, u32 
     play_sound_effect(sound_id, sound_param);
 }
 
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 /* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
 static inline void call_chatbox_runScript_pet_confirmNaviSelect(u16 *archive, u32 script_idx) {
     chatbox_runScript_impl(archive, script_idx);
@@ -5611,7 +5591,6 @@ Next pet_confirmNaviSelect(void) {
 }
 
 /* ── chatbox_runGlobalScript21 ── */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 enum {
     GLOBAL_SCRIPT_INDEX = 0x21 /* entry of the global text-script archive that this function runs */
@@ -5827,7 +5806,6 @@ Next battle_pollLinkStateThenRunScript31_809CD60(void) {
 }
 
 /* ── chatbox_runScript1F_809CDC4 ── */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 enum {
     AREA_TEXT_SCRIPT = 0x1F /* script of the archive that this function runs */
@@ -5864,7 +5842,6 @@ ReloadNaviResult reload_with_frame(void);
 void reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac(void);
 ElementFolderOutcome try_give_element_folder(u32 skip_check);
 
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 /* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
 static inline void call_chatbox_runScript_petNaviGrantElementFolderEvent(u16 *archive, u32 script_idx) {
     chatbox_runScript_impl(archive, script_idx);

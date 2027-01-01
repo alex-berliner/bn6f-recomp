@@ -2122,50 +2122,35 @@ Next scenario_ClearEffectActiveFlag_800399A(void) {
 }
 
 /* ── scenario_runEffectStateJumptable_80039AA ── */
-/* Indirect-dispatch helper for scenario_runEffectStateJumptable_80039AA.
- * The original sets r5=eScenarioEffectState, r7=jt-entry, r1=16, r0=handler,
- * then bx r0. The handler may clobber r2-r12; r4-r7 are saved/restored here. */
-static void call_effect_handler(u32 handler, u32 status_addr, u32 entry_addr) {
-    /* register form: bx through a runtime-computed handler address */
-    SP -= 16;
-    ST32(SP + 0, R4);
-    ST32(SP + 4, R5);
-    ST32(SP + 8, R6);
-    ST32(SP + 12, R7);
+enum {
+    SCENARIO_EFFECT_PAUSED = 0x80, /* in the effect's status */
+    SCENARIO_EFFECT_PET = 0,
+    SCENARIO_EFFECT_CYBER_WORLD = 1
+};
 
-    R0 = handler;
-    R1 = 16;
-    R5 = status_addr;
-    R7 = entry_addr;
-
-    GUEST_CALL_ADDR(handler);
-
-    R4 = LD32(SP + 0);
-    R5 = LD32(SP + 4);
-    R6 = LD32(SP + 8);
-    R7 = LD32(SP + 12);
-    SP += 16;
-}
-
-/* If the scenario effect is active and incomplete, call its jump-table handler.
- * The handler's modifications to r2-r12 are the outputs; r4-r7 are preserved. */
+/* Run the handler of the active scenario effect, unless it is paused. */
 void dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA(void) {
     u32 status = eScenarioEffectState2000780[0];
-    if (status == 0 || (status & 0x80)) {
+    if (status == 0 || (status & SCENARIO_EFFECT_PAUSED) != 0) {
         return;
     }
-    u32 sub = eScenarioEffectState2000780[1];
-    const Rec_jt_80038E8 *entry = &jt_80038E8[sub];
-    u32 handler = entry->unk_00;
-    call_effect_handler(handler, A_eScenarioEffectState2000780, (uintptr_t)entry);
+
+    switch (eScenarioEffectState2000780[1]) {
+    case SCENARIO_EFFECT_PET:
+        battleObject_perFrameUpdate();
+        break;
+    case SCENARIO_EFFECT_CYBER_WORLD:
+        runCyberWorldFrame();
+        break;
+    default:
+        break; /* past the end of the table: out of domain */
+    }
 }
 
-/* scenario_runEffectStateJumptable_80039AA: scenario-effect dispatcher.
- * Outputs: r2-r12. Preserved: r4-r7. Clobbers: nz c v r0 r1 lr. */
 Next scenario_runEffectStateJumptable_80039AA(void) {
-    u32 lr_save = LR;
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA();
-    LR = lr_save;
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -2485,48 +2470,40 @@ Next event_ackNewFlagByte_8003AEA(void) {
 }
 
 /* ── object_dispatchByType_8003AFA ── */
-/* Calls through a code address read from a table. C cannot express the
- * guest-level indirect branch (mov lr, pc; bx rN), so the guest registers
- * are set here. The original pops r4-r7 on every path, so their entry
- * values are restored after the callee returns. */
-/* register form: indirect call through a code address; saves and restores r4-r7 */
-static void call_dispatch_entry(u32 entry, u32 table_entry, u32 struct_addr) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
+enum {
+    OBJECT_DISPATCH_PAUSED = 0x80, /* in the state byte */
+    /* the types with a handler in off_80039F8 */
+    OBJECT_TYPE_BEAST_OUT = 0,
+    OBJECT_TYPE_CROW_LESSON = 2,
+    OBJECT_TYPE_MULTI_ENEMY = 5
+};
 
-    R0 = entry;
-    R1 = 0x10;
-    R5 = struct_addr;
-    R7 = table_entry;
-    GUEST_CALL_ADDR(entry);
-
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-}
-
-/* If the object-dispatch state byte is non-zero and bit 7 is clear, call the
- * handler for the current object type. Each type table entry is 0x10 bytes
- * and begins with the handler's code address. */
+/* Run the handler of the current object type, unless it is off or paused. */
 void dispatch_object_by_type(void) {
-    u8 state = eStruct2001010.Unk_00;
-    if (state == 0 || (state & 0x80) != 0) {
+    u32 state = eStruct2001010.Unk_00;
+    if (state == 0 || (state & OBJECT_DISPATCH_PAUSED) != 0) {
         return;
     }
 
-    u8 object_type = byte_2001011;
-    const Rec_off_80039F8 *table_entry = &off_80039F8[object_type];
-    u32 handler = table_entry->unk_00;
-
-    call_dispatch_entry(handler, (u32)(uintptr_t)table_entry, A_eStruct2001010);
+    switch (byte_2001011) {
+    case OBJECT_TYPE_BEAST_OUT:
+        performBeastOutBattleAiTick();
+        break;
+    case OBJECT_TYPE_CROW_LESSON:
+        update_crow_lesson_state();
+        break;
+    case OBJECT_TYPE_MULTI_ENEMY:
+        run_multi_enemy_ai_tick();
+        break;
+    default:
+        break; /* no handler in the table: out of domain */
+    }
 }
 
-/* object_dispatchByType_8003AFA (0x08003AFA): dispatch the current object's handler */
 Next object_dispatchByType_8003AFA(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     dispatch_object_by_type();
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
 

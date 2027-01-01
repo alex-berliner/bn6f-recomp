@@ -154,6 +154,13 @@ the original.
   (`python3 tools/retest.py textGfx_renderScriptToBuffer_3006B94`).
 - **Show:** `grep -n -A60 '^textGfx_renderScriptToBuffer_3006B94:' bn6f/asm/asm38.s`
 
+### 19. Registers of the caller: `chatbox_drawCustomBoxTiles_30070B4`
+- **Original:** saves r8 and r9 and takes them from the stack in the wrong order, so its caller gets the two exchanged.
+- **Meant:** both as they were.
+- **C:** leaves both as they were.
+- **Seen:** nothing known: the two callers, `chatbox_interpreteAndDrawDialogChar` and its twin, use neither register.
+- **Show:** `grep -n -A175 '^chatbox_drawCustomBoxTiles_30070B4:' bn6f/asm/asm38.s | grep -B2 -A2 'push {r\|pop {r\|, r[89]$'`
+
 ## Open
 Nothing at the moment.
 
@@ -165,5 +172,8 @@ Nothing at the moment.
 
 ## Strange, but well defined: kept
 These follow a fixed rule on every console, so they are part of how the game plays.
+- `battle_chipSelectWaitButtonThenBranch_802C280` ends with a branch to another function's `pop {r6,pc}` when there is new virus
+  data to show. That also leaves its caller, `battle_chipSelectStep_802BDC0`, which then draws no meter blocks and pushes no
+  sound request in that frame. `run_chip_select_step` (asm03_0_80299B6.c) does the same with a return value.
 - `search_player_actor` (asm00_2.c) tests the same first slot on every pass.
 - `count_matching_entries` (asm03_2.c) goes on with the new count in place of the searched ID.

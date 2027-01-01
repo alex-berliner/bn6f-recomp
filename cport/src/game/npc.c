@@ -1249,7 +1249,6 @@ void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animation
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 MysteryDataResult_mysteryData_lookupForNavi_809FC96 lookup_mystery_data_mysteryData_lookupForNavi_809FC96(u32 navi_id);
 CurPETNaviInfo read_cur_pet_navi(void);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 void play_chatbox_script(u32 script_id);
 void npc_wait_close(OverworldNPCObject *npc);
 

@@ -5776,62 +5776,29 @@ Next battle_waitLinkSync_8009478(void) {
 }
 
 /* ── battle_updateChipSelectInit_80094B6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_setupNaviDisplay_802C34E_result;
-/* register form: generated wrapper: setupNaviDisplay_802C34E has no typed C interface yet */
-static inline call_setupNaviDisplay_802C34E_result call_setupNaviDisplay_802C34E(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(setupNaviDisplay_802C34E);
-    return (call_setupNaviDisplay_802C34E_result){R4, R5, R6, R7};
-}
+enum {
+    BATTLE_PHASE_AFTER_CHIP_SELECT = 0x14 /* PhaseIndex */
+};
 
-typedef struct {
-    u32 r0, r1, r2, r3, r5, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_battle_initChipSelect_802BD60_result;
-/* register form: generated wrapper: battle_initChipSelect_802BD60 has no typed C interface yet */
-static inline call_battle_initChipSelect_802BD60_result call_battle_initChipSelect_802BD60(u32 r4, u32 r6, u32 r7) {
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_initChipSelect_802BD60);
-    return (call_battle_initChipSelect_802BD60_result){R0, R1,  R2,  R3,  R5,           R8,
-                                                       R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Battle state: start of the chip select (Custom screen).
- * On the first frame, set up the navi display; then run the chip select setup
- * each frame until it returns 0, and move on to battle state 0x14.
- * r4, r6 and r7 are handed through to the chip select setup, which uses the
- * navi display's values on the frame that sets it up. */
-/* register form: the chip select setup leaves a stack address in r6 (an output),
- * so its callees must run at the original's stack depth, below the pushed lr. */
-static void update_chip_select_init(BattleState *battle_state, u32 r4, u32 r6, u32 r7) {
-    SP -= 4;
-    ST32(SP, LR);
-
-    if (LD8((u32)(uintptr_t)battle_state + oBattleState_SubPhaseInitFlag) == 0) {
-        call_setupNaviDisplay_802C34E_result display = call_setupNaviDisplay_802C34E(A_unk_2035260);
-        r4 = display.r4;
-        r6 = display.r6;
-        r7 = display.r7;
-        ST8((u32)(uintptr_t)battle_state + oBattleState_SubPhaseInitFlag, 4);
+/* Battle phase of the chip select (Custom screen): set up the navi's picture on its first frame, run the screen, and go
+ * on to the next phase when it is over. Returns 0 then. */
+u32 run_chip_select_battle_phase(BattleState *battle) {
+    if (battle->SubPhaseInitFlag == 0) {
+        setup_navi_display((Rec_setup_navi_display_entry *)&unk_2035260, (NaviDisplay *)&eS20364C0, &off_802C3FC);
+        battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
     }
 
-    if (call_battle_initChipSelect_802BD60(r4, r6, r7).r0 == 0) {
-        ST8((u32)(uintptr_t)battle_state + oBattleState_PhaseIndex, 0x14);
-        /* reset the phase and its init flag together */
-        ST16((u32)(uintptr_t)battle_state + oBattleState_StatePhaseAndInitFlag, 0);
+    u32 running = update_chip_select_screen();
+    if (running == 0) {
+        battle->PhaseIndex = BATTLE_PHASE_AFTER_CHIP_SELECT;
+        battle->StatePhaseAndInitFlag = 0;
     }
-
-    SP += 4;
+    return running;
 }
 
-/* battle_updateChipSelectInit_80094B6(r5 = battle state; r4, r6, r7 passed through) */
+/* battle_updateChipSelectInit_80094B6(r5 = battle state) */
 Next battle_updateChipSelectInit_80094B6(void) {
-    update_chip_select_init(G(BattleState, R5), R4, R6, R7);
+    run_chip_select_battle_phase(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5922,7 +5889,6 @@ enum {
     BATTLE_INDEX_FULL_SYNCHRO_MISSED = 0x14,               /* battle state index: Full Synchro not achieved */
 };
 
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 u32 chatbox_mask_eFlags(u32 flag_mask);
 u32 get_battle_effects_GetBattleEffects(void);
 
@@ -5964,7 +5930,6 @@ Next battle_tutFullSynchroTextStep(void) {
 }
 
 /* ── battle_dadCybeastTutStep_8009552 ── */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -6041,7 +6006,6 @@ enum {
     PHASE_IF_EFFECT_BIT1_CLEAR = 0x14, /* next battle phase when effect bit 1 is clear */
 };
 
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 u32 chatbox_mask_eFlags(u32 flag_mask);
 u32 get_battle_effects_GetBattleEffects(void);
 
@@ -6094,7 +6058,6 @@ call_chatbox_mask_eFlags2009F38_battle_stateNaviCommErrorMsg(u32 flag_mask) {
 }
 
 CurPETNaviInfo read_cur_pet_navi(void);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 enum {
     COMM_ERROR_SCRIPT_FIRST_NAVI = 0x73, /* script of navi 0; the other navis' scripts follow */
@@ -6988,11 +6951,11 @@ Next battle_processBattleResultPhase(void) {
 }
 
 /* ── battle_dispatchStatePhaseHandler_80098BC ── */
+void step_navi_display_then_chip_select(BattleState *battle);
+
 /* the handlers of off_80098D0 (typed functions, called directly) */
 void step_result_screen_sync(Rec_wait_for_result_screen_sync_state *state, u32 *count_or_tracked_id,
                              u32 *record_or_token, u32 *source_address, u32 *dest_address);
-u32 step_navi_display_then_chip_select(Rec_step_navi_display_then_chip_select_battle_state *battle_state, u32 r4,
-                                       u32 r6, u32 r7);
 /* Selectors of off_80098D0 (a byte offset; the ROM words, in order: 0x080098d9, 0x08009917). */
 enum {
     RUN_BATTLE_WAIT_FOR_RESULT_SCREEN_SYNC = 0,
@@ -7005,8 +6968,7 @@ enum {
  * record_or_token_value is set from the last step_result_screen_sync call; it stays as it is when there is none. */
 static void dispatch_state_phase_battle_dispatchStatePhaseHandler_80098BC(
     Rec_dispatch_state_phase_battle_dispatchStatePhaseHandler_80098BC_battle_state *battle_state,
-    Rec_wait_for_result_screen_sync_state *state, Rec_step_navi_display_then_chip_select_battle_state *battle_state_2,
-    u32 arg4, u32 arg6, u32 arg7, u32 *count_or_tracked_id, u32 *record_or_token_value) {
+    Rec_wait_for_result_screen_sync_state *state, u32 *count_or_tracked_id, u32 *record_or_token_value) {
     u8 phase = battle_state->StatePhase;
     switch (phase) {
     case RUN_BATTLE_WAIT_FOR_RESULT_SCREEN_SYNC:
@@ -7016,7 +6978,7 @@ static void dispatch_state_phase_battle_dispatchStatePhaseHandler_80098BC(
         step_result_screen_sync(state, count_or_tracked_id, record_or_token_value, &source_address, &dest_address);
         break;
     case RUN_BATTLE_STEP_NAVI_DISPLAY_THEN_CHIP_SELECT:
-        step_navi_display_then_chip_select(battle_state_2, arg4, arg6, arg7);
+        step_navi_display_then_chip_select((BattleState *)battle_state);
         break;
     default: /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x78e8b500) */
         break;
@@ -7031,8 +6993,7 @@ static void dispatch_state_phase_battle_dispatchStatePhaseHandler_80098BC(
 Next battle_dispatchStatePhaseHandler_80098BC(void) {
     dispatch_state_phase_battle_dispatchStatePhaseHandler_80098BC(
         G(Rec_dispatch_state_phase_battle_dispatchStatePhaseHandler_80098BC_battle_state, R5),
-        G(Rec_wait_for_result_screen_sync_state, R5), G(Rec_step_navi_display_then_chip_select_battle_state, R5), R4,
-        R6, R7, &R2, &R3);
+        G(Rec_wait_for_result_screen_sync_state, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -7119,61 +7080,15 @@ Next battle_waitForResultScreenSync(void) {
 }
 
 /* ── battle_stepNaviDisplayThenChipSelect ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_setupNaviDisplay_802C34E_result_battle_stepNaviDisplayThenChipSelect;
-/* register form: generated wrapper: setupNaviDisplay_802C34E has no typed C interface yet */
-static inline call_setupNaviDisplay_802C34E_result_battle_stepNaviDisplayThenChipSelect
-call_setupNaviDisplay_802C34E_battle_stepNaviDisplayThenChipSelect(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(setupNaviDisplay_802C34E);
-    return (call_setupNaviDisplay_802C34E_result_battle_stepNaviDisplayThenChipSelect){R4, R5, R6, R7};
+u32 run_chip_select_battle_phase(BattleState *battle);
+
+/* The chip select of a link battle, after the result screens are in step. */
+void step_navi_display_then_chip_select(BattleState *battle) {
+    run_chip_select_battle_phase(battle);
 }
 
-typedef struct {
-    u32 r0, r1, r2, r3, r5, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_battle_initChipSelect_802BD60_result_battle_stepNaviDisplayThenChipSelect;
-/* register form: generated wrapper: battle_initChipSelect_802BD60 has no typed C interface yet */
-static inline call_battle_initChipSelect_802BD60_result_battle_stepNaviDisplayThenChipSelect
-call_battle_initChipSelect_802BD60_battle_stepNaviDisplayThenChipSelect(u32 r4, u32 r6, u32 r7) {
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_initChipSelect_802BD60);
-    return (call_battle_initChipSelect_802BD60_result_battle_stepNaviDisplayThenChipSelect){
-        R0, R1, R2, R3, R5, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Stage of the battle state machine that shows the NAVI display, then runs chip select.
- * The first call of this stage (sub-phase flag clear) sets up the NAVI display and
- * moves the flag to 4. Chip select runs every time. When it reports done (returns 0),
- * the state advances to index 0x14 and the state/init flag is cleared.
- * Returns chip select's result; NZ flags are set from it. */
-u32 step_navi_display_then_chip_select(Rec_step_navi_display_then_chip_select_battle_state *battle_state, u32 r4,
-                                       u32 r6, u32 r7) {
-    if (battle_state->SubPhaseInitFlag == 0) {
-        call_setupNaviDisplay_802C34E_result_battle_stepNaviDisplayThenChipSelect setup =
-            call_setupNaviDisplay_802C34E_battle_stepNaviDisplayThenChipSelect(A_unk_2035260);
-        r4 = setup.r4;
-        r6 = setup.r6;
-        r7 = setup.r7;
-        battle_state->SubPhaseInitFlag = 4;
-    }
-
-    call_battle_initChipSelect_802BD60_result_battle_stepNaviDisplayThenChipSelect chip =
-        call_battle_initChipSelect_802BD60_battle_stepNaviDisplayThenChipSelect(r4, r6, r7);
-    if (chip.r0 == 0) {
-        battle_state->Index_01 = 0x14;
-        battle_state->StatePhaseAndInitFlag = 0;
-    }
-    return chip.r0;
-}
-
-/* battle_stepNaviDisplayThenChipSelect (0x08009916): r5 = battle state, r4/r6/r7 passed to chip select */
 Next battle_stepNaviDisplayThenChipSelect(void) {
-    step_navi_display_then_chip_select(G(Rec_step_navi_display_then_chip_select_battle_state, R5), R4, R6, R7);
+    step_navi_display_then_chip_select(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7245,7 +7160,6 @@ Next battle_fadeOutAndFreeObjectsStep_800993A(void) {
 
 /* ── battle_showNaviMessageStep_8009966 ── */
 CurPETNaviInfo read_cur_pet_navi(void);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 typedef struct {
@@ -7817,24 +7731,21 @@ Next battle_runBattleStep_8009B20(void) {
 }
 
 /* ── battle_runResultPhaseHandler_8009BAC ── */
+void run_result_screen_state(BattleState *battle);
 WaitSyncResult battle_wait_link_sync_tick(Rec_battle_wait_link_sync_tick_battle *battle);
-void run_result_screen_state(Rec_run_result_screen_state_state *state, u32 r4, u32 r6, u32 r7);
 
 /* The battle state's phase byte is a byte offset into the handler table. */
 enum { PHASE_WAIT_LINK_RESULT_SYNC = 0, PHASE_RESULT_SCREEN = 4 };
 
 /* Runs the handler for the current result phase of the battle: the link result
- * sync wait or the result screen. The three inherited values are not used here;
- * they are handed on to the result screen handler. */
-static void run_state_phase_handler_sub_8009BAC(Rec_run_state_phase_handler_sub_8009BAC_battleState *battleState,
-                                                u32 inheritedArg0, u32 inheritedArg1, u32 inheritedArg2) {
+ * sync wait or the result screen. */
+static void run_state_phase_handler_sub_8009BAC(Rec_run_state_phase_handler_sub_8009BAC_battleState *battleState) {
     switch (battleState->StatePhase) {
     case PHASE_WAIT_LINK_RESULT_SYNC:
         battle_wait_link_sync_tick((Rec_battle_wait_link_sync_tick_battle *)battleState);
         break;
     case PHASE_RESULT_SCREEN:
-        run_result_screen_state((Rec_run_result_screen_state_state *)battleState, inheritedArg0, inheritedArg1,
-                                inheritedArg2);
+        run_result_screen_state((BattleState *)battleState);
         break;
     default:
         break; /* no handler: the table has only two entries */
@@ -7844,7 +7755,7 @@ static void run_state_phase_handler_sub_8009BAC(Rec_run_state_phase_handler_sub_
 /* battle_runResultPhaseHandler_8009BAC: runs the state phase handler for the battle state, then returns
  * to the caller. */
 Next battle_runResultPhaseHandler_8009BAC(void) {
-    run_state_phase_handler_sub_8009BAC(G(Rec_run_state_phase_handler_sub_8009BAC_battleState, R5), R4, R6, R7);
+    run_state_phase_handler_sub_8009BAC(G(Rec_run_state_phase_handler_sub_8009BAC_battleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7952,56 +7863,15 @@ Next battle_waitLinkResultSyncTick_8009BC8(void) {
 }
 
 /* ── battle_stateResultScreenHandler ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_setupNaviDisplay_802C34E_result_battle_stateResultScreenHandler;
-/* register form: generated wrapper: setupNaviDisplay_802C34E has no typed C interface yet */
-static inline call_setupNaviDisplay_802C34E_result_battle_stateResultScreenHandler
-call_setupNaviDisplay_802C34E_battle_stateResultScreenHandler(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(setupNaviDisplay_802C34E);
-    return (call_setupNaviDisplay_802C34E_result_battle_stateResultScreenHandler){R4, R5, R6, R7};
+u32 run_chip_select_battle_phase(BattleState *battle);
+
+/* The chip select after the result screen. */
+void run_result_screen_state(BattleState *battle) {
+    run_chip_select_battle_phase(battle);
 }
 
-typedef struct {
-    u32 r0, r1, r2, r3, r5, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_battle_initChipSelect_802BD60_result_battle_stateResultScreenHandler;
-/* register form: generated wrapper: battle_initChipSelect_802BD60 has no typed C interface yet */
-static inline call_battle_initChipSelect_802BD60_result_battle_stateResultScreenHandler
-call_battle_initChipSelect_802BD60_battle_stateResultScreenHandler(u32 r4, u32 r6, u32 r7) {
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_initChipSelect_802BD60);
-    return (call_battle_initChipSelect_802BD60_result_battle_stateResultScreenHandler){
-        R0, R1, R2, R3, R5, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Result screen state step. The first time through, set up the navi display and mark the sub-phase as
- * started (4). At that point the battle moves to phase 0x14 and the state's phase/init word is
- * cleared. */
-void run_result_screen_state(Rec_run_result_screen_state_state *state, u32 r4, u32 r6, u32 r7) {
-    if (state->SubPhaseInitFlag == 0) {
-        call_setupNaviDisplay_802C34E_result_battle_stateResultScreenHandler navi =
-            call_setupNaviDisplay_802C34E_battle_stateResultScreenHandler(A_unk_2035260);
-        r4 = navi.r4;
-        r6 = navi.r6;
-        r7 = navi.r7;
-        state->SubPhaseInitFlag = 4;
-    }
-
-    u32 chipResult = call_battle_initChipSelect_802BD60_battle_stateResultScreenHandler(r4, r6, r7).r0;
-    if (chipResult == 0) {
-        state->Index_01 = 0x14;
-        state->StatePhaseAndInitFlag = 0;
-    }
-}
-
-/* battle_stateResultScreenHandler: r5 = battle state. */
 Next battle_stateResultScreenHandler(void) {
-    run_result_screen_state(G(Rec_run_result_screen_state_state, R5), R4, R6, R7);
+    run_result_screen_state(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8081,7 +7951,6 @@ call_chatbox_mask_eFlags2009F38_rfu_stepShowNaviCommError(u32 flag_mask) {
 }
 
 CurPETNaviInfo read_cur_pet_navi(void);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 enum {
     COMM_ERROR_SCRIPT_BASE = 0x73, /* script index of the error text for navi 0 */
@@ -8531,7 +8400,6 @@ Next battle_dispatchPhaseHandler(void) {
 }
 
 /* ── RunTextScriptDustManUndernetTut_8009E2C ── */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 enum {
     TUTORIAL_NEXT_PHASE = 4 /* battle state phase that follows the dialogue start */
@@ -8674,9 +8542,10 @@ Next battle_resolveBattleOutcome(void) {
 }
 
 /* ── battle_dispatchStatePhase ── */
+void chip_select_open_step(BattleState *battle);
+
 /* the handlers of off_8009EF4 (typed functions, called directly) */
 LinkSyncOutcome battle_waitLinkResultsSyncPhaseStep(Rec_battle_waitLinkResultsSyncPhaseStep_state *state);
-u32 chip_select_open_step(Rec_chip_select_open_step_battleState *battleState, u32 r4, u32 r6, u32 r7);
 /* Selectors of off_8009EF4 (a byte offset; the ROM words, in order: 0x08009efd, 0x08009f3b). */
 enum {
     RUN_BATTLE_WAIT_LINK_RESULTS_SYNC_PHASE = 0,
@@ -8688,15 +8557,14 @@ enum {
  * scaling, exactly as the original's `ldr r1, [r1, r0]` does. */
 static void dispatch_state_phase_battle_dispatchStatePhase(
     Rec_dispatch_state_phase_battle_dispatchStatePhase_battle_state *battle_state,
-    Rec_battle_waitLinkResultsSyncPhaseStep_state *state, Rec_chip_select_open_step_battleState *battleState, u32 arg4,
-    u32 arg6, u32 arg7) {
+    Rec_battle_waitLinkResultsSyncPhaseStep_state *state) {
     u8 phase = battle_state->StatePhase;
     switch (phase) {
     case RUN_BATTLE_WAIT_LINK_RESULTS_SYNC_PHASE:
         battle_waitLinkResultsSyncPhaseStep(state);
         break;
     case RUN_BATTLE_STATE_CHIP_SELECT_OPEN:
-        chip_select_open_step(battleState, arg4, arg6, arg7);
+        chip_select_open_step((BattleState *)battle_state);
         break;
     default: /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x78e8b500) */
         break;
@@ -8707,7 +8575,7 @@ static void dispatch_state_phase_battle_dispatchStatePhase(
 Next battle_dispatchStatePhase(void) {
     dispatch_state_phase_battle_dispatchStatePhase(
         G(Rec_dispatch_state_phase_battle_dispatchStatePhase_battle_state, R5),
-        G(Rec_battle_waitLinkResultsSyncPhaseStep_state, R5), G(Rec_chip_select_open_step_battleState, R5), R4, R6, R7);
+        G(Rec_battle_waitLinkResultsSyncPhaseStep_state, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8824,63 +8692,15 @@ Next battle_waitLinkResultsSyncPhase(void) {
 }
 
 /* ── battle_stateChipSelectOpen ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_setupNaviDisplay_802C34E_result_battle_stateChipSelectOpen;
-/* register form: generated wrapper: setupNaviDisplay_802C34E has no typed C interface yet */
-static inline call_setupNaviDisplay_802C34E_result_battle_stateChipSelectOpen
-call_setupNaviDisplay_802C34E_battle_stateChipSelectOpen(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(setupNaviDisplay_802C34E);
-    return (call_setupNaviDisplay_802C34E_result_battle_stateChipSelectOpen){R4, R5, R6, R7};
-}
+u32 run_chip_select_battle_phase(BattleState *battle);
 
-typedef struct {
-    u32 r0, r1, r2, r3, r5, r8, r9, r10, r11, r12;
-    bool c, v;
-} call_battle_initChipSelect_802BD60_result_battle_stateChipSelectOpen;
-/* register form: generated wrapper: battle_initChipSelect_802BD60 has no typed C interface yet */
-static inline call_battle_initChipSelect_802BD60_result_battle_stateChipSelectOpen
-call_battle_initChipSelect_802BD60_battle_stateChipSelectOpen(u32 r4, u32 r6, u32 r7) {
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_initChipSelect_802BD60);
-    return (call_battle_initChipSelect_802BD60_result_battle_stateChipSelectOpen){
-        R0, R1, R2, R3, R5, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Chip-select open state. If the sub-phase init flag is clear, set up the navi display and mark the
- * sub-phase as initialized. Then run the chip-select step. When that step reports done (result 0),
- * advance the battle state to index 0x14 and clear the state phase/init field. */
-u32 chip_select_open_step(Rec_chip_select_open_step_battleState *battleState, u32 r4, u32 r6, u32 r7) {
-    u32 result;
-    call_setupNaviDisplay_802C34E_result_battle_stateChipSelectOpen nav;
-    call_battle_initChipSelect_802BD60_result_battle_stateChipSelectOpen chipSelect;
-
-    if (battleState->SubPhaseInitFlag == 0) {
-        /* First entry: set up the navi display. Its returned registers feed the chip-select call. */
-        nav = call_setupNaviDisplay_802C34E_battle_stateChipSelectOpen(A_unk_2035260);
-        r4 = nav.r4;
-        r6 = nav.r6;
-        r7 = nav.r7;
-        battleState->SubPhaseInitFlag = 4;
-    }
-
-    chipSelect = call_battle_initChipSelect_802BD60_battle_stateChipSelectOpen(r4, r6, r7);
-    result = chipSelect.r0;
-
-    if (result == 0) {
-        /* Chip select finished: advance the battle state. */
-        battleState->Index_01 = 0x14;
-        battleState->StatePhaseAndInitFlag = 0;
-    }
-    return result;
+/* The chip select after the link results are in step. */
+void chip_select_open_step(BattleState *battle) {
+    run_chip_select_battle_phase(battle);
 }
 
 Next battle_stateChipSelectOpen(void) {
-    chip_select_open_step(G(Rec_chip_select_open_step_battleState, R5), R4, R6, R7);
+    chip_select_open_step(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8938,7 +8758,6 @@ Next battle_fadeOutPhase(void) {
 /* ── battle_showNaviTextScriptThenAdvance_8009F8A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CurPETNaviInfo read_cur_pet_navi(void);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 typedef struct {

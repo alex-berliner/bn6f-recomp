@@ -2528,7 +2528,6 @@ Next battle_updateObjectByKind_8026E98(void) {
 /* ── runBattleDialog_8026EC8 ── */
 u32 get_battle_effects_GetBattleEffects(void);
 u32 get_battle_mode(void);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
@@ -2750,7 +2749,6 @@ enum {
 u32 get_battle_effects_GetBattleEffects(void);
 u32 clear_pending_event_flag_battle_ClearPendingEventFlag_802A0EC(void);
 u32 chatbox_mask_eFlags(u32 flag_mask);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* Drive the "battle is about to run away" tutorial dialog.
  *  - On first entry: mark the tutorial seen, clear the pending event flag and
@@ -3157,7 +3155,6 @@ Next submenu_shiftChipSelectUp(void) {
 
 /* ── custMenu_waitFadeThenCheckTutorial_80271C2 ── */
 u32 screen_fade_active_flag(void);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 enum {
     CUST_MENU_STATE_FADE_DONE = 4,        /* set once the screen fade has finished */
@@ -3502,7 +3499,6 @@ Next battle_loadObjTableEntryAndSetState4_80272B8(void) {
 }
 
 /* ── battle_tutorialRunScriptStep ── */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 NaviFieldResult set_mood_of_free_player(u32 alliance, u32 value, u32 version);
 
 /* Commands of the first-battle tutorial script (first byte of each step). */
@@ -4568,7 +4564,6 @@ Next customScreen_rotateSelectedChipsAndExit_8027672(void) {
 
 /* ── battle_runFirstTutorialChatboxStep ── */
 u32 screen_fade_active_flag(void);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 enum {
     CUST_MENU_STATE_AFTER_FADE = 4,       /* phase entered once the fade is over */
@@ -5671,7 +5666,6 @@ u32 screen_fade_active_flag(void);
 void init_bg_tilemap(void);
 S20364C0 *clear_chip_selection(S20364C0 *screen_addr, S20364C0 *screen);
 void run_active_chip(S20364C0 *object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 enum {
     CUST_MENU_STATE_RESTART = 4,        /* custom menu state entered once the screen is rebuilt */
@@ -8566,7 +8560,6 @@ static inline void call_getLocOfActiveChips_8027E1C_sub_8028A78(u32 slot) {
 
 u32 first_battle_tutorial_menu(S20364C0 *menu);
 u32 tutorial_text_update(S20364C0 *work);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 enum {
     CROSS_KEY_CONFIRM = 0x1, /* A */
@@ -11777,11 +11770,8 @@ static u32 tutorial_script_6(u32 state) {
     return R0;
 }
 
-/* register form: calls chatbox_runScript outside this file, which has no typed C interface yet */
-static void run_chatbox_script(u32 archive, u32 script_idx) {
-    R0 = archive;
-    R1 = script_idx;
-    GUEST_CALL(chatbox_runScript);
+static inline void run_chatbox_script(u32 archive, u32 script_idx) {
+    chatbox_runScript_impl((u16 *)(uintptr_t)archive, script_idx);
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */

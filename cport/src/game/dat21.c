@@ -10,7 +10,6 @@
 
 /* ── chatbox_pollButtonsRunObjectScript_8081898 ── */
 u32 chatbox_mask_eFlags(u32 flag_mask);
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 #define CHATBOX_BUSY_FLAGS    0x80
 #define PRESSED_R_BUTTON      0x100

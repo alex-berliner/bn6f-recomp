@@ -4940,7 +4940,6 @@ Next npc_runFlagConditionalText(void) {
 }
 
 /* ── chatbox_runVariantScript_8127ED4 ── */
-void run_chatbox_script_and_load_graphics(u32 archive, u32 script_idx, u32 palette_flag);
 void run_script_from_top(u32 archive, u32 script_index);
 
 enum {

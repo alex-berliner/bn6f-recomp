@@ -3164,11 +3164,6 @@ typedef struct {
     u32 cmp_rhs;
 } CountdownExit;
 
-/* sub_80A8BBC */
-typedef struct {
-    u32 r0, r1, r2, r3;
-    u32 r4, r5, r6, r7;
-} CybercrowStepResult;
 
 /* sub_80D1860 */
 typedef struct {
@@ -10658,11 +10653,6 @@ typedef struct {
     PartPlacementResult_navicust_validatePartPlacement validation; /* validator's verdict and detail */
 } PartCheck;
 
-/* ow_cybercrowInitObject_80A8AF4 */
-typedef struct {
-    u32 callerContext;
-    u32 behaviorAddr;
-} CybercrowInitResult;
 
 /* ow_wipeBg2Columns */
 typedef struct {
@@ -14025,12 +14015,6 @@ typedef struct {
 /* battle_objectResolveContactOffset_800E468 */
 typedef struct { u32 x, y, extra; } ContactOffset;
 
-/* battle_panelTrailStepUpdate */
-typedef struct {
-    u32 r0, r1;
-    u32 flagValue;               /* value that gives the final N/Z flags */
-    u32 addA, addB;              /* addA + addB gives the final C/V flags */
-} TrailStepResult;
 
 /* battle_pickChipAttr_80AA910 */
 typedef struct {
@@ -19037,5 +19021,202 @@ typedef struct {
     u32 slot_result; /* what filling the second palette slot returned */
     u32 mosaic_high; /* top nibble part of the mosaic size */
 } ColorCycleResult;
+/* The text drawer (asm03_2.c): draws one string of a text archive into a bitmap of 4 bits per pixel and rearranges that
+ * bitmap into tiles */
+typedef struct {
+    const u16 *archive;                /* halfword offsets of the strings, from the archive's start */
+    u32 entry;                         /* low half: the string's number; high half: byte offset of its colour in dword_3006B84 */
+    u8 *bitmap;
+    u32 vram_dest;
+    u32 columns;                       /* width and height in blocks of 2x2 tiles */
+    u32 rows;
+    const Rec_byte_86ACD60 *glyphs;
+    Rec_copy_tile_dest *tiles;         /* where the tiles are built */
+} TextDrawing;
+
+/* The glyph width tables (off_8046284) */
+enum { TEXT_WIDTHS_DEFAULT, TEXT_WIDTHS_ARCHIVE, TEXT_WIDTHS_NARROW };
+
+/* What drawing a string leaves */
+typedef struct {
+    u32 pixel_width;
+    u32 tile_bytes;
+    u32 queue_word; /* the word the transfer queue leaves behind, 1 when nothing was queued */
+} TextDrawn;
+
+TextDrawn draw_text_entry(const TextDrawing *text, u32 width_table, bool build_only);
+TextDrawn draw_text_commands(const TextDrawing *text, const u8 *command);
+
+/* The commands of a string. Each takes the address of its command and returns the address of the next one. */
+const u8 *text_skip_command(const u8 *command);
+const u8 *text_skip_two_byte_command(const u8 *command);
+const u8 *text_skip_three_byte_command(const u8 *command);
+const u8 *text_skip_four_byte_command(const u8 *command);
+const u8 *text_skip_box_command(const u8 *command);
+const u8 *text_skip_select_command(const u8 *command);
+const u8 *text_skip_variant_command(const u8 *command);
+const u8 *text_skip_typed_command(const u8 *command);
+const u8 *text_advance_pen(const u8 *command, u32 *position_before);
+const u8 *text_jump(const u8 *command);
+const u8 *text_insert(const u8 *command);
+
+/* Pixel values added to a glyph's pixels: the text colours (dword_3006B84, read from its copy in the ROM) */
+#define text_pixel_colors ((const u32 *)(uintptr_t)IWRAM_ROM(A_dword_3006B84))
+
+void draw_default_text(const TextDrawing *text);      /* sprite_runDefaultAnimation */
+TextDrawn draw_archive_text(const TextDrawing *text); /* sub_8045FC6 */
+TextDrawn build_archive_text(const TextDrawing *text); /* sprite_runAnimationScript */
+TextDrawn draw_narrow_text(const TextDrawing *text);  /* loc_8045FE4 */
+
+/* sprite_buildTileBufferAndQueueGfx_8046290 */
+typedef struct {
+    u32 size; /* bytes written to the buffer */
+    u32 vramDest;
+    u32 queueWord; /* skip flag, or the word the queue routine leaves behind */
+    u32 lastRead;  /* source address of the end of the last half-block read */
+    u32 columns;   /* blocks per row */
+} TileBuildResult;
+TileBuildResult build_and_queue_tiles(u32 vramDest, u32 lastRead);
+
+/* printNumberCmd */
+typedef struct {
+    const u8 *next_cmd;  /* the next command */
+    u32 bcd;             /* the printed value in BCD */
+    BlitTileResult blit; /* what the last tile blit left */
+} TextNumberResult;
+TextNumberResult print_number_cmd(const Rec_print_number_cmd_cmd *cmd);
+
+/* entity_runStateHandler_8046450: a text command that inserts another text */
+typedef struct {
+    u8 opcode;
+    u8 kind;
+    u8 table_index;
+} TextInsertCommand;
+
+/* callees of the text drawer */
+void fill_by_eight_words(u32 dest, u32 size, u32 value);
+void zero_fill_by_eight_words(u32 dest, u32 size);
+BlitTileResult blit_tile_entry(u32 entry_index);
+struct bitmap_reveal_result bitmap_reveal_step(u32 incoming_value);
+u32 copy_table_block(Rec_copy_table_block_request *request);
+TextDrawn run_script_entry(u32 index, u32 param_0, u32 param_1, u32 param_2, u32 param_3);
+
+/* The camera's Mode as camera_dispatchUpdate_8030054 reads it: byte offsets into its handler table */
+enum {
+    CAMERA_SCROLL_PLAIN = 0x0,
+    CAMERA_SCROLL_PLAIN_TOO = 0x4,
+    CAMERA_SCROLL_CLAMPED = 0x8,
+    CAMERA_SCROLL_NEXT_POSITION = 0xC,
+    CAMERA_SCROLL_PLAIN_LAST = 0x10
+};
+void dispatch_camera_update(Camera *camera);
+u32 camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number); /* camera_init_802FF4C */
+void decompress_coord_event(u32 map_group, u32 map_number);          /* decompressCoordEventData_8030aa4 */
+
+/* battle_clampCameraToBounds_80300AC */
+typedef struct {
+    u32 scrollX;    /* integer part of the clamped X */
+    u32 depth;      /* clamped Z, 16.16 */
+    u32 cameraYInt; /* integer part of (clamped Y - clamped Z) */
+} CameraBoundsResult;
+
+/* Where the sections of a map's coordinate events are read into (decompressCoordEventData_8030aa4) */
+#define coord_text_operand ((u16 *)(uintptr_t)A_word_2011A24)
+#define coord_text_cursor ((u32 *)(uintptr_t)A_dword_2011A20)
+#define coord_text_markers ((u8 *)(uintptr_t)A_byte_2011A26)     /* two bytes */
+#define coord_chatbox_scroll ((u8 *)(uintptr_t)A_byte_2013947)
+#define coord_stream_value ((u16 *)(uintptr_t)A_word_2013924)
+#define coord_stream_markers ((u8 *)(uintptr_t)A_byte_2013926)   /* two bytes */
+
+/* battle_aiPickWeightedPanelTarget: a panel, column 0 when there is none */
+typedef struct {
+    u32 column;
+    u32 row;
+} ListedPanel;
+
+/* An entry of a panel list: row << 4 | column */
+enum { LISTED_PANEL_COLUMN = 7, LISTED_PANEL_ROW_SHIFT = 4 };
+
+ListedPanel ai_pick_weighted_panel_target(u32 required_flags, u32 forbidden_flags, BattleObject *object);
+void run_for_object_slot(u32 panelX, u32 panelY, u32 slot, u32 spawnZ, BattleObject *parent);
+
+/* The chatbox with the bytes at 0x1F0 that animate the mugshot's mouth; each pair is one value for two pictures. Their exact
+ * meanings are not known. */
+typedef struct {
+    u8 bytes_0[2];
+    u8 bytes_2[2]; /* the current frame */
+    u8 bytes_4[2];
+} ChatboxMouthState;
+
+typedef struct {
+    u8 chatbox_start[0x1F0];
+    ChatboxMouthState Mouth; /* 0x1F0 */
+} ChatboxWithMouth;
+
+void chatbox_runScript_impl(u16 *archive, u32 script_idx); /* chatbox_runScript */
+
+/* callees of chatbox_runScript */
+void zero_fill_by_word(u32 dest, u32 size);
+u32 copy_halfwords_CopyHalfwords(u32 src, u32 dest, u32 size);
+void chatbox_or_eFlags2009F38(u32 bits);
+void chatbox_clear_buffers(Chatbox *chatbox);
+u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
+
+void run_chatbox_script_and_load_graphics(u32 archive, u32 script_idx, u32 palette_b); /* chatbox_runScript_803FDA4 */
+void battleObject_updateSpriteGfxForAll(void);
+u32 upload_changed_frame_tiles(Rec_load_anim_frame_tiles_obj *obj, u32 queue_word);
+u32 load_sprite_palette(u32 sprite);
+
+/* The per-frame handlers of the scenario effects (jt_80038E8) and of the overworld's battle objects (off_80039F8) */
+void battleObject_perFrameUpdate(void);
+void runCyberWorldFrame(void);
+void performBeastOutBattleAiTick(void);
+void update_crow_lesson_state(void);
+void run_multi_enemy_ai_tick(void);
+
+/* battleObject_updateSpriteGfxForAll_8046854: one of the five sprite objects at byte_2011860, as it uses them */
+typedef struct {
+    u8 Flags;
+    u8 pad_01[0x1F];
+    u8 Sprite[0x38]; /* 0x20 */
+} SpriteObject2011860;
+
+/* The chip select (Custom screen) in battle */
+u32 update_chip_select_screen(void);                     /* battle_initChipSelect_802BD60 */
+u32 run_chip_select_battle_phase(BattleState *battle);   /* battle_updateChipSelectInit_80094B6 */
+void setup_navi_display(const Rec_setup_navi_display_entry *records, NaviDisplay *display, const Rec_off_802C3FC *portraits);
+SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
+
+/* battle_getStateTableEntryPtr_802C8EA */
+typedef struct {
+    u32 entry;       /* dword_2036820 + side_offset */
+    u32 side_offset; /* PlayerSide * entry size */
+} StateTableLookup;
+
+/* The panel changes of object.c: each returns whether the panel changed */
+bool crack_panel_at(u32 panel_x, u32 panel_y);  /* object_crackPanelDup1 */
+bool break_panel_at(u32 panel_x, u32 panel_y);  /* object_breakPanel_dup3 */
+bool poison_panel_at(u32 panel_x, u32 panel_y); /* object_panel_setPoison */
+
+/* The Cybercrow of the overworld (asm29.c) */
+void trigger_npc_cutscene(OverworldMapObject *npc); /* npc_triggerCutscene */
+
+/* The chip select of a battle (asm03_0_80299B6.c): byte offsets into its tables of steps */
+enum { /* CustMenuState, off_802BDDC */
+    CHIP_SELECT_OPEN = 0x00,
+    CHIP_SELECT_MENU = 0x04,
+    CHIP_SELECT_WAIT_BUTTON = 0x08,
+    CHIP_SELECT_VIRUS_DATA_NOTICE = 0x0C,
+    CHIP_SELECT_FADE = 0x10
+};
+enum { PREVIEW_STEP_LOAD = 0, PREVIEW_STEP_TILES = 4, PREVIEW_STEP_NAME = 8 }; /* CustMenuStep while a picked chip is shown, off_802BF60 */
+enum { /* StateHandled */
+    STATE_DISPATCH_BY_TYPE = 0x0,
+    STATE_DISPATCH_BEHAVIOR = 0x4,
+    STATE_HEAL_EFFECT = 0x8,
+    STATE_RUN_OBJECT_HANDLER = 0xC
+};
 
 #endif

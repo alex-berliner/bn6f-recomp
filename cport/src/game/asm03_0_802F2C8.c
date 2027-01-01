@@ -1595,120 +1595,79 @@ Next cleareMemory_802FF2C(void) {
 }
 
 /* ── camera_init_802FF4C ── */
-/* Saved high registers that the original pushes on entry and pops back before
- * returning, so the caller sees them unchanged. */
+void dispatch_camera_update(Camera *camera);
+void zero_fill_by_word(u32 dest, u32 size);
+void camera_doShakeEffect(Rec_camera_doShakeEffect_cam *cam);
+BgScrollSyncResult camera_runModeHandler(const Camera *camera, u32 camera_addr, u32 scroll_mask);
+u32 camera_save_position_camera_SavePosition_803011A(Camera *camera);
 
-/* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
-static void zero_fill_by_word_camera_init_802FF4C(u32 mem, u32 num_bytes) {
-    R0 = mem;
-    R1 = num_bytes;
-    GUEST_CALL(ZeroFillByWord);
+enum {
+    CAMERA_CLEARED_BYTES = 0x4C, /* all but the last word */
+    SCREEN_TILES_X = 30,
+    SCREEN_TILES_Y = 20,
+    HALF_TILES_TO_FIXED = 18, /* half of the tiles times 8 pixels, in 16.16 */
+    INTERNET_GROUP_START = 0x80,
+    MODE_NEXT_POSITION_GROUP_START = 0xE0,
+    MODE_PLAIN_GROUP_START = 0xD0,
+    MODE_CLAMPED_GROUP_START = 0xF0
+};
+
+/* The camera mode of a map: fixed for the special groups, else a byte of the group's table. */
+static u32 camera_mode_of_map(u32 map_group, u32 map_number) {
+    if ((s32)map_group >= MODE_CLAMPED_GROUP_START) {
+        return CAMERA_SCROLL_CLAMPED;
+    }
+    if ((s32)map_group >= MODE_NEXT_POSITION_GROUP_START) {
+        return CAMERA_SCROLL_NEXT_POSITION;
+    }
+    if ((s32)map_group >= MODE_PLAIN_GROUP_START) {
+        return CAMERA_SCROLL_PLAIN_LAST;
+    }
+    u32 modes =
+        (s32)map_group >= INTERNET_GROUP_START ? off_803378C[map_group - INTERNET_GROUP_START] : off_8033770[map_group];
+    return ((const u8 *)(uintptr_t)modes)[map_number];
 }
 
-/* register form: camera_doShakeEffect_80301e8 reads the camera pointer from r5 and
- * pass-through values from r6/r7; it has no typed C interface yet */
-static void camera_do_shake_effect(u32 camera, u32 saved_r9, u32 saved_r12) {
-    R5 = camera;
-    R6 = saved_r9;
-    R7 = saved_r12;
-    GUEST_CALL(camera_doShakeEffect_80301e8);
-}
-
-/* register form: calls camera_dispatchUpdate_8030054 outside this file, which has no typed C interface yet */
-static void camera_dispatch_update(void) {
-    GUEST_CALL(camera_dispatchUpdate_8030054);
-}
-
-/* register form: calls camera_callModeHandler outside this file, which has no typed C interface yet */
-static void run_camera_post_update(void) {
-    GUEST_CALL(camera_callModeHandler);
-}
-
-/* register form: calls camera_SavePosition_803011A outside this file, which has no typed C interface yet */
-static void camera_save_position(void) {
-    GUEST_CALL(camera_SavePosition_803011A);
-}
-
-/* Reset the camera for a newly entered map: zero its state (keeping the mode
- * byte and one live field), derive its movement limits from the map size,
- * move it to the player, pick the shake setting for the map group, and run
- * the camera update chain. Returns the saved high registers unchanged, since
- * the original pops them back before returning. */
-CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved) {
+/* Set the camera up for a new map: clear it, take its limits from the map's size, put it at the given position, choose
+ * its mode and run it once. Returns the saved Y scroll position. */
+u32 camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number) {
     Camera *camera = eToolkit.CameraPtr;
 
-    /* Clear the camera block, preserving Unk_03 and Unk_14 across the fill. */
-    u32 mode = camera->PositionUpdateMode;
-    u32 unk14 = camera->PositionSrcPtr;
-    zero_fill_by_word_camera_init_802FF4C((uintptr_t)camera, 0x4C);
-    camera->PositionUpdateMode = mode;
-    camera->PositionSrcPtr = unk14;
+    u32 position_mode = camera->PositionUpdateMode;
+    u32 position_source = camera->PositionSrcPtr;
+    zero_fill_by_word((uintptr_t)camera, CAMERA_CLEARED_BYTES);
+    camera->PositionUpdateMode = position_mode;
+    camera->PositionSrcPtr = position_source;
 
-    /* Movement limits from the map dimensions, in 1/4-tile fixed point (<< 18):
-     * Unk_1c/Unk_20 hold the maxima, Unk_18/Unk_24 the negated minima. */
-    u32 x_limit = (eMapTilesState200be70.MapWidth - 0x1E) << 18;
+    u32 x_limit = (eMapTilesState200be70.MapWidth - SCREEN_TILES_X) << HALF_TILES_TO_FIXED;
     camera->MaxScrollX = x_limit;
     camera->MinX16_16 = 0 - x_limit;
-    u32 y_limit = (eMapTilesState200be70.MapHeight - 0x14) << 18;
+    u32 y_limit = (eMapTilesState200be70.MapHeight - SCREEN_TILES_Y) << HALF_TILES_TO_FIXED;
     camera->CameraMinZ = y_limit;
     camera->MinY = 0 - y_limit;
 
-    /* Place the camera at the player's position and clear the scroll state. */
     camera->X = x;
     camera->Y = y;
     camera->Z = z;
     camera->ScrollX = 0;
     camera->CameraYInt = 0;
+    camera->Mode = camera_mode_of_map(map_group, map_number);
 
-    /* Shake strength for this map: fixed values for groups >= 0xD0, otherwise
-     * a per-group table of byte arrays indexed by the map number. */
-    u32 shake;
-    if ((s32)map_group >= 0xF0) {
-        shake = 8;
-    } else if ((s32)map_group >= 0xE0) {
-        shake = 0xC;
-    } else if ((s32)map_group >= 0xD0) {
-        shake = 0x10;
-    } else {
-        const u32 *table;
-        u32 index;
-        if ((s32)map_group >= 0x80) {
-            table = off_803378C;
-            index = map_group - 0x80;
-        } else {
-            table = off_8033770;
-            index = map_group;
-        }
-        shake = LD32(table[index] + map_number);
-    }
-    camera->Mode = shake;
-
-    camera_do_shake_effect((uintptr_t)camera, saved.r9, saved.r12);
-    camera_dispatch_update();
-    run_camera_post_update();
-    camera_save_position();
-    return saved;
+    camera_doShakeEffect((Rec_camera_doShakeEffect_cam *)camera);
+    dispatch_camera_update(camera);
+    camera_runModeHandler(camera, (uintptr_t)camera, 0);
+    return camera_save_position_camera_SavePosition_803011A(camera);
 }
 
-/* camera_init_802FF4C(r0 = player_x, r1 = player_y, r2 = player_z,
- *                     r3 = map_group, r4 = map_number, r10 = toolkit) -> ()
- * Leaves c/v and r1/r3/r4 as camera_SavePosition_803011A left them, and
- * restores r5-r9/r12 exactly as the original's epilogue does. */
+/* camera_init_802FF4C(r0, r1, r2 = position, r3 = map group, r4 = map number, r10 = toolkit) -> r1 = saved Y scroll */
 Next camera_init_802FF4C(void) {
-    CameraSavedRegisters saved =
-        camera_init(R0, R1, R2, R3, R4, (CameraSavedRegisters){G(GameState, R5), R6, R7, R8, R9, R12});
-    R5 = (u32)(uintptr_t)saved.game_state;
-    R6 = saved.r6;
-    R7 = saved.r7;
-    R8 = saved.r8;
-    R9 = saved.r9;
-    R12 = saved.r12;
+    R1 = camera_init(R0, R1, R2, R3, R4);
     RETURN_TO_CALLER();
 }
 
 /* ── camera_802FFF4 ── */
+void dispatch_camera_update(Camera *camera);
 void camera_doShakeEffect(Rec_camera_doShakeEffect_cam *cam);
-void dispatch_camera_update(Camera *camera, const u32 *handlers);
 void nullsub_7_body(void);
 void camera_load_position_from_source(Camera *camera);
 void camera_apply_delta_to_render_info_scroll(Camera *camera);
@@ -1752,8 +1711,7 @@ void camera_update(void) {
 
     camera_doShakeEffect((Rec_camera_doShakeEffect_cam *)camera);
 
-    /* The dispatch update's handler table is a ROM table that no header declares. */
-    dispatch_camera_update(camera, camera_update_handlers);
+    dispatch_camera_update(camera);
 
     switch (camera->Mode) {
     case CAMERA_UPDATE_RENDER_INFO_SCROLL:
@@ -1785,27 +1743,32 @@ Next camera_802FFF4(void) {
 }
 
 /* ── camera_dispatchUpdate_8030054 ── */
-/* Call the camera update handler selected by the current mode. */
-static void call_camera_mode_handler(
-    u32 handler, u32 mode) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = mode;
-    GUEST_CALL_ADDR(handler);
+CameraOffsets camera_update_derived_offsets(Camera *camera);
+CameraBoundsResult clamp_camera_position(Camera *camera);
+u32 apply_next_pos_to_scroll(Camera *camera);
+
+/* Turn the camera's position into its scroll position, in the way of its mode. */
+void dispatch_camera_update(Camera *camera) {
+    switch (camera->Mode) {
+    case CAMERA_SCROLL_PLAIN:
+    case CAMERA_SCROLL_PLAIN_TOO:
+    case CAMERA_SCROLL_PLAIN_LAST:
+        camera_update_derived_offsets(camera);
+        break;
+    case CAMERA_SCROLL_CLAMPED:
+        clamp_camera_position(camera);
+        break;
+    case CAMERA_SCROLL_NEXT_POSITION:
+        apply_next_pos_to_scroll(camera);
+        break;
+    default:
+        break; /* past the end of the handler table: out of domain */
+    }
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void dispatch_camera_update(Camera *camera, const u32 *handlers) {
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)camera;
-    /* The camera mode is a byte offset into the handler table. */
-    u32 mode = camera->Mode;
-    u32 handler = handlers[mode / sizeof(*handlers)];
-
-    call_camera_mode_handler(handler, mode);
-}
-
+/* camera_dispatchUpdate_8030054(r5 = camera) */
 Next camera_dispatchUpdate_8030054(void) {
-    dispatch_camera_update(G(Camera, R5), G(u32, A_off_8030068));
+    dispatch_camera_update(G(Camera, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1856,13 +1819,7 @@ Next camera_updateDerivedOffsets_803007C(void) {
 /* battle_clampCameraToBounds_80300AC: keep the battle camera's X, Y and Z scroll inside the stage
  * bounds. */
 
-typedef struct {
-    u32 scrollX;    /* integer part of the clamped X */
-    u32 depth;      /* clamped Z, 16.16 */
-    u32 cameraYInt; /* integer part of (clamped Y - clamped Z) */
-} CameraBoundsResult;
-
-static CameraBoundsResult clamp_camera_position(Camera *camera) {
+CameraBoundsResult clamp_camera_position(Camera *camera) {
     CameraBoundsResult result;
 
     /* Horizontal: clamp the next X to [MinX16_16, MaxScrollX], then store its integer part. */
@@ -3612,102 +3569,44 @@ Next npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(void) {
 }
 
 /* ── decompressCoordEventData_8030aa4 ── */
-/*
- * Coordinate-event record layout (per map):
- *   u32 section_offset[4];   -- offsets into the decompression buffer, filled
- *                               in below once the payload is unpacked
- *   u8  lz77_data[];         -- compressed payload, at record + 0x10
- * The four sections are handed to the map-script / object stream handlers
- * after decompression into the shared scratch buffer DecompBuf_2027A00.
- */
+/* The events of one map: four offsets into the unpacked data, then the packed data. */
+typedef struct {
+    u32 offsets[4];
+    u8 packed[];
+} CoordEventData;
+
+enum { COORD_EVENT_MAP, COORD_EVENT_TEXT, COORD_EVENT_CHATBOX, COORD_EVENT_STREAM };
 
 void coordEvent_initTableHeader(u32 *dataPtr);
-/* generated wrapper: coordEvent_initTableHeader_8030B0C calls its typed function coordEvent_initTableHeader directly (C values, no guest registers) */
-static inline void call_sub_8030B0C(u32 *arg) {
-    coordEvent_initTableHeader(arg);
-}
-
 void text_printer_queue_end_command(const u32 *command, u32 cursor, u16 *operand, u32 *next_cursor, u8 *first_marker,
                                     u8 *second_marker);
-/* generated wrapper: coordEvent_setHalfwordAndDataPointer_8031600 calls its typed function text_printer_queue_end_command directly (C values, no guest registers) */
-static inline void call_sub_8031600(u32 *arg) {
-    text_printer_queue_end_command(arg, (u32)(uintptr_t)arg, G(u16, A_word_2011A24), G(u32, A_dword_2011A20),
-                                   G(u8, A_byte_2011A26), G(u8, A_byte_2011A27));
-}
-
 void chatbox_loadScriptWordAndResetScroll(const u32 *scriptWord, u32 scriptPtr, u8 *secondScrollPosition);
-/* generated wrapper: chatbox_loadScriptWordAndResetScroll_803189C calls its typed function chatbox_loadScriptWordAndResetScroll directly (C values, no guest registers) */
-static inline void call_chatbox_loadScriptWordAndResetScroll_803189C(u32 *arg) {
-    chatbox_loadScriptWordAndResetScroll(arg, (u32)(uintptr_t)arg, G(u8, A_byte_2013947));
-}
-
 void read_stream_entry(u32 stream_addr, const u32 *stream, u16 *last_value, u8 *first_marker, u8 *second_marker);
-/* generated wrapper: overworldObject55_ReadStreamEntry_8031A68 calls its typed function read_stream_entry directly (C values, no guest registers) */
-static inline void call_overworldObject55_ReadStreamEntry_8031A68(u32 *arg) {
-    read_stream_entry((u32)(uintptr_t)arg, arg, G(u16, A_word_2013924), G(u8, A_byte_2013926), G(u8, A_byte_2013927));
+
+/* Unpack the events of a map and give each of their four sections to its reader. */
+void decompress_coord_event(u32 map_group, u32 map_number) {
+    u32 maps = (s32)map_group >= (s32)INTERNET_MAP_GROUP_START ? pt_803354C[map_group - INTERNET_MAP_GROUP_START]
+                                                               : pt_8033530[map_group];
+    const CoordEventData *events = ((const CoordEventData *const *)(uintptr_t)maps)[map_number];
+
+    bios_lz77_unpack(events->packed, A_DecompBuf_2027A00);
+
+    u32 *map = (u32 *)(uintptr_t)(A_DecompBuf_2027A00 + events->offsets[COORD_EVENT_MAP]);
+    u32 *text = (u32 *)(uintptr_t)(A_DecompBuf_2027A00 + events->offsets[COORD_EVENT_TEXT]);
+    u32 *chatbox = (u32 *)(uintptr_t)(A_DecompBuf_2027A00 + events->offsets[COORD_EVENT_CHATBOX]);
+    u32 *stream = (u32 *)(uintptr_t)(A_DecompBuf_2027A00 + events->offsets[COORD_EVENT_STREAM]);
+
+    coordEvent_initTableHeader(map);
+    text_printer_queue_end_command(text, (uintptr_t)text, coord_text_operand, coord_text_cursor, &coord_text_markers[0],
+                                   &coord_text_markers[1]);
+    chatbox_loadScriptWordAndResetScroll(chatbox, (uintptr_t)chatbox, coord_chatbox_scroll);
+    read_stream_entry((uintptr_t)stream, stream, coord_stream_value, &coord_stream_markers[0],
+                      &coord_stream_markers[1]);
 }
 
-/*
- * Decompress the coordinate-event data for (map_group, map_number) into the
- * shared LZ77 scratch buffer and feed the four resulting sections (object
- * table, ..., chatbox script, object stream) to their consumers.
- *
- * in_r4..in_r12 are the entry values of the callee-saved registers: the
- * original pushes/pops them around the guest calls, and the guest callees
- * really do trash some of them, so they must be written back on exit.
- */
-void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8,
-                            u32 in_r9, u32 in_r12) {
-    u32 *table;
-    u32 group;
-    u32 *map_entries;
-    Rec_decompress_coord_event_record *record;
-    u32 buf;
-
-    /* Internet maps live in a separate table, indexed from the first
-     * internet group; everything below that is a real-world group. */
-    if (map_group >= (s32)INTERNET_MAP_GROUP_START) {
-        table = G(u32, A_pt_803354C);
-        group = (u32)map_group - INTERNET_MAP_GROUP_START;
-    } else {
-        table = G(u32, A_pt_8033530);
-        group = (u32)map_group;
-    }
-
-    /* table[group] -> per-map array of record pointers, then [map_number]. */
-    map_entries = G(u32, LD32((u32)(uintptr_t)table + group * 4));
-    record = G(Rec_decompress_coord_event_record, LD32((u32)(uintptr_t)map_entries + map_number * 4));
-
-    buf = A_DecompBuf_2027A00;
-
-    /* Compressed payload sits after the four section offsets. */
-    bios_lz77_unpack((const u8 *)record + 0x10, buf);
-
-    call_sub_8030B0C(G(u32, LD32((u32)(uintptr_t)record + 0x00) + buf));
-    call_sub_8031600(G(u32, LD32((u32)(uintptr_t)record + 0x04) + buf));
-    call_chatbox_loadScriptWordAndResetScroll_803189C(G(u32, LD32((u32)(uintptr_t)record + 0x08) + buf));
-    call_overworldObject55_ReadStreamEntry_8031A68(G(u32, LD32((u32)(uintptr_t)record + 0xC) + buf));
-
-    /* register form: the guest callees leave clobbered values in r5/r12 (and
-     * may clobber the other callee-saved registers too); the original caller
-     * preserves r4-r9/r12 with its push/pop, so the entry values must be
-     * written back into the guest registers before returning. */
-    R4 = in_r4;
-    R5 = in_r5;
-    R6 = in_r6;
-    R7 = in_r7;
-    R8 = in_r8;
-    R9 = in_r9;
-    R12 = in_r12;
-}
-
-/*
- * decompressCoordEventData_8030aa4(r0 = map_group, r1 = map_number) -> ()
- * The original restores r4-r9/r12 from its push/pop, so the typed function
- * receives their entry values and hands them back unchanged.
- */
+/* decompressCoordEventData_8030aa4(r0 = map group, r1 = map number) */
 Next decompressCoordEventData_8030aa4(void) {
-    decompress_coord_event((s32)R0, R1, R4, R5, R6, R7, R8, R9, R12);
+    decompress_coord_event(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -6223,7 +6122,6 @@ static void call_z_modifier_handler(u32 object, u32 cell, u32 entry, u32 modifie
     R5 = A_dword_2011A20;
     R6 = offset;
     R7 = lastModifier;
-    LR = 0x08031676;
     SET_FLAGS_ADD(A_dword_8031690, offset);
     GUEST_CALL_ADDR(handler);
 }

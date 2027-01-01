@@ -409,7 +409,6 @@ Next sub_8098024(void) {
 }
 
 /* ── cutscene_runObjectTextScript_8098370 ── */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* Start the text script whose index is the object's cutscene parameter, from the
  * given text script archive. Returns 0, which callers see as the Z flag set. */

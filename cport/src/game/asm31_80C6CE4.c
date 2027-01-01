@@ -2524,98 +2524,60 @@ Next battle_countActiveSlots(void) {
 }
 
 /* ── battle_pickRandomPanelAndTarget ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+ListedPanel ai_pick_weighted_panel_target(u32 required_flags, u32 forbidden_flags, BattleObject *object);
+void run_for_object_slot(u32 panelX, u32 panelY, u32 slot, u32 spawnZ, BattleObject *parent);
 u32 object_read_flags(BattleObject *object_addr);
-/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag(BattleObject *object_addr) {
-    return object_read_flags(object_addr);
-}
-
-typedef struct {
-    u32 column, row;
-} call_battle_aiPickWeightedPanelTarget_result;
-/* register form: not finishable as direct C. The following spawn needs both the picked column
- * and the picked row, but ai_pick_weighted_panel_target returns only the column. Its typed
- * interface must also return the row before this GUEST_CALL can be removed. */
-static inline call_battle_aiPickWeightedPanelTarget_result call_battle_aiPickWeightedPanelTarget(u32 r2, u32 r3,
-                                                                                                 u32 r5) {
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(battle_aiPickWeightedPanelTarget);
-    return (call_battle_aiPickWeightedPanelTarget_result){R0, R1};
-}
-
+u32 get_other_panels_filtered(u32 required, u32 forbidden, BattleObject *object, u8 *panel_list);
+PositiveRngResult step_positive_rng(void);
 void pick_random_panel_battle_spawnOnRandomPanelInRow_80C76B8(u32 excluded_column, u32 preferred_row,
                                                               u32 required_flags, u32 forbidden_flags, u32 object);
 
-u32 get_other_panels_filtered(u32 required, u32 forbidden, BattleObject *object, u8 *panel_list);
-
-PositiveRngResult step_positive_rng(void);
-/* generated wrapper: GetPositiveSignedRNG calls its typed function step_positive_rng directly (C values, no guest registers) */
-static inline u32 call_GetPositiveSignedRNG_battle_pickRandomPanelAndTarget(void) {
-    return step_positive_rng().value;
-}
-
-void run_for_object_slot(u32 panelX, u32 panelY, u32 slot, u32 spawnZ, BattleObject *parent);
-
 enum {
-    RELATED_FLAGS_MASK = 0xA000, /* related object flags that switch to the random panel pick */
-    PANEL_LIST_SIZE_battle_pickRandomPanelAndTarget = 0x18, /* room for the candidate panel list */
-    PANEL_X_MASK_battle_pickRandomPanelAndTarget = 7,       /* a panel byte holds x in the low bits */
-    PANEL_Y_SHIFT_battle_pickRandomPanelAndTarget = 4       /* a panel byte holds y in the high nibble */
+    RELATED_FLAGS_MASK = 0xA000, /* flags of the related object that switch to the plain random panel */
+    OTHER_PANELS_LENGTH = 24
 };
 
-/* Use the AI's weighted choice of panel and target, then spawn on a second random panel,
- * excluding the picked column and preferring the picked row. Returns false if the AI found none. */
+/* Use the AI's weighted choice of a panel, then put a second object into the same row. False when there is no panel. */
 static bool pick_weighted_panel_target(BattleObject *object) {
-    call_battle_aiPickWeightedPanelTarget_result pick =
-        call_battle_aiPickWeightedPanelTarget(dword_80C7600, dword_80C7604, (uintptr_t)object);
-
-    if (pick.column == 0) {
+    ListedPanel panel = ai_pick_weighted_panel_target(dword_80C7600, dword_80C7604, object);
+    if (panel.column == 0) {
         return false;
     }
 
-    pick_random_panel_battle_spawnOnRandomPanelInRow_80C76B8(pick.column, pick.row, dword_80C7600, dword_80C7604,
+    pick_random_panel_battle_spawnOnRandomPanelInRow_80C76B8(panel.column, panel.row, dword_80C7600, dword_80C7604,
                                                              (uintptr_t)object);
     return true;
 }
 
-/* Pick one panel at random from those matching the alliance's filter, skipping the
- * object's current panel, and spawn there. Returns false if no panel matches. */
+/* Put a panel object on a random panel, other than the object's own, that passes the filter of its alliance. False when
+ * there is none. */
 static bool pick_random_panel_target(BattleObject *object) {
-    u8 panels[PANEL_LIST_SIZE_battle_pickRandomPanelAndTarget];
     const Rec_off_80C760C *filter = &off_80C760C[object->Alliance];
+    u8 panels[OTHER_PANELS_LENGTH];
     u32 count = get_other_panels_filtered(filter->unk_00, filter->unk_04, object, panels);
     if (count == 0) {
         return false;
     }
 
-    u32 random = call_GetPositiveSignedRNG_battle_pickRandomPanelAndTarget();
-    u32 quotient = random / count; /* the division's quotient is passed on to the spawn */
-    u32 panel = panels[random % count];
-
-    run_for_object_slot(panel & PANEL_X_MASK_battle_pickRandomPanelAndTarget,
-                        panel >> PANEL_Y_SHIFT_battle_pickRandomPanelAndTarget, 0, quotient, object);
+    u32 roll = step_positive_rng().value;
+    u32 panel = panels[roll % count];
+    /* the object's height is the quotient that the original's division leaves in r3 */
+    run_for_object_slot(panel & LISTED_PANEL_COLUMN, panel >> LISTED_PANEL_ROW_SHIFT, 0, roll / count, object);
     return true;
 }
 
-/* Choose how to target a panel from the related object's flags. */
 bool pick_random_panel_and_target(BattleObject *object) {
-    if (call_object_getFlag(object->RelatedObject1Ptr) & RELATED_FLAGS_MASK) {
+    if (object_read_flags(object->RelatedObject1Ptr) & RELATED_FLAGS_MASK) {
         return pick_random_panel_target(object);
     }
-
     return pick_weighted_panel_target(object);
 }
 
-/* battle_pickRandomPanelAndTarget(r5 = battle object) */
+/* battle_pickRandomPanelAndTarget(r5 = battle object) -> r0 = an object was put on a panel */
 Next battle_pickRandomPanelAndTarget(void) {
-    u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7; /* callees' register code may change these */
-    R0 = pick_random_panel_and_target(G(BattleObject, R5));
-    R4 = kept_r4;
-    R6 = kept_r6;
-    R7 = kept_r7;
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = pick_random_panel_and_target(G(BattleObject, saved_r5));
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2648,118 +2610,50 @@ Next battle_spawnPanelObjectFromSlot_80C761C(void) {
 }
 
 /* ── battle_aiPickWeightedPanelTarget ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 panelCount, leftover1, requiredFlags, forbiddenFlags, leftover4, leftover5, leftover6;
-} call_object_getPanelsInColumnFiltered_result;
-/* register form: generated wrapper: object_getPanelsInColumnFiltered has no typed C interface yet */
-static inline call_object_getPanelsInColumnFiltered_result call_object_getPanelsInColumnFiltered(u32 r0, u32 r2, u32 r3,
-                                                                                                 u32 r7) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R7 = r7;
-    GUEST_CALL(object_getPanelsInColumnFiltered);
-    return (call_object_getPanelsInColumnFiltered_result){R0, R1, R2, R3, R4, R5, R6};
-}
-
+void run_for_object_slot(u32 panelX, u32 panelY, u32 slot, u32 spawnZ, BattleObject *parent);
 PositiveRngResult step_positive_rng(void);
-/* generated wrapper: GetPositiveSignedRNG calls its typed function step_positive_rng directly (C values, no guest registers) */
-static inline u32 call_GetPositiveSignedRNG(void) {
-    return step_positive_rng().value;
-}
+PanelColumnScan scan_panel_column(u32 object, u8 *panel_id_list, u32 wanted_set, u32 wanted_clear);
 
-typedef struct {
-    u32 result, leftover1, leftover2, leftover3, object;
-} call_sub_80C761C_result;
-/* register form: generated wrapper: battle_spawnPanelObjectFromSlot_80C761C has no typed C interface yet */
-static inline call_sub_80C761C_result call_sub_80C761C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(battle_spawnPanelObjectFromSlot_80C761C);
-    return (call_sub_80C761C_result){R0, R1, R2, R3, R5};
-}
+enum {
+    AI_COLUMN_LIST_LENGTH = 8, /* columns in a list; a column that is listed twice counts twice */
+    AI_LOW_HP_LIST = 1,        /* the second list of an alliance */
+    AI_LISTS_PER_ALLIANCE = 2,
+    PANEL_ROWS = 3
+};
 
-#define AI_COLUMN_LIST_LENGTH  8    /* columns scanned (with repeats = weighting) */
-#define AI_LOW_HP_LIST_SKIP    8    /* second list of the pair, used at low HP */
-#define AI_ALLIANCE_LISTS_SIZE 16   /* two lists per alliance */
-#define AI_FRAME_SIZE          0x30 /* guest stack space holding the candidate list */
-#define AI_CANDIDATES_START    8    /* position of the list inside that space */
-
-typedef struct {
-    u8 *candidates;   /* guest address of the candidate list */
-    u32 callerCursor; /* the caller's list cursor, which the panel filter calls overwrite */
-} CandidateFrame;
-
-/* register form: no C form exists. The candidate list is a guest stack buffer whose
- * address is passed to the panel filter, so the stack pointer must be moved and the
- * caller's value of the buffer register kept */
-static inline CandidateFrame open_candidate_frame(void) {
-    CandidateFrame frame;
-    frame.callerCursor = R7;
-    SP -= AI_FRAME_SIZE;
-    frame.candidates = G(u8, SP + AI_CANDIDATES_START);
-    return frame;
-}
-
-/* register form: no C form exists. Releases the guest stack buffer and restores the
- * caller's value of the buffer register */
-static inline void close_candidate_frame(CandidateFrame frame) {
-    SP += AI_FRAME_SIZE;
-    R7 = frame.callerCursor;
-}
-
-/* Pick a random target panel for the AI. Candidates are the panels passing the two
- * panel filters in a list of 8 columns; a column listed several times contributes
- * its panels several times, so it is more likely to be picked. The list depends on
- * alliance and on whether the related object is down to a quarter of its HP.
- * Returns 0 if no panel qualifies, else the result of battle_spawnPanelObjectFromSlot_80C761C. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-u32 ai_pick_weighted_panel_target(u32 requiredFlags, u32 forbiddenFlags, BattleObject *object) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)object;
-    u32 listOffset = object->Alliance * AI_ALLIANCE_LISTS_SIZE;
+/* Pick a random panel for the AI among those that pass the two flag filters in a list of columns. The list depends on the
+ * alliance and on whether the related object is down to a quarter of its HP. Puts a panel object there and returns
+ * the panel, 0 when none passes. */
+ListedPanel ai_pick_weighted_panel_target(u32 required_flags, u32 forbidden_flags, BattleObject *object) {
     BattleObject *related = object->RelatedObject1Ptr;
-    s32 lowHpThreshold = related->MaxHP >> 2;
-    s32 hp = related->HP;
-
-    if (lowHpThreshold >= hp) {
-        listOffset += AI_LOW_HP_LIST_SKIP;
+    u32 list = object->Alliance * AI_LISTS_PER_ALLIANCE;
+    if (related->MaxHP >> 2 >= related->HP) {
+        list += AI_LOW_HP_LIST;
     }
 
-    u8 *columns = &byte_80C7698[listOffset];
-    u32 result = 0;
+    const u8 *columns = &byte_80C7698[list * AI_COLUMN_LIST_LENGTH];
+    u8 candidates[AI_COLUMN_LIST_LENGTH * PANEL_ROWS];
     u32 count = 0;
-
-    CandidateFrame frame = open_candidate_frame(); /* one byte per panel: row << 4 | column */
-
     for (u32 i = 0; i < AI_COLUMN_LIST_LENGTH; i++) {
-        u32 column = columns[i];
-        count += call_object_getPanelsInColumnFiltered(column, requiredFlags, forbiddenFlags,
-                                                       (u32)(uintptr_t)frame.candidates + count)
-                     .panelCount;
+        count += scan_panel_column(columns[i], &candidates[count], required_flags, forbidden_flags).count;
+    }
+    if (count == 0) {
+        return (ListedPanel){0, 0};
     }
 
-    if (count != 0) {
-        u32 roll = call_GetPositiveSignedRNG();
-        u32 panel = LD8((u32)(uintptr_t)frame.candidates + roll % count);
-        /* the quotient of the original's BIOS division is carried into the follow-up action */
-        result = call_sub_80C761C(panel & 7, panel >> 4, 0, roll / count, (u32)(uintptr_t)object).result;
-    }
-
-    close_candidate_frame(frame);
-    u32 closed_result = result;
-    R5 = kept_r5;
-    return closed_result;
+    u32 roll = step_positive_rng().value;
+    u32 panel = candidates[roll % count];
+    ListedPanel choice = {panel & LISTED_PANEL_COLUMN, panel >> LISTED_PANEL_ROW_SHIFT};
+    /* the object's height is the quotient that the original's division leaves in r3 */
+    run_for_object_slot(choice.column, choice.row, 0, roll / count, object);
+    return choice;
 }
 
-/* battle_aiPickWeightedPanelTarget(r2 = required flags, r3 = forbidden flags, r5 = object) -> r0 */
+/* battle_aiPickWeightedPanelTarget(r2 = required flags, r3 = forbidden flags, r5 = object) -> r0 = column, r1 = row */
 Next battle_aiPickWeightedPanelTarget(void) {
-    R0 = ai_pick_weighted_panel_target(R2, R3, G(BattleObject, R5));
+    ListedPanel choice = ai_pick_weighted_panel_target(R2, R3, G(BattleObject, R5));
+    R0 = choice.column;
+    R1 = choice.row;
     RETURN_TO_CALLER();
 }
 

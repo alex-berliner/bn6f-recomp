@@ -7493,77 +7493,46 @@ Next custom_callChipCursorWithDa2_8132810(void) {
 }
 
 /* ── copyTwoWorkBufEntriesAndRunEntry0_813281C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 WorkBufTriplePtrs get_work_buf_triple_ptrs(void);
-typedef struct {
-    u32 buf_a;
-    u32 buf_b;
-    u32 buf_c;
-} call_getWorkBufTriplePtrs_result;
-/* generated wrapper: getWorkBufTriplePtrs calls its typed function get_work_buf_triple_ptrs directly (C values, no guest registers) */
-static inline call_getWorkBufTriplePtrs_result call_getWorkBufTriplePtrs(void) {
-    WorkBufTriplePtrs result = get_work_buf_triple_ptrs();
-    return (call_getWorkBufTriplePtrs_result){result.buf_a, result.buf_b, result.buf_c};
-}
-
 u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
-/* generated wrapper: CopyBytes calls its typed function copy_bytes_backward directly (C values, no guest registers) */
-static inline void call_CopyBytes_sub_813281C(u8 *src, u8 *dst, u32 count) {
-    copy_bytes_backward(src, dst, count);
-}
 
+enum {
+    WORK_TEXT_SLOTS = 2,
+    WORK_TEXT_OFFSET = 2 /* the one text starts behind its offset */
+};
+
+/* A text archive with room for one text. */
 typedef struct {
-    u32 r8, r9, r10, r11, r12;
-} call_sprite_runDefaultAnimation_result;
-/* register form: generated wrapper: sprite_runDefaultAnimation has no typed C interface yet */
-static inline call_sprite_runDefaultAnimation_result call_sprite_runDefaultAnimation(u32 r0, u32 r1, u32 r2, u32 r3,
-                                                                                     u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(sprite_runDefaultAnimation);
-    return (call_sprite_runDefaultAnimation_result){R8, R9, R10, R11, R12};
-}
+    u16 offset;
+    u8 commands[0x20];
+} WorkText;
 
-/* Register values the animation setup must hand back unchanged (the original pops them). */
+/* Draw the first two work buffers as texts: put each behind a one-entry archive table, then draw it. */
+void setup_sprite_animation_slots(void) {
+    WorkBufTriplePtrs buffers = get_work_buf_triple_ptrs();
+    const u32 sources[WORK_TEXT_SLOTS] = {buffers.buf_a, buffers.buf_b};
 
-/* Set up the two sprite animation slots (offsets 0 and 4 into the ROM tables).
- * Each slot gets a header halfword and a 32-byte copy from its work buffer, then
- * runs the default animation using that slot's ROM table entries.
- * Returns r4..r7 unchanged, as the original restores them from the stack. */
-AnimSetupRegs setup_sprite_animation_slots(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
-    call_getWorkBufTriplePtrs_result bufs = call_getWorkBufTriplePtrs();
-    u32 work_buf[3] = {bufs.buf_a, bufs.buf_b, bufs.buf_c};
+    for (u32 slot = 0; slot < WORK_TEXT_SLOTS; slot++) {
+        WorkText *work = (WorkText *)(uintptr_t)off_81328B8[slot];
+        work->offset = WORK_TEXT_OFFSET;
+        copy_bytes_backward((const u8 *)(uintptr_t)sources[slot], work->commands, sizeof(work->commands));
 
-    for (u32 slot = 0; slot < 8; slot += 4) {
-        u8 *src = G(u8, work_buf[slot / 4]);
-        u16 *dest = G(u16, off_81328B8[slot / sizeof(*off_81328B8)]);
-
-        *dest = 2;
-        call_CopyBytes_sub_813281C(src, G(u8, (u32)(uintptr_t)dest + 2), 0x20);
-
-        call_sprite_runDefaultAnimation((u32)(uintptr_t)dest, 0, off_81328A0[slot / sizeof(*off_81328A0)],
-                                        byte_813287C[slot / sizeof(*byte_813287C)],
-                                        byte_8132888[slot / sizeof(*byte_8132888)],
-                                        byte_8132894[slot / sizeof(*byte_8132894)], A_chatboxFontGlyphTiles_86ACD60,
-                                        off_81328AC[slot / sizeof(*off_81328AC)]);
+        TextDrawing text = {
+            .archive = &work->offset,
+            .entry = 0,
+            .bitmap = (u8 *)(uintptr_t)off_81328A0[slot],
+            .vram_dest = byte_813287C[slot],
+            .columns = byte_8132888[slot],
+            .rows = byte_8132894[slot],
+            .glyphs = chatboxFontGlyphTiles_86ACD60,
+            .tiles = (Rec_copy_tile_dest *)(uintptr_t)off_81328AC[slot],
+        };
+        draw_default_text(&text);
     }
-
-    AnimSetupRegs out = {entry_r4, entry_r5, entry_r6, entry_r7};
-    return out;
 }
 
 Next copyTwoWorkBufEntriesAndRunEntry0_813281C(void) {
-    AnimSetupRegs saved = setup_sprite_animation_slots(R4, R5, R6, R7);
-    R4 = saved.r4;
-    R5 = saved.r5;
-    R6 = saved.r6;
-    R7 = saved.r7;
+    setup_sprite_animation_slots();
     RETURN_TO_CALLER();
 }
 
@@ -7596,20 +7565,6 @@ typedef struct {
     u8 Script[0x20];
 } SlotText;
 
-/* register form: sprite_runDefaultAnimation takes eight registers and runs the script's opcodes on them */
-static void draw_slot_text(const SlotText *text, u32 script, u32 glyph_buffer, u32 position, u32 width, u32 height,
-                           u32 work_buffer) {
-    R0 = (uintptr_t)text;
-    R1 = script;
-    R2 = glyph_buffer;
-    R3 = position;
-    R4 = width;
-    R5 = height;
-    R6 = A_chatboxFontGlyphTiles_86ACD60;
-    R7 = work_buffer;
-    GUEST_CALL(sprite_runDefaultAnimation);
-}
-
 enum {
     FIXED_TEXT_SLOTS = 2,
     FIXED_TEXT_SCRIPT = 0,
@@ -7634,8 +7589,17 @@ static void draw_two_fixed_texts(void) {
 
         text->ScriptOffset = SLOT_TEXT_SCRIPT_OFFSET;
         copy_bytes_backward(texts[slot], text->Script, sizeof(text->Script));
-        draw_slot_text(text, FIXED_TEXT_SCRIPT, FIXED_SLOT_GLYPHS[slot], FIXED_SLOT_POSITIONS[slot],
-                       FIXED_SLOT_WIDTHS[slot], FIXED_SLOT_HEIGHTS[slot], FIXED_SLOT_BUFFERS[slot]);
+        TextDrawing drawing = {
+            .archive = &text->ScriptOffset,
+            .entry = FIXED_TEXT_SCRIPT,
+            .bitmap = (u8 *)(uintptr_t)FIXED_SLOT_GLYPHS[slot],
+            .vram_dest = FIXED_SLOT_POSITIONS[slot],
+            .columns = FIXED_SLOT_WIDTHS[slot],
+            .rows = FIXED_SLOT_HEIGHTS[slot],
+            .glyphs = chatboxFontGlyphTiles_86ACD60,
+            .tiles = (Rec_copy_tile_dest *)(uintptr_t)FIXED_SLOT_BUFFERS[slot],
+        };
+        draw_default_text(&drawing);
     }
 }
 
@@ -25525,8 +25489,6 @@ enum {
     ANIM_ENTRY_STRIDE = 4      /* bytes from one animation entry to the next */
 };
 
-void enter_shared_body_variant_1(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5,
-                                 u32 entry_r6, u32 entry_r7);
 void queue_sheet_gfx_upload(Rec_publish_and_advance_anim_object *sheet);
 u32 bg_copyTilesetStrip_impl(Rec_bg_copyTilesetStrip_impl_strip *strip, Rec_bg_copyTilesetStrip_impl_tileset *tileset);
 
@@ -25536,8 +25498,17 @@ u32 bg_copyTilesetStrip_impl(Rec_bg_copyTilesetStrip_impl_strip *strip, Rec_bg_c
 AdvanceAnimFrameResult advance_anim_frame(Rec_sprite_advance_anim_frame_animEntry *animEntry,
                                           Rec_bg_copyTilesetStrip_impl_tileset *sprite) {
     /* Decompress the frame (frame index = second byte of the animation entry). */
-    enter_shared_body_variant_1(A_byte_2017A00, animEntry->unk_01, A_eDecompBuffer2013A00, A_eDecompBuffer2014A00,
-                                FRAME_RENDER_LENGTH, 1, A_chatboxFontGlyphTiles_86ACD60, A_unk_2014000);
+    TextDrawing text = {
+        .archive = (const u16 *)(uintptr_t)A_byte_2017A00,
+        .entry = animEntry->unk_01,
+        .bitmap = (u8 *)(uintptr_t)A_eDecompBuffer2013A00,
+        .vram_dest = A_eDecompBuffer2014A00,
+        .columns = FRAME_RENDER_LENGTH,
+        .rows = 1,
+        .glyphs = chatboxFontGlyphTiles_86ACD60,
+        .tiles = (Rec_copy_tile_dest *)(uintptr_t)A_unk_2014000,
+    };
+    draw_archive_text(&text);
 
     /* Queue the sheet's graphics upload, then copy the tileset strip. */
     queue_sheet_gfx_upload((Rec_publish_and_advance_anim_object *)sprite);
@@ -26508,30 +26479,10 @@ static inline void call_sprite_initPlacementSettings(void) {
     init_placement_settings();
 }
 
-void copy_chatbox_blocks(void);
-
 void set_map_tiles_size_64(void);
 /* generated wrapper: t3_setMapTilesSize64 calls its typed function set_map_tiles_size_64 directly (C values, no guest registers) */
 static inline void call_t3_setMapTilesSize64(void) {
     set_map_tiles_size_64();
-}
-
-/* register form: the typed loader takes the caller's saved register values, which this void(void) function has no C source for */
-static inline void call_decompressCoordEventData_8030aa4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(decompressCoordEventData_8030aa4);
-}
-
-/* register form: the position source left behind by camera setup is not part of the typed camera_init result */
-static inline u32 call_camera_init_802FF4C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return R1;
 }
 
 Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
@@ -26576,8 +26527,6 @@ static inline void call_eventFlags_ClearRangeAt2C8_802F0F4(void) {
     clear_event_flag_range_eventFlags_ClearRangeAt2C8_802F0F4();
 }
 
-EventFlagByte cutscene_force_end_current_cutscene_forceEndCurrent_8036EFE(void);
-
 CutsceneState *clear_cutscene_script_pos_if_magic(void);
 /* generated wrapper: clearCutsceneScriptPosIfMagicValue0x1_8036F24 calls its typed function clear_cutscene_script_pos_if_magic directly (C values, no guest registers) */
 static inline void call_clearCutsceneScriptPosIfMagicValue0x1_8036F24(void) {
@@ -26590,15 +26539,15 @@ static inline void call_clearBattleStateIfEvent1708Pending_809F90C(void) {
     clear_battle_state_if_pending();
 }
 
+void copy_chatbox_blocks(void);
+EventFlagByte cutscene_force_end_current_cutscene_forceEndCurrent_8036EFE(void);
 u32 free_object_types(u32 type_mask);
 
 enum {
-    CREDITS_EVENT_MAP_GROUP = 0,
-    CREDITS_EVENT_MAP_NUMBER = 2,
-    CREDITS_CAMERA_MAP_GROUP = 0xD0,
-    CREDITS_CAMERA_MAP_NUMBER = 0,
-    CREDITS_CAMERA_SHAKE_NONE = 0,
-    CREDITS_FREED_OBJECT_TYPE_MASK = 0x25
+    CREDITS_EVENT_GROUP = 0, /* the map whose events are loaded */
+    CREDITS_EVENT_MAP = 2,
+    CREDITS_CAMERA_GROUP = 0xD0, /* gives the camera its plain mode */
+    CREDITS_FREED_TYPES = 0x25   /* object types 0, 2 and 5 */
 };
 
 /* Reset the overworld for the credits: clear the game-state pointer slot, reset the
@@ -26614,11 +26563,11 @@ void init_credits_overworld(void) {
     copy_chatbox_blocks();
     call_t3_setMapTilesSize64();
 
-    call_decompressCoordEventData_8030aa4(CREDITS_EVENT_MAP_GROUP, CREDITS_EVENT_MAP_NUMBER);
+    decompress_coord_event(CREDITS_EVENT_GROUP, CREDITS_EVENT_MAP);
 
-    /* Camera at the origin; its position source comes from the camera setup. */
-    u32 position_source = call_camera_init_802FF4C(0, 0, 0, CREDITS_CAMERA_MAP_GROUP, CREDITS_CAMERA_MAP_NUMBER);
-    call_camera_writeUnk03_14_80301b2(CREDITS_CAMERA_SHAKE_NONE, position_source);
+    /* Camera at the origin. As in camera_reset_to_origin(), the source pointer gets the Y scroll position. */
+    u32 saved_y = camera_init(0, 0, 0, CREDITS_CAMERA_GROUP, 0);
+    call_camera_writeUnk03_14_80301b2(0, saved_y);
     call_SetCameraXYZ(0, 0, 0);
 
     call_zeroFill_80024A2();
@@ -26631,7 +26580,7 @@ void init_credits_overworld(void) {
     call_clearCutsceneScriptPosIfMagicValue0x1_8036F24();
     call_clearBattleStateIfEvent1708Pending_809F90C();
 
-    free_object_types(CREDITS_FREED_OBJECT_TYPE_MASK);
+    free_object_types(CREDITS_FREED_TYPES);
 }
 
 Next ow_initCreditsOverworld(void) {

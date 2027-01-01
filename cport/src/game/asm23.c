@@ -2532,7 +2532,6 @@ Next battleObject_clearLockoutSetSoulMapEntry_8089C78(void) {
 }
 
 /* ── ai_runChatScript ── */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* Run a chat script from the AI's text archive. */
 void run_ai_chat_script(CutsceneState *ai, u32 script_index) {

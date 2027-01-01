@@ -7320,24 +7320,21 @@ Next battleObject_spawnType4Id1DOnPanel_80E2566(void) {
 
 /* ── t4_0x1e_80E25D0 ── */
 /* the handlers of off_80E25E4 (typed functions, called directly) */
-void init_panel_trail(BattleObject *object, u32 carriedLastIndex, u32 carriedWord, u32 carriedCollision,
-                      u32 carriedAddress, u32 carriedSpare, u32 carriedExtra);
-TrailStepResult panel_trail_step_update(BattleObject *obj, u32 r1, u32 entry_r2, u32 entry_r3, u32 entry_r4,
-                                        u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+void init_panel_trail(BattleObject *object);
+void panel_trail_step_update(BattleObject *trail);
 void free_with_related_object(BattleObject *object);
 /* Per-frame update of object type 4 #0x1E: run the handler for its current
  * state. CurState is a byte offset into the table (0, 4 or 8):
  *   0: battleObject_initPanelTrail_80E25F0, 4: battle_panelTrailStepUpdate, 8: battleObject_clearRelatedFlagsAndFree_80E268C */
-static void update_by_state(BattleObject *obj, u32 carriedCollision, u32 carriedAddress, u32 carriedSpare,
-                            u32 carriedExtra) {
+static void update_by_state(BattleObject *obj) {
     u32 state = obj->CurState;
 
     switch (state) {
     case CUR_STATE_INITIALIZE:
-        init_panel_trail(obj, 0, 0, carriedCollision, carriedAddress, carriedSpare, carriedExtra);
+        init_panel_trail(obj);
         break;
     case CUR_STATE_UPDATE:
-        panel_trail_step_update(obj, 0, 0, 0, 0, carriedCollision, carriedAddress, carriedSpare, carriedExtra);
+        panel_trail_step_update(obj);
         break;
     case CUR_STATE_DESTROY:
         free_with_related_object(obj);
@@ -7349,18 +7346,12 @@ static void update_by_state(BattleObject *obj, u32 carriedCollision, u32 carried
 
 /* t4_0x1e_80E25D0(r5 = battle object) */
 Next t4_0x1e_80E25D0(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7, saved_r5 = R5;
-    update_by_state(G(BattleObject, R5), R8, R9, R11, R12);
-    R4 = saved_r4;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    R5 = saved_r5;
+    update_by_state(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_initPanelTrail_80E25F0 ── */
-TrailStepResult panel_trail_step_update(BattleObject *obj, u32 r1, u32 entry_r2, u32 entry_r3, u32 entry_r4,
-                                        u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+void panel_trail_step_update(BattleObject *trail);
 ShuffledPanels collect_shuffled_matching_panels(BattleObject *object);
 void pick_random_panel_x_in_row(BattleObject *object);
 
@@ -7373,25 +7364,15 @@ enum {
 };
 
 /* Initialise a panel trail object: select its trail variant, gather the target panels,
- * switch to the update state and run the first step right away.
- * The carried values come from the caller and are handed on to the first step. */
-void init_panel_trail(BattleObject *object, u32 carriedLastIndex, u32 carriedWord, u32 carriedCollision,
-                      u32 carriedAddress, u32 carriedSpare, u32 carriedExtra) {
+ * switch to the update state and run the first step right away. */
+void init_panel_trail(BattleObject *object) {
     const Rec_byte_80E2588 *trailData = &byte_80E2588[object->Param1];
-    u32 trailDataAddress = (uintptr_t)trailData;
-    object->ExtraWord60 = trailDataAddress;
-
-    /* what the first step receives when the collector returns nothing */
-    u32 panelCount = trailDataAddress;
-    u32 lastPanelIndex = carriedLastIndex;
+    object->ExtraWord60 = (uintptr_t)trailData;
 
     switch (trailData->unk_01) {
-    case COLLECT_SHUFFLED_MATCHING_PANELS: {
-        ShuffledPanels panels = collect_shuffled_matching_panels(object);
-        panelCount = panels.count_or_required_flags;
-        lastPanelIndex = panels.last_index_or_forbidden_flags;
+    case COLLECT_SHUFFLED_MATCHING_PANELS:
+        collect_shuffled_matching_panels(object);
         break;
-    }
     case COLLECT_RANDOM_PANEL_X_IN_ROW:
         pick_random_panel_x_in_row(object);
         break;
@@ -7402,202 +7383,83 @@ void init_panel_trail(BattleObject *object, u32 carriedLastIndex, u32 carriedWor
     object->Timer = PANEL_TRAIL_STEP_FRAMES;
     object->CurState = CUR_STATE_UPDATE;
 
-    panel_trail_step_update(object, A_off_80E2620, panelCount, lastPanelIndex, carriedWord, carriedCollision,
-                            carriedAddress, carriedSpare, carriedExtra);
+    panel_trail_step_update(object);
 }
 
-/* battleObject_initPanelTrail_80E25F0(r5 = battle object); registers and flags are left by the first trail step */
+/* battleObject_initPanelTrail_80E25F0(r5 = battle object) */
 Next battleObject_initPanelTrail_80E25F0(void) {
-    u32 saved_r5 = R5;
-    init_panel_trail(G(BattleObject, R5), R3, R4, R8, R9, R11, R12);
-    R5 = saved_r5;
+    init_panel_trail(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_panelTrailStepUpdate ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1;
-} call_object_getCoordinatesForPanels_result_battle_panelTrailStepUpdate;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result_battle_panelTrailStepUpdate
-call_object_getCoordinatesForPanels_battle_panelTrailStepUpdate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result_battle_panelTrailStepUpdate){R0, R1};
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+SpawnedBattleObject spawn_type4_object(u32 x, u32 y, u32 z, u32 params);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
+/* The entries of byte_80E2588, chosen by Param1 of the trail: what it does to its panels */
+enum { PANEL_TRAIL_CRACK = 0, PANEL_TRAIL_BREAK = 1, PANEL_TRAIL_POISON = 2 };
+
+enum {
+    PANEL_TRAIL_NEXT_FRAMES = 8,
+    PANEL_BURST_OBJECT = 0,
+    PANEL_BURST_PARAMS = 2,
+    POISON_EFFECT_PARAMS = 1,
+    SOUND_PANEL_BURST = 0x97,
+    SOUND_PANEL_POISON = 0x90
+};
+
+/* Change one panel as the trail's kind says. Returns whether the panel changed. */
+static bool change_trail_panel(u32 kind, u32 column, u32 row) {
+    switch (kind) {
+    case PANEL_TRAIL_CRACK:
+        return crack_panel_at(column, row);
+    case PANEL_TRAIL_BREAK:
+        return break_panel_at(column, row);
+    case PANEL_TRAIL_POISON:
+        return poison_panel_at(column, row);
+    default:
+        return false; /* no such trail: out of domain */
+    }
 }
 
-typedef struct {
-    u32 r2, r5, r6, r7;
-} call_spawn_t1_0x0_EffectObject_result_battle_panelTrailStepUpdate;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_battle_panelTrailStepUpdate
-call_spawn_t1_0x0_EffectObject_battle_panelTrailStepUpdate(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_battle_panelTrailStepUpdate){R2, R5, R6, R7};
-}
+/* Every 8 frames, step to the next panel of the trail (counting down through the list), change it and show an effect
+ * and play a sound there if it changed. The object is destroyed once the list is used up. */
+void panel_trail_step_update(BattleObject *trail) {
+    trail->Timer--;
+    if (trail->Timer != 0) {
+        return;
+    }
+    trail->Timer = PANEL_TRAIL_NEXT_FRAMES;
 
-typedef struct {
-    u32 r1, r3, r5, r10;
-    bool z, n, c, v;
-} call_PlaySoundEffect_result_battle_panelTrailStepUpdate;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_panelTrailStepUpdate call_PlaySoundEffect_battle_panelTrailStepUpdate(
-    u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_panelTrailStepUpdate){
-        R1, R3, R5, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+    s32 remaining = trail->ExtraWord64 - 1;
+    trail->ExtraWord64 = remaining;
+    if (remaining < 0) {
+        trail->CurState = CUR_STATE_DESTROY;
+        return;
+    }
 
-typedef struct {
-    u32 r2, r5, r6, r7;
-} call_sub_80E1D7A_result;
-/* register form: generated wrapper: battle_spawnType4Object14_80E1D7A has no typed C interface yet */
-static inline call_sub_80E1D7A_result call_sub_80E1D7A(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battle_spawnType4Object14_80E1D7A);
-    return (call_sub_80E1D7A_result){R2, R5, R6, R7};
-}
+    u32 panel = (&trail->ExtraByte68)[remaining];
+    u32 column = panel & LISTED_PANEL_COLUMN;
+    u32 row = panel >> LISTED_PANEL_ROW_SHIFT;
+    u32 kind = (const Rec_byte_80E2588 *)trail->PanelTrail - byte_80E2588;
+    if (!change_trail_panel(kind, column, row)) {
+        return;
+    }
 
-#define TRAIL_STEP_FRAMES 8
-#define TRAIL_PANEL_LIST  0x68 /* object offset of the packed panel bytes (row << 4 | column) */
-
-/* Choose ADDS operands that produce the wanted carry and overflow. */
-static void set_carry_overflow(TrailStepResult *result, bool carry, bool overflow) {
-    if (carry && overflow) {
-        result->addA = 0x80000000u;
-        result->addB = 0x80000000u;
-    } else if (carry) {
-        result->addA = 0xFFFFFFFFu;
-        result->addB = 1;
-    } else if (overflow) {
-        result->addA = 0x7FFFFFFFu;
-        result->addB = 1;
+    PanelPos_object_getCoordinatesForPanels pos = panel_to_screen_coords(column, row);
+    if (trail->Param1 == PANEL_TRAIL_POISON) {
+        spawn_type4_object(pos.x, pos.y, 0, POISON_EFFECT_PARAMS);
+        play_sound_effect(SOUND_PANEL_POISON, 0);
     } else {
-        result->addA = 0;
-        result->addB = 0;
+        spawn_type4(PANEL_BURST_OBJECT, pos.x, pos.y, 0, PANEL_BURST_PARAMS);
+        play_sound_effect(SOUND_PANEL_BURST, 0);
     }
 }
 
-/* Ask the trail's own callback whether this panel gets an effect.
- * Also reports the carry and overflow flags the callback leaves behind. */
-static u32 call_panel_check(
-    u32 address, u32 column, u32 row, bool *carry,
-    bool *overflow) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = column;
-    R1 = row;
-    GUEST_CALL_ADDR(address);
-    *carry = CARRY_FLAG();
-    *overflow = OVERFLOW_FLAG();
-    return R0;
-}
-
-/* Every 8 frames, step to the next panel of the trail (counting down through the list)
- * and spawn its effect there. The object is destroyed once the list is used up. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static TrailStepResult panel_trail_step_update_inner(BattleObject *obj, u32 r1, u32 entry_r2, u32 entry_r3,
-                                                     u32 entry_r4, u32 entry_r8, u32 entry_r9, u32 entry_r11,
-                                                     u32 entry_r12) {
-    TrailStepResult result;
-    u32 oldTimer = obj->Timer;
-    u32 timer = oldTimer - 1;
-
-    obj->Timer = timer;
-    if (timer != 0) {
-        result.r0 = timer;
-        result.r1 = r1;
-        result.flagValue = timer;
-        set_carry_overflow(&result, oldTimer >= 1, false);
-        return result;
-    }
-    obj->Timer = TRAIL_STEP_FRAMES;
-
-    u32 oldRemaining = obj->ExtraWord64;
-    u32 remaining = oldRemaining - 1;
-    obj->ExtraWord64 = remaining;
-    if ((s32)remaining < 0) {
-        obj->CurState = CUR_STATE_DESTROY;
-        result.r0 = CUR_STATE_DESTROY;
-        result.r1 = r1;
-        result.flagValue = CUR_STATE_DESTROY;
-        set_carry_overflow(&result, oldRemaining >= 1, oldRemaining == 0x80000000u);
-        return result;
-    }
-
-    u32 panel = LD8((uintptr_t)obj + TRAIL_PANEL_LIST + remaining);
-    u32 column = panel & 7;
-    u32 row = panel >> 4;
-
-    PanelTrailParams *params = obj->PanelTrail;
-    bool carry, overflow;
-    if (call_panel_check(params->PanelCheck, column, row, &carry, &overflow) == 0) {
-        result.r0 = column;
-        result.r1 = row;
-        result.flagValue = 0;
-        set_carry_overflow(&result, carry, overflow);
-        return result;
-    }
-
-    call_object_getCoordinatesForPanels_result_battle_panelTrailStepUpdate pos =
-        call_object_getCoordinatesForPanels_battle_panelTrailStepUpdate(column, row);
-
-    call_PlaySoundEffect_result_battle_panelTrailStepUpdate sound;
-    if (obj->Param1 != BATTLE_OBJECT_PARAM1_PANEL_BREAK) {
-        call_spawn_t1_0x0_EffectObject_result_battle_panelTrailStepUpdate effect =
-            call_spawn_t1_0x0_EffectObject_battle_panelTrailStepUpdate(pos.r0, pos.r1, 0, 2);
-        result.r0 = 0x97;
-        sound = call_PlaySoundEffect_battle_panelTrailStepUpdate(0x97, effect.r2);
-    } else {
-        call_sub_80E1D7A_result effect = call_sub_80E1D7A(pos.r0, pos.r1, 0, 1);
-        result.r0 = 0x90;
-        sound = call_PlaySoundEffect_battle_panelTrailStepUpdate(0x90, effect.r2);
-    }
-
-    /* the sound call's flags are the final ones */
-    result.r1 = sound.r1;
-    result.flagValue = sound.z ? 0 : (sound.n ? 0x80000000u : 1);
-    set_carry_overflow(&result, sound.c, sound.v);
-    return result;
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-TrailStepResult panel_trail_step_update(BattleObject *obj, u32 r1, u32 entry_r2, u32 entry_r3, u32 entry_r4,
-                                        u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
-    u32 kept_r4 = R4;
-    /* the guest calls below take these registers from here */
-    R2 = entry_r2;
-    R3 = entry_r3;
-    R4 = entry_r4;
-    R5 = (u32)(uintptr_t)obj;
-    R8 = entry_r8;
-    R9 = entry_r9;
-    R11 = entry_r11;
-    R12 = entry_r12;
-    TrailStepResult closed_result =
-        panel_trail_step_update_inner(obj, r1, entry_r2, entry_r3, entry_r4, entry_r8, entry_r9, entry_r11, entry_r12);
-    R4 = kept_r4;
-    return closed_result;
-}
-
-/* battle_panelTrailStepUpdate(r5 = effect object); r4, r6 and r7 are preserved */
+/* battle_panelTrailStepUpdate(r5 = effect object) */
 Next battle_panelTrailStepUpdate(void) {
-    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    TrailStepResult result = panel_trail_step_update(G(BattleObject, R5), R1, R2, R3, R4, R8, R9, R11, R12);
-    R4 = savedR4, R6 = savedR6, R7 = savedR7;
-    R0 = result.r0;
-    R1 = result.r1;
-    SET_FLAGS_ADD(result.addA, result.addB);
-    SET_FLAGS_NZ(result.flagValue);
+    panel_trail_step_update(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

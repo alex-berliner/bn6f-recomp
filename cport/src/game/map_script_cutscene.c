@@ -4346,7 +4346,6 @@ static inline u32 call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_run_text_s
     return read_script_word_ReadCutsceneCameraScriptWord(offset, base);
 }
 
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 /* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
 static inline void call_chatbox_runScript_CutsceneCameraCmd_run_text_script(u32 archive, u32 script_idx) {
     chatbox_runScript_impl(G(u16, archive), script_idx);
@@ -6446,8 +6445,6 @@ call_ReadMapScriptByte_CutsceneCmd_run_text_script(u32 offset, u8 *base) {
     u32 result = read_map_script_byte(base, offset);
     return (call_ReadMapScriptByte_result_CutsceneCmd_run_text_script){result, base};
 }
-
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* CutsceneCmd_run_text_script (0x08037A42, bn6f map_script_cutscene.s:4697)
  *

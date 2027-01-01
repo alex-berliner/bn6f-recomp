@@ -269,6 +269,8 @@ Next chatbox_runScript_803FE08(void) {
 }
 
 /* ── chatbox_runScript_803FE10 ── */
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+
 /* Chatbox layout as this function uses it: a short row of halfwords in the chatbox window. */
 typedef struct {
     u8 pad_00[0x68];
@@ -282,7 +284,6 @@ enum {
     CHATBOX_WINDOW_ROW_SIZE = 8
 };
 
-void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
 u32 copy_halfwords_CopyHalfwords(u32 src, u32 dest, u32 size);
@@ -1135,7 +1136,7 @@ void run_train_script(u32 script_idx) {
     chatbox_runScript_impl(eTextScript2034A04, script_idx);
 }
 
-/* chatbox_runTrainScript(r0 = script index) -> r1 r2 r3 (left by chatbox_runScript) */
+/* chatbox_runTrainScript(r0 = script index) */
 Next chatbox_runTrainScript(void) {
     u32 sr4 = R4, sr5 = R5, sr6 = R6, sr7 = R7;
     run_train_script(R0);
