@@ -235,6 +235,7 @@ static void save_mem(u8 *buf) {
         buf += g_regions[i].size;
     }
 }
+static u8 *g_access;     /* one byte per byte of the snapshot, shared with the child; NULL: nothing is noted */
 static void load_mem(const u8 *buf) {
     for (unsigned i = 0; i < g_region_count; i++) {
         memcpy((void *)(uintptr_t)g_regions[i].base, buf, g_regions[i].size);
@@ -392,6 +393,8 @@ static void run_child(GuestFn f, const Cpu *in, const u8 *mem_in, Result *res, u
     res->misaligned = 0;     /* before the fork: the child writes it, and may be done before the parent runs on */
     pid_t pid = fork();
     if (pid == 0) {
+        u8 *noted = g_access;
+        g_access = NULL;     /* only the function's own accesses count */
         if (!getenv("DIFFTEST_VERBOSE"))       /* out-of-domain inputs abort noisily */
             freopen("/dev/null", "w", stderr);
         struct sigaction fault = { .sa_sigaction = die_fault, .sa_flags = SA_SIGINFO };
@@ -421,7 +424,9 @@ static void run_child(GuestFn f, const Cpu *in, const u8 *mem_in, Result *res, u
         g_flat_min_sp = in->r[13];
         g_run = res;
         g_dispatch_hook = note_handover;
+        g_access = noted;
         run(f);
+        g_access = NULL;
         res->cpu = cpu;
         res->status = 0;
         res->misaligned = g_flat_misaligned;
@@ -696,6 +701,75 @@ static int handovers_differ(const Result *ra, const Result *rb, char *text, size
     return 0;
 }
 
+/* Silent stores: bytes the original writes although they hold that value already. C that leaves such a store out gives the same
+ * memory, so the call does not show it (the collision record of 2027-01-01: half of a cleared block was not cleared, every recorded
+ * call had zeros there, and 71 routes failed). The original's run notes for each byte whether its first access was a load or a store
+ * (the hooks below, which the compiler calls for every access of the game's code, the callees' C included). A silent byte that is
+ * stored first has no influence on the original, so the C is run once more with other values in these bytes, and must store them. */
+enum { ACCESS_LOAD = 1, ACCESS_STORE = 2 };
+static u32 g_missing_at;
+static void note_access(u32 a, u32 len, u8 kind) {
+    u8 *seen = g_access;
+    if (!seen || a - 0x02000000u >= 0x06000000u) return;
+    for (; len--; a++) {
+        size_t off = snap_offset(a);
+        if (off != (size_t)-1 && !seen[off]) seen[off] = kind;
+    }
+}
+#define ACCESS_HOOKS(len) \
+    void __asan_load##len##_noabort(u32 a) { note_access(a, len, ACCESS_LOAD); } \
+    void __asan_store##len##_noabort(u32 a) { note_access(a, len, ACCESS_STORE); }
+ACCESS_HOOKS(1) ACCESS_HOOKS(2) ACCESS_HOOKS(4) ACCESS_HOOKS(8) ACCESS_HOOKS(16)
+void __asan_loadN_noabort(u32 a, u32 len) { note_access(a, len, ACCESS_LOAD); }
+void __asan_storeN_noabort(u32 a, u32 len) { note_access(a, len, ACCESS_STORE); }
+void __asan_handle_no_return(void) {}
+/* the C library's block functions, as the game's code calls them */
+void *memset(void *to, int value, size_t len) {
+    if (g_access) note_access((u32)(uintptr_t)to, len, ACCESS_STORE);
+    void *at = to;
+    __asm__ volatile("rep stosb" : "+D"(at), "+c"(len) : "a"(value) : "memory");
+    return to;
+}
+void *memcpy(void *to, const void *from, size_t len) {
+    if (g_access) note_access((u32)(uintptr_t)from, len, ACCESS_LOAD), note_access((u32)(uintptr_t)to, len, ACCESS_STORE);
+    void *at = to;
+    __asm__ volatile("rep movsb" : "+D"(at), "+S"(from), "+c"(len) : : "memory");
+    return to;
+}
+
+/* Whether the C leaves out a store of the original (to g_missing_at). LO to HI is the dead stack (offsets in the snapshot). */
+static int missing_store(const Pair *p, const Cfg *c, const Cpu *in, const u8 *mem_in, size_t n, const u8 *out_a, size_t lo, size_t hi) {
+    static u8 *mem_other, *out_other;
+    static Result *res;
+    if (!res) {
+        mem_other = malloc(n);
+        out_other = mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+        res = mmap(NULL, sizeof *res, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    }
+    size_t ram = g_regions[0].size + g_regions[1].size, silent = 0;
+    memcpy(mem_other, mem_in, n);
+    for (size_t i = 0; i < ram; i++)
+        if (g_access[i] == ACCESS_STORE && out_a[i] == mem_in[i] && (i < lo || i >= hi)) mem_other[i] ^= 0xA5, silent++;
+    for (int k = 0; k < c->nignore; k++) {
+        size_t off = snap_offset(c->ignore_addr[k]);
+        if (off != (size_t)-1) memcpy(mem_other + off, mem_in + off, c->ignore_len[k]);
+    }
+    if (!silent) return 0;
+    for (int lifted = 0; lifted < 2; lifted++) {
+        u8 *noted = g_access;
+        g_access = NULL;
+        run_child(lifted ? p->lifted : p->hand, in, mem_other, res, out_other, lifted ? LIFTED_US : HAND_US);
+        g_access = noted;
+        drop_unread_queue_arguments(out_other, out_a);
+        size_t i = 0;
+        while (i < ram && (res->status || mem_other[i] == mem_in[i] || out_other[i] == out_a[i])) i++;
+        if (lifted) return i < ram || res->status ? 0 : 1;     /* the original itself did not store it this time */
+        if (i == ram) return 0;
+        g_missing_at = i < g_regions[0].size ? g_regions[0].base + i : g_regions[1].base + (i - g_regions[0].size);
+    }
+    return 0;
+}
+
 static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, const u8 *mem_in, size_t n,
                         u8 *out_a, u8 *out_b, Result *ra, Result *rb, int *pfails, int *pcrashes,
                         const char *label) {
@@ -713,7 +787,11 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
         bool filled = label && strstr(label, "/snap_fill_");
         g_code_only = label && !filled ? 0 : in.r[14] & ~1u;     /* cpu.c jump_to() */
         COV_LIFTED(1);
+        static u8 *accesses;
+        if (label && !accesses) accesses = mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+        if (label) memset(accesses, 0, n), g_access = accesses;
         run_child(p->lifted, &in, mem_in, ra, out_a, LIFTED_US);
+        g_access = NULL;
         COV_LIFTED(0);
         if (filled)
             g_code_only = 0;     /* a lifted callee may return to a C caller through a register: no ROM code there */
@@ -763,6 +841,11 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
             if (!why && (c->compare_flags & 4) && (ra->cpu.v & 1) != (rb->cpu.v & 1)) why = "V flag differs";
         }
         if (!why && label && handovers_differ(ra, rb, handed, sizeof handed)) why = "a handler is called with another register or flag";
+        if (!why && label && !g_hwtick) {
+            g_access = accesses;
+            if (missing_store(p, c, &in, mem_in, n, out_a, lo, hi)) why = "a store of the original is missing";
+            g_access = NULL;
+        }
         /* A random input on which the original made a misaligned halfword or word load (the ARM7
          * rotates the value; typed C reads the type it declares) is out of the port's domain when the
          * two differ, as on the CPU oracle (tools/verify/oracle_triage.md). Captured calls are real game
@@ -790,6 +873,7 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
                                 g_regions[k].base + off, out_a[i], out_b[i]);
                         break;
                     }
+                if (strstr(why, "is missing")) fprintf(stderr, "    at %#x, which holds that value already in this call\n", g_missing_at);
                 if (handed[0]) fprintf(stderr, "    %s\n", handed);
                 for (int r = 0; r < 13 && !strcmp(why, "register differs"); r++)
                     if ((c->compare_mask >> r & 1) && ra->cpu.r[r] != rb->cpu.r[r])

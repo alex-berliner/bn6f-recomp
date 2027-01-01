@@ -6,6 +6,10 @@ CC      := $(shell command -v ccache >/dev/null && echo "ccache gcc -m32" || ech
 BUILD   := ../build-host
 CFLAGS  := -O1 -g0 -DTARGET_FLAT -DDIFFTEST -I../include -I. -fno-strict-aliasing \
            -Wno-unused-label -Wno-unused-variable -Wno-unused-but-set-variable -w -Werror=implicit-function-declaration
+# Every load and store of the game's code calls a hook (difftest.c, "Silent stores"): the kernel form of the address sanitizer, without
+# its shadow memory.
+HOOKS   := -fsanitize=kernel-address -fasan-shadow-offset=0 --param asan-instrumentation-with-call-threshold=0 \
+           --param asan-stack=0 --param asan-globals=0
 LIFTED  := $(wildcard ../src/lifted/*.c)
 SRCS    := $(LIFTED) $(wildcard ../src/game/*.c) ../src/runtime/cpu.c ../src/runtime/swi.c \
            ../src/runtime/reloc.c memmap.c difftest.c difftest_gen.c
@@ -18,7 +22,7 @@ all: $(BUILD)/difftest
 
 $(BUILD)/%.o: ../%.c Makefile
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(DEPFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) $(HOOKS) $(DEPFLAGS) -c $< -o $@
 
 $(BUILD)/host/%.o: %.c Makefile
 	@mkdir -p $(dir $@)

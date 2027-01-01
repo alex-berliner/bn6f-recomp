@@ -2512,6 +2512,7 @@ void screens3_load_background_tiles(void);
 u32 spawn_emotion_records(u32 record);
 
 enum {
+    UNK_20251A0_BYTES = 4 * sizeof(unk_20251A0[0]),
     SCREEN_FADE_BUSY = 1,            /* fade flag value that postpones the setup */
     SCENE_READY_JUMP_OFFSET = 0x10,  /* jump offset of the entity once the scene is set up */
     AFTER_RFU_WAIT_ADDR = 0x0812CEBD /* code address the RFU wait returns to */
@@ -2548,7 +2549,7 @@ BattleSceneSetupResult battle_scene_setup(SubMenu *entity, u32 stop_value_a, u32
     entity->NextIndex = 0;
 
     /* Clear the RAM block at unk_20251A0 and load the background tiles. */
-    zero_fill_by_word(A_unk_20251A0, sizeof(unk_20251A0));
+    zero_fill_by_word(A_unk_20251A0, UNK_20251A0_BYTES);
     screens3_load_background_tiles();
 
     /* Spawn the enemy struct records from the battle setup table. */

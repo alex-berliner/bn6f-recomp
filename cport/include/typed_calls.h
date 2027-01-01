@@ -17838,7 +17838,9 @@ typedef struct {
 typedef struct {
     u8 unk_00;
     u8 State; /* 0x01 */
-    u8 pad_02[0x2E];
+    u8 pad_02[0x16];
+    u8 unk_18; /* 0x18 */
+    u8 pad_19[0x17];
     u8 unk_30; /* 0x30: first code-list conversion */
     u8 pad_31[0x5F];
     u8 unk_90; /* 0x90: second code-list conversion */

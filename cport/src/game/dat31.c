@@ -202,6 +202,7 @@ HitElementCheck apply_attack_step_if_flagged(BattleObject *battleObject, AIAttac
     if (frame.attr_flags & FRAME_FLAG_ATTACK_TRIGGER) {
         battleObject->CurAnim = CUR_ANIM_ANIM_WAIT;
         attackVars->AttackStep = TRIGGERED_ATTACK_STEP;
+        attackVars->StepInitialized = 0;
     }
     return (HitElementCheck){FRAME_FLAG_ATTACK_TRIGGER, frame.sprite};
 }

@@ -5485,7 +5485,7 @@ ClearPwrAtkResult clear_pwr_atk_fields(BattleObject *battleObj) {
     AIAttackVars *attackVars = (AIAttackVars *)aiData->AttackVars;
 
     attackVars->PwrAtkState = 0;
-    attackVars->Unk_1e = 0;
+    attackVars->Unk_1e_Unk_1f = 0;
 
     u32 targetClearValue = clear_ai_target_fields(battleObj);
 

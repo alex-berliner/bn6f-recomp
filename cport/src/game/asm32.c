@@ -923,7 +923,7 @@ static void finish_attack_by_element(BattleObject *object, AIState *aiState, AIA
         update_attack_ai(object, attackVars, entry_value, (uintptr_t)aiState, *collisionAddress);
         break;
     case HANDLER_EXIT_AFTER_DELAY:
-        exit_attack_state_after_delay_genericAI_exitAttackStateAfterDelay_81097BA(object, hitElement, attackVars);
+        exit_attack_state_after_delay_genericAI_exitAttackStateAfterDelay_81097BA(object, 0, attackVars);
         break;
     default: /* past the end of the table: never happens */
         break;
@@ -11571,7 +11571,7 @@ static void dispatch_attack_step_handler_sub_8111B4A(BattleObject *object, u32 u
         break;
     }
     case STEP_EXIT_AFTER_DELAY:
-        exit_attack_state_after_delay_genericAI_exitAttackStateAfterDelay_81097BA(object, useAltExit, attackVars);
+        exit_attack_state_after_delay_genericAI_exitAttackStateAfterDelay_81097BA(object, 0, attackVars);
         break;
     default:
         break; /* past the end of the table: never happens */
@@ -20821,7 +20821,7 @@ ExitDelayOutcome count_down_then_exit_attack(BattleObject *object, u32 useAltExi
  * exit_data is set from the last exit_attack_state_after_delay_genericAI_exitAttackStateAfterDelay_81097BA call; it stays as it is when there is none. */
 void snakearm_hide_and_wait(ObjectHeader *obj, u32 aiData, AIAttackVars *attackVars, u32 *exit_data) {
     obj->Flags &= ~OBJECT_FLAG_VISIBLE;
-    *exit_data = count_down_then_exit_attack((BattleObject *)obj, aiData, attackVars, *exit_data, 0).exitData;
+    *exit_data = count_down_then_exit_attack((BattleObject *)obj, 0, attackVars, *exit_data, 0).exitData;
 }
 
 /* snakearmAI_attack0xa_0xc_81146BC(object, attack data, attack vars) */
@@ -23903,7 +23903,7 @@ static void dispatch_attack_by_attack_step_ai_attackDispatchByHitElement6(Battle
         *handlerValue = update_attack_step_sub_81158DC(attacker, attackVars, handler);
         break;
     case ATTACK_EXIT_AFTER_DELAY:
-        exit_attack_state_after_delay_genericAI_exitAttackStateAfterDelay_81097BA(attackerAddr, useAltExit, attackVars);
+        exit_attack_state_after_delay_genericAI_exitAttackStateAfterDelay_81097BA(attackerAddr, 0, attackVars);
         break;
     default: /* past the end of the handler table: out of domain */
         break;

@@ -5423,6 +5423,7 @@ PostBattleSceneResult init_post_battle_scene(PostBattleSceneRecord *scene) {
     /* Reset battle records, load the scene data, and start the chat box and sprite animations. */
     reset_entity_records();
     init_copy_data();
+    scene->unk_18 = 0;
     hide_chatbox_visible();
     queue_sprite_frames_and_gfx(POST_BATTLE_SPRITE_LIST);
     call_storeNextRngSeed_8049D70();

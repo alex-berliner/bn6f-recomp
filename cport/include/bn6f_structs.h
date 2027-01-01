@@ -1621,8 +1621,8 @@ struct AIAttackVars {
     u8 IsInvincible;                         /* 0x1B */
     u8 Unk_1c;                               /* 0x1C */
     u8 PwrAtkState;                          /* 0x1D */
-    u8 Unk_1e;                               /* 0x1E */
-    u8 pad_1F[0x9];
+    u16 Unk_1e_Unk_1f;                       /* 0x1E */
+    u8 pad_20[0x8];
     union {
         u32 PanelChooseCallback;                 /* 0x28 */
         BattleObject *PanelChooseObject;     /* 0x28: the same word */
@@ -1688,7 +1688,7 @@ _Static_assert(offsetof(AIAttackVars, AttackSucceeded) == 0x1A, "AIAttackVars.At
 _Static_assert(offsetof(AIAttackVars, IsInvincible) == 0x1B, "AIAttackVars.IsInvincible");
 _Static_assert(offsetof(AIAttackVars, Unk_1c) == 0x1C, "AIAttackVars.Unk_1c");
 _Static_assert(offsetof(AIAttackVars, PwrAtkState) == 0x1D, "AIAttackVars.PwrAtkState");
-_Static_assert(offsetof(AIAttackVars, Unk_1e) == 0x1E, "AIAttackVars.Unk_1e");
+_Static_assert(offsetof(AIAttackVars, Unk_1e_Unk_1f) == 0x1E, "AIAttackVars.Unk_1e_Unk_1f");
 _Static_assert(offsetof(AIAttackVars, PanelChooseObject) == 0x28, "AIAttackVars.PanelChooseObject");
 _Static_assert(offsetof(AIAttackVars, PanelChooseObjects) == 0x28, "AIAttackVars.PanelChooseObjects");
 _Static_assert(offsetof(AIAttackVars, PanelChooseWords) == 0x28, "AIAttackVars.PanelChooseWords");

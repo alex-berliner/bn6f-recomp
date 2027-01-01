@@ -48492,6 +48492,7 @@ StepTimerResult_sub_80F5E70 step_attack_timer_aiAttack_waitThenMoveToFuturePanel
 
     attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
     attack_vars->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
+    attack_vars->StepInitialized = 0;
     return (StepTimerResult_sub_80F5E70){AI_ATTACK_STEP_NEXT_STEP, false};
 }
 
@@ -68408,6 +68409,7 @@ CollisionPanelsResult commit_attack_step(BattleObject *obj, AIAttackVars *ai_var
     /* short pause before the next sub-step */
     ai_vars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
     ai_vars->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
+    ai_vars->StepInitialized = 0;
 
     return panels;
 }
@@ -70365,6 +70367,7 @@ void attack_step_tick_sub_80FC86C(BattleObject *object_addr, BattleObject *objec
 
     attack->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
     attack->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
+    attack->StepInitialized = 0;
 }
 
 /* aiAttack_moveToFuturePanelAfterTimer_80FC86C: passes the incoming state and flags through; the object and the
@@ -93065,6 +93068,7 @@ void ai_attackStepAdvanceFuture3_body(BattleObject *battleObject, AIAttackVars *
     /* Arm the next step. */
     attackVars->StepTimer = FUTURE3_STEP_TIMER_TICKS;
     attackVars->AttackStep = FUTURE3_ATTACK_STEP_NEXT;
+    attackVars->StepInitialized = 0;
 }
 
 Next ai_attackStepAdvanceFuture3(void) {
@@ -93311,6 +93315,7 @@ CollisionPanelsResult attack_step_advance_panel(BattleObject *object, AIAttackVa
     /* Restart the timer for the next step and set the attack step. */
     attackVars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
     attackVars->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
+    attackVars->StepInitialized = 0;
 
     return panels;
 }
@@ -93694,6 +93699,7 @@ void finish_step_when_timer_expires_sub_81033AC(BattleObject *object, AIAttackVa
     clear_object_flags(AI_STEP_END_CLEAR_OBJECT_FLAG, object);
     object_set_flag1(1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
     attackVars->AttackStep = AI_ATTACK_STEP_RESUME_MOVE;
+    attackVars->StepInitialized = 0;
 }
 
 Next ai_attackStepTimerExpireResumeMove_81033AC(void) {
@@ -115089,6 +115095,7 @@ AttackStepResult_ai_attackCommitStep attack_commit_step(BattleObject *obj, AIAtt
 
     attackVars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
     attackVars->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
+    attackVars->StepInitialized = 0;
     result.value = AI_ATTACK_STEP_NEXT_STEP;
     result.timerRunning = false;
     return result;
@@ -116948,6 +116955,7 @@ StepResult_aiAttack_moveToTargetPanelTick_810721C aiAttack_moveToTargetPanelTick
 
     ai->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
     ai->AttackStep = AI_ATTACK_STEP_NEXT_STEP;
+    ai->StepInitialized = 0;
 
     result.value = AI_ATTACK_STEP_NEXT_STEP;
     result.stillCounting = false;
@@ -117674,6 +117682,7 @@ static TeleportStepResult_ai_attackTeleportToTarget attack_teleport_to_target(Ba
 
     attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
     attack_vars->AttackStep = TELEPORT_ATTACK_STEP;
+    attack_vars->StepInitialized = 0;
 
     return (TeleportStepResult_ai_attackTeleportToTarget){TELEPORT_ATTACK_STEP, false};
 }

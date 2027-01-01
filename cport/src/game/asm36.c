@@ -9422,7 +9422,7 @@ enum {
     CHATBOX_SUBSTATE_CANCEL = 0xC,
 };
 
-/* Value stored in the next-script descriptor when another page follows */
+/* Value stored in the menu's state word when another page follows */
 #define CHATBOX_NEXT_SCRIPT_PAGE_PENDING 0xC
 
 /* Value stored in the current-line byte when the player exits */
@@ -9477,14 +9477,14 @@ u32 beastsp_handleInputAndScripts_impl(u32 sound_arg, Chatbox *chatbox) {
         if (chatbox_state != 0) {
             /* Chatbox still has content: push next page. */
             (void)call_sub_8134FE0(chatbox_addr);
-            chatbox->NextScriptDesc = CHATBOX_NEXT_SCRIPT_PAGE_PENDING;
+            ((SubMenu *)chatbox)->SpawnState = CHATBOX_NEXT_SCRIPT_PAGE_PENDING;
             (void)call_chatbox_runScript_803FD9C_on_eTextScript2028A20(BEASTSP_SCRIPT_NEXT_PAGE);
             chatbox->SubState = CHATBOX_SUBSTATE_NEXT_PAGE;
         } else {
             /* Chatbox exhausted: run the "done" script, reset state. */
             (void)call_chatbox_runScript_803FD9C_on_eTextScript2028A20(BEASTSP_SCRIPT_DONE);
             chatbox->SubState = CHATBOX_SUBSTATE_DONE;
-            chatbox->NextScriptDesc = 0;
+            ((SubMenu *)chatbox)->SpawnState = 0;
         }
     } else {
         /* No prompt showing: check for exit on SELECT or B. */
@@ -9822,21 +9822,19 @@ enum {
  * Returns the address of the menu, which stays the same on every path. */
 u32 handle_jack_in_result(SubMenu *chatAddress) {
     JackInResult attempt = try_jack_in_sub_8133D64(chatAddress, (SpawnCellRecord *)word_202A020, jackInTurnActions);
-    /* The menu keeps its next chatbox state in the chatbox layout. */
-    Chatbox *chat = (Chatbox *)chatAddress;
 
     if (attempt.reason == JACK_IN_ACCEPTED) {
         play_sound_effect(SOUND_MENU_SELECT, attempt.soundParam);
 
         /* Set the next state before starting the successful jack-in script. */
-        chat->NextScriptDesc = CHATBOX_NEXT_AFTER_JACK_IN;
+        chatAddress->SpawnState = CHATBOX_NEXT_AFTER_JACK_IN;
         run_eTextScript2028A20_script(JACK_IN_SUCCESS_TEXT_SCRIPT);
     } else if (attempt.reason == JACK_IN_SKIP_MESSAGE) {
-        chat->NextScriptDesc = CHATBOX_NEXT_AFTER_SKIP;
+        chatAddress->SpawnState = CHATBOX_NEXT_AFTER_SKIP;
     } else {
         /* Show the denial message before advancing the chatbox state. */
         show_cant_jack_in_message(attempt.reason);
-        chat->NextScriptDesc = CHATBOX_NEXT_AFTER_DENIAL;
+        chatAddress->SpawnState = CHATBOX_NEXT_AFTER_DENIAL;
     }
 
     return (uintptr_t)chatAddress;

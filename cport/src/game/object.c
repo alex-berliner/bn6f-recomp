@@ -7701,6 +7701,7 @@ u32 clear_collision_queue(BattleObject *object) {
     }
     /* Clears the 32-bit queue end at PanelDamage6 */
     collision->PanelDamage6 = 0;
+    collision->MoodDamage = 0;
     collision->FinalDamage = total;
 
     return offsetof(CollisionData, FinalDamage);

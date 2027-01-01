@@ -2944,19 +2944,18 @@ enum { BEAST_OUT_TRIGGER_THRESHOLD = 0xC0 };
 /* Activate Beast Out when the current interaction value matches the coordinate trigger under the AI.
  * Returns 1 if it was activated, else 0. */
 u32 battle_ai_checkBeastOutTrigger(OverworldMapObject *obj) {
-    AIData *ai = (AIData *)obj;
     u32 interaction = call_reqBBS_81409F4();
 
     if ((s32)interaction < BEAST_OUT_TRIGGER_THRESHOLD) {
         return 0;
     }
 
-    CoordinateTrigger trigger = find_coordinate_trigger((Rec_check_player_interaction_coords *)&ai->AiDifficultyTier);
+    CoordinateTrigger trigger = find_coordinate_trigger((Rec_check_player_interaction_coords *)&obj->X);
     if (interaction != trigger.id) {
         return 0;
     }
 
-    ai->JoypadPressed = 1;
+    obj->Timer = 1;
     return 1;
 }
 
