@@ -1164,7 +1164,7 @@ void set_sprite_alpha_blend(u32 alpha_level, ObjectHeader *object) {
 Next sprite_setAlpha_8002c7a(void) {
     SpriteAlphaResult_sprite_setAlpha res = blend_sprite_alpha(R0, G(ObjectHeader, R5));
     R1 = res.firstTargets;
-    R2 = res.r2;
+    R2 = res.blendControl;
     R3 = res.blendBlock;
     SET_FLAGS_CMP(0, res.alphaMinus16);
     RETURN_TO_CALLER();
@@ -1203,7 +1203,7 @@ SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, Ob
 Next sprite_setAlpha(void) {
     SpriteAlphaResult_sprite_setAlpha res = sprite_set_alpha(R0, R2, G(ObjectHeader, R5));
     R1 = res.firstTargets;
-    R2 = res.r2;
+    R2 = res.blendControl;
     R3 = res.blendBlock;
     SET_FLAGS_CMP(0, res.alphaMinus16);
     RETURN_TO_CALLER();

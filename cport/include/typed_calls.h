@@ -1855,9 +1855,9 @@ typedef struct {
 
 /* sprite_setAlpha */
 typedef struct {
-    u32 r0;
+    u32 secondTargets;
     u32 firstTargets;   /* the first blend targets, without the effect mode bits */
-    u32 r2;
+    u32 blendControl;
     u32 blendBlock;     /* address of the toolkit's blend block */
     u32 alphaMinus16;   /* alpha - 0x10: the operand the original's NEG set C and V from */
 } SpriteAlphaResult_sprite_setAlpha;
@@ -2593,6 +2593,47 @@ struct HopParams {
     u8 duration;        /* frames per hop */
 };
 
+/* a list of data to copy or unpack; a source of 0 ends it (decompAndCopyData) */
+typedef struct {
+    u32 header; /* bits 8-31: a byte count for the unpacked data */
+    u8 data[];
+} UnpackBuffer;
+
+typedef struct {
+    const u8 *source;     /* zero ends the list; may carry COPY_SOURCE_COMPRESSED */
+    u8 *dest;
+    UnpackBuffer *buffer; /* compressed entry: where to unpack; plain entry: holds the byte count */
+} CopyListEntry;
+
+/* Choice submenu work data, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 Phase;
+    u8 pad_02[2];
+    u8 Choice;
+    u8 unk_05;
+    u8 PreviousChoice;
+} ChoiceMenuRecord;
+
+/* one element of the output list, layout as this function uses it */
+typedef struct {
+    u16 keyItemId;
+    u16 surplusCount;
+} KeyItemSurplus;
+
+/* PET menu state, as the menu and its handlers use it. */
+typedef struct {
+    u8 unk_00;
+    u8 SubState; /* 0x01 */
+    u8 pad_02[2];
+    u8 unk_04;
+    u8 pad_05[1];
+    u8 unk_06;
+    u8 unk_07;
+    u8 pad_08[8];
+    s16 BackgroundColumn; /* 0x10 */
+} PetMenuState;
+
 /* an object of the table unk_20251A0; Busy is not 0 until it has finished (battleObject_releaseChipSlotsIfReady_812996C) */
 typedef struct {
     u8 pad_00[7];
@@ -2664,6 +2705,70 @@ typedef struct {
 #define tornado_ring (*(TornadoRing *const *)(uintptr_t)A_dword_808FDBC)   /* the ring that this ROM word points to (weatherComp_isTornadoInRing_809022C) */
 #define ai_selection_table (*(const Rec_sel_entry_battleObject_selectAIDataHandler_81347A4_table_base *const *)(uintptr_t)A_off_81348D4)   /* the table that this ROM word points to (battleObject_selectAIDataHandler_81347A4) */
 #define gui_sprite_records ((u8 *const *)(uintptr_t)A_guiSpritePtrs)   /* the sprite data of each GUI sprite; bit 31 marks an entry without its own (initGuiSprite_8002770) */
+#define allianceDependentPanelFlags_8115330 ((u32 *)(uintptr_t)A_allianceDependentPanelFlags_8115330)   /* the panel filter words per team (ai_attackVars_runMoveStep_8115272) */
+#define allianceDependentPanelFlags_81156D0 ((u32 *)(uintptr_t)A_allianceDependentPanelFlags_81156D0)   /* the panel filter words per team (ai_selectAttack) */
+#define byte_81156C4 ((s8 *)(uintptr_t)A_byte_81156C4)   /* the panel offsets it tries (ai_selectAttack) */
+#define panel_effect_filters ((u32 *)(uintptr_t)A_byte_80E8C34)   /* the panel filter words per team (battleObject_tickPanelEffectSpread_80E8B70) */
+#define temp_attack_panel_filters ((u32 *)(uintptr_t)A_byte_80ED080)   /* the panel filter words per team (aiAttack_startTempObjectAttack_80ECF48) */
+#define target_panel_filters_a ((u32 *)(uintptr_t)A_byte_810CFC0)   /* the panel filter words per team, first check (sub_810CEAE) */
+#define target_panel_filters_b ((u32 *)(uintptr_t)A_byte_810CFAC)   /* the panel filter words per team, second check (sub_810CEAE) */
+#define bg_band_tiles ((u16 *)(uintptr_t)A_byte_2016A00)   /* tile numbers of the background band (copyBgTileBand) */
+#define cleared_selection_tiles ((u16 *)(uintptr_t)A_byte_8029D64)   /* tile numbers that clear the selection (battle_customScreen_clearSelection_80279C8) */
+#define colonel_action_odds ((u8 *)(uintptr_t)A_dword_8101548)   /* the table decide_colonel_turn() reads by AI version (ai_colonelDecideTurnAction_81013AA) */
+#define gauge_gfx_transfers ((u32 *)(uintptr_t)A_off_801DF60)   /* the graphics transfers of the custom gauge (battle_customGaugeResetForNewTurn) */
+#define cornfiesta_handlers ((u32 *)(uintptr_t)A_off_80DABFC)   /* the handler table of cornfiesta_update() (object_updateCollisionByAction) */
+#define circus_man_columns ((const u8 *)(uintptr_t)A_dword_80FF664)   /* the panel column of each team (ai_circusManPickRandomColumnPanel_80FF614) */
+#define byte_811EA68 ((Rec_load_gfx_anim_script *)(uintptr_t)A_byte_811EA68)   /* of the Navi select screen (ho_811ED1C) */
+#define byte_811EAB8 ((Rec_load_gfx_anim_script *)(uintptr_t)A_byte_811EAB8)   /* of the Navi select screen (ho_811ED1C) */
+#define byte_811EAD4 ((Rec_load_gfx_anim_script *)(uintptr_t)A_byte_811EAD4)   /* of the Navi select screen (ho_811ED1C) */
+#define byte_811EAEC ((Rec_load_gfx_anim_script *)(uintptr_t)A_byte_811EAEC)   /* of the Navi select screen (ho_811ED1C) */
+#define byte_811EB04 ((Rec_load_gfx_anim_script *)(uintptr_t)A_byte_811EB04)   /* of the Navi select screen (ho_811ED1C) */
+#define byte_811EB5C ((Rec_load_gfx_anim_script *)(uintptr_t)A_byte_811EB5C)   /* of the Navi select screen (ho_811ED1C) */
+#define byte_811EBA4 ((EmotionRecord *)(uintptr_t)A_byte_811EBA4)   /* of the Navi select screen (ho_811ED1C) */
+#define dword_811F1F0 ((CornerArrowOam *)(uintptr_t)A_dword_811F1F0)   /* of the Navi select screen (ho_811ED1C) */
+#define dword_811F204 ((CornerArrowOam *)(uintptr_t)A_dword_811F204)   /* of the Navi select screen (ho_811ED1C) */
+#define dword_811F278 ((SpriteReplayFrame *)(uintptr_t)A_dword_811F278)   /* of the Navi select screen (ho_811ED1C) */
+#define byte_8049AD8 ((const CopyListEntry *)(uintptr_t)A_byte_8049AD8)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define byte_8089268 ((const CopyListEntry *)(uintptr_t)A_byte_8089268)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define byte_809A2EC ((const CopyListEntry *)(uintptr_t)A_byte_809A2EC)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define byte_809A934 ((const CopyListEntry *)(uintptr_t)A_byte_809A934)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define byte_8128F38 ((const CopyListEntry *)(uintptr_t)A_byte_8128F38)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define byte_812B168 ((const CopyListEntry *)(uintptr_t)A_byte_812B168)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define byte_812B1A0 ((const CopyListEntry *)(uintptr_t)A_byte_812B1A0)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define byte_812B1C0 ((const CopyListEntry *)(uintptr_t)A_byte_812B1C0)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define byte_8130124 ((const CopyListEntry *)(uintptr_t)A_byte_8130124)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define byte_8131418 ((const CopyListEntry *)(uintptr_t)A_byte_8131418)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define byte_813E6FC ((const CopyListEntry *)(uintptr_t)A_byte_813E6FC)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define byte_813FDCC ((const CopyListEntry *)(uintptr_t)A_byte_813FDCC)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define decompInitRefTable_812D32C ((const CopyListEntry *)(uintptr_t)A_decompInitRefTable_812D32C)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define initRefs803CC88 ((const CopyListEntry *)(uintptr_t)A_initRefs803CC88)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define initRefs803D2F0 ((const CopyListEntry *)(uintptr_t)A_initRefs803D2F0)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define initRefs803FCA4 ((const CopyListEntry *)(uintptr_t)A_initRefs803FCA4)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define initRefs_802B070 ((const CopyListEntry *)(uintptr_t)A_initRefs_802B070)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define initRefs_802FCD8 ((const CopyListEntry *)(uintptr_t)A_initRefs_802FCD8)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define initRefs_8034338 ((const CopyListEntry *)(uintptr_t)A_initRefs_8034338)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define initRefs_80386E4 ((const CopyListEntry *)(uintptr_t)A_initRefs_80386E4)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define initRefs_8038F40 ((const CopyListEntry *)(uintptr_t)A_initRefs_8038F40)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define initRefs_80946D4 ((const CopyListEntry *)(uintptr_t)A_initRefs_80946D4)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define initRefs_809A318 ((const CopyListEntry *)(uintptr_t)A_initRefs_809A318)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define initRefs_809A344 ((const CopyListEntry *)(uintptr_t)A_initRefs_809A344)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define off_8047494 ((const CopyListEntry *)(uintptr_t)A_off_8047494)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define off_812B08C ((const CopyListEntry *)(uintptr_t)A_off_812B08C)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define off_812B0E8 ((const CopyListEntry *)(uintptr_t)A_off_812B0E8)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define off_8136EC8 ((const CopyListEntry *)(uintptr_t)A_off_8136EC8)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define ai_step_tables ((u32 *const *)(uintptr_t)A_off_80F23AC)   /* the step table of each AI index (battleObject_runTableDrivenAiTick_80F2354) */
+#define folder_screen_entries ((ChipFolderEntry *)(uintptr_t)A_unk_2023FB0)   /* the chip entries of the folder screen (battle_drawFolderScreen) */
+#define iChipSelectFolderPanelTileIds ((u16 *)(uintptr_t)A_iChipSelectFolderPanelTileIds)   /* tile numbers of the folder screen (battle_drawFolderScreen) */
+#define folder_chip_slots ((FolderChipSlot *)(uintptr_t)A_unk_20244C8)   /* the chip picture slots of the folder screen (battle_drawFolderScreen) */
+#define folder_tile_pairs ((ChipTilePair *)(uintptr_t)A_unk_2024500)   /* the chip tile pairs of the folder screen (battle_drawFolderScreen) */
+#define fixed_gui_slot_values ((const u32 *)(uintptr_t)A_byte_811DA68)   /* the slot value of each GUI sprite; its bytes are also read as palette banks (battle_fixedPosGuiSpriteInit_811DA00) */
+#define bbs_board_copy_lists ((const CopyListEntry *const *)(uintptr_t)A_off_813E758)   /* the copy list of each board (reqBBS_vram_813E6D0) */
+#define dword_8127D98 ((const CopyListEntry *)(uintptr_t)A_dword_8127D98)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define off_8127D78 ((const CopyListEntry *)(uintptr_t)A_off_8127D78)   /* a list of data to copy or unpack (decompAndCopyData) */
+#define launch_alliance_masks ((const u32 *)(uintptr_t)A_byte_80F98B8)   /* the alliance mask of each side (aiAttack_launchAndMoveTick_80F97C0) */
+#define intro_reveal_oam_entries ((u16 *)(uintptr_t)A_byte_8124A8C)   /* object entries of the intro reveal (battle_queueIntroRevealOamEntries_812674C) */
+#define intro_reveal_anim_table ((u8 *)(uintptr_t)A_dword_8124A94)   /* animation table of the intro reveal (battle_queueIntroRevealOamEntries_812674C) */
+#define thrown_projectile_steps ((const u32 *)(uintptr_t)A_off_80D9B20)   /* step table of the thrown projectile (battleObject_thrownProjectileHitHandler) */
 #define marked_slot_objects ((SlotObject **)(uintptr_t)A_unk_20251A0)   /* the objects of the table unk_20251A0 while bit 31 marks them (battleObject_releaseChipSlotsIfReady_812996C) */
 #define folder_chip_icon_vram ((u32 *)(uintptr_t)0x06006C00u)   /* VRAM tiles of the chip icons in the folder slots */
 #define folder_screen_icon_vram ((u32 *)(uintptr_t)0x06007000u)   /* VRAM tiles of the icons the folder screen redraws */
@@ -5661,8 +5766,8 @@ typedef struct {
 
 /* battle_objectCleanup */
 typedef struct {
-    BattleState *r1; AIData *r2; u32 r3;          /* leftover register values callers can see */
-    BattleObject *r5;                  /* the caller's r5, handed back unchanged */
+    BattleState *stateOrObject; AIData *aiDataOrMask; u32 flagValue;          /* leftover register values callers can see */
+    BattleObject *callerObject;                  /* the caller's r5, handed back unchanged */
     u32 flagAddA, flagAddB;  /* addends that reproduce the final C and V flags */
 } CleanupResult;
 
@@ -8886,8 +8991,8 @@ typedef struct {
 /* spawn_t1_0x47_probablyGeneric_80C468C */
 typedef struct {
     BattleObject *object;     /* the new object, or 0 if none could be spawned */
-    u32 r1;
-    u32 r2;         /* the flag bit, or the first extra var if nothing spawned */
+    u32 flagsOrListHead;
+    u32 flagBitOrFirstVar;         /* the flag bit, or the first extra var if nothing spawned */
     u32 extra_var1; /* second extra var, handed back unchanged */
     BattleObject *parent;     /* spawning object, handed back unchanged */
 } ChildSpawn;
@@ -9390,7 +9495,7 @@ typedef struct {
 
 /* sub_80DB666 */
 typedef struct {
-    u32 r1;      /* parent's alliance/flip halfword, or the spawner's r1 if nothing spawned */
+    u32 allianceOrListHead;      /* parent's alliance/flip halfword, or the spawner's r1 if nothing spawned */
     u32 element; /* the requested element, handed back in r3 */
     u32 parent;  /* the calling object, restored to r5 */
 } SpawnChildResult_sub_80DB666;
@@ -13840,8 +13945,8 @@ typedef struct {
 
 /* battle_fieldLockDispatch_8120018 */
 typedef struct {
-    u32 r4;
-    u32 r6;
+    u32 sweepValue;
+    u32 sweepOffset;
     u32 row;
 } FieldLockResult;
 
@@ -18577,5 +18682,99 @@ typedef struct {
     u32 table_address;       /* status flag table, or the palette record if the sprite advanced */
     u32 offset_or_sub_frame; /* offset adjustment result, or the last sub-frame index if the sprite advanced */
 } ObjectUpdateDispatchResult;
+
+/* STWI_send_DataTxREQ */
+/* What the caller finds after a data send request. */
+typedef struct {
+    u32 returnAddress;
+    u32 callbackOrSioControl;
+    u32 sendingOrOldIme;
+    u32 flagLhs, flagRhs; /* operands of an addition that gives the final condition flags */
+} DataTxRequest;
+
+/* battle_pickRandomPanelInHalf */
+typedef struct {
+    u32 column;          /* 0 if there was nothing to pick */
+    u32 row;             /* if nothing was picked, the value reported by the last panel search or test */
+    u32 requiredOrSeed;  /* required filter flags, panel test handler address, or shifted RNG seed */
+    u32 excludedOrIndex; /* excluded filter flags, tested panel index, or size of the RNG quotient */
+} PickedPanel_battle_pickRandomPanelInHalf;
+
+/* camera_moveByHalfScrollDelta_8031302 */
+typedef struct {
+    u32 stepFlags;
+    u32 moved;
+} FollowStepResult;
+
+/* object_updateCollisionPanels_300777C */
+/* Operands of the walk's final compare. */
+typedef struct {
+    u32 compared;
+    u32 limit;
+} CollisionWalkCompare;
+
+/* rfu_updateConnState */
+typedef struct {
+    u32 message; /* message code, or what the called routine left in its place */
+    bool carry, overflow;
+} ConnUpdateOutcome;
+
+/* aiAttack_startTempObjectAttack_80ECF48 */
+typedef struct {
+    AttackSavedRegs saved;   /* values the attack hands back unchanged, plus the attack vars */
+    u32 collision_data;      /* address of the object's collision data, from setting its flag */
+    u32 spawn_z_or_pool_end; /* last value the spawner left for the Z position / object pool end */
+} TempObjectAttackOutcome;
+
+/* ai_attackPeriodicTick */
+/* The x and z values handed to the hit object spawn, as the tick leaves them. */
+typedef struct {
+    u32 x;
+    u32 z;
+} AttackTickCoords;
+
+/* battleObject_setupCustomChipCursorState_803C59C */
+typedef struct {
+    CustomCursorRegs cursor;
+    u32 transfer_size; /* bytes of the tile upload */
+    u32 queue_word;    /* what the tile upload's queueing left behind */
+} CustomCursorDraw;
+
+/* link_state16TwoChoiceInput_812E08C */
+/* Exit values of the menu step: r0-r3, the value that determines N/Z,
+ * and an addition operand pair that reproduces carry and overflow. */
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 flagResult;
+    u32 addA, addB;
+} LinkMenuExit;
+
+/* submenu_handleLinkResult_812E898 */
+/* Register results of one update, plus the values that recreate the final condition flags. */
+typedef struct {
+    u32 r0, r1, r4;
+    u32 add_lhs, add_rhs; /* an addition that yields the final C and V flags */
+    u32 nz_value;         /* a value that yields the final N and Z flags */
+} LinkMenuResult_sub_812E898;
+
+/* battle_scanColumnsBackwardForPanel_80D2CBE */
+typedef struct {
+    u32 column;               /* NO_PANEL_FOUND if nothing matched */
+    u32 row;                  /* without a match: the extra value of the last panel test */
+    FlaggedPanelResult ahead; /* what the last panel search or test left behind */
+} BackwardPanelScan;
+
+/* npc_spawnOverworldNPCObjectsForMap */
+typedef struct {
+    u32 script;         /* where the NPC list switch stopped in its scripts */
+    u32 bitfield_entry; /* the tested flag's address if nothing was spawned, else as the list switch left it */
+} MapNpcSpawn;
+
+/* somethingWriteChipParams_80126E4 */
+typedef struct {
+    ChipParamsResult params;
+    ChipEffectResult effect; /* what the chip effect handler returned */
+    u32 countedChipId;       /* chip ID added to the record counter, 0 if the use was not counted */
+} ChipParamsLoad;
 
 #endif

@@ -296,7 +296,7 @@ Next sub_8089234(void) {
 
 /* ── submenu_loadSelectedEntryGfx ── */
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
@@ -315,7 +315,7 @@ MenuEntryGfxResult load_menu_entry_gfx(u32 entry_index) {
     copy_words_CopyWords(src_block, A_gfxDecompressWorkBuffer, ENTRY_BLOCK_SIZE);
 
     MenuEntryGfxResult result;
-    result.loaded = process_copy_list(A_byte_8089268);
+    result.loaded = process_copy_list(byte_8089268);
     /* The loader's last copy size is still in place as the sound's parameter. */
     result.sound_param = MENU_GFX_COPY_SIZE;
     result.sound_flags = play_sound_effect(SOUND_MENU_CUR_MOVE, result.sound_param);

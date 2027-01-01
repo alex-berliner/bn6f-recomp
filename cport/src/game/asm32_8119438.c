@@ -5065,9 +5065,11 @@ Next guiSprite_setPosIfSlotActive_811A838(void) {
  * Runs the handler for the sprite object's current state. The state byte is a
  * byte offset into the handler table: initialize, update or destroy. */
 
-u32 init_sprite_obj23(S2008450 *obj);
+SpriteUpdateResult setup_sprite_obj23(S2008450 *obj);
 SpriteUpdateResult sync_flag_bit_from_event(ObjectHeader *header);
 void clear_sprite_scale_sub_811A8EC(S2008450 *sprite, u32 *offset_or_mask);
+
+enum { SPRITE_OBJ23_TYPE_sprite_runStateHandler_811A858 = 0x23 };
 
 /* Initialize sets up the GUI sprite, update syncs its flag bit with the chatbox
  * event and animates it, destroy makes it unscalable. Each handler sets only
@@ -5076,7 +5078,10 @@ static void dispatch_object_handler(S2008450 *object, u32 *palette_record, u32 *
                                     u32 *init_result) {
     switch (object->CurState) {
     case CUR_STATE_INITIALIZE:
-        *init_result = init_sprite_obj23(object);
+        SpriteUpdateResult update_result = setup_sprite_obj23(object);
+        *last_sub_frame_or_mask = update_result.last_sub_frame;
+        *palette_record = update_result.palette_record;
+        *init_result = SPRITE_OBJ23_TYPE_sprite_runStateHandler_811A858;
         break;
     case CUR_STATE_UPDATE: {
         SpriteUpdateResult update = sync_flag_bit_from_event((ObjectHeader *)object);
@@ -5099,110 +5104,69 @@ Next sprite_runStateHandler_811A858(void) {
 }
 
 /* ── initSpriteObj23 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
-static inline void call_initGuiSprite_8002770_initSpriteObj23(u32 r0, u32 r1, S2008450 *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(initGuiSprite_8002770);
-}
-
-/* register form: generated wrapper: sprite_startAnimationNoShadow_811A940 has no typed C interface yet */
-static inline void call_sub_811A940(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sprite_startAnimationNoShadow_811A940);
-}
-
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_initSpriteObj23(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
-typedef struct {
-    u32 r1, r2;
-} call_sprite_setPriority_8002E14_result_initSpriteObj23;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_initSpriteObj23 call_sprite_setPriority_8002E14_initSpriteObj23(
-    u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_initSpriteObj23){R1, R2};
-}
-
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+u32 start_sprite_animation(Struct2008450Entry_sprite_startAnimationNoShadow_811A940 *entries, u32 animation, u32 index);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
-/* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_initSpriteObj23(u32 r0, S2008450 *r5) {
-    slot_store_halfword_and_clear_field(r0, r5);
-}
-
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
                                                                                    u32 object_addr);
-/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
-static inline void call_sprite_setSubEntryPaletteBank_800304A_initSpriteObj23(u32 bank, ObjectHeader *r5) {
-    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, r5, (u32)(uintptr_t)r5);
-}
-
-typedef struct {
-    u32 r3;
-} call_sprite_setSubRecordFieldA_8003060_result_initSpriteObj23;
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline call_sprite_setSubRecordFieldA_8003060_result_initSpriteObj23
-call_sprite_setSubRecordFieldA_8003060_initSpriteObj23(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-    return (call_sprite_setSubRecordFieldA_8003060_result_initSpriteObj23){R3};
-}
-
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
 void set_position_if_active(u32 x, u32 y, u32 objectIndex);
-/* generated wrapper: object_setPositionIfActive calls its typed function set_position_if_active directly (C values, no guest registers) */
-static inline void call_object_setPositionIfActive(u32 x, u32 y, u32 objectIndex) {
-    set_position_if_active(x, y, objectIndex);
-}
+u32 apply_obj_oam_attr(u32 attrIndex, u32 structIndex);
+SpriteUpdateResult sync_flag_bit_from_event(ObjectHeader *header);
 
-/* register form: generated wrapper: battle_applyObjOamAttrByIndex has no typed C interface yet */
-static inline void call_battle_applyObjOamAttrByIndex(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_applyObjOamAttrByIndex);
-}
+enum {
+    SPRITE_OBJ23_TYPE = 0x23,         /* type byte written at +0 */
+    SPRITE_OBJ23_STATE = 4,           /* state byte written at +8 */
+    SPRITE_OBJ23_SPRITE_ID = 0x2B,    /* entry of the GUI sprite table */
+    SPRITE_OBJ23_SPRITE_BYTE3 = 0x80, /* byte +3 of the new sprite */
+    SPRITE_OBJ23_INDEX = 6,           /* this object's entry in the 0x2008450 array */
+    SPRITE_OBJ23_ANIMATION = 0,
+    SPRITE_OBJ23_PALETTE = 0,
+    SPRITE_OBJ23_PRIORITY = 2,       /* OAM priority */
+    SPRITE_OBJ23_SLOT_VALUE = 0x1D0, /* halfword stored in the sprite's slot */
+    SPRITE_OBJ23_PALETTE_BANK = 0xA,
+    SPRITE_OBJ23_SUB_RECORD_A = 4, /* byte +0xA of the sprite's sub-record */
+    SPRITE_OBJ23_X = 0x78,
+    SPRITE_OBJ23_Y = 0x50,
+    SPRITE_OBJ23_OAM_ATTR_INDEX = 0 /* entry of the OAM attribute table */
+};
 
-/* register form: generated wrapper: gui_syncFlagBitFromEvent_811A8D0 has no typed C interface yet */
-static inline void call_gui_syncFlagBitFromEvent_811A8D0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(gui_syncFlagBitFromEvent_811A8D0);
-}
-
-#define SPRITE_OBJ23_TYPE  0x23 /* type byte written at +0 */
-#define SPRITE_OBJ23_STATE 4    /* state byte written at +8 */
-
-/* Sets up the sprite object at obj (r5).
- * Returns the type byte, which the original leaves in r4 on return. */
-u32 init_sprite_obj23(S2008450 *obj) {
+/* Sets up the GUI sprite object and returns what its first sprite update reports. */
+SpriteUpdateResult setup_sprite_obj23(S2008450 *obj) {
     obj->Flags = SPRITE_OBJ23_TYPE; /* object type */
-    call_initGuiSprite_8002770_initSpriteObj23(0x2B, A_eGuiSprite2022FA0, obj);
-    call_sub_811A940(0, 6);
-    call_sprite_setPalette_initSpriteObj23(0, (uintptr_t)obj);
-    call_sprite_setPriority_8002E14_initSpriteObj23(2, obj);
-    call_slotList_storeHalfwordAndClearField_800306C_initSpriteObj23(0x1D0, obj);
-    call_sprite_setSubEntryPaletteBank_800304A_initSpriteObj23(0xA, (ObjectHeader *)obj);
-    call_sprite_setSubRecordFieldA_8003060_initSpriteObj23(4, (uintptr_t)obj);
-    call_object_setPositionIfActive(0x78, 0x50, 6);
-    call_battle_applyObjOamAttrByIndex(0, 6);
+    init_gui_sprite_initGuiSprite_8002770(SPRITE_OBJ23_SPRITE_ID, A_eGuiSprite2022FA0, (uintptr_t)obj,
+                                          SPRITE_OBJ23_SPRITE_BYTE3);
+    start_sprite_animation((Struct2008450Entry_sprite_startAnimationNoShadow_811A940 *)&eS2008450_0,
+                           SPRITE_OBJ23_ANIMATION, SPRITE_OBJ23_INDEX);
+    set_sprite_palette(SPRITE_OBJ23_PALETTE, (ObjectHeader *)obj);
+    set_sprite_priority_sprite_setPriority_8002E14(SPRITE_OBJ23_PRIORITY, (ObjectHeader *)obj);
+    slot_store_halfword_and_clear_field(SPRITE_OBJ23_SLOT_VALUE, obj);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(SPRITE_OBJ23_PALETTE_BANK, (ObjectHeader *)obj,
+                                                                     (uintptr_t)obj);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060((ObjectHeader *)obj, SPRITE_OBJ23_SUB_RECORD_A);
+    set_position_if_active(SPRITE_OBJ23_X, SPRITE_OBJ23_Y, SPRITE_OBJ23_INDEX);
+    apply_obj_oam_attr(SPRITE_OBJ23_OAM_ATTR_INDEX, SPRITE_OBJ23_INDEX);
     obj->CurState = SPRITE_OBJ23_STATE; /* state byte */
-    call_gui_syncFlagBitFromEvent_811A8D0((uintptr_t)obj);
+    return sync_flag_bit_from_event((ObjectHeader *)obj);
+}
+
+/* Sets up the sprite object and returns its type byte. */
+u32 init_sprite_obj23(S2008450 *obj) {
+    setup_sprite_obj23(obj);
     return SPRITE_OBJ23_TYPE;
 }
 
-/* Entry point: r5 = object pointer. r4 ends as the type byte; r0-r3 and the
- * flags are left by the last callee and are not touched here. */
+/* Entry point: r5 = object pointer. r2 and r3 end as the sprite update leaves
+ * them, r4 as the type byte. */
 Next initSpriteObj23(void) {
-    R4 = init_sprite_obj23(G(S2008450, R5));
+    u32 object = R5;
+    SpriteUpdateResult update = setup_sprite_obj23(G(S2008450, object));
+    R2 = update.palette_record;
+    R3 = update.last_sub_frame;
+    R4 = SPRITE_OBJ23_TYPE;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -5840,7 +5804,7 @@ static inline void call_object_stepSpriteResource8(u32 r2, u32 r3, u32 r4, u32 r
 static void guest_loc_8002774(u32 a1, u32 a2) {
     R0 = a1;
     R1 = a2;
-    GUEST_CALL_ADDR(0x8002774);
+    GUEST_CALL(loc_8002774);
 }
 
 /* Sets up the sprite resource of the object at obj. The caller's r6..r12 are passed in
@@ -7644,202 +7608,152 @@ Next battle_updatePopupDelay(void) {
 }
 
 /* ── object_scaleGrowStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
-static inline void call_sprite_setScaleParameters_object_scaleGrowStep(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_setScaleParameters);
-}
-
-/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
-static inline void call_sprite_makeUnscalable_object_scaleGrowStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_makeUnscalable);
-}
+ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, ObjectHeader *object);
+UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through);
+SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
+u32 update_object_state_sub_811B6E0(S2008450 *obj);
+void load_queued_text_glyph(Rec_load_queued_text_glyph_glyphObj *glyphObj);
+text_entry_regs text_render_list_entry(u32 carried_a, S2008450 *list_entry, u32 carried_b, u32 carried_c);
+EntrySpriteOutcome set_up_entry_sprite(S2008450 *sprite, u32 palette_table, u32 sprite_block);
 
 typedef struct {
-    u32 r3;
-} call_sprite_setUnk0x2c_result_object_scaleGrowStep;
-/* register form: generated wrapper: sprite_setUnk0x2c has no typed C interface yet */
-static inline call_sprite_setUnk0x2c_result_object_scaleGrowStep call_sprite_setUnk0x2c_object_scaleGrowStep(u32 r0,
-                                                                                                             u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setUnk0x2c);
-    return (call_sprite_setUnk0x2c_result_object_scaleGrowStep){R3};
-}
-
-typedef struct {
-    u32 r2;
-} call_sub_811B6E0_result_object_scaleGrowStep;
-/* register form: generated wrapper: battle_setObjectByte0ByCountAndPos_811B6E0 has no typed C interface yet */
-static inline call_sub_811B6E0_result_object_scaleGrowStep call_sub_811B6E0_object_scaleGrowStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_setObjectByte0ByCountAndPos_811B6E0);
-    return (call_sub_811B6E0_result_object_scaleGrowStep){R2};
-}
-
-/* register form: generated wrapper: battle_loadQueuedTextGlyph has no typed C interface yet */
-static inline void call_battle_loadQueuedTextGlyph_object_scaleGrowStep(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_loadQueuedTextGlyph);
-}
-
-/* register form: generated wrapper: text_renderListEntry has no typed C interface yet */
-static inline void call_text_renderListEntry_object_scaleGrowStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(text_renderListEntry);
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r6, r7;
-    bool z, n, c, v;
+    u32 value, second_word;
+    u32 palette_table, sprite_block;
+    u32 flag_lhs, flag_rhs; /* ADDS operands that give the final flags */
 } call_battle_setupObjectSpriteFromEntry_result_object_scaleGrowStep;
-/* register form: generated wrapper: battle_setupObjectSpriteFromEntry has no typed C interface yet */
+/* The entry sprite setup, with its results under the names this part uses. */
 static inline call_battle_setupObjectSpriteFromEntry_result_object_scaleGrowStep
-call_battle_setupObjectSpriteFromEntry_object_scaleGrowStep(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_setupObjectSpriteFromEntry);
+call_battle_setupObjectSpriteFromEntry_object_scaleGrowStep(S2008450 *sprite, u32 palette_table, u32 sprite_block) {
+    EntrySpriteOutcome outcome = set_up_entry_sprite(sprite, palette_table, sprite_block);
     return (call_battle_setupObjectSpriteFromEntry_result_object_scaleGrowStep){
-        R0, R1, R2, R3, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+        outcome.setup.r0,     outcome.setup.r1,       outcome.palette_table,
+        outcome.sprite_block, outcome.setup.flag_lhs, outcome.setup.flag_rhs};
 }
 
 /* object_scaleGrowStep: 0811B648-0811B6B8 THUMB (bn6f). Entries: object_scaleGrowStep (grow, head at
  * 0811B648) and loc_811B66C (shrink). */
 
+enum {
+    SCALE_STEP = 0x30,        /* scale change per frame */
+    SCALE_MIN = 0x40,         /* where shrinking stops */
+    SCALE_FULL = 0xFF,        /* where growing stops */
+    SCALE_PARAMETER_X = 0x40, /* horizontal value given to the sprite's scaling */
+    PHASE_FULLY_GROWN = 0x10  /* object phase once it has reached full size */
+};
+
 typedef struct {
-    u32 r0;
-    u32 cmp_a, cmp_b;
+    u32 value;              /* the scale read back, or what the finishing step produced */
+    u32 x_or_second;        /* second word left by the last sprite call */
+    u32 y_or_palette;       /* third word left by the last sprite call */
+    u32 transform_or_block; /* fourth word left by the last sprite call */
     u32 nz_value;
+    bool carry, overflow;
 } ScaleStepResult;
 
-typedef struct {
-    u32 a, b;
-} CmpOperands_object_scaleGrowStep;
-
-static CmpOperands_object_scaleGrowStep cmp_operands_for_cv_object_scaleGrowStep(bool c, bool v) {
-    CmpOperands_object_scaleGrowStep o;
-    if (c) {
-        if (v) {
-            o.a = 0x80000000u;
-            o.b = 1;
-        } /* C=1, V=1 */
-        else {
-            o.a = 0;
-            o.b = 0;
-        } /* C=1, V=0 */
-    } else {
-        if (v) {
-            o.a = 0x7FFFFFFFu;
-            o.b = 0x80000000u;
-        } /* C=0, V=1 */
-        else {
-            o.a = 0;
-            o.b = 1;
-        } /* C=0, V=0 */
-    }
-    return o;
-}
-
-/* Result r0 plus flags taken from a callee's wrapper. */
-static ScaleStepResult result_with_callee_flags(u32 r0, bool z, bool n, bool c, bool v) {
+/* Stores the new scale byte, applies it to the sprite, and returns the byte the
+ * game reads back along with what the sprite scaling produced. */
+static ScaleStepResult apply_object_scale(S2008450 *obj, u32 scale) {
     ScaleStepResult res;
-    CmpOperands_object_scaleGrowStep cv = cmp_operands_for_cv_object_scaleGrowStep(c, v);
-    res.r0 = r0;
-    res.cmp_a = cv.a;
-    res.cmp_b = cv.b;
-    /* N is bit 31 of the value and Z is value == 0, so pick a value with those bits. */
-    res.nz_value = n ? 0x80000000u : (z ? 0u : 1u);
-    return res;
-}
+    ScaleParameters applied;
 
-/* Stores the new scale byte at obj+0x12, applies it to the sprite, and returns
- * the byte the game reads back. */
-static u32 apply_object_scale(S2008450 *obj, u32 scale) {
     obj->Scale = scale;
-    call_sprite_setScaleParameters_object_scaleGrowStep(0, 0x40, scale, (u32)(uintptr_t)obj);
-    return obj->Scale;
-}
+    applied = apply_scale_parameters(0, SCALE_PARAMETER_X, scale, (ObjectHeader *)obj);
 
-/* Grow step: the scale rises by 0x30 per frame, capped at 0xFF. At full size
- * the timer at obj+0x0A is set to 0x10. */
-static ScaleStepResult scale_grow_step(S2008450 *obj) {
-    ScaleStepResult res;
-    u32 scale = (u32)obj->Scale + 0x30;
-    if (scale >= 0xFF) {
-        scale = 0xFF;
-    }
-
-    u32 now = apply_object_scale(obj, scale);
-    res.r0 = now;
-    if (now != 0xFF) {
-        res.cmp_a = now;
-        res.cmp_b = 0xFF;
-        res.nz_value = now - 0xFF;
-        return res;
-    }
-
-    obj->CurPhase = 0x10;
-    res.r0 = 0x10;
-    res.cmp_a = 0xFF;
-    res.cmp_b = 0xFF;
-    res.nz_value = 0x10;
+    res.value = obj->Scale;
+    res.x_or_second = applied.x_after;
+    res.y_or_palette = applied.y_after;
+    res.transform_or_block = applied.result;
+    res.nz_value = 0;
+    res.carry = false;
+    res.overflow = false;
     return res;
 }
 
-/* Shrink step: the scale falls by 0x30 per frame, floored at 0x40. When it
- * reaches 0x40 the object is finished and its sprite is made unscalable. */
-static ScaleStepResult scale_shrink_step(S2008450 *obj) {
+/* Grow step: the scale rises each frame, capped at full size. At full size the
+ * object moves to its fully grown phase. */
+static ScaleStepResult scale_grow_step(S2008450 *obj) {
+    u32 scale = obj->Scale + SCALE_STEP;
     ScaleStepResult res;
-    s32 scale = (s32)obj->Scale - 0x30;
-    if (scale <= 0x40) {
-        scale = 0x40;
+
+    if (scale >= SCALE_FULL) {
+        scale = SCALE_FULL;
     }
 
-    u32 now = apply_object_scale(obj, (u32)scale);
-    res.r0 = now;
-    if (now != 0x40) {
-        res.cmp_a = now;
-        res.cmp_b = 0x40;
-        res.nz_value = now - 0x40;
+    res = apply_object_scale(obj, scale);
+    if (res.value == SCALE_FULL) {
+        obj->CurPhase = PHASE_FULLY_GROWN;
+        res.value = PHASE_FULLY_GROWN;
+    }
+    return res;
+}
+
+/* Shrink step: the scale falls each frame, floored at the minimum. When it gets
+ * there the object is finished and its sprite is made unscalable. */
+static ScaleStepResult scale_shrink_step(S2008450 *obj, u32 list_word_a, u32 list_word_b, u32 list_word_c) {
+    s32 scale = obj->Scale - SCALE_STEP;
+    ScaleStepResult res;
+    UnscalableResult unscaled;
+    SpriteSlot slot;
+    call_battle_setupObjectSpriteFromEntry_result_object_scaleGrowStep done;
+
+    if (scale <= SCALE_MIN) {
+        scale = SCALE_MIN;
+    }
+
+    res = apply_object_scale(obj, scale);
+    if (res.value != SCALE_MIN) {
+        /* flags of the comparison with the minimum */
+        res.nz_value = res.value - SCALE_MIN;
+        res.carry = res.value >= SCALE_MIN;
+        res.overflow = (((res.value ^ SCALE_MIN) & (res.value ^ res.nz_value)) >> 31) != 0;
         return res;
     }
 
-    /* Finished: copy obj+0x10 to obj+0x14, clear the timer and the global flag byte. */
-    obj->PosY = LDS16((u32)(uintptr_t)obj + 0x10);
+    /* Finished: keep the X position as the Y position, clear the phase and the global flag byte. */
+    obj->PosY = obj->PosX;
     obj->CurPhase = 0;
     unk_2037780.unk_0C = 0;
 
-    call_sprite_makeUnscalable_object_scaleGrowStep((u32)(uintptr_t)obj);
-    call_sprite_setUnk0x2c_object_scaleGrowStep(0, (u32)(uintptr_t)obj);
-    call_sub_811B6E0_object_scaleGrowStep((u32)(uintptr_t)obj);
-    call_battle_loadQueuedTextGlyph_object_scaleGrowStep(obj);
-    call_text_renderListEntry_object_scaleGrowStep((u32)(uintptr_t)obj);
+    unscaled = sprite_makeUnscalable_body((ObjectHeader *)obj, res.y_or_palette);
+    slot = store_script_param((ObjectHeader *)obj, 0);
+    update_object_state_sub_811B6E0(obj);
+    load_queued_text_glyph((Rec_load_queued_text_glyph_glyphObj *)obj);
+    text_render_list_entry(list_word_a, obj, list_word_b, list_word_c);
 
-    /* The last callee sets the r0 and flags this function returns. */
-    call_battle_setupObjectSpriteFromEntry_result_object_scaleGrowStep done =
-        call_battle_setupObjectSpriteFromEntry_object_scaleGrowStep(obj);
-    return result_with_callee_flags(done.r0, done.z, done.n, done.c, done.v);
+    /* The last callee decides the results and flags of this step. */
+    done = call_battle_setupObjectSpriteFromEntry_object_scaleGrowStep(obj, unscaled.flag_word, slot.sprite_addr);
+
+    res.value = done.value;
+    res.x_or_second = done.second_word;
+    res.y_or_palette = done.palette_table;
+    res.transform_or_block = done.sprite_block;
+    res.nz_value = done.flag_lhs + done.flag_rhs;
+    res.carry = res.nz_value < done.flag_lhs;
+    res.overflow = ((~(done.flag_lhs ^ done.flag_rhs) & (done.flag_lhs ^ res.nz_value)) >> 31) != 0;
+    return res;
 }
 
 /* Entry at object_scaleGrowStep: grow step. Its push/pop of lr is balanced
  * within the function, so RETURN_TO_CALLER is correct. */
 Next object_scaleGrowStep(void) {
     ScaleStepResult res = scale_grow_step(G(S2008450, R5));
-    R0 = res.r0;
+    R0 = res.value;
+    R1 = res.x_or_second;
+    R2 = res.y_or_palette;
+    R3 = res.transform_or_block;
     RETURN_TO_CALLER();
 }
 
 /* Entry at loc_811B66C: shrink step. This code pushes and pops its own lr,
  * so it pops nothing from the caller's frame and RETURN_TO_CALLER is correct. */
 Next loc_811B66C(void) {
-    ScaleStepResult res = scale_shrink_step(G(S2008450, R5));
-    R0 = res.r0;
-    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    ScaleStepResult res = scale_shrink_step(G(S2008450, saved_r5), saved_r4, saved_r6, saved_r7);
+    R0 = res.value, R1 = res.x_or_second, R2 = res.y_or_palette, R3 = res.transform_or_block;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     SET_FLAGS_NZ(res.nz_value);
+    cpu.c = res.carry;
+    cpu.v = res.overflow;
     RETURN_TO_CALLER();
 }
 

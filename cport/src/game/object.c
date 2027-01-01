@@ -667,7 +667,7 @@ static void snake_arm_resolve(BattleObject *obj) {
 
     Rec_snake_arm_resolve_entry *entry =
         call_byte_203CF00_getEntryPtr_800BF5C_battleObject_stepSnakeArm_800BA8A(obj->Alliance);
-    if (LD16(entry->unk_0C + 0x24) == 0) {
+    if (entry->unk_0C->HP == 0) {
         eFreezeCounterByAlliance[(u32)obj->Alliance] = 1;
         snake_arm_change_action(obj, 8);
         return;

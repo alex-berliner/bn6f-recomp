@@ -109,8 +109,8 @@ u32 pick_tile_toward_object(void);
 OWPlayerCoords read_ow_player_coords(void);
 u32 groundman_player_grid_index(void);
 MapCoords convert_groundman_grid_to_map(u32 packed_cell);
-void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5,
-                         Rec_offset_ow_player_coords_params *motion);
+void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps,
+                         Rec_handle_confirm_cancel_input_state *r5, Rec_offset_ow_player_coords_params *motion);
 AngleResult calc_angle(u32 first, u32 second);
 void set_owPlayer_fixed_animation_select(u8 animation_select);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -136,8 +136,8 @@ u32 groundman_minigame_center_player_on_panel(u8 *state, u32 state_address, u32 
 
     OWPlayerCoords player = read_ow_player_coords();
     MapCoords panel = convert_groundman_grid_to_map(groundman_player_grid_index());
-    setup_linear_motion(panel.x, panel.y, player.x, player.y, CENTERING_STEPS, state_address,
-                        (Rec_offset_ow_player_coords_params *)motion);
+    setup_linear_motion(panel.x, panel.y, player.x, player.y, CENTERING_STEPS,
+                        (Rec_handle_confirm_cancel_input_state *)state, (Rec_offset_ow_player_coords_params *)motion);
 
     /* Read the positions again to work out which way the player should face */
     player = read_ow_player_coords();
@@ -607,7 +607,8 @@ Next owPlayer_setFacingAnimOnTimerThenSetState20_8093026(void) {
 
 /* ── owPlayer_startMoveToTileAheadOnTimer_8093054 ── */
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
-void groundman_start_motion_to_tile_ahead(u32 callerContext, Rec_offset_ow_player_coords_params *motion);
+void groundman_start_motion_to_tile_ahead(Rec_handle_confirm_cancel_input_state *callerContext,
+                                          Rec_offset_ow_player_coords_params *motion);
 u32 disablePlayerWallCollision(void);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
@@ -622,7 +623,7 @@ enum {
 u32 start_move_to_tile_ahead_on_timer(CutsceneState *state, Rec_offset_ow_player_coords_params *motion,
                                       u32 sound_param) {
     if (tick_countdown_e_countdownExpired(&state->CutsceneScript3LongPauseTimer).result != 0) {
-        groundman_start_motion_to_tile_ahead((uintptr_t)state, motion);
+        groundman_start_motion_to_tile_ahead((Rec_handle_confirm_cancel_input_state *)state, motion);
         disablePlayerWallCollision();
         play_sound_effect(SOUND_START_MOVE_TO_TILE, sound_param);
         /* The sequence state is the first byte, which the header struct leaves as padding. */
@@ -646,8 +647,8 @@ Next owPlayer_startMoveToTileAheadOnTimer_8093054(void) {
 u32 groundman_player_grid_index(void);
 MapCoords convert_groundman_grid_to_map(u32 packed_cell);
 PackedStep step_packed_coords(u32 packed, u32 direction, u32 distance);
-void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5,
-                         Rec_offset_ow_player_coords_params *motion);
+void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps,
+                         Rec_handle_confirm_cancel_input_state *r5, Rec_offset_ow_player_coords_params *motion);
 
 u32 get_ow_player_facing_direction(void);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
@@ -659,7 +660,8 @@ enum { GROUNDMAN_STEP_DISTANCE_TILES = 1, GROUNDMAN_STEP_DURATION_FRAMES = 10 };
 
 /* Record the tile ahead of the player and start moving toward its center.
  * The motion record begins with the destination tile. */
-void groundman_start_motion_to_tile_ahead(u32 callerContext, Rec_offset_ow_player_coords_params *motion) {
+void groundman_start_motion_to_tile_ahead(Rec_handle_confirm_cancel_input_state *callerContext,
+                                          Rec_offset_ow_player_coords_params *motion) {
     u32 currentTile = groundman_player_grid_index();
     MapCoords playerPos = convert_groundman_grid_to_map(currentTile);
 
@@ -678,7 +680,8 @@ void groundman_start_motion_to_tile_ahead(u32 callerContext, Rec_offset_ow_playe
 /* Preserve the caller's context and leave the motion setup results in place. */
 Next sub_8093074(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    groundman_start_motion_to_tile_ahead(R5, G(Rec_offset_ow_player_coords_params, R7));
+    groundman_start_motion_to_tile_ahead(G(Rec_handle_confirm_cancel_input_state, R5),
+                                         G(Rec_offset_ow_player_coords_params, R7));
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -693,15 +696,16 @@ FindActiveEntryResult find_active_entry(u32 target);
 EntryFlagPair groundman_entry_flag_pair(u32 add_value);
 EventFlagByte story_flag_set(u32 flag);
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
-void groundman_start_motion_to_tile_ahead(u32 callerContext, Rec_offset_ow_player_coords_params *motion);
+void groundman_start_motion_to_tile_ahead(Rec_handle_confirm_cancel_input_state *callerContext,
+                                          Rec_offset_ow_player_coords_params *motion);
 u32 disablePlayerWallCollision(void);
 u32 enable_player_wall_collision(void);
 u32 groundman_player_grid_index(void);
 MapCoords convert_groundman_grid_to_map(u32 packed_cell);
 u32 get_ow_player_facing_direction(void);
 PackedStep step_packed_coords(u32 packed, u32 direction, u32 distance);
-void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5,
-                         Rec_offset_ow_player_coords_params *motion);
+void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps,
+                         Rec_handle_confirm_cancel_input_state *r5, Rec_offset_ow_player_coords_params *motion);
 u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value);
 u32 camera_initShakeEffect(u16 magnitude, u16 duration);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -784,7 +788,7 @@ GroundmanMoveResult update_groundman_minigame_move(Rec_handle_confirm_cancel_inp
 
     if (steps_left > 0) {
         /* Wall collision stays off only while the player is on an active entry. */
-        groundman_start_motion_to_tile_ahead((uintptr_t)state, work);
+        groundman_start_motion_to_tile_ahead(state, work);
         result.last_param = left_by_callee();
         disablePlayerWallCollision();
         FindActiveEntryResult entry = find_active_entry(work->unk_00);
@@ -805,7 +809,7 @@ GroundmanMoveResult update_groundman_minigame_move(Rec_handle_confirm_cancel_inp
     u32 ahead_index = step_packed_coords(player_index, facing, 1).packed;
     MapCoords ahead = convert_groundman_grid_to_map(ahead_index);
 
-    setup_linear_motion(ahead.x, ahead.y, here.x, here.y, LAST_STEP_MOTION_STEPS, (uintptr_t)state, work);
+    setup_linear_motion(ahead.x, ahead.y, here.x, here.y, LAST_STEP_MOTION_STEPS, state, work);
     setMinigameCountdown(state, LAST_STEP_WAIT_FRAMES);
     result.last_address = left_value(enable_player_wall_collision());
     state->unk_00 = PHASE_STEP_ONTO_TILE;
@@ -880,8 +884,8 @@ Next groundmanMinigame_finishAfterMove_809316C(void) {
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
 MapCoords convert_groundman_grid_to_map(u32 packed_cell);
 u32 groundman_player_grid_index(void);
-void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5,
-                         Rec_offset_ow_player_coords_params *motion);
+void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps,
+                         Rec_handle_confirm_cancel_input_state *r5, Rec_offset_ow_player_coords_params *motion);
 u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value);
 
 enum {
@@ -904,8 +908,7 @@ GroundmanCountdownResult groundman_countdown_step(Rec_handle_confirm_cancel_inpu
     u32 player_cell = groundman_player_grid_index();
     MapCoords player_coords = convert_groundman_grid_to_map(player_cell);
 
-    setup_linear_motion(player_coords.x, player_coords.y, cell_coords.x, cell_coords.y, MOTION_STEPS, state_addr,
-                        motion);
+    setup_linear_motion(player_coords.x, player_coords.y, cell_coords.x, cell_coords.y, MOTION_STEPS, state, motion);
 
     setMinigameCountdown(state, NEXT_COUNTDOWN_FRAMES);
     state->unk_00 = STATE_AFTER_COUNTDOWN;
@@ -1117,32 +1120,28 @@ Next battle_clearGroundmanMinigameEntries3and4(void) {
 }
 
 /* ── sub_809323A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: minigame_setCountdown_80931FA has no typed C interface yet */
-static inline void call_sub_80931FA(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(minigame_setCountdown_80931FA);
-}
+u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value);
 
 /* Set the X/Y velocity that moves from the start point to the target in `steps` steps,
- * then hand the step count to minigame_setCountdown_80931FA. */
-void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5,
+ * then set the minigame countdown to the step count. */
+void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps,
+                         Rec_handle_confirm_cancel_input_state *minigame_state,
                          Rec_offset_ow_player_coords_params *motion) {
-    u32 velocity_x = (u32)bios_divide(target_x - start_x, steps).quotient;
+    u32 velocity_x = bios_divide(target_x - start_x, steps).quotient;
     motion->unk_04 = velocity_x;
 
-    u32 velocity_y = (u32)bios_divide(target_y - start_y, steps).quotient;
+    u32 velocity_y = bios_divide(target_y - start_y, steps).quotient;
     motion->unk_08 = velocity_y;
 
-    call_sub_80931FA(steps, r5);
+    setMinigameCountdown(minigame_state, steps);
 }
 
 /* sub_809323A(r0 = target X, r1 = target Y, r2 = start X, r3 = start Y,
- *             r4 = step count, r5 = passed to minigame_setCountdown_80931FA, r7 = motion data) */
+ *             r4 = step count, r5 = minigame state, r7 = motion data) */
 Next sub_809323A(void) {
-    SET_FLAGS_ADD(R4, 0); /* C = V = 0, unless minigame_setCountdown_80931FA changes them */
-    setup_linear_motion(R0, R1, R2, R3, R4, R5, G(Rec_offset_ow_player_coords_params, R7));
+    SET_FLAGS_ADD(R4, 0); /* C = V = 0 */
+    setup_linear_motion(R0, R1, R2, R3, R4, G(Rec_handle_confirm_cancel_input_state, R5),
+                        G(Rec_offset_ow_player_coords_params, R7));
     RETURN_TO_CALLER();
 }
 

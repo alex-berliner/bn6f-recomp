@@ -37,3 +37,11 @@ def test_a_wrong_constant_is_found_through_a_parameter() -> None:
 
 def test_a_caller_of_another_label_is_not_compared() -> None:
     assert fixed_args.check({"owner": CALLEE, "caller": CALLER}, {"caller": {"loc_8002774"}}) == ([], [])
+
+
+def test_a_pointer_and_the_place_it_is_read_from_are_two_values(monkeypatch) -> None:
+    monkeypatch.setattr(fixed_args, "symbols", lambda: {"A_list": 0x0811F0F8, "&list": 0x0811F0F8, "list": 0x0811F10C})
+    callee = CALLEE.replace("G(u32, ICONS)", "G(u32, A_list)")
+    good = CALLER.replace("G(u32, MY_ICONS)", "(u32 *)&list")
+    assert len(fixed_args.check({"owner": callee, "caller": good}, {"caller": {"owner"}})[0]) == 1
+    assert fixed_args.check({"owner": callee, "caller": good.replace("&list", "list")}, {"caller": {"owner"}})[1]

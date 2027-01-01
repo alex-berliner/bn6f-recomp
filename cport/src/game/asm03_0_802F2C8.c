@@ -1209,14 +1209,14 @@ Next startScreen_runTriggerHandler_802FC9C(void) {
 
 /* ── startScreen_initGfx_802FCC0 ── */
 void zero_fill_vram_zeroFillVRAM(void);
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 void zero_fill_bg_tile_id_blocks(void);
 
 /* Clear VRAM, load the start screen graphics and palettes, then zero the BG tile ID blocks. */
 void init_start_screen_gfx_startScreen_initGfx_802FCC0(void) {
     zero_fill_vram_zeroFillVRAM();
     /* The asset list is not empty, so the two carry-over values are never passed through. */
-    process_copy_list(A_initRefs_802FCD8);
+    process_copy_list(initRefs_802FCD8);
     zero_fill_bg_tile_id_blocks();
 }
 
@@ -1707,28 +1707,13 @@ Next camera_init_802FF4C(void) {
 }
 
 /* ── camera_802FFF4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 work_c;
-} call_camera_doShakeEffect_80301e8_result;
-/* register form: generated wrapper: camera_doShakeEffect_80301e8 has no typed C interface yet */
-static inline call_camera_doShakeEffect_80301e8_result call_camera_doShakeEffect_80301e8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(camera_doShakeEffect_80301e8);
-    return (call_camera_doShakeEffect_80301e8_result){R4};
-}
-
-typedef struct {
-    u32 work_a, work_b, work_c, camera, work_d, work_e, work_f, work_g, work_h, work_i, work_j;
-    bool z, n, c, v;
-} call_camera_dispatchUpdate_8030054_result;
-/* register form: generated wrapper: camera_dispatchUpdate_8030054 has no typed C interface yet */
-static inline call_camera_dispatchUpdate_8030054_result call_camera_dispatchUpdate_8030054(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(camera_dispatchUpdate_8030054);
-    return (call_camera_dispatchUpdate_8030054_result){
-        R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+void camera_doShakeEffect(Rec_camera_doShakeEffect_cam *cam);
+void dispatch_camera_update(Camera *camera, const u32 *handlers);
+void nullsub_7_body(void);
+void camera_load_position_from_source(Camera *camera);
+void camera_apply_delta_to_render_info_scroll(Camera *camera);
+void camera_applyScrollToBgLayers(Camera *camera);
+void apply_scroll_delta_to_bg_scroll(Rec_apply_scroll_delta_to_bg_scroll_camera *camera);
 
 u32 camera_save_position_camera_SavePosition_803011A(Camera *camera);
 /* generated wrapper: camera_SavePosition_803011A calls its typed function camera_save_position_camera_SavePosition_803011A directly (C values, no guest registers) */
@@ -1736,58 +1721,66 @@ static inline void call_camera_SavePosition_803011A(Camera *camera) {
     camera_save_position_camera_SavePosition_803011A(camera);
 }
 
+/* Values of the camera's PositionUpdateMode. */
+enum { POSITION_UPDATE_NONE = 0, POSITION_UPDATE_FROM_SOURCE = 1 };
+
+/* Values of the camera's Mode: byte offsets into the mode handler table. */
+enum {
+    CAMERA_UPDATE_RENDER_INFO_SCROLL = 0x0,
+    CAMERA_UPDATE_RENDER_INFO_SCROLL_ALT = 0x4,
+    CAMERA_UPDATE_BG_LAYER_SCROLL = 0x8,
+    CAMERA_UPDATE_BG_SCROLL_DELTA = 0xC,
+    CAMERA_UPDATE_RENDER_INFO_SCROLL_LAST = 0x10
+};
+
 /* camera_802FFF4: 0802FFF4-08030054 THUMB, bn6f asm03_0.s:22086
- * Runs the camera's shake-effect handler, the shake update, the dispatch update,
- * the mode handler, and then saves the position. Keeps r4-r9 and r12 as they were on entry.
- * Leaves r10 and r11 as the dispatch update left them. */
-
-typedef struct {
-    u32 r4;
-    GameState *r5;
-    u32 r6, r7, r8, r9, r12;
-} camera_saved_regs_t;
-
-/* register form: the handler is called through a code address (`mov lr, pc; bx r0`)
- * with r0 = handler, r1 = table offset and r5 = camera. The handler may change r5,
- * so the camera pointer it leaves in r5 is returned. */
-static u32 call_camera_handler(u32 camera, u32 handler, u32 offset) {
-    R5 = camera;
-    R0 = handler;
-    R1 = offset;
-    GUEST_CALL_ADDR(handler);
-    return R5;
-}
-
+ * Runs one frame of the camera: the position update, the shake effect, the dispatch update
+ * and the mode handler, then saves the position. */
 void camera_update(void) {
     Camera *camera = eToolkit.CameraPtr;
 
-    /* Shake-effect handler, picked by the shake index (word table, index scaled by 4). */
-    u32 shake_offset = (u32)camera->PositionUpdateMode << 2;
-    /* Shake-effect handler table */
-    u32 camera_addr =
-        call_camera_handler((u32)(uintptr_t)camera, off_8030034[shake_offset / sizeof(*off_8030034)], shake_offset);
+    switch (camera->PositionUpdateMode) {
+    case POSITION_UPDATE_NONE:
+        nullsub_7_body();
+        break;
+    case POSITION_UPDATE_FROM_SOURCE:
+        camera_load_position_from_source(camera);
+        break;
+    default:
+        break; /* past the end of the handler table: out of domain */
+    }
 
-    call_camera_doShakeEffect_80301e8(camera_addr);
+    camera_doShakeEffect((Rec_camera_doShakeEffect_cam *)camera);
 
-    /* The dispatch update can move the camera pointer, so use the one it returns. */
-    camera_addr = call_camera_dispatchUpdate_8030054(camera_addr).camera;
-    camera = (Camera *)(uintptr_t)camera_addr;
+    /* The dispatch update's handler table is a ROM table that no header declares. */
+    dispatch_camera_update(camera, camera_update_handlers);
 
-    /* Mode handler. The table offset is the raw mode byte, not scaled, as in the original. */
-    u32 mode = camera->Mode;
-    /* Camera mode handler table */
-    camera_addr = call_camera_handler(camera_addr, off_8030040[mode / sizeof(*off_8030040)], mode);
+    switch (camera->Mode) {
+    case CAMERA_UPDATE_RENDER_INFO_SCROLL:
+    case CAMERA_UPDATE_RENDER_INFO_SCROLL_ALT:
+    case CAMERA_UPDATE_RENDER_INFO_SCROLL_LAST:
+        camera_apply_delta_to_render_info_scroll(camera);
+        break;
+    case CAMERA_UPDATE_BG_LAYER_SCROLL:
+        camera_applyScrollToBgLayers(camera);
+        break;
+    case CAMERA_UPDATE_BG_SCROLL_DELTA:
+        apply_scroll_delta_to_bg_scroll((Rec_apply_scroll_delta_to_bg_scroll_camera *)camera);
+        break;
+    default:
+        break; /* not an entry of the handler table: out of domain */
+    }
 
-    call_camera_SavePosition_803011A(G(Camera, camera_addr));
+    call_camera_SavePosition_803011A(camera);
 }
 
-/* Entry point: the callee calls above clobber r4-r9 and r12, so the values from entry
- * are kept and written back, as the original's push/pop does. */
+/* Entry point: the callees can change r4-r9 and r12, so the values from entry
+ * are kept and written back, as the original's push/pop does. r10 and r11 stay
+ * as the dispatch update leaves them. */
 Next camera_802FFF4(void) {
-    camera_saved_regs_t saved = {R4, G(GameState, R5), R6, R7, R8, R9, R12};
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7, entry_r8 = R8, entry_r9 = R9, entry_r12 = R12;
     camera_update();
-    R4 = saved.r4, R5 = (u32)(uintptr_t)saved.r5, R6 = saved.r6, R7 = saved.r7, R8 = saved.r8, R9 = saved.r9,
-    R12 = saved.r12;
+    R4 = entry_r4, R5 = entry_r5, R6 = entry_r6, R7 = entry_r7, R8 = entry_r8, R9 = entry_r9, R12 = entry_r12;
     RETURN_TO_CALLER();
 }
 
@@ -5380,11 +5373,6 @@ enum {
     CHECK_FIRST_POINT_ONLY = 1,
     FOLLOW_STEP_DONE_BITS = 0x3
 };
-
-typedef struct {
-    u32 stepFlags;
-    u32 moved;
-} FollowStepResult;
 
 /* Camera follow step: project the world position to the screen, compute the scroll correction against the
  * boundary line, and move the camera by half of it. The Y component is negated before and after the

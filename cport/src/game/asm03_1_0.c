@@ -2088,7 +2088,7 @@ Next map_beginEnterMapOnWarpStep4_80342EC(void) {
 }
 
 /* ── decompJackInAnimationGfx_8034314 ── */
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 void reset_entity_records(void);
 /* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
@@ -2108,7 +2108,7 @@ static inline void call_sub_80465A0(u32 frameList) {
  * frame list (tile 0x39 entries for tiles 0..E, 0xFF terminator). */
 void jack_in_animation_gfx(Rec_jack_in_animation_gfx_obj *obj) {
     /* the copy list is not empty, so the two carried-through arguments are unused */
-    process_copy_list(A_initRefs_8034338);
+    process_copy_list(initRefs_8034338);
 
     obj->unk_03 = 0;
     obj->unk_06 = off_8034400.unk_08;
@@ -3922,55 +3922,58 @@ Next npc_80350BC(void) {
 }
 
 /* ── npc_spawnOverworldNPCObjectsForMap ── */
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool event_flag_1721_set(void) {
-    R0 = 0x17; /* EVENT_1721 >> 8 */
-    R1 = 0x21; /* EVENT_1721 & 0xFF */
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG(); /* Z set if flag is clear */
-}
-
-/* register form: calls npc_freeAllObjectsThenSpawnObjectsFromList outside this file, which has no typed C interface yet */
-static void spawn_npc_object_list(u32 script_ptr, u32 map_num_x4, u32 area_array, u32 game_state) {
-    R0 = script_ptr;
-    R1 = map_num_x4;
-    R2 = area_array;
-    R3 = game_state;
-    GUEST_CALL(npc_freeAllObjectsThenSpawnObjectsFromList);
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+NpcListResult switch_npc_list(const u32 *list, u32 entry_script, u32 *bitfield_entry);
 
 /* Spawn overworld NPC objects for the current map, unless EVENT_1721 is set.
  * Indexes into the per-group NPC list table (real-world or internet) using
- * MapGroup and MapNumber from the game state, then delegates to the spawn routine. */
-void npc_spawn_overworld_npc_objects(void) {
-    if (event_flag_1721_set()) {
-        return;
+ * MapGroup and MapNumber from the game state, then switches to that list.
+ * `script` is returned unchanged when the event flag blocks the spawn. */
+MapNpcSpawn spawn_map_npcs(u32 script) {
+    MapNpcSpawn spawn;
+
+    EventFlagByte flag = story_flag_test_from_immediate(EVENT_1721 >> 8, EVENT_1721 & 0xFF);
+    if (flag.value & flag.mask) {
+        spawn.script = script;
+        spawn.bitfield_entry = flag.address;
+        return spawn;
     }
 
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
     u32 map_number = game_state->MapNumber;
 
-    const u32 *npc_list_base;
+    const u32 *group_table;
     if (map_group >= INTERNET_MAP_GROUP_START) {
-        npc_list_base = NPCList_maps80;
+        group_table = NPCList_maps80;
         map_group -= INTERNET_MAP_GROUP_START;
     } else {
-        npc_list_base = NPCList_maps00;
+        group_table = NPCList_maps00;
     }
 
-    u32 area_array = npc_list_base[map_group];
-    u32 map_num_x4 = map_number << 2;
-    u32 script_ptr = LD32(area_array + map_num_x4);
+    u32 area_lists = group_table[map_group];
+    /* the group table's entries are still u32 */
+    const u32 *npc_list = ((const u32 *const *)(uintptr_t)area_lists)[map_number];
 
-    /* The callee reads R0-R3; mirror what the original assembly had in those
-     * registers at the point of the bl. */
-    spawn_npc_object_list(script_ptr, map_num_x4, area_array, (uintptr_t)game_state);
+    u32 bitfield_entry = (uintptr_t)game_state;
+    NpcListResult list_result = switch_npc_list(npc_list, area_lists, &bitfield_entry);
+
+    spawn.script = list_result.script;
+    spawn.bitfield_entry = bitfield_entry;
+    return spawn;
 }
 
-/* npc_spawnOverworldNPCObjectsForMap(r10 = toolkit ptr) -> r0-r3 from callees */
+void npc_spawn_overworld_npc_objects(void) {
+    spawn_map_npcs(0);
+}
+
+/* npc_spawnOverworldNPCObjectsForMap(r10 = toolkit ptr) -> r2, r3 from callees */
 Next npc_spawnOverworldNPCObjectsForMap(void) {
-    npc_spawn_overworld_npc_objects();
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
+    MapNpcSpawn spawn = spawn_map_npcs(R2);
+    R2 = spawn.script;
+    R3 = spawn.bitfield_entry;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 

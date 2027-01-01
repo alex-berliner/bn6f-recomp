@@ -8,11 +8,14 @@
 G(u32, 0x06007400)). A rewrite that calls draw_arena_tiles() directly has to repeat that constant. A wrong one passes the function's own test when
 the callee returns early in all its calls: battle_tickObjectFrameRefreshSprites_8125198 passed 0x0600A000 (2026-12-30; two routes failed).
 Only callers whose original calls that entry are compared: another label of the same code may load another value (sprite_initGuiSprite, loc_8002774).
+A data symbol counts as its address, and one that reads a pointer in the ROM as that pointer: pet_menu_frame() passed the table that off_811F0F8
+points to where the callee takes the address of the pointer, and 25 routes had a wrong color (2027-01-01).
 A caller's argument that is one of its own parameters is followed to its calls in the same part. Arguments that are no constants are not compared.
 """
 from __future__ import annotations
 
 import argparse
+import functools
 import re
 import sys
 from collections.abc import Iterable
@@ -20,6 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools/abi")]
+import gamepaths  # noqa: E402
 import lint  # noqa: E402
 import tree  # noqa: E402
 
@@ -27,6 +31,25 @@ FUNCTION = re.compile(r"^(static )?(?:inline )?((?:const |struct )*\w+ \*?)(\w+)
 ENUM = re.compile(r"\benum\s*\w*\s*\{([^}]*)\}")
 ENTRY = re.compile(r"^(\w+)\s*=\s*(.+)$", re.S)
 NUMBER = re.compile(r"\(?-?(?:0[xX][0-9a-fA-F]+|\d+)[uUlL]*\)?$")
+ADDRESS = re.compile(r"^#define A_(\w+) (0x[0-9A-Fa-f]+)u?\b", re.M)
+DATA = re.compile(r"^#define (\w+) \(\s*(\*?)\s*\((.*?)\)\s*\(uintptr_t\)A_(\w+)\)", re.M)
+ROM = range(0x08000000, 0x0A000000)
+
+
+@functools.lru_cache(None)
+def symbols() -> dict[str, int]:
+    """What the headers' data names are worth as an argument: `A_x`, an array `x` and `&x` its address, a pointer `x` in the ROM its value."""
+    text = "\n".join(f.read_text() for f in sorted((ROOT / "cport/include").glob("*.h")))
+    at = {m[1]: int(m[2], 16) for m in ADDRESS.finditer(text)}
+    rom = Path(gamepaths.ORIG_ROM).read_bytes() if Path(gamepaths.ORIG_ROM).exists() else b""
+    out = {f"A_{n}": a for n, a in at.items()}
+    for name, read, kind, symbol in DATA.findall(text):
+        if (a := at.get(symbol)) is None:
+            continue
+        out[f"&{name}" if read else name] = a
+        if read and kind.count("*") > 1 and a in ROM and a - ROM.start + 4 <= len(rom):
+            out[name] = int.from_bytes(rom[a - ROM.start:][:4], "little")
+    return out
 
 
 def split(args: str) -> list[str]:
@@ -65,8 +88,10 @@ class Part:
             was = arg = arg.strip()
             if m := re.fullmatch(r"G\([^,()]+,(.*)\)", arg, re.S):
                 arg = m[1]
-            arg = re.sub(r"^\((?:const |struct )*[A-Za-z_]\w*(?: \w+)*[ *]*\)(?=[\w(])", "", arg.strip())
+            arg = re.sub(r"^\((?:const |struct )*[A-Za-z_]\w*(?: \w+)*[ *]*\)(?=[\w(&])", "", arg.strip())
             arg = self.enums.get(arg, arg)
+            if (known := symbols().get(arg)) is not None:
+                return known
             if NUMBER.match(arg):
                 return int(arg.strip("()").rstrip("uUlL"), 0) & 0xFFFFFFFF
             if arg == was:

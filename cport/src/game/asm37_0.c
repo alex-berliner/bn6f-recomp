@@ -8126,15 +8126,7 @@ static inline void call_crt0_start_800027C(void) {
     call_boot_routine();
 }
 
-typedef struct {
-    u32 r0, r2, r3, r4, r5, r6, r7, r8, r12;
-    bool c, v;
-} call_rfu_initLinkSession_result;
-/* register form: generated wrapper: rfu_initLinkSession has no typed C interface yet */
-static inline call_rfu_initLinkSession_result call_rfu_initLinkSession(void) {
-    GUEST_CALL(rfu_initLinkSession);
-    return (call_rfu_initLinkSession_result){R0, R2, R3, R4, R5, R6, R7, R8, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+u32 init_link_session(u32 *interrupt_master_enable_register_address);
 
 void store_byte_200BC55(u8 value);
 /* generated wrapper: rfu_setLinkStatusByte_813D62C calls its typed function store_byte_200BC55 directly (C values, no guest registers) */
@@ -8142,23 +8134,27 @@ static inline void call_sub_813D62C(u32 value) {
     store_byte_200BC55((u8)value);
 }
 
+enum {
+    LINK_STATE_ADVANCE = 4 /* added to the link state byte once a session is up */
+};
+
 /* rfu_tryInitLink: 0813DAC0-0813DADC THUMB, bn6f asm37_0.s:4869.
- * Start the RFU and open a link session. If the session came up, add 4 to the
- * byte at link_state+2, then close with a zero argument to rfu_setLinkStatusByte_813D62C. */
+ * Start the RFU and open a link session. If the session came up, advance the
+ * link state byte, then set the link status byte to zero. */
 void try_init_link(Rec_try_init_link_link_state *link_state) {
     call_crt0_start_800027C();
 
-    call_rfu_initLinkSession_result session = call_rfu_initLinkSession();
-    if (session.r0 != 0) {
-        u8 counter = link_state->unk_02;
-        link_state->unk_02 = counter + 4;
+    /* Filled in by the session setup; nothing here needs it afterwards. */
+    u32 interrupt_master_enable_address = 0;
+    u32 session_started = init_link_session(&interrupt_master_enable_address);
+    if (session_started != 0) {
+        link_state->unk_02 += LINK_STATE_ADVANCE;
     }
 
     call_sub_813D62C(0);
 }
 
-/* rfu_tryInitLink: inputs r5; no results of its own. The callees leave
- * r2 r3 r6 r7 r8 r12 as the original does. */
+/* rfu_tryInitLink: takes the link state; no results of its own. */
 Next rfu_tryInitLink(void) {
     try_init_link(G(Rec_try_init_link_link_state, R5));
     RETURN_TO_CALLER();

@@ -2208,7 +2208,7 @@ Next link_waitBothRecordsThenAdvancePuzzle_812F858(void) {
 
 /* ── dispatchByByte3Offset_812F904 ── */
 /* the handlers of off_812F918 (typed functions, called directly) */
-LinkSceneResult update_link_folder_scene(u32 modeArg, u32 scene);
+LinkSceneResult update_link_folder_scene(u32 modeArg, SubMenu *scene);
 LinkChoiceResult update_link_choice(SubMenu *menu);
 /* Calls one entry of the battle sub-state handler table at off_812F918.
  * The entry is selected by the byte at offset 3 of the object in r5.
@@ -2224,7 +2224,7 @@ static void dispatch_battle_substate(Rec_dispatch_battle_substate_object *object
     u32 index = object->unk_03; /* sub-state index stored in the object */
     switch (index) {
     case RUN_LINK_CHECK_RECORDS_AND_OPEN_FOLDER_SCREEN_812F920:
-        update_link_folder_scene(0, (uintptr_t)object);
+        update_link_folder_scene(0, (SubMenu *)object);
         break;
     case RUN_LINK_CHECK_RECORDS_ON_FOLDER_SCREEN_812FA0C:
         update_link_choice((SubMenu *)object);
@@ -2428,7 +2428,8 @@ static LinkSceneResult link_scene_flags(u32 value, u32 field, u32 expected, u32 
     return (LinkSceneResult){value, field, expected, remaining, left, right, flagValue};
 }
 
-LinkSceneResult update_link_folder_scene(u32 modeArg, u32 scene) {
+LinkSceneResult update_link_folder_scene(u32 modeArg, SubMenu *scene_ptr) {
+    u32 scene = (u32)(uintptr_t)scene_ptr;
     enum { RECORD_SIZE = 0x10, UNSET_MARKER = 0xFEDB, FOLDER_MARKER = 0xFEDC };
 
     ST8(scene + 0x10, 0x13);
@@ -2531,7 +2532,7 @@ LinkSceneResult update_link_folder_scene(u32 modeArg, u32 scene) {
 
 Next link_checkRecordsAndOpenFolderScreen_812F920(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6;
-    LinkSceneResult result = update_link_folder_scene(R3, R5);
+    LinkSceneResult result = update_link_folder_scene(R3, G(SubMenu, R5));
     R4 = saved4, R5 = saved5, R6 = saved6;
     R0 = result.value, R1 = result.field;
     R2 = result.expected, R3 = result.remaining;

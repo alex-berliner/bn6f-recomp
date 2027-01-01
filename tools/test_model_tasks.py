@@ -157,6 +157,8 @@ def test_names_of_registers_are_refused() -> None:
     new = "u32 step(u32 carried_value, u32 timer) {\n    return carried_value + timer;\n}\nNext Step(void) {\n    u32 saved_r4 = R4;\n}\n"
     assert mt.register_names(new, "") == ["carried_value"]
     assert mt.register_names(new, "u32 step(u32 carried_value);") == []
+    field = "void step(AIAttackVars *vars) {\n    vars->ScratchWords[0] = vars->scratch_value;\n}\n"
+    assert mt.register_names(field, "") == ["scratch_value"]          # a field of the shared structs is a real name
     adapter = "/* step(r0 = x); r7 is kept */\nNext step(void) {\n    u32 saved_r7 = R7;\n    run(R0);\n    R7 = saved_r7;\n    RETURN_TO_CALLER();\n}\n"
     assert mt.register_names(adapter, "") == [] and mt.register_names(adapter + new, "") == ["carried_value"]
 

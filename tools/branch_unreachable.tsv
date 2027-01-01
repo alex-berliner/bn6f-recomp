@@ -76,3 +76,30 @@ rfu_stepLinkSetupState_803C888	jump 0x803c89a	rfu_setSlotRecvBuffers_8146D40 ret
 battle_endRelatedObject2Anim_80F0700	jump 0x80f0706	A bug of the original, fixed in the C (docs/ORIGINAL_BUGS.md 1): the two differ there on purpose.
 battleObject_auraInit_80C57F4	0x80c5838; next 0x80c5836	A bug of the original, fixed in the C (docs/ORIGINAL_BUGS.md 2): the original returns to a wrong address there, so no call comes back.
 battleObject_t3_0x2_initMovingHitbox_80C51CC	0x80c5218; next 0x80c5216	A bug of the original, fixed in the C (docs/ORIGINAL_BUGS.md 2): the original returns to a wrong address there, so no call comes back.
+battleObject_updateBarrierStatus_801A802	jump 0x801a846; jump 0x801a852	Kinds 8 and 0xa with no barrier HP left at 0x801a82a and 0x801a81e already, and nothing writes the HP in between.
+battle_findNearestFlaggedPanelAhead	jump 0x80d2dfa	The list goes outward column by column, so a later entry is never nearer in its column distance.
+battle_type4Obj0CInit_80E121C	jump 0x80e127e	The same test of the same NameID passed at 0x80e1228, and nothing writes the NameID in between.
+battle_updateFallIntoHole	jump 0x80c13a6	battle_updateSpriteIfRelatedActive_80C1466 made the same four tests just before and returned 1.
+object_hopAcrossPanels	next 0x80c9a40	object_isPanelSolid is nonzero only for a panel on the grid (1..6 x 1..3), the same test as object_isValidPanel.
+battle_collectKeyItemSurplus	jump 0x8135eb2	The byte at +3 of the ROM records of the four key items (0xc4, 0x11c, 0x120, 0x14c) is 1, 3, 1 and 1.
+battle_spawnRelatedObject2	jump 0x801137c	The entry sets r3 to 0 itself; only the entry loc_8011368 brings another value.
+link_checkRecordsAndOpenFolderScreen_812F920	jump 0x812f986	r3 starts at 8 and each of the two records shifts it right twice, or the loop is left; so it is 0 at the `tst r3,r3` after the loop. The loop runs twice: r7 is the first record + 0x10.
+somethingWriteChipParams_80126E4	jump 0x8012730	The entry sets r4 to 1 itself; only the entry loc_80126EA sets it to 0.
+loc_80126EA	0x8012732; next 0x8012730	The entry sets r4 to 0 itself; only the entry somethingWriteChipParams_80126E4 sets it to 1.
+sub_810CEAE	next 0x810cef0	Both sides are the row of the object itself (r1 is loaded again from r5 at 0x810cee4), so they are always equal.
+battleMenu_navigate_8047950	jump 0x80479b0	The halfword at +0x12 is nonzero at 0x804797a already, and no call lies between.
+rfu_tryInitLink	jump 0x813dacc	rfu_initLinkSession gives rfu_initializeAPI constant arguments that pass all its checks, so it always returns 1.
+shellSortByKey	jump 0x30069ee	r2 starts at the gap (mov r0,r5 at 0x3006a40, mov r2,r0) and only grows, so r2 - r5 is never negative at the first test.
+link_chooseOfTwoAndSync_812F628	jump 0x812f706	r3 starts at 8 and each of the two records shifts it right twice, or the loop is left; so it is 0 at the `tst r3,r3` after the loop. The loop runs twice: r7 is the first record + 0x10.
+link_updateChoiceInput_812C884	jump 0x812c990	r3 starts at 8 and each of the two records shifts it right twice, or the loop is left; so it is 0 at the `tst r3,r3` after the loop. The loop runs twice: r7 is the first record + 0x10.
+link_state16TwoChoiceInput_812E08C	jump 0x812e18e	r3 starts at 8 and each of the two records shifts it right twice, or the loop is left; so it is 0 at the `tst r3,r3` after the loop. The loop runs twice: r7 is the first record + 0x10.
+link_chooseOfTwoAndSync_812F628	jump 0x812f79a	link_getEntryPairCode_81324A8 returns only 1, 2, 3, 4, 8 or 0xff, and all but 4 left before.
+link_state16TwoChoiceInput_812E08C	jump 0x812e232	link_getEntryPairCode_81324A8 returns only 1, 2, 3, 4, 8 or 0xff, and all but 4 left before.
+link_updateChoiceInput_812C884	jump 0x812ca34	link_getEntryPairCode_81324A8 returns only 1, 2, 3, 4, 8 or 0xff, and all but 4 left before.
+loc_812BA1C	0x812ba66	r4 is the constant 6 set at 0x812ba5a, so neither bit 0x10 nor bit 8 is ever set.
+loc_812BA1C	next 0x812ba64	r4 is the constant 6 set at 0x812ba5a, so neither bit 0x10 nor bit 8 is ever set.
+loc_812BA1C	jump 0x812ba74	r4 is the constant 6 set at 0x812ba5a, so neither bit 0x10 nor bit 8 is ever set.
+submenuDrawHpGauges	jump 0x801e534	r0 is 0xd1d6 + 2 here, so the add that sets the flags never gives 0.
+aiAttackVars_updateIllusionSpawnState_80EB79C	0x80eb81a	AiAttackParam is set to 0 at 0x80eb7d8 and nothing called before the test writes it.
+aiAttackVars_updateIllusionSpawnState_80EB79C	next 0x80eb818	AiAttackParam is set to 0 at 0x80eb7d8 and nothing called before the test writes it.
+shuffleFolder_800A570	jump 0x800a5b4	A folder of only giga chips: the folder rules allow at most five or so, and with no other chip the original never returns.

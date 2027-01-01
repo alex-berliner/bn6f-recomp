@@ -227,67 +227,221 @@ Next battle_checkPanelSpanAllPass_8026510(void) {
 /*
  * Beast Out jump lock-on dispatch (0x08026554).
  *
- * The caller supplies a panel coordinate (x, y) and a check id. If the
- * coordinate is inside the 6x3 playfield, the check id selects a handler from
- * the game's jump table; otherwise entry 0 (the "own panel" lookup) runs. The
- * handler runs with the caller's live register state, so the dispatch
- * prepares that state and calls the handler through its address. The handler's
- * results are this function's outputs. The caller's coordinate registers are
- * restored on return.
+ * The caller supplies a panel coordinate and a check id. If the coordinate is
+ * inside the 6x3 playfield, the check id selects which lock-on check runs for
+ * it. Otherwise check 0 (the object's own panel) runs.
  */
 
-/* Jump table at jt_8026584: one handler address per lock-on check id. */
-#define LOCKON_JUMP_TABLE A_jt_8026584
+PanelXY get_object_panel_xy(BattleObject *object);
+TargetablePanel probe_panel_chain(BattleObject *object, u32 limit_column, u32 row);
+facing_offsets_result check_facing_offsets_8026753(BattleObject *object, u32 base, u32 dir);
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE run_facing_offset_check(BattleObject *obj,
+                                                                                    BattleObject *objectAddress,
+                                                                                    u32 basePosition,
+                                                                                    u32 frontDirection);
+facing_offsets_result check_facing_offsets_8026761(BattleObject *obj, u32 base, u32 dir);
+facing_offsets_result check_facing_offsets_table(BattleObject *obj, u32 base, u32 direction);
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_facing_panel_alliance(BattleObject *object,
+                                                                                        BattleObject *objectAddress,
+                                                                                        u32 base, u32 dir);
+facing_offsets_result check_facing_offsets_table_b(BattleObject *obj, u32 base, u32 direction);
+facing_offsets_result run_fixed_facing_offset_check(BattleObject *obj, u32 base, u32 dir);
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_facing_offsets_and_alliance(BattleObject *object,
+                                                                                              u32 base_position,
+                                                                                              u32 facing_scale);
+ScanPanelResult scan_object_panel_pattern(u32 panel_x, u32 panel_y, BattleObject *caller_r5);
+facing_offsets_result checkFacingTileMatch(BattleObject *object, u32 panel_x, u32 panel_y);
+facing_offsets_result check_facing_default_table(BattleObject *obj, u32 base, u32 dir);
+facing_offsets_result check_beast_jump_facing_offsets(BattleObject *obj, u32 base, u32 direction);
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE find_jump_lock_on_target(
+    BattleObject *unit, u32 origin_column, u32 origin_row,
+    const PanelOffset_battle_findTargetablePanelInOffsets_8026450 *offsets);
+facing_offsets_result beast_jump_lockon_facing_check(BattleObject *obj, u32 base, u32 front_direction);
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_facing_offsets_and_apply_sub_802670E(
+    BattleObject *object, BattleObject *object_address, u32 base_position, u32 front_direction);
+facing_offsets_result run_facing_tile_check(BattleObject *obj, u32 base, u32 dir);
+facing_offsets_result check_any_adjacent_tile(BattleObject *obj, u32 origin, u32 direction);
 
-/* Look up the handler address for check `mode` at panel (x, y).
- * A panel outside the 6x3 playfield uses check 0 (the "own panel" lookup). */
-static u32 lockon_handler_for(u32 panel_x, u32 panel_y, u32 mode) {
-    if (panel_x < 1 || panel_x > 6 || (s32)panel_y < 1 || panel_y > 3) {
-        mode = 0;
-    }
-    return jt_8026584[mode];
-}
+enum { PLAYFIELD_COLUMNS = 6, PLAYFIELD_ROWS = 3 };
+
+/* Lock-on check ids, in the order of the game's handler table. */
+enum {
+    LOCKON_CHECK_OWN_PANEL = 0,
+    LOCKON_CHECK_PANEL_CHAIN = 1,
+    LOCKON_CHECK_FACING_TABLE_A = 2,
+    LOCKON_CHECK_FACING_ALLIANCE_A = 3,
+    LOCKON_CHECK_FACING_TABLE_C = 4,
+    LOCKON_CHECK_FACING_TABLE_D = 5,
+    LOCKON_CHECK_FACING_ALLIANCE_B = 6,
+    LOCKON_CHECK_FACING_TABLE_B = 7,
+    LOCKON_CHECK_FIXED_FACING = 8,
+    LOCKON_CHECK_FACING_ALLIANCE_C = 9,
+    LOCKON_CHECK_PANEL_PATTERN = 10,
+    LOCKON_CHECK_FACING_TILE_MATCH = 11,
+    LOCKON_CHECK_DEFAULT_TABLE = 12,
+    LOCKON_CHECK_BEAST_JUMP_OFFSETS = 13,
+    LOCKON_CHECK_FIND_TARGET = 14,
+    LOCKON_CHECK_BEAST_JUMP_FACING = 15,
+    LOCKON_CHECK_FACING_ALLIANCE_D = 16,
+    LOCKON_CHECK_FACING_TILE = 17,
+    LOCKON_CHECK_ANY_ADJACENT = 18
+};
+
+/* The two values a lock-on check yields, and the object it was run for. */
+typedef struct {
+    u32 first_value;
+    u32 second_value;
+    BattleObject *object;
+} LockOnDispatch;
 
 /* Run the lock-on check selected by `mode` for panel (x, y).
- *
- * register form: no C form exists. The handler is reached through a code
- * address and must be entered with the live register state: the panel
- * coordinates in the argument registers and the coordinate registers, the
- * handler's entry address and the jump table address in the scratch registers,
- * and the caller's coordinate registers restored afterwards. It leaves its
- * results in the output registers, which this function outputs. A typed call
- * cannot pass that state through, so the guest registers are driven directly
- * around the single indirect call, and this function is left as it is.
- */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-LockOnResult run_lockon_check(u32 x, u32 y, u32 mode, u32 entry_r4, BattleObject *object) {
-    /* the guest calls below take these registers from here */
-    R4 = entry_r4;
-    R5 = (u32)(uintptr_t)object;
-    u32 handler = lockon_handler_for(x, y, mode);
-    u32 saved_coord_x = R6; /* caller's coordinate registers, restored after the call */
-    u32 saved_coord_y = R7;
-    u32 table = LOCKON_JUMP_TABLE;
+ * A panel outside the playfield uses the "own panel" lookup. */
+static LockOnDispatch dispatch_lockon_check(u32 x, u32 y, u32 mode, BattleObject *object) {
+    LockOnDispatch result = {0, 0, object};
 
-    R0 = x; /* handler arguments: panel coords */
-    R1 = y;
-    R6 = x; /* handlers read the coords from the coordinate registers */
-    R7 = y;
-    R2 = handler; /* dispatch leaves the handler entry address ... */
-    R3 = table;   /* ... and the jump table address */
+    if (x == 0 || x > PLAYFIELD_COLUMNS || y == 0 || y > PLAYFIELD_ROWS) {
+        mode = LOCKON_CHECK_OWN_PANEL;
+    }
 
-    GUEST_CALL_ADDR(handler);
+    switch (mode) {
+    case LOCKON_CHECK_OWN_PANEL: {
+        PanelXY panel = get_object_panel_xy(object);
+        result.first_value = panel.x;
+        result.second_value = panel.y;
+        break;
+    }
+    case LOCKON_CHECK_PANEL_CHAIN: {
+        TargetablePanel panel = probe_panel_chain(object, x, y);
+        result.first_value = panel.column;
+        result.second_value = panel.row;
+        break;
+    }
+    case LOCKON_CHECK_FACING_TABLE_A: {
+        facing_offsets_result check = check_facing_offsets_8026753(object, x, y);
+        result.first_value = check.found;
+        result.second_value = check.offset;
+        break;
+    }
+    case LOCKON_CHECK_FACING_ALLIANCE_A: {
+        PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check =
+            run_facing_offset_check(object, object, x, y);
+        result.first_value = check.facing_panel;
+        result.second_value = check.second_value;
+        break;
+    }
+    case LOCKON_CHECK_FACING_TABLE_C: {
+        facing_offsets_result check = check_facing_offsets_8026761(object, x, y);
+        result.first_value = check.found;
+        result.second_value = check.offset;
+        break;
+    }
+    case LOCKON_CHECK_FACING_TABLE_D: {
+        facing_offsets_result check = check_facing_offsets_table(object, x, y);
+        result.first_value = check.found;
+        result.second_value = check.offset;
+        break;
+    }
+    case LOCKON_CHECK_FACING_ALLIANCE_B: {
+        PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check =
+            check_facing_panel_alliance(object, object, x, y);
+        result.first_value = check.facing_panel;
+        result.second_value = check.second_value;
+        break;
+    }
+    case LOCKON_CHECK_FACING_TABLE_B: {
+        facing_offsets_result check = check_facing_offsets_table_b(object, x, y);
+        result.first_value = check.found;
+        result.second_value = check.offset;
+        break;
+    }
+    case LOCKON_CHECK_FIXED_FACING: {
+        facing_offsets_result check = run_fixed_facing_offset_check(object, x, y);
+        result.first_value = check.found;
+        result.second_value = check.offset;
+        break;
+    }
+    case LOCKON_CHECK_FACING_ALLIANCE_C: {
+        PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check =
+            check_facing_offsets_and_alliance(object, x, y);
+        result.first_value = check.facing_panel;
+        result.second_value = check.second_value;
+        break;
+    }
+    case LOCKON_CHECK_PANEL_PATTERN: {
+        ScanPanelResult panel = scan_object_panel_pattern(x, y, object);
+        result.first_value = panel.column;
+        result.second_value = panel.row;
+        break;
+    }
+    case LOCKON_CHECK_FACING_TILE_MATCH: {
+        facing_offsets_result check = checkFacingTileMatch(object, x, y);
+        result.first_value = check.found;
+        result.second_value = check.offset;
+        break;
+    }
+    case LOCKON_CHECK_DEFAULT_TABLE: {
+        facing_offsets_result check = check_facing_default_table(object, x, y);
+        result.first_value = check.found;
+        result.second_value = check.offset;
+        break;
+    }
+    case LOCKON_CHECK_BEAST_JUMP_OFFSETS: {
+        facing_offsets_result check = check_beast_jump_facing_offsets(object, x, y);
+        result.first_value = check.found;
+        result.second_value = check.offset;
+        break;
+    }
+    case LOCKON_CHECK_FIND_TARGET: {
+        /* The offset table is in ROM and is taken by its address. */
+        PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check =
+            find_jump_lock_on_target(object, x, y, byte_802679B);
+        result.first_value = check.facing_panel;
+        result.second_value = check.second_value;
+        break;
+    }
+    case LOCKON_CHECK_BEAST_JUMP_FACING: {
+        facing_offsets_result check = beast_jump_lockon_facing_check(object, x, y);
+        result.first_value = check.found;
+        result.second_value = check.offset;
+        break;
+    }
+    case LOCKON_CHECK_FACING_ALLIANCE_D: {
+        PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check =
+            check_facing_offsets_and_apply_sub_802670E(object, object, x, y);
+        result.first_value = check.facing_panel;
+        result.second_value = check.second_value;
+        break;
+    }
+    case LOCKON_CHECK_FACING_TILE: {
+        facing_offsets_result check = run_facing_tile_check(object, x, y);
+        result.first_value = check.found;
+        result.second_value = check.offset;
+        break;
+    }
+    case LOCKON_CHECK_ANY_ADJACENT: {
+        facing_offsets_result check = check_any_adjacent_tile(object, x, y);
+        result.first_value = check.found;
+        result.second_value = check.offset;
+        break;
+    }
+    default:
+        break; /* no such check id in the game's table */
+    }
 
-    R6 = saved_coord_x;
-    R7 = saved_coord_y;
-    return (LockOnResult){R0, R1};
+    return result;
 }
 
-/* battle_beastJumpLockOn_8026554(panel x, panel y, check id).
- * Everything the selected handler leaves in the output registers is already
- * in place, so there is nothing to write back here. */
+LockOnResult run_lockon_check(u32 x, u32 y, u32 mode, u32 check_id_copy, BattleObject *object) {
+    LockOnDispatch result = dispatch_lockon_check(x, y, mode, object);
+    return (LockOnResult){result.first_value, result.second_value};
+}
+
+/* battle_beastJumpLockOn_8026554(panel x, panel y, check id). */
 Next battle_beastJumpLockOn_8026554(void) {
-    run_lockon_check(R0, R1, R2, R4, G(BattleObject, R5));
+    LockOnDispatch result = dispatch_lockon_check(R0, R1, R2, G(BattleObject, R5));
+    R0 = result.first_value;
+    R1 = result.second_value;
+    R5 = (u32)(uintptr_t)result.object;
     RETURN_TO_CALLER();
 }
 
@@ -5219,73 +5373,42 @@ Next battle_customScreen_refreshSlotStrip_802794A(void) {
 }
 
 /* ── battle_customScreen_clearSelection_80279C8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py)
- * The callees have no typed C interface yet, so they are still reached through
- * these wrappers. A wrapper returns only what its caller uses. Its call leaves
- * the other registers as the callee does. */
-
 ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(
     S20364C0 *obj);
-/* generated wrapper: battleObject_chipSelectAnimTick_8029C08 calls its typed function chip_select_tick_battleObject_chipSelectAnimTick_8029C08 directly (C values, no guest registers) */
-static inline void call_battleObject_chipSelectAnimTick_8029C08_battle_customScreen_clearSelection_80279C8(
-    S20364C0 *screen_addr) {
-    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(screen_addr);
-}
-
 FrameTileUploadResult upload_frame_tiles(S20364C0 *object_ptr, u32 word2, u32 word3);
-/* generated wrapper: battleStreamingGfxTransfer_802899C calls its typed function queue_frame_tiles directly (C values, no guest registers) */
-static inline void call_sub_802899C_battle_customScreen_clearSelection_80279C8(S20364C0 *screen_addr, u32 *last_offset,
-                                                                               u32 *last_word_value) {
-    FrameTileUploadResult upload_result = upload_frame_tiles(screen_addr, *last_offset, *last_word_value);
-    *last_word_value = upload_result.record_word3;
-    *last_offset = upload_result.record_word2;
-}
-
-/* register form: generated wrapper: battle_endingBgUpdate_8029D34 has no typed C interface yet */
-static inline void call_battle_endingBgUpdate_8029D34(S20364C0 *screen_addr) {
-    R5 = (u32)(uintptr_t)screen_addr;
-    GUEST_CALL(battle_endingBgUpdate_8029D34);
-}
-
-/* register form: generated wrapper: customScreen_redrawChipSlot_8029CD4 has no typed C interface yet */
-static inline void call_customScreen_redrawChipSlot_8029CD4_battle_customScreen_clearSelection_80279C8(
-    u32 slot_index, u32 slot_occupied, u32 tile_upload_mode) {
-    R0 = slot_index;
-    R1 = slot_occupied;
-    R2 = tile_upload_mode;
-    GUEST_CALL(customScreen_redrawChipSlot_8029CD4);
-}
-
+probe_result update_ending_background(S20364C0 *screen, u16 *ending_tiles, u32 tile_offset, u32 *data_address);
+ChipSlotRedraw redraw_chip_slot(u32 slot, u32 graphic, u32 skip_upload);
 S20364C0 *customScreen_exitSequence_with_last_offset(S20364C0 *selectedSlot, u32 *last_offset, u32 *last_word);
-/* generated wrapper: customScreen_ExitSequence_8028E32 calls its typed function customScreen_exitSequence directly (C values, no guest registers) */
-static inline S20364C0 *call_customScreen_ExitSequence_8028E32_battle_customScreen_clearSelection_80279C8(
-    S20364C0 *screen_addr, u32 *last_offset, u32 *last_word_value) {
-    u32 last_word = 0;
-    S20364C0 *result = customScreen_exitSequence_with_last_offset(screen_addr, last_offset, last_word_value);
-    return result;
-}
 
-#define LAST_SELECTION_SLOT 4 /* selection slots are 0..4 */
+enum {
+    LAST_SELECTION_SLOT = 4, /* selection slots are 0..4 */
+    UPLOAD_SLOT_TILES = 0    /* redraw_chip_slot: do not skip the tile upload */
+};
 
 /* One frame of clearing the custom screen's chip selection: run the screen's
  * animations, redraw all five selection slots, then run the exit sequence.
- * Returns the value the exit sequence leaves behind.
- * last_offset is set by the last of these calls: queue_frame_tiles, customScreen_exitSequence; it stays as it is when there is none.
- * last_word_value is set by the last of these calls: upload_frame_tiles, customScreen_exitSequence_with_last_offset; it stays as it is when there is none. */
+ * Returns the screen pointer the exit sequence leaves behind.
+ * last_offset and last_word_value receive what the last slot redraw reports,
+ * unless the exit sequence changes them. */
 S20364C0 *clear_chip_selection_with_last_offset(S20364C0 *screen_addr, S20364C0 *screen, u32 *last_offset,
                                                 u32 *last_word_value) {
-    call_battleObject_chipSelectAnimTick_8029C08_battle_customScreen_clearSelection_80279C8(screen_addr);
-    call_sub_802899C_battle_customScreen_clearSelection_80279C8(screen_addr, last_offset, last_word_value);
-    call_battle_endingBgUpdate_8029D34(screen_addr);
+    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(screen_addr);
+
+    /* The record words of the graphics transfer and background update are
+     * replaced by the slot redraws below, so they start out empty. */
+    FrameTileUploadResult upload_result = upload_frame_tiles(screen_addr, 0, 0);
+    u32 data_address = upload_result.record_word3;
+    update_ending_background(screen_addr, cleared_selection_tiles, upload_result.record_word2, &data_address);
 
     for (s32 slot = LAST_SELECTION_SLOT; slot >= 0; slot--) {
         /* slots below the selected count hold a chip */
         u32 slot_occupied = slot < screen->NumChipsSelected;
-        call_customScreen_redrawChipSlot_8029CD4_battle_customScreen_clearSelection_80279C8(slot, slot_occupied, 0);
+        ChipSlotRedraw redraw = redraw_chip_slot(slot, slot_occupied, UPLOAD_SLOT_TILES);
+        *last_offset = redraw.offset_or_flag;
+        *last_word_value = redraw.data_addr;
     }
 
-    return call_customScreen_ExitSequence_8028E32_battle_customScreen_clearSelection_80279C8(screen_addr, last_offset,
-                                                                                             last_word_value);
+    return customScreen_exitSequence_with_last_offset(screen_addr, last_offset, last_word_value);
 }
 
 /* The same for callers that do not need last_offset. */
@@ -5297,7 +5420,13 @@ S20364C0 *clear_chip_selection(S20364C0 *screen_addr, S20364C0 *screen) {
 
 /* battle_customScreen_clearSelection_80279C8: screen_addr = custom screen state */
 Next battle_customScreen_clearSelection_80279C8(void) {
-    R5 = (u32)(uintptr_t)clear_chip_selection_with_last_offset(G(S20364C0, R5), G(S20364C0, R5), &R2, &R3);
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7, entry_lr = LR;
+    clear_chip_selection_with_last_offset(G(S20364C0, R5), G(S20364C0, R5), &R2, &R3);
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    LR = entry_lr;
     RETURN_TO_CALLER();
 }
 

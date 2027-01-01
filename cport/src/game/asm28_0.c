@@ -1249,13 +1249,13 @@ Next sub_809A284(void) {
 }
 
 /* ── screen_loadInitGraphics_809A2DC ── */
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 /* Load this screen's graphics from its init-refs list: 0x20 bytes into the
  * work-RAM buffer at unk_3001B20 and 0x220 bytes into VRAM at 0x600D000. */
 CopyListResult load_init_graphics(void) {
     /* The list is not empty, so its entries replace both starting values. */
-    return process_copy_list(A_byte_809A2EC);
+    return process_copy_list(byte_809A2EC);
 }
 
 Next screen_loadInitGraphics_809A2DC(void) {
@@ -1264,13 +1264,13 @@ Next screen_loadInitGraphics_809A2DC(void) {
 }
 
 /* ── loadTwoCompressedAssets ── */
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 /* Decompress the two compressed assets listed in initRefs_809A318
  * (comp_86C7980 and comp_86C73D8) and copy each to its destination. */
 void load_two_compressed_assets(void) {
     /* The other two arguments are only carried values, replaced by the list's entries. */
-    process_copy_list(A_initRefs_809A318);
+    process_copy_list(initRefs_809A318);
 }
 
 /* loadTwoCompressedAssets() */
@@ -1280,14 +1280,14 @@ Next loadTwoCompressedAssets(void) {
 }
 
 /* ── ow_loadBugFragTraderGfx_809A334 ── */
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 /* Load the bug-fragment trader's graphics. The init table at initRefs_809A344
  * holds two {source, destination, size} records, NULL-terminated, which
  * process_copy_list works through. The two scratch values are the ones the
  * copy loop takes in and hands back. */
 CopyListResult load_bug_frag_trader_graphics(void) {
-    return process_copy_list(A_initRefs_809A344);
+    return process_copy_list(initRefs_809A344);
 }
 
 /* ow_loadBugFragTraderGfx_809A334(): no arguments. */
@@ -2527,7 +2527,7 @@ PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
 u32 set_effect_bit_if_active(u32 caller_value);
 u32 set_flag2001010_bit7(u32 current_value);
 void reset_entity_records(void);
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 enum {
     PENDING_MODE_SHORT_START = 3, /* the one request mode with its own first step */
@@ -2569,7 +2569,7 @@ static CopyListResult init_from_pending_request(u32 effect_arg, Rec_init_from_pe
     reset_entity_records();
 
     /* load the list of compressed graphics */
-    return process_copy_list(A_byte_809A934);
+    return process_copy_list(byte_809A934);
 }
 
 /* scenario_initScreenFromPendingRequest_809A8E4(r2 = PET effect argument, r5 = state object, r10 = toolkit) */
@@ -2902,10 +2902,10 @@ static inline void call_GiveChips(u32 chipIdx, u32 codeLetter, u32 count) {
     give_chips_keeping_status(chipIdx, codeLetter, count, 0);
 }
 
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 /* generated wrapper: decompAndCopyData calls its typed function process_copy_list directly (C values, no guest registers) */
 static inline void call_decompAndCopyData(u32 entry) {
-    process_copy_list(entry);
+    process_copy_list(G(CopyListEntry, entry));
 }
 
 u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u32 entry_r9, u32 entry_r11,

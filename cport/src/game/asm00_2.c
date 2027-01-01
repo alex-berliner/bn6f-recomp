@@ -1330,25 +1330,16 @@ Next battle_dispatchActorAIByTypeAndAIIdx_800F394(void) {
 }
 
 /* ── battleObject_dispatchAiHandler_800F3B0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: indexByActorTypeAndAIIdxThenDispatch_800F420 has no typed C interface yet */
-static inline void call_indexByActorTypeAndAIIdxThenDispatch_800F420_sub_800F3B0(u32 r0, u32 r4, u32 r5, u32 r7,
-                                                                                 u32 r8) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    GUEST_CALL(indexByActorTypeAndAIIdxThenDispatch_800F420);
-}
+AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 *actorTable,
+                                                                             BattleObject *battleObject, u32 entry_r4,
+                                                                             u32 entry_r7, u32 entry_r8);
 
 /* Run this routine's AI handler for the battle object: the dispatcher picks one of the
  * three per-actor-type handler tables in off_800F3C0, then the entry for the object's
- * AI index. Whatever the handler leaves in r3-r12 goes back to the caller unchanged.
- * r4, r5, r7 and r8 are handed through to the handler as they came in. */
-void dispatch_actor_ai_handler(u32 r4Arg, BattleObject *battleObject, u32 r7Arg, u32 r8Arg) {
-    call_indexByActorTypeAndAIIdxThenDispatch_800F420_sub_800F3B0(A_off_800F3C0, r4Arg, (u32)(uintptr_t)battleObject,
-                                                                  r7Arg, r8Arg);
+ * AI index. The AI data, AI state and collision data are handed through to the handler. */
+void dispatch_actor_ai_handler(u32 aiData, BattleObject *battleObject, u32 aiState, u32 collisionData) {
+    run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(off_800F3C0, battleObject, aiData, aiState,
+                                                                collisionData);
 }
 
 /* battleObject_dispatchAiHandler_800F3B0(r4, r5 = battle object, r7, r8) -> r3-r12 as left by the handler */
@@ -9886,8 +9877,8 @@ static ChildSpawn spawn_related_object2(u32 spawnArg, u32 param, BattleObject *p
 Next battle_spawnRelatedObject2Arg4(void) {
     u32 held_r4 = R4, object = R5;
     ChildSpawn spawn = spawn_related_object2(R1, R2, G(BattleObject, object));
-    R0 = (u32)(uintptr_t)spawn.object, R1 = spawn.r1;
-    R2 = spawn.r2, R3 = spawn.extra_var1;
+    R0 = (u32)(uintptr_t)spawn.object, R1 = spawn.flagsOrListHead;
+    R2 = spawn.flagBitOrFirstVar, R3 = spawn.extra_var1;
     R4 = held_r4, R5 = object;
     SET_FLAGS_CMP(SPAWN_VARIANT, 0);
     RETURN_TO_CALLER();
@@ -9918,7 +9909,7 @@ Next battle_spawnRelatedObject2Variant6_801135A(void) {
     u32 savedR4 = R4, object = R5; /* the spawn code can leave both changed */
     ChildSpawn spawn = spawn_related_object2_variant6(R1, R2, G(BattleObject, object));
     R0 = (u32)(uintptr_t)spawn.object;
-    R1 = spawn.r1, R2 = spawn.r2, R3 = spawn.extra_var1;
+    R1 = spawn.flagsOrListHead, R2 = spawn.flagBitOrFirstVar, R3 = spawn.extra_var1;
     R4 = savedR4, R5 = object;
     SET_FLAGS_CMP(RELATED_VARIANT_6, 0); /* the original ends on "cmp variant, #0" */
     RETURN_TO_CALLER();
@@ -9950,8 +9941,8 @@ static ChildSpawn spawn_related_object2_variant8(BattleObject *object, u32 spawn
 Next battle_spawnRelatedObject2Variant8_801135E(void) {
     u32 saved_r4 = R4, object = R5;
     ChildSpawn spawn = spawn_related_object2_variant8(G(BattleObject, object), R1, R2);
-    R1 = spawn.r1;
-    R2 = spawn.r2;
+    R1 = spawn.flagsOrListHead;
+    R2 = spawn.flagBitOrFirstVar;
     R3 = spawn.extra_var1;
     R4 = saved_r4, R5 = object;
     SET_FLAGS_CMP(RELATED_OBJECT_VARIANT, 0); /* the original ends on `cmp variant, #0` */
@@ -9987,92 +9978,59 @@ static ChildSpawn spawn_related_object2_variant10(u32 spawnerArg, u32 halfwordPa
 Next battle_spawnRelatedObject2Variant10_8011362(void) {
     ChildSpawn spawn = spawn_related_object2_variant10(R1, R2, G(BattleObject, R5));
     R0 = (u32)(uintptr_t)spawn.object;
-    R1 = spawn.r1;
-    R2 = spawn.r2;
+    R1 = spawn.flagsOrListHead;
+    R2 = spawn.flagBitOrFirstVar;
     R3 = spawn.extra_var1;
     SET_FLAGS_CMP(SPAWN_VARIANT_TEN, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_spawnRelatedObject2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r6, r7;
-} call_spawn_t1_0x47_probablyGeneric_80C468C_result;
-/* register form: generated wrapper: spawn_t1_0x47_probablyGeneric_80C468C has no typed C interface yet */
-static inline call_spawn_t1_0x47_probablyGeneric_80C468C_result call_spawn_t1_0x47_probablyGeneric_80C468C(
-    u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(spawn_t1_0x47_probablyGeneric_80C468C);
-    return (call_spawn_t1_0x47_probablyGeneric_80C468C_result){R0, R6, R7};
-}
+ChildSpawn spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(u32 x, u32 y, u32 z, u32 params,
+                                                                    BattleObject *parent);
+u32 object_setFlag_impl(BattleObject *battleObject);
 
-typedef struct {
-    u32 r1;
-    bool z, n;
-} call_object_setFlag_result;
-/* register form: generated wrapper: object_setFlag has no typed C interface yet */
-static inline call_object_setFlag_result call_object_setFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(object_setFlag);
-    return (call_object_setFlag_result){R1, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+enum {
+    RELATED_OBJECT_PARAMS = 0xA0C, /* low halfword of the params of the spawned object */
+};
 
 /* battle_spawnRelatedObject2 (0x08011366) and its entry at loc_8011368 (bn6f).
  *
- * Spawns the related object for a battle object and stores it in
- * oBattleObject_RelatedObject2Ptr. When `variant` is zero, the object also
- * gets its flag set (object_setFlag).
- *
- * Returns the value the adapters compare against zero, so that
- * SET_FLAGS_CMP(result, 0) gives the flags the original leaves behind:
- *   - variant != 0: the original's last flag-setting op is `cmp r6, #0`, so we return variant.
- *   - variant == 0: the flags come from object_setFlag, so we encode its Z and N in the
- *     returned value. Caveat: this gives C=1, V=0 after the compare, but object_setFlag's
- *     wrapper does not expose its C/V, so they may differ from the original on this path.
- */
-static u32 spawn_related_object2_body(u32 r1, u32 r2, u32 variant, BattleObject *object) {
-    u32 spawn_arg = 0xA0C | (r2 << 16);
-    call_spawn_t1_0x47_probablyGeneric_80C468C_result spawned =
-        call_spawn_t1_0x47_probablyGeneric_80C468C(r1, 1, variant, spawn_arg, (uintptr_t)object);
-    ST32((uintptr_t)object + oBattleObject_RelatedObject2Ptr, spawned.r0);
+ * Spawns the related object of a battle object and links it as RelatedObject2Ptr.
+ * The caller's halfword goes in the high half of the spawn params. For variant 0,
+ * the new object also gets its flag set. */
+static ChildSpawn spawn_related_object2_battle_spawnRelatedObject2(u32 x, u32 params_high, u32 variant,
+                                                                   BattleObject *object) {
+    u32 params = RELATED_OBJECT_PARAMS | (params_high << 16);
+    ChildSpawn spawn = spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(x, 1, variant, params, object);
 
-    if (variant != 0) {
-        return variant;
-    }
+    object->RelatedObject2Ptr = spawn.object;
 
-    call_object_setFlag_result flag = call_object_setFlag(spawned.r0);
-    if (flag.z) {
-        return 0;
+    if (variant == 0) {
+        spawn.flagsOrListHead = object_setFlag_impl(spawn.object);
     }
-    return flag.n ? 0x80000000u : 1u;
+    return spawn;
 }
 
-/* battle_spawnRelatedObject2: the head sets r3 = 0 and falls into the shared body.
- * The original pushes and pops r4 and r6, so they are restored to their entry values. */
+/* battle_spawnRelatedObject2: the variant-0 entry. */
 Next battle_spawnRelatedObject2(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r6 = R6;
-    u32 compare = spawn_related_object2_body(R1, R2, 0, G(BattleObject, R5));
-    R4 = saved_r4;
-    R6 = saved_r6;
-    SET_FLAGS_CMP(compare, 0u);
+    ChildSpawn spawn = spawn_related_object2_battle_spawnRelatedObject2(R1, R2, 0, G(BattleObject, R5));
+    SET_FLAGS_CMP(0u, 0u);
+    R0 = (u32)(uintptr_t)spawn.object;
+    R1 = spawn.flagsOrListHead;
+    R2 = spawn.flagBitOrFirstVar;
+    R3 = spawn.extra_var1;
     RETURN_TO_CALLER();
 }
 
-/* loc_8011368: same body, with r3 (the variant) supplied by the caller.
- * Restores r4 and r6 the same way as the head. */
+/* loc_8011368: same body, with the variant supplied by the caller. */
 Next loc_8011368(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r6 = R6;
-    u32 compare = spawn_related_object2_body(R1, R2, R3, G(BattleObject, R5));
-    R4 = saved_r4;
-    R6 = saved_r6;
-    SET_FLAGS_CMP(compare, 0u);
+    ChildSpawn spawn = spawn_related_object2_battle_spawnRelatedObject2(R1, R2, R3, G(BattleObject, R5));
+    SET_FLAGS_CMP(R3, 0u);
+    R0 = (u32)(uintptr_t)spawn.object;
+    R1 = spawn.flagsOrListHead;
+    R2 = spawn.flagBitOrFirstVar;
+    R3 = spawn.extra_var1;
     RETURN_TO_CALLER();
 }
 
@@ -14369,7 +14327,7 @@ Next aiAttack_initBPwrAtkTier1Vars_8012044(void) {
 
 /* ── battle_setBeastOutAttackDamage ── */
 BeastScaledPower add_scaled_base_from_index(u32 index, BattleObject *battle_object);
-ChipParamsResult write_chip_params(u32 chipId, u32 object, u32 attackVars, bool countUse);
+ChipParamsResult write_chip_params(u32 chipId, BattleObject *object, AIAttackVars *attackVars, bool countUse);
 
 enum {
     BEAST_OUT_ATTACK_CHIP_ID = 0x48,   /* chip whose parameters the attack uses */
@@ -14378,7 +14336,8 @@ enum {
 
 /* Sets up the Beast Out attack: writes its chip parameters, then its damage and
  * extra damage. Returns the value of the chip parameter setup. */
-static u32 set_beast_out_attack_damage(u32 objectAddress, BattleObject *battleObject, u32 attackVarsAddress,
+static u32 set_beast_out_attack_damage(BattleObject *objectAddress, BattleObject *battleObject,
+                                       AIAttackVars *attackVarsAddress,
                                        Rec_set_beast_out_attack_damage_attackVars *attackVars) {
     ChipParamsResult chipParams = write_chip_params(BEAST_OUT_ATTACK_CHIP_ID, objectAddress, attackVarsAddress, false);
     /* Base damage: the beast power table entry, scaled for the attacking object. */
@@ -14393,7 +14352,8 @@ static u32 set_beast_out_attack_damage(u32 objectAddress, BattleObject *battleOb
  * entry and restored before returning. */
 Next battle_setBeastOutAttackDamage(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    R0 = set_beast_out_attack_damage(R5, G(BattleObject, R5), R7, G(Rec_set_beast_out_attack_damage_attackVars, R7));
+    R0 = set_beast_out_attack_damage(G(BattleObject, R5), G(BattleObject, R5), G(AIAttackVars, R7),
+                                     G(Rec_set_beast_out_attack_damage_attackVars, R7));
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
@@ -20319,88 +20279,85 @@ Next computeBeastDamageCap_801265A(void) {
 }
 
 /* ── somethingWriteChipParams_80126E4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-} call_getChip8021DA8_result;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result call_getChip8021DA8_somethingWriteChipParams_80126E4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result){R0};
-}
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+ChipEffectResult dispatch_chip_effect(u32 which_chip, u32 alliance, u32 handlerValue);
+u32 bump_record_counter(u32 record_index, u32 counter_offset);
 
+/* The part of a chip data record read here; layout as this function uses it. */
 typedef struct {
-    u32 r0;
-} call_battle_chipEffectDispatcher_80109A4_result_somethingWriteChipParams_80126E4;
-/* register form: generated wrapper: battle_chipEffectDispatcher_80109A4 has no typed C interface yet */
-static inline call_battle_chipEffectDispatcher_80109A4_result_somethingWriteChipParams_80126E4
-call_battle_chipEffectDispatcher_80109A4_somethingWriteChipParams_80126E4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_chipEffectDispatcher_80109A4);
-    return (call_battle_chipEffectDispatcher_80109A4_result_somethingWriteChipParams_80126E4){R0};
-}
+    u8 pad_00[4];
+    u8 HitElementFlags;
+    u8 pad_05;
+    u8 ElementKey; /* index into the table of extra hit flags */
+    u8 pad_07[3];
+    u8 BaseDamage; /* goes into the upper half of the damage word */
+    u8 unk_0B;
+    u8 AttackVariant;
+    u8 pad_0D[3];
+    u32 AttackBoost2;
+    u8 ChipUseDelay;
+} ChipParamsRecord;
 
-/* register form: generated wrapper: incrementRecordCounterByte_8021D14 has no typed C interface yet */
-static inline void call_incrementRecordCounterByte_8021D14(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(incrementRecordCounterByte_8021D14);
-}
+enum { BASE_DAMAGE_SHIFT = 16 };
 
 /* Load the attack variables for the chip about to be used by `object`.
  * If `countUse` is set, the use is also added to the side's record counter. */
-ChipParamsResult write_chip_params(u32 chipId, u32 object, u32 attackVars, bool countUse) {
-    ChipParamsResult result;
+ChipParamsLoad load_chip_params(u32 chipId, BattleObject *object, AIAttackVars *attackVars, bool countUse,
+                                u32 handlerValue) {
+    ChipParamsLoad load;
 
-    ST16(attackVars + oAIAttackVars_ChipID, chipId);
-    u32 chip = call_getChip8021DA8_somethingWriteChipParams_80126E4(chipId).r0;
-    ST32(attackVars + oAIAttackVars_AttackBoost2, LD32(chip + 0x10));
+    attackVars->ChipID = chipId;
+    ChipParamsRecord *chip = (ChipParamsRecord *)chip_data_ptr_getChip8021DA8(chipId).addr;
+    *(u32 *)&attackVars->AttackBoost2 = chip->AttackBoost2;
 
-    /* damage word: chip byte 0x0A in the upper half, plus the chip effect's value */
-    result.damageBonus = call_battle_chipEffectDispatcher_80109A4_somethingWriteChipParams_80126E4(
-                             LD16(attackVars + oAIAttackVars_ChipID), LD8(object + oBattleObject_Alliance))
-                             .r0;
-    result.damageBase = LD8(chip + 0xA) << 16;
-    ST32(attackVars + oAIAttackVars_Damage, result.damageBase + result.damageBonus);
+    /* damage word: the chip's base damage in the upper half, plus the chip effect's value */
+    load.effect = dispatch_chip_effect(attackVars->ChipID, object->Alliance, handlerValue);
+    load.params.damageBonus = load.effect.value;
+    load.params.damageBase = chip->BaseDamage << BASE_DAMAGE_SHIFT;
+    *(u32 *)&attackVars->Damage = load.params.damageBase + load.params.damageBonus;
 
-    ST8(attackVars + oAIAttackVars_ChipUseDelay, LD8(chip + 0x14));
-    ST16(attackVars + oAIAttackVars_AttackBoost, 0);
-    ST8(attackVars + oAIAttackVars_AttackVariant, LD8(chip + 0xC));
+    attackVars->ChipUseDelay = chip->ChipUseDelay;
+    attackVars->AttackBoost = 0;
+    attackVars->AttackVariant = chip->AttackVariant;
 
-    u32 flags = LD8(chip + 4);
-    result.initFlagKey = LD8(chip + 6);
-    ST8(attackVars + oAIAttackVars_HitElementFlags, flags | LD8(A_byte_80129E4 + result.initFlagKey));
-    ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
+    u32 flags = chip->HitElementFlags;
+    load.params.initFlagKey = chip->ElementKey;
+    attackVars->HitElementFlags = flags | byte_80129E4[load.params.initFlagKey];
+    attackVars->ChargeReadyFlag = 0;
 
+    load.countedChipId = 0;
     if (countUse) {
-        /* the callee leaves its own r1, r2 and flags for our caller */
-        call_incrementRecordCounterByte_8021D14(LD8(object + oBattleObject_Alliance),
-                                                LD16(attackVars + oAIAttackVars_ChipID));
+        u32 alliance = object->Alliance;
+        load.countedChipId = attackVars->ChipID;
+        bump_record_counter(alliance, load.countedChipId);
     }
 
-    result.chipByteB = LD8(chip + 0xB);
-    return result;
+    load.params.chipByteB = chip->unk_0B;
+    return load;
+}
+
+ChipParamsResult write_chip_params(u32 chipId, BattleObject *object, AIAttackVars *attackVars, bool countUse) {
+    return load_chip_params(chipId, object, attackVars, countUse, 0).params;
 }
 
 /* somethingWriteChipParams_80126E4(r0 = chip id, r5 = object, r7 = attack vars) -> r0
  * Counts the chip use. */
 Next somethingWriteChipParams_80126E4(void) {
-    u32 saved_r6 = R6; /* the original pushes and pops r6 */
-    R0 = write_chip_params(R0, R5, R7, true).chipByteB;
-    R6 = saved_r6;
+    u32 object = R5, saved_r6 = R6;
+    ChipParamsLoad load = load_chip_params(R0, G(BattleObject, R5), G(AIAttackVars, R7), true, R3);
+    R0 = load.params.chipByteB, R1 = load.countedChipId, R3 = load.effect.leftover;
+    R5 = object, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
 /* loc_80126EA: same, without counting the chip use. */
 Next loc_80126EA(void) {
-    u32 saved_r6 = R6;
-    ChipParamsResult result = write_chip_params(R0, R5, R7, false);
-    R0 = result.chipByteB, R1 = 0, R2 = result.initFlagKey;
-    R6 = saved_r6;
-    SET_FLAGS_ADD(result.damageBase, result.damageBonus); /* C and V from the damage add */
-    SET_FLAGS_NZ(0);                                      /* N and Z from testing countUse == 0 */
+    u32 object = R5, saved_r6 = R6;
+    ChipParamsLoad load = load_chip_params(R0, G(BattleObject, R5), G(AIAttackVars, R7), false, R3);
+    R0 = load.params.chipByteB, R1 = load.countedChipId, R2 = load.params.initFlagKey, R3 = load.effect.leftover;
+    R5 = object, R6 = saved_r6;
+    SET_FLAGS_ADD(load.params.damageBase, load.params.damageBonus); /* C and V from the damage add */
+    SET_FLAGS_NZ(0);                                                /* N and Z from testing countUse == 0 */
     RETURN_TO_CALLER();
 }
 

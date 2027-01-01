@@ -10541,78 +10541,71 @@ Next sub_801E4B0(void) {
 }
 
 /* ── submenuDrawHpGauges ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_submenuDrawHpGauges(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-}
+u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
+
+enum {
+    HP_GAUGE_SLOTS = 4,
+    HP_GAUGE_LIST_END = 0xFF,
+    HP_GAUGE_MAX_LENGTH = 8,
+    HP_GAUGE_RIGHT_COLUMN = 0x1D,  /* tile column where every gauge ends */
+    HP_GAUGE_TILE_BLOCK = 3,       /* background tile block drawn into */
+    HP_GAUGE_HEIGHT = 2,           /* tile rows per gauge, also the spacing between gauges */
+    HP_GAUGE_DRAWN_FLAG = 1 << 13, /* submenu status bit set after drawing */
+    HP_GAUGE_STACK_BYTES = 0x3C,   /* stack space down to the gauge tile buffer */
+
+    HP_GAUGE_CAP_TOP = 0xD1D6,
+    HP_GAUGE_CAP_BOTTOM = 0xD1D7,
+    HP_GAUGE_BODY_TOP = 0xD1D8,
+    HP_GAUGE_BODY_BOTTOM = 0xD1D9
+};
+
+/* The submenu's gauge length list; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x28];
+    Rec_draw_hp_gauges_entry HpGauges[HP_GAUGE_SLOTS];
+} HpGaugeSubmenu;
 
 typedef struct {
-    u32 r1, r2;
-    bool z, n;
-} call_flagSetBits_eStruct2035280_801BEB8_result_submenuDrawHpGauges;
-/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
-static inline call_flagSetBits_eStruct2035280_801BEB8_result_submenuDrawHpGauges
-call_flagSetBits_eStruct2035280_801BEB8_submenuDrawHpGauges(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
-    return (call_flagSetBits_eStruct2035280_801BEB8_result_submenuDrawHpGauges){R1, R2, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-#define HP_GAUGE_SLOTS_OFFSET 0x28 /* u16 gauge lengths in the submenu struct */
-#define HP_GAUGE_SLOTS        4
-#define HP_GAUGE_LIST_END     0xFF
-#define HP_GAUGE_MAX_LENGTH   8
-
-#define HP_GAUGE_CAP_TOP     0xD1D6
-#define HP_GAUGE_CAP_BOTTOM  0xD1D7
-#define HP_GAUGE_BODY_TOP    0xD1D8
-#define HP_GAUGE_BODY_BOTTOM 0xD1D9
+    u32 flag_bits;          /* status bit that was set */
+    u32 status_struct_addr; /* struct holding the status flags */
+    u32 status_flags;       /* status flags after setting the bit */
+    u32 tile_source_end;    /* source pointer after the last tile copy */
+} HpGaugeDrawResult;
 
 /* Build a two-row gauge tilemap. Lengths up to 8 get an end cap followed by
  * `length` body tiles per row; longer ones are 9 body tiles with no cap. */
-static void build_hp_gauge_tiles(u32 tiles, u32 length) {
-    u32 top = tiles;
-    u32 bottom;
+static void build_hp_gauge_tiles(u16 *tiles, u32 length) {
+    u16 *top = tiles;
+    u16 *bottom;
     u32 body_count;
 
     if (length > HP_GAUGE_MAX_LENGTH) {
         body_count = HP_GAUGE_MAX_LENGTH + 1;
-        bottom = tiles + body_count * 2;
+        bottom = tiles + body_count;
     } else {
         body_count = length;
-        bottom = tiles + (length + 1) * 2;
-        ST16(top, HP_GAUGE_CAP_TOP);
-        ST16(bottom, HP_GAUGE_CAP_BOTTOM);
-        top += 2;
-        bottom += 2;
+        bottom = tiles + length + 1;
+        *top++ = HP_GAUGE_CAP_TOP;
+        *bottom++ = HP_GAUGE_CAP_BOTTOM;
     }
 
     for (u32 i = 0; i < body_count; i++) {
-        ST16(top + i * 2, HP_GAUGE_BODY_TOP);
-        ST16(bottom + i * 2, HP_GAUGE_BODY_BOTTOM);
+        top[i] = HP_GAUGE_BODY_TOP;
+        bottom[i] = HP_GAUGE_BODY_BOTTOM;
     }
 }
 
 /* Draw the submenu's HP gauges, right-aligned, one every two tile rows.
- * register form: the tile buffer lives on the guest stack and its address is
- * passed to CopyBackgroundTiles; r4-r7, which that call's arguments and
- * results overwrite, are restored afterwards. */
-static void draw_hp_gauges(u32 submenu) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-
-    SP -= 20 + 0x28; /* saved registers + tile buffer */
-    u32 tiles = SP;
+ * `tiles` is the scratch tilemap each gauge is built in. If no gauge is drawn,
+ * the tile source pointer is returned as it was passed in. */
+static HpGaugeDrawResult draw_hp_gauges(Struct2035280 *submenu, u16 *tiles, u32 tile_source_end) {
+    HpGaugeSubmenu *gauge_list = (HpGaugeSubmenu *)submenu;
 
     for (u32 slot = 0; slot < HP_GAUGE_SLOTS; slot++) {
-        Rec_draw_hp_gauges_entry *entry = G(Rec_draw_hp_gauges_entry, submenu + HP_GAUGE_SLOTS_OFFSET + slot * 2);
-        u32 length = LD16((u32)(uintptr_t)entry);
+        Rec_draw_hp_gauges_entry *entry = &gauge_list->HpGauges[slot];
+        u32 length = entry->unk_00;
 
         if (length == HP_GAUGE_LIST_END) {
             break;
@@ -10624,28 +10617,30 @@ static void draw_hp_gauges(u32 submenu) {
         build_hp_gauge_tiles(tiles, length);
 
         /* the on-screen width is taken from the low byte of the entry */
-        u32 shown = LD8((u32)(uintptr_t)entry);
+        u32 shown = entry->unk_00_u8;
         if (shown > HP_GAUGE_MAX_LENGTH) {
             shown = HP_GAUGE_MAX_LENGTH;
         }
 
-        SP -= 4;
-        call_CopyBackgroundTiles_submenuDrawHpGauges(0x1D - shown, slot * 2, 3, tiles, shown + 1, 2);
-        SP += 4;
+        CopyTilesResult copy = copy_background_tile_block(HP_GAUGE_RIGHT_COLUMN - shown, slot * HP_GAUGE_HEIGHT,
+                                                          HP_GAUGE_TILE_BLOCK, tiles, shown + 1, HP_GAUGE_HEIGHT);
+        tile_source_end = copy.tile_ptr;
     }
 
-    call_flagSetBits_eStruct2035280_801BEB8_submenuDrawHpGauges(1 << 13);
+    u32 status_flags = set_status_bits_flagSetBits_eStruct2035280_801BEB8(HP_GAUGE_DRAWN_FLAG);
 
-    SP += 20 + 0x28;
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    return (HpGaugeDrawResult){HP_GAUGE_DRAWN_FLAG, A_eStruct2035280, status_flags, tile_source_end};
 }
 
 /* submenuDrawHpGauges(r5 = submenu struct) */
 Next submenuDrawHpGauges(void) {
-    draw_hp_gauges(R5);
+    SP -= HP_GAUGE_STACK_BYTES;
+    HpGaugeDrawResult result = draw_hp_gauges(G(Struct2035280, R5), G(u16, SP), R3);
+    SP += HP_GAUGE_STACK_BYTES;
+    R0 = result.flag_bits;
+    R1 = result.status_struct_addr;
+    R2 = result.status_flags;
+    R3 = result.tile_source_end;
     RETURN_TO_CALLER();
 }
 

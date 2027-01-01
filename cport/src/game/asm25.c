@@ -566,9 +566,6 @@ Next owPlayer_turnTowardTarget_808FA38(void) {
  * exactly as the original push does.
  */
 
-/* Branch target of "b loc_808FA90" (0x0808FA90). */
-#define TAIL_TARGET_808FA90 0x0808FA90u
-
 /* register form: no C form exists. The caller's r4-r7 and return address are
  * not available as C values, yet they must be written to the real guest stack
  * because the tail callee pops them with pop {r4-r7,pc}; the transfer also goes
@@ -589,7 +586,7 @@ static void enter_loc_808FA90_with_frame(void) {
     /* b loc_808FA90. The callee's pop {r4-r7,pc} loads the saved return
      * address into PC, so control goes straight back to the thunk's caller
      * with r4-r7 restored. */
-    GUEST_CALL_ADDR(TAIL_TARGET_808FA90);
+    GUEST_CALL(loc_808FA90);
 }
 
 /* Run the routine at 0x0808FA90 in its "argument zero" mode, as a tail call. */
@@ -2011,16 +2008,11 @@ static inline void call_gameState_setUnk09_8001172(u32 r0) {
 /* Typed function for the BBS request flag (event byte 0x17, flag 0x7). */
 EventFlagByte set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00(void);
 
-/* The "play sound effect" helper at loc_809E306 lives inside another function,
- * so the tool provides neither a typed wrapper nor an A_ label macro for it.
- * Call it through its code address instead (THUMB destination, bit 0 set). */
-#define LOC_809E306_ADDR 0x0809E307u
-
 /* bl loc_809E306 with the sound id as its argument. */
 static void play_sound_loc_809E306(u32 sound_id) {
     R0 = sound_id;
     /* register form: bl through a code address (local label, no wrapper) */
-    GUEST_CALL_ADDR(LOC_809E306_ADDR);
+    GUEST_CALL(loc_809E306);
 }
 
 /* Story event BE4: bank 0x0B, flag 0xE4. */

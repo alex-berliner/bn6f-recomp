@@ -993,7 +993,7 @@ u32 battle_get_chip_use_frame_counter(void);
 ChipSelection_battle_getSelectedChipForUse_800ED90 select_chip_for_use(BattleObject *object, u32 saved_value,
                                                                        Struct2035280 *saved_state, u32 saved_context,
                                                                        u32 saved_address);
-ChipParamsResult write_chip_params(u32 chipId, u32 object, u32 attackVars, bool countUse);
+ChipParamsResult write_chip_params(u32 chipId, BattleObject *object, AIAttackVars *attackVars, bool countUse);
 ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c);
 void decrement_chip_held_and_clear_chip(BattleObject *object);
 
@@ -1006,12 +1006,12 @@ enum {
 
 /* Use the chip the battle object has selected, if there is one and enough frames have passed:
  * load its parameters into the attack variables, start its attack and take it off the held chips. */
-SelectedChipUse use_selected_chip(BattleObject *object, u32 attack_vars) {
+SelectedChipUse use_selected_chip(BattleObject *object, AIAttackVars *attack_vars) {
     SelectedChipUse out = {0, 0};
     u32 chip_id = 0; /* no chip picked yet */
 
     ChipSelection_battle_getSelectedChipForUse_800ED90 selection =
-        select_chip_for_use(object, chip_id, (Struct2035280 *)object, 0, attack_vars);
+        select_chip_for_use(object, chip_id, (Struct2035280 *)object, 0, (uintptr_t)attack_vars);
     out.targetClearOrFrames = selection.chip_stat;
     if (selection.chips_held == 0) { /* no chip selected */
         return out;
@@ -1024,7 +1024,7 @@ SelectedChipUse use_selected_chip(BattleObject *object, u32 attack_vars) {
         return out;
     }
 
-    ChipParamsResult params = write_chip_params(chip_id, (uintptr_t)object, attack_vars, true);
+    ChipParamsResult params = write_chip_params(chip_id, object, attack_vars, true);
     out.targetClearOrFrames = set_object_attack(object, params.chipByteB, 0).targetClearValue;
     decrement_chip_held_and_clear_chip(object);
 
@@ -1037,7 +1037,7 @@ SelectedChipUse use_selected_chip(BattleObject *object, u32 attack_vars) {
 Next battle_useSelectedChip(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
-    SelectedChipUse res = use_selected_chip(G(BattleObject, R5), R7);
+    SelectedChipUse res = use_selected_chip(G(BattleObject, R5), G(AIAttackVars, R7));
     R0 = res.used;
     R1 = res.targetClearOrFrames;
     R4 = saved_r4;
@@ -2174,7 +2174,7 @@ Next sub_810CDEA(void) {
 u32 set_attack_zero(u32 attack, u32 object);
 RowPickRegs pick_random_row_object_field(u32 r0_in, BattleObject *r5_in, AIAttackVars *saved_r7);
 PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 panel_y, u32 layer);
-TargetPanelAttackSetup battle_ai_setupAttackOnTargetPanel(BattleObject *object, u32 attack_vars);
+TargetPanelAttackSetup battle_ai_setupAttackOnTargetPanel(BattleObject *object, AIAttackVars *attack_vars);
 PanelCheckResult_sub_810CEAE check_panel_for_target(Rec_check_panel_for_target_actor *actor, BattleObject *target,
                                                     u32 r3_in, u32 r6_in,
                                                     Rec_battle_ai_action_step_attackVars *ai_vars);
@@ -2250,7 +2250,7 @@ static AiStepOutcome battle_ai_action_step(Rec_battle_ai_action_step_aiData *aiD
     BattleObject *target = found.actor;
 
     /* A nonzero result from the panel setup just marks the object and stops. */
-    TargetPanelAttackSetup setup = battle_ai_setupAttackOnTargetPanel(obj, (uintptr_t)attackVars);
+    TargetPanelAttackSetup setup = battle_ai_setupAttackOnTargetPanel(obj, (AIAttackVars *)attackVars);
     if (setup.result != 0) {
         obj->ExtraWord60 = 1;
         return (AiStepOutcome){setup.detail, true};
@@ -2287,135 +2287,70 @@ Next battleObject_aiActionStep_810CE1A(void) {
 }
 
 /* ── sub_810CEAE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 object_read_flags(BattleObject *object);
-/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_sub_810CEAE(BattleObject *object) {
-    return object_read_flags(object);
-}
-
 FrontDirection front_direction_of(BattleObject *obj);
-/* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
-static inline u32 call_object_getFrontDirection_sub_810CEAE(BattleObject *obj) {
-    return front_direction_of(obj).facing_multiplier;
-}
-
 PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
-typedef struct {
-    u32 param;
-    u32 args;
-} call_GetAllianceDependentPanelParamArgs_result_sub_810CEAE;
-/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
-static inline call_GetAllianceDependentPanelParamArgs_result_sub_810CEAE
-call_GetAllianceDependentPanelParamArgs_sub_810CEAE(u32 *table, BattleObject *object) {
-    PanelParamPair result = get_alliance_dependent_panel_param_args(table, object);
-    return (call_GetAllianceDependentPanelParamArgs_result_sub_810CEAE){result.param, result.args};
-}
-
-typedef struct {
-    u32 r0, r3, r5;
-} call_object_checkPanelParameters_result_sub_810CEAE;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_sub_810CEAE call_object_checkPanelParameters_sub_810CEAE(u32 r0,
-                                                                                                               u32 r1,
-                                                                                                               u32 r2,
-                                                                                                               u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_sub_810CEAE){R0, R3, R5};
-}
-
-typedef struct {
-    u32 r0, r1, r3, r6, r7;
-    bool z, n, c, v;
-} call_sub_8015C94_result;
-/* register form: generated wrapper: sub_8015C94 has no typed C interface yet */
-static inline call_sub_8015C94_result call_sub_8015C94(u32 r2, u32 r3, u32 r5) {
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(sub_8015C94);
-    return (call_sub_8015C94_result){R0, R1, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+PanelTest test_panel_with_checked_index(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear, u32 *checked_index);
+PanelPick_sub_8015C94 pick_random_other_panel_sub_8015C94(u32 required, u32 forbidden, BattleObject *obj);
 
 /* Panel parameter flags tested by the original (values are the bits it tests). */
 #define OBJ_FLAG_SKIP_PANEL      0x4000u /* object flag: skip the panel check */
 #define PARAM_FLAG_REJECT        0x2000u /* panel parameter flag: reject the panel */
 #define PARAM_FLAG_ALLIANCE_PATH 0x8000u /* panel parameter flag: alliance-specific check */
 
-/* Everything sub_810CEAE leaves in registers r0, r1, r3, r5, r6, r7. */
-
 /* Decide whether `target` is a valid panel target for `actor`.
- * Returns 0 when rejected, the actor-relative X when accepted, or the
- * alliance check's result. r3_in, r6_in and ai_vars are passed through unless a path changes them. */
+ * The result holds, in order: the column (0 when rejected, the actor's column shifted by the
+ * target's front direction when accepted, or the random pick's column), the row or the flag that
+ * rejected it, the panel search value, the target's address, the AI state address and the
+ * attack variables' address. The search value and AI state stay as given unless a path changes them. */
 PanelCheckResult_sub_810CEAE check_panel_for_target(Rec_check_panel_for_target_actor *actor, BattleObject *target,
-                                                    u32 r3_in, u32 r6_in,
+                                                    u32 search_value, u32 ai_state_address,
                                                     Rec_battle_ai_action_step_attackVars *ai_vars) {
-    PanelCheckResult_sub_810CEAE out;
     u32 flags;
     u32 facing;
     u32 front_x;
     u32 target_y;
 
-    /* Defaults: registers the original leaves as they came in. */
-    out.target_column = 0;
-    out.row_or_reject_flag = 0;
-    out.r3 = r3_in;
-    out.object_address = (uintptr_t)target;
-    out.r6 = r6_in;
-    out.attack_vars_address = (uintptr_t)ai_vars;
-
     /* Object flag and AI parameter flags decide the early exits. */
-    flags = call_object_getFlag_sub_810CEAE(target);
+    flags = object_read_flags(target);
     if (flags & OBJ_FLAG_SKIP_PANEL) {
-        out.row_or_reject_flag = OBJ_FLAG_SKIP_PANEL;
-        return out;
+        return (PanelCheckResult_sub_810CEAE){
+            0, OBJ_FLAG_SKIP_PANEL, search_value, (uintptr_t)target, ai_state_address, (uintptr_t)ai_vars};
     }
     flags |= ai_vars->PanelParamFlags2;
     if (flags & PARAM_FLAG_REJECT) {
-        out.row_or_reject_flag = PARAM_FLAG_REJECT;
-        return out;
+        return (PanelCheckResult_sub_810CEAE){
+            0, PARAM_FLAG_REJECT, search_value, (uintptr_t)target, ai_state_address, (uintptr_t)ai_vars};
     }
 
-    /* Alliance-specific path: its own parameter table, then sub_8015C94 decides everything. */
+    /* Alliance-specific path: its own parameter table, then the random panel picker decides everything. */
     if (flags & PARAM_FLAG_ALLIANCE_PATH) {
-        call_GetAllianceDependentPanelParamArgs_result_sub_810CEAE args =
-            call_GetAllianceDependentPanelParamArgs_sub_810CEAE(G(u32, A_byte_810CFC0), target);
-        call_sub_8015C94_result s = call_sub_8015C94(args.param, args.args, (uintptr_t)target);
-        out.target_column = s.r0;
-        out.row_or_reject_flag = s.r1;
-        out.r3 = s.r3;
-        out.r6 = s.r6;
-        out.attack_vars_address = s.r7;
-        return out;
+        PanelParamPair params = get_alliance_dependent_panel_param_args(target_panel_filters_a, target);
+        PanelPick_sub_8015C94 pick = pick_random_other_panel_sub_8015C94(params.param, params.args, target);
+        return (PanelCheckResult_sub_810CEAE){pick.panel_x,      pick.panel_y,     pick.quotient_or_forbidden,
+                                              (uintptr_t)target, ai_state_address, (uintptr_t)ai_vars};
     }
 
     /* Default path: the actor's X shifted by the target's front direction must match the target's X. */
-    facing = call_object_getFrontDirection_sub_810CEAE(target);
+    facing = front_direction_of(target).facing_multiplier;
     front_x = actor->PanelX - facing; /* 32-bit wrap, as in the original */
     target_y = target->PanelY;
-    out.target_column = front_x;
-    out.row_or_reject_flag = target_y;
 
     if (front_x == target->PanelX) {
         /* The original compares the target's Y with itself here (the actor's Y load was
          * overwritten), so only the X match decides this path. */
-        return out;
+        return (PanelCheckResult_sub_810CEAE){front_x,           target_y,         search_value,
+                                              (uintptr_t)target, ai_state_address, (uintptr_t)ai_vars};
     }
 
     /* X mismatch: run the parameter check. Accept only if it returns nonzero. */
     {
-        call_GetAllianceDependentPanelParamArgs_result_sub_810CEAE args =
-            call_GetAllianceDependentPanelParamArgs_sub_810CEAE(G(u32, A_byte_810CFAC), target);
-        call_object_checkPanelParameters_result_sub_810CEAE check =
-            call_object_checkPanelParameters_sub_810CEAE(front_x, target_y, args.param, args.args);
-        out.target_column = (check.r0 != 0) ? front_x : 0;
-        out.r3 = check.r3;
-        out.object_address = check.r5;
-        return out;
+        PanelParamPair params = get_alliance_dependent_panel_param_args(target_panel_filters_b, target);
+        u32 checked_index = params.args;
+        PanelTest test = test_panel_with_checked_index(front_x, target_y, params.param, params.args, &checked_index);
+        u32 column = (test.check.result != 0) ? front_x : 0;
+        return (PanelCheckResult_sub_810CEAE){column,           target_y,          checked_index, (uintptr_t)target,
+                                              ai_state_address, (uintptr_t)ai_vars};
     }
 }
 
@@ -2474,7 +2409,7 @@ Next nullsub_810CF46(void) {
 ChipSelection_battle_getSelectedChipForUse_800ED90 select_chip_for_use(BattleObject *object, u32 entry_r4,
                                                                        Struct2035280 *entry_r5, u32 entry_r6,
                                                                        u32 entry_r7);
-ChipParamsResult write_chip_params(u32 chipId, u32 object, u32 attackVars, bool countUse);
+ChipParamsResult write_chip_params(u32 chipId, BattleObject *object, AIAttackVars *attackVars, bool countUse);
 u32 set_attack_zero(u32 attack, u32 object);
 void decrement_chip_held_and_clear_chip(BattleObject *object);
 
@@ -2491,10 +2426,10 @@ enum {
 };
 
 /* AI attack step: stage the selected chip as the object's attack if its condition holds. */
-TargetPanelAttackSetup battle_ai_setupAttackOnTargetPanel(BattleObject *object, u32 attack_vars) {
+TargetPanelAttackSetup battle_ai_setupAttackOnTargetPanel(BattleObject *object, AIAttackVars *attack_vars) {
     ChipSelection_battle_getSelectedChipForUse_800ED90 selection;
     /* The second argument is only handed back by the lookup, and this step does not use it. */
-    selection = select_chip_for_use(object, 0, (Struct2035280 *)object, 0, attack_vars);
+    selection = select_chip_for_use(object, 0, (Struct2035280 *)object, 0, (uintptr_t)attack_vars);
 
     /* No chip selected for use: nothing to do. */
     if (selection.chips_held == 0) {
@@ -2517,7 +2452,7 @@ TargetPanelAttackSetup battle_ai_setupAttackOnTargetPanel(BattleObject *object, 
     }
 
     /* Commit the attack: write the chip params, set the attack, and clear the held chip. */
-    ChipParamsResult params = write_chip_params(chip_id, (uintptr_t)object, attack_vars, true);
+    ChipParamsResult params = write_chip_params(chip_id, object, attack_vars, true);
     set_attack_zero(params.chipByteB, (uintptr_t)object);
     decrement_chip_held_and_clear_chip(object);
     return (TargetPanelAttackSetup){1, selection.chip_stat, selection.chips_held};
@@ -2525,7 +2460,7 @@ TargetPanelAttackSetup battle_ai_setupAttackOnTargetPanel(BattleObject *object, 
 
 /* battle_ai_setupAttackOnTargetPanel_810CF4A: r5 = battle object -> r0 = 1 if set up, else 0 */
 Next battle_ai_setupAttackOnTargetPanel_810CF4A(void) {
-    TargetPanelAttackSetup res = battle_ai_setupAttackOnTargetPanel(G(BattleObject, R5), R7);
+    TargetPanelAttackSetup res = battle_ai_setupAttackOnTargetPanel(G(BattleObject, R5), G(AIAttackVars, R7));
     R0 = res.result;
     R1 = res.detail;
     RETURN_TO_CALLER();

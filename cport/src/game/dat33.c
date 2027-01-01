@@ -2522,25 +2522,49 @@ Next link_updateState19SlideSprites_812CC44(void) {
 }
 
 /* ── submenu_dispatchSubState_812CD88 ── */
+void run_comm_step_sub_state(u8 *comm);
+void apply_chip_slots_and_notify(SubMenu *menu, u32 take_status);
+ScreenFadeOutcome start_fade_after_chatbox_check(SubMenu *submenu, u32 incoming_params, bool incoming_carry,
+                                                 bool incoming_overflow);
+BattleSceneSetupResult battle_scene_setup(SubMenu *entity, u32 stop_value_a, u32 stop_value_b);
 
-/* register form: the handler reads r1 (table index) and r5 (struct pointer) from the guest
- * registers, so they are set here before the call through its code address. */
-static u32 call_handler_at(u32 handler_addr, u32 index, u32 struct_ptr) {
-    R1 = index;
-    R5 = struct_ptr;
-    GUEST_CALL_ADDR(handler_addr);
-    return R0;
-}
+/* Byte offsets into the sub-state handler table. */
+enum {
+    SUB_STATE_COMM_STEP = 0x0,
+    SUB_STATE_TRADE_CHIPS = 0x4,
+    SUB_STATE_START_FADE = 0x8,
+    SUB_STATE_SETUP_BATTLE_SCENE = 0xC
+};
 
-/* Look up the handler for this struct and run it. */
-static void dispatch_active_handler(SubMenu *struct_ptr) {
-    u32 index = struct_ptr->SubStateOffset;
-    u32 handler_addr = off_812CD9C[index / sizeof(*off_812CD9C)];
-    call_handler_at(handler_addr, index, (uintptr_t)struct_ptr);
+/* Run the handler for the submenu's current sub-state.
+ * Returns the submenu address, which the battle scene setup may replace. */
+static u32 dispatch_active_handler(SubMenu *menu, u32 take_status, u32 fade_params, bool carry, bool overflow,
+                                   u32 stop_value_a, u32 stop_value_b) {
+    u32 menu_addr = (uintptr_t)menu;
+
+    switch (menu->SubStateOffset) {
+    case SUB_STATE_COMM_STEP:
+        run_comm_step_sub_state((u8 *)menu);
+        break;
+    case SUB_STATE_TRADE_CHIPS:
+        apply_chip_slots_and_notify(menu, take_status);
+        break;
+    case SUB_STATE_START_FADE:
+        start_fade_after_chatbox_check(menu, fade_params, carry, overflow);
+        break;
+    case SUB_STATE_SETUP_BATTLE_SCENE:
+        menu_addr = battle_scene_setup(menu, stop_value_a, stop_value_b).entity_addr;
+        break;
+    default:
+        break; /* past the handler table: out of domain */
+    }
+    return menu_addr;
 }
 
 Next submenu_dispatchSubState_812CD88(void) {
-    dispatch_active_handler(G(SubMenu, R5));
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    R5 = dispatch_active_handler(G(SubMenu, R5), R3, R2, CARRY_FLAG(), OVERFLOW_FLAG(), R9, R11);
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -3979,7 +4003,7 @@ static inline void call_textScript_loadAndRunEmbeddedArchive_812AF84(void) {
     load_and_run_embedded_archive();
 }
 
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 /* Runs the three init loaders, then decompresses or copies each asset of the chip
  * pack screen's table to its destination. The returned struct carries nothing:
@@ -3989,7 +4013,7 @@ call_decompAndCopyData_result_sub_812D310 run_decomp_init_sequence(void) {
     call_loadDecompressedAsset_812AF78();
     call_textScript_loadAndRunEmbeddedArchive_812AF84();
     /* The table has entries, so the two incoming scratch values are unused. */
-    process_copy_list(A_decompInitRefTable_812D32C);
+    process_copy_list(decompInitRefTable_812D32C);
     return (call_decompAndCopyData_result_sub_812D310){0};
 }
 

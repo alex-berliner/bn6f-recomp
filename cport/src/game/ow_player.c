@@ -402,7 +402,7 @@ static u32 choose_player_sprite(u32 *category_out) {
 }
 
 /* Body of owPlayer_spawnInit. */
-static void owPlayer_spawnInit_body(OWPlayerObject *player) {
+void owPlayer_spawnInit_body(OWPlayerObject *player) {
     ObjectHeader *header = (ObjectHeader *)player;
     OWPlayerSpawnRecord *record = (OWPlayerSpawnRecord *)player;
     u32 category;
@@ -1559,7 +1559,7 @@ Next loc_809D7E2(void) {
 void free_ow_player_object(ObjectHeader *object);
 
 /* Despawn the overworld player object: release its active-player slot and reset its sprite. */
-static void despawn_player_object(OWPlayerObject *player_object) {
+void despawn_player_object(OWPlayerObject *player_object) {
     free_ow_player_object((ObjectHeader *)player_object);
 }
 

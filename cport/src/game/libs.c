@@ -1981,11 +1981,6 @@ typedef struct {
     u8 linkLossSlotFlag;
 } RfuUpdateConnStateRecord;
 
-typedef struct {
-    u32 message; /* message code, or what the called routine left in its place */
-    bool carry, overflow;
-} ConnUpdateOutcome;
-
 ConnStateRegs clear_conn_state(void);
 ForceDisconnectResult force_disconnect(u32 reason, u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d,
                                        u32 carried_e);
@@ -2027,8 +2022,8 @@ static ConnUpdateOutcome abort_link_recovery(u32 *link_value, u32 context_a, u32
 
 /* Connection-state update for the RFU link: a non-zero request clears the link,
  * otherwise the current state is wound down and, once idle, reported. */
-static ConnUpdateOutcome advance_link_state(u8 request, u32 *link_value, u32 context_a, u32 context_b, u32 context_c,
-                                            u32 context_d, u32 context_e) {
+ConnUpdateOutcome advance_link_state_rfu_updateConnState(u8 request, u32 *link_value, u32 context_a, u32 context_b,
+                                                         u32 context_c, u32 context_d, u32 context_e) {
     u8 message = 0;
 
     byte_200FE07 = 0; /* cleared on every path */
@@ -2096,7 +2091,7 @@ static ConnUpdateOutcome advance_link_state(u8 request, u32 *link_value, u32 con
 
 Next rfu_updateConnState(void) {
     u32 return_address = LR, saved_r4 = R4, saved_r5 = R5, saved_r9 = R9, saved_r11 = R11;
-    ConnUpdateOutcome r = advance_link_state((u8)R0, &R3, R7, R8, R9, R11, R12);
+    ConnUpdateOutcome r = advance_link_state_rfu_updateConnState((u8)R0, &R3, R7, R8, R9, R11, R12);
     R0 = return_address, R2 = r.message;
     R4 = saved_r4, R5 = saved_r5, R9 = saved_r9, R11 = saved_r11;
     cpu.c = r.carry, cpu.v = r.overflow;
@@ -19012,14 +19007,6 @@ enum {
 /* Code addresses just past each of the two calls. */
 #define AFTER_STWI_INIT          0x0814C67B
 #define AFTER_STWI_START_COMMAND 0x0814C6AB
-
-/* What the caller finds after a data send request. */
-typedef struct {
-    u32 returnAddress;
-    u32 callbackOrSioControl;
-    u32 sendingOrOldIme;
-    u32 flagLhs, flagRhs; /* operands of an addition that gives the final condition flags */
-} DataTxRequest;
 
 /* Send `size` bytes (low 8 bits) from `data` over the wireless adapter. */
 DataTxRequest send_data_tx_request(const u8 *data, u32 size, u32 callbackParam, u32 callbackState, u32 callbackMode,

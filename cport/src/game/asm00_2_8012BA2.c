@@ -1205,6 +1205,9 @@ Next DeterminePowerAttackChargeTime(void) {
 }
 
 /* ── pwrAtkRelated_readsFromJoypad_8012FC8 ── */
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
+AllianceNaviStat read_alliance_navi_stat(BattleObject *battleObject, u32 statOffset);
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 AIDataFlags read_ai_data_flags(BattleObject *battle_object);
 /* generated wrapper: GetAIData_Unk_44_Flag calls its typed function read_ai_data_flags directly (C values, no guest registers) */
@@ -1244,16 +1247,6 @@ u32 is_battle_flag_0x40_set(void);
 static inline bool call_battle_testFlag0x40_800A8F8(void) {
     u32 result = is_battle_flag_0x40_set();
     return result == 0;
-}
-
-typedef struct {
-    Rec_read_joypad_actions_entry *r0;
-} call_getEntryPtr_2036120_1D0_802E070_result;
-/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
-static inline call_getEntryPtr_2036120_1D0_802E070_result call_getEntryPtr_2036120_1D0_802E070(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
-    return (call_getEntryPtr_2036120_1D0_802E070_result){G(Rec_read_joypad_actions_entry, R0)};
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -1317,18 +1310,6 @@ static inline call_aiAttackingBuster_8013396_result call_aiAttackingBuster_80133
     return (call_aiAttackingBuster_8013396_result){result, result == 0};
 }
 
-typedef struct {
-    u32 r0, r6;
-} call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_pwrAtkRelated_readsFromJoypad_8012FC8;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_pwrAtkRelated_readsFromJoypad_8012FC8
-call_GetBattleNaviStatsByte_AllianceFromBattleObject_pwrAtkRelated_readsFromJoypad_8012FC8(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_pwrAtkRelated_readsFromJoypad_8012FC8){R0, R6};
-}
-
 /* AIData_Unk_44 action-request bits raised by this input reader. */
 #define ACT_B_ATTACK         0x1u /* B attack / buster */
 #define ACT_B_CHARGED        0x2u /* B released with a charged power attack */
@@ -1347,6 +1328,25 @@ call_GetBattleNaviStatsByte_AllianceFromBattleObject_pwrAtkRelated_readsFromJoyp
 #define BATTLE_MODE_1       1
 #define BATTLE_MODE_DUSTMAN 9
 
+#define TURN_BUTTONS (JOYPAD_L | JOYPAD_R)
+
+enum {
+    SELECT_REQUEST_THRESHOLD = 0x1500, /* alliance entry value from which Select raises a request */
+    STATUS_CAN_TURN = 0x400,           /* AI status bit: L/R turn the navi around */
+    INPUT_BATTLE_CUSTOM_READY = 0x2,   /* battle flag: L/R may open the custom screen */
+    INPUT_BATTLE_OPEN_CUSTOM = 0x10,   /* battle flag: open the custom screen */
+    NO_B_LEFT_ABILITY_pwrAtkRelated_readsFromJoypad_8012FC8 = 0xFF,
+    BURST_SHOT_WINDOW_FRAMES = 8,
+    NO_B_BUTTON_ACTION = 0xFF,
+    NO_B_POWER_ATTACK_pwrAtkRelated_readsFromJoypad_8012FC8 = 0xFF,
+    /* B button actions that keep firing for as long as B is down */
+    AUTOFIRE_B_ACTION_A = 3,
+    AUTOFIRE_B_ACTION_B = 4,
+    AUTOFIRE_B_ACTION_C = 0x2C,
+    PWR_ATK_STATE_CHARGED = 2,
+    NO_CHIP_IN_HAND_pwrAtkRelated_readsFromJoypad_8012FC8 = 0xFFFF
+};
+
 /* During time stop: only the mirror-hold request can be raised. */
 static void read_joypad_time_stop(BattleObject *obj, AIData *ai, u32 flags) {
     if (call_battle_canAllianceAct_800A772(obj->Alliance, obj) == 0) {
@@ -1356,7 +1356,7 @@ static void read_joypad_time_stop(BattleObject *obj, AIData *ai, u32 flags) {
         return;
     }
     u32 chip = call_getCurChipInBattleHand_8010004_pwrAtkRelated_readsFromJoypad_8012FC8(obj);
-    if (((chip + 1) & 0xFFFF) == 0) { /* no chip (0xFFFF) */
+    if (((chip + 1) & 0xFFFF) == 0) { /* no chip */
         return;
     }
     if (ai->TimeStopMirrorHeld & 1) {
@@ -1369,13 +1369,13 @@ static void update_hold_states(BattleObject *obj, AIData *ai, u32 flags, u32 hel
     u32 state = call_GetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(obj);
 
     if (!(state & ACT_HOLD_MASK)) {
-        if (!call_aiTrySelectChipFromHand_801336C((u32)(uintptr_t)ai, obj, flags, held) && (held & 1)) {
+        if (!call_aiTrySelectChipFromHand_801336C((uintptr_t)ai, obj, flags, held) && (held & JOYPAD_A)) {
             call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_CHIP_HOLD, obj);
             return;
         }
         call_aiAttackingBuster_8013396_result buster = call_aiAttackingBuster_8013396(obj);
         if (!buster.z) {
-            if (held & 2) {
+            if (held & JOYPAD_B) {
                 call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_BUSTER_HOLD, obj);
             }
             return;
@@ -1384,24 +1384,24 @@ static void update_hold_states(BattleObject *obj, AIData *ai, u32 flags, u32 hel
     }
 
     if (state & ACT_CHIP_HOLD) {
-        if (ai->JoypadPressed & 2) {
+        if (ai->JoypadPressed & JOYPAD_B) {
             /* switch from chip hold to buster hold */
             call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_CHIP_HOLD, obj);
             call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_BUSTER_HOLD, obj);
             return;
         }
-        if (!call_aiTrySelectChipFromHand_801336C((u32)(uintptr_t)ai, obj, flags, held) && (held & 1)) {
+        if (!call_aiTrySelectChipFromHand_801336C((uintptr_t)ai, obj, flags, held) && (held & JOYPAD_A)) {
             return; /* still holding */
         }
         call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_HOLD_MASK, obj);
     } else if (state & ACT_BUSTER_HOLD) {
-        if (!call_aiTrySelectChipFromHand_801336C((u32)(uintptr_t)ai, obj, flags, held) && (ai->JoypadPressed & 1)) {
+        if (!call_aiTrySelectChipFromHand_801336C((uintptr_t)ai, obj, flags, held) && (ai->JoypadPressed & JOYPAD_A)) {
             /* switch from buster hold to chip hold */
             call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_BUSTER_HOLD, obj);
             call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_CHIP_HOLD, obj);
             return;
         }
-        if (!call_aiAttackingBuster_8013396(obj).z && (held & 2)) {
+        if (!call_aiAttackingBuster_8013396(obj).z && (held & JOYPAD_B)) {
             return; /* still holding */
         }
         call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_HOLD_MASK, obj);
@@ -1410,7 +1410,7 @@ static void update_hold_states(BattleObject *obj, AIData *ai, u32 flags, u32 hel
 
 /* Burst shot (B-left ability): B starts an 8-frame window for B + forward. */
 static void update_burst_shot(BattleObject *obj, AIData *ai) {
-    if (ai->BLeftAbility == 0xFF) {
+    if (ai->BLeftAbility == NO_B_LEFT_ABILITY_pwrAtkRelated_readsFromJoypad_8012FC8) {
         return;
     }
     if (ai->BLeftCooldownTimer != 0) {
@@ -1420,15 +1420,15 @@ static void update_burst_shot(BattleObject *obj, AIData *ai) {
     u32 pressed = ai->JoypadPressed;
     u32 timer = ai->BurstShotTimer;
     if (timer == 0) {
-        if (!(pressed & 2)) {
+        if (!(pressed & JOYPAD_B)) {
             return;
         }
-        timer = 8;
+        timer = BURST_SHOT_WINDOW_FRAMES;
         ai->BurstShotTimer = timer;
     }
 
-    u32 forward = obj->DirectionFlip ? 0x10 : 0x20;
-    if ((pressed & forward) && (ai->JoypadHeld & 2)) {
+    u32 forward = obj->DirectionFlip ? JOYPAD_RIGHT : JOYPAD_LEFT;
+    if ((pressed & forward) && (ai->JoypadHeld & JOYPAD_B)) {
         call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_BURST_SHOT, obj);
         ai->BurstShotTimer = 0;
     } else {
@@ -1439,18 +1439,16 @@ static void update_burst_shot(BattleObject *obj, AIData *ai) {
 /* B button attack request. */
 static void update_b_attack(BattleObject *obj, AIData *ai, u32 flags) {
     u32 bButton = ai->BButton;
-    if (bButton == 0xFF) {
+    if (bButton == NO_B_BUTTON_ACTION) {
         return;
     }
-    if (flags & 3) {
+    if (flags & (ACT_B_ATTACK | ACT_B_CHARGED)) {
         return;
     }
 
     u32 buttons;
-    if (bButton == 4 || bButton == 0x2C || bButton == 3) {
-        u32 form = call_GetBattleNaviStatsByte_AllianceFromBattleObject_pwrAtkRelated_readsFromJoypad_8012FC8(
-                       oNaviStats_Transformation, obj)
-                       .r0;
+    if (bButton == AUTOFIRE_B_ACTION_B || bButton == AUTOFIRE_B_ACTION_C || bButton == AUTOFIRE_B_ACTION_A) {
+        u32 form = read_alliance_navi_stat(obj, offsetof(NaviStats, Transformation)).value;
         if ((form == TF_TENGUBEAST || form == TF_DUSTBEAST) &&
             (call_GetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(obj) & ACT_BURST_SHOT)) {
             return;
@@ -1459,7 +1457,7 @@ static void update_b_attack(BattleObject *obj, AIData *ai, u32 flags) {
             return;
         }
         buttons = ai->JoypadHeld;
-    } else if (ai->BPwrAtk != 0xFF) {
+    } else if (ai->BPwrAtk != NO_B_POWER_ATTACK_pwrAtkRelated_readsFromJoypad_8012FC8) {
         buttons = ai->JoypadJustReleased; /* charge: fire on release */
     } else {
         buttons = ai->JoypadPressed;
@@ -1469,7 +1467,7 @@ static void update_b_attack(BattleObject *obj, AIData *ai, u32 flags) {
         return;
     }
     u32 request = ACT_B_ATTACK;
-    if (ai->PwrAtkButton == JOYPAD_B && ai->PwrAtkState == 2) {
+    if (ai->PwrAtkButton == JOYPAD_B && ai->PwrAtkState == PWR_ATK_STATE_CHARGED) {
         request = ACT_B_CHARGED;
     }
     call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(request, obj);
@@ -1480,25 +1478,26 @@ static void update_chip_use(BattleObject *obj, AIData *ai, u32 flags, u32 held) 
     if (call_battle_canAllianceAct_800A772(obj->Alliance, obj) == 0) {
         return;
     }
-    if (flags & 0xC) {
+    if (flags & (ACT_USE_CHIP | ACT_USE_CHIP_CHARGED)) {
         return;
     }
-    if (call_getCurChipInBattleHand_8010004_pwrAtkRelated_readsFromJoypad_8012FC8(obj) == 0xFFFF) {
+    if (call_getCurChipInBattleHand_8010004_pwrAtkRelated_readsFromJoypad_8012FC8(obj) ==
+        NO_CHIP_IN_HAND_pwrAtkRelated_readsFromJoypad_8012FC8) {
         return;
     }
 
     u32 buttons;
-    if (!call_aiTrySelectChipFromHand_801336C((u32)(uintptr_t)ai, obj, flags, held)) {
+    if (!call_aiTrySelectChipFromHand_801336C((uintptr_t)ai, obj, flags, held)) {
         buttons = ai->JoypadJustReleased;
     } else {
         buttons = ai->JoypadPressed;
     }
-    if (!(buttons & 1)) {
+    if (!(buttons & JOYPAD_A)) {
         return;
     }
 
     u32 request = ACT_USE_CHIP;
-    if (ai->PwrAtkButton == 1 && ai->PwrAtkState == 2) {
+    if (ai->PwrAtkButton == JOYPAD_A && ai->PwrAtkState == PWR_ATK_STATE_CHARGED) {
         request = ACT_USE_CHIP_CHARGED;
     }
     call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(request, obj);
@@ -1515,23 +1514,25 @@ void read_joypad_actions(BattleObject *obj) {
     }
 
     /* Select pressed: try to cross/jack out */
-    if (!call_battle_testFlag0x40_800A8F8() && (ai->JoypadPressed & 4)) {
-        Rec_read_joypad_actions_entry *entry = call_getEntryPtr_2036120_1D0_802E070(obj->Alliance).r0;
-        if ((u32)entry->unk_28 >= 0x1500) {
+    if (!call_battle_testFlag0x40_800A8F8() && (ai->JoypadPressed & JOYPAD_SELECT)) {
+        EntrySlotAddr slot = entry_slot_address(obj->Alliance, (u8 *)&unk_2036120);
+        Rec_read_joypad_actions_entry *entry = (Rec_read_joypad_actions_entry *)slot.sum;
+        if (entry->unk_28 >= SELECT_REQUEST_THRESHOLD) {
             call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(A_timer_2000000, obj);
             return;
         }
         BattleState *battleState = eToolkit.BattleStatePtr;
         if (battleState->PlayerSide == obj->Alliance) {
-            call_PlaySoundEffect_pwrAtkRelated_readsFromJoypad_8012FC8(SOUND_CANT_JACK_IN, 4);
+            /* the second sound argument is the Select mask tested above */
+            call_PlaySoundEffect_pwrAtkRelated_readsFromJoypad_8012FC8(SOUND_CANT_JACK_IN, JOYPAD_SELECT);
             call_battle_hudQueueGfxLoadAndStartTimer();
         }
     }
 
     /* L/R: turn around, or open the custom screen */
     if (call_GetBattleMode_pwrAtkRelated_readsFromJoypad_8012FC8() != BATTLE_MODE_1) {
-        if (call_GetAIDataUnk0x48Flag_pwrAtkRelated_readsFromJoypad_8012FC8(obj) & 0x400) {
-            if (ai->JoypadPressed & 0x300) {
+        if (call_GetAIDataUnk0x48Flag_pwrAtkRelated_readsFromJoypad_8012FC8(obj) & STATUS_CAN_TURN) {
+            if (ai->JoypadPressed & TURN_BUTTONS) {
                 if (obj->DirectionFlip) {
                     call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_FACE_LEFT, obj);
                     call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_FACE_RIGHT, obj);
@@ -1540,8 +1541,8 @@ void read_joypad_actions(BattleObject *obj) {
                     call_ClearAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_FACE_LEFT, obj);
                 }
             }
-        } else if ((call_battle_getFlags() & 2) && (ai->JoypadPressed & 0x300)) {
-            call_battle_setFlags(0x10);
+        } else if ((call_battle_getFlags() & INPUT_BATTLE_CUSTOM_READY) && (ai->JoypadPressed & TURN_BUTTONS)) {
+            call_battle_setFlags(INPUT_BATTLE_OPEN_CUSTOM);
             return;
         }
     }
@@ -1551,7 +1552,8 @@ void read_joypad_actions(BattleObject *obj) {
     update_burst_shot(obj, ai);
     update_b_attack(obj, ai, flags);
 
-    if (call_GetBattleMode_pwrAtkRelated_readsFromJoypad_8012FC8() == BATTLE_MODE_DUSTMAN && (ai->JoypadPressed & 1)) {
+    if (call_GetBattleMode_pwrAtkRelated_readsFromJoypad_8012FC8() == BATTLE_MODE_DUSTMAN &&
+        (ai->JoypadPressed & JOYPAD_A)) {
         call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(ACT_DUSTMAN_GAME_A, obj);
     }
 
@@ -1559,7 +1561,7 @@ void read_joypad_actions(BattleObject *obj) {
 }
 
 /* pwrAtkRelated_readsFromJoypad_8012FC8(r5 = battle object, r10 = toolkit)
- * The original pushes/pops r4, r6, r7; callees' wrappers write them, so restore. */
+ * The original pushes/pops r4, r6, r7; callees may write them, so restore. */
 Next pwrAtkRelated_readsFromJoypad_8012FC8(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
@@ -15423,7 +15425,8 @@ EnemyActorRecord *get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u3
 u32 increment_collision_region(u32 index);
 u32 clear_object_indexed_byte(u32 index);
 u32 remove_actor_from_battle(BattleObject *battle_object);
-DispatchDestroyResult dispatch_destroy_events_with_checked_battle_flag(u32 dispatch_state, u32 *checked_battle_flag);
+DispatchDestroyResult dispatch_destroy_events_with_checked_battle_flag(BattleObject *dispatch_state,
+                                                                       u32 *checked_battle_flag);
 
 enum {
     ACTOR_TYPE_WITH_AI_SLOT = 0, /* only this actor type releases per-AI-index data */
@@ -15469,7 +15472,7 @@ u32 teardown_battle_object(BattleObject *obj, u32 object_address, u32 *checked_b
         remove_actor_from_battle(obj);
     }
 
-    dispatch_destroy_events_with_checked_battle_flag(object_address, checked_battle_flag);
+    dispatch_destroy_events_with_checked_battle_flag(obj, checked_battle_flag);
     obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
     return leftover;
 }
@@ -15593,7 +15596,7 @@ Next battle_runAiDispatch_80166AE(void) {
 /* ── battle_dispatchAIDispatchByType_80166B6 ── */
 /* the handlers of off_80166C8 (typed functions, called directly) */
 void arrive_at_future_panel(BattleObject *object);
-void stepMoveToFuturePanel(BattleObject *obj);
+u32 advance_future_panel_move(BattleObject *obj, u32 rowMagnitude);
 /* battle_dispatchAIDispatchByType_80166B6: 080166B6-080166D0 THUMB, bn6f asm00_2.s:17955
  *
  * Calls the AI handler for this battle object's AI type. The handler table is
@@ -15608,15 +15611,16 @@ enum {
     RUN_BATTLE_OBJECT_STEP_MOVE_TO_FUTURE_PANEL_8016730 = 4,
 };
 
-/* Looks up the handler for the battle object's AI type and calls it. */
-void dispatch_ai_handler_by_type(BattleObject *battle_object, BattleObject *obj) {
+/* Looks up the handler for the battle object's AI type and calls it.
+ * rowMagnitude is set from the last stepMoveToFuturePanel call; it stays as it is when there is none. */
+void dispatch_ai_handler_by_type(BattleObject *battle_object, BattleObject *obj, u32 *rowMagnitude) {
     u32 ai_type = battle_object->AIType;
     switch (ai_type) {
     case RUN_BATTLE_OBJECT_ARRIVE_AT_FUTURE_PANEL:
         arrive_at_future_panel(battle_object);
         break;
     case RUN_BATTLE_OBJECT_STEP_MOVE_TO_FUTURE_PANEL_8016730:
-        stepMoveToFuturePanel(obj);
+        *rowMagnitude = advance_future_panel_move(obj, *rowMagnitude);
         break;
     default: /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2001b5c0) */
         break;
@@ -15626,7 +15630,7 @@ void dispatch_ai_handler_by_type(BattleObject *battle_object, BattleObject *obj)
 /* battle_dispatchAIDispatchByType_80166B6(r5 = battle object) */
 Next battle_dispatchAIDispatchByType_80166B6(void) {
     u32 saved_r5 = R5;
-    dispatch_ai_handler_by_type(G(BattleObject, R5), G(BattleObject, R5));
+    dispatch_ai_handler_by_type(G(BattleObject, R5), G(BattleObject, R5), &R3);
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }
@@ -15703,296 +15707,171 @@ Next battle_objectArriveAtFuturePanel(void) {
 }
 
 /* ── battleObject_stepMoveToFuturePanel_8016730 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-} call_object_removePanelReserve_result_battleObject_stepMoveToFuturePanel_8016730;
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline call_object_removePanelReserve_result_battleObject_stepMoveToFuturePanel_8016730
-call_object_removePanelReserve_battleObject_stepMoveToFuturePanel_8016730(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-    return (call_object_removePanelReserve_result_battleObject_stepMoveToFuturePanel_8016730){R3};
-}
-
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_battleObject_stepMoveToFuturePanel_8016730(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-}
-
-typedef struct {
-    PanelData *r0;
-    u32 r2, r3;
-} call_object_getPanelDataOffset_result;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result call_object_getPanelDataOffset(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result){G(PanelData, R0), R2, R3};
-}
-
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battleObject_stepMoveToFuturePanel_8016730(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
-}
-
-typedef struct {
-    u32 r0, r3;
-} call_battle_getDirFromDelta_result;
-/* register form: generated wrapper: battle_getDirFromDelta has no typed C interface yet */
-static inline call_battle_getDirFromDelta_result call_battle_getDirFromDelta(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battle_getDirFromDelta);
-    return (call_battle_getDirFromDelta_result){R0, R3};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4;
-    BattleObject *r5;
-    u32 r8, r9, r10, r11, r12;
-    bool v;
-} call_battle_objectResolveContactOffset_800E468_result;
-/* register form: generated wrapper: battle_objectResolveContactOffset_800E468 has no typed C interface yet */
-static inline call_battle_objectResolveContactOffset_800E468_result call_battle_objectResolveContactOffset_800E468(
-    u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(battle_objectResolveContactOffset_800E468);
-    return (call_battle_objectResolveContactOffset_800E468_result){R0, R1, R2,  R3,  R4,  G(BattleObject, R5),
-                                                                   R8, R9, R10, R11, R12, OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r5, r6, r7;
-    bool z, n, v;
-} call_battle_objectCheckPanelByAlliance_800E5AC_result_battleObject_stepMoveToFuturePanel_8016730;
-/* register form: generated wrapper: battle_objectCheckPanelByAlliance_800E5AC has no typed C interface yet */
-static inline call_battle_objectCheckPanelByAlliance_800E5AC_result_battleObject_stepMoveToFuturePanel_8016730
-call_battle_objectCheckPanelByAlliance_800E5AC_battleObject_stepMoveToFuturePanel_8016730(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_objectCheckPanelByAlliance_800E5AC);
-    return (call_battle_objectCheckPanelByAlliance_800E5AC_result_battleObject_stepMoveToFuturePanel_8016730){
-        R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: object_reservePanel has no typed C interface yet */
-static inline void call_object_reservePanel_battleObject_stepMoveToFuturePanel_8016730(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_reservePanel);
-}
-
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_battleObject_stepMoveToFuturePanel_8016730(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-}
-
-typedef struct {
-    u32 r1;
-} call_object_setCollisionPanelsToCurrent_result_battleObject_stepMoveToFuturePanel_8016730;
-/* register form: generated wrapper: object_setCollisionPanelsToCurrent has no typed C interface yet */
-static inline call_object_setCollisionPanelsToCurrent_result_battleObject_stepMoveToFuturePanel_8016730
-call_object_setCollisionPanelsToCurrent_battleObject_stepMoveToFuturePanel_8016730(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCollisionPanelsToCurrent);
-    return (call_object_setCollisionPanelsToCurrent_result_battleObject_stepMoveToFuturePanel_8016730){R1};
-}
-
-/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
-static inline void call_object_setPanelsFromCoordinates_battleObject_stepMoveToFuturePanel_8016730(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setPanelsFromCoordinates);
-}
+RemovePanelReserveOutcome release_panel_reservation(u32 gridX, u32 gridY, u32 reserver);
+void set_coordinates_from_panels(BattleObject *battleObject);
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+u32 object_read_flags(BattleObject *object);
+u32 battle_dirFromDelta(s32 dx, s32 dy, bool flip);
+ContactOffset get_contact_offset(BattleObject *obj);
+PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC check_panel_by_alliance(u32 panel_x, u32 panel_y,
+                                                                                   u32 checked_index_in,
+                                                                                   BattleObject *object);
+ReservePanelAttempt reserve_panel_with_lookup(u32 panel_x, u32 panel_y, ObjectHeader *object);
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+u32 set_collision_panels_to_current(BattleObject *object);
+ObjectPanelUpdate update_object_panels_with_row_magnitude(BattleObject *obj, u32 *row_magnitude);
 
 /* Sub-pixel movement per panel step (X = 0xA0000, Y = 0x60000). */
 #define SUBPIXEL_X_PER_PANEL 0xA0000u
 #define SUBPIXEL_Y_PER_PANEL 0x60000u
 
-#define DELTA_X_OFFSET 0x1C
-#define DELTA_Y_OFFSET 0x1D
-
-#define PANEL_TYPE_HOLE    7
-#define PANEL_TYPE_MIN     9
-#define PANEL_TYPE_MAX     0xC
-#define FLAG_SHIFT_MASK    0x24
-#define MOVE_STEP_TIMER    4
-#define CONTACT_FREEZE     5
 #define MOVE_COMPLETE_FLAG (1u << 12)
 
-/* Advance the object one sub-pixel frame and refresh panel/collision state. */
-static void stepSubpixel(BattleObject *obj) {
+enum {
+    SLIDING_PANEL_TYPE = 7,   /* panel that carries the object one panel further */
+    SLIDE_IMMUNE_ELEMENT = 2, /* primary element that does not slide on it */
+    ROAD_PANEL_TYPE_FIRST = 9,
+    ROAD_PANEL_TYPE_LAST = 0xC,
+    ROAD_IMMUNE_FLAGS = 0x24, /* object flags tested on a road panel */
+    MOVE_STEP_FRAMES = 4,     /* walk timer for the next panel */
+    CONTACT_FREEZE_FRAMES_battleObject_stepMoveToFuturePanel_8016730 = 5,
+    CONTACT_STATE_RESOLVED = 3
+};
+
+/* Walk one sub-pixel frame and refresh the panel and collision position.
+ * Returns the row magnitude from the panel update (passed through if the update leaves it). */
+static u32 step_subpixel(BattleObject *obj, u32 rowMagnitude) {
     s32 dx = (s8)obj->ContactPanelOffsetX;
-    s32 dy = (s8)obj->ContactOffsetY;
-    obj->XCoord = obj->XCoord + (SUBPIXEL_X_PER_PANEL * dx);
-    obj->YCoord = obj->YCoord + (SUBPIXEL_Y_PER_PANEL * dy);
-    call_object_setPanelsFromCoordinates_battleObject_stepMoveToFuturePanel_8016730((u32)(uintptr_t)obj);
-    call_object_setCollisionPanelsToCurrent_battleObject_stepMoveToFuturePanel_8016730((u32)(uintptr_t)obj);
+    s32 dy;
+
+    obj->XCoord += SUBPIXEL_X_PER_PANEL * dx;
+    dy = (s8)obj->ContactOffsetY;
+    obj->YCoord += SUBPIXEL_Y_PER_PANEL * dy;
+    update_object_panels_with_row_magnitude(obj, &rowMagnitude);
+    set_collision_panels_to_current(obj);
+    return rowMagnitude;
 }
 
-/* Finalize the move: compute direction, reset AI/contact, clear the move-complete flag. */
-static void finishMove(BattleObject *obj) {
+/* Finalize the move: face the movement direction, reset AI and contact state,
+ * clear the move-complete flag. Returns the direction. */
+static u32 finish_move(BattleObject *obj) {
     s32 dx = (s8)obj->ContactPanelOffsetX;
     s32 dy = (s8)obj->ContactOffsetY;
-    u8 alliance = obj->Alliance;
-    u32 dir = call_battle_getDirFromDelta(dx, dy, alliance).r0;
+    u32 direction = battle_dirFromDelta(dx, dy, obj->Alliance);
 
-    obj->CollisionDataPtr->Direction = dir;
+    obj->CollisionDataPtr->Direction = direction;
     obj->AIType = 0;
-    call_object_clearFlag_battleObject_stepMoveToFuturePanel_8016730(MOVE_COMPLETE_FLAG, (u32)(uintptr_t)obj);
+    clear_object_flags(MOVE_COMPLETE_FLAG, obj);
     obj->ContactState = 0;
-    call_object_setCollisionPanelsToCurrent_battleObject_stepMoveToFuturePanel_8016730((u32)(uintptr_t)obj);
+    set_collision_panels_to_current(obj);
+    return direction;
 }
 
-/* Decrement the shift counter and try to reserve the next panel.
- * Returns 1 if a panel was reserved (caller should return early),
- * 0 if the shift budget ran out or the panel was invalid (caller should finalize). */
-static int attemptShiftPanel(BattleObject **obj) {
-    u32 counter = LD8((u32)(uintptr_t)*obj + oBattleObject_PanelShiftCounter) - 1;
-    ST8((u32)(uintptr_t)*obj + oBattleObject_PanelShiftCounter, counter);
-    if ((s32)counter <= 0) {
-        return 0;
+/* Spend one shift and chain to the next panel, reserving it.
+ * Finalizes the move if no shifts are left or the next panel is not usable.
+ * Returns the index of the reservation's panel lookup, or the final direction. */
+static u32 shift_to_next_panel(BattleObject *obj, u32 checkedIndex) {
+    s32 shiftsLeft = obj->PanelShiftCounter - 1;
+    u32 nextX;
+    u32 nextY;
+    PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC check;
+
+    obj->PanelShiftCounter = shiftsLeft;
+    if (shiftsLeft <= 0) {
+        return finish_move(obj);
     }
 
-    s32 dx = LDS8((u32)(uintptr_t)*obj + DELTA_X_OFFSET);
-    s32 dy = LDS8((u32)(uintptr_t)*obj + DELTA_Y_OFFSET);
-    u32 nextX = LD8((u32)(uintptr_t)*obj + oBattleObject_FuturePanelX) + dx;
-    u32 nextY = LD8((u32)(uintptr_t)*obj + oBattleObject_FuturePanelY) + dy;
+    nextX = (s8)obj->ContactPanelOffsetX;
+    nextX += obj->FuturePanelX;
+    nextY = (s8)obj->ContactOffsetY;
+    nextY += obj->FuturePanelY;
 
-    call_battle_objectCheckPanelByAlliance_800E5AC_result_battleObject_stepMoveToFuturePanel_8016730 chk =
-        call_battle_objectCheckPanelByAlliance_800E5AC_battleObject_stepMoveToFuturePanel_8016730(nextX, nextY,
-                                                                                                  (u32)(uintptr_t)*obj);
-    if (chk.z) {
-        return 0;
+    check = check_panel_by_alliance(nextX, nextY, checkedIndex, obj);
+    if (check.flag_a + check.flag_b == 0) {
+        return finish_move(obj);
     }
 
-    *obj = G(BattleObject, chk.r5);
-    ST8((u32)(uintptr_t)*obj + oBattleObject_MoveToFuturePanelStepTimer, MOVE_STEP_TIMER);
-    /* The original keeps nextX/nextY in r6/r7 across the check (mov r6, r0; mov r7, r1) and the callee
-     * restores them; chk.r6/r7 would be the caller's stale R6/R7, since the C never sets them. */
-    ST8((u32)(uintptr_t)*obj + oBattleObject_FuturePanelX, nextX);
-    ST8((u32)(uintptr_t)*obj + oBattleObject_FuturePanelY, nextY);
-    call_object_reservePanel_battleObject_stepMoveToFuturePanel_8016730(nextX, nextY, (u32)(uintptr_t)*obj);
-    return 1;
+    obj->MoveToFuturePanelStepTimer = MOVE_STEP_FRAMES;
+    obj->FuturePanelX = nextX;
+    obj->FuturePanelY = nextY;
+    return reserve_panel_with_lookup(nextX, nextY, (ObjectHeader *)obj).checkedIndex;
 }
 
-/* One frame of the staged move-to-future-panel sequence.
- * obj (r5) is the battle object; all effects are memory/register side-effects. */
-void stepMoveToFuturePanel(BattleObject *obj) {
-    /* Tick the step timer down by 1. */
-    u32 timer = (u32)obj->MoveToFuturePanelStepTimer - 1;
+/* One frame of the staged move to the future panel.
+ * Returns the last panel row magnitude, lookup index or direction computed. */
+u32 advance_future_panel_move(BattleObject *obj, u32 rowMagnitude) {
+    s32 timer = obj->MoveToFuturePanelStepTimer - 1;
+    PanelDataLookup lookup;
+    u32 panelType;
+    u32 direction;
+    ContactOffset offset;
+    s32 dx;
+    s32 dy;
+
     obj->MoveToFuturePanelStepTimer = timer;
 
-    /* Still walking: advance sub-pixels and refresh. */
-    if ((s32)timer > 0) {
-        stepSubpixel(obj);
-        return;
+    /* Still walking. */
+    if (timer > 0) {
+        return step_subpixel(obj, rowMagnitude);
     }
 
-    /* Timer expired – arrived at the future panel. Remove old reserve, snap position. */
-    call_object_removePanelReserve_battleObject_stepMoveToFuturePanel_8016730(obj->FuturePanelX, obj->FuturePanelY,
-                                                                              (u32)(uintptr_t)obj);
+    /* Arrived: drop the old reservation and snap to the panel. */
+    release_panel_reservation(obj->FuturePanelX, obj->FuturePanelY, (uintptr_t)obj);
     obj->PanelXY = obj->FuturePanelXY;
-    call_object_setCoordinatesFromPanels_battleObject_stepMoveToFuturePanel_8016730((u32)(uintptr_t)obj);
+    set_coordinates_from_panels(obj);
 
-    /* Read panel type at the future panel. */
-    PanelData *panelPtr = call_object_getPanelDataOffset(obj->FuturePanelX, obj->FuturePanelY).r0;
-    u32 ptype = panelPtr->Type;
+    lookup = panel_data_lookup(obj->FuturePanelX, obj->FuturePanelY);
+    panelType = lookup.panelData->Type;
 
-    /* Determine whether to shift, contact, or finalize.
-     * The assembly's fall-through structure:
-     *   type == 7 → check element → (≠2: inc counter, goto shift) or (==2: goto loc_8016768)
-     *   loc_8016768: type < 9 → shift;  type > 0xC → shift;  9 ≤ type ≤ 0xC → flag/contact check */
-
-    int goShift = 0;
-    int goContact = 0;
-
-    if (ptype == PANEL_TYPE_HOLE) {
-        CollisionData *colPtr = G(CollisionData, G(BattleObject, obj)->CollisionDataPtr);
-        if (colPtr->PrimaryElement != 2) {
-            /* Non-liquid hole: grant one extra shift and go to shift. */
-            obj->PanelShiftCounter = (u32)obj->PanelShiftCounter + 1;
-            goShift = 1;
-        }
-        /* element == 2 falls through to loc_8016768; type 7 < 9 → shift (no extra increment). */
+    /* Sliding panel: grant one extra shift. */
+    if (panelType == SLIDING_PANEL_TYPE && obj->CollisionDataPtr->PrimaryElement != SLIDE_IMMUNE_ELEMENT) {
+        obj->PanelShiftCounter++;
+        return shift_to_next_panel(obj, lookup.checkedIndex);
     }
 
-    if (!goShift) {
-        /* loc_8016768 logic: check type range. */
-        if (ptype < PANEL_TYPE_MIN || ptype > PANEL_TYPE_MAX) {
-            goShift = 1;
-        } else {
-            /* 9 ≤ type ≤ 0xC: check the "no-shift" object flags. */
-            u32 flags = call_object_getFlag_battleObject_stepMoveToFuturePanel_8016730((u32)(uintptr_t)obj);
-            if (flags & FLAG_SHIFT_MASK) {
-                goShift = 1;
-            } else {
-                goContact = 1;
-            }
-        }
+    if (panelType < ROAD_PANEL_TYPE_FIRST || panelType > ROAD_PANEL_TYPE_LAST) {
+        return shift_to_next_panel(obj, lookup.checkedIndex);
     }
 
-    if (goShift) {
-        if (attemptShiftPanel(&obj)) {
-            return;
-        }
-        finishMove(obj);
-        return;
+    if (object_read_flags(obj) & ROAD_IMMUNE_FLAGS) {
+        return shift_to_next_panel(obj, lookup.checkedIndex);
     }
 
-    /* goContact: panel type 9–0xC with no shift flags – handle contact. */
-    u8 contactState = obj->ContactState;
-
-    if (contactState == 3) {
-        /* Already in contact: freeze AI, then finalize. */
-        G(AIData, G(BattleObject, obj)->AIDataPtr)->CollisionFreezeTimer = CONTACT_FREEZE;
-        finishMove(obj);
-        return;
+    /* Road panel already resolved: freeze collision, then finalize. */
+    if (obj->ContactState == CONTACT_STATE_RESOLVED) {
+        obj->AIDataPtr->CollisionFreezeTimer = CONTACT_FREEZE_FRAMES_battleObject_stepMoveToFuturePanel_8016730;
+        return finish_move(obj);
     }
 
-    /* First contact: record direction, set state, resolve offset. */
-    s32 cdx = LDS8((u32)(uintptr_t)obj + DELTA_X_OFFSET);
-    s32 cdy = LDS8((u32)(uintptr_t)obj + DELTA_Y_OFFSET);
-    u8 alliance = obj->Alliance;
-    u32 dir = call_battle_getDirFromDelta(cdx, cdy, alliance).r0;
+    /* First time on the road panel: face the movement direction and resolve the road's offset. */
+    dx = (s8)obj->ContactPanelOffsetX;
+    dy = (s8)obj->ContactOffsetY;
+    direction = battle_dirFromDelta(dx, dy, obj->Alliance);
+    obj->CollisionDataPtr->Direction = direction;
+    obj->ContactState = CONTACT_STATE_RESOLVED;
 
-    G(CollisionData, G(BattleObject, obj)->CollisionDataPtr)->Direction = dir;
-    obj->ContactState = 3;
+    offset = get_contact_offset(obj);
+    obj->ContactPanelOffsetX = offset.x;
+    obj->ContactOffsetY = offset.y;
 
-    call_battle_objectResolveContactOffset_800E468_result off =
-        call_battle_objectResolveContactOffset_800E468(alliance, (u32)(uintptr_t)obj);
-    obj = off.r5;
-    obj->ContactPanelOffsetX = off.r0;
-    obj->ContactOffsetY = off.r1;
-
-    if (off.r2 != 0) {
-        /* Resolve produced a non-zero offset: grant shift budget and try next panel. */
-        obj->PanelShiftCounter = (u32)obj->PanelShiftCounter + 1;
-        if (attemptShiftPanel(&obj)) {
-            return;
-        }
-        /* Shift failed (counter exhausted or panel invalid): finalize. */
-        finishMove(obj);
-    } else {
-        finishMove(obj);
+    if (offset.extra == 0) {
+        return finish_move(obj);
     }
+
+    obj->PanelShiftCounter++;
+    return shift_to_next_panel(obj, direction);
+}
+
+/* One frame of the staged move to the future panel, for callers that only need its effects. */
+void stepMoveToFuturePanel(BattleObject *obj) {
+    advance_future_panel_move(obj, 0);
 }
 
 /* battleObject_stepMoveToFuturePanel_8016730 – thin adapter. */
 Next battleObject_stepMoveToFuturePanel_8016730(void) {
-    stepMoveToFuturePanel(G(BattleObject, R5));
+    u32 object = R5;
+    R3 = advance_future_panel_move(G(BattleObject, object), R3);
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -17696,7 +17575,8 @@ void battle_resetCollisionState(BattleObject *battleObject);
 SlotReleaseResult release_slot_by_value(u32 value);
 void clear_AI_data_and_barrier(BattleObject *battleObject);
 u32 remove_actor_from_battle(BattleObject *battle_object);
-DispatchDestroyResult dispatch_destroy_events_with_checked_battle_flag(u32 dispatch_state, u32 *checked_battle_flag);
+DispatchDestroyResult dispatch_destroy_events_with_checked_battle_flag(BattleObject *dispatch_state,
+                                                                       u32 *checked_battle_flag);
 
 enum {
     NO_CHIP = 0xFFFF /* chip field value when no chip is selected */
@@ -17725,7 +17605,7 @@ SlotReleaseResult reset_defeated_object_with_checked_battle_flag(BattleObject *o
         remove_actor_from_battle(object);
     }
 
-    dispatch_destroy_events_with_checked_battle_flag((uintptr_t)object, checked_battle_flag);
+    dispatch_destroy_events_with_checked_battle_flag(object, checked_battle_flag);
 
     object->HP = 0;
     object->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
@@ -18259,7 +18139,7 @@ ObjectFlip read_object_flip(BattleObject *obj);
 SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
 void clear_AI_data_and_barrier(BattleObject *battleObject);
 u32 remove_actor_from_battle(BattleObject *battle_object);
-DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state);
+DispatchDestroyResult dispatch_destroy_events(BattleObject *dispatch_state);
 
 enum { NO_CHIP_SELECTED = 0xFFFF };
 
@@ -18297,7 +18177,7 @@ BattleObjectDestroyLeftovers destroy_battle_object_battleObject_destroy_80170E4(
         result.flipOrMemberCount = remove_actor_from_battle(obj);
     }
 
-    dispatch_destroy_events((uintptr_t)obj);
+    dispatch_destroy_events(obj);
     obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
     return result;
 }

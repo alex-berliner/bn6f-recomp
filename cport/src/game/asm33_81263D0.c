@@ -2444,7 +2444,7 @@ Next battle_petNaviDisplayDrawRowTiles_8127060(void) {
 
 /* ── initTitleScreens_81270D0 ── */
 KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 void decompress_navi_graphic(u32 *bank_table, u8 *dest_buf, u32 *out_buf);
 
 enum {
@@ -2473,8 +2473,8 @@ void build_dispatch_table_and_init(void) {
     eDecompInitRefsBuffer[dst] = 0;
 
     /* the last two arguments only carry through to the result, which is not used */
-    process_copy_list(A_eDecompInitRefsBuffer);
-    process_copy_list(A_byte_8127188);
+    process_copy_list((const CopyListEntry *)eDecompInitRefsBuffer);
+    process_copy_list((const CopyListEntry *)byte_8127188);
 
     decompress_navi_graphic(off_8127120, eTextScript201BF20, (u32 *)eDecompBuffer2013A00);
 }
@@ -4678,82 +4678,12 @@ static inline bool call_IsButtonPressed_sub_8127BE4(u32 r0) {
     return (r0 & result) == 0;
 }
 
-typedef struct {
-    u32 r4;
-    SubMenu *r5;
-    u32 r6, r7, r10;
-} call_PlaySoundEffect_result_sub_8127BE4;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_8127BE4 call_PlaySoundEffect_sub_8127BE4(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_8127BE4){R4, G(SubMenu, R5), R6, R7, R10};
-}
-
-typedef struct {
-    u32 r4;
-    SubMenu *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
-} call_battle_fieldLockApply_result;
-/* register form: generated wrapper: battle_fieldLockApply has no typed C interface yet */
-static inline call_battle_fieldLockApply_result call_battle_fieldLockApply(u32 r5, u32 r8) {
-    R5 = r5;
-    R8 = r8;
-    GUEST_CALL(battle_fieldLockApply);
-    return (call_battle_fieldLockApply_result){R4, G(SubMenu, R5), R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r2, r4;
-    SubMenu *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
-} call_npc_renderEntryRows_result_sub_8127BE4;
-/* register form: generated wrapper: npc_renderEntryRows has no typed C interface yet */
-static inline call_npc_renderEntryRows_result_sub_8127BE4 call_npc_renderEntryRows_sub_8127BE4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(npc_renderEntryRows);
-    return (call_npc_renderEntryRows_result_sub_8127BE4){R2, R4, G(SubMenu, R5), R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r4;
-    SubMenu *r5;
-    u32 r6, r7;
-} call_bg_ReloadBackgroundRegion_5_3_81281C0_result_sub_8127BE4;
-/* register form: generated wrapper: bg_ReloadBackgroundRegion_5_3_81281C0 has no typed C interface yet */
-static inline call_bg_ReloadBackgroundRegion_5_3_81281C0_result_sub_8127BE4
-call_bg_ReloadBackgroundRegion_5_3_81281C0_sub_8127BE4(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(bg_ReloadBackgroundRegion_5_3_81281C0);
-    return (call_bg_ReloadBackgroundRegion_5_3_81281C0_result_sub_8127BE4){R4, G(SubMenu, R5), R6, R7};
-}
-
-typedef struct {
-    u32 r0, r4;
-    SubMenu *r5;
-    u32 r6, r7, r10;
-} call_menu_moveCursorUpDown_811FA22_result_sub_8127BE4;
-/* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
-static inline call_menu_moveCursorUpDown_811FA22_result_sub_8127BE4 call_menu_moveCursorUpDown_811FA22_sub_8127BE4(
-    u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(menu_moveCursorUpDown_811FA22);
-    return (call_menu_moveCursorUpDown_811FA22_result_sub_8127BE4){R0, R4, G(SubMenu, R5), R6, R7, R10};
-}
-
-/* register form: generated wrapper: battleObject_animateAndQueueOam has no typed C interface yet */
-static inline void call_battleObject_animateAndQueueOam(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battleObject_animateAndQueueOam);
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+FieldLockResult field_lock_apply(SubMenu *submenu, u32 dispatch_context);
+npc_entry_regs npc_render_entry_rows_body(u32 entryR4, SubMenu *entryR5, u32 entryR6, u32 entryR7, Toolkit *toolkit);
+u32 redraw_submenu_region(const SubMenu *submenu, u32 last_cell_offset);
+CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
+void battleObject_animateAndQueueOam_impl(SubMenu *menu);
 
 void draw_tile_block_2028590(void);
 /* generated wrapper: email_drawSortMenuTiles_812848C calls its typed function draw_tile_block_2028590 directly (C values, no guest registers) */
@@ -4761,46 +4691,64 @@ static inline void call_sub_812848C(void) {
     draw_tile_block_2028590();
 }
 
-/* One frame of the submenu. B or Start leaves it. A selects the highlighted
- * entry and refreshes the field lock and background. Otherwise the d-pad
- * moves the cursor. Then the object's OAM entry is queued and the sprite
- * update runs. r2 is passed through to PlaySoundEffect. r4..r7 are the
- * registers menu_moveCursorUpDown_811FA22 receives. */
-void submenu_frame(u32 r2, u32 r4, SubMenu *r5, u32 r6, u32 r7, u32 r8) {
+enum {
+    STEP_LEAVE_SORT_MENU = 4,
+    SORT_ENTRY_COUNT = 4,
+    CURSOR_WRAPS = 1,
+    SORT_TOGGLE_BIT = 4,
+};
+
+/* One frame of the e-mail sort menu. B or Start leaves it. A applies the
+ * highlighted sort order and refreshes the field lock, the entry rows and the
+ * background. Otherwise the d-pad moves the cursor. Then the menu marker is
+ * queued and the sort menu tiles are drawn. Returns the values the field lock
+ * produced, or the ones passed in when A was not handled. */
+static FieldLockResult run_sort_menu_frame(u32 sound_param, u32 lock_param, SubMenu *submenu, u32 lock_flags, u32 row,
+                                           u32 dispatch_context) {
+    FieldLockResult lock = {lock_param, lock_flags, row};
+
     if (!call_IsButtonPressed_sub_8127BE4(JOYPAD_START | JOYPAD_B)) {
-        /* B or Start: leave the submenu */
-        r5->JumpOffset02 = 4;
-        r5 = call_PlaySoundEffect_sub_8127BE4(SOUND_EXIT_SUBMENU, r2).r5;
+        /* B or Start: leave the menu without applying an order */
+        submenu->JumpOffset02 = STEP_LEAVE_SORT_MENU;
+        play_sound_effect(SOUND_EXIT_SUBMENU, sound_param);
     } else if (!call_IsButtonPressed_sub_8127BE4(JOYPAD_A)) {
-        /* A: select the highlighted entry */
-        r5 = call_PlaySoundEffect_sub_8127BE4(SOUND_MENU_SELECT, r2).r5;
-        u32 entry = dword_8127C54[r5->ListRow];
-        if (entry != byte_2000FE0.unk_00) {
-            /* new entry: remember it and clear the toggle */
-            byte_2000FE0.unk_00 = entry;
+        /* A: apply the highlighted sort order */
+        play_sound_effect(SOUND_MENU_SELECT, sound_param);
+        u32 order = dword_8127C54[submenu->ListRow];
+        if (order != byte_2000FE0.unk_00) {
+            /* new order: remember it and clear the toggle */
+            byte_2000FE0.unk_00 = order;
             byte_2000FE1 = 0;
         } else {
-            /* same entry again: flip bit 2 of the toggle */
-            byte_2000FE1 = byte_2000FE1 ^ 4;
+            /* same order again: flip the toggle */
+            byte_2000FE1 = byte_2000FE1 ^ SORT_TOGGLE_BIT;
         }
-        r5 = call_battle_fieldLockApply((uintptr_t)r5, r8).r5;
-        r5 = call_npc_renderEntryRows_sub_8127BE4((uintptr_t)r5).r5;
-        r5 = call_bg_ReloadBackgroundRegion_5_3_81281C0_sub_8127BE4(r5).r5;
+        lock = field_lock_apply(submenu, dispatch_context);
+        npc_render_entry_rows_body(lock.sweepValue, submenu, lock.sweepOffset, lock.row, &eToolkit);
+        redraw_submenu_region(submenu, 0);
     } else {
         /* no A/B/Start: move the cursor with the d-pad */
         Joypad *joypad = eToolkit.JoypadPtr;
         u32 held = joypad->LowSensitivityHeld;
-        call_menu_moveCursorUpDown_811FA22_result_sub_8127BE4 moved =
-            call_menu_moveCursorUpDown_811FA22_sub_8127BE4(held, 4, 1, r5->ListRow, r4, (uintptr_t)r5, r6, r7);
-        r5 = moved.r5;
-        r5->ListRow = moved.r0;
+        CursorMove moved = move_cursor_up_down(held, SORT_ENTRY_COUNT, CURSOR_WRAPS, submenu->ListRow);
+        submenu->ListRow = moved.index;
     }
-    call_battleObject_animateAndQueueOam(r5);
+    battleObject_animateAndQueueOam_impl(submenu);
     call_sub_812848C();
+    return lock;
+}
+
+void submenu_frame(u32 sound_param, u32 lock_param, SubMenu *submenu, u32 lock_flags, u32 row, u32 dispatch_context) {
+    run_sort_menu_frame(sound_param, lock_param, submenu, lock_flags, row, dispatch_context);
 }
 
 Next emailMenu_sortMenuInputTick_8127BE4(void) {
-    submenu_frame(R2, R4, G(SubMenu, R5), R6, R7, R8);
+    u32 object = R5;
+    FieldLockResult result = run_sort_menu_frame(R2, R4, G(SubMenu, object), R6, R7, R8);
+    R4 = result.sweepValue;
+    R5 = object;
+    R6 = result.sweepOffset;
+    R7 = result.row;
     RETURN_TO_CALLER();
 }
 
@@ -4888,7 +4836,7 @@ static inline void call_copy_bg_tiles(u32 j, u32 i, u32 block, u32 tile_ids, u32
 }
 
 KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 enum {
     SOURCE_TABLE_WORDS_battle_setupSceneTiles_8127CB8 =
@@ -4925,12 +4873,11 @@ void setup_battle_scene_tiles(SubMenu *submenu) {
 
     /* decompress the looked-up data, then the main scene data.
      * The last two arguments of process_copy_list only feed its leftover results, which are not used here. */
-    process_copy_list(A_eDecompInitRefsBuffer);
-    process_copy_list(A_byte_8127DF0);
+    process_copy_list((const CopyListEntry *)eDecompInitRefsBuffer);
+    process_copy_list((const CopyListEntry *)byte_8127DF0);
 
     /* pick the variant-specific tile-set list based on flag bit 0 */
-    u32 variant_refs = ((variant_flag & 1) != 0) ? A_dword_8127D98 : A_off_8127D78;
-    process_copy_list(variant_refs);
+    process_copy_list((variant_flag & 1) != 0 ? dword_8127D98 : off_8127D78);
 
     /* decompress the per-navi tile grid into script RAM */
     call_decompress_text_table(A_byte_8127D38, eTextScript201BA00, (u32 *)eDecompBuffer2013A00);
@@ -6142,8 +6089,8 @@ FieldLockResult field_lock_apply(SubMenu *submenu, u32 dispatch_context) {
 /* battle_fieldLockApply(r5 = submenu, r8 = passthrough) -> r4..r12 (set by the dispatcher) */
 Next battle_fieldLockApply(void) {
     FieldLockResult res = field_lock_apply(G(SubMenu, R5), R8);
-    R4 = res.r4;
-    R6 = res.r6;
+    R4 = res.sweepValue;
+    R6 = res.sweepOffset;
     R7 = res.row;
     RETURN_TO_CALLER();
 }
@@ -6743,7 +6690,7 @@ Next pet_menuFlushUpdatesAndExit_81288E4(void) {
 
 /* ── init_loadScreenAssets ── */
 KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
                                            u32 height);
@@ -6779,8 +6726,8 @@ void load_screen_assets(void) {
     } while (src < SOURCE_TABLE_WORDS_init_loadScreenAssets);
     eDecompInitRefsBuffer[dst] = 0; /* list terminator */
 
-    process_copy_list(A_eDecompInitRefsBuffer);
-    process_copy_list(A_byte_8128978); /* the screen's fixed asset list */
+    process_copy_list((const CopyListEntry *)eDecompInitRefsBuffer);
+    process_copy_list((const CopyListEntry *)byte_8128978); /* the screen's fixed asset list */
 
     /* draw a full screen of tiles from the loaded tilemap into tile block 1 */
     call_CopyBackgroundTiles_init_loadScreenAssets(0, 0, 1, A_eTextScript201BA00, SCREEN_WIDTH_TILES,
@@ -7881,13 +7828,13 @@ Next chatbox_setMessage(void) {
 }
 
 /* ── init_loadEventGfxData ── */
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 /* Unpack the event graphics: byte_8128F38 is the list of compressed blocks
  * (initRefs) that process_copy_list decompresses or copies into place.
  * The two carried values are handed on to the list loader as they came in. */
 void load_event_gfx_data(void) {
-    process_copy_list(A_byte_8128F38);
+    process_copy_list(byte_8128F38);
 }
 
 /* init_loadEventGfxData() */
@@ -8904,45 +8851,91 @@ Next battle_frameUpdateAndStopRfuAfterFade(void) {
 }
 
 /* ── menu_screens3Dispatch ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_sprite_drawIfFlagSet_812B504_result_menu_screens3Dispatch;
-/* register form: generated wrapper: sprite_drawIfFlagSet_812B504 has no typed C interface yet */
-static inline call_sprite_drawIfFlagSet_812B504_result_menu_screens3Dispatch
-call_sprite_drawIfFlagSet_812B504_menu_screens3Dispatch(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_drawIfFlagSet_812B504);
-    return (call_sprite_drawIfFlagSet_812B504_result_menu_screens3Dispatch){
-        R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+SpriteDrawFlags sprite_drawIfFlagSet(const SubMenu *menu, bool carry, bool overflow, u32 *row, u32 *table);
+void menu_runScreens3Step(SubMenu *menu, u32 entryScratch, const u8 *entryPairList, u32 *keptObject, u32 *keptScratch);
+void run_battle_state_battle_dispatchAiSubState_8129658(SubMenu *object, u32 object_addr, u32 text_context,
+                                                        u32 *queue_word);
+void battle_dispatch_and_post(u32 r4, SubMenu *r5, u32 r6);
+void battle_ai_step(ObjectHeader *obj, u32 *cursorRow, u32 entryFlags, u32 initialized, bool entryOverflow,
+                    u32 *queueWord);
+void dispatch_text_box_command(ObjectHeader *header, SubMenu *menu, u32 overflow, u32 *queue_word);
+void run_menu_step(SubMenu *menu);
+void update_scene_until_fade_done(SubMenu *state, bool carry, bool overflow, u32 row, u32 table);
 
-/* Menu screen 3 dispatch. If the menu object's byte at +2 is nonzero, draw the
- * sprite first. Then run the screen routine that the same byte selects from the
- * jump table at A_off_81295B4. The table is indexed by raw byte offset, as in the
- * original. */
+/* Byte offsets into the screen-3 routine table, as held in the menu's JumpOffset02. */
+enum {
+    SCREEN_STEP_TICK = 0x00,
+    SCREEN_STEP_AI_SUB_STATE = 0x04,
+    SCREEN_STEP_BATTLE_PHASE = 0x08,
+    SCREEN_STEP_AI_MENU = 0x0C,
+    SCREEN_STEP_TEXT_BOX = 0x10,
+    SCREEN_STEP_MENU_FIRST = 0x14,
+    SCREEN_STEP_MENU_SECOND = 0x18,
+    SCREEN_STEP_MENU_THIRD = 0x1C,
+    SCREEN_STEP_FADE_WAIT = 0x20
+};
 
-/* Calls a guest routine by address (the original's `mov lr, pc; bx rN`). */
-static void call_screen_routine(
-    u32 routine) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(routine);
-}
+/* Menu screen 3 dispatch. If the menu's step byte is nonzero, draw the sprite
+ * first. Then run the screen routine that the same byte selects. */
+static void menu_screens3_run(SubMenu *menu, const u8 *pair_list, u32 text_context, bool carry, bool overflow,
+                              u32 *row_word, u32 *table_word, u32 *cursor_word, u32 *object_word, u32 *update_word) {
+    u32 object_address;
+    u32 update_value;
 
-static void menu_screens3_run(SubMenu *menu) {
-    u32 screen_index;
-
-    /* The sprite routine may change r5, so take the updated pointer from its result. */
     if (menu->JumpOffset02 != 0) {
-        menu = G(SubMenu, call_sprite_drawIfFlagSet_812B504_menu_screens3Dispatch((uintptr_t)menu).r5);
+        SpriteDrawFlags flags = sprite_drawIfFlagSet(menu, carry, overflow, row_word, table_word);
+        carry = flags.carry;
+        overflow = flags.overflow;
     }
 
-    screen_index = menu->JumpOffset02;
-    call_screen_routine(off_81295B4[screen_index / sizeof(*off_81295B4)]);
+    object_address = *object_word;
+    update_value = *update_word;
+
+    switch (menu->JumpOffset02) {
+    case SCREEN_STEP_TICK:
+        /* this step alone hands back a new object and update value */
+        menu_runScreens3Step(menu, update_value, pair_list, object_word, update_word);
+        break;
+    case SCREEN_STEP_AI_SUB_STATE:
+        run_battle_state_battle_dispatchAiSubState_8129658(menu, object_address, *cursor_word, table_word);
+        *object_word = object_address;
+        *update_word = update_value;
+        break;
+    case SCREEN_STEP_BATTLE_PHASE:
+        battle_dispatch_and_post(*cursor_word, menu, text_context);
+        break;
+    case SCREEN_STEP_AI_MENU:
+        battle_ai_step((ObjectHeader *)menu, cursor_word, *row_word, *table_word, overflow, table_word);
+        *object_word = object_address;
+        *update_word = update_value;
+        break;
+    case SCREEN_STEP_TEXT_BOX:
+        dispatch_text_box_command((ObjectHeader *)menu, menu, overflow, table_word);
+        *object_word = object_address;
+        *update_word = update_value;
+        break;
+    case SCREEN_STEP_MENU_FIRST:
+    case SCREEN_STEP_MENU_SECOND:
+    case SCREEN_STEP_MENU_THIRD:
+        run_menu_step(menu);
+        *object_word = object_address;
+        *update_word = update_value;
+        break;
+    case SCREEN_STEP_FADE_WAIT:
+        update_scene_until_fade_done(menu, carry, overflow, *row_word, *table_word);
+        *object_word = object_address;
+        *update_word = update_value;
+        break;
+    default:
+        break; /* past the routine table: out of domain */
+    }
 }
 
 Next menu_screens3Dispatch(void) {
-    menu_screens3_run(G(SubMenu, R5));
+    u32 saved8 = R8, saved9 = R9;
+    menu_screens3_run(G(SubMenu, R5), G(u8, A_byte_812913C), R6, CARRY_FLAG(), OVERFLOW_FLAG(), &R2, &R3, &R4, &R5,
+                      &R12);
+    R8 = saved8, R9 = saved9;
     RETURN_TO_CALLER();
 }
 
@@ -9024,8 +9017,7 @@ static void loadScreensAndStartFade(SubMenu *menu, const u8 *entryPairList, u32 
     set_screen_fade(SCREEN_FADE_TYPE, SCREEN_FADE_STEP, 0);
 }
 
-static void menu_runScreens3Step(SubMenu *menu, u32 entryScratch, const u8 *entryPairList, u32 *keptObject,
-                                 u32 *keptScratch) {
+void menu_runScreens3Step(SubMenu *menu, u32 entryScratch, const u8 *entryPairList, u32 *keptObject, u32 *keptScratch) {
     run_all_update_handlers();
     update_estruct_sprites();
     /* The sprite update keeps the current object and the scratch value. */
@@ -9089,7 +9081,8 @@ enum {
 };
 
 /* Runs the handler for the object's current state, then the battle frame update. */
-static void run_battle_state(SubMenu *object, u32 object_addr, u32 text_context, u32 *queue_word) {
+void run_battle_state_battle_dispatchAiSubState_8129658(SubMenu *object, u32 object_addr, u32 text_context,
+                                                        u32 *queue_word) {
     switch (object->JumpOffset03) {
     case STATE_WAIT_FADE:
         clear_chatbox_after_fade((Chatbox *)object);
@@ -9122,7 +9115,7 @@ static void run_battle_state(SubMenu *object, u32 object_addr, u32 text_context,
  * r5 is the battle object. */
 Next battle_dispatchAiSubState_8129658(void) {
     u32 object = R5, savedR8 = R8, savedR9 = R9, savedR12 = R12;
-    run_battle_state(G(SubMenu, object), object, R4, &R3);
+    run_battle_state_battle_dispatchAiSubState_8129658(G(SubMenu, object), object, R4, &R3);
     R5 = object, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     RETURN_TO_CALLER();
 }
@@ -9483,7 +9476,7 @@ static void dispatch_jump(u32 target) {
 /* register form: the jump-table handler is external guest code that communicates via
  * registers; after it returns we must read the mutated R4/R5/R6 to pass into
  * call_sub_812B25C_sub_81297DC, which leaves R5/R8–R12 in place for the caller. */
-static void battle_dispatch_and_post(u32 r4, SubMenu *r5, u32 r6) {
+void battle_dispatch_and_post(u32 r4, SubMenu *r5, u32 r6) {
     u8 state_byte = LD8((u32)(uintptr_t)r5 + 3);
     u32 target = LD32(A_off_81297F4 + state_byte);
 
@@ -9560,80 +9553,57 @@ Next battle_advanceChipAnimAndSetAnim1On3_8129808(void) {
 }
 
 /* ── sub_812982C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6;
-} call_sub_812B39C_result;
-/* register form: generated wrapper: chatbox_runVariantScriptForObject_812B39C has no typed C interface yet */
-static inline call_sub_812B39C_result call_sub_812B39C(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runVariantScriptForObject_812B39C);
-    return (call_sub_812B39C_result){R4, R5, R6};
-}
+void run_object_chat_script(SubMenu *object);
 
 /*
- * sub_812982C: Scan three battle-slot pointers at unk_20251A0 (stride 4, count 3).
- * Each pointer uses bit 31 as an "active" flag; the low 31 bits are an object address.
- * If any active object has a non-zero byte at offset +7, bail out with R6 = that slot's
- * byte-offset.  Otherwise clear all three active flags, set the stage byte at R5+3 to 8,
- * advance the state machine via chatbox_runVariantScriptForObject_812B39C, and clear bit 0 of the byte at R5+0x1B.
+ * sub_812982C: scan the three battle object slots at unk_20251A0.
+ * Each slot holds an object address, with bit 31 as its "active" flag.
+ * If any slot's object has a non-zero pending byte, stop there.
+ * Otherwise clear all three active flags, move the menu to its next stage,
+ * run the object's chat script and clear bit 0 of the menu flags.
  */
 
-#define SLOT_MASK   0x80000000u
-#define SLOT_COUNT  3
-#define SLOT_STRIDE 4
+#define SLOT_ACTIVE 0x80000000u
+
+enum { SLOT_COUNT = 3, SLOT_STRIDE = 4, STAGE_SLOTS_CLEARED = 8 };
 
 struct sub_812982C_out {
-    u32 r4;
-    u32 r5;
-    u32 r6;
+    u32 slot_table;
+    u32 scan_offset; /* byte offset of the slot where the scan ended */
 };
 
-/* register form: chatbox_runVariantScriptForObject_812B39C does not modify R6 (pass-through output); the original
- * enters the call with R6 == SLOT_COUNT*SLOT_STRIDE (0xc) from the loop counter.
- * The wrapper sets only R4/R5 from its parameters, so we must restore R6 here. */
-static call_sub_812B39C_result call_state_advance(u32 slots, u32 state) {
-    R6 = SLOT_COUNT * SLOT_STRIDE; /* 0xc – loop-end value */
-    return call_sub_812B39C(slots, state);
-}
-
 static struct sub_812982C_out sub_812982C_impl(SubMenu *battle_state) {
-    u32 slots_base = A_unk_20251A0;
+    struct sub_812982C_out result = {A_unk_20251A0, SLOT_COUNT * SLOT_STRIDE};
 
-    /* Pass 1: bail if any slot's object has a non-zero byte at +7. */
-    for (u32 off = 0; off < SLOT_COUNT * SLOT_STRIDE; off += SLOT_STRIDE) {
-        Rec_sub_812982C_impl_ptr *ptr = G(Rec_sub_812982C_impl_ptr, LD32(slots_base + off) & ~SLOT_MASK);
-        if (ptr->unk_07 != 0) {
-            struct sub_812982C_out early = {slots_base, (uintptr_t)battle_state, off};
-            return early;
+    /* Stop if any slot's object still has its pending byte set. */
+    for (u32 i = 0; i < SLOT_COUNT; i++) {
+        SlotObject *marked = marked_slot_objects[i];
+        SlotObject *object = (SlotObject *)((u8 *)marked - ((uintptr_t)marked & SLOT_ACTIVE));
+        if (object->Busy != 0) {
+            result.scan_offset = i * SLOT_STRIDE;
+            return result;
         }
     }
 
-    /* Pass 2: clear the active flag (bit 31) on all three slot pointers. */
-    for (u32 off = 0; off < SLOT_COUNT * SLOT_STRIDE; off += SLOT_STRIDE) {
-        ST32(slots_base + off, LD32(slots_base + off) & ~SLOT_MASK);
+    /* Deactivate all three slots. */
+    for (u32 i = 0; i < SLOT_COUNT; i++) {
+        unk_20251A0[i] &= ~SLOT_ACTIVE;
     }
 
-    /* Set stage byte: battle_state+3 = 8. */
-    battle_state->JumpOffset03 = 8;
+    battle_state->JumpOffset03 = STAGE_SLOTS_CLEARED;
+    run_object_chat_script(battle_state);
+    battle_state->MenuFlags &= ~1u;
 
-    /* Advance the state machine (reads R4=slots, R5=battle_state, R10; outputs R4,R5,R6). */
-    call_sub_812B39C_result cr = call_state_advance(slots_base, (uintptr_t)battle_state);
-
-    /* Clear bit 0 of the active-state flag at battle_state+0x1B. */
-    battle_state->MenuFlags = battle_state->MenuFlags & ~1u;
-
-    struct sub_812982C_out result = {cr.r4, cr.r5, cr.r6};
     return result;
 }
 
 /* sub_812982C(r5 = battle-state ptr, r10, lr) -> r4 r5 r6 */
 Next sub_812982C(void) {
-    struct sub_812982C_out out = sub_812982C_impl(G(SubMenu, R5));
-    R4 = out.r4;
-    R5 = out.r5;
-    R6 = out.r6;
+    u32 battle_state = R5;
+    struct sub_812982C_out out = sub_812982C_impl(G(SubMenu, battle_state));
+    R4 = out.slot_table;
+    R5 = battle_state;
+    R6 = out.scan_offset;
     RETURN_TO_CALLER();
 }
 
@@ -9800,7 +9770,7 @@ enum {
 
 /* Run the current text-box command, then advance the battle scene.
  * Returns the address of the object the command leaves current. */
-static void dispatch_text_box_command(ObjectHeader *header, SubMenu *menu, u32 overflow, u32 *queue_word) {
+void dispatch_text_box_command(ObjectHeader *header, SubMenu *menu, u32 overflow, u32 *queue_word) {
     switch (header->ListIndex) {
     case STEP_ADVANCE_CHIP_ANIM:
         chip_anim_step(menu);
@@ -10210,8 +10180,8 @@ enum {
 };
 
 /* Run the opponent's menu phase, then advance the battle frame. */
-static void battle_ai_step(ObjectHeader *obj, u32 *cursorRow, u32 entryFlags, u32 initialized, bool entryOverflow,
-                           u32 *queueWord) {
+void battle_ai_step(ObjectHeader *obj, u32 *cursorRow, u32 entryFlags, u32 initialized, bool entryOverflow,
+                    u32 *queueWord) {
     SubMenu *menu = (SubMenu *)obj;
 
     switch (obj->ListIndex) {
@@ -10606,7 +10576,7 @@ enum {
 
 /* Run the handler of the menu's current step, then the per-frame battle
  * update, which keeps the frame's sprites updated. */
-static void run_menu_step(SubMenu *menu) {
+void run_menu_step(SubMenu *menu) {
     u32 queue_word = 0; /* word the frame update takes by reference */
 
     switch (menu->JumpOffset03) {
@@ -11226,7 +11196,7 @@ enum {
 };
 
 /* Draw and update the scene for one frame; once the screen fade check clears Z, advance to the next menu state. */
-static void update_scene_until_fade_done(SubMenu *state, bool carry, bool overflow, u32 row, u32 table) {
+void update_scene_until_fade_done(SubMenu *state, bool carry, bool overflow, u32 row, u32 table) {
     call_IsScreenFadeActive_result_sub_8129EE4 fade;
 
     sprite_drawIfFlagSet(state, carry, overflow, &row, &table);
@@ -11744,7 +11714,7 @@ LinkSyncRecord *get_link_state_unk38(void);
 LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
 u32 dispatch_menu_state(SubMenu *menu);
 void run_chatbox_text_script(u32 script_idx);
-u32 step_waitForStateRunUpdate(u32 menuRecord);
+void run_wait_state_step(SubMenu *menu, u32 *queue_word);
 SpriteDrawFlags sprite_drawIfFlagSet(const SubMenu *menu, bool carry, bool overflow, u32 *row, u32 *table);
 
 enum {
@@ -11873,7 +11843,7 @@ static void tutorial_check_chip_selection(SubMenu *menu, u32 *row, u32 *table) {
         }
     }
 
-    step_waitForStateRunUpdate((uintptr_t)menu);
+    run_wait_state_step(menu, table);
 
     if (call_eStruct200BC30_getJumpOffset00_battle_tutorialStepCheckChipSelection() != 0) {
         call_battleObject_setupCustomChipCursorState_803C59C_battle_tutorialStepCheckChipSelection(
@@ -12397,10 +12367,10 @@ static inline void call_SetScreenFade_chatbox_runLinkPairSceneStep(u32 fadeIndex
     set_screen_fade(fadeIndex, timer, 0);
 }
 
-u32 step_waitForStateRunUpdate(u32 menuRecord);
+u32 step_waitForStateRunUpdate(SubMenu *menuRecord);
 /* generated wrapper: battle_stepWaitForStateRunUpdate calls its typed function step_waitForStateRunUpdate directly (C values, no guest registers) */
 static inline void call_battle_stepWaitForStateRunUpdate_chatbox_runLinkPairSceneStep(u32 menuRecord, u32 unused_r6) {
-    step_waitForStateRunUpdate(menuRecord);
+    step_waitForStateRunUpdate(G(SubMenu, menuRecord));
 }
 
 /* The values a chatbox script may hand back and that later steps still use. */
@@ -13653,7 +13623,7 @@ static inline void call_decomp_buildInitRefTable_812AF3C(void) {
     build_and_load_init_refs();
 }
 
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 void load_decompressed_asset(void);
 /* generated wrapper: loadDecompressedAsset_812AF78 calls its typed function load_decompressed_asset directly (C values, no guest registers) */
@@ -13691,7 +13661,7 @@ static inline void call_chatbox_8040818_scene_loadAndStartCutscene_812AF18(void)
 u32 load_and_start_cutscene(u32 saved_value) {
     call_decomp_buildInitRefTable_812AF3C();
     /* the two trailing arguments only feed the unused result */
-    process_copy_list(A_off_812B08C);
+    process_copy_list(off_812B08C);
     call_loadDecompressedAsset_812AF78();
     call_textScript_loadAndRunEmbeddedArchive_812AF84();
     call_sprite_decompInitRefs_812AF98();
@@ -13708,7 +13678,7 @@ Next scene_loadAndStartCutscene_812AF18(void) {
 
 /* ── decomp_buildInitRefTable_812AF3C ── */
 KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 enum {
     INIT_REF_SOURCE_WORDS = 24, /* 6 source records of 4 words */
@@ -13744,7 +13714,7 @@ void build_and_load_init_refs(void) {
     } while (src_word < INIT_REF_SOURCE_WORDS);
 
     unk_201D020[dst_word] = 0; /* list terminator */
-    process_copy_list(A_unk_201D020);
+    process_copy_list((const CopyListEntry *)unk_201D020);
 }
 
 /* decomp_buildInitRefTable_812AF3C(); r4-r7 are left as on entry */
@@ -13754,12 +13724,12 @@ Next decomp_buildInitRefTable_812AF3C(void) {
 }
 
 /* ── loadDecompressedAsset_812AF78 ── */
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 /* Load the assets listed in the init-refs table at off_812B0E8 (decompressed or
  * copied to their destinations). */
 void load_decompressed_asset(void) {
-    process_copy_list(A_off_812B0E8);
+    process_copy_list(off_812B0E8);
 }
 
 /* loadDecompressedAsset_812AF78: thin adapter over the typed function. */
@@ -13769,7 +13739,7 @@ Next loadDecompressedAsset_812AF78(void) {
 }
 
 /* ── textScript_loadAndRunEmbeddedArchive_812AF84 ── */
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 void decompress_navi_graphic(u32 *bank_table, u8 *dest_buf, u32 *out_buf);
 
 /* Decompress the data listed in the copy list, then unpack the per-navi tile grid
@@ -13779,7 +13749,7 @@ TextScriptLoadResult load_and_run_embedded_archive(void) {
     TextScriptLoadResult unused = {0};
 
     /* the two extra arguments only pass through to results that are not used here */
-    process_copy_list(A_byte_812B168);
+    process_copy_list(byte_812B168);
     /* the text-script buffer has no typed global, only its address label */
     decompress_navi_graphic(off_812AFE4, (u8 *)eTextScript201BA20, (u32 *)eDecompBuffer2013A00);
     return unused;
@@ -13792,12 +13762,12 @@ Next textScript_loadAndRunEmbeddedArchive_812AF84(void) {
 }
 
 /* ── sprite_decompInitRefs_812AF98 ── */
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 /* Decompress and copy the sprite init reference data listed at byte_812B1A0.
  * The values the copy list leaves behind are not used by any caller. */
 void decomp_init_refs(void) {
-    process_copy_list(A_byte_812B1A0);
+    process_copy_list(byte_812B1A0);
 }
 
 /* sprite_decompInitRefs_812AF98: takes no inputs. */
@@ -13807,12 +13777,12 @@ Next sprite_decompInitRefs_812AF98(void) {
 }
 
 /* ── sprite_decompressInitRefAssets_812AFA4 ── */
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 /* Decompress and copy the game's initial reference assets, as listed in the ROM table byte_812B1C0. */
 void load_init_refs(void) {
     /* The last two arguments are only carried through to the callee's result, which is not used here. */
-    process_copy_list(A_byte_812B1C0);
+    process_copy_list(byte_812B1C0);
 }
 
 /* sprite_decompressInitRefAssets_812AFA4: 0812AFA4-0812AFB0 THUMB. */
@@ -14008,75 +13978,45 @@ Next battle_runFrameUpdate(void) {
 }
 
 /* ── battle_stepWaitForStateRunUpdate ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py)
- * These stay for now: menu_dispatchStateHandler and battle_runFrameUpdate
- * have no typed C interface yet, so the calls cannot be made without them.
- * Once the tool provides typed callees, the wrappers can go. */
-typedef struct {
-    u32 dispatchResult, scratch2, scratch3, scratch4, menuContext, menuArg, scratch7, scratch8, scratch9, toolkit,
-        scratch11, scratch12;
-} call_menu_dispatchStateHandler_result;
-/* register form: generated wrapper: menu_dispatchStateHandler has no typed C interface yet */
-static inline call_menu_dispatchStateHandler_result call_menu_dispatchStateHandler(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(menu_dispatchStateHandler);
-    return (call_menu_dispatchStateHandler_result){R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 frameResult, scratch1, scratch2, scratch3, frameContext, frameArg, scratch7, scratch8, scratch9, toolkit,
-        scratch11, scratch12;
-    bool z, n, c, v;
-} call_battle_runFrameUpdate_result_battle_stepWaitForStateRunUpdate;
-/* register form: generated wrapper: battle_runFrameUpdate has no typed C interface yet */
-static inline call_battle_runFrameUpdate_result_battle_stepWaitForStateRunUpdate
-call_battle_runFrameUpdate_battle_stepWaitForStateRunUpdate(u32 r0, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_runFrameUpdate);
-    return (call_battle_runFrameUpdate_result_battle_stepWaitForStateRunUpdate){
-        R0, R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+u32 dispatch_menu_state(SubMenu *menu);
+void run_battle_frame_battle_runFrameUpdate(u8 *obj, u32 anim_table_index, u32 *queue_word);
 
 /* battle_stepWaitForStateRunUpdate: 0812B26C-0812B288 THUMB, bn6f asm33.s:17015
  *
  * Dispatches the current menu state, then runs one frame update. The frame
- * update gets WAIT_STATE_MAIN unless the dispatch result is one of the two
- * codes that keep the main state, in which case it gets WAIT_STATE_ALT.
+ * update gets FRAME_COMMAND_MAIN if the dispatch result is one of the two
+ * codes that keep it, else FRAME_COMMAND_ALT.
  */
-#define WAIT_STATE_MAIN   0x13
-#define WAIT_STATE_ALT    0x12
-#define DISPATCH_RESULT_A 0x18
-#define DISPATCH_RESULT_B 0x1C
+enum {
+    FRAME_COMMAND_ALT = 0x12,
+    FRAME_COMMAND_MAIN = 0x13,
+    DISPATCH_KEEPS_MAIN_FIRST = 0x18,
+    DISPATCH_KEEPS_MAIN_SECOND = 0x1C
+};
 
-/* What the step leaves for the caller: the frame update's result, and the
- * context value the frame update leaves last (it runs after the dispatch). */
+void run_wait_state_step(SubMenu *menu, u32 *queue_word) {
+    u32 command = FRAME_COMMAND_MAIN;
+    u32 dispatch_result = dispatch_menu_state(menu);
 
-u32 step_waitForStateRunUpdate(u32 menuRecord) {
-    u32 stepState = WAIT_STATE_MAIN;
-
-    call_menu_dispatchStateHandler_result dispatch = call_menu_dispatchStateHandler(menuRecord);
-    if (dispatch.dispatchResult != DISPATCH_RESULT_A && dispatch.dispatchResult != DISPATCH_RESULT_B) {
-        stepState = WAIT_STATE_ALT;
+    if (dispatch_result != DISPATCH_KEEPS_MAIN_FIRST && dispatch_result != DISPATCH_KEEPS_MAIN_SECOND) {
+        command = FRAME_COMMAND_ALT;
     }
-
-    /* The frame update takes the state as its first and second argument, and
-     * the menu context and menu argument as the dispatch left them. */
-    call_battle_runFrameUpdate_result_battle_stepWaitForStateRunUpdate frame =
-        call_battle_runFrameUpdate_battle_stepWaitForStateRunUpdate(stepState, stepState, dispatch.menuContext,
-                                                                    dispatch.menuArg);
-    return frame.frameContext;
+    run_battle_frame_battle_runFrameUpdate((u8 *)menu, command, queue_word);
 }
 
-/* Entry point: the menu record comes in as the context value; the step's
- * other registers are left by the calls, and the saved value is restored. */
+/* Returns the menu record, which the step leaves in place for the caller. */
+u32 step_waitForStateRunUpdate(SubMenu *menuRecord) {
+    u32 queue_word = 0;
+
+    run_wait_state_step(menuRecord, &queue_word);
+    return (uintptr_t)menuRecord;
+}
+
+/* Entry point: the menu record comes in as the context value. */
 Next battle_stepWaitForStateRunUpdate(void) {
-    u32 savedR4 = R4;
-    u32 result = step_waitForStateRunUpdate(R5);
-    R5 = result;
-    R4 = savedR4;
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9, savedR12 = R12;
+    run_wait_state_step(G(SubMenu, R5), &R3);
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     RETURN_TO_CALLER();
 }
 

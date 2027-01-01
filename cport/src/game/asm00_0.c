@@ -1392,75 +1392,30 @@ Next unused_8000B18(void) {
 }
 
 /* ── decompAndCopyData ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-} call_CopyBytes_result;
-/* register form: generated wrapper: CopyBytes has no typed C interface yet */
-static inline call_CopyBytes_result call_CopyBytes(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyBytes);
-    return (call_CopyBytes_result){R3};
-}
-
-typedef struct {
-    u32 r1, r3;
-} call_CopyHalfwords_result;
-/* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
-static inline call_CopyHalfwords_result call_CopyHalfwords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyHalfwords);
-    return (call_CopyHalfwords_result){R1, R3};
-}
-
-typedef struct {
-    u32 r1, r3;
-} call_CopyWords_result;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result){R1, R3};
-}
-
-typedef struct {
-    u32 r1, r3;
-} call_CopyByEightWords_result_decompAndCopyData;
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result_decompAndCopyData call_CopyByEightWords_decompAndCopyData(u32 r0, u32 r1,
-                                                                                                     u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result_decompAndCopyData){R1, R3};
-}
+u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
+u32 copy_halfwords_CopyHalfwords(u32 src, u32 dest, u32 size);
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
 
 enum {
-    COPY_ENTRY_STRIDE = 12, /* three words per entry */
-    COPY_ENTRY_SOURCE = 0,
-    COPY_ENTRY_DEST = 4,
-    COPY_ENTRY_SIZE_OR_BUFFER = 8
+    COPY_ENTRY_STRIDE = 12,  /* three words per entry */
+    WORD_ALIGN_MASK = 3,     /* size bits that rule out a word copy */
+    BURST_ALIGN_MASK = 0x1F, /* size bits that rule out an eight-word burst copy */
+    UNPACKED_PREFIX_SIZE = 4 /* leading bytes of unpacked data that are not copied on */
 };
 
 #define COPY_SOURCE_COMPRESSED 0x80000000u /* source word flag: LZ77 data */
 
 /* Copy `size` bytes with the widest routine that the size's alignment allows. */
-static void copy_block(u32 source, u32 dest, u32 size) {
+static void copy_block(const u8 *source, u8 *dest, u32 size) {
     if (size & 1) {
-        call_CopyBytes(source, dest, size);
-    } else if (size & 3) {
-        call_CopyHalfwords(source, dest, size);
-    } else if (size & 0x1F) {
-        call_CopyWords(source, dest, size);
+        copy_bytes_backward(source, dest, size);
+    } else if (size & WORD_ALIGN_MASK) {
+        copy_halfwords_CopyHalfwords((uintptr_t)source, (uintptr_t)dest, size);
+    } else if (size & BURST_ALIGN_MASK) {
+        copy_words_CopyWords((uintptr_t)source, (uintptr_t)dest, size);
     } else {
-        call_CopyByEightWords_decompAndCopyData(source, dest, size);
+        copy_by_eight_words_CopyByEightWords((uintptr_t)source, (uintptr_t)dest, size, BURST_ALIGN_MASK);
     }
 }
 
@@ -1469,43 +1424,46 @@ static void copy_block(u32 source, u32 dest, u32 size) {
  *  - Compressed entry: { source | bit 31, dest, buffer } is LZ77-decompressed into
  *    the buffer; if dest is non-null, the buffer's contents after its first word
  *    are then copied to dest. */
-CopyListResult process_copy_list(u32 entry) {
+CopyListResult process_copy_list(const CopyListEntry *entry) {
     CopyListResult result;
-    u32 source_word;
 
-    result.flag_lhs = entry;
+    result.flag_lhs = (uintptr_t)entry;
     result.flag_rhs = 0;
 
-    while ((source_word = LD32(entry + COPY_ENTRY_SOURCE)) != 0) {
-        u32 source = source_word & ~COPY_SOURCE_COMPRESSED;
+    for (;;) {
+        const u8 *source = entry->source;
+        u32 source_word = (uintptr_t)source;
+
+        if (source_word == 0) {
+            break;
+        }
 
         if (source_word & COPY_SOURCE_COMPRESSED) {
-            u32 *buffer = G(u32, LD32(entry + COPY_ENTRY_SIZE_OR_BUFFER));
-            bios_lz77_unpack((const void *)(uintptr_t)source, (uintptr_t)buffer);
-            u32 dest = LD32(entry + COPY_ENTRY_DEST);
+            UnpackBuffer *buffer = entry->buffer;
+            bios_lz77_unpack((const void *)(uintptr_t)(source_word & ~COPY_SOURCE_COMPRESSED), (uintptr_t)buffer);
+            u8 *dest = entry->dest;
 
-            if (dest != 0) {
-                /* decompressed size is in bits 8-31 of the word at the buffer start */
-                u32 size = (*buffer >> 8) - 4;
-                copy_block((uintptr_t)buffer + 4, dest, size);
+            if (dest != NULL) {
+                u32 size = (buffer->header >> 8) - UNPACKED_PREFIX_SIZE;
+                copy_block(buffer->data, dest, size);
             }
         } else {
-            u32 dest = LD32(entry + COPY_ENTRY_DEST);
-            u32 size = LD32(entry + COPY_ENTRY_SIZE_OR_BUFFER);
+            u8 *dest = entry->dest;
+            u32 size = (uintptr_t)entry->buffer;
             copy_block(source, dest, size);
         }
 
-        result.flag_lhs = entry;
+        result.flag_lhs = (uintptr_t)entry;
         result.flag_rhs = COPY_ENTRY_STRIDE;
-        entry += COPY_ENTRY_STRIDE;
+        entry++;
     }
 
     return result;
 }
 
-/* decompAndCopyData(r0 = copy list) -> r1, r3, C, V (r2 is left by the callees) */
+/* decompAndCopyData(r0 = copy list): sets the flags as the last advance to the next entry does */
 Next decompAndCopyData(void) {
-    CopyListResult result = process_copy_list(R0);
+    CopyListResult result = process_copy_list(G(CopyListEntry, R0));
     SET_FLAGS_ADD(result.flag_lhs, result.flag_rhs);
     RETURN_TO_CALLER();
 }

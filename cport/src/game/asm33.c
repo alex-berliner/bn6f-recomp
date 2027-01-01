@@ -1723,10 +1723,10 @@ static inline u32 call_resolve_decomp_pointer(u32 source, u32 size) {
     return find_key_entry(source, size, 0, 0, 0, 0).value;
 }
 
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 /* generated wrapper: decompAndCopyData calls its typed function process_copy_list directly (C values, no guest registers) */
 static inline void call_decompress_copy_data(u32 *table) {
-    process_copy_list((u32)(uintptr_t)table);
+    process_copy_list((CopyListEntry *)table);
 }
 
 void decompress_navi_graphic(u32 *bank_table, u8 *dest_buf, u32 *out_buf);
@@ -3934,7 +3934,7 @@ enum {
 };
 
 KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 void decompress_navi_graphic(u32 *bank_table, u8 *dest_buf, u32 *out_buf);
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
                                            u32 height);
@@ -3954,8 +3954,8 @@ void subchip_initGfx_init(void) {
     eDecompInitRefsBuffer[out] = 0; /* terminate the ref list */
 
     /* the other two arguments only matter for values the loader hands back, unused here */
-    process_copy_list(A_eDecompInitRefsBuffer);
-    process_copy_list(A_byte_8124488);
+    process_copy_list((const CopyListEntry *)eDecompInitRefsBuffer);
+    process_copy_list((const CopyListEntry *)byte_8124488);
 
     decompress_navi_graphic(off_8124410, eTextScript201C100, (u32 *)eDecompBuffer2013A00);
 
@@ -6721,7 +6721,7 @@ Next chatbox_flagResolve_8125254(void) {
 
 /* ── initRefs_buildAndDecompressTable_8125280 ── */
 KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 enum {
     KEY_TABLE_WORDS = 20, /* five rows of four words */
@@ -6751,8 +6751,8 @@ void build_background_table_and_decompress(void) {
     /* Terminate the buffer, then decompress both blocks into place.
      * The loader's other two arguments only feed results that are discarded here. */
     iBackgroundTilemapCopyBuffer[bufferIndex] = 0;
-    process_copy_list(A_iBackgroundTilemapCopyBuffer);
-    process_copy_list(A_byte_8125368);
+    process_copy_list((const CopyListEntry *)iBackgroundTilemapCopyBuffer);
+    process_copy_list((const CopyListEntry *)byte_8125368);
 }
 
 /* initRefs_buildAndDecompressTable_8125280: no register inputs; r5 comes back as it went in. */

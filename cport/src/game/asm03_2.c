@@ -3668,7 +3668,7 @@ static inline void call_init_sub_8046664(void) {
     reset_entity_records();
 }
 
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 /* Load game data into VRAM/work RAM: zero-fill GFX scratch buffers,
  * run the per-object init pass, then walk the ROM data table at
@@ -3678,7 +3678,7 @@ void load_game_data(void) {
     call_init_sub_8046664();
     /* The last two arguments are only carry-over values of the list walk; nothing
      * here uses them or the walk's result. */
-    process_copy_list(A_off_8047494);
+    process_copy_list(off_8047494);
 }
 
 /* copyData_804747C: no computed outputs. */
@@ -7933,10 +7933,10 @@ static inline void call_copyMemory_8001850(void) {
     copy_init_data_blocks();
 }
 
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 /* generated wrapper: decompAndCopyData calls its typed function process_copy_list directly (C values, no guest registers) */
 static inline void call_decompAndCopyData(u32 entry) {
-    process_copy_list(entry);
+    process_copy_list(G(CopyListEntry, entry));
 }
 
 void blit_tile_table_entry(u32 index);
@@ -7990,7 +7990,7 @@ Next copyData_8049A18(void) {
 void zero_fill_vram_zeroFillVRAM(void);
 void zero_fill_bg_tile_id_blocks(void);
 void copy_init_data_blocks(void);
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 BgCopyResult blit_table_entry_tiles(u32 index);
 
 enum { SCENE_FIRST_BG_TILE_ENTRY = 4, SCENE_SECOND_BG_TILE_ENTRY = 5 };
@@ -8001,7 +8001,7 @@ void init_copy_data(void) {
     zero_fill_vram_zeroFillVRAM();
     zero_fill_bg_tile_id_blocks();
     copy_init_data_blocks();
-    process_copy_list(A_byte_8049AD8);
+    process_copy_list(byte_8049AD8);
 
     blit_table_entry_tiles(SCENE_FIRST_BG_TILE_ENTRY);
     blit_table_entry_tiles(SCENE_SECOND_BG_TILE_ENTRY);
@@ -9367,10 +9367,10 @@ static inline void call_copyMemory_8001850_copyData_804A0AC(void) {
     copy_init_data_blocks();
 }
 
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 /* generated wrapper: decompAndCopyData calls its typed function process_copy_list directly (C values, no guest registers) */
 static inline void call_decompAndCopyData_copyData_804A0AC(u32 entry) {
-    process_copy_list(entry);
+    process_copy_list(G(CopyListEntry, entry));
 }
 
 void blit_tile_table_entry(u32 index);
@@ -9850,40 +9850,6 @@ static inline void call_removeFolderChipsFromPack(void) {
     remove_folder_chips_from_pack();
 }
 
-typedef struct {
-    u32 r0, r5;
-} call_buildChipSearchTable_811FE7C_result;
-/* register form: generated wrapper: buildChipSearchTable_811FE7C has no typed C interface yet */
-static inline call_buildChipSearchTable_811FE7C_result call_buildChipSearchTable_811FE7C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(buildChipSearchTable_811FE7C);
-    return (call_buildChipSearchTable_811FE7C_result){R0, R5};
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9;
-    Toolkit *r10;
-    u32 r11, r12;
-} call_battle_fieldLockDispatch_8120018_result;
-/* register form: generated wrapper: battle_fieldLockDispatch_8120018 has no typed C interface yet */
-static inline call_battle_fieldLockDispatch_8120018_result call_battle_fieldLockDispatch_8120018(u32 r0, u32 r1, u32 r2,
-                                                                                                 u32 r3, u32 r8) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R8 = r8;
-    GUEST_CALL(battle_fieldLockDispatch_8120018);
-    return (call_battle_fieldLockDispatch_8120018_result){R4, R5, R6, R7, R8, R9, G(Toolkit, R10), R11, R12};
-}
-
-/* register form: generated wrapper: chipTrader_loadChipSelectGraphics_804A61C has no typed C interface yet */
-static inline void call_sub_804A61C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(chipTrader_loadChipSelectGraphics_804A61C);
-}
-
 anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
 typedef struct {
     u32 index;
@@ -9896,64 +9862,66 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battl
     return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){result.index, result.byte};
 }
 
-typedef struct {
-    u32 r5;
-} call_sub_804AF84_result;
-/* register form: generated wrapper: chipTrader_spawnLinkedSprites_804AF84 has no typed C interface yet */
-static inline call_sub_804AF84_result call_sub_804AF84(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(chipTrader_spawnLinkedSprites_804AF84);
-    return (call_sub_804AF84_result){R5};
-}
-
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline void call_SetScreenFade_sub_804A360(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-}
+u32 build_chip_search_table(u32 dest, u32 mode);
+FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8);
+void load_screen_graphics(void);
+void spawn_and_link_sprites(EmotionRecord *spawn_table, BattleObject *first_sprite);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 #define CHIP_SEARCH_TABLE      A_unk_202A3E0
 #define PACK_WORK_BUFFER       A_word_202A020
 #define PACK_WORK_BUFFER_SIZE  0x3C0
 #define SCREEN_DISPLAY_CONTROL 0x1F40
 
-/* Set up a battle's chip-selection state: clear graphics and work memory, build
- * the chip search table, reset the display registers and start the fade-in.
- * `state` is the controlling state struct; its first byte is the current step. */
-void init_chip_select_screen(SubMenu *state, u32 r8) {
+enum {
+    CHIP_SELECT_OVERLAY_PALETTE = 0x10,
+    CHIP_SELECT_HANDLER_INDEX = 5,
+    CHIP_SELECT_HANDLER_MODE = 4,
+    CHIP_SELECT_FADE_TYPE = 8,
+    CHIP_SELECT_FADE_SPEED = 0x10,
+    STEP_AFTER_INIT = 4
+};
+
+/* layout as this function uses it: the handler index and mode of the chip select screen */
+typedef struct {
+    u8 pad_00[2];
+    u8 HandlerIndex;
+    u8 HandlerMode;
+} ChipSelectHandlerRecord;
+
+/* Set up the chip trader's chip select screen: clear graphics and work memory,
+ * build the chip search table, reset the display registers and start the fade-in.
+ * `state` is the controlling submenu; its first byte is the current step. */
+static void init_chip_select_screen(SubMenu *state, EmotionRecord *spawn_table, u32 handler_context) {
     call_zeroFillVRAM_sub_804A360();
     call_ZeroFill_byte_3001960();
     call_ZeroFillGFX30025c0_sub_804A360();
-    call_toolkit_applyOverlayPalette_80015FC_sub_804A360(0x10);
+    call_toolkit_applyOverlayPalette_80015FC_sub_804A360(CHIP_SELECT_OVERLAY_PALETTE);
     call_battle_resetEStructRecords_8046664_sub_804A360();
     call_ZeroFillByWord_sub_804A360(PACK_WORK_BUFFER, PACK_WORK_BUFFER_SIZE);
     call_removeFolderChipsFromPack();
 
-    u32 chip_count = call_buildChipSearchTable_811FE7C(CHIP_SEARCH_TABLE, 1).r0;
+    u32 chip_count = build_chip_search_table(CHIP_SEARCH_TABLE, 1);
     state->PieceXOrCount = chip_count;
 
-    /* This call can replace the state pointer and toolkit register. */
-    call_battle_fieldLockDispatch_8120018_result dispatch =
-        call_battle_fieldLockDispatch_8120018(CHIP_SEARCH_TABLE, chip_count, 5, 4, r8);
-    u32 screen_state = dispatch.r5;
-    Toolkit *toolkit = dispatch.r10;
+    field_lock_dispatch(CHIP_SEARCH_TABLE, chip_count, CHIP_SELECT_HANDLER_INDEX, CHIP_SELECT_HANDLER_MODE,
+                        handler_context);
 
-    S2001c04 *s2001c04 = G(S2001c04, G(Toolkit, toolkit)->S2001c04_Ptr);
-    ST8((uintptr_t)s2001c04 + 2, 5);
-    ST8((uintptr_t)s2001c04 + 3, 4);
-    call_sub_804A61C(screen_state);
+    ChipSelectHandlerRecord *handler = (ChipSelectHandlerRecord *)eToolkit.S2001c04_Ptr;
+    handler->HandlerIndex = CHIP_SELECT_HANDLER_INDEX;
+    handler->HandlerMode = CHIP_SELECT_HANDLER_MODE;
+    load_screen_graphics();
 
     /* Pack the two returned values into one byte, one per nibble. */
     call_battleObject_advanceAnimTableBy0xFF_8120CC8_result anim =
         call_battleObject_advanceAnimTableBy0xFF_8120CC8(0, unk_202A3E0);
     u32 packed = anim.index | (anim.byte << 4);
-    ST8(screen_state + 0x12, packed);
-    ST8(screen_state + 0x13, packed);
-    ST8(screen_state + 0x15, packed);
+    state->RowIndex = packed;
+    state->RowIndexPrev = packed;
+    state->ByteTimer = packed;
 
     /* Set the display control and zero the background scroll values. */
-    RenderInfo *render_info = G(RenderInfo, G(Toolkit, toolkit)->RenderInfoPtr);
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->LCDControl = SCREEN_DISPLAY_CONTROL;
     render_info->BG1ScrollX = 0;
     render_info->BG1ScrollY = 0;
@@ -9962,15 +9930,18 @@ void init_chip_select_screen(SubMenu *state, u32 r8) {
     render_info->BG2ScrollX = 0;
     render_info->BG3ScrollY = 0;
 
-    call_sub_804AF84((u32)(uintptr_t)toolkit);
-    call_SetScreenFade_sub_804A360(8, 0x10);
+    /* The sprite spawner is handed the toolkit's address as its first sprite. */
+    spawn_and_link_sprites(spawn_table, (BattleObject *)&eToolkit);
+    set_screen_fade(CHIP_SELECT_FADE_TYPE, CHIP_SELECT_FADE_SPEED, 0);
 
-    ST8(screen_state, 4); /* advance to the next step */
+    state->idx_00 = STEP_AFTER_INIT; /* advance to the next step */
 }
 
 /* chipTrader_initChipSelectScreen_804A360(r5 = state, r8) */
 Next chipTrader_initChipSelectScreen_804A360(void) {
-    init_chip_select_screen(G(SubMenu, R5), R8);
+    u32 state = R5;
+    init_chip_select_screen(G(SubMenu, state), G(EmotionRecord, A_byte_804A2B0), R8);
+    R5 = state;
     RETURN_TO_CALLER();
 }
 
@@ -10544,7 +10515,7 @@ Next object_riseOffscreenAndClear(void) {
 
 /* ── chipTrader_loadChipSelectGraphics_804A61C ── */
 KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
                                            u32 height);
 
@@ -10579,8 +10550,8 @@ void load_screen_graphics(void) {
     *ref = 0; /* list terminator */
 
     /* the copy list routine's other arguments are only handed back, and nothing here uses them */
-    process_copy_list(A_eDecompInitRefsBuffer);
-    process_copy_list(A_initRefs_804A6E4);
+    process_copy_list((const CopyListEntry *)eDecompInitRefsBuffer);
+    process_copy_list((const CopyListEntry *)initRefs_804A6E4);
 
     /* (column, row, 32x32 tile block, tile ids, width, height) */
     copy_background_tile_block(0, 0, CHIP_SELECT_TILE_BLOCK, unk_2020A20, SCREEN_WIDTH_TILES, SCREEN_HEIGHT_TILES);

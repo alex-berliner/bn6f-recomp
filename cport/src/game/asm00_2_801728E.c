@@ -797,10 +797,10 @@ static inline void call_relatedToIsBattleOver_800A11C(BattleObject *battle_objec
     remove_actor_from_battle(battle_object_addr);
 }
 
-DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state);
+DispatchDestroyResult dispatch_destroy_events(BattleObject *dispatch_state);
 /* generated wrapper: battle_dispatchDestroyEvents_802EF5C calls its typed function dispatch_destroy_events directly (C values, no guest registers) */
 static inline void call_battle_dispatchDestroyEvents_802EF5C(u32 dispatch_state) {
-    dispatch_destroy_events(dispatch_state);
+    dispatch_destroy_events(G(BattleObject, dispatch_state));
 }
 
 enum {
@@ -6468,7 +6468,7 @@ static inline bool call_battle_isPaused_battle_clearInvisFlashTimer_801A648(void
 #define COLLISION_FLAG_TIMER_GATE 0x00000004 /* bit that must be set to clear the timer */
 #define COLLISION_FLAG_BLOCK      0x00001000 /* bit that, if set, blocks clearing */
 
-u32 clear_invis_flash_timer_keeping_r3(BattleObject *battle_object, u32 previous_r3) {
+u32 clear_invis_flash_timer_or_keep(BattleObject *battle_object, u32 previous_r3) {
     /* Z set means running; Z clear means paused, so leave. */
     if (!call_battle_isPaused_battle_clearInvisFlashTimer_801A648()) {
         return previous_r3;
@@ -6495,12 +6495,12 @@ u32 clear_invis_flash_timer_keeping_r3(BattleObject *battle_object, u32 previous
 
 /* Entry for direct C callers, which have no incoming r3: returns 0 when paused. */
 u32 clear_invis_flash_timer(BattleObject *battle_object) {
-    return clear_invis_flash_timer_keeping_r3(battle_object, 0);
+    return clear_invis_flash_timer_or_keep(battle_object, 0);
 }
 
 /* battle_clearInvisFlashTimer_801A648: inputs r5 (battle object), r10; outputs r3 */
 Next battle_clearInvisFlashTimer_801A648(void) {
-    R3 = clear_invis_flash_timer_keeping_r3(G(BattleObject, R5), R3);
+    R3 = clear_invis_flash_timer_or_keep(G(BattleObject, R5), R3);
     RETURN_TO_CALLER();
 }
 
@@ -7021,17 +7021,41 @@ static inline bool call_battle_isTimeStop_battleObject_updateBarrierStatus_801A8
     return result == 0;
 }
 
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+
+enum {
+    BARRIER_ELEC = 8,
+    BARRIER_AURA = 0xA,
+    BARRIER_BLOWN_AWAY = 0x10,
+
+    BLOW_AWAY_SECONDARY_ELEMENT = 0x20,
+    BLOW_AWAY_HIT_TYPES = 0xA20,
+
+    ACTION_PAUSING_RECHARGE = 7,
+
+    ELEC_RECHARGE_FRAMES = 0xF0,
+    ELEC_RECHARGED_HP = 1,
+    AURA_COOLDOWN_FRAMES = 0x78,
+    AURA_FULL_HP = 0xC8,
+    AURA_REGEN_FRAMES = 6,
+    BARRIER_TIMER_ENDLESS = 0xFFFF,
+
+    DAMAGE_HALVING_PANEL_TYPE = 5,
+
+    CLEARED_COLLISION_FLAGS = 0x50
+};
+
+/* Halfwords of the collision data cleared after a hit; layout as this function uses it. */
 typedef struct {
-    PanelData *r0;
-    u32 r2, r3;
-} call_object_getPanelDataOffset_result_battleObject_updateBarrierStatus_801A802;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_battleObject_updateBarrierStatus_801A802
-call_object_getPanelDataOffset_battleObject_updateBarrierStatus_801A802(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_battleObject_updateBarrierStatus_801A802){G(PanelData, R0), R2, R3};
+    u8 pad_00[0x74];
+    u16 ExclamationIndicator;
+    u8 pad_76[0x2E];
+    u16 unk_A4;
+} BarrierHitHalfwords;
+
+/* The barrier HP is read and written together with the byte after it. */
+static u16 *barrier_hp_halfword(CollisionData *coll) {
+    return (u16 *)&coll->BarrierHP;
 }
 
 /* Clear the barrier and its counters (the barrier was broken or cancelled). */
@@ -7043,9 +7067,11 @@ static void clear_barrier(CollisionData *coll) {
 
 /* Clear the per-hit damage and status data after the barrier has absorbed the hit. */
 static void clear_hit_data(CollisionData *coll) {
+    BarrierHitHalfwords *halfwords = (BarrierHitHalfwords *)coll;
+
     coll->PanelDamage1 = 0;
     coll->PanelDamage2 = 0;
-    ST16((u32)(uintptr_t)coll + 0x86, 0);
+    coll->PanelDamage3 = 0;
     coll->PanelDamage4 = 0;
     coll->PanelDamage5 = 0;
     coll->MoodDamage = 0;
@@ -7053,45 +7079,44 @@ static void clear_hit_data(CollisionData *coll) {
     coll->CounterHealHits = 0;
     coll->HitModifierFinal = 0;
     coll->StatusEffectFinal = 0;
-    ST16((u32)(uintptr_t)coll + 0xA4, 0);
-    ST16((u32)(uintptr_t)coll + 0x74, 0);
+    halfwords->unk_A4 = 0;
+    halfwords->ExclamationIndicator = 0;
     coll->HitSecondaryElements = 0;
-    coll->FlagsFromCollision = coll->FlagsFromCollision & ~0x50u;
+    coll->FlagsFromCollision &= ~CLEARED_COLLISION_FLAGS;
 }
 
 /* Barrier damage handling: the elec barrier breaks on elec damage, an aura breaks on
  * damage of its element, otherwise damage is subtracted from the barrier HP.
- * Returns r2 (the original leaves r2 set by the elec path or the panel lookup). */
-static u32 apply_barrier_damage(CollisionData *coll, u32 barrier, u32 r2) {
-    if (barrier == 8 && coll->ElecElementDamage != 0) {
-        u32 accum = LD16((u32)(uintptr_t)coll + oCollisionData_ElecElementDamageAccumulator);
-        coll->PanelDamage4 = (u32)coll->PanelDamage4 + accum;
-        r2 = accum;
+ * Returns the effect argument: the elec damage accumulator when elec breaks the barrier,
+ * the panel lookup's code address after a lookup, else the value passed in. */
+static u32 apply_barrier_damage(CollisionData *coll, u32 barrier, u32 effect_arg) {
+    if (barrier == BARRIER_ELEC && coll->ElecElementDamage != 0) {
+        u32 accumulated = *(u16 *)&coll->ElecElementDamageAccumulator;
+        coll->PanelDamage4 += accumulated;
         clear_barrier(coll);
-        return r2;
+        return accumulated;
     }
 
     u32 index = coll->BarrierIndex;
-    if (index != 0 && LD16((u32)(uintptr_t)coll + oCollisionData_PrimaryElementDamages + index * 2) != 0) {
+    if (index != 0 && (&coll->PrimaryElementDamages)[index] != 0) {
         clear_barrier(coll);
-        return r2;
+        return effect_arg;
     }
 
-    u32 damage = (u32)coll->NullElementDamage + (u32)coll->HeatElementDamage + (u32)coll->AquaElementDamage +
-                 (u32)coll->ElecElementDamage + (u32)coll->WoodElementDamage;
+    u32 damage = coll->NullElementDamage + coll->HeatElementDamage + coll->AquaElementDamage + coll->ElecElementDamage +
+                 coll->WoodElementDamage;
 
-    call_object_getPanelDataOffset_result_battleObject_updateBarrierStatus_801A802 panel =
-        call_object_getPanelDataOffset_battleObject_updateBarrierStatus_801A802(coll->PanelX, coll->PanelY);
-    r2 = panel.r2;
-    if (panel.r0->Type == 5) { /* special panel: halve damage (round up) */
+    PanelDataLookup lookup = panel_data_lookup(coll->PanelX, coll->PanelY);
+    effect_arg = A__object_getPanelDataOffset + 1;
+    if (lookup.panelData->Type == DAMAGE_HALVING_PANEL_TYPE) { /* halve damage (round up) */
         damage = (damage + 1) >> 1;
     }
 
-    if ((s32)damage >= (s32)coll->BarrierDamageThreshold) {
-        s32 hp = (u32)coll->BarrierHP - damage;
+    if ((s32)damage >= coll->BarrierDamageThreshold) {
+        s32 hp = coll->BarrierHP - damage;
         coll->BarrierHP = hp;
         if (hp <= 0) {
-            if (barrier != 8 && barrier != 0xA && coll->Barrier != 0x10) {
+            if (barrier != BARRIER_ELEC && barrier != BARRIER_AURA && coll->Barrier != BARRIER_BLOWN_AWAY) {
                 coll->Barrier = 0;
             }
             coll->BarrierTimer = 0;
@@ -7099,81 +7124,82 @@ static u32 apply_barrier_damage(CollisionData *coll, u32 barrier, u32 r2) {
         }
     }
     clear_hit_data(coll);
-    return r2;
+    return effect_arg;
 }
 
-u32 update_barrier_status(BattleObject *obj, u32 r2) {
+u32 update_barrier_status(BattleObject *obj, u32 effect_arg) {
     if (call_battle_isPaused_battleObject_updateBarrierStatus_801A802() == 0) {
-        return r2;
+        return effect_arg;
     }
 
     CollisionData *coll = obj->CollisionDataPtr;
     u32 barrier = coll->Barrier;
     if (barrier == 0) {
-        return r2;
+        return effect_arg;
     }
 
     /* Aura/elec barriers with no HP left are not checked for being hit */
     bool check_hit = true;
-    if ((barrier == 0xA || barrier == 8) && LD16((u32)(uintptr_t)coll + oCollisionData_BarrierHP) == 0) {
+    if ((barrier == BARRIER_AURA || barrier == BARRIER_ELEC) && *barrier_hp_halfword(coll) == 0) {
         check_hit = false;
     }
 
     if (check_hit) {
-        if ((coll->CollisionSecondaryElements & 0x20) || (coll->HitByTypeFlags & 0xA20)) {
-            /* Barrier was hit: turn into the 0x10 state and save the hit modifier */
-            barrier = 0x10;
+        if ((coll->CollisionSecondaryElements & BLOW_AWAY_SECONDARY_ELEMENT) ||
+            (coll->HitByTypeFlags & BLOW_AWAY_HIT_TYPES)) {
+            /* Barrier was hit: turn into the blown-away state and save the hit modifier */
+            barrier = BARRIER_BLOWN_AWAY;
             coll->Barrier = barrier;
-            ST16((u32)(uintptr_t)coll + oCollisionData_BarrierHP, 0);
+            *barrier_hp_halfword(coll) = 0;
             coll->SavedHitModifier = coll->HitModifierFinal;
         }
     }
 
-    if (barrier == 8) {
-        if (LD16((u32)(uintptr_t)coll + oCollisionData_BarrierHP) == 0) {
+    if (barrier == BARRIER_ELEC) {
+        if (*barrier_hp_halfword(coll) == 0) {
             /* Elec barrier is down: recharge timer, unless the player is busy */
             if (call_battle_isTimeStop_battleObject_updateBarrierStatus_801A802()) {
                 u32 action = obj->CurAction;
-                if (action != 7 && action != CUR_ACTION_DYING) {
-                    u32 counter = (u32)coll->BarrierTimer + 1;
+                if (action != ACTION_PAUSING_RECHARGE && action != CUR_ACTION_DYING) {
+                    u32 counter = coll->BarrierTimer + 1;
                     coll->BarrierTimer = counter;
-                    if (counter >= 0xF0) {
-                        ST16((u32)(uintptr_t)coll + oCollisionData_BarrierHP, 1);
+                    if (counter >= ELEC_RECHARGE_FRAMES) {
+                        *barrier_hp_halfword(coll) = ELEC_RECHARGED_HP;
                     }
                 }
             }
-            return r2;
+            return effect_arg;
         }
-    } else if (barrier == 0xA) {
-        u32 hp = LD16((u32)(uintptr_t)coll + oCollisionData_BarrierHP);
+    } else if (barrier == BARRIER_AURA) {
+        u32 hp = *barrier_hp_halfword(coll);
         if (hp == 0) {
             /* Aura is down: count a cooldown before it comes back */
             if (call_battle_isTimeStop_battleObject_updateBarrierStatus_801A802()) {
-                u32 cooldown = (u32)coll->BarrierBreakCooldown + 1;
+                u32 cooldown = coll->BarrierBreakCooldown + 1;
                 coll->BarrierBreakCooldown = cooldown;
-                if (cooldown >= 0x78) {
-                    ST16((u32)(uintptr_t)coll + oCollisionData_BarrierHP, 0xC8);
+                if (cooldown >= AURA_COOLDOWN_FRAMES) {
+                    *barrier_hp_halfword(coll) = AURA_FULL_HP;
                 }
             }
-            return r2;
+            return effect_arg;
         }
-        /* The original stores a stale r0 (low byte of the collision flags)
-         * when HP >= 0xC8. */
+        /* At full HP or more, the original stores the low byte of the hit-type flags
+         * in the regeneration counter. */
         u32 count = coll->HitByTypeFlags;
-        if (hp < 0xC8) {
-            count = (u32)coll->BarrierBreakCounter + 1;
-            if (count >= 6) {
-                ST16((u32)(uintptr_t)coll + oCollisionData_BarrierHP, hp + 1);
+        if (hp < AURA_FULL_HP) {
+            count = coll->BarrierBreakCounter + 1;
+            if (count >= AURA_REGEN_FRAMES) {
+                *barrier_hp_halfword(coll) = hp + 1;
                 count = 0;
             }
         }
         coll->BarrierBreakCounter = count;
     } else {
-        /* Timed barrier: count down the duration (not during time stop unless state 0x10) */
-        if (coll->Barrier == 0x10 || call_battle_isTimeStop_battleObject_updateBarrierStatus_801A802()) {
+        /* Timed barrier: count down the duration (not during time stop unless blown away) */
+        if (coll->Barrier == BARRIER_BLOWN_AWAY || call_battle_isTimeStop_battleObject_updateBarrierStatus_801A802()) {
             u32 counter = coll->BarrierTimer;
-            if (counter != 0xFFFF) {
-                s32 left = (s32)counter - 1;
+            if (counter != BARRIER_TIMER_ENDLESS) {
+                s32 left = counter - 1;
                 coll->BarrierTimer = left;
                 if (left <= 0) {
                     coll->Barrier = 0;
@@ -7182,7 +7208,7 @@ u32 update_barrier_status(BattleObject *obj, u32 r2) {
         }
     }
 
-    return apply_barrier_damage(coll, barrier, r2);
+    return apply_barrier_damage(coll, barrier, effect_arg);
 }
 
 /* battleObject_updateBarrierStatus_801A802(r5 = battle object) -> r2 */
@@ -7457,7 +7483,7 @@ void toggle_alliance_and_accumulate_collision(BattleObject *battle_object);
 u32 total_panel_damage(BattleObject *object_ptr);
 void tick_counter_timer(BattleObject *battle_object);
 u32 battle_object_clear_pending_hit_if_collision_processed(BattleObject *battle_object);
-u32 clear_invis_flash_timer_keeping_r3(BattleObject *battle_object, u32 previous_r3);
+u32 clear_invis_flash_timer_or_keep(BattleObject *battle_object, u32 previous_r3);
 HitEffectResult spawn_hit_effect(BattleObject *object, u32 soundArg, bool carry, bool overflow);
 
 #define BATTLE_FLAG_UPDATE_OBJECTS 0x1
@@ -7518,7 +7544,7 @@ PerFrameUpdateResult run_per_frame_update(BattleObject *object, u32 incoming_wor
     total_panel_damage(object);
     tick_counter_timer(object);
     battle_object_clear_pending_hit_if_collision_processed(object);
-    clear_invis_flash_timer_keeping_r3(object, 0); /* the kept word is not needed */
+    clear_invis_flash_timer_or_keep(object, 0); /* the kept word is not needed */
 
     /* carry and overflow are only passed through, and no caller reads them */
     spawn_hit_effect(object, barrier_word, false, false);
@@ -7739,8 +7765,6 @@ Next battleObject_handleCollisionAndStatusTick_801AB40(void) {
 }
 
 /* ── battleObject_processCollisionResultsForEnemy_801ABB8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-
 /* Flag bits and modifier masks used by the collision handling below */
 enum {
     BATTLE_FLAG_ACTIVE_battleObject_processCollisionResultsForEnemy_801ABB8 =
@@ -7755,203 +7779,44 @@ enum {
     HIT_MODIFIER_ALT_BIT = 0x40,     /* hit modifier bit that selects the locking path */
 };
 
-typedef struct {
-    u32 result;
-    bool carry, overflow;
-} call_sprite_clearFinalPalette_result_battleObject_processCollisionResultsForEnemy_801ABB8;
-/* register form: generated wrapper: sprite_clearFinalPalette has no typed C interface yet */
-static inline call_sprite_clearFinalPalette_result_battleObject_processCollisionResultsForEnemy_801ABB8
-call_sprite_clearFinalPalette_battleObject_processCollisionResultsForEnemy_801ABB8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_clearFinalPalette);
-    return (call_sprite_clearFinalPalette_result_battleObject_processCollisionResultsForEnemy_801ABB8){R3, CARRY_FLAG(),
-                                                                                                       OVERFLOW_FLAG()};
-}
-
+SpritePaletteInfo clear_final_palette(ObjectHeader *header);
 u32 battle_get_flags(void);
-/* generated wrapper: battle_getFlags calls its typed function battle_get_flags directly (C values, no guest registers) */
-static inline u32 call_battle_getFlags_battleObject_processCollisionResultsForEnemy_801ABB8(void) {
-    return battle_get_flags();
-}
-
-typedef struct {
-    u32 result;
-    u32 aux1, aux2, aux3, aux4;
-    bool carry, overflow;
-} call_object_removeCollisionData_result_battleObject_processCollisionResultsForEnemy_801ABB8;
-/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
-static inline call_object_removeCollisionData_result_battleObject_processCollisionResultsForEnemy_801ABB8
-call_object_removeCollisionData_battleObject_processCollisionResultsForEnemy_801ABB8(u32 r4, u32 r5, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(object_removeCollisionData);
-    return (call_object_removeCollisionData_result_battleObject_processCollisionResultsForEnemy_801ABB8){
-        R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 still_running;
-    u32 aux;
-} call_battle_isBattleOver_result_battleObject_processCollisionResultsForEnemy_801ABB8;
-/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
-static inline call_battle_isBattleOver_result_battleObject_processCollisionResultsForEnemy_801ABB8
-call_battle_isBattleOver_battleObject_processCollisionResultsForEnemy_801ABB8(void) {
-    GUEST_CALL(battle_isBattleOver);
-    return (call_battle_isBattleOver_result_battleObject_processCollisionResultsForEnemy_801ABB8){R0, R3};
-}
-
+void remove_collision_data_object_removeCollisionData(BattleObject *object);
+BattleOverResult check_battle_over(void);
 BattlePauseQuery query_battle_paused(void);
-/* generated wrapper: battle_isPaused calls its typed function query_battle_paused directly (C values, no guest registers) */
-static inline u32 call_battle_isPaused_battleObject_processCollisionResultsForEnemy_801ABB8(void) {
-    return query_battle_paused().paused;
-}
-
 u32 object_read_flags(BattleObject *object);
-/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_battleObject_processCollisionResultsForEnemy_801ABB8(BattleObject *object) {
-    return object_read_flags(object);
-}
-
 u32 update_barrier_status(BattleObject *obj, u32 barrier_arg);
-
 PoisonPanelResult update_poison_panel(BattleObject *object);
-/* generated wrapper: object_updatePoisonPanelStatus_801A186 calls its typed function update_poison_panel directly (C values, no guest registers) */
-static inline void call_object_updatePoisonPanelStatus_801A186_battleObject_processCollisionResultsForEnemy_801ABB8(
-    BattleObject *object) {
-    update_poison_panel(object);
-}
-
 void ice_panel_freeze_tick(BattleObject *object);
-
-typedef struct {
-    u32 hit_arg, aux;
-    CollisionData *collision_data;
-} call_battle_objectDieOnCollisionHit_801A6D6_result;
-/* register form: generated wrapper: battle_objectDieOnCollisionHit_801A6D6 has no typed C interface yet */
-static inline call_battle_objectDieOnCollisionHit_801A6D6_result call_battle_objectDieOnCollisionHit_801A6D6(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_objectDieOnCollisionHit_801A6D6);
-    return (call_battle_objectDieOnCollisionHit_801A6D6_result){R2, R4, G(CollisionData, R7)};
-}
-
+u32 die_on_collision_hit(BattleObject *obj, u32 front_column);
 void aim_two_columns_ahead_on_special_panel(BattleObject *battle_object, u32 front_column);
-/* generated wrapper: battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A calls its typed function aim_two_columns_ahead_on_special_panel directly (C values, no guest registers) */
-static inline void call_battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A(u32 front_column,
-                                                                          BattleObject *battle_object) {
-    aim_two_columns_ahead_on_special_panel(battle_object, front_column);
-}
-
-typedef struct {
-    u32 poison_arg;
-} call_battle_aiAddCounterFromCollision_8013B20_result;
 void add_counter_from_collision(BattleObject *battle_obj);
-/* register form: generated wrapper: battle_aiAddCounterFromCollision_8013B20 runs its typed function add_counter_from_collision directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_aiAddCounterFromCollision_8013B20_result call_battle_aiAddCounterFromCollision_8013B20(
-    u32 r5) {
-    R5 = r5;
-    add_counter_from_collision(G(BattleObject, R5));
-    return (call_battle_aiAddCounterFromCollision_8013B20_result){R4};
-}
-
 void process_poison_tick(BattleObject *object);
-/* generated wrapper: battleObject_processPoisonTick_801026A calls its typed function process_poison_tick directly (C values, no guest registers) */
-static inline void call_battleObject_processPoisonTick_801026A(BattleObject *object) {
-    process_poison_tick(object);
-}
-
 ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, BattleObject *battleObject);
-/* generated wrapper: object_setFlag2 calls its typed function object_setFlag2_update directly (C values, no guest registers) */
-static inline void call_object_setFlag2(u32 flagsToSet, BattleObject *battleObject) {
-    object_setFlag2_update(flagsToSet, battleObject);
-}
-
 FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
-/* generated wrapper: object_clearFlag2 calls its typed function clear_object_flags2 directly (C values, no guest registers) */
-static inline void call_object_clearFlag2_battleObject_processCollisionResultsForEnemy_801ABB8(u32 clearMask,
-                                                                                               BattleObject *object) {
-    clear_object_flags2(clearMask, object);
-}
-
 void apply_flatten_hit_status(BattleObject *object);
-/* generated wrapper: battle_applyFlattenHitStatus_800EB26 calls its typed function apply_flatten_hit_status directly (C values, no guest registers) */
-static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_processCollisionResultsForEnemy_801ABB8(
-    BattleObject *object) {
-    apply_flatten_hit_status(object);
-}
-
 void apply_status_effect(BattleObject *object);
-/* generated wrapper: battleObject_applyStatusEffect_801A554 calls its typed function apply_status_effect directly (C values, no guest registers) */
-static inline void call_battleObject_applyStatusEffect_801A554_battleObject_processCollisionResultsForEnemy_801ABB8(
-    BattleObject *object) {
-    apply_status_effect(object);
-}
-
 void clear_chip_selection_on_air_shoe(BattleObject *obj);
-
 void toggle_alliance_and_accumulate_collision(BattleObject *battle_object);
-/* generated wrapper: battle_toggleAllianceAndAccumulateCollisionToAiData_801A308 calls its typed function toggle_alliance_and_accumulate_collision directly (C values, no guest registers) */
-static inline void
-call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_battleObject_processCollisionResultsForEnemy_801ABB8(
-    BattleObject *battle_object) {
-    toggle_alliance_and_accumulate_collision(battle_object);
-}
-
-typedef struct {
-    u32 hit_effect_arg, damage;
-    bool carry, overflow;
-} call_object_calculateFinalDamage1_result_battleObject_processCollisionResultsForEnemy_801ABB8;
-/* register form: generated wrapper: object_calculateFinalDamage1 has no typed C interface yet */
-static inline call_object_calculateFinalDamage1_result_battleObject_processCollisionResultsForEnemy_801ABB8
-call_object_calculateFinalDamage1_battleObject_processCollisionResultsForEnemy_801ABB8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_calculateFinalDamage1);
-    return (call_object_calculateFinalDamage1_result_battleObject_processCollisionResultsForEnemy_801ABB8){
-        R2, R6, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
+u32 total_panel_damage(BattleObject *object_ptr);
 void tick_counter_timer(BattleObject *battle_object);
-/* generated wrapper: battleObject_tickCounterTimer_801A420 calls its typed function tick_counter_timer directly (C values, no guest registers) */
-static inline void call_battleObject_tickCounterTimer_801A420_battleObject_processCollisionResultsForEnemy_801ABB8(
-    BattleObject *battle_object) {
-    tick_counter_timer(battle_object);
-}
-
 u32 battle_object_clear_pending_hit_if_collision_processed(BattleObject *battle_object);
-
-typedef struct {
-    u32 result;
-} call_battle_clearInvisFlashTimer_801A648_result_battleObject_processCollisionResultsForEnemy_801ABB8;
-/* register form: generated wrapper: battle_clearInvisFlashTimer_801A648 has no typed C interface yet */
-static inline call_battle_clearInvisFlashTimer_801A648_result_battleObject_processCollisionResultsForEnemy_801ABB8
-call_battle_clearInvisFlashTimer_801A648_battleObject_processCollisionResultsForEnemy_801ABB8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_clearInvisFlashTimer_801A648);
-    return (call_battle_clearInvisFlashTimer_801A648_result_battleObject_processCollisionResultsForEnemy_801ABB8){R3};
-}
-
-/* register form: generated wrapper: object_spawnHiteffect has no typed C interface yet */
-static inline void call_object_spawnHiteffect_battleObject_processCollisionResultsForEnemy_801ABB8(u32 r2,
-                                                                                                   BattleObject *r5) {
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(object_spawnHiteffect);
-}
+u32 clear_invis_flash_timer_or_keep(BattleObject *battle_object, u32 pool_value);
+HitEffectOutcome spawn_hit_effect_outcome(BattleObject *target, u32 sound_param, u32 pool_value, bool carry,
+                                          bool overflow);
 
 /* Applies the status of a hit modifier that changes the object: a locking hit
  * records the hit and clears the pending flag, any other status sets the
  * pending hit unless the object is already blocked. */
 static void apply_hit_modifier_status(BattleObject *obj, u8 hit_modifier) {
     if (hit_modifier & HIT_MODIFIER_ALT_BIT) {
-        if ((call_object_getFlag_battleObject_processCollisionResultsForEnemy_801ABB8(obj) &
-             OBJ_FLAG_HIT_SEEN_battleObject_processCollisionResultsForEnemy_801ABB8) == 0) {
-            call_object_setFlag2(OBJ_FLAG_LOCKED, obj);
-            call_object_clearFlag2_battleObject_processCollisionResultsForEnemy_801ABB8(OBJ_FLAG2_HIT_CLEAR, obj);
+        if ((object_read_flags(obj) & OBJ_FLAG_HIT_SEEN_battleObject_processCollisionResultsForEnemy_801ABB8) == 0) {
+            object_setFlag2_update(OBJ_FLAG_LOCKED, obj);
+            clear_object_flags2(OBJ_FLAG2_HIT_CLEAR, obj);
             obj->ContactState = 1;
         }
-    } else if ((call_object_getFlag_battleObject_processCollisionResultsForEnemy_801ABB8(obj) & OBJ_FLAG_BLOCK_MASK) ==
-               0) {
-        call_object_setFlag2(OBJ_FLAG2_PENDING_HIT, obj);
+    } else if ((object_read_flags(obj) & OBJ_FLAG_BLOCK_MASK) == 0) {
+        object_setFlag2_update(OBJ_FLAG2_PENDING_HIT, obj);
         obj->ContactState = 1;
     }
 }
@@ -7959,83 +7824,71 @@ static void apply_hit_modifier_status(BattleObject *obj, u8 hit_modifier) {
 /* Per-frame collision handling for an enemy battle object: once the battle is
  * running and not paused, apply everything the last hit did to it (barrier,
  * panel effects, death, AI reactions, statuses, damage, hit effect).
- * Returns the object pointer unchanged. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static BattleObject *process_enemy_collision_results_inner(BattleObject *obj, u32 removal_context, u32 entry_r4) {
-    call_sprite_clearFinalPalette_battleObject_processCollisionResultsForEnemy_801ABB8((uintptr_t)obj);
-    u32 collision_data = (uintptr_t)obj->CollisionDataPtr;
+ * Returns the last value looked up along the way, which depends on how far the
+ * handling got. */
+static u32 run_enemy_collision_pipeline(BattleObject *obj) {
+    SpritePaletteInfo palette = clear_final_palette((ObjectHeader *)obj);
+    u32 palette_address = (uintptr_t)obj + palette.shifted;
+    CollisionData *collision_data = obj->CollisionDataPtr;
 
-    if ((call_battle_getFlags_battleObject_processCollisionResultsForEnemy_801ABB8() &
-         BATTLE_FLAG_ACTIVE_battleObject_processCollisionResultsForEnemy_801ABB8) == 0) {
-        return obj;
+    if ((battle_get_flags() & BATTLE_FLAG_ACTIVE_battleObject_processCollisionResultsForEnemy_801ABB8) == 0) {
+        return palette_address;
     }
 
-    call_object_removeCollisionData_result_battleObject_processCollisionResultsForEnemy_801ABB8 removed =
-        call_object_removeCollisionData_battleObject_processCollisionResultsForEnemy_801ABB8(
-            removal_context, (uintptr_t)obj, collision_data);
+    remove_collision_data_object_removeCollisionData(obj);
 
-    if (call_battle_isBattleOver_battleObject_processCollisionResultsForEnemy_801ABB8().still_running) {
-        return obj;
+    BattleOverResult battle = check_battle_over();
+    u32 battle_state_address = (uintptr_t)battle.battleState;
+    if (battle.result) {
+        return battle_state_address;
     }
-    if (call_battle_isPaused_battleObject_processCollisionResultsForEnemy_801ABB8()) {
-        return obj;
+    if (query_battle_paused().paused) {
+        return battle_state_address;
     }
-    if (call_object_getFlag_battleObject_processCollisionResultsForEnemy_801ABB8(obj) & OBJ_FLAG_LOCKED) {
-        return obj;
+    if (object_read_flags(obj) & OBJ_FLAG_LOCKED) {
+        return battle_state_address;
     }
 
-    /* The second argument is the value the removal call left behind */
-    update_barrier_status(obj, removed.result);
-    call_object_updatePoisonPanelStatus_801A186_battleObject_processCollisionResultsForEnemy_801ABB8(obj);
+    update_barrier_status(obj, 0);
+    update_poison_panel(obj);
     ice_panel_freeze_tick(obj);
-    call_battle_objectDieOnCollisionHit_801A6D6_result death =
-        call_battle_objectDieOnCollisionHit_801A6D6((uintptr_t)obj);
-    call_battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A(death.hit_arg, obj);
-    call_battle_aiAddCounterFromCollision_8013B20_result counter =
-        call_battle_aiAddCounterFromCollision_8013B20((uintptr_t)obj);
-    call_battleObject_processPoisonTick_801026A(obj);
+    u32 death_check_value = die_on_collision_hit(obj, 0);
+    aim_two_columns_ahead_on_special_panel(obj, death_check_value);
+    add_counter_from_collision(obj);
+    process_poison_tick(obj);
 
-    /* The collision data pointer as left by the callees above */
-    u8 hit_modifier = death.collision_data->HitModifierFinal;
+    u8 hit_modifier = collision_data->HitModifierFinal;
     if (hit_modifier & HIT_MODIFIER_STATUS_MASK) {
         apply_hit_modifier_status(obj, hit_modifier);
     }
 
-    call_battle_applyFlattenHitStatus_800EB26_battleObject_processCollisionResultsForEnemy_801ABB8(obj);
-    call_battleObject_applyStatusEffect_801A554_battleObject_processCollisionResultsForEnemy_801ABB8(obj);
+    apply_flatten_hit_status(obj);
+    apply_status_effect(obj);
     clear_chip_selection_on_air_shoe(obj);
-    call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_battleObject_processCollisionResultsForEnemy_801ABB8(
-        obj);
-    call_object_calculateFinalDamage1_result_battleObject_processCollisionResultsForEnemy_801ABB8 damage =
-        call_object_calculateFinalDamage1_battleObject_processCollisionResultsForEnemy_801ABB8((uintptr_t)obj);
-    call_battleObject_tickCounterTimer_801A420_battleObject_processCollisionResultsForEnemy_801ABB8(obj);
-    battle_object_clear_pending_hit_if_collision_processed(obj);
-    call_battle_clearInvisFlashTimer_801A648_battleObject_processCollisionResultsForEnemy_801ABB8((uintptr_t)obj);
-    call_object_spawnHiteffect_battleObject_processCollisionResultsForEnemy_801ABB8(damage.hit_effect_arg, obj);
+    toggle_alliance_and_accumulate_collision(obj);
+    total_panel_damage(obj);
+    tick_counter_timer(obj);
+    u32 pending_hit_value = battle_object_clear_pending_hit_if_collision_processed(obj);
+    u32 flash_timer_value = clear_invis_flash_timer_or_keep(obj, pending_hit_value);
+    HitEffectOutcome effect = spawn_hit_effect_outcome(obj, death_check_value, flash_timer_value, false, false);
+    return effect.pool_value;
+}
+
+/* Runs the enemy collision handling and hands the object back. */
+BattleObject *process_enemy_collision_results(BattleObject *obj, u32 removal_context, u32 ai_data_address) {
+    run_enemy_collision_pipeline(obj);
     return obj;
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-BattleObject *process_enemy_collision_results(BattleObject *obj, u32 removal_context, u32 entry_r4) {
-    u32 kept_r4 = R4;
-    /* the guest calls below take these registers from here */
-    R4 = entry_r4;
-    BattleObject *closed_result = process_enemy_collision_results_inner(obj, removal_context, entry_r4);
-    R4 = kept_r4;
-    return closed_result;
-}
-
 /* battleObject_processCollisionResultsForEnemy_801ABB8(object = battle object);
- * the context and the collision pointer are saved and restored by the original's push/pop. */
+ * the caller's other saved values are put back after the call. */
 Next battleObject_processCollisionResultsForEnemy_801ABB8(void) {
-    AIData *saved_context = G(AIData, R4);
-    u32 saved_collision = R7;
-    /* The object pointer is returned unchanged, so the output holds it again.
-     * The pending-hit result is not passed on: the spawn call that runs after it
-     * sets the same output last, so that output is left as that call set it. */
-    R5 = (u32)(uintptr_t)process_enemy_collision_results(G(BattleObject, R5), (u32)(uintptr_t)saved_context, R4);
-    R4 = (u32)(uintptr_t)saved_context;
-    R7 = saved_collision;
+    u32 ai_data = R4, object = R5;
+    u32 damage = R6, collision = R7;
+    u32 lookup_value = run_enemy_collision_pipeline(G(BattleObject, R5));
+    R3 = lookup_value;
+    R4 = ai_data, R5 = object;
+    R6 = damage, R7 = collision;
     RETURN_TO_CALLER();
 }
 
@@ -8202,7 +8055,7 @@ HitEffectOutcome spawn_hit_effect_outcome(BattleObject *target, u32 sound_param,
 /* Finish a battle object's reaction to a collision hit: clear its hit palette,
  * remove its collision data, apply the final damage and spawn the hit effect.
  * The hit effect's sound parameter is stored only if the reaction gets that far. */
-static void finish_hit_reaction(u32 *hit_sound_param, BattleObject *object) {
+void finish_hit_reaction(u32 *hit_sound_param, BattleObject *object) {
     clear_final_palette((ObjectHeader *)object);
 
     CollisionData *collision = object->CollisionDataPtr;

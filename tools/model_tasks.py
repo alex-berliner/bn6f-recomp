@@ -1131,6 +1131,8 @@ REGISTER_NAME = re.compile(
 def register_names(code: str, old: str) -> list[str]:
     """The REGISTER_NAMEs in the typed functions of CODE (not its adapters and call_ wrappers) that OLD has not."""
     had = set(re.findall(r"\w+", old))
+    fields = set(re.findall(r"\w+", (ROOT / "cport/include/bn6f_structs.h").read_text()))
+    code = re.sub(r"(?:->|\.)\s*(\w+)", lambda m: " " if m[1] in fields else m[0], code)      # `vars->ScratchWords` names a shared field
     code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", code, flags=re.S)       # a comment above an adapter hid that it is one
     bodies = [m[0] for m in re.finditer(r"^(?![#}\s])(\S[^;{}]*?)\{.*?^\}[^\n]*$", code, re.M | re.S)
               if not re.match(r"\s*(?:static\s+)?(?:inline\s+)?Next\b", m[1]) and not re.search(r"\bcall_\w+\(", m[1])]

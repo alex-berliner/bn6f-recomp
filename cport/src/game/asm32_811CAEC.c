@@ -3353,153 +3353,90 @@ Next initObjectGuiSpriteVariant(void) {
 }
 
 /* ── battle_fixedPosGuiSpriteInit_811DA00 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
-static inline void call_initGuiSprite_8002770_battle_fixedPosGuiSpriteInit_811DA00(u32 r0, u32 r1, S2008450 *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(initGuiSprite_8002770);
-}
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
+                                                                                   u32 object_addr);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_battle_fixedPosGuiSpriteInit_811DA00(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline void call_sprite_loadAnimationData_battle_fixedPosGuiSpriteInit_811DA00(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-}
-
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_battle_fixedPosGuiSpriteInit_811DA00(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
+enum {
+    GUI_SPRITE_INIT_BYTE3_battle_fixedPosGuiSpriteInit_811DA00 =
+        0x80, /* value the sprite setup stores in sprite byte +3 */
+    GUI_SPRITE_PALETTE = 0,
+    GUI_SPRITE_PRIORITY_battle_fixedPosGuiSpriteInit_811DA00 = 3,
+    GUI_SPRITE_X = 0x80, /* fixed screen position of the sprite */
+    GUI_SPRITE_Y = 0x90
+};
 
 typedef struct {
-    u32 r2;
-} call_sprite_setSubEntryPaletteBank_800304A_result_battle_fixedPosGuiSpriteInit_811DA00;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_battle_fixedPosGuiSpriteInit_811DA00
-call_sprite_setSubEntryPaletteBank_800304A_battle_fixedPosGuiSpriteInit_811DA00(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_battle_fixedPosGuiSpriteInit_811DA00){R2};
-}
-
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_battle_fixedPosGuiSpriteInit_811DA00(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
-/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_battle_fixedPosGuiSpriteInit_811DA00(u32 r0,
-                                                                                                         S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
-}
-
-typedef struct {
-    u32 r2;
-} call_sprite_setPriority_8002E14_result_battle_fixedPosGuiSpriteInit_811DA00;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_battle_fixedPosGuiSpriteInit_811DA00
-call_sprite_setPriority_8002E14_battle_fixedPosGuiSpriteInit_811DA00(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_battle_fixedPosGuiSpriteInit_811DA00){R2};
-}
-
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_battle_fixedPosGuiSpriteInit_811DA00(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-typedef struct {
-    u32 r3;
-    bool z, n, c, v;
-} call_sprite_setCoordinates_result;
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline call_sprite_setCoordinates_result call_sprite_setCoordinates_battle_fixedPosGuiSpriteInit_811DA00(
-    u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-    return (call_sprite_setCoordinates_result){R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-#define GUI_OBJ_ACTIVE       0x01
-#define GUI_OBJ_SPRITE_FLAGS 0x23 /* flags once the GUI sprite has been set up */
-
-/* Fixed screen position of the sprite. */
-#define GUI_SPRITE_X 0x80
-#define GUI_SPRITE_Y 0x90
-
-typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 x_or_sprite_id;    /* screen x, or the zero sprite id when there is no sprite */
+    u32 y_or_table_offset; /* screen y, or the variant's table offset when there is no sprite */
+    u32 priority_mask;
+    u32 sprite_block;
 } GuiSpriteInitResult;
 
 /* Activate the object and, if its variant has a sprite, set that sprite up at a
- * fixed screen position. Returns what the original leaves in r0 and r1. */
-static GuiSpriteInitResult init_fixed_pos_gui_sprite(S2008450 *obj) {
+ * fixed screen position. The priority mask and sprite block stay as passed in
+ * when there is no sprite. */
+static GuiSpriteInitResult init_fixed_pos_gui_sprite(S2008450 *obj, u32 object_addr, u32 priority_mask,
+                                                     u32 sprite_block) {
     GuiSpriteInitResult result;
     u32 variant_offset;
     u32 sprite_id;
 
-    obj->Flags = GUI_OBJ_ACTIVE;
+    result.priority_mask = priority_mask;
+    result.sprite_block = sprite_block;
 
-    variant_offset = (u32)obj->Param2 << 2;
+    obj->Flags = OBJECT_FLAG_ACTIVE;
+
+    /* Param2 is the variant: it selects the entry in each of the tables */
+    variant_offset = obj->Param2 << 2;
     sprite_id = byte_811DA74[variant_offset / sizeof(*byte_811DA74)];
     if (sprite_id == 0) {
         /* no sprite for this variant */
-        result.r0 = sprite_id;
-        result.r1 = variant_offset;
+        result.x_or_sprite_id = sprite_id;
+        result.y_or_table_offset = variant_offset;
         return result;
     }
 
-    call_initGuiSprite_8002770_battle_fixedPosGuiSpriteInit_811DA00(sprite_id, variant_offset, obj);
-    obj->Flags = GUI_OBJ_SPRITE_FLAGS;
+    init_gui_sprite_initGuiSprite_8002770(sprite_id, variant_offset, object_addr,
+                                          GUI_SPRITE_INIT_BYTE3_battle_fixedPosGuiSpriteInit_811DA00);
+    obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
 
-    call_sprite_setAnimation_battle_fixedPosGuiSpriteInit_811DA00(dword_811DA90[obj->Param2], (u32)(uintptr_t)obj);
-    call_sprite_loadAnimationData_battle_fixedPosGuiSpriteInit_811DA00((u32)(uintptr_t)obj);
-    call_sprite_noShadow_battle_fixedPosGuiSpriteInit_811DA00((u32)(uintptr_t)obj);
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)obj, dword_811DA90[obj->Param2]);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj);
+    set_sprite_no_shadow((ObjectHeader *)obj);
 
-    call_sprite_setSubEntryPaletteBank_800304A_battle_fixedPosGuiSpriteInit_811DA00(
-        LD8(A_byte_811DA68 + (u32)obj->Param2), (u32)(uintptr_t)obj);
-    call_sprite_setPalette_battle_fixedPosGuiSpriteInit_811DA00(0, (u32)(uintptr_t)obj);
-    call_slotList_storeHalfwordAndClearField_800306C_battle_fixedPosGuiSpriteInit_811DA00(
-        LD32(A_byte_811DA68 + ((u32)obj->Param2 << 2)), obj);
-    call_sprite_setPriority_8002E14_battle_fixedPosGuiSpriteInit_811DA00(3, obj);
-    call_sprite_setSubRecordFieldA_8003060_battle_fixedPosGuiSpriteInit_811DA00(byte_811DA8E[obj->Param2],
-                                                                                (u32)(uintptr_t)obj);
-    call_sprite_setCoordinates_battle_fixedPosGuiSpriteInit_811DA00(GUI_SPRITE_X, GUI_SPRITE_Y, (u32)(uintptr_t)obj);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(((const u8 *)fixed_gui_slot_values)[obj->Param2],
+                                                                     (ObjectHeader *)obj, object_addr);
+    set_sprite_palette(GUI_SPRITE_PALETTE, (ObjectHeader *)obj);
+    slot_store_halfword_and_clear_field(fixed_gui_slot_values[obj->Param2], obj);
+    result.priority_mask = set_sprite_priority_sprite_setPriority_8002E14(
+                               GUI_SPRITE_PRIORITY_battle_fixedPosGuiSpriteInit_811DA00, (ObjectHeader *)obj)
+                               .priorityMask;
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060((ObjectHeader *)obj, byte_811DA8E[obj->Param2]);
+    result.sprite_block = set_sprite_coordinates(GUI_SPRITE_X, GUI_SPRITE_Y, (BattleObject *)obj).block;
 
-    result.r0 = GUI_SPRITE_X;
-    result.r1 = GUI_SPRITE_Y;
+    result.x_or_sprite_id = GUI_SPRITE_X;
+    result.y_or_table_offset = GUI_SPRITE_Y;
     return result;
 }
 
-/* battle_fixedPosGuiSpriteInit_811DA00(r5 = object) -> r0, r1, flags */
+/* battle_fixedPosGuiSpriteInit_811DA00(r5 = object) -> r0, r1, r2, r3 */
 Next battle_fixedPosGuiSpriteInit_811DA00(void) {
-    /* When a sprite is set up, sprite_setCoordinates leaves its own flags instead. */
-    u32 overflow = OVERFLOW_FLAG() != 0;
-    GuiSpriteInitResult result = init_fixed_pos_gui_sprite(G(S2008450, R5));
-    R0 = result.r0;
-    R1 = result.r1;
+    u32 object = R5;
+    GuiSpriteInitResult result = init_fixed_pos_gui_sprite(G(S2008450, object), object, R2, R3);
+    R0 = result.x_or_sprite_id;
+    R1 = result.y_or_table_offset;
+    R2 = result.priority_mask;
+    R3 = result.sprite_block;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -4493,7 +4430,7 @@ Next sprite_playAltAnimationOnce(void) {
 }
 
 /* ── battle_dispatchObjectState_811E024 ── */
-void beast_out_init_sprite(u32 gui_arg, u32 obj, Struct2001010 *aux);
+void beast_out_init_sprite(u32 gui_arg, ObjectHeader *obj, Struct2001010 *aux);
 void update_sprite_flag_and_place(ObjectHeader *sprite, BattleObject *owner);
 void battle_object_clear_scale_unscalable_with_offset_or_mask(ObjectHeader *object_r5, u32 *offset_or_mask);
 
@@ -4508,7 +4445,7 @@ static void dispatch_object_state(Rec_dispatch_object_state_object *object, u32 
 
     switch (state) {
     case STATE_INIT_SPRITE:
-        beast_out_init_sprite(state, (uintptr_t)object, &eStruct2001010);
+        beast_out_init_sprite(state, (ObjectHeader *)object, &eStruct2001010);
         break;
     case STATE_UPDATE_SPRITE:
         update_sprite_flag_and_place((ObjectHeader *)object, (BattleObject *)&eStruct2001010);
@@ -4531,132 +4468,54 @@ Next battle_dispatchObjectState_811E024(void) {
 }
 
 /* ── battle_beastOutInitSprite_811E048 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5, r6;
-} call_initGuiSprite_8002770_result_battle_beastOutInitSprite_811E048;
-/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
-static inline call_initGuiSprite_8002770_result_battle_beastOutInitSprite_811E048
-call_initGuiSprite_8002770_battle_beastOutInitSprite_811E048(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(initGuiSprite_8002770);
-    return (call_initGuiSprite_8002770_result_battle_beastOutInitSprite_811E048){R4, R5, R6};
-}
-
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_battle_beastOutInitSprite_811E048(u32 animationIndex,
-                                                                              ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
-typedef struct {
-    u32 r2, r4, r5;
-} call_sprite_loadAnimationData_result_battle_beastOutInitSprite_811E048;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battle_beastOutInitSprite_811E048
-call_sprite_loadAnimationData_battle_beastOutInitSprite_811E048(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battle_beastOutInitSprite_811E048){R2, R4, R5};
-}
-
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_battle_beastOutInitSprite_811E048(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
-
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
                                                                                    u32 object_addr);
-/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
-static inline void call_sprite_setSubEntryPaletteBank_800304A_battle_beastOutInitSprite_811E048(u32 bank,
-                                                                                                ObjectHeader *r5) {
-    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, r5, (u32)(uintptr_t)r5);
-}
-
 void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
-/* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_battle_beastOutInitSprite_811E048(u32 value,
-                                                                                                      S2008450 *slot) {
-    slot_store_halfword_and_clear_field((u16)value, slot);
-}
-
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_battle_beastOutInitSprite_811E048(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-typedef struct {
-    u32 r1, r2;
-} call_sprite_setPriority_8002E14_result_battle_beastOutInitSprite_811E048;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_battle_beastOutInitSprite_811E048
-call_sprite_setPriority_8002E14_battle_beastOutInitSprite_811E048(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_battle_beastOutInitSprite_811E048){R1, R2};
-}
-
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_battle_beastOutInitSprite_811E048(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *object, u8 value);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
 void update_sprite_flag_and_place(ObjectHeader *sprite, BattleObject *owner);
-/* generated wrapper: battle_beastOutUpdateSprite_811E090 calls its typed function update_sprite_flag_and_place directly (C values, no guest registers) */
-static inline void call_sub_811E090(ObjectHeader *sprite, BattleObject *owner) {
-    update_sprite_flag_and_place(sprite, owner);
-}
 
-/* Sets up the beast-out sprite on a battle object. Writes the object state
- * (0x23) and the shadow-related byte at +8, runs the sprite setup calls, and
- * finishes with battle_beastOutUpdateSprite_811E090. The object pointer changes after initGuiSprite and
- * sprite_loadAnimationData, so the current value is tracked in a local. The
- * final r2/r3/r5 come from the last callee and are left in place by its wrapper. */
-void beast_out_init_sprite(u32 gui_arg, u32 obj, Struct2001010 *aux) {
-    /* Set the battle object state to beast-out */
-    ST8(obj, 0x23);
+enum {
+    BEAST_OUT_GUI_SPRITE_ID = 0x31,    /* entry of the GUI sprite table */
+    BEAST_OUT_GUI_SPRITE_BYTE3 = 0x80, /* value for byte 3 of the GUI sprite */
+    BEAST_OUT_PALETTE_BANK = 0xB,
+    BEAST_OUT_SLOT_VALUE = 0x298, /* halfword stored in the sprite's selected slot */
+    BEAST_OUT_OBJECT_STATE = 4    /* state byte of the sprite object after setup */
+};
 
-    /* Initialize the GUI sprite; it returns updated obj and aux pointers */
-    {
-        call_initGuiSprite_8002770_result_battle_beastOutInitSprite_811E048 gui =
-            call_initGuiSprite_8002770_battle_beastOutInitSprite_811E048(0x31, gui_arg, obj);
-        obj = gui.r5;
-        aux = G(Struct2001010, gui.r6);
-    }
+/* Sets up the beast-out sprite on an object: animation 0, palette bank 0xB, OAM priority 1,
+ * palette 0 and no shadow, then updates and places the sprite. */
+void beast_out_init_sprite(u32 gui_arg, ObjectHeader *object, Struct2001010 *aux) {
+    object->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
+    init_gui_sprite_initGuiSprite_8002770(BEAST_OUT_GUI_SPRITE_ID, gui_arg, (uintptr_t)object,
+                                          BEAST_OUT_GUI_SPRITE_BYTE3);
 
-    /* Animation and sprite flags */
-    call_sprite_setAnimation_battle_beastOutInitSprite_811E048(0, G(ObjectHeader, obj));
-    {
-        call_sprite_loadAnimationData_result_battle_beastOutInitSprite_811E048 anim =
-            call_sprite_loadAnimationData_battle_beastOutInitSprite_811E048(obj);
-        obj = anim.r5;
-    }
-    call_sprite_noShadow_battle_beastOutInitSprite_811E048(obj);
+    /* Animation and shadow */
+    set_sprite_animation_sprite_setAnimation(object, 0);
+    load_sprite_animation_data_sprite_loadAnimationData(object);
+    set_sprite_no_shadow(object);
 
-    /* Palette, record, and priority setup */
-    call_sprite_setSubEntryPaletteBank_800304A_battle_beastOutInitSprite_811E048(0xB, G(ObjectHeader, obj));
-    call_slotList_storeHalfwordAndClearField_800306C_battle_beastOutInitSprite_811E048(0x298, G(S2008450, obj));
-    call_sprite_setSubRecordFieldA_8003060_battle_beastOutInitSprite_811E048(0, obj);
-    call_sprite_setPriority_8002E14_battle_beastOutInitSprite_811E048(1, obj);
-    call_sprite_setPalette_battle_beastOutInitSprite_811E048(0, obj);
+    /* Palette, sprite record and priority */
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(BEAST_OUT_PALETTE_BANK, object, (uintptr_t)object);
+    slot_store_halfword_and_clear_field(BEAST_OUT_SLOT_VALUE, (S2008450 *)object);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(object, 0);
+    set_sprite_priority_sprite_setPriority_8002E14(1, object);
+    set_sprite_palette(0, object);
 
-    /* Mark the object at +8 and hand off to the follow-up routine */
-    ST8(obj + 8, 4);
-    call_sub_811E090(G(ObjectHeader, obj), G(BattleObject, aux));
+    ((BattleObject *)object)->CurState = BEAST_OUT_OBJECT_STATE;
+    update_sprite_flag_and_place(object, (BattleObject *)aux);
 }
 
 /* battle_beastOutInitSprite_811E048: r1 = gui arg, r5 = battle object, r6 = aux */
 Next battle_beastOutInitSprite_811E048(void) {
-    beast_out_init_sprite(R1, R5, G(Struct2001010, R6));
+    u32 object = R5;
+    beast_out_init_sprite(R1, G(ObjectHeader, object), G(Struct2001010, R6));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -5255,7 +5114,7 @@ static inline call_battleObject_beastSp_update_811E2B4_result call_battleObject_
 void call_loc_8002774(u32 a, u32 b) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = a;
     R1 = b;
-    GUEST_CALL_ADDR(0x8002774);
+    GUEST_CALL(loc_8002774);
 }
 
 /* Sets up the Beast Out / Cross Fusion player sprite object: sets its flags, copies the
@@ -5324,7 +5183,7 @@ enum { BEAST_SPRITE_X = 0xDC, BEAST_SPRITE_Y = 0x24, OFF_SCRIPT_SHIFT_LEFT = 0x1
  * byte + 1; when that differs from the second parameter, it is stored and the
  * animation is reloaded. Then the sprite is placed (shifted left and down while
  * the cutscene script is at its original position) and updated. */
-static SpriteUpdateResult beast_sp_update(BattleObject *obj, Rec_beast_sp_update_owner *owner) {
+SpriteUpdateResult beast_sp_update(BattleObject *obj, Rec_beast_sp_update_owner *owner) {
     /* Visibility follows the owner. */
     u8 flags = obj->Flags;
     if (owner->unk_0D == 0) {
@@ -5695,14 +5554,7 @@ Next object_dispatchModeHandler(void) {
 }
 
 /* ── object_initSpriteObjA1 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
-static inline void call_initGuiSprite_8002770_object_initSpriteObjA1(u32 r0, u32 r1, BattleObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(initGuiSprite_8002770);
-}
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
 /* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
@@ -5710,21 +5562,9 @@ static inline void call_sprite_setAnimation_object_initSpriteObjA1(u32 animation
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline void call_sprite_loadAnimationData_object_initSpriteObjA1(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 
-typedef struct {
-    u32 r1;
-} call_sprite_noShadow_result_object_initSpriteObjA1;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result_object_initSpriteObjA1 call_sprite_noShadow_object_initSpriteObjA1(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result_object_initSpriteObjA1){R1};
-}
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 
 void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 /* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
@@ -5739,26 +5579,11 @@ static inline void call_sprite_setSubEntryPaletteBank_800304A_object_initSpriteO
     set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, r5, (u32)(uintptr_t)r5);
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_object_initSpriteObjA1(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
 
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_object_initSpriteObjA1(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
 
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline void call_sprite_setPriority_8002E14_object_initSpriteObjA1(u32 r0, BattleObject *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-}
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 
 void randomize_lane_spawn_pos(BattleObject *object);
 /* generated wrapper: object_randomizeLaneSpawnPos calls its typed function randomize_lane_spawn_pos directly (C values, no guest registers) */
@@ -5778,33 +5603,42 @@ static inline void call_object_updateSpriteObjA1(ObjectHeader *obj) {
     update_sprite_obj_a1(obj);
 }
 
-/* Set up a sprite object A1: write its type byte, configure its sprite
+enum {
+    SPRITE_OBJ_A1_GUI_SPRITE = 0xA1,
+    SPRITE_OBJ_A1_GUI_SPRITE_BYTE3 = 0x80,
+    SPRITE_OBJ_A1_POSITION_HALFWORD = 0x280,
+    SPRITE_OBJ_A1_PALETTE_BANK = 0xC,
+    SPRITE_OBJ_A1_PRIORITY = 2
+};
+
+/* Set up a sprite object A1: write its flags, configure its sprite
  * (animation, shadow, palette, priority), randomise its lane and state,
- * store its display fields, then refresh the sprite. r1 is passed through
- * to initGuiSprite unchanged. The final refresh call leaves its result in
- * the guest registers, which is what the original returns. */
-void init_sprite_obj_a1(u32 r1, BattleObject *object) {
-    object->Flags = 0x23; /* object type */
-    call_initGuiSprite_8002770_object_initSpriteObjA1(0xA1, r1, object);
+ * set its state and action, then refresh the sprite. */
+void init_sprite_obj_a1(u32 fallbackSprite, BattleObject *object) {
+    object->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
+    init_gui_sprite_initGuiSprite_8002770(SPRITE_OBJ_A1_GUI_SPRITE, fallbackSprite, (uintptr_t)object,
+                                          SPRITE_OBJ_A1_GUI_SPRITE_BYTE3);
     call_sprite_setAnimation_object_initSpriteObjA1(1, (ObjectHeader *)object);
-    call_sprite_loadAnimationData_object_initSpriteObjA1((u32)(uintptr_t)object);
-    call_sprite_noShadow_object_initSpriteObjA1((u32)(uintptr_t)object);
-    call_slotList_storeHalfwordAndClearField_800306C_object_initSpriteObjA1(0x280,
-                                                                            object); /* literal-pool word 0x280 */
-    call_sprite_setSubEntryPaletteBank_800304A_object_initSpriteObjA1(0xC, (ObjectHeader *)object);
-    call_sprite_setPalette_object_initSpriteObjA1(0, (u32)(uintptr_t)object);
-    call_sprite_setSubRecordFieldA_8003060_object_initSpriteObjA1(0, (u32)(uintptr_t)object);
-    call_sprite_setPriority_8002E14_object_initSpriteObjA1(2, object);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)object);
+    set_sprite_no_shadow((ObjectHeader *)object);
+    call_slotList_storeHalfwordAndClearField_800306C_object_initSpriteObjA1(SPRITE_OBJ_A1_POSITION_HALFWORD, object);
+    call_sprite_setSubEntryPaletteBank_800304A_object_initSpriteObjA1(SPRITE_OBJ_A1_PALETTE_BANK,
+                                                                      (ObjectHeader *)object);
+    set_sprite_palette(0, (ObjectHeader *)object);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060((ObjectHeader *)object, 0);
+    set_sprite_priority_sprite_setPriority_8002E14(SPRITE_OBJ_A1_PRIORITY, (ObjectHeader *)object);
     call_object_randomizeLaneSpawnPos(object);
     call_object_setRandomStateByte(object);
-    object->CurState = 4;
+    object->CurState = CUR_STATE_UPDATE;
     object->CurAction = 1;
-    call_object_updateSpriteObjA1((ObjectHeader *)object); /* last call: its registers and flags are the result */
+    call_object_updateSpriteObjA1((ObjectHeader *)object);
 }
 
-/* object_initSpriteObjA1: r1 = pass-through argument, r5 = object pointer */
+/* object_initSpriteObjA1: r1 = fallback sprite pointer, r5 = object pointer */
 Next object_initSpriteObjA1(void) {
+    u32 object = R5;
     init_sprite_obj_a1(R1, G(BattleObject, R5));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -6961,7 +6795,7 @@ static void call_loc_8002774_sprite_initObjectSprite(u32 a1, u32 a2) {
 
     R0 = a1;
     R1 = a2;
-    GUEST_CALL_ADDR(0x8002774);
+    GUEST_CALL(loc_8002774);
 
     R4 = saved_r4;
     R5 = saved_r5;
@@ -7091,7 +6925,7 @@ Next sound_applyBiasWithSpriteFade(void) {
 /* object_initKind23Variant: 0811E914-0811E938 THUMB, bn6f asm32.s:35672 */
 
 /* the handlers of off_811E928 (typed functions, called directly) */
-void init_kind23_entity(u32 entity, u32 a2);
+SpriteUpdateResult set_up_kind23_entity(BattleObject *object, u32 fallbackSprite);
 SpriteUpdateResult place_countdown_marker(BattleObject *marker);
 void sprite_forward_clear_scale(ObjectHeader *r5_arg);
 
@@ -7109,7 +6943,9 @@ static void init_kind23_variant(BattleObject *object, u32 *last_param, u32 *last
     /* Variant handler table in ROM, indexed by the raw variant byte */
     switch (variant) {
     case RUN_OBJECT_INIT_KIND23_ENTITY:
-        init_kind23_entity((uintptr_t)object, variant);
+        SpriteUpdateResult update_result = set_up_kind23_entity(object, variant);
+        *last_address = update_result.last_sub_frame;
+        *last_param = update_result.palette_record;
         break;
     case RUN_GROUNDMAN_MINIGAME_PLACE_COUNTDOWN_MARKER_811E980: {
         SpriteUpdateResult update = place_countdown_marker(object);
@@ -7135,126 +6971,65 @@ Next object_initKind23Variant(void) {
 }
 
 /* ── object_initKind23Entity ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_object_initKind23Entity(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
+                                                                                   u32 object_addr);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpriteUpdateResult place_countdown_marker(BattleObject *marker);
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+
+enum {
+    KIND23_SPRITE_ID = 0x66,
+    KIND23_SPRITE_BYTE3 = 0, /* byte 3 of the GUI sprite setup */
+    KIND23_ANIMATION = 0,
+    KIND23_PALETTE_BANK = 0xF,
+    KIND23_SLOT_HALFWORD = 0x2A8,
+    KIND23_SUB_RECORD_FIELD_A = 0,
+    KIND23_SPRITE_PRIORITY = 0,
+    KIND23_PALETTE = 0,
+    KIND23_INITIAL_STATE = 4
+};
+
+/* Set up a kind-23 object: tag it, load its sprite animation and palette
+ * state, then place its countdown marker. Returns what placing the marker
+ * leaves behind. */
+SpriteUpdateResult set_up_kind23_entity(BattleObject *object, u32 fallbackSprite) {
+    ObjectHeader *header = (ObjectHeader *)object;
+
+    header->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
+    init_gui_sprite_initGuiSprite_8002770(KIND23_SPRITE_ID, fallbackSprite, (uintptr_t)object, KIND23_SPRITE_BYTE3);
+    set_sprite_animation_sprite_setAnimation(header, KIND23_ANIMATION);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(KIND23_PALETTE_BANK, header, (uintptr_t)object);
+    slot_store_halfword_and_clear_field(KIND23_SLOT_HALFWORD, (S2008450 *)object);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, KIND23_SUB_RECORD_FIELD_A);
+    set_sprite_priority_sprite_setPriority_8002E14(KIND23_SPRITE_PRIORITY, header);
+    set_sprite_palette(KIND23_PALETTE, header);
+    object->CurState = KIND23_INITIAL_STATE;
+    return place_countdown_marker(object);
 }
 
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline void call_sprite_loadAnimationData_object_initKind23Entity(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
+/* The form other objects use to set up a kind-23 object, given its address as a
+ * number; the marker results are not needed. */
+void init_kind23_entity(BattleObject *entity, u32 a2) {
+    set_up_kind23_entity(entity, a2);
 }
 
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_object_initKind23Entity(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
-
-typedef struct {
-    u32 r2;
-} call_sprite_setSubEntryPaletteBank_800304A_result_object_initKind23Entity;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_object_initKind23Entity
-call_sprite_setSubEntryPaletteBank_800304A_object_initKind23Entity(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_object_initKind23Entity){R2};
-}
-
-/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_object_initKind23Entity(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
-}
-
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_object_initKind23Entity(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-typedef struct {
-    u32 r1, r2;
-} call_sprite_setPriority_8002E14_result_object_initKind23Entity;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_object_initKind23Entity
-call_sprite_setPriority_8002E14_object_initKind23Entity(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_object_initKind23Entity){R1, R2};
-}
-
-typedef struct {
-    u32 r3;
-    bool c, v;
-} call_sprite_setPalette_result_object_initKind23Entity;
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline call_sprite_setPalette_result_object_initKind23Entity call_sprite_setPalette_object_initKind23Entity(
-    u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-    return (call_sprite_setPalette_result_object_initKind23Entity){R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: groundmanMinigame_placeCountdownMarker_811E980 has no typed C interface yet */
-static inline void call_groundmanMinigame_placeCountdownMarker_811E980(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(groundmanMinigame_placeCountdownMarker_811E980);
-}
-
-/* loc_8002774 has no generated wrapper, so call it through its code address.
- * The callee may clobber r4 and r6-r12, which the original preserves
- * (push/pop), so save them here and restore them after the call. */
-static void call_loc_8002774_object_initKind23Entity(
-    u32 a1, u32 a2) { /* register form: calls through a guest code address (noted by the tool) */
-    u32 keep4 = R4, keep6 = R6, keep7 = R7, keep8 = R8, keep9 = R9;
-    u32 keep10 = R10, keep11 = R11, keep12 = R12;
-
-    R0 = a1;
-    R1 = a2;
-    GUEST_CALL(loc_8002774); /* loc_8002774 */
-
-    R4 = keep4;
-    R6 = keep6;
-    R7 = keep7;
-    R8 = keep8;
-    R9 = keep9;
-    R10 = keep10;
-    R11 = keep11;
-    R12 = keep12;
-}
-
-/* Set up a kind-23 entity: tag it, load its sprite animation and palette
- * state, then place its countdown marker. The last callee leaves r2, r3 and
- * r5 as the original does, so nothing is returned here. */
-void init_kind23_entity(u32 entity, u32 a2) {
-    ST8(entity, 0x23); /* entity kind tag */
-    call_loc_8002774_object_initKind23Entity(0x66, a2);
-    call_sprite_setAnimation_object_initKind23Entity(0, entity);
-    call_sprite_loadAnimationData_object_initKind23Entity(entity);
-    call_sprite_noShadow_object_initKind23Entity(entity);
-    call_sprite_setSubEntryPaletteBank_800304A_object_initKind23Entity(0xF, entity);
-    call_slotList_storeHalfwordAndClearField_800306C_object_initKind23Entity(0x2A8, entity);
-    call_sprite_setSubRecordFieldA_8003060_object_initKind23Entity(0, entity);
-    call_sprite_setPriority_8002E14_object_initKind23Entity(0, entity);
-    call_sprite_setPalette_object_initKind23Entity(0, entity);
-    ST8(entity + 8, 4); /* state field at +8 */
-    call_groundmanMinigame_placeCountdownMarker_811E980(entity);
-}
-
-/* object_initKind23Entity(r1 = a2, r5 = entity) -> r2 r3 r5 (left by the last callee) */
+/* object_initKind23Entity(r1 = fallback sprite, r5 = entity) -> r2 r3; keeps r5 */
 Next object_initKind23Entity(void) {
-    init_kind23_entity(R5, R1);
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    SpriteUpdateResult update = set_up_kind23_entity(G(BattleObject, R5), R1);
+    R2 = update.palette_record;
+    R3 = update.last_sub_frame;
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -7792,73 +7567,80 @@ Next queueGFXTransfersFromTable_811EC68(void) {
 }
 
 /* ── ho_811ED1C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    /* callee leftovers at exit; the caller ignores them */
-    u32 scan_index_a, scan_index_b, entity_ptr, entity_type, handler_arg, entity_index, entity_count, entity_end,
-        toolkit_ptr, handler_result, frame_scratch;
-} call_entity_runAllUpdateHandlers_80465BC_result;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result call_entity_runAllUpdateHandlers_80465BC(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+void run_all_update_handlers(void);
+EStructLastValues update_estruct_sprites(void);
+void draw_and_animate_811F508(Rec_draw_and_animate_811F508_object *object);
+void navi_select_tick(NaviSelectScreen *screen, Rec_load_gfx_anim_script *first_intro_anim,
+                      Rec_load_gfx_anim_script *second_intro_anim, const CornerArrowOam *top_arrows,
+                      const CornerArrowOam *bottom_arrows, const SpriteReplayFrame *name_frames);
+void navi_select_update(PetNaviSelectState *menu, Rec_load_gfx_anim_script *first_anim,
+                        Rec_load_gfx_anim_script *second_anim, const CornerArrowOam *top_arrows,
+                        const CornerArrowOam *bottom_arrows, const SpriteReplayFrame *name_frames);
+void process_battle_state_tick(Rec_process_battle_state_tick_state *state, const CursorTablePointer *cursor_table);
+void init_nav_cust_menu_subscreen(PetMenuState *menu);
+void naviSelect_setupBackgrounds(Rec_navi_select_scroll_background_work *work, const CornerArrowOam *top_arrows,
+                                 const CornerArrowOam *bottom_arrows, const Rec_sub_811F0C8_impl_table *pulse_table);
+void init_pet_select_screen(PetSelectScreen *screen, EmotionRecord *emotion_records,
+                            Rec_load_gfx_anim_script *first_gfx_anim, Rec_load_gfx_anim_script *second_gfx_anim,
+                            const CornerArrowOam *top_arrows, const CornerArrowOam *bottom_arrows);
 
-typedef struct {
-    /* callee leftovers at exit; the caller ignores them */
-    u32 sprite_scan_a, sprite_scan_b, estruct_ptr, flags_byte, tile_arg, record_index, record_count, record_end,
-        toolkit_ptr, sprite_result, sprite_scratch;
-} call_battle_updateEStructSprites_80465F8_result;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result call_battle_updateEStructSprites_80465F8(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 anim_result;
-} call_sub_811F508_result;
-/* register form: generated wrapper: battleObject_drawAndAdvanceAnimRow_811F508 has no typed C interface yet */
-static inline call_sub_811F508_result call_sub_811F508(u32 menu_data) {
-    R5 = menu_data;
-    GUEST_CALL(battleObject_drawAndAdvanceAnimRow_811F508);
-    return (call_sub_811F508_result){R7};
-}
+/* Screen states, stored as byte offsets into the original's jump table. */
+enum {
+    STATE_NAVI_SELECT_START = 0x0,
+    STATE_NAVI_SELECT_UPDATE = 0x4,
+    STATE_BATTLE_TICK = 0x8,
+    STATE_INIT_NAV_CUST = 0xC,
+    STATE_SETUP_BACKGROUNDS = 0x10,
+    STATE_INIT_PET_SELECT = 0x14
+};
 
 /* ho_811ED1C: 0811ED1C-0811ED58 THUMB, bn6f asm32.s:35529.
  * Runs the current PET menu state's handler, then the per-frame entity
- * update, sprite update and battleObject_drawAndAdvanceAnimRow_811F508. Returns battleObject_drawAndAdvanceAnimRow_811F508's result. */
+ * update, sprite update and animation row draw. */
 
-/* Jump-table lookup: the state byte is used as a byte offset into the table,
- * as the original's `ldr r0, [r0, r1]` does. */
-static u32 pet_state_handler(u32 state) {
-    return jt_811ED3C[state / sizeof(*jt_811ED3C)];
-}
-
-/* register form: the handler is entered through a code address, with the
- * state byte in r1 (its own address in r0) and the ePETMenuData pointer in r5, as the original sets them */
-static void run_pet_state_handler(u32 handler, u32 state, u32 menu_data) {
-    R0 = handler;
-    R1 = state;
-    R5 = menu_data;
-    GUEST_CALL_ADDR(handler);
+static void run_pet_state_handler(u32 state) {
+    switch (state) {
+    case STATE_NAVI_SELECT_START:
+        navi_select_tick((NaviSelectScreen *)ePETMenuData, byte_811EA68, byte_811EAB8, dword_811F1F0, dword_811F204,
+                         dword_811F278);
+        break;
+    case STATE_NAVI_SELECT_UPDATE:
+        navi_select_update((PetNaviSelectState *)ePETMenuData, byte_811EB04, byte_811EB5C, dword_811F1F0, dword_811F204,
+                           dword_811F278);
+        break;
+    case STATE_BATTLE_TICK:
+        process_battle_state_tick((Rec_process_battle_state_tick_state *)ePETMenuData,
+                                  (const CursorTablePointer *)&off_811F0F8);
+        break;
+    case STATE_INIT_NAV_CUST:
+        init_nav_cust_menu_subscreen((PetMenuState *)ePETMenuData);
+        break;
+    case STATE_SETUP_BACKGROUNDS:
+        naviSelect_setupBackgrounds((Rec_navi_select_scroll_background_work *)ePETMenuData, dword_811F1F0,
+                                    dword_811F204, off_811F0F8);
+        break;
+    case STATE_INIT_PET_SELECT:
+        init_pet_select_screen((PetSelectScreen *)ePETMenuData, byte_811EBA4, byte_811EAD4, byte_811EAEC, dword_811F1F0,
+                               dword_811F204);
+        break;
+    default:
+        break; /* past the end of the jump table: not a valid state */
+    }
 }
 
 u32 pet_menu_frame(void) {
-    u32 menu_data = A_ePETMenuData;
-    u32 state = ePETMenuData[0];
-
-    run_pet_state_handler(pet_state_handler(state), state, menu_data);
-    call_entity_runAllUpdateHandlers_80465BC();
-    call_battle_updateEStructSprites_80465F8();
-    return call_sub_811F508(menu_data).anim_result;
+    run_pet_state_handler(ePETMenuData[0]);
+    run_all_update_handlers();
+    update_estruct_sprites();
+    draw_and_animate_811F508((Rec_draw_and_animate_811F508_object *)ePETMenuData);
+    return A_ePETMenuData; /* the menu data address the menu's caller keeps across the frame */
 }
 
-/* Thin adapter. The original's pop restores the entry value of the saved register. */
+/* Thin adapter. Keeps the registers the original leaves as they were. */
 Next ho_811ED1C(void) {
-    GameState *entry_value = G(GameState, R5);
-    R7 = pet_menu_frame();
-    R5 = (u32)(uintptr_t)entry_value;
+    u32 saved_r5 = R5, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    pet_menu_frame();
+    R5 = saved_r5, R7 = saved_r7, R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 
@@ -8123,19 +7905,6 @@ Next battle_state_tick_811EE98(void) {
 }
 
 /* ── pet_initNavCustMenuSubscreen_811EED0 ── */
-/* PET menu state, layout as this function and the routines it hands the object to use it. */
-typedef struct {
-    u8 unk_00;
-    u8 SubState; /* 0x01 */
-    u8 pad_02[2];
-    u8 unk_04;
-    u8 pad_05[1];
-    u8 unk_06;
-    u8 unk_07;
-    u8 pad_08[8];
-    s16 BackgroundColumn; /* 0x10 */
-} PetMenuState;
-
 enum { NAV_CUST_SUB_STATE = 8 };
 
 void load_map_gfx(void);
@@ -10795,20 +10564,20 @@ FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u3
 
     if (mode == 0) {
         after = lock_sweep_clear_marks(base, count, off);
-        result.r4 = r4_after_call; /* this sweep leaves r4 as the target did */
+        result.sweepValue = r4_after_call; /* this sweep leaves r4 as the target did */
     } else {
         after = lock_sweep_invert_low(base, count, off);
-        result.r4 = after.r4;
+        result.sweepValue = after.r4;
     }
-    result.r6 = after.r6;
+    result.sweepOffset = after.r6;
     result.row = after.row;
     return result;
 }
 
 Next battle_fieldLockDispatch_8120018(void) {
     FieldLockResult res = field_lock_dispatch(R0, R1, R2, R3, R8);
-    R4 = res.r4;
-    R6 = res.r6;
+    R4 = res.sweepValue;
+    R6 = res.sweepOffset;
     R7 = res.row;
     SET_FLAGS_NZ(res.row);
     RETURN_TO_CALLER();

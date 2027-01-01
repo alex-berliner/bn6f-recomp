@@ -15419,7 +15419,7 @@ _Static_assert(sizeof(Rec_battleObject_getIndex_entry) == 2, "Rec_battleObject_g
 /* 0x00000000 Rec_snake_arm_resolve_entry: one record, 16 bytes, what these values point to: snake_arm_resolve(entry); field names are offsets, not meanings (python3 tools/value_types.py show) */
 typedef struct Rec_snake_arm_resolve_entry {
     u8 pad_00[12];   /* 0x00 */
-    u32 unk_0C;   /* 0x0C */
+    BattleObject *unk_0C;   /* 0x0C */
 } Rec_snake_arm_resolve_entry;
 _Static_assert(sizeof(Rec_snake_arm_resolve_entry) == 16, "Rec_snake_arm_resolve_entry");
 

@@ -2101,10 +2101,6 @@ static inline call_sub_80A59B8_result call_sub_80A59B8(u32 r5) {
  * returns straight to owPlayer_setupPrologue_80A58E0's caller through the saved lr.
  */
 
-/* Address of the shared continuation body (the disassembly's loc_80A58FA;
- * given directly as a constant because that label has no A_ macro here). */
-#define LOC_80A58FA 0x080A58FAu
-
 /* Branch into the shared continuation at loc_80A58FA.
  * register form: the continuation is only ever entered by a bare branch in
  * the original, so it has to be invoked through its code address; it reads
@@ -2115,7 +2111,7 @@ static u32 enter_shared_body(u32 result, u32 counter, u32 value5) {
     R2 = result;
     R4 = counter;
     R5 = value5;
-    GUEST_CALL_ADDR(LOC_80A58FA);
+    GUEST_CALL(loc_80A58FA);
     return R0;
 }
 
@@ -2254,9 +2250,6 @@ Next owPlayer_copyPositionOffset(void) {
 }
 
 /* ── owPlayer_setDirectionAnimThunk ── */
-/* Address of loc_80A597A: the shared body of the set-direction-animation code.
- * The label has no A_ macro, so it is spelled out here. */
-#define LOC_SET_DIRECTION_ANIM_BODY 0x080A597Au
 
 /* register form: loc_80A597A is the middle of another routine. It expects the
  * {r4, lr} frame this thunk pushes and pops it itself (pop {r4,pc}), so that
@@ -2273,7 +2266,7 @@ static void run_set_direction_anim_body(u32 direction, u32 animation) {
     ST32(SP + 4, LR);
     R0 = direction;
     R1 = animation;
-    GUEST_CALL_ADDR(LOC_SET_DIRECTION_ANIM_BODY);
+    GUEST_CALL(loc_80A597A);
 
     R5 = saved_r5;
     R6 = saved_r6;

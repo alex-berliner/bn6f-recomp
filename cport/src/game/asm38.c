@@ -1506,79 +1506,91 @@ Next _sprite_update(void) {
 }
 
 /* ── shellSortByKey ── */
-#define ENTRY_BYTES  32u   /* one sortable entry is 8 words */
-#define KEY_SLOT_OFS 0x20u /* spare word just past the scratch copy of an entry; holds the saved key */
-#define SCRATCH_BELOW                                                                                                  \
-    72u /* the original's frame: the scratch buffer is 72 bytes below the entry SP (see push_caller_registers) */
+enum {
+    ENTRY_WORDS = 8,       /* one sortable entry is 8 words */
+    FIRST_PUSH_WORDS = 5,  /* words the routine stacks first, at the top of its frame */
+    SECOND_PUSH_WORDS = 4, /* words it stacks next, just below those */
+    GAP_GROWTH = 3         /* gap sequence h' = 3h + 1 */
+};
 
-/* Copy one 32-byte entry in guest memory, word by word. */
-static void copy_entry(u32 dst, u32 src) {
-    for (u32 off = 0; off < ENTRY_BYTES; off += 4) {
-        ST32(dst + off, LD32(src + off));
+/* One record of the array being sorted (layout as this function uses it). */
+typedef struct {
+    s32 word[ENTRY_WORDS];
+} SortEntry;
+
+/* The sort's stack frame (layout as this function uses it). The key word index is not range-checked,
+ * so an index past the entry reads the words that follow it here. */
+typedef struct {
+    SortEntry held; /* the entry being inserted */
+    s32 heldKey;    /* its key */
+    u32 secondPush[SECOND_PUSH_WORDS];
+    u32 firstPush[FIRST_PUSH_WORDS];
+} SortFrame;
+
+/* The values the routine preserves on the stack while it sorts. */
+typedef struct {
+    u32 firstPush[FIRST_PUSH_WORDS];
+    u32 secondPush[SECOND_PUSH_WORDS];
+} SortSavedWords;
+
+/* Copy one 32-byte entry, word by word. */
+static void copy_entry(SortEntry *dst, const SortEntry *src) {
+    for (u32 w = 0; w < ENTRY_WORDS; w++) {
+        dst->word[w] = src->word[w];
     }
 }
 
-/* Recreate the original's stack frame, so that a key word index >= 8 reads the same
- * guest bytes the original reads:
- *   sp-20: r4 r5 r6 r7 lr   (push {r4-r7,lr})
- *   sp-36: r8 r9 r10 r12    (push {r4-r7} after copying r8-r10, r12 into r4-r7)
- *   sp-72: 36-byte scratch buffer for the entry being inserted
- * Key word indices are not range-checked, so the scratch buffer lives on the guest stack. */
-static void push_caller_registers(u32 entry_sp, u32 callerR4, u32 callerR5, u32 callerR6, u32 callerR7, u32 callerLR,
-                                  u32 callerR8, u32 callerR9, u32 callerR10, u32 callerR12) {
-    ST32(entry_sp - 20, callerR4);
-    ST32(entry_sp - 16, callerR5);
-    ST32(entry_sp - 12, callerR6);
-    ST32(entry_sp - 8, callerR7);
-    ST32(entry_sp - 4, callerLR);
-    ST32(entry_sp - 36, callerR8);
-    ST32(entry_sp - 32, callerR9);
-    ST32(entry_sp - 28, callerR10);
-    ST32(entry_sp - 24, callerR12);
+/* Fill the saved-word area of the stack frame. */
+static void fill_saved_words(SortFrame *frame, const SortSavedWords *saved) {
+    for (u32 w = 0; w < FIRST_PUSH_WORDS; w++) {
+        frame->firstPush[w] = saved->firstPush[w];
+    }
+    for (u32 w = 0; w < SECOND_PUSH_WORDS; w++) {
+        frame->secondPush[w] = saved->secondPush[w];
+    }
 }
 
-/* Shell sort of `count` entries at `base`, ordered by the signed word at `keyWord`.
+/* Shell sort of `count` entries, ascending by the signed word at index `keyWord`.
  * Gap sequence 3h+1 (1, 4, 13, ...), largest gap that fits in count first. */
-static void shell_sort_by_key(u32 base, s32 count, u32 keyWord, u32 sp, u32 callerR4, u32 callerR5, u32 callerR6,
-                              u32 callerR7, u32 callerLR, u32 callerR8, u32 callerR9, u32 callerR10, u32 callerR12) {
-    push_caller_registers(sp + SCRATCH_BELOW, callerR4, callerR5, callerR6, callerR7, callerLR, callerR8, callerR9,
-                          callerR10, callerR12);
-    u32 scratch = sp;
-    u32 keyOffset = keyWord << 2; /* byte offset of the key word inside an entry */
+static void shell_sort_by_key(SortEntry *entries, s32 count, u32 keyWord, SortFrame *frame,
+                              const SortSavedWords *saved) {
+    fill_saved_words(frame, saved);
 
     s32 gap = 1;
     while (gap <= count) {
-        gap = gap * 3u + 1u;
+        gap = gap * GAP_GROWTH + 1;
     }
-    gap /= 3;
+    gap /= GAP_GROWTH;
 
-    for (; gap > 0; gap /= 3) {
+    for (; gap > 0; gap /= GAP_GROWTH) {
         for (s32 i = gap; i < count; i++) {
             /* Take entry i out, then shift larger earlier entries up by one gap. */
-            copy_entry(scratch, base + i * ENTRY_BYTES);
+            copy_entry(&frame->held, &entries[i]);
 
             s32 j = i - gap;
             if (j >= 0) {
-                ST32(scratch + KEY_SLOT_OFS, LD32(scratch + keyOffset));
-                while (j >= 0 && (s32)LD32(base + j * ENTRY_BYTES + keyOffset) > (s32)LD32(scratch + KEY_SLOT_OFS)) {
-                    copy_entry(base + (j + gap) * ENTRY_BYTES, base + j * ENTRY_BYTES);
+                frame->heldKey = frame->held.word[keyWord];
+                while (j >= 0 && entries[j].word[keyWord] > frame->heldKey) {
+                    copy_entry(&entries[j + gap], &entries[j]);
                     j -= gap;
                 }
             }
 
-            /* Drop the saved entry into its slot. */
-            copy_entry(base + (j + gap) * ENTRY_BYTES, scratch);
+            /* Drop the held entry into its slot. */
+            copy_entry(&entries[j + gap], &frame->held);
         }
     }
 }
 
-/* Entry: r0 = entry array base, r1 = entry count, r2 = key word index.
- * SP is lowered over the sort as in the original: the scratch entry is on the guest stack, and an interrupt handler
+/* Entry: r0 = entry array, r1 = entry count, r2 = key word index.
+ * SP is lowered over the sort as in the original: the held entry is on the guest stack, and an interrupt handler
  * pushes below SP. */
 Next shellSortByKey(void) {
-    SP -= SCRATCH_BELOW;
-    shell_sort_by_key(R0, (s32)R1, R2, SP, R4, R5, R6, R7, LR, R8, R9, R10, R12);
-    SP += SCRATCH_BELOW;
+    SortSavedWords saved = {{R4, R5, R6, R7, LR}, {R8, R9, A_eToolkit, R12}};
+    u32 entry_sp = SP;
+    SP -= sizeof(SortFrame);
+    shell_sort_by_key(G(SortEntry, R0), (s32)R1, R2, G(SortFrame, SP), &saved);
+    SP = entry_sp;
     RETURN_TO_CALLER();
 }
 
@@ -3747,12 +3759,6 @@ typedef struct {
     s8 dx;
     s8 dy;
 } PanelOffset;
-
-/* Operands of the walk's final compare. */
-typedef struct {
-    u32 compared;
-    u32 limit;
-} CollisionWalkCompare;
 
 u32 set_panel_collision_bit(u32 panelIndex, u32 column, CollisionData *collisionData);
 u32 update_panel_parameters__object_updatePanelParameters(u32 panelX, u32 panelY);

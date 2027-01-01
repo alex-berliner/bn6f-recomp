@@ -1940,7 +1940,7 @@ static void run_loc_8006274(u32 a1, u32 a2) {
 
     R0 = a1;
     R1 = a2;
-    GUEST_CALL_ADDR(0x8006274);
+    GUEST_CALL(loc_8006274);
 
     R4 = saved_r4;
     R5 = saved_r5;
@@ -4440,13 +4440,13 @@ Next ow_wipeBg2Columns(void) {
 }
 
 /* ── decomp_802B060 ── */
-CopyListResult process_copy_list(u32 entry);
+CopyListResult process_copy_list(const CopyListEntry *entry);
 
 /* Load this screen's assets from the zero-terminated list at initRefs_802B070:
  * background and sprite tiles, two 0x20-byte palettes and a text script.
  * Each entry is (source, destination, work buffer or size). */
 void load_screen_assets_decomp_802B060(void) {
-    process_copy_list(A_initRefs_802B070);
+    process_copy_list(initRefs_802B070);
 }
 
 /* decomp_802B060() */
@@ -21560,7 +21560,9 @@ static inline call_sub_802EF74_result call_sub_802EF74(u32 r0, u32 r5) {
  * battle_repickFrontObjectForEntry_802EF74 call left them. */
 
 /* checked_battle_flag is set from the last is_battle_flag_0x40_set call. */
-DispatchDestroyResult dispatch_destroy_events_with_checked_battle_flag(u32 dispatch_state, u32 *checked_battle_flag) {
+DispatchDestroyResult dispatch_destroy_events_with_checked_battle_flag(BattleObject *dispatch_state_ptr,
+                                                                       u32 *checked_battle_flag) {
+    u32 dispatch_state = (u32)(uintptr_t)dispatch_state_ptr;
     DispatchDestroyResult res;
     u32 flag = call_battle_testFlag0x40_800A8F8(checked_battle_flag);
 
@@ -21584,14 +21586,14 @@ DispatchDestroyResult dispatch_destroy_events_with_checked_battle_flag(u32 dispa
 }
 
 /* The same for callers that do not need checked_battle_flag. */
-DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state) {
+DispatchDestroyResult dispatch_destroy_events(BattleObject *dispatch_state) {
     u32 checked_battle_flag = 0;
     return dispatch_destroy_events_with_checked_battle_flag(dispatch_state, &checked_battle_flag);
 }
 
 /* battle_dispatchDestroyEvents_802EF5C(r5, r10, lr) -> r0, nz, c, v */
 Next battle_dispatchDestroyEvents_802EF5C(void) {
-    DispatchDestroyResult res = dispatch_destroy_events_with_checked_battle_flag(R5, &R1);
+    DispatchDestroyResult res = dispatch_destroy_events_with_checked_battle_flag(G(BattleObject, R5), &R1);
     R0 = res.result;
     RETURN_TO_CALLER();
 }

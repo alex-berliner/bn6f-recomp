@@ -155,18 +155,6 @@ Next battle_runPerFrameStoryStep_8008064(void) {
 }
 
 /* ── battle_updateMainFlow_80080D2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-} call_battle_updateNaviAIJoypad_8012DFC_result_battle_updateMainFlow_80080D2;
-/* register form: generated wrapper: battle_updateNaviAIJoypad_8012DFC has no typed C interface yet */
-static inline call_battle_updateNaviAIJoypad_8012DFC_result_battle_updateMainFlow_80080D2
-call_battle_updateNaviAIJoypad_8012DFC_battle_updateMainFlow_80080D2(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_updateNaviAIJoypad_8012DFC);
-    return (call_battle_updateNaviAIJoypad_8012DFC_result_battle_updateMainFlow_80080D2){R2, R3, R4, R5, R6, R7};
-}
-
 void clear_battle_paused(void);
 /* generated wrapper: UnpauseBattle calls its typed function clear_battle_paused directly (C values, no guest registers) */
 static inline void call_UnpauseBattle_battle_updateMainFlow_80080D2(void) {
@@ -191,30 +179,10 @@ static inline void call_battle_advanceUnk40IfFlagSet_800A6A6_battle_updateMainFl
     *battle_state_address = step_chip_use_frame_counter(0, *battle_state_address).battle_state_address;
 }
 
-typedef struct {
-    u32 r0, r3;
-} call_battle_IsBattleEnding_800A97A_result_battle_updateMainFlow_80080D2;
-/* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
-static inline call_battle_IsBattleEnding_800A97A_result_battle_updateMainFlow_80080D2
-call_battle_IsBattleEnding_800A97A_battle_updateMainFlow_80080D2(void) {
-    GUEST_CALL(battle_IsBattleEnding_800A97A);
-    return (call_battle_IsBattleEnding_800A97A_result_battle_updateMainFlow_80080D2){R0, R3};
-}
-
 void tick_time_limit_countdown(void);
 /* generated wrapper: battle_tickTimeLimitCountdown_800AB7C calls its typed function tick_time_limit_countdown directly (C values, no guest registers) */
 static inline void call_battle_tickTimeLimitCountdown_800AB7C_battle_updateMainFlow_80080D2(void) {
     tick_time_limit_countdown();
-}
-
-typedef struct {
-    u32 r0, r1, r2;
-} call_battle_getPhaseMode_800A152_result_battle_updateMainFlow_80080D2;
-/* register form: generated wrapper: battle_getPhaseMode_800A152 has no typed C interface yet */
-static inline call_battle_getPhaseMode_800A152_result_battle_updateMainFlow_80080D2
-call_battle_getPhaseMode_800A152_battle_updateMainFlow_80080D2(void) {
-    GUEST_CALL(battle_getPhaseMode_800A152);
-    return (call_battle_getPhaseMode_800A152_result_battle_updateMainFlow_80080D2){R0, R1, R2};
 }
 
 void end_battle_escaped(void);
@@ -223,47 +191,10 @@ static inline void call_battle_endBattleEscaped(void) {
     end_battle_escaped();
 }
 
-typedef struct {
-    u32 r0, r2, r3;
-} call_battle_checkFlowAdvanceFlags_800A046_result_battle_updateMainFlow_80080D2;
-/* register form: generated wrapper: battle_checkFlowAdvanceFlags_800A046 has no typed C interface yet */
-static inline call_battle_checkFlowAdvanceFlags_800A046_result_battle_updateMainFlow_80080D2
-call_battle_checkFlowAdvanceFlags_800A046_battle_updateMainFlow_80080D2(void) {
-    GUEST_CALL(battle_checkFlowAdvanceFlags_800A046);
-    return (call_battle_checkFlowAdvanceFlags_800A046_result_battle_updateMainFlow_80080D2){R0, R2, R3};
-}
-
 PauseBattleResult pause_battle(void);
 /* generated wrapper: PauseBattle calls its typed function pause_battle directly (C values, no guest registers) */
 static inline void call_PauseBattle_battle_updateMainFlow_80080D2(void) {
     pause_battle();
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_battle_playBeastOutSequence_801E15C_result_battle_updateMainFlow_80080D2;
-/* register form: generated wrapper: battle_playBeastOutSequence_801E15C has no typed C interface yet */
-static inline call_battle_playBeastOutSequence_801E15C_result_battle_updateMainFlow_80080D2
-call_battle_playBeastOutSequence_801E15C_battle_updateMainFlow_80080D2(void) {
-    GUEST_CALL(battle_playBeastOutSequence_801E15C);
-    return (call_battle_playBeastOutSequence_801E15C_result_battle_updateMainFlow_80080D2){R0,
-                                                                                           R1,
-                                                                                           R2,
-                                                                                           R3,
-                                                                                           R4,
-                                                                                           R5,
-                                                                                           R6,
-                                                                                           R7,
-                                                                                           R8,
-                                                                                           R9,
-                                                                                           R10,
-                                                                                           R11,
-                                                                                           R12,
-                                                                                           ZERO_FLAG(),
-                                                                                           NEGATIVE_FLAG(),
-                                                                                           CARRY_FLAG(),
-                                                                                           OVERFLOW_FLAG()};
 }
 
 u32 is_battle_flag_0x40_set(void);
@@ -272,41 +203,14 @@ static inline u32 call_battle_testFlag0x40_800A8F8_battle_updateMainFlow_80080D2
     return is_battle_flag_0x40_set();
 }
 
-typedef struct {
-    u32 r3, r6;
-    bool z, n;
-} call_battle_checkNaviFreeze_800A1D0_result;
-/* register form: generated wrapper: battle_checkNaviFreeze_800A1D0 has no typed C interface yet */
-static inline call_battle_checkNaviFreeze_800A1D0_result call_battle_checkNaviFreeze_800A1D0(void) {
-    GUEST_CALL(battle_checkNaviFreeze_800A1D0);
-    return (call_battle_checkNaviFreeze_800A1D0_result){R3, R6, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r2, r3, r4;
-    bool z, n;
-} call_sub_800A244_result;
-/* register form: generated wrapper: battle_getGatedIndexMask_800A244 has no typed C interface yet */
-static inline call_sub_800A244_result call_sub_800A244(void) {
-    GUEST_CALL(battle_getGatedIndexMask_800A244);
-    return (call_sub_800A244_result){R0, R2, R3, R4, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    Rec_penalize_side_entry_entry *r0;
-} call_getEntryPtr_2036120_1D0_802E070_result;
-/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
-static inline call_getEntryPtr_2036120_1D0_802E070_result call_getEntryPtr_2036120_1D0_802E070(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
-    return (call_getEntryPtr_2036120_1D0_802E070_result){G(Rec_penalize_side_entry_entry, R0)};
-}
-
-/* Note on the last check: it reported no mismatch and no compile or convention error.
- * All 40 captured calls were "out of domain", so nothing was compared, and the report
- * gives no reason. I rechecked the paths against the assembly and left the logic as it
- * was. Its equivalence is still untested: the harness's out-of-domain condition or the
- * captured snapshots need to be looked at. */
+JoypadResult update_navi_ai_joypad(u32 alliance);
+BattleEndingCheck check_battle_ending(u32 carried_value);
+BattlePhaseModeInfo get_battle_phase_mode(u32 incoming_side);
+FlowAdvanceResult check_flow_advance_flags(u32 closed_gate_value);
+void play_beast_out_sequence(void);
+struct FreezeResult check_navi_freeze(u32 *battle_state_address);
+GatedFlagsResult check_gated_flags(u32 tested_flags, BattleState *battle_state);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 
 /* Values written to the flow state word (the main battle flow's next step) */
 enum {
@@ -317,96 +221,126 @@ enum {
     MAIN_FLOW_INTERRUPTED = 0x20,
 };
 
-/* Amount taken from halfword +0x28 of a side's entry */
-#define ENTRY_FIELD_28_PENALTY 0x2900
+/* Battle phase modes that move the main flow on */
+enum {
+    PHASE_MODE_ROUND_WON_battle_updateMainFlow_80080D2 = 1,
+    PHASE_MODE_CUST_GAUGE = 2,
+    PHASE_MODE_SEVEN = 7,
+};
+
+enum {
+    FLOW_ADVANCE_NONE = 0xFF, /* no flow advance was flagged */
+    GATED_SIDE_0_BIT = 1,
+    GATED_SIDE_1_BIT = 2,
+    ENTRY_FIELD_28_PENALTY = 0x2900, /* amount taken from halfword +0x28 of a side's entry */
+};
 
 /* Take the penalty from the entry of the given side (0 or 1). */
 static void penalize_side_entry(u32 side) {
-    Rec_penalize_side_entry_entry *entry = call_getEntryPtr_2036120_1D0_802E070(side).r0;
+    BattleAllianceEntry *slot = entry_slot_address(side, (u8 *)&unk_2036120).sum;
+    Rec_penalize_side_entry_entry *entry = (Rec_penalize_side_entry_entry *)slot;
 
-    entry->unk_28 = (u32)entry->unk_28 - ENTRY_FIELD_28_PENALTY;
+    entry->unk_28 -= ENTRY_FIELD_28_PENALTY;
 }
 
 /* One frame of the running battle: update both navis' AI joypads and the battle
  * phase, then decide whether the main flow moves on to another step.
  * flow is the flow state: word 0 is the current step, byte 5 the advance reason.
- * Returns the value the original leaves in r2.
- * battle_state_address is set from the last advance_chip_use_frame_counter call; it stays as it is when there is none. */
-static u32 update_main_flow(Rec_update_main_flow_flow *flow, u32 *battle_state_address) {
-    call_battle_updateNaviAIJoypad_8012DFC_battle_updateMainFlow_80080D2(0);
-    call_battle_updateNaviAIJoypad_8012DFC_battle_updateMainFlow_80080D2(1);
+ * side_or_mask receives the last side, mask or penalty value the frame worked with,
+ * state_address the last battle state or work address, alliance the navi side updated last. */
+static void update_main_flow(Rec_update_main_flow_flow *flow, u32 *side_or_mask, u32 *state_address, u32 *alliance) {
+    JoypadResult joypad = update_navi_ai_joypad(0);
+    *side_or_mask = joypad.previousHeld;
+    *state_address = joypad.buttonsOrState;
+    *alliance = joypad.alliance;
+    joypad = update_navi_ai_joypad(1);
+    *side_or_mask = joypad.previousHeld;
+    *state_address = joypad.buttonsOrState;
+    *alliance = joypad.alliance;
+
     call_UnpauseBattle_battle_updateMainFlow_80080D2();
     call_battle_setFlags_battle_updateMainFlow_80080D2(1);
     call_battle_updatePhaseState_800AE0C_battle_updateMainFlow_80080D2();
-    call_battle_advanceUnk40IfFlagSet_800A6A6_battle_updateMainFlow_80080D2(battle_state_address);
-    if (call_battle_IsBattleEnding_800A97A_battle_updateMainFlow_80080D2().r0 != 0) {
+    call_battle_advanceUnk40IfFlagSet_800A6A6_battle_updateMainFlow_80080D2(state_address);
+    BattleEndingCheck ending = check_battle_ending(*state_address);
+    *state_address = ending.state_address;
+    if (ending.is_ending != 0) {
         call_battle_tickTimeLimitCountdown_800AB7C_battle_updateMainFlow_80080D2();
     }
 
-    call_battle_getPhaseMode_800A152_result_battle_updateMainFlow_80080D2 phase =
-        call_battle_getPhaseMode_800A152_battle_updateMainFlow_80080D2();
-    u32 r2 = phase.r2;
+    BattlePhaseModeInfo phase = get_battle_phase_mode(*side_or_mask);
+    *side_or_mask = phase.player_side;
 
-    if (phase.r0 == 1) {
+    if (phase.mode == PHASE_MODE_ROUND_WON_battle_updateMainFlow_80080D2) {
         BattleState *battle = eToolkit.BattleStatePtr;
         if (battle->EscapeRequested != 0) {
             call_battle_endBattleEscaped();
         } else {
-            battle->RoundsWon = battle->RoundsWon + 1;
+            battle->RoundsWon++;
             flow->unk_00 = MAIN_FLOW_PHASE_DONE;
         }
-        return r2;
+        *side_or_mask = phase.player_side;
+        return;
     }
-    if (phase.r0 == 2) {
+    if (phase.mode == PHASE_MODE_CUST_GAUGE) {
         BattleState *battle = eToolkit.BattleStatePtr;
-        battle->CustGaugeChargeLevel = battle->CustGaugeChargeLevel + 1;
+        battle->CustGaugeChargeLevel++;
         flow->unk_00 = MAIN_FLOW_CUST_GAUGE;
-        return r2;
+        return;
     }
-    if (phase.r0 == 7) {
+    if (phase.mode == PHASE_MODE_SEVEN) {
         flow->unk_00 = MAIN_FLOW_PHASE_MODE_7;
-        return r2;
+        return;
     }
 
-    call_battle_checkFlowAdvanceFlags_800A046_result_battle_updateMainFlow_80080D2 advance =
-        call_battle_checkFlowAdvanceFlags_800A046_battle_updateMainFlow_80080D2();
-    r2 = advance.r2;
-    if (advance.r0 != 0xFF) {
-        flow->unk_05 = advance.r0;
+    FlowAdvanceResult advance = check_flow_advance_flags(*side_or_mask);
+    *side_or_mask = advance.FlagBit;
+    *state_address = advance.WorkAddr;
+    if (advance.Value != FLOW_ADVANCE_NONE) {
+        flow->unk_05 = advance.Value;
         call_PauseBattle_battle_updateMainFlow_80080D2();
         flow->unk_00 = MAIN_FLOW_ADVANCE_FLAGGED;
-        return call_battle_playBeastOutSequence_801E15C_battle_updateMainFlow_80080D2().r2;
+        play_beast_out_sequence();
+        return;
     }
 
+    u32 last_value = advance.FlagBit;
     if (call_battle_testFlag0x40_800A8F8_battle_updateMainFlow_80080D2() == 0) {
-        if (call_battle_checkNaviFreeze_800A1D0().z) {
-            return r2;
+        u32 freeze_state_address = *state_address;
+        struct FreezeResult freeze = check_navi_freeze(&freeze_state_address);
+        *state_address = freeze_state_address;
+        if (freeze.active == 0) {
+            *side_or_mask = last_value;
+            return;
         }
     } else {
-        call_sub_800A244_result sides = call_sub_800A244();
-        r2 = sides.r2;
-        if (sides.z) {
-            return r2;
+        /* with no flow advance, the work address is the battle state's */
+        GatedFlagsResult sides = check_gated_flags(*side_or_mask, eToolkit.BattleStatePtr);
+        *state_address = (uintptr_t)sides.battle_state;
+        last_value = sides.tested_flags;
+        if (sides.flags == 0) {
+            *side_or_mask = last_value;
+            return;
         }
         /* bits 0 and 1 select which side's entry is penalized */
-        if (sides.r0 & 1) {
+        if (sides.flags & GATED_SIDE_0_BIT) {
             penalize_side_entry(0);
-            r2 = ENTRY_FIELD_28_PENALTY;
+            last_value = ENTRY_FIELD_28_PENALTY;
         }
-        if (sides.r0 & 2) {
+        if (sides.flags & GATED_SIDE_1_BIT) {
             penalize_side_entry(1);
-            r2 = ENTRY_FIELD_28_PENALTY;
+            last_value = ENTRY_FIELD_28_PENALTY;
         }
     }
 
     call_PauseBattle_battle_updateMainFlow_80080D2();
     flow->unk_00 = MAIN_FLOW_INTERRUPTED;
-    return r2;
+    *side_or_mask = last_value;
 }
 
-/* battle_updateMainFlow_80080D2(r5 = flow state) -> r2 (r3-r12 as the callees leave them) */
+/* battle_updateMainFlow_80080D2(r5 = flow state) -> r2, r3, r7 */
 Next battle_updateMainFlow_80080D2(void) {
-    R2 = update_main_flow(G(Rec_update_main_flow_flow, R5), &R3);
+    update_main_flow(G(Rec_update_main_flow_flow, R5), &R2, &R3, &R7);
     RETURN_TO_CALLER();
 }
 
@@ -3351,7 +3285,7 @@ Next battle_postMoveStartEffectAndRoute_8008BF0(void) {
 }
 
 /* ── battle_effectStepByType ── */
-void cross_net_battle_start_step(u32 state);
+void cross_net_battle_start_step(Rec_winner_countdown_obj *state);
 void tick_state_timer_sub_8008CAC(Rec_tick_state_timer_obj *obj);
 void wait_cross_net_ready_battle_effectWaitCrossNetReady(u32 a1, u32 a2, u32 a3, u32 a4, CrossNetWaitRecord *obj);
 void battle_end_countdown_sub_8008CEE(Rec_battle_end_countdown_sub_8008CEE_obj *obj);
@@ -3373,7 +3307,7 @@ static void step_battle_effect(Rec_step_battle_effect_effect *effect, CrossNetWa
 
     switch (step_offset) {
     case STEP_CROSS_NET_BATTLE_START:
-        cross_net_battle_start_step((uintptr_t)effect_addr);
+        cross_net_battle_start_step((Rec_winner_countdown_obj *)effect_addr);
         break;
     case STEP_WAIT_THEN_SET_TYPE:
         tick_state_timer_sub_8008CAC((Rec_tick_state_timer_obj *)effect);
@@ -3457,7 +3391,8 @@ static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_stepCrossNet
 #define CROSS_NET_START_FLAGS  0x4C43
 #define CROSS_NET_START_EFFECT 0x54
 
-void cross_net_battle_start_step(u32 state) {
+void cross_net_battle_start_step(Rec_winner_countdown_obj *state_ptr) {
+    u32 state = (u32)(uintptr_t)state_ptr;
     /* Callees may change r5, so the block pointer follows the last r5 value. */
     u32 base = state;
 
@@ -3485,7 +3420,7 @@ void cross_net_battle_start_step(u32 state) {
 }
 
 Next battle_stepCrossNetBattleStart(void) {
-    cross_net_battle_start_step(R5);
+    cross_net_battle_start_step(G(Rec_winner_countdown_obj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10926,176 +10861,120 @@ Next battle_getNaviStatsByte_800A540(void) {
 }
 
 /* ── shuffleFolder_800A570 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-} call_getChip8021DA8_result;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result){R0};
-}
-
-/* register form: generated wrapper: ShuffleHwordList_SecondaryRNG has no typed C interface yet */
-static inline void call_ShuffleHwordList_SecondaryRNG(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(ShuffleHwordList_SecondaryRNG);
-}
-
-/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
-static inline u32 call_GetBattleMode(void) {
-    GUEST_CALL(GetBattleMode);
-    return R0;
-}
-
-typedef struct {
-    u32 r0, r7;
-} call_GetPositiveSignedRNGSecondary_result;
-/* register form: generated wrapper: GetPositiveSignedRNGSecondary has no typed C interface yet */
-static inline call_GetPositiveSignedRNGSecondary_result call_GetPositiveSignedRNGSecondary(void) {
-    GUEST_CALL(GetPositiveSignedRNGSecondary);
-    return (call_GetPositiveSignedRNGSecondary_result){R0, R7};
-}
-
-/* register form: generated wrapper: folder_insertChipAtIndex_800A672 has no typed C interface yet */
-static inline u32 call_sub_800A672(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(folder_insertChipAtIndex_800A672);
-    return R0;
-}
-
-/* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
-static inline void call_CopyHalfwords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyHalfwords);
-}
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+u32 shuffle_hword_list(u16 *entries, u32 count, u32 divisor);
+u32 get_battle_mode(void);
+u32 advance_secondary_rng(void);
+u32 insert_folder_entry(u16 *folder, u32 unchanged_result, s32 length, u32 chip, s32 insert_index);
+u32 copy_halfwords_CopyHalfwords(u32 src, u32 dest, u32 size);
 
 /* Shuffle a folder of 30 battle chips: separate into gigas and non-gigas, shuffle each
  * temporary list, insert gigas at random positions into the non-giga list, optionally
- * swap a random chip pair into the last two slots, then write the result back. */
+ * swap a random chip pair into the last two slots, then write the result back.
+ * The non-giga list is built in dword_2033000, the giga list in word_2033040. */
 
-#define FOLDER_SIZE        30
-#define GIGA_ELEM_TYPE     2
-#define CHIP_ELEM_TYPE_OFF 7
-#define CHIP_ID_MASK       0x1FF
+enum {
+    FOLDER_SIZE = 30,
+    FOLDER_BYTES = FOLDER_SIZE * sizeof(u16),
+    CHIP_ID_MASK = 0x1FF,
+    CHIP_LIBRARY_GIGA = 2,
+    TAG_CHIP_COUNT = 2,               /* chips left out of the shuffle for a tag pair */
+    NORMAL_GIGA_RANGE_REDUCTION = 12, /* random range = list length - this */
+    NORMAL_GIGA_FIRST_POSITION = 10,
+    CROSSOVER_GIGA_RANGE = 11,
+    CROSSOVER_GIGA_FIRST_POSITION = 8,
+    TAG_PAIR_RANGE = 19,
+    TAG_FIRST_SLOT = FOLDER_SIZE - 2,
+    TAG_SECOND_SLOT = FOLDER_SIZE - 1
+};
 
-#define NON_GIGA_BASE A_dword_2033000
-#define GIGA_BASE     A_word_2033040
-
-#define SKIP_PIN_SHIFT 2 /* bytes to skip when "reg" flag is set */
-#define SKIP_TAG_COUNT 2 /* additional entries skipped for "tag" flag */
-
-#define NORMAL_MOD_OFF 12 /* divisor = count - 12 for non-crossover */
-#define NORMAL_INS_OFF 10 /* insertion base for non-crossover */
-#define CROSSOVER_MOD  11 /* divisor for crossover */
-#define CROSSOVER_INS  8  /* insertion base for crossover */
-#define SWAP_MODULUS   19 /* divisor for the random pair selection */
-
-#define COPY_HALFWORDS_CNT 0x3C /* 60 halfwords = 120 bytes */
-
-/* register form: ShuffleHwordList_SecondaryRNG reads list pointer from R0 and count
-   from R1, which the generated wrapper (r2-only) does not set */
-static void shuffle_hword_list(u32 list_ptr, u32 count) {
-    R0 = list_ptr;
-    R1 = count;
-    call_ShuffleHwordList_SecondaryRNG(count);
-}
+/* Chip data record, layout as this function uses it: only the library (standard/mega/giga). */
+typedef struct {
+    u8 pad_00[0x7];
+    u8 library;
+} FolderChipRecord;
 
 void shuffle_folder(u16 *folder_ptr, u32 reg_flag, u32 tag_flag) {
     u32 non_giga_count = 0;
     u32 giga_count = 0;
 
-    /* Scan all 30 folder entries, split into non-giga and giga temporary arrays */
+    /* Scan all 30 folder entries, split into non-giga and giga temporary lists */
     for (u32 i = 0; i < FOLDER_SIZE; i++) {
-        u16 raw = folder_ptr[i];
-        u32 chip_id = raw & CHIP_ID_MASK;
-        u32 chip_data = call_getChip8021DA8(chip_id).r0;
-        u32 elem_type = LD8(chip_data + CHIP_ELEM_TYPE_OFF);
+        u32 chip_id = folder_ptr[i] & CHIP_ID_MASK;
+        const FolderChipRecord *chip = (const FolderChipRecord *)chip_data_ptr_getChip8021DA8(chip_id).addr;
 
-        if (elem_type == GIGA_ELEM_TYPE) {
-            word_2033040[giga_count] = raw;
+        if (chip->library == CHIP_LIBRARY_GIGA) {
+            word_2033040[giga_count] = folder_ptr[i];
             giga_count++;
         } else {
-            dword_2033000[non_giga_count] = raw;
+            dword_2033000[non_giga_count] = folder_ptr[i];
             non_giga_count++;
         }
     }
 
-    /* Shuffle the non-giga list, honoring the reg and tag skip flags */
+    /* Shuffle the non-giga list, honoring the regular chip and tag pair flags */
     if (non_giga_count != 0) {
-        u32 list_start = NON_GIGA_BASE;
+        u16 *list_start = dword_2033000;
         u32 shuffle_len = non_giga_count;
 
         if (reg_flag != 0) {
-            list_start += SKIP_PIN_SHIFT;
-            shuffle_len -= 1;
+            /* the first entry stays in place */
+            list_start++;
+            shuffle_len--;
         }
         if (tag_flag != 0) {
-            shuffle_len -= SKIP_TAG_COUNT;
+            shuffle_len -= TAG_CHIP_COUNT;
         }
 
-        shuffle_hword_list(list_start, shuffle_len);
+        shuffle_hword_list(list_start, shuffle_len, shuffle_len);
     }
 
     /* Shuffle the giga list, then insert each giga at a random position */
     if (giga_count != 0) {
-        shuffle_hword_list(GIGA_BASE, giga_count);
+        shuffle_hword_list(word_2033040, giga_count, giga_count);
 
-        u32 battle_mode = call_GetBattleMode();
-        bool is_crossover = (battle_mode == 1);
+        bool is_crossover = get_battle_mode() == BATTLE_MODE_CROSSOVER;
 
-        for (u32 idx = 0; idx < giga_count; idx++) {
-            u32 rng_val = call_GetPositiveSignedRNGSecondary().r0;
+        for (u32 i = 0; i < giga_count; i++) {
+            u32 random = advance_secondary_rng();
             u32 insert_pos;
 
             if (is_crossover) {
-                u32 remainder = (u32)bios_divide(rng_val, CROSSOVER_MOD).remainder;
-                insert_pos = CROSSOVER_INS + remainder;
+                u32 offset = bios_divide(random, CROSSOVER_GIGA_RANGE).remainder;
+                insert_pos = CROSSOVER_GIGA_FIRST_POSITION + offset;
             } else {
-                u32 divisor = non_giga_count - NORMAL_MOD_OFF;
-                u32 remainder = (u32)bios_divide(rng_val, divisor).remainder;
-                insert_pos = NORMAL_INS_OFF + remainder;
+                u32 range = non_giga_count - NORMAL_GIGA_RANGE_REDUCTION;
+                u32 offset = bios_divide(random, range).remainder;
+                insert_pos = NORMAL_GIGA_FIRST_POSITION + offset;
             }
 
-            u16 giga_chip = word_2033040[idx];
-            non_giga_count = call_sub_800A672(NON_GIGA_BASE, non_giga_count, giga_chip, insert_pos);
+            non_giga_count =
+                insert_folder_entry(dword_2033000, A_dword_2033000, non_giga_count, word_2033040[i], insert_pos);
         }
     }
 
-    /* If tag_flag is set, swap a random consecutive pair into the last two slots */
+    /* With a tag pair, swap a random consecutive pair into the last two slots */
     if (tag_flag != 0) {
-        u32 rng_val = call_GetPositiveSignedRNGSecondary().r0;
-        u32 remainder = (u32)bios_divide(rng_val, SWAP_MODULUS).remainder;
-        u32 pair_index = remainder + 1;
+        u32 random = advance_secondary_rng();
+        u32 offset = bios_divide(random, TAG_PAIR_RANGE).remainder;
+        u32 pair_index = offset + 1;
 
         /* Record the chosen index in the battle state */
-        BattleState *battle_state = eToolkit.BattleStatePtr;
-        battle_state->TagChipFolderIndex = pair_index;
+        eToolkit.BattleStatePtr->TagChipFolderIndex = pair_index;
 
-        u32 byte_off = pair_index * 2;
+        u16 last_first = dword_2033000[TAG_FIRST_SLOT];
+        u16 chosen_first = dword_2033000[pair_index];
+        dword_2033000[TAG_FIRST_SLOT] = chosen_first;
+        dword_2033000[pair_index] = last_first;
 
-        /* Swap first slot of the pair with slot 28 */
-        u16 tmp = dword_2033000[28];
-        u16 sel = dword_2033000[byte_off / sizeof(*dword_2033000)];
-        dword_2033000[28] = sel;
-        dword_2033000[byte_off / sizeof(*dword_2033000)] = tmp;
-
-        /* Swap second slot of the pair with slot 29 */
-        byte_off += 2;
-        u16 tmp2 = dword_2033000[29];
-        u16 sel2 = dword_2033000[byte_off / sizeof(*dword_2033000)];
-        dword_2033000[29] = sel2;
-        dword_2033000[byte_off / sizeof(*dword_2033000)] = tmp2;
+        u16 last_second = dword_2033000[TAG_SECOND_SLOT];
+        u16 chosen_second = dword_2033000[pair_index + 1];
+        dword_2033000[TAG_SECOND_SLOT] = chosen_second;
+        dword_2033000[pair_index + 1] = last_second;
     }
 
     /* Write the final folder back to the caller's original buffer */
-    call_CopyHalfwords(NON_GIGA_BASE, (u32)(uintptr_t)folder_ptr, COPY_HALFWORDS_CNT);
+    copy_halfwords_CopyHalfwords(A_dword_2033000, (uintptr_t)folder_ptr, FOLDER_BYTES);
 }
 
 /* shuffleFolder_800A570: r0=folder_ptr, r1=reg, r2=tag, r10=toolkit
