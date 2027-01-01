@@ -469,53 +469,25 @@ Next object_spawnType3(void) {
 }
 
 /* ── battleObject_spawnType3AndLink_8003374 ── */
-BattleObjectSpawn spawn_battle_object_from_record(u32 obj_type, const Rec_spawn_battle_object_ctx_stack *record);
+BattleObjectSpawn spawn_battle_object_from_words(u32 obj_type, u32 init0, u32 init1, u32 init2, u32 init3, u32 init4);
 BattleObjectLink append_battle_object(BattleObjectsLinkedListSentinel *linkField);
 
-typedef struct {
-    u32 leftover;
-    BattleObjectsLinkedListSentinel *object;
-} call_SpawnBattleObjectCommon_result;
-/* Direct call of the spawn that names the two results used here: the value it
- * leaves for this function's caller, and the new object (0 when the pool is full). */
-static inline call_SpawnBattleObjectCommon_result call_SpawnBattleObjectCommon(
-    u32 obj_type, const Rec_spawn_battle_object_ctx_stack *record) {
-    BattleObjectSpawn spawned = spawn_battle_object_from_record(obj_type, (Rec_spawn_battle_object_ctx_stack *)record);
-    return (call_SpawnBattleObjectCommon_result){spawned.z_or_pool_end,
-                                                 G(BattleObjectsLinkedListSentinel, spawned.object_address)};
-}
+enum { SPAWN_TYPE3 = 3 /* object pool: attacks and hazards */ };
 
-/* Battle-object spawn helper: stores the five spawn words (object index,
- * position and parameters) in the record, spawns an object of type
- * SPAWN_OBJ_TYPE from it, and appends the new object to the battle object list
- * when the pool was not full. */
-#define SPAWN_OBJ_TYPE 3u /* obj_type argument of spawn_battle_object_from_record */
+/* Spawn a type 3 battle object and append it to the battle object list, when the pool was not full. */
+AppendedBattleObject spawn_type3_at_list_end(u32 index, u32 x, u32 y, u32 z, u32 params) {
+    BattleObjectSpawn spawned = spawn_battle_object_from_words(SPAWN_TYPE3, index, x, y, z, params);
 
-static call_SpawnBattleObjectCommon_result spawn_battle_object_from_args(u32 index, u32 x, u32 y, u32 z, u32 params,
-                                                                         Rec_spawn_battle_object_ctx_stack *record) {
-    record->unk_00 = index;
-    record->unk_04 = x;
-    record->unk_08 = y;
-    record->unk_0C = z;
-    record->unk_10 = params;
-
-    call_SpawnBattleObjectCommon_result spawned = call_SpawnBattleObjectCommon(SPAWN_OBJ_TYPE, record);
-    if (spawned.object != 0) {
-        append_battle_object(spawned.object);
+    if (spawned.object_address != 0) {
+        append_battle_object((BattleObjectsLinkedListSentinel *)(uintptr_t)spawned.object_address);
     }
-    return spawned;
+    return (AppendedBattleObject){(BattleObject *)(uintptr_t)spawned.object_address, spawned.z_or_pool_end};
 }
 
-/* battleObject_spawnType3AndLink_8003374: spawn a type 3 battle object and link it if non-null.
- * The new object (or 0) and the spawn's leftover value are handed back to the caller. */
+/* battleObject_spawnType3AndLink_8003374(r0 = index, r1..r3 = position, r4 = parameters) -> r3, r5 = the new object or 0 */
 Next battleObject_spawnType3AndLink_8003374(void) {
-    /* register form: the argument frame is a guest-stack buffer whose address is
-     * passed to the callee, so SP is moved down for the call and restored after it. */
-    SP -= 0x1C;
-    call_SpawnBattleObjectCommon_result spawned =
-        spawn_battle_object_from_args(R0, R1, R2, R3, R4, G(Rec_spawn_battle_object_ctx_stack, SP));
-    SP += 0x1C;
-    R3 = spawned.leftover;
+    AppendedBattleObject spawned = spawn_type3_at_list_end(R0, R1, R2, R3, R4);
+    R3 = spawned.z_or_pool_end;
     R5 = (u32)(uintptr_t)spawned.object;
     RETURN_TO_CALLER();
 }

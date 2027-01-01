@@ -177,6 +177,35 @@ the original.
 - **Seen:** nothing: the count is lost on both.
 - **Show:** `grep -n -A40 '^custMenu_storeRequestFromCursorPhase_80293B0:' bn6f/asm/asm03_0.s`
 
+### 40. Row that a sword enemy avoids: `aiSwordy_selectTurnAction_810B49C`
+- **Original:** it calls the panel picker `aiSwordy_pickRandomFreePanel_810B65E` with the flag word of `object_getFlag` still in r0.
+  The picker takes that as an object and reads its panel row (+0x13): a byte of the BIOS or of no meaning.
+- **Meant:** the target in r0. The attack step that calls the same picker through `PanelChooseCallback`
+  (`ai_attackStepMoveToTargetPanel`) loads `TargetObjectPtr` into r0, and the closest enemy was stored there just before.
+- **C:** passes the closest enemy. So the enemy moves to a panel outside the row of its target, or into that row when no
+  other panel is free. Without an enemy the picker finds no panel, and the enemy waits; it also rolls no random number then.
+  The steps that load the callback itself into r0 (`aiAttack_reservePanelOrExit_80F2FE4` and others) do not run with this picker:
+  it is only stored here, for action 0xD, whose handler is `genericAI_movementRelated_8109952`.
+- **Seen:** the panel a sword enemy moves to. 3 of the 6 recorded calls (route `scn_st2_r11_sw`) differ, and 2 of the 10 filled
+  ones, so a recorded battle with such an enemy may go on differently.
+- **Show:** `grep -n -A60 '^aiSwordy_selectTurnAction_810B49C:' bn6f/asm/asm31.s | grep -B3 'aiSwordy_pickRandom'`
+
+### 41. Panels of three enemies, without an enemy: `ai_sortEnemyPanelCoords`
+- **Original:** it writes the panels of three enemies, and takes the first one again when there are fewer. With no enemy at all
+  the first entry of its list is never written, so it takes a leftover stack word as an object and reads a panel from there.
+- **Meant:** nothing: the attack is made for a battle with an enemy in it.
+- **C:** writes 0 for each panel, which is no panel.
+- **Seen:** never in the recorded calls: all of them have an enemy. One filled call has none (`tools/retest_known.tsv`).
+- **Show:** `grep -n -A30 '^ai_sortEnemyPanelCoords:' bn6f/asm/asm31.s`
+
+### 42. Second attack with one panel: `ai_spawnAttackOnShuffledPanels_80FAC34`
+- **Original:** after the attack on the target's panel it goes through the shuffled panel list from entry 1 on, and tests the end of
+  the list only after an attack. With one panel in the list, entry 1 is a stack byte that was never written.
+- **Meant:** no further attack when the list has no further panel.
+- **C:** tests the end first, so there is no second attack then.
+- **Seen:** nothing in the recorded and filled calls: none has a list of one panel.
+- **Show:** `grep -n -A50 '^ai_spawnAttackOnShuffledPanels_80FAC34:' bn6f/asm/asm31.s | grep -A14 'loc_80FAC6C:'`
+
 ### 50. Entry of an empty address: `battle_getHitSlideDelta`
 - **Original:** the function picks a table entry by the slide bits 2 to 5 of the hit modifier. With none of them set, the entry's
   address stays the small number it started with, so the slide is read from the BIOS.

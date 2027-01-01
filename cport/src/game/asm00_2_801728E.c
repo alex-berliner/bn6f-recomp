@@ -4220,7 +4220,7 @@ Next object_createCollisionData(void) {
 
 /* ── object_freeCollisionData ── */
 /* Disable the collision data and release its slot in the active pool. */
-void free_collision_data(Rec_free_collision_data_collisionData *collisionData) {
+void free_collision_data(CollisionData *collisionData) {
     if (collisionData == 0) {
         return;
     }
@@ -4233,7 +4233,7 @@ void free_collision_data(Rec_free_collision_data_collisionData *collisionData) {
 }
 
 Next object_freeCollisionData(void) {
-    free_collision_data(G(Rec_free_collision_data_collisionData, R0));
+    free_collision_data(G(CollisionData, R0));
     RETURN_TO_CALLER();
 }
 

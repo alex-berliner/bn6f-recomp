@@ -1430,8 +1430,7 @@ Next ai_updateBehavior(void) {
 }
 
 /* ── ai_idleWaitIntervalThenSwitchScript4_810E1BC ── */
-NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
-                                    AIState *entry_r6, AIAttackVars *entry_r7);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 min_name_id, u32 max_name_id, const BattleObject *object);
 
 enum {
     SCAN_PARAM_FIELD = oBattleObject_ExtraVars, /* actor field the scan tests for a nonzero value */
@@ -1464,8 +1463,7 @@ u32 idle_wait_then_switch_script(u32 step_value, BattleObject *battle_obj, AISta
 
     /* Interval reached: restart the step timer and scan for actors. */
     attack_vars->StepTimer = 0;
-    NonzeroParamSum scan = find_nonzero_params(SCAN_PARAM_FIELD, SCAN_INITIAL_SUM, SCAN_THIRD_ARGUMENT, battle_obj,
-                                               ai_data, ai_state, attack_vars);
+    NonzeroParamSum scan = find_nonzero_params(SCAN_PARAM_FIELD, SCAN_INITIAL_SUM, SCAN_THIRD_ARGUMENT, battle_obj);
 
     /* Nothing found: switch scripts with the extra var set. */
     if (scan.count == 0) {
@@ -2080,7 +2078,7 @@ void charged_panel_strike_update(BattleObject *obj, AIAttackVars *attackVars, u3
 void reset_attack_step_and_timer(AIAttackVars *attack_vars);
 void tick_step_timer_then_set_elements(AIAttackVars *attackVars);
 void move_object_to_target_panel(BattleObject *object, AIAttackVars *vars);
-void exit_attack_state_after_delay(AIAttackVars *attack_vars, bool use_801171C_variant, u32 entry_r5);
+void exit_attack_state_after_delay(AIAttackVars *attack, bool keep_animation, BattleObject *object);
 /* Selectors of off_810E590 (a byte offset; the ROM words, in order: 0x0810e5b1, 0x0810e5f5, 0x0810e63d, 0x0810e667, 0x0810e6d3, 0x0810e6e3, 0x0810e6f7, 0x081097b5). */
 enum {
     RUN_SUB_810E5B0 = 0,
@@ -2124,7 +2122,7 @@ static void dispatch_attack_by_type(AIAttackVars *attackVars, BattleObject *batt
         move_object_to_target_panel(battleObject, attackVars);
         break;
     case RUN_GENERIC_AI_EXIT_ATTACK_STATE_AFFTER_DELAY_81097B4_OFF_810E590:
-        exit_attack_state_after_delay(attackVars, true, (uintptr_t)battleObject);
+        exit_attack_state_after_delay(attackVars, true, battleObject);
         break;
     default: /* out of domain: byte offset 32 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7ca8b5f0) */
         break;
@@ -3180,8 +3178,7 @@ enum {
     ACTOR_SEARCH_EXTRA_ARG = 0x4E
 };
 
-NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
-                                    AIState *entry_r6, AIAttackVars *entry_r7);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 min_name_id, u32 max_name_id, const BattleObject *object);
 
 u32 branch_script_on_actors_with_nonzero_param(AIData *ai_data, BattleObject *battle_obj, AIState *ai_state,
                                                AIAttackVars *attack_vars, u32 previous_value) {
@@ -3198,9 +3195,8 @@ u32 branch_script_on_actors_with_nonzero_param(AIData *ai_data, BattleObject *ba
 
     /* Reset the counter, then check the actors. */
     battle_obj->ExtraByte74 = 0;
-    NonzeroParamSum found =
-        find_nonzero_params(ACTOR_PARAM_OFFSET_ai_branchScriptOnActorsWithNonzeroParam, ACTOR_SEARCH_SUM_SEED,
-                            ACTOR_SEARCH_EXTRA_ARG, battle_obj, ai_data, ai_state, attack_vars);
+    NonzeroParamSum found = find_nonzero_params(ACTOR_PARAM_OFFSET_ai_branchScriptOnActorsWithNonzeroParam,
+                                                ACTOR_SEARCH_SUM_SEED, ACTOR_SEARCH_EXTRA_ARG, battle_obj);
 
     if (found.count == 0) {
         /* No actor matched: flag it and jump to the move script. */
@@ -4646,7 +4642,7 @@ DiveDurationRegs dive_to_back_row_update(AIData *ai_data, BattleObject *object, 
 PanelListRegs swoop_advance(AIData *ai_data, BattleObject *obj, AIAttackVars *atk);
 u32 swoop_attack_update(BattleObject *obj, AIData *ai_data, AIAttackVars *attack_vars, u32 *panel_update);
 ObjectFlagsResult return_to_home_panel(BattleObject *obj, AIAttackVars *attack_vars);
-void exit_attack_state_after_delay(AIAttackVars *attack_vars, bool use_801171C_variant, u32 entry_r5);
+void exit_attack_state_after_delay(AIAttackVars *attack, bool keep_animation, BattleObject *object);
 
 enum {
     DIVE_IMPACT_COLLISION_FLAGS = 0xC000000, /* collision bits that trigger the impact effect */
@@ -4689,7 +4685,7 @@ static void run_attack_step(AIData *ai, BattleObject *obj, AIAttackVars *attack,
         *step_value = return_to_home_panel(obj, attack).collision_data;
         break;
     case STEP_EXIT_AFTER_DELAY_aiAttack_checkCollisionAndRunDiveStep_810F5D0:
-        exit_attack_state_after_delay(attack, true, (uintptr_t)obj);
+        exit_attack_state_after_delay(attack, true, obj);
         break;
     default:
         break; /* past the end of the handler table: not a valid step */
@@ -6034,8 +6030,7 @@ Next battle_objectUpdateFlagBit30Handler(void) {
 
 /* ── ai_checkActorNearbyOrTimeoutScript ── */
 u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
-NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
-                                    AIState *entry_r6, AIAttackVars *entry_r7);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 min_name_id, u32 max_name_id, const BattleObject *object);
 
 /* ai_checkActorNearbyOrTimeoutScript: 0810FE18-0810FE5C (bn6f)
  *
@@ -6060,8 +6055,7 @@ ScriptCheckResult check_actor_nearby_or_timeout_script(BattleObject *actor, AIDa
     NonzeroParamSum search;
 
     set_collision_region_object_setCollisionRegion(actor, 1);
-    search = find_nonzero_params(SEARCHED_PARAM_OFFSET, SEARCH_INITIAL_SUM, SEARCH_SPARE_ARG, actor, aiData, aiState,
-                                 attackVars);
+    search = find_nonzero_params(SEARCHED_PARAM_OFFSET, SEARCH_INITIAL_SUM, SEARCH_SPARE_ARG, actor);
 
     /* Someone has the parameter set: leave the script alone. */
     if (search.count != 0) {
@@ -7661,8 +7655,7 @@ Next ai_dispatchAttackHandlerByElement(void) {
 /* ── ai_aimRowTargetStartAttack ── */
 FrontDirection front_direction_of(BattleObject *obj);
 ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self);
-NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
-                                    AIState *entry_r6, AIAttackVars *entry_r7);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 min_name_id, u32 max_name_id, const BattleObject *object);
 void update_object_arm_position(BattleObject *object);
 ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *object);
 u32 set_attack_zero(u32 attack, BattleObject *object);
@@ -7722,8 +7715,8 @@ static AimRowTargetResult aim_row_target_start_attack(BattleObject *battleObject
     aiAttackVars->TargetObjectPtr = enemy;
 
     /* ...but abort if any enemy actor is already locked on. */
-    NonzeroParamSum lockedOn = find_nonzero_params(LOCK_ON_FLAG_OFFSET, LOCK_ON_SUM_START, LOCK_ON_FLAG_OFFSET,
-                                                   battleObject, NULL, aiState, aiAttackVars);
+    NonzeroParamSum lockedOn =
+        find_nonzero_params(LOCK_ON_FLAG_OFFSET, LOCK_ON_SUM_START, LOCK_ON_FLAG_OFFSET, battleObject);
     if (lockedOn.count != 0) {
         return aim_row_target_give_up(battleObject, aiAttackVars, 0);
     }
@@ -7994,7 +7987,7 @@ void step_timer_countdown(BattleObject *obj, AIAttackVars *attack_vars);
 void check_guard_frame(BattleObject *object, AIAttackVars *attack_vars);
 void lunge_attack_update(AIData *ai_data, BattleObject *object, AIAttackVars *vars, u32 caller_value);
 void hover_flight_update(BattleObject *object, AIAttackVars *attack_vars);
-void exit_attack_state_after_delay(AIAttackVars *attack_vars, bool use_801171C_variant, u32 entry_r5);
+void exit_attack_state_after_delay(AIAttackVars *attack, bool keep_animation, BattleObject *object);
 /* collision region upkeep */
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
 u32 refresh_collision_region(BattleObject *object, u32 *oldPanelY);
@@ -8064,7 +8057,7 @@ static u32 run_element_attack_update(BattleObject *object, AIAttackVars *attackV
         hover_flight_update(object, attackVars);
         break;
     case RUN_GENERIC_AI_EXIT_ATTACK_STATE_AFFTER_DELAY_81097B4:
-        exit_attack_state_after_delay(attackVars, true, (uintptr_t)object);
+        exit_attack_state_after_delay(attackVars, true, object);
         break;
     default: /* out of domain: byte offset 44 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x0c000000) */
         break;
@@ -9194,8 +9187,7 @@ Next ai_chooseSpecialOrAttack9(void) {
 /* ── ai_attackGuardStrike ── */
 /* callees */
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
-NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
-                                    AIState *entry_r6, AIAttackVars *entry_r7);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 min_name_id, u32 max_name_id, const BattleObject *object);
 u32 set_attack_zero(u32 attack, BattleObject *object);
 
 enum {
@@ -9219,8 +9211,8 @@ void ai_attack_guard_strike(AIData *ai_data, BattleObject *battle_obj, AIState *
     object_set_flag1(OBJECT_FLAGS_GUARD, battle_obj);
 
     /* Count the enemy actors that carry a strike mark. */
-    NonzeroParamSum marked = find_nonzero_params(STRIKE_MARK_OFFSET, STRIKE_SCAN_SUM_SEED, STRIKE_MARK_OFFSET,
-                                                 battle_obj, ai_data, ai_state, attack_vars);
+    NonzeroParamSum marked =
+        find_nonzero_params(STRIKE_MARK_OFFSET, STRIKE_SCAN_SUM_SEED, STRIKE_MARK_OFFSET, battle_obj);
     *sum_out = marked.sum;
 
     if (marked.count == 0) {
@@ -9581,7 +9573,7 @@ Next spawn_effectAtPanel(void) {
 /* ── ai_sweepAttackDispatch ── */
 PanelListRegs sweep_highlight_step(BattleObject *battleObject, AIAttackVars *attackVars, u32 previousAddress);
 SweepAttackStepResult run_sweep_attack_step(AIData *ai_data, BattleObject *obj, AIAttackVars *ai);
-void exit_attack_state_after_delay(AIAttackVars *attack_vars, bool use_801171C_variant, u32 entry_r5);
+void exit_attack_state_after_delay(AIAttackVars *attack, bool keep_animation, BattleObject *object);
 
 /* Byte offsets of the sweep attack steps, as stored in AttackStep. */
 enum { STEP_HIGHLIGHT_PANELS = 0, STEP_FIRE_AND_RECOVER = 4, STEP_EXIT_AFTER_DELAY_ai_sweepAttackDispatch = 8 };
@@ -9606,7 +9598,7 @@ static void dispatch_sweep_attack(BattleObject *battleObject, AIAttackVars *atta
     case STEP_EXIT_AFTER_DELAY_ai_sweepAttackDispatch:
         /* the exit step's table entry stays as the step value unless the exit replaces it */
         *stepValue = off_8111230[STEP_EXIT_AFTER_DELAY_ai_sweepAttackDispatch / sizeof(*off_8111230)];
-        exit_attack_state_after_delay(attackVars, true, objectValue);
+        exit_attack_state_after_delay(attackVars, true, (BattleObject *)(uintptr_t)objectValue);
         break;
     default:
         /* past the end of the step table: out of domain */
@@ -9876,8 +9868,7 @@ static inline void call_object_setAttack0_ai_beginAnchoredAttack(u32 attack, Bat
 }
 
 bool object_can_move(BattleObject *object);
-NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
-                                    AIState *entry_r6, AIAttackVars *entry_r7);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 min_name_id, u32 max_name_id, const BattleObject *object);
 PanelArmStepResult panel_arm_attack_step(const u32 *panel_params, BattleObject *obj, AIAttackVars *attack_vars,
                                          u32 quotient_or_forbidden);
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
@@ -9905,11 +9896,11 @@ static void begin_anchored_attack(AIData *ai_data, BattleObject *obj, AIAttackVa
     *step_value = OBJECT_IMMOBILE_FLAGS;
 
     if (can_move) {
-        NonzeroParamSum anchored =
-            find_nonzero_params(ANCHORED_SEARCH_FIELD, ANCHORED_SEARCH_SECOND_OFFSET, ANCHORED_SEARCH_THIRD_OFFSET, obj,
-                                ai_data, ai_state, attack_vars);
+        NonzeroParamSum anchored = find_nonzero_params(ANCHORED_SEARCH_FIELD, ANCHORED_SEARCH_SECOND_OFFSET,
+                                                       ANCHORED_SEARCH_THIRD_OFFSET, obj);
 
         *step_value = anchored.sum;
+        *quotient_or_forbidden = ACTORS_SEARCHED_PER_SIDE;
         if (anchored.count == 0) {
             u8 version = ai_data->Version_16;
             PanelArmStepResult target;
@@ -10161,7 +10152,7 @@ Next battle_pickRandomPanelFacingAdjacent(void) {
 
 /* ── ai_pickForwardRowPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RowPickRegs pick_random_row_object_field(u32 r0_in, BattleObject *r5_in, AIAttackVars *saved_r7);
+RowPickRegs pick_random_row_object_field(u32 row, BattleObject *object);
 
 PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
 PanelDraw draw_flagged_panel(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3, const s8 *table, BattleObject *enemy_object);
@@ -10222,7 +10213,7 @@ static RandomPanelPick random_panel_at(BattleObject *obj, u32 x, u32 y) {
 /* The first and last rows have one forward row (dy = +1 or -1). Pick a random
  * panel there if no object is picked in that row; otherwise check this panel's flags. */
 static PanelPick_ai_pickForwardRowPanel pick_single_forward_row(BattleObject *obj, s32 dy, AIAttackVars *ai_vars) {
-    RowPickRegs occupant = pick_random_row_object_field(offset_y(obj, dy), obj, ai_vars);
+    RowPickRegs occupant = pick_random_row_object_field(offset_y(obj, dy), obj);
     if (occupant.column_or_count == 0) {
         RandomPanelPick found = random_panel_at(obj, panel_x_ai_pickForwardRowPanel(obj), offset_y(obj, dy));
         if (found.panel_x != 0) {
@@ -10246,12 +10237,12 @@ static PanelPick_ai_pickForwardRowPanel random_at_row_or_flags(BattleObject *obj
 
 /* The middle row tries row y - 1 first, then row y + 1, then this panel's flags (table 0). */
 static PanelPick_ai_pickForwardRowPanel pick_row_two(BattleObject *obj, AIAttackVars *ai_vars) {
-    RowPickRegs minus_row = pick_random_row_object_field(offset_y(obj, -1), obj, ai_vars);
+    RowPickRegs minus_row = pick_random_row_object_field(offset_y(obj, -1), obj);
     if (minus_row.column_or_count != 0) {
         return random_at_row_or_flags(obj, +1);
     }
 
-    RowPickRegs plus_row = pick_random_row_object_field(offset_y(obj, +1), obj, ai_vars);
+    RowPickRegs plus_row = pick_random_row_object_field(offset_y(obj, +1), obj);
     if (plus_row.column_or_count != 0) {
         return random_at_row_or_flags(obj, -1);
     }
@@ -12022,8 +12013,7 @@ Next ai_dispatchSetupAttackPlan_8111DFC(void) {
 bool try_use_selected_chip_battleObject_tryUseSelectedChip_8111FAE(BattleObject *object, AIAttackVars *attack_vars,
                                                                    u32 *last_value);
 FrontPanelCheck check_front_panel_side(BattleObject *object_addr, BattleObject *obj);
-NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
-                                    AIState *entry_r6, AIAttackVars *entry_r7);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 min_name_id, u32 max_name_id, const BattleObject *object);
 u32 object_read_flags(BattleObject *object);
 u32 set_attack_zero(u32 attack, BattleObject *object);
 check_panel_at_object_offset_result setup_sweep_direction(BattleObject *object_addr, BattleObject *object,
@@ -12062,8 +12052,7 @@ static bool can_use_special_attack(AIData *ai_data, BattleObject *object, AIStat
         return false;
     }
 
-    NonzeroParamSum actors = find_nonzero_params(SPECIAL_MARK_OFFSET, SECOND_PARAM_OFFSET, THIRD_PARAM_OFFSET, object,
-                                                 ai_data, ai_state, attack_vars);
+    NonzeroParamSum actors = find_nonzero_params(SPECIAL_MARK_OFFSET, SECOND_PARAM_OFFSET, THIRD_PARAM_OFFSET, object);
     *last_value = actors.sum;
     return (s32)actors.count < SPECIAL_ATTACK_USER_LIMIT;
 }
@@ -12313,8 +12302,7 @@ Next ai_checkFrontPanelSide(void) {
 }
 
 /* ── battle_hasTwoOrMoreActorsWithParam ── */
-NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
-                                    AIState *entry_r6, AIAttackVars *entry_r7);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 min_name_id, u32 max_name_id, const BattleObject *object);
 FrontPanelCheck check_front_panel_side(BattleObject *object_addr, BattleObject *obj);
 
 enum {
@@ -12337,8 +12325,9 @@ typedef struct {
 static BattleTwoActorsResult battle_has_two_or_more_actors(BattleObject *object, AIData *ai_data, AIState *ai_state,
                                                            AIAttackVars *attack_vars, u32 *side_mask_out) {
     NonzeroParamSum scan = find_nonzero_params(SCAN_VALUE_OFFSET, SCAN_INITIAL_SUM_battle_hasTwoOrMoreActorsWithParam,
-                                               SCAN_THIRD_ARG, object, ai_data, ai_state, attack_vars);
+                                               SCAN_THIRD_ARG, object);
     BattleTwoActorsResult out;
+    *side_mask_out = ACTORS_SEARCHED_PER_SIDE;
 
     out.paramSum = scan.sum;
 
@@ -12742,8 +12731,7 @@ static inline call_battle_getFrontPanelFlagsByAlliance_81124D4_result call_battl
 
 void ai_setupAttackBVars(BattleObject *object, AIAttackVars *attackVars);
 
-NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
-                                    AIState *entry_r6, AIAttackVars *entry_r7);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 min_name_id, u32 max_name_id, const BattleObject *object);
 
 ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self);
 
@@ -12821,8 +12809,8 @@ CombatInitResult ai_setup_combat_init(AIData *ai_data, BattleObject *battle_obj,
         return (CombatInitResult){front.mask, 0};
     }
 
-    NonzeroParamSum actors = find_nonzero_params(ACTOR_SCAN_FIELD, ACTOR_SCAN_SUM_SEED, ACTOR_SCAN_EXTRA_ARG,
-                                                 battle_obj, ai_data, ai_state, attack_vars);
+    NonzeroParamSum actors =
+        find_nonzero_params(ACTOR_SCAN_FIELD, ACTOR_SCAN_SUM_SEED, ACTOR_SCAN_EXTRA_ARG, battle_obj);
     if (actors.count != 0) {
         return (CombatInitResult){actors.sum, 0};
     }
@@ -12888,8 +12876,7 @@ TargetedAttackResult prepare_targeted_attack(AIData *ai_data, BattleObject *obje
 
     if (target.resultBits == 0) {
         ai_state->ScriptId = 0;
-        /* The picker only sometimes yields a row of its own. */
-        return (TargetedAttackResult){target.pickedY, target.keepMask, object_address};
+        return (TargetedAttackResult){target.pickedY, UINT32_MAX, object_address};
     }
 
     attack_vars->TargetPanelX = target.resultBits;
@@ -13532,48 +13519,36 @@ Next ai_pickFilteredPanelOrRandom(void) {
 }
 
 /* ── ai_pickTargetObjectFromRow ── */
-/* Direct callees */
-RowPickRegs pick_random_row_object_field(u32 r0_in, BattleObject *r5_in, AIAttackVars *saved_r7);
 PanelFlagResult_panelFlagCheck_8015D80 pick_random_panel_by_alliance(const u32 *alliance_params, const s8 *candidates,
                                                                      BattleObject *obj);
 
-/* Target selection for AI actions: try to pick a panel for the battle object. If there is an object to
- * pick in its row, its preferred candidate list is tried first, then its shared list, and last the
- * default (first) shared list. Both kinds of list are selected by the object's ExtraVars word. */
+/* Target selection for AI actions: try to pick a panel for the battle object. If a panel of its row passes, its
+ * preferred candidate list is tried first, then its shared list, and last the default (first) shared list. Both kinds
+ * of list are selected by the object's ExtraVars word. */
 PanelFlagResult_panelFlagCheck_8015D80 pick_target_panel(BattleObject *object, AIAttackVars *attack_vars,
                                                          const u32 *alliance_params, const s8 *const *preferred_lists,
                                                          const s8 *const *shared_lists) {
-    RowPickRegs row;
-    PanelFlagResult_panelFlagCheck_8015D80 panel;
+    PanelFlagResult_panelFlagCheck_8015D80 panel = {0};
+    RowPickRegs in_row = pick_random_row_object_field(object->PanelY, object);
 
-    row = pick_random_row_object_field(object->PanelY, object, attack_vars);
-
-    if (row.column_or_count != 0) {
+    if (in_row.column_or_count != 0) {
         panel = pick_random_panel_by_alliance(alliance_params, preferred_lists[object->ExtraWord68], object);
-        if (panel.resultBits != 0) {
-            return panel;
-        }
     }
-
-    /* No row object, or nothing in the preferred list: try the shared list */
-    panel = pick_random_panel_by_alliance(alliance_params, shared_lists[object->ExtraWord68], object);
-
-    /* Last resort: the default shared list */
+    if (panel.resultBits == 0) {
+        panel = pick_random_panel_by_alliance(alliance_params, shared_lists[object->ExtraWord68], object);
+    }
     if (panel.resultBits == 0) {
         panel = pick_random_panel_by_alliance(alliance_params, shared_lists[0], object);
     }
-
     return panel;
 }
 
+/* ai_pickTargetObjectFromRow(r5 = battle object, r7 = attack vars) -> r0 = column, r1 = row */
 Next ai_pickTargetObjectFromRow(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    PanelFlagResult_panelFlagCheck_8015D80 panel =
-        pick_target_panel(G(BattleObject, R5), G(AIAttackVars, R7), G(u32, A_byte_81125E0),
-                          G(const s8 *const, A_off_8112584), G(const s8 *const, A_off_811259C));
+    PanelFlagResult_panelFlagCheck_8015D80 panel = pick_target_panel(
+        G(BattleObject, R5), G(AIAttackVars, R7), row_target_filters, row_target_lists, shared_target_lists);
     R0 = panel.resultBits;
-    R1 = (panel.pickedY & panel.keepMask) | (R1 & ~panel.keepMask);
-    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    R1 = panel.pickedY;
     RETURN_TO_CALLER();
 }
 
@@ -14280,8 +14255,7 @@ Next battle_aiSnakeArmStepInitStage4(void) {
 
 /* ── battle_aiSnakeArmTickStep_8112A78 ── */
 u32 set_attack_zero(u32 attack, BattleObject *object);
-NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
-                                    AIState *entry_r6, AIAttackVars *entry_r7);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 min_name_id, u32 max_name_id, const BattleObject *object);
 u32 object_read_flags(BattleObject *object_addr);
 
 enum {
@@ -14323,16 +14297,16 @@ void snake_arm_tick(AIData *ai_data, BattleObject *obj, AIState *ai_state, AIAtt
     obj->ExtraWord60 = 0;
 
     /* Reject if any scanned actor already has its "trigger fired" flag set */
-    NonzeroParamSum triggered = find_nonzero_params(SNAKE_ARM_SCAN_TRIGGERED_OFFSET, SNAKE_ARM_SCAN_SUM_SEED,
-                                                    SNAKE_ARM_SCAN_AUX, obj, ai_data, ai_state, attack_vars);
+    NonzeroParamSum triggered =
+        find_nonzero_params(SNAKE_ARM_SCAN_TRIGGERED_OFFSET, SNAKE_ARM_SCAN_SUM_SEED, SNAKE_ARM_SCAN_AUX, obj);
     if (triggered.count != 0) {
         *last_value = triggered.sum;
         return;
     }
 
     /* Reject if any scanned actor has a nonzero ExtraWord64 */
-    NonzeroParamSum busy = find_nonzero_params(SNAKE_ARM_SCAN_WORD64_OFFSET, SNAKE_ARM_SCAN_SUM_SEED,
-                                               SNAKE_ARM_SCAN_AUX, obj, ai_data, ai_state, attack_vars);
+    NonzeroParamSum busy =
+        find_nonzero_params(SNAKE_ARM_SCAN_WORD64_OFFSET, SNAKE_ARM_SCAN_SUM_SEED, SNAKE_ARM_SCAN_AUX, obj);
     if (busy.count != 0) {
         *last_value = busy.sum;
         return;
@@ -16246,7 +16220,7 @@ Next battle_packObjStateBitToAttrCode_8113154(void) {
 /* ── battle_initAttackFromPreset_8113162 ── */
 ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c);
 
-RowPickRegs pick_random_row_object_field(u32 r0_in, BattleObject *r5_in, AIAttackVars *saved_r7);
+RowPickRegs pick_random_row_object_field(u32 row, BattleObject *object);
 
 enum { PRESET_ATTACK_ACTION = 0xA };
 
@@ -16256,7 +16230,7 @@ enum { PRESET_ATTACK_ACTION = 0xA };
  * then sets the attack with object_setAttack0.
  * Returns the row reported by the pick. */
 u32 init_attack_from_preset(BattleObject *obj, AIData *ai, AIAttackVars *attack_vars) {
-    RowPickRegs pick = pick_random_row_object_field(obj->PanelY, obj, attack_vars);
+    RowPickRegs pick = pick_random_row_object_field(obj->PanelY, obj);
 
     if (pick.column_or_count == 0) {
         return pick.row;
@@ -16660,7 +16634,7 @@ u32 ai_charge_step_battle_beastAiChargeShotStep_81134B0(BattleObject *battle_obj
 TargetPanelRepeatResult step_target_panel_repeat_attack(BattleObject *attacker, AIAttackVars *attack,
                                                         u32 incoming_value, u32 incoming_extra);
 ObjectSprite *restart_attack_anim_on_loop(BattleObject *obj, AIAttackVars *aiVars);
-void exit_attack_state_after_delay(AIAttackVars *attack_vars, bool use_801171C_variant, u32 entry_r5);
+void exit_attack_state_after_delay(AIAttackVars *attack, bool keep_animation, BattleObject *object);
 
 /* Selectors of off_81134A0 (a byte offset; the ROM words, in order: 0x081134b1, 0x08113511, 0x081135a5, 0x081097b5). */
 enum {
@@ -16695,7 +16669,7 @@ static void run_attack_state_step(AIAttackVars *ai_vars, BattleObject *object, u
         *last_value = STEP_ANIMATION_LOOP_END;
         break;
     case RUN_GENERIC_AI_EXIT_ATTACK_STATE_AFFTER_DELAY_81097B4_811348E:
-        exit_attack_state_after_delay(ai_vars, true, (uintptr_t)object);
+        exit_attack_state_after_delay(ai_vars, true, object);
         break;
     default: /* out of domain: byte offset 16 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7878b550) */
         break;
@@ -17100,8 +17074,7 @@ Next ai_setVersionTimerStartAttack9(void) {
 /* ── ai_pickTurnAttack ── */
 u32 object_read_flags(BattleObject *object);
 u32 set_attack_zero(u32 attack, BattleObject *object);
-NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
-                                    AIState *entry_r6, AIAttackVars *entry_r7);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 min_name_id, u32 max_name_id, const BattleObject *object);
 ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self);
 void run_attack_step_handler_sub_8113330(AIAttackVars *attackVars, u32 entry_r5, u32 entry_r6);
 
@@ -17168,8 +17141,8 @@ void pick_turn_attack(BattleObject *obj, AIState *aiState, AIAttackVars *attackV
         return;
     }
 
-    NonzeroParamSum specialUsers = find_nonzero_params(SPECIAL_IN_USE_OFFSET, SPECIAL_SEARCH_SUM_SEED,
-                                                       SPECIAL_SEARCH_EXTRA_ARG, obj, aiData, aiState, attackVars);
+    NonzeroParamSum specialUsers =
+        find_nonzero_params(SPECIAL_IN_USE_OFFSET, SPECIAL_SEARCH_SUM_SEED, SPECIAL_SEARCH_EXTRA_ARG, obj);
 
     if (specialUsers.count == 0) {
         /* No matching actors: use the special attack, with per-version stats. */
@@ -17299,66 +17272,29 @@ enum {
     WINDUP_ATTACK_SOUND = 0xBA     /* sound effect played as the attack launches */
 };
 
-/* What the wind-up tick did: whether the attack launched, the attack variables
- * to re-arm, and the attacker spawn's result (the incoming value while waiting). */
-typedef struct {
-    bool launched;
-    AIAttackVars *attackVars;
-    u32 spawnValue;
-} WindupLaunch;
-
-/* Count down the wind-up timer. While it runs, do nothing.
- * When it reaches zero, play the wind-up animation and spawn the effect and
- * the advancing attacker. */
-static WindupLaunch ai_windupTimerLaunch(AIData *aiData, AIAttackVars *attackVars, BattleObject *battleObj,
-                                         u32 spawnValue) {
-    WindupLaunch launch = {false, attackVars, spawnValue};
-
-    /* Count down the timer; the step is done once it reaches zero. */
-    if (--attackVars->StepTimer != 0) {
-        return launch;
+/* Count down the wind-up timer. When it reaches zero, play the launch animation and sound, spawn the effect and the
+ * advancing attacker, and start the next attack step. Returns the value the attacker's spawn leaves, or LAST_VALUE. */
+static u32 windup_timer_tick(AIData *aiData, AIAttackVars *attack, BattleObject *object, u32 last_value) {
+    if (--attack->StepTimer != 0) {
+        return last_value;
     }
+    set_counter_time(WINDUP_COUNTER_TIME, object, 0);
+    object->CurAnim = CUR_ANIM_ANIM_WAIT;
+    set_battle_object_anim(object->ExtraObject68, WINDUP_LINKED_OBJECT_ANIM);
+    spawn_effect_at_object_panel_ai_spawnEffectAtObjectPanel(aiData, object, attack);
+    last_value = spawn_advancing_attacker_ahead(aiData, object, attack);
+    play_sound_effect(WINDUP_ATTACK_SOUND, 0);
 
-    /* Timer expired: switch the object to the wind-up animation. */
-    set_counter_time(WINDUP_COUNTER_TIME, battleObj, spawnValue);
-    battleObj->CurAnim = CUR_ANIM_ANIM_WAIT;
-
-    set_battle_object_anim(battleObj->ExtraObject68, WINDUP_LINKED_OBJECT_ANIM);
-
-    ai_spawn_regs effect = spawn_effect_at_object_panel_ai_spawnEffectAtObjectPanel(aiData, battleObj, attackVars);
-
-    launch.launched = true;
-    launch.attackVars = effect.callerSavedValue;
-    launch.spawnValue = spawn_advancing_attacker_ahead(effect.aiData, effect.object, effect.callerSavedValue);
-    return launch;
+    attack->StepTimer = attack->AttackDuration;
+    attack->StepAndInitFlag = AI_ATTACK_STEP_INTRO;
+    return last_value;
 }
 
-/* After a launch, play the attack sound and arm the attack's hit window.
- * soundParam is the value the attacker spawn leaves behind for the sound routine. */
-static void ai_windupTimerRearm(WindupLaunch launch, u32 soundParam) {
-    if (!launch.launched) {
-        return;
-    }
-
-    play_sound_effect(WINDUP_ATTACK_SOUND, soundParam);
-
-    /* Re-arm the attack: reload the step timer, set the attack step, clear the step-initialized flag. */
-    launch.attackVars->StepTimer = launch.attackVars->AttackDuration;
-    launch.attackVars->StepAndInitFlag = AI_ATTACK_STEP_INTRO;
-    launch.attackVars->StepInitialized = 0;
-}
-
-/* ai_windupTimerTick(r4, r5, r7) -> r1, r3 */
+/* ai_windupTimerTick(r4, r5, r7) -> r1 */
 Next ai_windupTimerTick(void) {
-    u32 aiData = R4, object = R5, attackVars = R7;
-    WindupLaunch launch =
-        ai_windupTimerLaunch(G(AIData, aiData), G(AIAttackVars, attackVars), G(BattleObject, object), R3);
-    /* Two calls: the sound parameter only exists once the attacker spawn has returned. */
-    ai_windupTimerRearm(launch, R2);
-    R3 = launch.spawnValue;
-    R4 = aiData;
-    R5 = object;
-    R7 = attackVars;
+    u32 saved_r4 = R4, saved_r6 = R6;
+    R1 = windup_timer_tick(G(AIData, R4), G(AIAttackVars, R7), G(BattleObject, R5), R1);
+    R4 = saved_r4, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -17892,7 +17828,7 @@ static inline call_object_getCoordinatesForPanels_result_sub_8113BAC call_object
     return (call_object_getCoordinatesForPanels_result_sub_8113BAC){result.x, result.y};
 }
 
-u32 spawn_advancing_attacker(u32 x, u32 y, u32 z, u32 unchanged, u32 params, u32 extraVars, u32 damage);
+u32 spawn_advancing_attacker(u32 x, u32 y, u32 z, u32 row_magnitude, u32 params, u32 spawner, u32 damage);
 
 #define ADVANCING_ATTACKER_PARAM 0x1C0000
 
@@ -17920,7 +17856,7 @@ u32 spawn_advancing_attacker_ahead(AIData *aiData, BattleObject *object, AIAttac
 
 Next battle_spawnAdvancingAttackerAhead_8113BAC(void) {
     u32 savedR4 = R4, savedR5 = R5;
-    spawn_advancing_attacker_ahead(G(AIData, R4), G(BattleObject, R5), G(AIAttackVars, R7));
+    R1 = spawn_advancing_attacker_ahead(G(AIData, R4), G(BattleObject, R5), G(AIAttackVars, R7));
     R4 = savedR4, R5 = savedR5;
     RETURN_TO_CALLER();
 }
@@ -18272,8 +18208,7 @@ Next ai_dispatchScriptHandler(void) {
 /* ai_pickTargetViaOppositeAlliance: 08113DFC-08113E54 THUMB, bn6f asm32.s:12803. */
 u32 object_read_flags(BattleObject *object);
 BattleObject *find_nearest_battle_actor(u32 alliance, BattleObject *source);
-NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
-                                    AIState *entry_r6, AIAttackVars *entry_r7);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 min_name_id, u32 max_name_id, const BattleObject *object);
 
 enum {
     OPP_BLOCKING_FLAGS = 0xA000,            /* object flags that cancel the pick */
@@ -18298,8 +18233,7 @@ u32 pick_target_via_opposite_alliance(BattleObject *battleObj, AIData *aiData, A
 
     if (target != 0) {
         /* Found one: lock it in if no enemy actor has a nonzero lock-on value. */
-        NonzeroParamSum busy = find_nonzero_params(LOCKON_PARAM, NONZERO_SUM_SEED, NONZERO_EXTRA_ARG, battleObj, aiData,
-                                                   aiState, attackVars);
+        NonzeroParamSum busy = find_nonzero_params(LOCKON_PARAM, NONZERO_SUM_SEED, NONZERO_EXTRA_ARG, battleObj);
         if (busy.count == 0) {
             /* the actor search gives the target's address as a number */
             attackVars->TargetObjectPtr = target;
@@ -20547,8 +20481,7 @@ typedef struct {
 } SnakeArmExtraVars;
 
 SnakeArmAIResult snakearm_update_ai(AIData *ai, BattleObject *object, const u8 *flip_table, u32 rng_seed_sign);
-NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
-                                    AIState *entry_r6, AIAttackVars *entry_r7);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 min_name_id, u32 max_name_id, const BattleObject *object);
 
 /* SnakeArm idle state: attack if the AI wants to and no other SnakeArm is attacking, else wait.
  * The seed sign word is updated by the AI check, before the actor search runs.
@@ -20566,7 +20499,7 @@ u32 snakearm_choose_script(AIData *ai, BattleObject *actor, AIState *aiState, AI
         /* Attack only if no SnakeArm has its attacking flag set. */
         NonzeroParamSum attackers =
             find_nonzero_params(offsetof(BattleObject, ExtraVars) + offsetof(SnakeArmExtraVars, IsAttacking),
-                                SNAKEARM_ENEMY_ID_FIRST, SNAKEARM_ENEMY_ID_LAST, actor, ai, aiState, attackVars);
+                                SNAKEARM_ENEMY_ID_FIRST, SNAKEARM_ENEMY_ID_LAST, actor);
         detail = attackers.sum;
 
         if (attackers.count == 0) {
@@ -21800,7 +21733,7 @@ Next snakearmAI_attack0xc_8114E44(void) {
 /* ── snakearmAI_attack0x9_8114EFC ── */
 SnakeArmActionResult snake_arm_start_action_8(BattleObject *object, u32 passthrough_value, bool carry, bool overflow);
 PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
-void exit_attack_state_after_delay(AIAttackVars *attack_vars, bool use_801171C_variant, u32 entry_r5);
+void exit_attack_state_after_delay(AIAttackVars *attack, bool keep_animation, BattleObject *object);
 
 enum {
     PANEL_FLAG_SHOWS_SNAKEARM = 0x10, /* SnakeArm is hidden on a panel without this flag */
@@ -21847,7 +21780,7 @@ static u32 update_snakearm_attack9(BattleObject *snakearm, AIAttackVars *attack_
     snake_arm_start_action_8(vars->SecondArm, 0, false, false);
     vars->SecondArm = NULL;
 
-    exit_attack_state_after_delay(attack_vars, true, snakearm_address);
+    exit_attack_state_after_delay(attack_vars, true, (BattleObject *)(uintptr_t)snakearm_address);
     return SECOND_ARM_LINK_OFFSET;
 }
 
@@ -23087,9 +23020,8 @@ Next ai_dispatchScriptState(void) {
 
 /* ── ai_selectAttack ── */
 u32 object_read_flags(BattleObject *object);
-NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
-                                    AIState *entry_r6, AIAttackVars *entry_r7);
-RowPickRegs pick_random_row_object_field(u32 r0_in, BattleObject *r5_in, AIAttackVars *saved_r7);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 min_name_id, u32 max_name_id, const BattleObject *object);
+RowPickRegs pick_random_row_object_field(u32 row, BattleObject *object);
 u32 set_attack_zero(u32 attack, BattleObject *object);
 PanelFlagResult_panelFlagCheck_8015D80 select_adjacent_panel(const u32 *alliance_panel_flags,
                                                              const s8 *adjacent_offsets, BattleObject *battle_object,
@@ -23146,14 +23078,12 @@ static bool try_start_attack(AIData *ai_data, BattleObject *object, AIState *ai_
         return false;
     }
 
-    claimed_rows = find_nonzero_params(ROW_CLAIM_FIELD, ROW_CLAIM_SUM_START, ROW_CLAIM_SCAN_PARAM, object, ai_data,
-                                       ai_state, attack_vars)
-                       .sum;
+    claimed_rows = find_nonzero_params(ROW_CLAIM_FIELD, ROW_CLAIM_SUM_START, ROW_CLAIM_SCAN_PARAM, object).sum;
     if ((panel_row_bit(object->PanelY) & claimed_rows) != 0) {
         return false;
     }
 
-    if (pick_random_row_object_field(object->PanelY, object, attack_vars).column_or_count == 0) {
+    if (pick_random_row_object_field(object->PanelY, object).column_or_count == 0) {
         return false;
     }
 
@@ -24351,7 +24281,7 @@ Next ai_setExtraVar24(void) {
 
 u32 update_charged_attack(BattleObject *object, AIAttackVars *attack, u32 previousR1);
 AttackOnFlagFrameResult attack_on_flag_frame(BattleObject *object, AIAttackVars *attackVars);
-void exit_attack_state_after_delay(AIAttackVars *attack_vars, bool use_801171C_variant, u32 entry_r5);
+void exit_attack_state_after_delay(AIAttackVars *attack, bool keep_animation, BattleObject *object);
 
 enum { PHASE_CHARGE = 0, PHASE_ATTACK = 4, PHASE_EXIT = 8 };
 
@@ -24371,7 +24301,7 @@ static void run_charged_attack_phase(BattleObject *object, AIAttackVars *attack_
         break;
     }
     case PHASE_EXIT:
-        exit_attack_state_after_delay(attack_vars, true, object_address);
+        exit_attack_state_after_delay(attack_vars, true, (BattleObject *)(uintptr_t)object_address);
         break;
     default:
         /* past the end of the handler table: does not occur */
@@ -24815,8 +24745,7 @@ Next ai_battlesweepCycleScriptSelect(void) {
 /* ── ai_startAttack0IfNoActorsHaveParams ── */
 ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c);
 
-NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
-                                    AIState *entry_r6, AIAttackVars *entry_r7);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 min_name_id, u32 max_name_id, const BattleObject *object);
 
 enum {
     ACTOR_SEARCH_OFFSET = 0x64, /* offset of the parameter checked on each enemy actor */
@@ -24832,8 +24761,8 @@ enum {
  * found by the actor search. */
 static u32 start_attack_if_no_actor_has_params(BattleObject *battleObj, AIData *aiData, AIState *aiState,
                                                AIAttackVars *attackVars) {
-    NonzeroParamSum found = find_nonzero_params(ACTOR_SEARCH_OFFSET, ACTOR_SEARCH_SUM_IN, ACTOR_SEARCH_THIRD_IN,
-                                                battleObj, aiData, aiState, attackVars);
+    NonzeroParamSum found =
+        find_nonzero_params(ACTOR_SEARCH_OFFSET, ACTOR_SEARCH_SUM_IN, ACTOR_SEARCH_THIRD_IN, battleObj);
     u32 targetClearOrSum = found.sum;
 
     if (found.count == 0) {

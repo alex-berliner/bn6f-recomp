@@ -5907,7 +5907,9 @@ static void run_battle_state(BattleState *battleState) {
 
 /* battle_runStateHandler_800961C(r5 = battle state); registers and flags are left as the handler sets them */
 Next battle_runStateHandler_800961C(void) {
+    u32 entry_r5 = R5;
     run_battle_state(G(BattleState, R5));
+    R5 = entry_r5;
     RETURN_TO_CALLER();
 }
 

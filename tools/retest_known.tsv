@@ -127,6 +127,8 @@ aiAttack_waitThenExit_80F1032	nothing	1	dead code (north_star.dead_code()), no c
 aiAttack_windUpAndStrikeFrontPanel_80EF29C	nothing	1	dead code (north_star.dead_code()), no call of it exists
 aiAttack_windUpThenStartDash_80EFA74	nothing	1	dead code (north_star.dead_code()), no call of it exists
 aiCircusMan_unusedStartAttack9_80FEAFC	nothing	1	dead code (north_star.dead_code()), no call of it exists
+aiSwordy_selectTurnAction_810B49C	captured	3	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 40
+aiSwordy_selectTurnAction_810B49C	filled	2	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 40
 ai_advanceAttackMoveStage	nothing	1	dead code (north_star.dead_code()), no call of it exists
 ai_attackArriveAtChosenPanel	nothing	1	dead code (north_star.dead_code()), no call of it exists
 ai_attackArriveAtTargetPanel	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -292,6 +294,8 @@ battleObject_initNaviFromStats_802DB80	nothing	1	dead code (north_star.dead_code
 battleObject_initSpriteAndCollision_80D8C7C	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battleObject_initSpriteAndStartUpdate_80C8850	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battleObject_initSpriteAnimAndFlip_80E5D68	nothing	1	dead code (north_star.dead_code()), no call of it exists
+battleObject_initSpriteFromRelatedObject_80C4848	captured	1	the handler 0x80C493C is handed a leftover r3; the contract says that it reads it, but neither of its two handlers does
+battleObject_initSpriteFromRelatedObject_80C4848	filled	6	the handler 0x80C493C is handed a leftover r3; the contract says that it reads it, but neither of its two handlers does
 battleObject_initSpriteOnPanel_80D8644	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battleObject_initThenWaitStateMachine_80E8E34	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battleObject_initVelocityToTargetPanel_80DA736	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -1219,3 +1223,7 @@ writeWord8At8IfNonNull_80C0498	nothing	1	dead code (north_star.dead_code()), no 
 writeWord8AtOffset8_80C1460	nothing	1	dead code (north_star.dead_code()), no call of it exists
 zeroFill2000370_802E896	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battleObject_findClosestEnemyBattleObject_80103F8	filled	2	made-up actor lists hold the odd words 0x1 and 0x6e as object pointers: the original ldrh at an odd address is undefined, the actor lists of the game hold objects or 0
+ai_pickTargetObjectFromRow	filled	1	the fill puts a list index far outside the list table into the object, so the original walks a garbage panel list; never in the game
+battle_stepInFrontHitbox	filled	3	the fill puts 0x0FFFFFFF where the spawner always puts the address of the link slot, and the original stores through it without effect; never in the game
+battle_collectStandardObjectIds	filled	1	the fill puts odd and invalid addresses in the battle object list, and the original reads a name id through them; never in the game
+ai_sortEnemyPanelCoords	filled	1	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 41

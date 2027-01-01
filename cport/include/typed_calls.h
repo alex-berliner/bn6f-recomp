@@ -1280,7 +1280,7 @@ typedef struct {
 /* ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486 */
 typedef struct {
     BattleObject *actor;   /* r0: battle actor whose collision is on the panel, or 0 */
-    u32 r1;      /* r1 as the original leaves it */
+    u32 last_checked_value; /* the last panel or collision data looked at, or the panel flag */
     u32 slot;    /* r3: list slot reached, or r3 as left by object_getPanelParameters
                   * when the panel flag test fails */
 } PanelActorSearch;
@@ -5562,8 +5562,8 @@ typedef struct {
 
 /* battle_findNearestFlaggedPanelAhead */
 typedef struct {
-    u32 r2;
-    u32 r3;
+    u32 column;         /* of the panel; 0xFF if none was found (a handler address if none was looked for) */
+    u32 row_or_index;   /* row of the panel; with none, the index of the last panel checked */
 } FlaggedPanelResult;
 
 /* battle_findTargetablePanelInOffsets_8026450 */
@@ -5712,9 +5712,9 @@ typedef struct {
 
 /* battle_initObjectCombatState */
 struct BattleInitCombatResult {
-    u32 r0;
-    u32 r1;
-    u32 r2;
+    u32 self_damage;       /* low halfword of the damage/stamina counter disabler */
+    u32 disabler_high;     /* high halfword of the same word */
+    u32 collision_address;
     u32 carry;
 };
 
@@ -8249,8 +8249,8 @@ typedef struct {
 
 /* object_spawnDimmingRegionUpToBlockedPanel */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 region_or_column; /* address of the region, or the column past the field's edge where the walk ended */
+    u32 flags_or_row;     /* value the spawn leaves, or the row */
 } DimmingRegionResult_object_spawnDimmingRegionUpToBlockedPanel;
 
 /* object_spawnElemWithParent */
@@ -9824,7 +9824,7 @@ typedef struct {
 
 /* sub_810A3DC */
 typedef struct {
-    u32 r1;
+    u32 last_value; /* what the spawn or the animation test leaves */
     u32 actor;   /* r5: battle object, possibly reloaded from a callee */
 } AttackStepResult_sub_810A3DC;
 
@@ -11383,11 +11383,8 @@ typedef struct {
 
 /* FindBattleActorsWithNonzeroParam_ReturnCountAndSum */
 typedef struct {
-    u32 count;          /* r0 */
-    u32 sum;            /* r1 */
-    AIData *restored_r4;    /* caller's r4, restored by the original's pop */
-    AIState *restored_r6;    /* caller's r6, restored by the original's pop */
-    AIAttackVars *restored_r7;    /* caller's r7, restored by the original's pop */
+    u32 count; /* actors whose word is not zero */
+    u32 sum;   /* of these words */
 } NonzeroParamSum;
 
 /* RandomizeExtraToolkitPointers */
@@ -12179,6 +12176,273 @@ struct WaitResult_battle_objPhaseWait30FramesThenAction18 {
     u32 cmpLeft;
     u32 cmpRight;
 };
+
+/* One entry of the scripts that spawn navi objects (battle_phaseFollowScriptedPanelPath, battle_stepObjectSpawnScript). */
+enum { NAVI_SCRIPT_END = 0xFF /* Navi of the entry after the last */ };
+typedef struct {
+    u8 Navi;          /* navi number, Param1 of the object */
+    u8 SecondParam;
+    u8 ThirdParam;
+    u8 Half;          /* which half of the field the navi goes to */
+    u8 Element;
+} NaviScriptEntry;
+
+/* battleObject_spawnType3AndLink_8003374 */
+typedef struct {
+    BattleObject *object;   /* the new object, or NULL */
+    u32 z_or_pool_end;      /* the Z coordinate; with no free slot the end of the object pool */
+} AppendedBattleObject;
+
+/* battle_allocChildObject_80C9184 */
+typedef struct {
+    u32 alliance_or_panel_x;   /* the source's side and direction; the panel X when nothing was spawned */
+    u32 z_or_pool_end;
+} ChildSpawnLeftovers;
+
+/* spawnSandwormObject_80DEC84 */
+typedef struct {
+    u32 panel_x_or_zero;     /* panel X if no object was spawned, else 0 */
+    u32 element_or_alliance; /* element if no object was spawned, else the parent's alliance/flip */
+} SandwormSpawn;
+
+/* The sprite of an effect object (battle_objectInitAction_80E0568). */
+typedef struct {
+    u8 Category;
+    u8 Index;
+    u8 Animation;
+    u8 Palette;
+} EffectSpriteEntry;
+
+/* One entry of the timings of a repeating panel highlight (object_initWithParamTable). */
+typedef struct {
+    u8 StartDelay;
+    u8 SecondParam;
+    u8 ThirdParam;
+    u8 FourthParam;
+} PanelHighlightTiming;
+
+/* object_findMatchingPanelRunEnd */
+typedef struct {
+    u32 column;     /* column where the run ends, or 0 if the first panel is blocked */
+    u32 last_check; /* the last panel lookup's range-checked index, or the run flag of the last panel whose flag was
+                     * compared */
+} RunEndResult;
+
+/* pick_random_side_panel() */
+typedef struct {
+    u32 column; /* 0: no panel fits */
+    u32 row;
+    u32 roll;   /* the random number divided by the number of panels to choose from */
+} SidePanelPick;
+
+/* battle_claimStatusSlotAndSetCollision_80FE958 */
+typedef struct {
+    u32 self_damage;   /* low halfword of the disabler */
+    u32 disabler_high; /* high halfword of the disabler */
+    CollisionData *collision;
+} collision_setup_result_sub_80FE958;
+
+/* object_initDefaults */
+typedef struct {
+    u32 self_damage;   /* low halfword of the damage/stamina counter disabler */
+    u32 disabler_high; /* high halfword of the same word */
+    CollisionData *collision;
+} init_defaults_result;
+
+/* ROM address that the collision update of init_object_combat_state() leaves behind */
+enum { COLLISION_UPDATE_LEFTOVER_ADDRESS = 0x08019C7C };
+
+/* battle_objectCheckRelatedDefeatThenRefresh_80C1094 */
+typedef struct {
+    RelatedSpawnResult status;   /* render state and the value giving its N/Z flags */
+    u32 list_head_or_blind_flag; /* spawn's list head if nothing was refreshed, else the render's alliance or blind bit */
+    u32 z_or_offset;             /* spawn's Z or pool end if nothing was refreshed, else the attach's Z or offset */
+} RelatedRefresh;
+
+/* The random panel pickers: a panel (column 0: none) and the value the original leaves beside it, which is the
+ * quotient of the draw, the last panel index looked at, or the excluding flags */
+typedef struct {
+    u32 column;
+    u32 row;
+    u32 last_value;
+} PickedPanelWithValue;
+enum {
+    PANEL_PICK_LIST_SIZE = 0x18, /* room for every panel of the field, one byte each */
+    PANEL_PICK_COLUMNS = 6,
+    PANEL_PICK_ROWS = 3
+};
+
+/* A panel, or the step to one */
+typedef struct {
+    s8 column;
+    s8 row;
+} PanelDelta;
+
+/* Bytes of the attack parameter of ai_pickAttackPanelTargets; the first one is the target's own panel */
+enum { ATTACK_TARGET_MIDDLE_ROW = 1, ATTACK_TARGET_OUTER_ROW = 2 };
+
+/* object_getPanelsIgnoreRowFiltered */
+typedef struct {
+    u32 count;
+    u32 row;
+} PanelScanResult_object_getPanelsIgnoreRowFiltered;
+
+/* battle_getRandomPanelNearEnemy */
+typedef struct {
+    u32 panel_x;              /* picked column, 0 when there is none */
+    u32 panel_y;              /* picked row; other values when there is none */
+    u32 list_end_or_quotient; /* search slot count, end of the enemy list, or |quotient| of the random draw */
+} NearEnemyPanelPick;
+
+/* Objects spawned with the address of their parent's state byte (battle_spawnLinkedObject4C and its twin) */
+enum { LINKED_OBJECT_4C = 0x4C, LINKED_OBJECT_4D = 0x4D };
+typedef struct {
+    BattleObject *object; /* NULL: nothing was spawned */
+    u32 slot_map_or_flag; /* what the original leaves beside it */
+} StateByteChildSpawn;
+
+/* Spawning attack steps: what they leave (battle_aiAttackHandlerDispatch_80EBF10) */
+typedef struct {
+    u32 firstLeftover;
+    u32 secondLeftover;
+} ChargedSpawnerResult;
+typedef struct {
+    u32 collisionAddress; /* collision data of the flagged object */
+    u32 spawnZ;           /* Z value as the spawn leaves it */
+} GenericSpawnResult;
+
+/* The battle state's list of objects */
+typedef struct {
+    u8 pad_00[oBattleState_BattleObjectList];
+    BattleObject *Objects[8];
+} BattleObjectListState;
+
+/* Room for the actors of one side in a search (object_getEnemyByNameRange) */
+enum { ACTORS_SEARCHED_PER_SIDE = 4 };
+
+/* Small results of the AI attack parts (asm31) */
+typedef struct {
+    u32 first;
+    u32 second;
+    u32 third;
+} ThreeIndices;
+typedef struct {
+    u32 pair;    /* first table's value in the low half, second table's in the high half */
+    u32 ai_data; /* AI data pointer as the second lookup returns it */
+} AiParamPairResult;
+typedef struct {
+    u32 elementOrAlliance; /* element; the alliance and facing once set up */
+    BattleObject *parent;  /* the parent object, unchanged */
+} SpawnLinkedResult;
+typedef struct {
+    u8 duration[4];
+    u8 boost[4];
+    u8 cycle_timer[4];
+} AiAttackStatTable;
+
+/* An entry of the attack pattern table of ai_spawnAttackPanelPair */
+typedef struct {
+    u8 column;
+    u8 row;
+    u8 param;
+} AttackPanelEntry;
+
+/* Results of spawns in asm31 */
+typedef struct {
+    u32 keep_mask;                 /* all ones: keep what the object setup left; 0: spawn failed */
+    u32 second_value;              /* the setup's second value, or panel_x if the spawn failed */
+    u32 failed_panel_y;            /* panel_y if the spawn failed, else 0 */
+    u32 z_or_pool_end;             /* the spawn's last leftover value if it failed, else 0 */
+    u32 flag_value;                /* decides N and Z */
+    bool spawned;                  /* false also clears C and V */
+    BattleObject *alliance_source; /* handed back unchanged */
+} LaserObjectSpawnResult;
+typedef struct {
+    u32 panelXOrFlagBit;
+    u32 panelYOrFlags;
+    u32 elementOrAlliance;
+} ChildSpawnValues80D5C00;
+
+/* The panel on which each side's laser starts (ai_fireLaserAttackAtOpponent_80F8540) */
+typedef struct {
+    u8 column;
+    u8 row;
+} LaserStartPanel;
+
+/* The flags that a target row's panel must have and must not have (aiAttack_spawnObjectsOnTargetRows_8100106) */
+typedef struct {
+    u32 set_flags;
+    u32 clear_flags;
+} TargetRowFilter;
+
+/* What a custom object's spawner hands it (battle_initCustomObject_80CD91E) */
+typedef struct {
+    u8 animation;
+    u8 pad_01;
+    u16 hp;
+    u8 pad_04[2];
+    u8 self_collision;
+    u8 target_collision;
+} CustomObjectParams;
+
+/* Where the original spawns an attack object before the object places itself */
+typedef struct {
+    u32 x;
+    u32 y;
+    u32 z;
+} SpawnPosition;
+
+/* What a chip attack's searched panel spawn is made with; params 0 if nothing was spawned
+ * (aiAttack_spawnC2AtSearchedPanelAndWait_80EE996) */
+typedef struct {
+    u32 params;
+    u32 damage;
+} SearchedPanelSpawn;
+
+/* tables of the attack parts (asm31) */
+#define multishot_boosts byte_80EC1BC   /* boost by the number of shots left (ai_windupThenMultishotStep_80EC11C) */
+#define custom_object_panel_filters ((const u32 *)(uintptr_t)A_byte_80CDAC8)   /* panel flags by alliance (battle_initCustomObject_80CD91E) */
+#define target_row_filter ((const TargetRowFilter *)(uintptr_t)A_dword_810013C)   /* (aiAttack_spawnObjectsOnTargetRows_8100106) */
+#define laser_start_panels ((const LaserStartPanel *)(uintptr_t)A_byte_80F8578)   /* by alliance (ai_fireLaserAttackAtOpponent_80F8540) */
+#define attack_panel_pairs ((const AttackPanelEntry *)(uintptr_t)A_byte_80F7478)   /* two entries for each pattern (ai_spawnAttackPanelPair) */
+#define falzar_attack_stats ((AiAttackStatTable *)(uintptr_t)A_byte_8105708)   /* attack stats by difficulty tier (battle_getAiAttackStats) */
+#define dive_man_extra_damage ((u16 (*)[4])(uintptr_t)A_byte_80FE044)   /* the same for the extra damage */
+#define dive_man_damage ((u16 (*)[4])(uintptr_t)A_byte_80FE020)   /* damage by attack and AI version (battle_setAIAttackDamage_80FDFE4) */
+#define attack_cycle_attacks ((const u8 *)(uintptr_t)A_byte_810A6BA)   /* attack pattern (the same) */
+#define attack_cycle_turns ((const u8 *)(uintptr_t)A_byte_810A6B8)   /* turn pattern (ai_actorStepTryAttackOrScript) */
+#define key_item_trap_handlers ((const u32 *)(uintptr_t)A_off_8109DE4)   /* handlers by step (aiAttackDispatch_8109DD2) */
+#define spawning_attack_handlers ((const u32 *)(uintptr_t)A_off_80EBF24)   /* handlers by kind (battle_aiAttackHandlerDispatch_80EBF10) */
+#define shared_target_lists ((const s8 *const *)(uintptr_t)A_off_811259C)   /* candidate panel lists (ai_pickTargetObjectFromRow) */
+#define row_target_lists ((const s8 *const *)(uintptr_t)A_off_8112584)   /* candidate panel lists (ai_pickTargetObjectFromRow) */
+#define row_target_filters ((const u32 *)(uintptr_t)A_byte_81125E0)   /* panel flags by alliance (ai_pickTargetObjectFromRow) */
+#define beside_target_panel_filters ((const u32 *)(uintptr_t)A_byte_80FE6B8)   /* panel flags by alliance (nav_pickAdjacentPanel_80FE5EE) */
+#define aim_fixed_panels ((const PanelDelta *)(uintptr_t)A_byte_80CEE1C)   /* four panels that are always listed (ai_pickRandomPanelTarget) */
+#define near_enemy_panel_filters ((const u32 *)(uintptr_t)A_byte_810AE08)   /* panel flags by alliance (battle_getRandomPanelNearEnemy) */
+#define back_column_spawn_filter ((const PanelParamPair *)(uintptr_t)A_dword_8101188)   /* panel flags (sub_810112C) */
+#define away_panel_filters ((const u32 *)(uintptr_t)A_byte_8102C90)   /* panel flags by alliance (object_pickRandomPanelByAttr) */
+#define collect_panel_filters ((const u32 *)(uintptr_t)A_byte_8102E4C)   /* panel flags by alliance (object_collectFilteredPanels) */
+#define home_panels ((const PanelDelta *)(uintptr_t)A_dword_80F82AC)   /* middle panel of each side (battle_pickPanel_80F8256) */
+#define adjacent_panel_offsets ((const PanelDelta *)(uintptr_t)A_byte_80FE6AC)   /* the four panels next to one (the same) */
+#define three_panel_attack_filters ((const u32 *)(uintptr_t)A_byte_8108DE0)   /* panel flags by alliance (ai_pickAttackPanelTargets) */
+#define piranha_panel_filters ((const u32 *)(uintptr_t)A_byte_810A7D0)   /* panel flags by alliance (aiPiranha_pickRandomValidPanel_810A724) */
+#define strike_other_panel_filters ((const u32 *)(uintptr_t)A_byte_8106580)   /* panel flags by alliance, for any other panel (the same) */
+#define strike_target_panel_filters ((const u32 *)(uintptr_t)A_byte_810656C)   /* panel flags by alliance, for the target's panel (aiAttack_pickRandomTargetPanel_81064F4) */
+#define strike_stop_filters ((const u32 *)(uintptr_t)A_byte_80F9B3C)   /* required and forbidden panel flags by alliance (ai_getStrikeColumnDepth) */
+#define swordy_neighbour_offsets ((const s8 *)(uintptr_t)A_byte_810B6D4)   /* column and row steps to the panels around (ai_pickPanelByTeamFlag) */
+#define panel_highlight_timings ((const PanelHighlightTiming *)(uintptr_t)A_byte_80E4334)   /* by Param1 (object_initWithParamTable) */
+#define sandworm_panel_filters ((const u32 *)(uintptr_t)A_byte_80DEE44)   /* required and forbidden panel flags by alliance (sandwormAttack_80DEDE0) */
+#define side_columns_front_to_back ((const u8 *)(uintptr_t)A_byte_80C7764)   /* three columns for each alliance (battle_spawnOnRandomPanelInRow_80C76B8; byte_80C78D4 is a copy) */
+#define effect_sprites ((const EffectSpriteEntry *)(uintptr_t)A_byte_80E0398)   /* by Param1 (battle_objectInitAction_80E0568) */
+#define panel_strike_region_params ((const u32 *)(uintptr_t)A_byte_80CDD30)   /* collision region parameters by alliance (battleObject_panelStrikeFlipAndImpact_80CDCBC) */
+#define region_panel_flags ((const u32 *)(uintptr_t)A_byte_80B94AC)   /* required panel flags by variant and alliance (battle_applyElementToPanelRegion) */
+#define navi_enter_phase_handlers ((const u32 *)(uintptr_t)A_off_80BEA64)   /* battleObject_dispatchCurPhaseHandler_80BEA50 */
+#define navi_spawn_script_other_version ((const NaviScriptEntry *)(uintptr_t)A_byte_80BE9F3)   /* the same in the other game version */
+#define navi_spawn_script ((const NaviScriptEntry *)(uintptr_t)A_byte_80BE9D8)   /* battle_stepObjectSpawnScript */
+#define navi_path_script_other_version ((const NaviScriptEntry *)(uintptr_t)A_byte_80BE936)   /* the same in the other game version */
+#define navi_path_script ((const NaviScriptEntry *)(uintptr_t)A_byte_80BE91C)   /* battle_phaseFollowScriptedPanelPath */
+#define bass_target_panel_filters ((const PanelParamArgs *)(uintptr_t)A_alliancePanelParams_enemyPanel_allyPanel_80C3C90)   /* the flags of an opposing panel, by alliance (Bass chip) */
+#define forward_column_filters ((const u32 *)(uintptr_t)A_byte_80B8494)   /* required and forbidden panel flags by alliance (battle_findPanelColumnForward) */
+#define nearest_column_filters ((const PanelParamArgs *)(uintptr_t)A_byte_80BA228)   /* required and forbidden panel flags by alliance (battle_findNearestColumnInFront) */
 
 /* battle_objTimedWaitHandler */
 typedef struct {
@@ -13730,8 +13994,9 @@ typedef struct {
 
 /* aiSwordy_pickRandomFreePanel_810B65E */
 typedef struct {
-    u32 lowBits;   /* r0: low 3 bits of the picked entry, or 0 when nothing was found */
-    u32 highBits;  /* r1: high nibble of the picked entry, or the row search's r1 when nothing was found */
+    u32 column;          /* 0: no panel was found */
+    u32 row;
+    u32 released_index;  /* index of the object's own panel, from the end of its reservation */
 } PanelChoice_sub_810B65E;
 
 /* ai_attackAnimCycle */
@@ -14068,7 +14333,6 @@ typedef struct {
 typedef struct {
     u32 column_or_count;   /* column of the picked panel, 0 when no panel of the row passes */
     u32 row;               /* its row, when a panel was picked */
-    u32 r2, r3;
 } RowPickRegs;
 
 /* battle_pickRandomTargetPanel */

@@ -761,8 +761,7 @@ Next battle_useChipOrSetupAttack0A_810C776(void) {
 /* ── battle_aiSetAttackBOrAttack9_810C7B6 ── */
 /* Attack setup of the AI routine at 0810C7B6 (bn6f dat31.s). */
 
-NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
-                                    AIState *entry_r6, AIAttackVars *entry_r7);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 min_name_id, u32 max_name_id, const BattleObject *object);
 u32 set_attack_zero(u32 attack, BattleObject *object);
 u32 object_read_flags(BattleObject *object);
 
@@ -822,8 +821,8 @@ u32 ai_attack_setup(BattleObject *battleObj, AIData *aiData, AIState *aiState, A
     }
 
     /* Count the actors whose first extra word is nonzero. */
-    scan = find_nonzero_params(offsetof(BattleObject, ExtraWord60), ACTOR_SCAN_SUM_START, ACTOR_SCAN_THIRD_ARG,
-                               battleObj, aiData, aiState, attackVars);
+    scan =
+        find_nonzero_params(offsetof(BattleObject, ExtraWord60), ACTOR_SCAN_SUM_START, ACTOR_SCAN_THIRD_ARG, battleObj);
 
     if (scan.count != 0) {
         return set_step_timer_from_flags(aiData, battleObj, aiState, attackVars);
@@ -1905,8 +1904,8 @@ Next sub_810CDEA(void) {
 
 /* ── battleObject_aiActionStep_810CE1A ── */
 u32 set_attack_zero(u32 attack, BattleObject *object);
-RowPickRegs pick_random_row_object_field(u32 r0_in, BattleObject *r5_in, AIAttackVars *saved_r7);
-PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 panel_y, u32 layer);
+RowPickRegs pick_random_row_object_field(u32 row, BattleObject *object);
+PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 panel_y, u32 alliance);
 TargetPanelAttackSetup battle_ai_setupAttackOnTargetPanel(BattleObject *object, AIAttackVars *attack_vars);
 PanelCheckResult_sub_810CEAE check_panel_for_target(Rec_check_panel_for_target_actor *actor, BattleObject *target,
                                                     u32 r3_in, u32 r6_in,
@@ -1974,7 +1973,7 @@ static AiStepOutcome battle_ai_action_step(Rec_battle_ai_action_step_aiData *aiD
     }
 
     /* Pick a target panel from the object's panel row; no column means nothing to do. */
-    RowPickRegs picked = pick_random_row_object_field(obj->PanelY, obj, (AIAttackVars *)attackVars);
+    RowPickRegs picked = pick_random_row_object_field(obj->PanelY, obj);
     if (picked.column_or_count == 0) {
         return (AiStepOutcome){picked.row, true};
     }

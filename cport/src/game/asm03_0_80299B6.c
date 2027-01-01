@@ -11031,7 +11031,7 @@ Next ai_tickPlayerCustomState(void) {
 /* ── playerAI_stepTryAttackChipOnTarget ── */
 AIFlagsResult set_ai_data_flags(u32 flag_bits, BattleObject *battle_object);
 void get_target_object_pos(BattleObject *battleObject, u32 *outX, u32 *outY);
-PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 panel_y, u32 layer);
+PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 panel_y, u32 alliance);
 CurChipLookup lookup_current_chip(BattleObject *battle_object);
 AttackChipResult try_execute_attack_chip(BattleObject *battle_obj, u32 caller_r2, u32 caller_r4, u32 caller_r7,
                                          u32 caller_r8, u32 caller_r9, u32 caller_r11, u32 caller_r12);
@@ -11120,23 +11120,7 @@ Next playerAI_stepTryAttackChipOnTarget(void) {
 }
 
 /* ── battle_aiPickRandomRowObject ── */
-RowPickRegs pick_random_row_object_field(u32 r0_in, BattleObject *r5_in, AIAttackVars *saved_r7);
-
-/* The values the random row-object picker leaves behind: the picked object's id (0 if the pick failed),
- * its attribute field and two further values that this step only passes on. */
-typedef struct {
-    u32 object_id;
-    u32 attribute;
-    u32 leftover_a;
-    u32 leftover_b;
-} call_battle_pickRandomRowObjectFields_810971A_result;
-
-static inline call_battle_pickRandomRowObjectFields_810971A_result call_battle_pickRandomRowObjectFields_810971A(
-    u32 panel_y, BattleObject *obj, AIAttackVars *attack_vars) {
-    RowPickRegs picked = pick_random_row_object_field(panel_y, obj, attack_vars);
-    return (call_battle_pickRandomRowObjectFields_810971A_result){picked.column_or_count, picked.row, picked.r2,
-                                                                  picked.r3};
-}
+RowPickRegs pick_random_row_object_field(u32 row, BattleObject *object);
 
 enum {
     ROW_PICK_AI_ACTION = 8,     /* value this step writes to the AI work struct */
@@ -11145,39 +11129,21 @@ enum {
     ROW_PICK_DONE = 2
 };
 
-/* Try to pick a random object in this object's panel row.
- * Returns ROW_PICK_DONE (and resets the counter) if the counter has passed its limit or the
- * picker returned non-zero, otherwise ROW_PICK_RETRY. The limit check skips the picker. */
-static AiRowPickResult ai_pick_random_row_object(BattleObject *obj, Rec_ai_pick_random_row_object_ai_state *ai_state,
-                                                 u32 attribute, u32 leftover_a, u32 leftover_b,
-                                                 AIAttackVars *attack_vars) {
-    AiRowPickResult result = {ROW_PICK_DONE, attribute, leftover_a, leftover_b};
-
+/* Try to pick a panel in the object's row. Done (with the counter reset) if the pick found one or the counter has
+ * passed its limit; the limit check skips the pick. */
+static u32 ai_pick_random_row_object(BattleObject *obj, Rec_ai_pick_random_row_object_ai_state *ai_state) {
     ai_state->unk_00 = ROW_PICK_AI_ACTION;
-
-    if (ai_state->unk_04 <= ROW_PICK_ATTEMPT_LIMIT) {
-        call_battle_pickRandomRowObjectFields_810971A_result picked =
-            call_battle_pickRandomRowObjectFields_810971A(obj->PanelY, obj, attack_vars);
-        result.attribute = picked.attribute;
-        result.leftover_a = picked.leftover_a;
-        result.leftover_b = picked.leftover_b;
-        if (picked.object_id == 0) {
-            result.status = ROW_PICK_RETRY;
-            return result;
-        }
+    if (ai_state->unk_04 <= ROW_PICK_ATTEMPT_LIMIT &&
+        pick_random_row_object_field(obj->PanelY, obj).column_or_count == 0) {
+        return ROW_PICK_RETRY;
     }
-
     ai_state->unk_04 = 0;
-    return result;
+    return ROW_PICK_DONE;
 }
 
 /* battle_aiPickRandomRowObject(r5 = battle object, r6 = AI state) -> r0 */
 Next battle_aiPickRandomRowObject(void) {
-    u32 held4 = R4, held5 = R5, held6 = R6, held7 = R7;
-    AiRowPickResult result = ai_pick_random_row_object(
-        G(BattleObject, R5), G(Rec_ai_pick_random_row_object_ai_state, R6), R1, R2, R3, G(AIAttackVars, R7));
-    R0 = result.status, R1 = result.attribute, R2 = result.leftover_a, R3 = result.leftover_b;
-    R4 = held4, R5 = held5, R6 = held6, R7 = held7;
+    R0 = ai_pick_random_row_object(G(BattleObject, R5), G(Rec_ai_pick_random_row_object_ai_state, R6));
     RETURN_TO_CALLER();
 }
 
@@ -11449,7 +11415,7 @@ Next playerAI_dispatchPickStateStep_802D4C6(void) {
 /* ── playerAI_startRandomChipUnlessTargetFlag200_802D4F0 ── */
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 void get_target_object_pos(BattleObject *battleObject, u32 *outX, u32 *outY);
-PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 panel_y, u32 layer);
+PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 panel_y, u32 alliance);
 u32 pick_random_entry_by_stat_tier(BattleObject *battle_object, u32 *rollQuotient);
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c);
@@ -11567,7 +11533,7 @@ Next playerAI_startRandomChipUnlessTargetFlag200_802D4F0(void) {
 }
 
 /* ── ai_tryPickRowObject ── */
-RowPickRegs pick_random_row_object_field(u32 r0_in, BattleObject *r5_in, AIAttackVars *saved_r7);
+RowPickRegs pick_random_row_object_field(u32 row, BattleObject *object);
 
 enum { PICK_FAILED = 0, PICK_KEEP_TRYING = 2, PICK_STATE_AFTER_GIVE_UP = 8 };
 
@@ -11584,7 +11550,7 @@ typedef struct {
 RowPickAttempt try_pick_row_object(BattleObject *battle_object, Rec_try_pick_row_object_pick_state *pick_state,
                                    AIAttackVars *attack_vars) {
     RowPickAttempt attempt;
-    attempt.pick = pick_random_row_object_field(battle_object->PanelY, battle_object, attack_vars);
+    attempt.pick = pick_random_row_object_field(battle_object->PanelY, battle_object);
 
     if (attempt.pick.column_or_count == 0) {
         pick_state->unk_00 = PICK_STATE_AFTER_GIVE_UP;

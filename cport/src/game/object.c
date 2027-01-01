@@ -4189,18 +4189,11 @@ PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 a
 
 enum { LAST_PANEL_COLUMN_object_getPanelsIgnoreRowFiltered = 6, LAST_PANEL_ROW_object_getPanelsIgnoreRowFiltered = 3 };
 
-/* Result of scanning the panel grid: the number of panel entries written and
- * the row index after the scan. */
-typedef struct {
-    u32 count;
-    u32 row;
-} PanelScanResult_object_getPanelsIgnoreRowFiltered;
-
 /* Scan every panel column except skipColumn, and every row in it. For each panel that
  * passes the flag check, store one byte in outBuf holding column | (row << 4).
  * Returns the count and the final row. */
-static PanelScanResult_object_getPanelsIgnoreRowFiltered scan_panels_ignore_row(u32 skipColumn, u8 *outBuf,
-                                                                                u32 wantedSet, u32 wantedClear) {
+PanelScanResult_object_getPanelsIgnoreRowFiltered scan_panels_ignore_row(u32 skipColumn, u8 *outBuf, u32 wantedSet,
+                                                                         u32 wantedClear) {
     PanelScanResult_object_getPanelsIgnoreRowFiltered scan = {0, 0};
     u32 column;
     u32 row = 1;

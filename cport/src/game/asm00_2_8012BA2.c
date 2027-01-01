@@ -15693,10 +15693,10 @@ static inline void call_RemoveBattleObjectPanelReserves(u32 object) {
     remove_battle_object_panel_reserves(G(ObjectHeader, object));
 }
 
-void free_collision_data(Rec_free_collision_data_collisionData *collisionData);
+void free_collision_data(CollisionData *collisionData);
 /* generated wrapper: object_freeCollisionData calls its typed function free_collision_data directly (C values, no guest registers) */
 static inline void call_object_freeCollisionData(u32 collisionData) {
-    free_collision_data(G(Rec_free_collision_data_collisionData, collisionData));
+    free_collision_data(G(CollisionData, collisionData));
 }
 
 void decrement_alliance_counter_slot4(BattleObject *battle_object_addr);
@@ -15768,14 +15768,14 @@ static inline void call_RemoveBattleObjectPanelReserves_object_genericDestroy(Ob
     remove_battle_object_panel_reserves(object);
 }
 
-void free_collision_data(Rec_free_collision_data_collisionData *collisionData);
+void free_collision_data(CollisionData *collisionData);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 
 /* Release reserved panels and collision data before freeing the object's slot.
  * Returns what the slot release reports. */
 UnscalableResult destroy_and_report_slot_release(BattleObject *object) {
     call_RemoveBattleObjectPanelReserves_object_genericDestroy((ObjectHeader *)object);
-    free_collision_data((Rec_free_collision_data_collisionData *)object->CollisionDataPtr);
+    free_collision_data(object->CollisionDataPtr);
     return release_battle_object_memory(object);
 }
 
