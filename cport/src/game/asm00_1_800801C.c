@@ -12287,7 +12287,7 @@ Next battle_tickTimeLimitCountdown_800AB7C(void) {
 
 /* ── battle_spawnPanelEffectWithSound_800ABC6 ── */
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
@@ -12298,24 +12298,29 @@ enum {
 };
 
 /* Spawn effect 0x46 over the given panel, tagged with the player's side, and play its sound. */
-void spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(u32 panelX, u32 panelY) {
+SpawnedBattleObject spawn_panel_effect_report(u32 panelX, u32 panelY) {
     PanelPos_object_getCoordinatesForPanels coords = panel_to_screen_coords(panelX, panelY);
     u32 playerSide = eToolkit.BattleStatePtr->PlayerSide;
 
-    spawn_effect_object_0(coords.x, coords.y + PANEL_EFFECT_Y_OFFSET, PANEL_EFFECT_HEIGHT,
-                          (playerSide << 8) | PANEL_EFFECT_ID);
+    SpawnedBattleObject spawn = spawn_effect_object_0_report(coords.x, coords.y + PANEL_EFFECT_Y_OFFSET,
+                                                             PANEL_EFFECT_HEIGHT, (playerSide << 8) | PANEL_EFFECT_ID);
 
     /* the sound's second parameter only bears on the flags, which no caller reads */
     play_sound_effect(PANEL_EFFECT_SOUND, 0);
+    return spawn;
+}
+
+/* The same for callers that do not use the report. */
+void spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(u32 panelX, u32 panelY) {
+    spawn_panel_effect_report(panelX, panelY);
 }
 
 /* battle_spawnPanelEffectWithSound_800ABC6(r0 = panel x, r1 = panel y, r10 = toolkit) */
 Next battle_spawnPanelEffectWithSound_800ABC6(void) {
-    u32 savedR4 = R4; /* the caller expects r4 and r5 unchanged across the spawn */
-    u32 savedR5 = R5;
-    spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(R0, R1);
-    R4 = savedR4;
-    R5 = savedR5;
+    u32 savedR4 = R4, savedR5 = R5; /* the caller expects them unchanged across the spawn */
+    SpawnedBattleObject spawn = spawn_panel_effect_report(R0, R1);
+    R1 = spawn.list_head_or_slot_map, R3 = spawn.z_or_pool_end;
+    R4 = savedR4, R5 = savedR5;
     R0 = PANEL_EFFECT_SOUND; /* the sound id is what the original leaves as its result */
     RETURN_TO_CALLER();
 }

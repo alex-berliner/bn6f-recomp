@@ -3343,12 +3343,12 @@ Next clearBeastOutState(void) {
 }
 
 /* ── pet_exitToPetMenuReturnZero_809ADA8 ── */
-u32 pet_return_to_menu(u32 script_cursor, u32 cutscene_state, u32 script_value, u32 script_table);
+u32 pet_return_to_menu(void);
 
 /* Leaves the current PET screen: pet_returnToPetMenu ends the scenario and restores the PET menu,
  * using the current cutscene script context. */
 static void exit_to_pet_menu(u32 script_cursor, u32 cutscene_state, u32 script_value, u32 script_table) {
-    pet_return_to_menu(script_cursor, cutscene_state, script_value, script_table);
+    pet_return_to_menu();
 }
 
 /* pet_exitToPetMenuReturnZero_809ADA8: leave the current screen and return to the PET menu.
@@ -5476,20 +5476,7 @@ Next battle_waitLink(void) {
 }
 
 /* ── pet_confirmNaviSelect ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r10;
-    bool z, n, c, v;
-} call_battle_checkLinkPartnerCamera_result;
-/* register form: generated wrapper: battle_checkLinkPartnerCamera has no typed C interface yet */
-static inline call_battle_checkLinkPartnerCamera_result call_battle_checkLinkPartnerCamera(u32 r5, u32 r12) {
-    R5 = r5;
-    R12 = r12;
-    GUEST_CALL(battle_checkLinkPartnerCamera);
-    return (call_battle_checkLinkPartnerCamera_result){
-        R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
+bool link_partner_choice_missing(Rec_close_navi_select_battle_obj *menu);
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
 static inline bool call_chatbox_mask_eFlags2009F38_pet_confirmNaviSelect(u32 flag_mask) {
@@ -5545,9 +5532,9 @@ static void close_navi_select(Rec_close_navi_select_battle_obj *battle_obj) {
 
 /* Confirms the navi under the cursor. Returns 0xFF-style "handled" as 0 and
  * "nothing to do" as 1, matching the original return values. */
-static u32 confirm_navi_select(Rec_close_navi_select_battle_obj *battle_obj, u32 arg_r12) {
+static u32 confirm_navi_select(Rec_close_navi_select_battle_obj *battle_obj) {
     /* Link camera check failed: clear the done flag and report not handled. */
-    if (!call_battle_checkLinkPartnerCamera((u32)(uintptr_t)battle_obj, arg_r12).z) {
+    if (link_partner_choice_missing(battle_obj)) {
         battle_obj->unk_08 = 0;
         return 0;
     }
@@ -5561,7 +5548,7 @@ static u32 confirm_navi_select(Rec_close_navi_select_battle_obj *battle_obj, u32
 
     /* Find the cursor range that contains the current cursor value. */
     for (u32 i = 0; i < PETCONFIRM_RANGE_COUNT * 4; i += 4) {
-        s32 range_start = (s32)byte_809CCF8[i / sizeof(*byte_809CCF8)];
+        s32 range_start = byte_809CCF8[i / sizeof(*byte_809CCF8)];
         if ((s32)cursor < range_start || (s32)cursor >= range_start + PETCONFIRM_RANGE_SPAN) {
             continue;
         }
@@ -5569,7 +5556,7 @@ static u32 confirm_navi_select(Rec_close_navi_select_battle_obj *battle_obj, u32
         /* A navi was picked: record it and start the navi change. */
         u32 navi_id = PETCONFIRM_NAVI_TABLE[i / sizeof(*PETCONFIRM_NAVI_TABLE)];
         S2001c04 *menu = eToolkit.S2001c04_Ptr;
-        ST32((u32)(uintptr_t)menu + 0x30, cursor);
+        ST32((uintptr_t)menu + 0x30, cursor);
         battle_obj->unk_78 = navi_id;
 
         call_SetEventFlagFromImmediate_pet_confirmNaviSelect(1, 0x63); /* sets EVENT_163 */
@@ -5578,7 +5565,7 @@ static u32 confirm_navi_select(Rec_close_navi_select_battle_obj *battle_obj, u32
         Chatbox *pet_state = eToolkit.ChatboxPtr;
         pet_state->TextParam1 = navi_id;
         call_SetCurPETNavi_pet_confirmNaviSelect(navi_id);
-        call_PlaySoundEffect_pet_confirmNaviSelect(0x8D, (u32)(uintptr_t)pet_state);
+        call_PlaySoundEffect_pet_confirmNaviSelect(0x8D, (uintptr_t)pet_state);
         call_chatbox_runScript_pet_confirmNaviSelect(G(u16, A_eTextScript2033404), 0x23);
 
         close_navi_select(battle_obj);
@@ -5601,7 +5588,9 @@ static u32 confirm_navi_select(Rec_close_navi_select_battle_obj *battle_obj, u32
 
 /* pet_confirmNaviSelect(r5 = battle object, r8/r9/r11/r12 passed through) -> r0 */
 Next pet_confirmNaviSelect(void) {
-    R0 = confirm_navi_select(G(Rec_close_navi_select_battle_obj, R5), R12);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r12 = R12;
+    R0 = confirm_navi_select(G(Rec_close_navi_select_battle_obj, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, R12 = saved_r12;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -5919,80 +5908,35 @@ Next petNaviGrantElementFolderEvent(void) {
 }
 
 /* ── battle_checkLinkPartnerCamera ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r6, r7, r10;
-} call_battle_getLinkStateCode_803F560_result;
-/* register form: generated wrapper: battle_getLinkStateCode_803F560 has no typed C interface yet */
-static inline call_battle_getLinkStateCode_803F560_result call_battle_getLinkStateCode_803F560(u32 r4, u32 r5,
-                                                                                               u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R12 = r12;
-    GUEST_CALL(battle_getLinkStateCode_803F560);
-    return (call_battle_getLinkStateCode_803F560_result){R0, R1, R2, R3, R4, R6, R7, R10};
-}
+LinkStateCode probe_link_state(u32 first_context, u32 second_context);
+u32 last_compared_result(LinkSlotWords *words);
+ModeLookupResult mode_table_lookup(void);
 
-typedef struct {
-    u32 r1, r2, r3, r4;
-    bool z, n;
-} call_sub_803F644_result;
-/* register form: generated wrapper: link_checkSlotWordsForA6C0_803F644 has no typed C interface yet */
-static inline call_sub_803F644_result call_sub_803F644(void) {
-    GUEST_CALL(link_checkSlotWordsForA6C0_803F644);
-    return (call_sub_803F644_result){R1, R2, R3, R4, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+enum { LINK_PROBE_CONTEXT = 1, UNSET_LINK_SLOT_WORD = 0xA6C0 };
 
-typedef struct {
-    u32 r1, r2, r4;
-    Rec_link_getSlotState_803F740_result_r5 *r5;
-} call_link_getSlotState_803F740_result;
-/* register form: generated wrapper: link_getSlotState_803F740 has no typed C interface yet */
-static inline call_link_getSlotState_803F740_result call_link_getSlotState_803F740(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(link_getSlotState_803F740);
-    return (call_link_getSlotState_803F740_result){R1, R2, R4, G(Rec_link_getSlotState_803F740_result_r5, R5)};
-}
-
-/* battle_checkLinkPartnerCamera (0809CE14).
- * Checks whether the link partner's camera data can be used. If the link state
- * code, the link check and the slot-4 state query all succeed, stores that slot
- * state into the camera record at +0x74 and returns 0. Otherwise returns the
- * r4 value the original would have left in r0 (flags come from it). */
-#define PARTNER_CAMERA_SLOT 4u
-
-u32 check_link_partner_camera(u32 camera, u32 r12) {
-    /* The callee's r5 is not used here: the original stores through r5 as
-     * last set by link_getSlotState (slot.r5 below). */
-    call_battle_getLinkStateCode_803F560_result link = call_battle_getLinkStateCode_803F560(1, camera, r12);
-    if (link.r0 != 0) {
-        return link.r4;
+/* Ask whether the link partner's choice has arrived; if it has, store it as the menu's cursor.
+ * Returns 0 when the cursor was stored, else 1. */
+bool link_partner_choice_missing(Rec_close_navi_select_battle_obj *menu) {
+    if (probe_link_state(LINK_PROBE_CONTEXT, (uintptr_t)menu).code != 0) {
+        return true;
     }
-
-    call_sub_803F644_result link_check = call_sub_803F644();
-    if (link_check.z) { /* Z set: link not active */
-        return link_check.r4;
+    LinkSlotWords words;
+    if (last_compared_result(&words) == UNSET_LINK_SLOT_WORD) {
+        return true;
     }
-
-    call_link_getSlotState_803F740_result slot = call_link_getSlotState_803F740(PARTNER_CAMERA_SLOT);
-    if (slot.r1 != 0) { /* slot query reported an error */
-        return slot.r4;
+    ModeLookupResult slot = mode_table_lookup();
+    if (slot.is_empty) {
+        return true;
     }
-
-    /* Store through r5 as left by link_getSlotState, as the original does. */
-    slot.r5->unk_74 = slot.r2;
-    return 0;
+    menu->unk_74 = slot.partner_slot_value;
+    return false;
 }
 
-/* battle_checkLinkPartnerCamera(r5 = camera record, r8, r9, r11, r12) -> flags from r0 */
+/* battle_checkLinkPartnerCamera(r5 = navi select menu) -> r0, flags from it */
 Next battle_checkLinkPartnerCamera(void) {
-    /* The generated callees overwrite r4, r5 and r12; the original restores them
-     * on exit (pop / mov r12, r7), so write the entry values back. */
-    u32 entry_r4 = R4, entry_r5 = R5, entry_r12 = R12;
-    R0 = check_link_partner_camera(entry_r5, entry_r12);
-    R4 = entry_r4;
-    R5 = entry_r5;
-    R12 = entry_r12;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r12 = R12;
+    R0 = link_partner_choice_missing(G(Rec_close_navi_select_battle_obj, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, R12 = saved_r12;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

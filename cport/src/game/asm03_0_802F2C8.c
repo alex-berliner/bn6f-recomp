@@ -5982,115 +5982,130 @@ Next coordEvent_setHalfwordAndDataPointer_8031600(void) {
 }
 
 /* ── checkZCoordModifiers_8031612 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r3;
-} call_getOWObjectGridCellIndex_80316F8_result_checkZCoordModifiers_8031612;
-/* register form: generated wrapper: getOWObjectGridCellIndex_80316F8 has no typed C interface yet */
-static inline call_getOWObjectGridCellIndex_80316F8_result_checkZCoordModifiers_8031612
-call_getOWObjectGridCellIndex_80316F8_checkZCoordModifiers_8031612(u32 r0, Rec_dword_2011A20 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(getOWObjectGridCellIndex_80316F8);
-    return (call_getOWObjectGridCellIndex_80316F8_result_checkZCoordModifiers_8031612){R1, R3};
+GridCellResult update_ow_object_grid_cell(const OWObjectGridCoords *coords, OverworldMapObject *grid);
+EntrySearch find_first_entry_with_id(u32 id, const IdTable *table, u32 upper_bound);
+EntryOffsetResult compute_entry_offset(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
+EntryModifier find_entry_for_target_position(SourceCoords *source, Rec_calc_rel_pos_to_target_target *object);
+EntrySumResult compute_cursor_entry_sum(SourceCoords *source, Rec_calc_rel_pos_to_target_target *scratch);
+EntryHeaderRegs battle_edgeTest_currentEntryHeader(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
+EntryColumnCount get_current_entry_column_count(void);
+ZModifierResult ow_z_modifier_shifted_half(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
+PanelDistanceResult calc_panel_distance(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
+DistPanelResult calc_dist_panel_between(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
+ScaledMidpoint calc_scaled_midpoint(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
+
+/* Kinds of height modifier: indexes into the handler table dword_8031690. Every other entry is NULL. */
+enum {
+    Z_MODIFIER_HALF_PLANE = 0x1,
+    Z_MODIFIER_Z_TEST = 0x2,
+    Z_MODIFIER_LINE_TEST = 0x3,
+    Z_MODIFIER_EDGE_TEST = 0x4,
+    Z_MODIFIER_ENTRY_HEIGHT = 0x11,
+    Z_MODIFIER_SHIFTED_HALF = 0x12,
+    Z_MODIFIER_PANEL_DISTANCE = 0x13,
+    Z_MODIFIER_PANEL_BETWEEN = 0x14,
+    Z_MODIFIER_SCALED_MIDPOINT = 0x15,
+    Z_MODIFIER_NONE = 0xFF
+};
+
+/* The entry of the map's height list that counts for the object: the highest one at or below the object's own
+ * height. The last entry wins when heights are equal. */
+static Rec_check_z_coord_modifiers_best *find_z_modifier(const IdTable *table, const IdEntry *entry, u32 cell,
+                                                         const LayerPoint *object) {
+    Rec_check_z_coord_modifiers_best *best = NULL;
+    for (; entry->id == cell; entry++) {
+        /* the offsets count from the start of the list */
+        Rec_check_z_coord_modifiers_best *modifier =
+            (Rec_check_z_coord_modifiers_best *)((u8 *)table->entries + entry->offset);
+        s32 object_height = object->Z >> 16;
+        if (object_height >= modifier->unk_00 && (best == NULL || best->unk_00 <= modifier->unk_00)) {
+            best = modifier;
+        }
+    }
+    return best;
 }
 
-typedef struct {
-    u32 r2;
-    Rec_check_z_coord_modifiers_best *r3;
-} call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612;
-/* register form: generated wrapper: findFirstEntryWithId_8030B1E has no typed C interface yet */
-static inline call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612
-call_findFirstEntryWithId_8030B1E_checkZCoordModifiers_8031612(u32 r1, Rec_dword_2011A20 *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(findFirstEntryWithId_8030B1E);
-    return (call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612){
-        R2, G(Rec_check_z_coord_modifiers_best, R3)};
+/* Run the handler of a height modifier. */
+static ZModifier run_z_modifier(u32 kind, SourceCoords *object) {
+    Rec_calc_rel_pos_to_target_target *grid = (Rec_calc_rel_pos_to_target_target *)&dword_2011A20;
+
+    switch (kind) {
+    case Z_MODIFIER_HALF_PLANE: {
+        EntryOffsetResult entry = compute_entry_offset(object, grid);
+        return (ZModifier){entry.sum, 0, entry.byte1};
+    }
+    case Z_MODIFIER_Z_TEST: {
+        EntryModifier entry = find_entry_for_target_position(object, grid);
+        return (ZModifier){entry.base + entry.offset, 0, entry.byte1};
+    }
+    case Z_MODIFIER_LINE_TEST: {
+        EntrySumResult entry = compute_cursor_entry_sum(object, grid);
+        return (ZModifier){entry.sum, 0, entry.header_byte1};
+    }
+    case Z_MODIFIER_EDGE_TEST: {
+        EntryHeaderRegs entry = battle_edgeTest_currentEntryHeader(object, grid);
+        return (ZModifier){entry.signed_byte0 + entry.byte2, 0, entry.byte1};
+    }
+    case Z_MODIFIER_ENTRY_HEIGHT: {
+        EntryColumnCount entry = get_current_entry_column_count();
+        return (ZModifier){entry.column_count, 0, entry.header.byte1};
+    }
+    case Z_MODIFIER_SHIFTED_HALF: {
+        ZModifierResult half = ow_z_modifier_shifted_half(object, grid);
+        return (ZModifier){half.z_modifier, half.shifted_base, half.header_byte1};
+    }
+    case Z_MODIFIER_PANEL_DISTANCE: {
+        PanelDistanceResult panel = calc_panel_distance(object, grid);
+        return (ZModifier){panel.distance, panel.step, panel.header_byte1};
+    }
+    case Z_MODIFIER_PANEL_BETWEEN: {
+        DistPanelResult panel = calc_dist_panel_between(object, grid);
+        return (ZModifier){panel.distance, panel.step, panel.header_shift};
+    }
+    case Z_MODIFIER_SCALED_MIDPOINT: {
+        ScaledMidpoint middle = calc_scaled_midpoint(object, grid);
+        return (ZModifier){middle.midpoint, middle.scale, middle.shift_raw};
+    }
+    default: /* no handler */
+        return (ZModifier){0, 0, 0};
+    }
 }
 
-/* register form: The modifier handlers use the scan registers as arguments
- * and return multiple registers and flags directly to the caller. */
-static void call_z_modifier_handler(u32 object, u32 cell, u32 entry, u32 modifier, u32 lastModifier, u32 type) {
-    u32 offset = type * 4;
-    u32 handler = LD32(A_dword_8031690 + offset);
-
-    R0 = object;
-    R1 = cell;
-    R2 = entry;
-    R3 = modifier;
-    R4 = handler;
-    R5 = A_dword_2011A20;
-    R6 = offset;
-    R7 = lastModifier;
-    SET_FLAGS_ADD(A_dword_8031690, offset);
-    GUEST_CALL_ADDR(handler);
-}
-
-/* register form: Preserve the saved registers across the indirect handler
- * and leave its variable register and flag results intact. */
-s32 check_z_coord_modifiers(u32 object) {
-    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    u32 saved8 = R8, saved9 = R9, saved12 = R12;
+/* Find the height that the map gives an overworld object where it stands, and what finding it leaves behind. */
+ZModifier find_ground_height(SourceCoords *object) {
     Rec_dword_2011A20 *grid = &dword_2011A20;
+    dword_200F3D0 = (Rec_camera_move_by_delta_camera *)object;
 
-    ST32(A_dword_200F3D0, object);
-
-    u32 cell = call_getOWObjectGridCellIndex_80316F8_checkZCoordModifiers_8031612(object, grid).r1;
-    call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612 first =
-        call_findFirstEntryWithId_8030B1E_checkZCoordModifiers_8031612(cell, grid);
-
-    u32 entry = first.r2;
-    Rec_check_z_coord_modifiers_best *best = first.r3;
-    Rec_check_z_coord_modifiers_best *lastModifier = 0;
-    u32 type = 0xFF;
-
-    if (entry != 0) {
-        best = 0;
-
-        /* Choose the highest modifier at or below the object's height.
-         * The last entry wins when heights are equal. */
-        while (LD16(entry) == cell) {
-            lastModifier = G(Rec_check_z_coord_modifiers_best, LD32((u32)(uintptr_t)grid) + LD16(entry + 2));
-            s32 height = (s32)LDS8((u32)(uintptr_t)lastModifier);
-            s32 objectHeight = (s32)LDS16(object + 0xA);
-
-            if (objectHeight >= height && (best == 0 || (s32)LDS8((u32)(uintptr_t)best) <= height)) {
-                best = lastModifier;
-            }
-
-            entry += 4;
-        }
-
-        if (best != 0) {
-            ST32(A_dword_2011A34, (u32)(uintptr_t)best);
-            type = LD8((u32)(uintptr_t)best + 3);
-        }
+    GridCellResult cell = update_ow_object_grid_cell((const OWObjectGridCoords *)object, (OverworldMapObject *)grid);
+    EntrySearch search = find_first_entry_with_id(cell.cellIndex, (const IdTable *)grid, cell.tileMask);
+    if (search.first == NULL) {
+        return (ZModifier){0, 0, search.upper_bound};
     }
 
-    if (type != 0xFF) {
-        call_z_modifier_handler(object, cell, entry, (u32)(uintptr_t)best, (u32)(uintptr_t)lastModifier, type);
-    } else {
-        /* All no-handler paths end with an equal comparison. */
-        R0 = 0;
-        R1 = 0;
-        R2 = entry;
-        R3 = (u32)(uintptr_t)best;
-        SET_FLAGS_CMP(0, 0);
+    Rec_check_z_coord_modifiers_best *modifier =
+        find_z_modifier((const IdTable *)grid, search.first, cell.cellIndex, (const LayerPoint *)object);
+    if (modifier == NULL) {
+        return (ZModifier){0, 0, 0};
     }
 
-    R4 = saved4;
-    R5 = saved5;
-    R6 = saved6;
-    R7 = saved7;
-    R8 = saved8;
-    R9 = saved9;
-    R12 = saved12;
-    return (s32)R0; /* the height the handler gives */
+    dword_2011A34 = (Rec_EntryHeaderRegs_header_ptr *)modifier;
+    if (modifier->unk_03 == Z_MODIFIER_NONE) {
+        return (ZModifier){0, 0, (uintptr_t)modifier};
+    }
+    return run_z_modifier(modifier->unk_03, object);
 }
 
+/* The height that the map gives an overworld object where it stands. */
+s32 check_z_coord_modifiers(SourceCoords *object) {
+    return find_ground_height(object).height;
+}
+
+/* checkZCoordModifiers_8031612(r0 = object coords) -> r0 = height, r1, r3 */
 Next checkZCoordModifiers_8031612(void) {
-    check_z_coord_modifiers(R0);
+    ZModifier modifier = find_ground_height(G(SourceCoords, R0));
+    R0 = modifier.height;
+    R1 = modifier.step;
+    R3 = modifier.detail;
     RETURN_TO_CALLER();
 }
 
@@ -6294,16 +6309,7 @@ static inline const u32 *call_battle_calcRelPosToTarget_803172E_sub_803178A(Sour
 /* End points (x0, y0) and (x1, y1) of the edge for the half-plane test. */
 enum { EDGE_X0 = 4, EDGE_X1 = 4, EDGE_Y0 = 0, EDGE_Y1 = 0x10 };
 
-/* Sum of the two header bytes, its operands, and what the header read leaves for the caller. */
-typedef struct {
-    u32 sum;                                    /* first + second */
-    u32 first;                                  /* header byte 0, sign-extended */
-    u32 second;                                 /* header byte 2, or 0 when not requested */
-    Rec_EntryHeaderRegs_header_ptr *header_ptr; /* current entry header */
-    u32 byte1;                                  /* header byte 1 */
-} EntryOffsetResult;
-
-static EntryOffsetResult compute_entry_offset(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+EntryOffsetResult compute_entry_offset(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     const u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_803178A(source, target);
     u32 inside = half_plane_test(rel_pos, EDGE_X0, EDGE_X1, EDGE_Y0, EDGE_Y1).inside;
     EntryHeaderRegs header = get_current_entry_header(inside);
@@ -6348,19 +6354,10 @@ static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_sub_80317A6(Rec
 /* Settings of the Z-coordinate test run on the relative position. */
 enum { ZTEST_FIRST_EXTENT = 8, ZTEST_SECOND_EXTENT = 8, ZTEST_LIMIT = 0x10 };
 
-/* The two header bytes that are added together, plus the rest of the header
- * lookup that is left for the caller. */
-typedef struct {
-    u32 base;                                   /* header byte 0, sign-extended */
-    u32 offset;                                 /* header byte 2, or 0 when it is not requested */
-    Rec_EntryHeaderRegs_header_ptr *header_ptr; /* current entry header */
-    u32 byte1;                                  /* header byte 1 */
-} EntryModifier;
-
 /* Take the position of `object` relative to its target, run the Z-coordinate
  * test on it, and read the header of the current table entry that the test
  * result selects. */
-static EntryModifier find_entry_for_target_position(SourceCoords *source, Rec_calc_rel_pos_to_target_target *object) {
+EntryModifier find_entry_for_target_position(SourceCoords *source, Rec_calc_rel_pos_to_target_target *object) {
     Rec_cursor_blink_setup_cursor *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_80317A6(source, object);
     u32 selector = call_textbox_computeCursorBlinkAdvance_80315B8_sub_80317A6(rel_pos, ZTEST_FIRST_EXTENT,
                                                                               ZTEST_SECOND_EXTENT, 0, ZTEST_LIMIT);
@@ -6406,20 +6403,10 @@ static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8(Rec_cursor_blin
     return cursor_blink_setup(point, start_x, end_x, start_y, end_y).above_zero;
 }
 
-/* Sum of two bytes of the current table entry header, with the operands of the
- * addition and the other header values that are left for the caller. */
-typedef struct {
-    u32 sum;
-    u32 lhs;
-    u32 rhs;
-    Rec_EntryHeaderRegs_header_ptr *header_ptr;
-    u32 header_byte1;
-} EntrySumResult;
-
 /* Finds the target's relative position, tests which side of the line it is on,
  * looks up the current table entry header with that side as the selector,
  * then adds header bytes 0 and 2. */
-static EntrySumResult compute_cursor_entry_sum(SourceCoords *source, Rec_calc_rel_pos_to_target_target *scratch) {
+EntrySumResult compute_cursor_entry_sum(SourceCoords *source, Rec_calc_rel_pos_to_target_target *scratch) {
     Rec_cursor_blink_setup_cursor *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_80317C2(source, scratch);
 
     u32 line_side_textbox_sumCursorEntryHeader_80317C2 = call_textbox_computeCursorBlinkAdvance_80315B8(
@@ -6463,8 +6450,7 @@ enum { EDGE_LINE_P = 0, EDGE_LINE_Q = 0x10, EDGE_LINE_R = 0xC, EDGE_LINE_S = 0xC
 
 /* Relative position to the target, then a half-plane test against the fixed
  * edge. The test's outcome selects how the current table entry header is read. */
-static EntryHeaderRegs battle_edgeTest_currentEntryHeader(SourceCoords *source,
-                                                          Rec_calc_rel_pos_to_target_target *target) {
+EntryHeaderRegs battle_edgeTest_currentEntryHeader(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     struct HalfPlaneTest edge_test =
         half_plane_test(call_battle_calcRelPosToTarget_803172E_battle_edgeTestGetCurrentTableEntry(source, target),
                         EDGE_LINE_P, EDGE_LINE_Q, EDGE_LINE_R, EDGE_LINE_S);
@@ -6490,14 +6476,8 @@ enum {
     HEADER_SELECT_WITH_BYTE2 = 1 /* selector that also reads header byte 2 */
 };
 
-/* The column count together with the header it was computed from. */
-typedef struct {
-    u32 column_count;
-    EntryHeaderRegs header;
-} EntryColumnCount;
-
 /* Column count of the current table entry: header byte 0 (signed) plus header byte 2. */
-static EntryColumnCount get_current_entry_column_count(void) {
+EntryColumnCount get_current_entry_column_count(void) {
     EntryColumnCount result;
     result.header = get_current_entry_header(HEADER_SELECT_WITH_BYTE2);
     result.column_count = result.header.signed_byte0 + result.header.byte2;
@@ -6544,15 +6524,6 @@ enum {
     BASE_CARRY_OUT_SHIFT = 2 /* the shift that moves the base's set bit into carry */
 };
 
-typedef struct {
-    u32 z_modifier;
-    u32 shifted_base;     /* 2 >> n */
-    u32 shifted_position; /* first relative position word >> n */
-    u32 header_byte1;     /* the shift amount as read from the header */
-    bool carry;
-    bool overflow;
-} ZModifierResult;
-
 /* Logical right shift by a variable amount (amounts of 32 or more give 0). */
 static u32 lsr_by_amount(u32 value, u32 amount) {
     return amount >= SHIFT_WIDTH_BITS ? 0 : value >> amount;
@@ -6563,7 +6534,7 @@ static s32 asr_by_amount(s32 value, u32 amount) {
     return value >> (amount >= SHIFT_WIDTH_BITS ? SHIFT_WIDTH_BITS - 1 : amount);
 }
 
-static ZModifierResult ow_z_modifier_shifted_half(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+ZModifierResult ow_z_modifier_shifted_half(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_ow_computeZModifierShiftedHalf_8031808(source, target);
 
     EntryHeaderRegs header = get_current_entry_header(1); /* selector 1: also read header byte 2 */
@@ -6646,16 +6617,9 @@ static u32 lsr_by_reg_battle_calcPanelDistance_803182A(u32 value, u32 shift) {
     return value >> shift;
 }
 
-typedef struct {
-    u32 distance;
-    u32 step;          /* STEP_BASE >> shift */
-    u32 scaled_offset; /* the relative position value >> shift */
-    u32 header_byte1;  /* the entry header's shift byte, as read */
-} PanelDistanceResult;
-
 /* Panel distance from the source entity to its target, adjusted by the current
  * table entry's header. */
-static PanelDistanceResult calc_panel_distance(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+PanelDistanceResult calc_panel_distance(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     PanelDistanceResult out;
     u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_battle_calcPanelDistance_803182A(source, target);
     EntryHeaderRegs header = get_current_entry_header(HEADER_WITH_BYTE2);
@@ -6725,15 +6689,6 @@ enum {
     STEP_CARRY_SHIFT = 2 /* the only nonzero shift that carries the step's set bit out */
 };
 
-typedef struct {
-    u32 distance;      /* half the difference */
-    u32 step;          /* unscaled step >> shift */
-    u32 scaled_offset; /* relative position word arithmetically shifted by shift */
-    u32 header_shift;  /* byte 1 of the entry header, as read */
-    bool carry;        /* carry of the last shift */
-    bool overflow;     /* signed overflow of the subtraction */
-} DistPanelResult;
-
 /* Arithmetic right shift by a variable amount: 32 or more fills with the sign bit. */
 static u32 asr_by_reg(u32 value, u32 amount) {
     return (s32)value >> (amount >= WORD_BITS_battle_calcDistPanelBetween_8031852
@@ -6746,7 +6701,7 @@ static u32 lsr_by_reg(u32 value, u32 amount) {
     return amount >= WORD_BITS_battle_calcDistPanelBetween_8031852 ? 0 : value >> amount;
 }
 
-static DistPanelResult calc_dist_panel_between(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+DistPanelResult calc_dist_panel_between(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     DistPanelResult result;
     u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_battle_calcDistPanelBetween_8031852(source, target);
     EntryHeaderRegs header = get_current_entry_header(1); /* selector 1: also read header byte 2 */
@@ -6829,19 +6784,10 @@ static u32 lsr_by_reg_sub_8031874(u32 value, u32 amount) {
     return value >> amount;
 }
 
-typedef struct {
-    u32 midpoint;     /* halved (extent + position field) */
-    u32 scale;        /* SCALE_BASE shifted down by the entry's shift amount */
-    u32 scaled_field; /* field from the position record, shifted */
-    u32 shift_raw;    /* the entry header's shift byte, unmasked */
-    bool carry;       /* carry flag left for the caller */
-    bool overflow;    /* overflow flag left for the caller */
-} ScaledMidpoint;
-
 /* Midpoint of the battle-relative position and the current entry's extent,
  * scaled by the entry's shift amount. Only the low byte of the shift
  * amount is used. */
-static ScaledMidpoint calc_scaled_midpoint(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+ScaledMidpoint calc_scaled_midpoint(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     ScaledMidpoint out;
 
     /* Relative position of the target. */
@@ -6937,12 +6883,6 @@ enum {
     REGION_CHIP_LOCK_COLOUR_ONE = 17
 };
 
-/* Object position, layout as this function uses it. */
-typedef struct {
-    u8 pad_00[0xA];
-    s16 z;
-} ObjectPosition;
-
 /* Layer-region list entry, layout as this function uses it. */
 typedef struct {
     u16 cellId;
@@ -6966,7 +6906,7 @@ typedef struct {
 
 /* Find the layer region under the object and run the handler for that region's kind.
  * Returns the handler's result, or the default priority if no region covers the object. */
-u32 check_layer_priority(ObjectPosition *position) {
+u32 check_layer_priority(LayerPoint *position) {
     LayerRegionList *list = (LayerRegionList *)&dword_2013940;
 
     dword_200F3D0 = (Rec_camera_move_by_delta_camera *)position; /* remember the object being tested */
@@ -6982,7 +6922,7 @@ u32 check_layer_priority(ObjectPosition *position) {
     for (; entry->cellId == cell.cellIndex; entry++) {
         const LayerRegionRecord *record = (const LayerRegionRecord *)(list->entries + entry->recordOffset);
         s32 bottom = record->bottom;
-        s32 z = position->z;
+        s32 z = position->Z >> 16;
 
         if (z < bottom) {
             continue;
@@ -7038,7 +6978,7 @@ u32 check_layer_priority(ObjectPosition *position) {
 Next checkLayerPriority_80318b0(void) {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7; /* the calls below change these; */
     u32 r8 = R8, r9 = R9, r12 = R12;        /* the original saves and restores them */
-    R0 = check_layer_priority(G(ObjectPosition, R0));
+    R0 = check_layer_priority(G(LayerPoint, R0));
     R4 = r4, R5 = r5, R6 = r6, R7 = r7;
     R8 = r8, R9 = r9, R12 = r12;
     RETURN_TO_CALLER();

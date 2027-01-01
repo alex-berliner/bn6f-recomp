@@ -315,7 +315,7 @@ enum {
 
 /* With every masked title screen icon earned, clear the buffer at byte_2011E40 and move the
  * main jumptable on. Otherwise set the LCD control and begin the logo screen. */
-static void check_title_screen_icons(void) {
+void check_title_screen_icons(void) {
     u32 earned_icons = count_title_screen_icons().bitmask;
 
     if ((earned_icons & TITLE_ICON_ALL_MASK) == TITLE_ICON_ALL_MASK) {
@@ -5165,24 +5165,27 @@ enum {
     PHASE_SPLIT_SCROLL_DRAW = 16
 };
 
-void chatbox_wait_then_setup_wipe(Rec_chatbox_wait_step_update_entities_chatbox *chatbox);
-ScreenWipeStepResult run_screen_wipe_step(Rec_chatbox_wait_step_update_entities_chatbox *chatbox_in);
+void chatbox_wait_then_setup_wipe_with_queue_word(Rec_chatbox_wait_step_update_entities_chatbox *chatbox,
+                                                  u32 *queue_word);
+ScreenWipeStepResult run_screen_wipe_step_with_queue_word(Rec_chatbox_wait_step_update_entities_chatbox *chatbox_in,
+                                                          u32 *queue_word);
 TimerTransitionStep step_timer_transition(Rec_draw_split_strip_scroll_obj *object, u32 sound_param);
 BgRowWrite run_split_scroll_intro_step(Rec_draw_split_strip_scroll_obj *task);
 SplitScreenFrame draw_split_screen_frame(SubMenu *submenu);
 
 /* Run the handler for the current transition phase and return its result.
- * layer_offset and src_end are set by the phase handlers that draw; the others leave them as they are. */
+ * layer_offset and src_end are set by the phase handlers that draw; waiting leaves its queue word in src_end. */
 u32 dispatch_transition_phase(SubMenu *state, u32 *layer_offset, u32 *src_end) {
     u32 result = 0;
 
     switch (state->JumpOffset02) {
     case PHASE_WAIT_THEN_SETUP_WIPE:
-        chatbox_wait_then_setup_wipe((Rec_chatbox_wait_step_update_entities_chatbox *)state);
+        chatbox_wait_then_setup_wipe_with_queue_word((Rec_chatbox_wait_step_update_entities_chatbox *)state, src_end);
         result = 1;
         break;
     case PHASE_SCREEN_WIPE:
-        ScreenWipeStepResult step_result = run_screen_wipe_step((Rec_chatbox_wait_step_update_entities_chatbox *)state);
+        ScreenWipeStepResult step_result =
+            run_screen_wipe_step_with_queue_word((Rec_chatbox_wait_step_update_entities_chatbox *)state, src_end);
         *src_end = ((*src_end) & step_result.keptMask) | step_result.srcEnd;
         *layer_offset = ((*layer_offset) & step_result.keptMask) | step_result.layerOffset;
         result = 0;
@@ -8789,7 +8792,7 @@ Next submenu_chipSelectCursorMove(void) {
 }
 
 /* ── battle_dispatchSubstate_803B160 ── */
-void battle_phaseLoadAndFadeIn(void);
+void battle_phaseLoadAndFadeIn(Rec_run_battle_phase_handler_battle_obj *battle_obj);
 void battle_waitForFadeTick(Rec_battle_waitForFadeTick_state *state);
 void unselect_chatbox_feedback(SubMenu *submenu, u32 sound_param);
 void update_chatbox_during_fade(Rec_update_chatbox_during_fade_chatbox *menu);
@@ -8808,7 +8811,7 @@ void run_battle_phase_handler_battle_dispatchSubstate_803B160(Rec_run_battle_pha
                                                               u32 chatbox_arg) {
     switch (battle_obj->unk_01) {
     case PHASE_LOAD_AND_FADE_IN:
-        battle_phaseLoadAndFadeIn();
+        battle_phaseLoadAndFadeIn(battle_obj);
         break;
     case PHASE_WAIT_FOR_FADE:
         battle_waitForFadeTick((Rec_battle_waitForFadeTick_state *)battle_obj);
@@ -8838,103 +8841,48 @@ Next battle_dispatchSubstate_803B160(void) {
 }
 
 /* ── battle_initPhaseLoadAndFadeIn_803B184 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
-/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
-static inline void call_SetRenderInfoLCDControl_battle_initPhaseLoadAndFadeIn_803B184(u32 lcd_control) {
-    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
-}
-
-void clear_render_info(void);
-/* generated wrapper: renderInfo_8001788 calls its typed function clear_render_info directly (C values, no guest registers) */
-static inline void call_renderInfo_8001788_battle_initPhaseLoadAndFadeIn_803B184(void) {
-    clear_render_info();
-}
-
+void reset_frame_render_info(void);
 void clear_render_mosaic_size(void);
-/* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
-static inline void call_renderInfo_80017A0_battle_initPhaseLoadAndFadeIn_803B184(void) {
-    clear_render_mosaic_size();
-}
-
 u32 apply_overlay_palette(u32 entry_index);
-/* generated wrapper: toolkit_applyOverlayPalette_80015FC calls its typed function apply_overlay_palette directly (C values, no guest registers) */
-static inline void call_toolkit_applyOverlayPalette_80015FC_battle_initPhaseLoadAndFadeIn_803B184(u32 entry_index) {
-    apply_overlay_palette(entry_index);
-}
+void load_ui_graphics_data(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+u32 run_chatbox_script_for_state(u32 scriptIdx, u32 dispatch_context);
 
-typedef struct {
-    u32 r4, r5;
-} call_copyData_803B45C_result;
-/* register form: generated wrapper: copyData_803B45C has no typed C interface yet */
-static inline call_copyData_803B45C_result call_copyData_803B45C(void) {
-    GUEST_CALL(copyData_803B45C);
-    return (call_copyData_803B45C_result){R4, R5};
-}
+enum {
+    LOAD_PHASE_LCD_CONTROL = 0x1F40,
+    LOAD_PHASE_OVERLAY_PALETTE = 0x14,
+    LOAD_PHASE_SCROLL_Y = 4,
+    LOAD_PHASE_FADE = 8,
+    LOAD_PHASE_FADE_TIMER = 0x10,
+    LOAD_PHASE_SCRIPT = 0x5A,
+    LOAD_PHASE_NEXT = 4 /* wait for the fade */
+};
 
-typedef struct {
-    u32 r2, r5;
-} call_SetScreenFade_result_battle_initPhaseLoadAndFadeIn_803B184;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battle_initPhaseLoadAndFadeIn_803B184
-call_SetScreenFade_battle_initPhaseLoadAndFadeIn_803B184(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battle_initPhaseLoadAndFadeIn_803B184){R2, R5};
-}
+/* Load the screen: set up the display and its backgrounds, load the graphics, start the fade in and the opening
+ * chatbox script, then wait for the fade. */
+void battle_phaseLoadAndFadeIn(Rec_run_battle_phase_handler_battle_obj *battle_obj) {
+    set_render_info_lcd_control_SetRenderInfoLCDControl(LOAD_PHASE_LCD_CONTROL);
+    reset_frame_render_info();
+    clear_render_mosaic_size();
+    apply_overlay_palette(LOAD_PHASE_OVERLAY_PALETTE);
 
-typedef struct {
-    u32 r1, r2, r3;
-    Rec_chatbox_dispatchNetworkScript_803BB2C_result_battle_initPhaseLoadAndFadeIn_803B184_r5 *r5;
-    bool c, v;
-} call_chatbox_dispatchNetworkScript_803BB2C_result_battle_initPhaseLoadAndFadeIn_803B184;
-/* register form: generated wrapper: chatbox_dispatchNetworkScript_803BB2C has no typed C interface yet */
-static inline call_chatbox_dispatchNetworkScript_803BB2C_result_battle_initPhaseLoadAndFadeIn_803B184
-call_chatbox_dispatchNetworkScript_803BB2C_battle_initPhaseLoadAndFadeIn_803B184(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_dispatchNetworkScript_803BB2C);
-    return (call_chatbox_dispatchNetworkScript_803BB2C_result_battle_initPhaseLoadAndFadeIn_803B184){
-        R1,           R2,
-        R3,           G(Rec_chatbox_dispatchNetworkScript_803BB2C_result_battle_initPhaseLoadAndFadeIn_803B184_r5, R5),
-        CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Phase load: set LCD control, reset the render layers, then fade in and
- * dispatch the opening chatbox script. */
-void battle_phaseLoadAndFadeIn(void) {
-    call_SetRenderInfoLCDControl_battle_initPhaseLoadAndFadeIn_803B184(0x1F40);
-    call_renderInfo_8001788_battle_initPhaseLoadAndFadeIn_803B184();
-    call_renderInfo_80017A0_battle_initPhaseLoadAndFadeIn_803B184();
-    call_toolkit_applyOverlayPalette_80015FC_battle_initPhaseLoadAndFadeIn_803B184(0x14);
-
-    /* Three render layers get the same setting (4) in their halfword fields. */
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
-    renderInfo->BG1ScrollY = 4;
-    renderInfo->BGScrollY2 = 4;
-    renderInfo->BG3ScrollY = 4;
+    renderInfo->BG1ScrollY = LOAD_PHASE_SCROLL_Y;
+    renderInfo->BGScrollY2 = LOAD_PHASE_SCROLL_Y;
+    renderInfo->BG3ScrollY = LOAD_PHASE_SCROLL_Y;
 
-    call_copyData_803B45C_result copied = call_copyData_803B45C();
-    call_SetScreenFade_result_battle_initPhaseLoadAndFadeIn_803B184 fade =
-        call_SetScreenFade_battle_initPhaseLoadAndFadeIn_803B184(8, 0x10);
-
-    call_chatbox_dispatchNetworkScript_803BB2C_result_battle_initPhaseLoadAndFadeIn_803B184 chat =
-        call_chatbox_dispatchNetworkScript_803BB2C_battle_initPhaseLoadAndFadeIn_803B184(0x5A, copied.r4, fade.r5);
-
-    /* Mark the chatbox's state byte (offset 1) as 4. */
-    chat.r5->unk_01 = 4;
+    load_ui_graphics_data();
+    set_screen_fade(LOAD_PHASE_FADE, LOAD_PHASE_FADE_TIMER, 0);
+    run_chatbox_script_for_state(LOAD_PHASE_SCRIPT, 0);
+    battle_obj->unk_01 = LOAD_PHASE_NEXT;
 }
 
-/* battle_initPhaseLoadAndFadeIn_803B184: no arguments, no results.
- * The original pops r4-r5 back to their entry values, so restore them after the calls. */
+/* battle_initPhaseLoadAndFadeIn_803B184(r5 = battle object) */
 Next battle_initPhaseLoadAndFadeIn_803B184(void) {
-    u32 entry_r4 = R4;
-    u32 entry_r5 = R5;
-    battle_phaseLoadAndFadeIn();
-    R4 = entry_r4;
-    R5 = entry_r5;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    battle_phaseLoadAndFadeIn(G(Rec_run_battle_phase_handler_battle_obj, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -14646,7 +14594,7 @@ static inline u32 call_GetCurPETNavi_pet_syncNaviActiveNaviMaxHP_803CE44(void) {
  * HP bonus stat plus the base HP read through the toolkit. While the PET navi is active, refills
  * its current HP and then syncs the max and current HP of the active navi.
  * Returns the last HP value written to the navi stats, or lastHp unchanged if nothing was written. */
-static u32 sync_navi_max_hp(u32 lastHp) {
+u32 sync_navi_max_hp(u32 lastHp) {
     GameState *gameState = eToolkit.GameStatePtr;
     u8 mapGroup = gameState->MapGroup;
     if (mapGroup >= MAP_GROUP_REAL_WORLD_START) {
@@ -14681,11 +14629,6 @@ static u32 sync_navi_max_hp(u32 lastHp) {
     u32 activeForCurHp = call_GetCurPETNavi_pet_syncNaviActiveNaviMaxHP_803CE44();
     set_cur_pet_navi_stats_hword(activeForCurHp, NAVI_STAT_CUR_HP, activeHpBonus);
     return activeHpBonus;
-}
-
-/* Sync the PET navi's max HP (and the active navi's HP) for callers that need no result. */
-void sync_active_navi_max_hp(void) {
-    sync_navi_max_hp(0);
 }
 
 /* pet_syncNaviActiveNaviMaxHP_803CE44 (0x0803CE44) */
@@ -15569,7 +15512,7 @@ Next call_803D1AC(void) {
 }
 
 /* ── logoScreen_dispatch_803D1CA ── */
-void animate_press_start_startScreen_AnimatePressStart_803E938(u32 screen, u32 arg8, u32 arg9, u32 arg11, u32 arg12);
+void animate_press_start_startScreen_AnimatePressStart_803E938(u32 screen);
 void logoScreen_init(LogoScreenState *state);
 void setup_logo_fade_wait(LogoScreenState *state);
 void logo_fade_tick(LogoScreenState *state);
@@ -15591,7 +15534,7 @@ enum {
     LOGO_STATE_FINISH = 0x10
 };
 
-static void logoScreen_dispatch(u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
+static void logoScreen_dispatch(void) {
     switch (eLogoScreenState.StateIndex) {
     case LOGO_STATE_INIT:
         logoScreen_init(&eLogoScreenState);
@@ -15613,14 +15556,14 @@ static void logoScreen_dispatch(u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
     }
 
     /* Blink the "PRESS START" prompt. */
-    animate_press_start_startScreen_AnimatePressStart_803E938(A_eLogoScreenState, arg8, arg9, arg11, arg12);
+    animate_press_start_startScreen_AnimatePressStart_803E938(A_eLogoScreenState);
 }
 
 Next logoScreen_dispatch_803D1CA(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     R4 = A_eStartScreenAnimationControl200B1A0;
     R5 = A_eLogoScreenState;
-    logoScreen_dispatch(R8, R9, R11, R12);
+    logoScreen_dispatch();
     /* The original saves and restores these around the whole dispatch. */
     (R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7);
     RETURN_TO_CALLER();
@@ -18620,16 +18563,16 @@ Next startScreen_TstZero(void) {
 /* ── startScreen_AnimatePressStart_803E938 ── */
 u32 decrement_press_start_timer(void);
 u32 animate_press_start(void);
-void run_pending_work_if_flagged(u32 input_a, u32 input_b, u32 input_c, u32 input_d, u32 input_e, u32 input_f);
+void run_pending_work_if_flagged(u32 first_context, u32 second_context);
 
 enum {
     PRESS_START_NONBLINKING = 1,
     PRESS_START_BLINKING = 2,
 };
 
-/* Per-frame state machine of the "Press Start" prompt. The values after `screen` are only
+/* Per-frame state machine of the "Press Start" prompt. `screen` is only
  * handed on to the pending-work routine. */
-void animate_press_start_startScreen_AnimatePressStart_803E938(u32 screen, u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
+void animate_press_start_startScreen_AnimatePressStart_803E938(u32 screen) {
     switch (eStartScreenAnimationControl200B1A0) {
     case PRESS_START_NONBLINKING:
         /* Start blinking when the initial animation finishes. */
@@ -18639,7 +18582,7 @@ void animate_press_start_startScreen_AnimatePressStart_803E938(u32 screen, u32 a
         break;
 
     case PRESS_START_BLINKING:
-        run_pending_work_if_flagged(A_eStartScreenAnimationControl200B1A0, screen, arg8, arg9, arg11, arg12);
+        run_pending_work_if_flagged(A_eStartScreenAnimationControl200B1A0, screen);
         break;
 
     default:
@@ -18652,7 +18595,7 @@ void animate_press_start_startScreen_AnimatePressStart_803E938(u32 screen, u32 a
 Next startScreen_AnimatePressStart_803E938(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     R4 = A_eStartScreenAnimationControl200B1A0;
-    animate_press_start_startScreen_AnimatePressStart_803E938(R5, R8, R9, R11, R12);
+    animate_press_start_startScreen_AnimatePressStart_803E938(R5);
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -18736,7 +18679,7 @@ static inline void call_clear_e200AD04_startScreen_AnimatePressStart_803E978(voi
     clear_word_200AD04();
 }
 
-void reset_state_for_new_battle(u32 battleType);
+u32 reset_state_for_new_battle(u32 battleType);
 /* generated wrapper: battle_resetStateForNewBattle_803F6B0 calls its typed function reset_state_for_new_battle directly (C values, no guest registers) */
 static inline void call_battle_resetStateForNewBattle_803F6B0(u32 battleType) {
     reset_state_for_new_battle(battleType);
@@ -18876,27 +18819,23 @@ static inline bool call_notZero_eByte200AD04_runPendingWorkIfFlagged_803EA1C(voi
     return result == 0;
 }
 
-struct sub_803F560_result probe_link_state(u32 entry_slot_base, u32 entry_code_arg, u32 entry_loop_arg, u32 entry_r5,
-                                           u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+LinkStateCode probe_link_state(u32 first_context, u32 second_context);
 
 /* Services the pending link-battle work (probes the link state) only when the
  * event byte at 0x200AD04 is non-zero. The link state code is not used here. */
-void run_pending_work_if_flagged(u32 input_a, u32 input_b, u32 input_c, u32 input_d, u32 input_e, u32 input_f) {
+void run_pending_work_if_flagged(u32 first_context, u32 second_context) {
     if (call_notZero_eByte200AD04_runPendingWorkIfFlagged_803EA1C()) {
         return;
     }
-    /* The code and loop arguments are only handed back in the result, which is dropped. */
-    probe_link_state(input_a, 0, 0, input_b, input_c, input_d, input_e, input_f);
+    probe_link_state(first_context, second_context);
 }
 
 /* runPendingWorkIfFlagged_803EA1C: no results of its own; the caller's values
  * that the link probe may disturb are put back. */
 Next runPendingWorkIfFlagged_803EA1C(void) {
-    u32 kept_r6 = R6;
-    u32 kept_r7 = R7;
-    run_pending_work_if_flagged(R4, R5, R8, R9, R11, R12);
-    R6 = kept_r6;
-    R7 = kept_r7;
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
+    run_pending_work_if_flagged(R4, R5);
+    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7;
     RETURN_TO_CALLER();
 }
 
@@ -21331,47 +21270,28 @@ static inline bool call_notZero_eByte200AD04_tickCountdownGate_803F530(void) {
     return result == 0;
 }
 
-typedef struct {
-    u32 out2, out3, flushValue, out5, gateResult, out7, out8, out9, out10, out11, out12;
-    bool z, n;
-} call_battle_getLinkStateCode_803F560_result_tickCountdownGate_803F530;
-/* register form: generated wrapper: battle_getLinkStateCode_803F560 has no typed C interface yet */
-static inline call_battle_getLinkStateCode_803F560_result_tickCountdownGate_803F530
-call_battle_getLinkStateCode_803F560_tickCountdownGate_803F530(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_getLinkStateCode_803F560);
-    return (call_battle_getLinkStateCode_803F560_result_tickCountdownGate_803F530){
-        R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
+LinkStateCode probe_link_state(u32 first_context, u32 second_context);
 u32 store_byte_word_200AD04(u8 value);
 /* generated wrapper: setByte_200AD04_803F4EC calls its typed function store_byte_word_200AD04 directly (C values, no guest registers) */
 static inline void call_setByte_200AD04_803F4EC_tickCountdownGate_803F530(u32 value) {
     store_byte_word_200AD04((u8)value);
 }
 
+enum { LINK_GATE_CONTEXT = 1 }; /* link context asked about, and the gate byte kept while the link is down */
+
 /* tickCountdownGate_803F530 (0x0803F530): decrements a countdown while the
  * link state is non-zero. Returns the value the original's final test
  * examines (0 sets Z, nonzero sets N/NZ). */
-u32 tick_countdown_gate(u32 contextA, u32 contextB, u32 contextC, u32 contextD, u32 contextE) {
+u32 tick_countdown_gate(u32 second_context) {
     /* Nothing to do while the gate byte at 200AD04 is zero. */
     if (call_notZero_eByte200AD04_tickCountdownGate_803F530()) {
         return 0;
     }
 
-    /* Query the link state code with mode 1. */
-    call_battle_getLinkStateCode_803F560_result_tickCountdownGate_803F530 link =
-        call_battle_getLinkStateCode_803F560_tickCountdownGate_803F530(1, contextA, contextB, contextC, contextD,
-                                                                       contextE);
-    if (link.z) {
-        /* Link state code is zero: flush the byte with the value the link query left. */
-        call_setByte_200AD04_803F4EC_tickCountdownGate_803F530(link.flushValue);
-        return link.gateResult;
+    if (probe_link_state(LINK_GATE_CONTEXT, second_context).code == 0) {
+        /* A link slot dropped out: the gate stays open. */
+        call_setByte_200AD04_803F4EC_tickCountdownGate_803F530(LINK_GATE_CONTEXT);
+        return 0;
     }
 
     /* Otherwise count the halfword at 200AD06 down by one. */
@@ -21391,129 +21311,65 @@ u32 tick_countdown_gate(u32 contextA, u32 contextB, u32 contextC, u32 contextD, 
  * to their entry values after the calls. The flags come from the typed
  * function's result. */
 Next tickCountdownGate_803F530(void) {
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
-    u32 flags = tick_countdown_gate(R5, R8, R9, R11, R12);
-    R4 = savedR4;
-    R6 = savedR6;
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    u32 flags = tick_countdown_gate(R5);
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;
     SET_FLAGS_NZ(flags);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_getLinkStateCode_803F560 ── */
-/* Battle-mode, link-slot and link-code values used by the state-code logic. */
+LinkUpdateResult_battle_updateLinkState_803DEB4 update_link_state_battle_updateLinkState_803DEB4(u32 r4, u32 r5);
+u32 choose_bre5_tag_block(u32 index, u32 matchHighByteOnly, u32 *compareMask);
+TimerEnableRead read_timer_enable_flag(u8 index);
+
 enum {
-    LINK_MODE_POLL = 2,          /* battle mode: poll the link partner */
-    LINK_MODE_KEEP = 4,          /* battle mode: keep the 0xFF code */
+    LINK_STATUS_POLL = 2,        /* link status: poll the link partner */
+    LINK_STATUS_KEEP = 4,        /* link status: keep the link state */
     LINK_SLOT_COUNT = 4,         /* number of link slots scanned */
     LINK_SLOT_DROP_STATE = 2,    /* slot state that drops the code to 0 */
     LINK_CODE_KEEP = 0xFF,       /* state code: keep the current link state */
-    LINK_CODE_OTHER_MODE = 0x80, /* state code: any battle mode other than poll or keep */
+    LINK_CODE_OTHER_MODE = 0x80, /* state code: any link status other than poll or keep */
     LINK_CODE_DROPPED = 0,       /* state code: a link slot dropped out */
-    LINK_POLL_NO_DATA = 0xFF,    /* partner poll result: no data arrived */
+    LINK_POLL_NO_DATA = 0xFF     /* partner poll result: no data arrived */
 };
 
-/* Result of battle_getLinkStateCode_803F560: the state code, the auxiliary value left
- * by the last callee, and the entry values of the preserved registers (which the
- * original pushes and pops, so they end unchanged). */
-
-/* register form: calls battle_updateLinkState_803DEB4 outside this file, which has no typed C interface yet */
-static u32 current_battle_mode(u32 *r1_out) {
-    R6 = LINK_CODE_KEEP; /* the caller always passes 0xFF in r6 */
-    GUEST_CALL(battle_updateLinkState_803DEB4);
-    *r1_out = R1; /* r1 leftover: becomes the final r1 unless overwritten later */
-    return R0;
-}
-
-/* register form: calls e_pickBre5TagBlock outside this file, which has no typed C interface yet */
-static u32 poll_link_partner(u32 *r2_out) {
-    R0 = 0;
-    R1 = 1;
-    R6 = LINK_CODE_KEEP; /* r6 still holds 0xFF at this point */
-    GUEST_CALL(e_pickBre5TagBlock);
-    *r2_out = R2; /* the answer also arrives in r2; the caller moves it into r1 */
-    return R0;
-}
-
-/* register form: calls battle_getTimerEnableFlag outside this file, which has no typed C interface yet */
-static u32 link_player_state(u32 slot, u32 running_result, u32 entry_r4) {
-    R0 = slot;
-    R7 = slot;            /* r7 is the loop counter here */
-    R4 = entry_r4 + slot; /* the original bumps r4 once per earlier iteration */
-    R6 = running_result;  /* the running 0xFF/0 result is live in r6 */
-    GUEST_CALL(battle_getTimerEnableFlag);
-    return R0;
-}
-
-/* Work out a link-related state code.  Ask the battle mode first: the keep mode
- * keeps 0xFF, any other mode but the poll mode gives 0x80, and the poll mode asks
- * the link partner.  If the poll returns no data its auxiliary value becomes the
- * output's auxiliary value and the code stays 0xFF; otherwise scan the link slots
- * and drop the code to 0 when slot 1 or 3 is in the drop state (with the
- * auxiliary value cleared). */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-struct sub_803F560_result probe_link_state(u32 entry_slot_base, u32 entry_code_arg, u32 entry_loop_arg, u32 entry_r5,
-                                           u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
-    u32 kept_r4 = R4, kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R4 = entry_slot_base;
-    R5 = entry_r5;
-    R8 = entry_r8;
-    R9 = entry_r9;
-    R11 = entry_r11;
-    R12 = entry_r12;
-    struct sub_803F560_result out;
-    u32 mode_aux;
-
-    u32 mode = current_battle_mode(&mode_aux);
-    if (mode == LINK_MODE_POLL) {
-        u32 poll_aux;
-        u32 poll = poll_link_partner(&poll_aux);
-        if (poll == LINK_POLL_NO_DATA) {
-            /* No data: the partner's auxiliary value is passed on; the code stays 0xFF. */
-            out.code = LINK_CODE_KEEP;
-            out.aux_value = poll_aux;
-        } else {
-            u32 result = LINK_CODE_KEEP;
-            for (u32 slot = 0; slot < LINK_SLOT_COUNT; slot++) {
-                /* slots 1 and 3 are the odd slots */
-                if (link_player_state(slot, result, entry_slot_base) == LINK_SLOT_DROP_STATE && (slot & 1)) {
-                    result = LINK_CODE_DROPPED;
-                }
-            }
-            out.code = result;
-            out.aux_value = 0;
-        }
-    } else if (mode == LINK_MODE_KEEP) {
-        out.code = LINK_CODE_KEEP;
-        out.aux_value = mode_aux;
-    } else {
-        out.code = LINK_CODE_OTHER_MODE;
-        out.aux_value = mode_aux;
+/* Work out a link state code. The link's status decides first: poll asks the link partner, keep keeps the state, any
+ * other status has its own code. When the partner has sent data, the code drops to 0 if slot 1 or 3 is in the drop
+ * state. The two contexts are only handed on to the link update. */
+LinkStateCode probe_link_state(u32 first_context, u32 second_context) {
+    LinkUpdateResult_battle_updateLinkState_803DEB4 update =
+        update_link_state_battle_updateLinkState_803DEB4(first_context, second_context);
+    if (update.status == LINK_STATUS_KEEP) {
+        return (LinkStateCode){LINK_CODE_KEEP, update.sound_param};
+    }
+    if (update.status != LINK_STATUS_POLL) {
+        return (LinkStateCode){LINK_CODE_OTHER_MODE, update.sound_param};
     }
 
-    out.saved_slot_base = entry_slot_base;
-    out.saved_code_arg = entry_code_arg;
-    out.saved_loop_arg = entry_loop_arg;
-    struct sub_803F560_result closed_result = out;
-    R4 = kept_r4;
-    R5 = kept_r5;
-    return closed_result;
+    u32 compare_mask = update.sound_param;
+    if (choose_bre5_tag_block(0, true, &compare_mask) == LINK_POLL_NO_DATA) {
+        return (LinkStateCode){LINK_CODE_KEEP, compare_mask};
+    }
+
+    u32 code = LINK_CODE_KEEP;
+    for (u32 slot = 0; slot < LINK_SLOT_COUNT; slot++) {
+        /* slots 1 and 3 are the odd slots */
+        if (read_timer_enable_flag(slot).flag_value == LINK_SLOT_DROP_STATE && (slot & 1)) {
+            code = LINK_CODE_DROPPED;
+        }
+    }
+    return (LinkStateCode){code, compare_mask};
 }
 
-/* battle_getLinkStateCode_803F560: returns a link-state code in r0 (0xFF, 0x80 or 0).
- * N/Z come from the code; C/V are clear, as the original's trailing
- * "mov r0,r6" (a flag-setting ADDS with 0) plus TST leave them.
- * The auxiliary value varies by path; the other registers keep whatever the callees
- * left, and the preserved registers are restored to their entry values. */
+/* battle_getLinkStateCode_803F560(r4, r5 = contexts of the link update) -> r0 = link state code, r2, nz */
 Next battle_getLinkStateCode_803F560(void) {
-    struct sub_803F560_result out = probe_link_state(R4, R6, R7, R5, R8, R9, R11, R12);
-    R0 = out.code;
-    R1 = out.aux_value;
-    R4 = out.saved_slot_base;
-    R6 = out.saved_code_arg;
-    R7 = out.saved_loop_arg;
-    SET_FLAGS_ADD(out.code, 0); /* ADDS code,#0 then TST: N/Z from code, C=V=0 */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    LinkStateCode link = probe_link_state(R4, R5);
+    R0 = link.code;
+    R2 = link.sound_or_compare_mask;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    SET_FLAGS_ADD(link.code, 0);
     RETURN_TO_CALLER();
 }
 
@@ -21719,88 +21575,55 @@ Next rfu_countPlayersByStatus(void) {
 }
 
 /* ── battle_resetStateForNewBattle_803F6B0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void zero_fill_halfwords(u32 dest, u32 size);
-/* generated wrapper: ZeroFillByHalfword calls its typed function zero_fill_halfwords directly (C values, no guest registers) */
-static inline void call_ZeroFillByHalfword(u32 dest, u32 size) {
-    zero_fill_halfwords(dest, size);
-}
-
-typedef struct {
-    u32 r4;
-} call_crt0_entry_trampoline_8000288_result;
-/* register form: generated wrapper: crt0_entry_trampoline_8000288 has no typed C interface yet */
-static inline call_crt0_entry_trampoline_8000288_result call_crt0_entry_trampoline_8000288(void) {
-    GUEST_CALL(crt0_entry_trampoline_8000288);
-    return (call_crt0_entry_trampoline_8000288_result){R4};
-}
-
+void install_link_interrupts(void);
 void reset_link_state_for_new_use(u32 state_ptr);
-/* generated wrapper: eLinkState_ResetForNewUse_803DE88 calls its typed function reset_link_state_for_new_use directly (C values, no guest registers) */
-static inline void call_eLinkState_ResetForNewUse_803DE88(u32 state_ptr) {
-    reset_link_state_for_new_use(state_ptr);
-}
-
 void link_reset_and_return(void);
-/* generated wrapper: link_initAndResetKeepRegs_803DEAC calls its typed function link_reset_and_return directly (C values, no guest registers) */
-static inline void call_sub_803DEAC(void) {
-    link_reset_and_return();
-}
-
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_sub_803DCE8_result;
-/* register form: generated wrapper: link_initStateFromRecord_803DCE8 has no typed C interface yet */
-static inline call_sub_803DCE8_result call_sub_803DCE8(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(link_initStateFromRecord_803DCE8);
-    return (call_sub_803DCE8_result){R4, R5, R6, R7};
-}
-
-/* register form: generated wrapper: battle_writeTagBlock200B1B0_813DBC0 has no typed C interface yet */
-static inline void call_sub_813DBC0(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battle_writeTagBlock200B1B0_813DBC0);
-}
-
+void camera_init_sub_803DCE8(u32 clear_bytes, u32 record_index, u32 setting, u32 mode);
+void init_record(u16 value8, u16 value6, u16 type_param);
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
-/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
-static inline void call_SetEventFlagFromImmediate(u32 high, u32 low) {
-    story_flag_set_from_immediate(high, low);
-}
 
-#define LINK_STATE_TIMER_OFFSET  0x0C /* halfword in eLinkState */
-#define LINK_STATE_TIMER_INITIAL 0x3C
+enum {
+    BATTLE_LINK_BLOCK_SIZE = 0x20, /* bytes of eStruct200F360 that are cleared */
+    /* arguments of the link set-up */
+    LINK_CLEAR_BYTES = 0x10,
+    LINK_RECORD_INDEX = 2,
+    LINK_SETTING = 4,
+    LINK_MODE = 4,
+    LINK_START_COUNTDOWN = 0x3C,
+    FLAG_BANK_LINK_COUNTDOWN = EVENT_172F >> 8,
+    FLAG_INDEX_LINK_COUNTDOWN = EVENT_172F & 0xFF
+};
+
+/* The link state's countdown, in a gap of LinkState; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xC];
+    u16 Countdown;
+} LinkStateCountdown;
 
 /* Reset the battle and link state ahead of a new battle.
- * battleType selects the word from the table at dword_803F734 that is passed to battle_writeTagBlock200B1B0_813DBC0. */
-void reset_state_for_new_battle(u32 battleType) {
-    call_ZeroFillByHalfword(A_eStruct200F360, 0x20);
-    call_crt0_entry_trampoline_8000288();
+ * battleType selects the word of dword_803F734 that goes into the tag block; that word is returned. */
+u32 reset_state_for_new_battle(u32 battleType) {
+    zero_fill_halfwords((uintptr_t)&eStruct200F360, BATTLE_LINK_BLOCK_SIZE);
 
-    /* reset the link state */
-    call_eLinkState_ResetForNewUse_803DE88(0);
-    call_sub_803DEAC();
-    call_sub_803DCE8(0x10, 2, 4, 4);
+    install_link_interrupts();
+    reset_link_state_for_new_use(0);
+    link_reset_and_return();
+    camera_init_sub_803DCE8(LINK_CLEAR_BYTES, LINK_RECORD_INDEX, LINK_SETTING, LINK_MODE);
 
-    u32 typeParam = dword_803F734[battleType];
-    call_sub_813DBC0(0, 0, typeParam);
+    u32 tag_word = dword_803F734[battleType];
+    init_record(0, 0, tag_word);
 
-    ST16(A_eLinkState + LINK_STATE_TIMER_OFFSET, LINK_STATE_TIMER_INITIAL);
-
-    /* set event flag 0x172F (group 0x17, index 0x2F) */
-    call_SetEventFlagFromImmediate(0x17, 0x2F);
+    ((LinkStateCountdown *)&eLinkState)->Countdown = LINK_START_COUNTDOWN;
+    story_flag_set_from_immediate(FLAG_BANK_LINK_COUNTDOWN, FLAG_INDEX_LINK_COUNTDOWN);
+    return tag_word;
 }
 
-/* battle_resetStateForNewBattle_803F6B0(r0 = battle type)
- * r2, r3, C and V are left as the final calls leave them. */
+/* battle_resetStateForNewBattle_803F6B0(r0 = battle type) -> r2 */
 Next battle_resetStateForNewBattle_803F6B0(void) {
-    reset_state_for_new_battle(R0);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R2 = reset_state_for_new_battle(R0);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

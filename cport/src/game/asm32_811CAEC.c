@@ -8763,18 +8763,17 @@ Next next_exitToMap_811F728(void) {
 }
 
 /* ── battle_resetAndInitScene ── */
-u32 reset_game_and_goto_main_state(u32 r4, u32 r5, u32 r6, u32 r7);
+u32 reset_game_and_goto_main_state(void);
 void init_battle_scene_sub_8129248(Rec_init_battle_scene_sub_8129248_state_r5 *state_r5, u32 *out_r0, u32 *out_r1);
 
 enum { SUBMENU_STATE_BATTLE_SCENE_START = 0x18 };
 
 /* Tear down the current mode, set the submenu state and initialise the battle
  * scene. Returns both values the scene init produces. */
-SceneStartResult start_battle_scene(u32 saved_a, u32 scene_arg, u32 saved_c, u32 saved_d,
-                                    Rec_init_battle_scene_sub_8129248_state_r5 *scene_state) {
+SceneStartResult start_battle_scene(Rec_init_battle_scene_sub_8129248_state_r5 *scene_state) {
     SceneStartResult result;
 
-    reset_game_and_goto_main_state(saved_a, scene_arg, saved_c, saved_d);
+    reset_game_and_goto_main_state();
 
     eToolkit.SubmenuPtr->idx_00 = SUBMENU_STATE_BATTLE_SCENE_START;
 
@@ -8784,13 +8783,14 @@ SceneStartResult start_battle_scene(u32 saved_a, u32 scene_arg, u32 saved_c, u32
 
 void reset_and_init_scene(u32 saved_a, Rec_init_battle_scene_sub_8129248_state_r5 *scene_arg_in, u32 saved_c,
                           u32 saved_d, u32 saved_e, u32 saved_f, u32 saved_g) {
-    /* The scene argument is the address of the scene state, which this interface carries as a number. */
-    start_battle_scene(saved_a, (uintptr_t)scene_arg_in, saved_c, saved_d, scene_arg_in);
+    start_battle_scene(scene_arg_in);
 }
 
 Next battle_resetAndInitScene(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     u32 caller_r9 = R9, caller_r11 = R11;
-    SceneStartResult result = start_battle_scene(R4, R5, R6, R7, G(Rec_init_battle_scene_sub_8129248_state_r5, R5));
+    SceneStartResult result = start_battle_scene(G(Rec_init_battle_scene_sub_8129248_state_r5, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     R9 = caller_r9, R11 = caller_r11;
     RETURN_TO_CALLER();
 }

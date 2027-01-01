@@ -996,15 +996,7 @@ static inline u32 call_owPlayer_TickCountdownOrWait_809DDCC_owPlayer_applyCountd
     return owPlayer_TickCountdownOrWait(player);
 }
 
-typedef struct {
-    u32 r1, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_checkZCoordModifiers_8031612_result;
-/* register form: generated wrapper: checkZCoordModifiers_8031612 has no typed C interface yet */
-static inline call_checkZCoordModifiers_8031612_result call_checkZCoordModifiers_8031612(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(checkZCoordModifiers_8031612);
-    return (call_checkZCoordModifiers_8031612_result){R1, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+ZModifier find_ground_height(SourceCoords *object);
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 /* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
@@ -1012,6 +1004,8 @@ static inline bool call_TestEventFlagFromImmediate_owPlayer_applyCountdownUpdate
     EventFlagByte result = story_flag_test_from_immediate(high, low);
     return (result.value & result.mask) == 0;
 }
+
+enum { STEP_NORMAL = 1, STEP_DOUBLED = 2 }; /* StepIncrement values */
 
 /* Applies one frame of the countdown-driven position update.
  * While the countdown is running, the player moves by its per-frame deltas,
@@ -1029,18 +1023,18 @@ void apply_countdown_update(OWPlayerObject *obj) {
         return;
     }
 
-    /* Default: state 1, no delta shift. */
     u32 shift = 0;
-    u8 state = 1;
+    u8 state = STEP_NORMAL;
 
-    if (call_checkZCoordModifiers_8031612((uintptr_t)obj + 0x1C).r1 == 1) {
+    if (find_ground_height((SourceCoords *)&obj->X).step == 1) {
         /* Modifier active: double the step unless EVENT_1716 is set,
          * which cancels the doubling. The flag is passed as two bytes. */
         shift = 1;
-        state = 2;
-        if (!call_TestEventFlagFromImmediate_owPlayer_applyCountdownUpdate_809D5C4(0x17, 0x16)) {
+        state = STEP_DOUBLED;
+        if (!call_TestEventFlagFromImmediate_owPlayer_applyCountdownUpdate_809D5C4(EVENT_1716 >> 8,
+                                                                                   EVENT_1716 & 0xFF)) {
             shift = 0;
-            state = 1;
+            state = STEP_NORMAL;
         }
     }
 

@@ -627,116 +627,96 @@ Next battleTutorial_firstCheckTextTrigger(void) {
 }
 
 /* ── battleObject_chipSelectAnimTick_8029C08 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: fifo_pushRecord16_8009FF8 has no typed C interface yet */
-static inline void call_fifo_pushRecord16_8009FF8(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(fifo_pushRecord16_8009FF8);
+u32 fifo_push_record16(u32 word0, u32 word1, u32 word2, u32 word3);
+AffineSetup set_affine_entries(u32 tag, u32 raw_x, u32 index, u32 raw_y);
+
+enum {
+    /* menu states in which the OK button stays in place instead of scrolling with BG2 */
+    MENU_STATE_FIXED_A = 0x44,
+    MENU_STATE_FIXED_B = 0x48,
+    SCROLL_LIMIT = 0x67, /* scrolled further than this, the button is off the screen */
+
+    BUTTON_X = 0x57,
+    OAM_X_MASK = 0x1FF,
+    OAM_X_SHIFT = 16,
+    OAM_AFFINE_INDEX_SHIFT = 25,
+    OAM_ONE_PIXEL_X = 1 << OAM_X_SHIFT,
+    BUTTON_TILE_ATTRIBUTES = 0xB782,
+    BUTTON_SPRITE_LAYER = 1,
+
+    PULSE_STEP_COUNT = 0x14, /* phases 1 to 0x13 scale the button */
+    /* phases in which the button is moved */
+    PULSE_UP_FIRST = 2,
+    PULSE_UP_LAST = 6,
+    PULSE_UP_MORE_FIRST = 3,
+    PULSE_UP_MORE_LAST = 4,
+    PULSE_RIGHT_FIRST = 5,
+    PULSE_RIGHT_LAST = 11,
+    PULSE_LEFT_FIRST = 2,
+    PULSE_LEFT_LAST = 3
+};
+#define BUTTON_OAM_BASE 0x800001FCu /* the button's fixed OAM attribute bits and its Y position */
+
+/* Move the button with its pulse, so that it grows and shrinks around its centre. */
+static u32 pulse_offset(u32 attributes, u32 phase) {
+    if (phase >= PULSE_UP_FIRST && phase <= PULSE_UP_LAST) {
+        attributes -= 1;
+    }
+    if (phase >= PULSE_UP_MORE_FIRST && phase <= PULSE_UP_MORE_LAST) {
+        attributes -= 1;
+    }
+    if (phase >= PULSE_RIGHT_FIRST && phase <= PULSE_RIGHT_LAST) {
+        attributes += OAM_ONE_PIXEL_X;
+    }
+    if (phase >= PULSE_LEFT_FIRST && phase <= PULSE_LEFT_LAST) {
+        attributes -= OAM_ONE_PIXEL_X;
+    }
+    return attributes;
 }
 
-/* register form: generated wrapper: sprite_setAffineTransform_802FE7A has no typed C interface yet */
-static inline void call_sprite_setAffineTransform_802FE7A(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_setAffineTransform_802FE7A);
-}
-
-/* battleObject_chipSelectAnimTick_8029C08 (0x08029C08) Queues the chip-select pulse sprite record,
- * then advances the pulse phase and, for phases 1..0x13, applies the affine transform for the current
- * step. */
-
+/* Queue the chip-select button's sprite, then advance its pulse and, for the phases that have one, set the affine
+ * transform of the current step. Does nothing while the button is scrolled off the screen. */
 ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(
     S20364C0 *obj) {
-    ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 res;
-    u8 jumpOffset;
-    u32 y = 0;
-    u32 attr;
-    u8 actor, phase;
-    u32 idx;
-    u8 table0, table1;
-
-    jumpOffset = obj->CustMenuState;
-
-    if (jumpOffset != 0x48 && jumpOffset != 0x44) {
-        y = eToolkit.RenderInfoPtr->BG2ScrollX;
-        if (y > 0x67) {
-            /* Off the bottom of the visible range: nothing to queue. */
-            res.r0 = jumpOffset;
-            res.keep_r0 = 0;
-            res.r1 = y;
-            res.keep_r1 = 0;
-            res.flag_lhs = y;
-            res.flag_rhs = 0x67;
-            return res;
+    u32 scroll = 0;
+    if (obj->CustMenuState != MENU_STATE_FIXED_B && obj->CustMenuState != MENU_STATE_FIXED_A) {
+        scroll = eToolkit.RenderInfoPtr->BG2ScrollX;
+        if (scroll > SCROLL_LIMIT) {
+            return (ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08){.drawn = false};
         }
     }
 
-    /* Y position in bits 16..24 on top of the fixed attribute bits. */
-    attr = (((0x57 - y) & 0x1FF) << 16) + 0x800001FC;
+    u32 attributes = (((BUTTON_X - scroll) & OAM_X_MASK) << OAM_X_SHIFT) + BUTTON_OAM_BASE;
+    u32 actor = obj->ActorIndex;
+    attributes = pulse_offset(attributes, obj->PulsePhase) | actor << OAM_AFFINE_INDEX_SHIFT;
+    fifo_push_record16(attributes, BUTTON_TILE_ATTRIBUTES, BUTTON_SPRITE_LAYER, 0);
 
-    actor = obj->ActorIndex;
-    phase = obj->PulsePhase;
-
-    /* Pulse wobble: nudge the Y field by one or two steps depending on the phase. */
-    if (phase >= 2 && phase <= 6) {
-        attr -= 1;
-        if (phase >= 3 && phase <= 4) {
-            attr -= 1;
-        }
-    }
-    if (phase >= 5 && phase <= 11) {
-        attr += 0x10000;
-    }
-    if (phase >= 2 && phase <= 3) {
-        attr -= 0x10000;
-    }
-
-    attr |= actor << 25;
-
-    call_fifo_pushRecord16_8009FF8(attr, 0xB782, 1, 0);
-
-    /* Re-read the phase: the queue call may have run other code. */
-    phase = obj->PulsePhase;
-
-    res.r0 = 0;
-    res.keep_r0 = 0;
-    res.r1 = 0;
-    res.keep_r1 = ~0u;
-    res.flag_lhs = 0;
-    res.flag_rhs = 0;
-
+    ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 result = {true, BUTTON_SPRITE_LAYER, 0};
+    u32 phase = obj->PulsePhase;
     if (phase == 0) {
-        return res;
+        return result;
     }
-
-    if (phase >= 0x14) {
-        /* Pulse finished: reset the phase and stop. */
+    if (phase >= PULSE_STEP_COUNT) {
+        /* Pulse finished. */
         obj->PulsePhase = 0;
-        return res;
+        return result;
     }
 
-    /* Advance the phase and apply this step's affine transform. */
     obj->PulsePhase = phase + 1;
-
-    idx = (phase - 1) << 1;
-    table0 = byte_8029CAC[idx];
-    table1 = byte_8029CAC[idx + 1];
-
-    call_sprite_setAffineTransform_802FE7A(table0, table1, table1, actor);
-
-    res.keep_r0 = ~0u;
-    res.keep_r1 = ~0u;
-    return res;
+    /* each step has two bytes: the angle and the scale */
+    const u8 *step = &byte_8029CAC[(phase - 1) * 2];
+    AffineSetup affine = set_affine_entries(step[0], step[1], actor, step[1]);
+    result.layer_or_table_index = affine.table_index;
+    result.scale_y = affine.scale_y;
+    return result;
 }
 
+/* battleObject_chipSelectAnimTick_8029C08(r5 = custom screen state) -> r2, r3 */
 Next battleObject_chipSelectAnimTick_8029C08(void) {
-    ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 res =
+    ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 tick =
         chip_select_tick_battleObject_chipSelectAnimTick_8029C08(G(S20364C0, R5));
+    R2 = set_or_kept(tick.drawn, tick.layer_or_table_index, R2);
+    R3 = set_or_kept(tick.drawn, tick.scale_y, R3);
     RETURN_TO_CALLER();
 }
 
@@ -1802,55 +1782,38 @@ Next custMenu_dispatchState_802A2B0(void) {
 }
 
 /* ── fadeScreenAndAdvanceState_802A2E8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 hasAttr20, out1, out2, out3, out4, stateAddr, out6, out7;
-} call_chipSelect_selectedSlotChipHasAttr20_802A394_result;
-/* register form: generated wrapper: chipSelect_selectedSlotChipHasAttr20_802A394 has no typed C interface yet */
-static inline call_chipSelect_selectedSlotChipHasAttr20_802A394_result
-call_chipSelect_selectedSlotChipHasAttr20_802A394(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(chipSelect_selectedSlotChipHasAttr20_802A394);
-    return (call_chipSelect_selectedSlotChipHasAttr20_802A394_result){R0, R1, R2, R3, R4, R5, R6, R7};
-}
+SelectedChipAttrCheck selected_slot_chip_has_attr20(S20364C0 *menu, u32 chip_table_stride);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline void call_SetScreenFade_fadeScreenAndAdvanceState_802A2E8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-}
+enum {
+    FADE_ID_FIRST = 0x54,
+    FADE_ID_SECOND = 0x5C,
+    FADE_LENGTH_FRAMES = 0xA,
+    SECOND_FADE_SLOT = 0x20, /* where the second slot starts in eScreenFade */
+    STATE_STEP_AFTER_FADE = 4
+};
 
-/* Calls the routine at 0x08006274 (loc_8006274), which has no generated wrapper.
- * Passes a1 in r0 and a2 in r1. It returns nothing. */
-static void call_loc_8006274(u32 a1,
-                             u32 a2) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = a1;
-    R1 = a2;
-    GUEST_CALL(loc_8006274);
-}
-
-enum { FADE_ID_FIRST = 0x54, FADE_ID_SECOND = 0x5C, FADE_LENGTH_FRAMES = 0xA, STATE_STEP_AFTER_FADE = 4 };
-
-/* If the selected slot's chip has attribute 20, start the screen fade and
- * advance the state machine: reset the fade sequence index and set the
- * jump offset to the post-fade step. Does nothing if the check fails.
- * The callees preserve the state pointer, so it is still valid afterwards. */
-static void fade_and_advance_state(S20364C0 *state) {
-    if (call_chipSelect_selectedSlotChipHasAttr20_802A394((uintptr_t)state).hasAttr20 == 0) {
+/* If the selected slot's chip has attribute 20, start both screen fades and advance the state machine to the
+ * step after the fade. stride_or_fade_params and slot_offset receive what the chip check and the fade leave. */
+static void fade_and_advance_state(S20364C0 *state, u32 *stride_or_fade_params, u32 *slot_offset) {
+    SelectedChipAttrCheck check = selected_slot_chip_has_attr20(state, *stride_or_fade_params);
+    *stride_or_fade_params = check.chipTableStride;
+    if (check.hasAttr20 == 0) {
         return;
     }
 
-    call_SetScreenFade_fadeScreenAndAdvanceState_802A2E8(FADE_ID_FIRST, FADE_LENGTH_FRAMES);
-    call_loc_8006274(FADE_ID_SECOND, FADE_LENGTH_FRAMES);
+    set_screen_fade(FADE_ID_FIRST, FADE_LENGTH_FRAMES, 0);
+    ScreenFadeResult fade = set_screen_fade(FADE_ID_SECOND, FADE_LENGTH_FRAMES, SECOND_FADE_SLOT);
+    *stride_or_fade_params = fade.fade_params;
+    *slot_offset = fade.slot_offset;
 
     state->FadeSeqIndex = 0;
     state->JumpOffset12 = STATE_STEP_AFTER_FADE;
 }
 
-/* Entry point. Outputs and flags are not in the contract, so this only returns. */
+/* fadeScreenAndAdvanceState_802A2E8(r5 = custom screen) -> r2, r3 */
 Next fadeScreenAndAdvanceState_802A2E8(void) {
-    fade_and_advance_state(G(S20364C0, R5));
+    fade_and_advance_state(G(S20364C0, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -3355,6 +3318,7 @@ void run_cursor_state_with_bubble_source(S20364C0 *object, u32 spawnArg, u32 han
         break;
     case CURSOR_STATE_PANEL_TARGET:
         *cursorResult = update_panel_target_cursor(object, handlerArg);
+        *spawnResult = PANEL_Y_ORIGIN;
         break;
     default: /* past the handler table: out of domain */
         break;
@@ -3493,7 +3457,7 @@ static void set_targeting_state(S20364C0 *menu, u32 state) {
 u32 update_panel_target_cursor(S20364C0 *menu, u32 sound_param) {
     Joypad *joypad = eToolkit.JoypadPtr;
     u32 keys = joypad->LowSensitivityHeld;
-    u32 lookup_value = (u32)(uintptr_t)joypad;
+    u32 lookup_value = (uintptr_t)joypad;
 
     /* A direction that would leave the 3x3 area falls through to the next key */
     if ((keys & CURSOR_KEY_UP) && menu->Unk_09 > 1) {
@@ -3554,6 +3518,7 @@ u32 update_panel_target_cursor(S20364C0 *menu, u32 sound_param) {
 Next battle_panelTargetCursorUpdate(void) {
     u32 saved4 = R4, menu = R5, saved6 = R6, saved7 = R7;
     R3 = update_panel_target_cursor(G(S20364C0, R5), R2);
+    R2 = PANEL_Y_ORIGIN;
     R4 = saved4;
     R5 = menu;
     R6 = saved6;
@@ -4049,6 +4014,7 @@ void place_enemy_on_slot_panel(S20364C0 *slot_record) {
 Next battle_placeEnemyOnSlotPanel_802AF0E(void) {
     S20364C0 *slot_record = G(S20364C0, R5);
     place_enemy_on_slot_panel(slot_record);
+    R2 = PANEL_Y_ORIGIN;
     R5 = (u32)(uintptr_t)slot_record;
     RETURN_TO_CALLER();
 }

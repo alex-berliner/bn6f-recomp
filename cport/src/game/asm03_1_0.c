@@ -4788,63 +4788,44 @@ Next object_loadGfxAnimsIfEventFlagSet_8035640(void) {
 }
 
 /* ── applyLayerEffectToOWObject_8035694 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r8, r9, r10, r11, r12;
-} call_checkLayerPriority_80318b0_result;
-/* register form: generated wrapper: checkLayerPriority_80318b0 has no typed C interface yet */
-static inline call_checkLayerPriority_80318b0_result call_checkLayerPriority_80318b0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(checkLayerPriority_80318b0);
-    return (call_checkLayerPriority_80318b0_result){R0, R8, R9, R10, R11, R12};
-}
+u32 check_layer_priority(LayerPoint *position);
 
 /* Is the object inside this region's box? Bounds are inclusive and signed.
  * A region whose X bounds are equal covers any X and Y, so only Z is tested. */
-static bool layer_region_contains(u32 object, u32 region) {
-    s32 xLower = LD32(region + oStruct8034460_XLowerBound);
-    s32 xUpper = LD32(region + oStruct8034460_XUpperBound);
-
-    if (xLower != xUpper) {
-        s32 x = LD32(object + oOWObjectCoords_XFull);
-        if (x < xLower || x > xUpper) {
+static bool layer_region_contains(const LayerPoint *object, const LayerRegion *region) {
+    if (region->XLowerBound != region->XUpperBound) {
+        if (object->X < region->XLowerBound || object->X > region->XUpperBound) {
             return false;
         }
-
-        s32 y = LD32(object + oOWObjectCoords_YFull);
-        s32 yLower = LD32(region + oStruct8034460_YLowerBound);
-        s32 yUpper = LD32(region + oStruct8034460_YUpperBound);
-        if (y < yLower || y > yUpper) {
+        if (object->Y < region->YLowerBound || object->Y > region->YUpperBound) {
             return false;
         }
     }
-
-    s32 z = LD32(object + oOWObjectCoords_ZFull);
-    s32 zLower = LD32(region + oStruct8034460_ZLowerBound);
-    s32 zUpper = LD32(region + oStruct8034460_ZUpperBound);
-    return z >= zLower && z <= zUpper;
+    return object->Z >= region->ZLowerBound && object->Z <= region->ZUpperBound;
 }
 
 /* Find the layer effect for an overworld object: the first region of the current
  * map that contains it supplies the value. If none does, fall back to the
  * normal layer priority check. */
 u32 apply_layer_effect_to_ow_object(LayerPoint *object) {
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 mapId = LD16(gameState + oGameState_MapId);
+    s32 map_id = eToolkit.GameStatePtr->MapId;
 
-    /* A negative map id terminates the region table. */
-    for (u32 region = A_Struct8034460; (s32)LD32(region + oStruct8034460_MapId) >= 0; region += oStruct8034460_Size) {
-        if (LD32(region + oStruct8034460_MapId) == mapId && layer_region_contains((u32)(uintptr_t)object, region)) {
-            return LD32(region + oStruct8034460_Unk_0c);
+    /* A negative map id ends the region table. */
+    for (const LayerRegion *region = Struct8034460; region->MapId >= 0; region++) {
+        if (region->MapId == map_id && layer_region_contains(object, region)) {
+            return region->LayerEffect;
         }
     }
-
-    return call_checkLayerPriority_80318b0((u32)(uintptr_t)object).r0;
+    return check_layer_priority(object);
 }
 
 /* applyLayerEffectToOWObject_8035694(r0 = object coords) -> r0 */
 Next applyLayerEffectToOWObject_8035694(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
     R0 = apply_layer_effect_to_ow_object(G(LayerPoint, R0));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 

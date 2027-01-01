@@ -1723,9 +1723,9 @@ static void damage_player_leave_1hp(u32 player_index) {
 
 ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(
     S20364C0 *obj);
-/* generated wrapper: battleObject_chipSelectAnimTick_8029C08 calls its typed function chip_select_tick_battleObject_chipSelectAnimTick_8029C08 directly (C values, no guest registers) */
+/* register form: its callers hand on the r2 and r3 that the chip select tick leaves */
 static inline void call_s20364c0_finalize(S20364C0 *self) {
-    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(self);
+    store_button_draw(chip_select_tick_battleObject_chipSelectAnimTick_8029C08(self), &R2, &R3);
 }
 
 /* Update the tile-scrolling battle object (S20364C0).
@@ -1887,9 +1887,9 @@ static inline void call_sub_801E71C(u32 delta) {
 
 ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(
     S20364C0 *obj);
-/* generated wrapper: battleObject_chipSelectAnimTick_8029C08 calls its typed function chip_select_tick_battleObject_chipSelectAnimTick_8029C08 directly (C values, no guest registers) */
+/* register form: its callers hand on the r2 and r3 that the chip select tick leaves */
 static inline void call_sub_8029C08(S20364C0 *self) {
-    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(self);
+    store_button_draw(chip_select_tick_battleObject_chipSelectAnimTick_8029C08(self), &R2, &R3);
 }
 
 #define TILE_BLOCK_ALL_ZERO ((u32)0x08026C88)
@@ -2000,7 +2000,7 @@ static void cust_menu_update_wait_selection(u32 *effect_arg, u32 *effect_data, S
     /* Nothing chosen yet: run the menu sub-systems and count the wait. */
     handle_custom_menu_input(*effect_arg, *effect_data, menu, battle, eToolkit.JoypadPtr);
     draw_cust_menu_selection(menu, battle);
-    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(menu);
+    store_button_draw(chip_select_tick_battleObject_chipSelectAnimTick_8029C08(menu), effect_arg, effect_data);
     FrameTileUploadResult upload = upload_frame_tiles(menu, *effect_arg, *effect_data);
 
     u32 data_address = upload.record_word3;
@@ -2065,18 +2065,24 @@ typedef struct {
     u32 keepRenderInfoOrZero;
 } ChipOverlayTickResult;
 
+/* What drawing the button leaves, when it is the last thing the tick does. */
+static ChipOverlayTickResult button_draw_result(ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 tick) {
+    u32 kept = tick.drawn ? 0 : -1;
+    return (ChipOverlayTickResult){tick.layer_or_table_index, kept, tick.scale_y, kept};
+}
+
 /* Per-frame tick of the chip select overlay. */
 static ChipOverlayTickResult chip_select_overlay_tick(u32 elementQuery, S20364C0 *self, u32 probeArgument) {
     Rec_chip_select_overlay_tick_renderInfo *renderInfo =
         (Rec_chip_select_overlay_tick_renderInfo *)eToolkit.RenderInfoPtr;
     u8 state = self->StateHandled;
-    const ChipOverlayTickResult leftByCallees = {0, -1, 0, -1};
 
     if (state == OVERLAY_CLOSE) {
-        chip_select_tick_battleObject_chipSelectAnimTick_8029C08(self);
+        ChipOverlayTickResult drawn =
+            button_draw_result(chip_select_tick_battleObject_chipSelectAnimTick_8029C08(self));
         self->CustMenuState = MENU_STATE_AFTER_OVERLAY;
         self->StateHandledAndCustMenuStep = 0; /* also resets the menu step */
-        return leftByCallees;
+        return drawn;
     }
 
     if (state == OVERLAY_OPEN) {
@@ -2103,15 +2109,16 @@ static ChipOverlayTickResult chip_select_overlay_tick(u32 elementQuery, S20364C0
     set_navi_status_gfx(NAVI_STATUS_GFX_AFTER_OVERLAY);
     CopyTilesResult copy =
         copy_background_tile_block(0, 0, OVERLAY_TILE_BLOCK, unk_2035000, OVERLAY_WIDTH, OVERLAY_HEIGHT);
-    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(self);
+    ChipOverlayTickResult drawn = button_draw_result(chip_select_tick_battleObject_chipSelectAnimTick_8029C08(self));
     play_sound_effect(SOUND_CUR_MOVE_80, copy.offset);
 
     BattleState *battleState = eToolkit.BattleStatePtr;
     if (battleState->BattlePhase == BATTLE_KIND_WITH_SCENE_SETUP) {
         run_selected_routines(OVERLAY_HUD_FLAGS);
+        return (ChipOverlayTickResult){0, -1, 0, -1}; /* as the routines leave them */
     }
 
-    return leftByCallees;
+    return drawn;
 }
 
 /* battleObject_chipSelectOverlayTick(r5 = self) -> r2, r3. On some paths these two are what the callees leave in
@@ -2308,8 +2315,9 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(
     S20364C0 *obj);
 /* generated wrapper: battleObject_chipSelectAnimTick_8029C08 calls its typed function chip_select_tick_battleObject_chipSelectAnimTick_8029C08 directly (C values, no guest registers) */
-static inline void call_battleObject_chipSelectAnimTick_8029C08_chatbox_stateMaybeFinishText_8026E4C(S20364C0 *obj) {
-    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(obj);
+static inline void call_battleObject_chipSelectAnimTick_8029C08_chatbox_stateMaybeFinishText_8026E4C(
+    S20364C0 *obj, u32 *layer_or_query, u32 *scale_y) {
+    store_button_draw(chip_select_tick_battleObject_chipSelectAnimTick_8029C08(obj), layer_or_query, scale_y);
 }
 
 /* Chatbox text-finished step. While the chatbox flag is set and the puppeteer
@@ -2318,12 +2326,14 @@ static inline void call_battleObject_chipSelectAnimTick_8029C08_chatbox_stateMay
  * The chip-select animation ticks on every path. */
 enum { CHATBOX_FINISH_FLAG = 0x80, SFX_TEXT_FINISH = 0x9E, CHATBOX_STATE_DONE = 4, PUPPETEER_NO_SWITCH = 0xFF };
 
-void chatbox_finishText(u32 puppeteerQuery, GFXAnimState *anim, S20364C0 *object) {
+void chatbox_finishText(u32 *layer_or_query, GFXAnimState *anim, S20364C0 *object, u32 *scale_y) {
+    u32 puppeteerQuery = *layer_or_query;
     if (call_chatbox_mask_eFlags2009F38_chatbox_stateMaybeFinishText_8026E4C(CHATBOX_FINISH_FLAG) != 0) {
         u32 puppeteerSecondValue;
         if (compute_puppeteer_switch_element(puppeteerQuery, &puppeteerSecondValue) == PUPPETEER_NO_SWITCH) {
             /* Not ready to finish yet: just run the animation tick. */
-            call_battleObject_chipSelectAnimTick_8029C08_chatbox_stateMaybeFinishText_8026E4C(object);
+            call_battleObject_chipSelectAnimTick_8029C08_chatbox_stateMaybeFinishText_8026E4C(object, layer_or_query,
+                                                                                              scale_y);
             return;
         }
         hide_chatbox_visible();
@@ -2332,11 +2342,11 @@ void chatbox_finishText(u32 puppeteerQuery, GFXAnimState *anim, S20364C0 *object
     play_sound_effect(SFX_TEXT_FINISH, puppeteerQuery);
     anim->Index = CHATBOX_STATE_DONE;
     anim->Timer = 0;
-    call_battleObject_chipSelectAnimTick_8029C08_chatbox_stateMaybeFinishText_8026E4C(object);
+    call_battleObject_chipSelectAnimTick_8029C08_chatbox_stateMaybeFinishText_8026E4C(object, layer_or_query, scale_y);
 }
 
 Next chatbox_stateMaybeFinishText_8026E4C(void) {
-    chatbox_finishText(R2, G(GFXAnimState, R5), G(S20364C0, R5));
+    chatbox_finishText(&R2, G(GFXAnimState, R5), G(S20364C0, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -2357,8 +2367,10 @@ static inline void call_PlaySoundEffect_battleObject_chipSelectTick(u32 sound_id
 ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(
     S20364C0 *obj);
 /* generated wrapper: battleObject_chipSelectAnimTick_8029C08 calls its typed function chip_select_tick_battleObject_chipSelectAnimTick_8029C08 directly (C values, no guest registers) */
-static inline void call_battleObject_chipSelectAnimTick_8029C08_battleObject_chipSelectTick(S20364C0 *obj) {
-    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(obj);
+static inline void call_battleObject_chipSelectAnimTick_8029C08_battleObject_chipSelectTick(S20364C0 *obj,
+                                                                                            u32 *layer_or_sound_param,
+                                                                                            u32 *scale_y) {
+    store_button_draw(chip_select_tick_battleObject_chipSelectAnimTick_8029C08(obj), layer_or_sound_param, scale_y);
 }
 
 enum {
@@ -2371,19 +2383,19 @@ enum {
 /* Per-frame chip select update: while the chatbox flag is clear, play a sound
  * and move to the next state. The animation is ticked either way.
  * sound_r2 is the caller's r2, which PlaySoundEffect also takes. */
-void chip_select_tick(S20364C0 *self, u32 sound_r2) {
+void chip_select_tick(S20364C0 *self, u32 *layer_or_sound_param, u32 *scale_y) {
     if (call_chatbox_mask_eFlags2009F38_battleObject_chipSelectTick(CHIP_SELECT_CHATBOX_FLAG) == 0) {
-        call_PlaySoundEffect_battleObject_chipSelectTick(CHIP_SELECT_SOUND, sound_r2);
+        call_PlaySoundEffect_battleObject_chipSelectTick(CHIP_SELECT_SOUND, *layer_or_sound_param);
         self->CustMenuState = CHIP_SELECT_NEXT_STATE;
         self->StateHandledAndCustMenuStep = 0;
     }
-    call_battleObject_chipSelectAnimTick_8029C08_battleObject_chipSelectTick(self);
+    call_battleObject_chipSelectAnimTick_8029C08_battleObject_chipSelectTick(self, layer_or_sound_param, scale_y);
 }
 
 /* battleObject_chipSelectTick(r5 = self, r2); output registers and flags are
  * those left by the animation tick. */
 Next battleObject_chipSelectTick(void) {
-    chip_select_tick(G(S20364C0, R5), R2);
+    chip_select_tick(G(S20364C0, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -2774,7 +2786,8 @@ static void tick_chip_select_state(S20364C0 *battle_object, u32 *record_word2, u
         break;
     }
 
-    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(battle_object);
+    store_button_draw(chip_select_tick_battleObject_chipSelectAnimTick_8029C08(battle_object), record_word2,
+                      record_word3);
 
     upload = upload_frame_tiles(battle_object, *record_word2, *record_word3);
     *record_word2 = upload.record_word2;
@@ -3178,25 +3191,25 @@ enum {
 /* Per-frame custom screen update: run the current state's handler
  * (initial shuffle or the shuffle animation), then tick the chip select animation.
  * The graphics are streamed right after this. */
-static void custom_screen_tick(S20364C0 *screen, u32 word2) {
+static void custom_screen_tick(S20364C0 *screen, u32 *word2, u32 *word3) {
     switch (screen->StateHandled) {
     case STATE_INITIAL_SHUFFLE:
         begin_custom_screen_exit(screen);
         break;
     case STATE_SHUFFLE_ANIMATION:
-        tick_shuffle_animation(word2, screen);
+        tick_shuffle_animation(*word2, screen);
         break;
     default: /* out of domain: not an entry of the handler table */
         break;
     }
 
-    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(screen);
+    store_button_draw(chip_select_tick_battleObject_chipSelectAnimTick_8029C08(screen), word2, word3);
 }
 
 /* customScreen_runShuffleFrameStep_80271F8(r5 = screen); the upload takes r2/r3 as the screen update leaves them */
 Next customScreen_runShuffleFrameStep_80271F8(void) {
     S20364C0 *screen = G(S20364C0, R5);
-    custom_screen_tick(screen, R2);
+    custom_screen_tick(screen, &R2, &R3);
     FrameTileUploadResult upload = upload_frame_tiles(screen, R2, R3);
     R2 = upload.record_word2;
     R3 = upload.record_word3;
@@ -3735,8 +3748,9 @@ static inline u32 call_chatbox_mask_eFlags2009F38_chatbox_resetTextStateIfHidden
 ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(
     S20364C0 *obj);
 /* generated wrapper: battleObject_chipSelectAnimTick_8029C08 calls its typed function chip_select_tick_battleObject_chipSelectAnimTick_8029C08 directly (C values, no guest registers) */
-static inline void call_battleObject_chipSelectAnimTick_8029C08_chatbox_resetTextStateIfHidden_80273EC(S20364C0 *obj) {
-    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(obj);
+static inline void call_battleObject_chipSelectAnimTick_8029C08_chatbox_resetTextStateIfHidden_80273EC(
+    S20364C0 *obj, u32 *layer_or_table_index, u32 *scale_y) {
+    store_button_draw(chip_select_tick_battleObject_chipSelectAnimTick_8029C08(obj), layer_or_table_index, scale_y);
 }
 
 /* Flag passed to the chatbox mask test: set while the chatbox is hidden. */
@@ -3745,19 +3759,20 @@ static inline void call_battleObject_chipSelectAnimTick_8029C08_chatbox_resetTex
 /* Resets the chatbox text state unless the chatbox is hidden, then ticks its
  * chip-select animation. The hidden check uses the mask-flag result, and the
  * animation tick runs on every path. */
-void reset_text_state_if_hidden(S20364C0 *chatbox) {
+void reset_text_state_if_hidden(S20364C0 *chatbox, u32 *layer_or_table_index, u32 *scale_y) {
     if (call_chatbox_mask_eFlags2009F38_chatbox_resetTextStateIfHidden_80273EC(CHATBOX_HIDDEN_FLAG) == 0) {
         /* Copy the stored text-state byte into the active slot, then clear the counter. */
         chatbox->CustMenuState = chatbox->Unk_0d;
         chatbox->StateHandledAndCustMenuStep = 0;
     }
-    call_battleObject_chipSelectAnimTick_8029C08_chatbox_resetTextStateIfHidden_80273EC(chatbox);
+    call_battleObject_chipSelectAnimTick_8029C08_chatbox_resetTextStateIfHidden_80273EC(chatbox, layer_or_table_index,
+                                                                                        scale_y);
 }
 
 /* chatbox_resetTextStateIfHidden_80273EC: r5 = chatbox. No results of its own;
  * r2-r6 are left by the animation tick. */
 Next chatbox_resetTextStateIfHidden_80273EC(void) {
-    reset_text_state_if_hidden(G(S20364C0, R5));
+    reset_text_state_if_hidden(G(S20364C0, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -4301,7 +4316,7 @@ void battle_object_step_battleObjectStep(S20364C0 *self, u32 *tutorial_value, u3
         break;
     }
 
-    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(self);
+    store_button_draw(chip_select_tick_battleObject_chipSelectAnimTick_8029C08(self), tutorial_value, fade_value);
 }
 
 /* battleObjectStep(r5 = battle object) */
@@ -4589,18 +4604,8 @@ FadeTransitionResult start_screen_fade_transition(BattleState *state);
 u32 tick_fade_hold_counter(S20364C0 *obj, u32 leftover);
 ScreenFadeResult leave_custom_screen(S20364C0 *battleObj);
 u32 advance_script_state_on_fade_done(S20364C0 *script, u32 unchanged_step);
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 scratch0, scratch1, pulseValueA, pulseValueB, pulseValueC, objectAddr, pulseValueD, scratch7;
-    bool z, n, c, v;
-} call_battleObject_chipSelectAnimTick_8029C08_result;
-/* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
-static inline call_battleObject_chipSelectAnimTick_8029C08_result call_battleObject_chipSelectAnimTick_8029C08(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);
-    return (call_battleObject_chipSelectAnimTick_8029C08_result){
-        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(
+    S20364C0 *obj);
 
 /* battleObject_chipSelectAnimTick_802770C -- one tick of the chip-select
  * animation for a battle object.
@@ -4625,59 +4630,37 @@ enum {
     RUN_BATTLE_ADVANCE_SCRIPT_STATE_ON_FADE_DONE = 16,
 };
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-struct ChipSelectTickResult chip_select_anim_tick(S20364C0 *self) {
+ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_anim_tick(S20364C0 *self) {
     u32 step = self->StateHandled;
 
-    /* the handler may update the object; its new address stays a plain number */
-    u32 updatedObjectAddr;
     switch (step) {
     case RUN_OBJECT_SET_STATE_PHASE4_8027738:
         init_object_state((BattleObject *)self);
-        updatedObjectAddr = (u32)(uintptr_t)self;
         break;
     case RUN_START_FADE_SHAKE_TRANSITION_802774C:
         start_screen_fade_transition((BattleState *)self);
-        updatedObjectAddr = (u32)(uintptr_t)self;
         break;
     case RUN_OBJECT_TICK_FADE_HOLD_THEN_SET_STATE12_802777C:
         tick_fade_hold_counter(self, 0);
-        updatedObjectAddr = (u32)(uintptr_t)self;
         break;
     case RUN_BATTLE_CUSTOM_SCREEN_EXIT_ROTATE_CHIPS_8027796:
         leave_custom_screen(self);
-        updatedObjectAddr = (u32)(uintptr_t)self;
         break;
     case RUN_BATTLE_ADVANCE_SCRIPT_STATE_ON_FADE_DONE:
         advance_script_state_on_fade_done(self, 0);
-        updatedObjectAddr = (u32)(uintptr_t)self;
         break;
     default: /* out of domain: byte offset 20 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2000b500) */
-        updatedObjectAddr = (u32)(uintptr_t)self;
         break;
     }
 
-    call_battleObject_chipSelectAnimTick_8029C08_result tick =
-        call_battleObject_chipSelectAnimTick_8029C08(updatedObjectAddr);
-
-    struct ChipSelectTickResult out;
-    out.pulseValueA = tick.pulseValueA;
-    out.pulseValueB = tick.pulseValueB;
-    out.pulseValueC = tick.pulseValueC;
-    out.objectAddr = tick.objectAddr;
-    out.pulseValueD = tick.pulseValueD;
-    return out;
+    return chip_select_tick_battleObject_chipSelectAnimTick_8029C08(self);
 }
 
-/* battleObject_chipSelectAnimTick_802770C(r5 = self, r10) -> r2 r3 r4 r5 r6
- * (r8-r12 pass through from the state handler) */
+/* battleObject_chipSelectAnimTick_802770C(r5 = self) -> r2, r3: what drawing the button leaves */
 Next battleObject_chipSelectAnimTick_802770C(void) {
-    struct ChipSelectTickResult out = chip_select_anim_tick(G(S20364C0, R5));
-    R2 = out.pulseValueA;
-    R3 = out.pulseValueB;
-    R4 = out.pulseValueC;
-    R5 = out.objectAddr;
-    R6 = out.pulseValueD;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    store_button_draw(chip_select_anim_tick(G(S20364C0, R5)), &R2, &R3);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -5150,14 +5133,16 @@ ChipUseAnimResult chip_use_anim_step(u32 word2, u32 word3, u32 kept_first, u32 k
         obj->StateHandledAndCustMenuStep = 0;
     }
 
-    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(obj);
+    ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 tick =
+        chip_select_tick_battleObject_chipSelectAnimTick_8029C08(obj);
+    store_button_draw(tick, &word2, &word3);
     FrameTileUploadResult upload = upload_frame_tiles(obj, word2, word3);
 
     ChipUseAnimResult result;
     result.screen = obj;
     result.record_word2 = upload.record_word2;
     result.record_word3 = upload.record_word3;
-    result.keep_words = upload.record_addr == 0 ? -1 : 0;
+    result.keep_words = upload.record_addr == 0 && !tick.drawn ? -1 : 0;
     ChipUseAnimResult closed_result = result;
     R4 = kept_r4;
     return closed_result;

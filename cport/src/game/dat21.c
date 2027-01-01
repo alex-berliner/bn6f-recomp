@@ -174,30 +174,14 @@ Next cutsceneObject_setTableEntry3_8082D38(void) {
 }
 
 /* ── scene_resetForNewSceneAndReturn0_80834DC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(u32 entry_r4, u32 entry_r6, u32 entry_r7,
-                                                                          u32 entry_r9, u32 entry_r11, u32 entry_r12);
-/* generated wrapper: scene_resetAllStateForNewScene_8005D88 calls its typed function reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88 directly (C values, no guest registers) */
-static inline void call_scene_resetAllStateForNewScene_8005D88_sub_80834DC(u32 entry_r4, u32 entry_r6, u32 entry_r7,
-                                                                           u32 entry_r9, u32 entry_r11, u32 entry_r12) {
-    reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(entry_r4, entry_r6, entry_r7, entry_r9,
-                                                                         entry_r11, entry_r12);
-}
+void reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(void);
 
-/* Reset all scene state before entering a new scene. The caller's scene values
- * are handed on to the full reset unchanged. */
-static void reset_for_new_scene(u32 forwarded_first, u32 forwarded_second, u32 forwarded_third, u32 forwarded_fourth,
-                                u32 forwarded_fifth, u32 forwarded_sixth) {
-    call_scene_resetAllStateForNewScene_8005D88_sub_80834DC(forwarded_first, forwarded_second, forwarded_third,
-                                                            forwarded_fourth, forwarded_fifth, forwarded_sixth);
-}
-
-/* scene_resetForNewSceneAndReturn0_80834DC: 080834DC-080834E6 THUMB, bn6f dat21.s:3434.
- * Calls scene_resetAllStateForNewScene_8005D88 and returns to the caller. */
+/* Cutscene callback: reset all scene state for a new scene; returns 0. */
 Next scene_resetForNewSceneAndReturn0_80834DC(void) {
-    u32 saved_r5 = R5;
-    reset_for_new_scene(R4, R6, R7, R9, R11, R12);
-    R5 = saved_r5;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88();
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    R0 = 0;
     RETURN_TO_CALLER();
 }
 

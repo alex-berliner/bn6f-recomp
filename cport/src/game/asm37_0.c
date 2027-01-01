@@ -1946,108 +1946,94 @@ Next beastsp_checkSecretCode(void) {
 }
 
 /* ── reloadCurNaviStatBoosts_813c3ac ── */
-/* register form: calls GetCurPETNavi outside this file, which has no typed C interface yet */
-static u8 get_cur_pet_navi_reloadCurNaviStatBoosts_813c3ac(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (u8)R0;
+CurPETNaviInfo read_cur_pet_navi(void);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+u32 reload_cur_navi_effects(void);
+NaviStatHword get_cur_pet_navi_stats_hword(u32 which_navi, u32 which_stat);
+NaviStatsEntryAddr set_cur_pet_navi_stats_hword(u32 navi, u32 field_offset, u32 value);
+u32 rebuildAndApplyPrograms(u32 refreshStateA, u32 *oversizedRegChip);
+u32 applyBugsAndReselectNavi(u32 bugValue, u32 naviIndex);
+
+enum {
+    FLAG_BANK_RELOAD_EFFECTS = EVENT_163 >> 8,
+    FLAG_INDEX_RELOAD_EFFECTS = EVENT_163 & 0xFF,
+    FLAG_BANK_PET_NAVI_ACTIVE = EVENT_PET_NAVI_ACTIVE >> 8,
+    FLAG_INDEX_PET_NAVI_ACTIVE = EVENT_PET_NAVI_ACTIVE & 0xFF,
+    MEGAMAN = 0,
+    FIRST_INTERNET_MAP_GROUP = 0x80
+};
+
+/* What the reload leaves behind. */
+typedef struct {
+    u32 hp_or_bug_value; /* the HP last stored; what applying the programs handed back if none was */
+    u32 address;         /* the last navi stats entry or event flag byte looked at */
+} NaviReloadLeftovers;
+
+static bool flag_is_set(EventFlagByte flag) {
+    return (flag.value & flag.mask) != 0;
 }
 
-/* register form: calls applyNaviStatsMaybe_813C458 outside this file, which has no typed C interface yet */
-static void apply_navi_stats_maybe(void) {
-    GUEST_CALL(applyNaviStatsMaybe_813C458);
+/* Reload the current navi's effects and HP.
+ * Real world: full heal for MegaMan and the active navi if EVENT_PET_NAVI_ACTIVE is set.
+ * Internet: bring the HP of both down to their maximum, never up. */
+static NaviReloadLeftovers reload_navi_stats(u32 bug_value, u32 refresh_state) {
+    NaviReloadLeftovers left = {bug_value, 0};
+
+    if (read_cur_pet_navi().navi == MEGAMAN) {
+        u32 oversized_reg_chip;
+        u32 navi_index = rebuildAndApplyPrograms(refresh_state, &oversized_reg_chip);
+        left.hp_or_bug_value = applyBugsAndReselectNavi(oversized_reg_chip, navi_index);
+        if (flag_is_set(story_flag_test_from_immediate(FLAG_BANK_RELOAD_EFFECTS, FLAG_INDEX_RELOAD_EFFECTS))) {
+            left.hp_or_bug_value = reload_cur_navi_effects();
+        }
+    }
+
+    if (eToolkit.GameStatePtr->MapGroup < FIRST_INTERNET_MAP_GROUP) {
+        EventFlagByte navi_active =
+            story_flag_test_from_immediate(FLAG_BANK_PET_NAVI_ACTIVE, FLAG_INDEX_PET_NAVI_ACTIVE);
+        left.address = navi_active.address;
+        if (!flag_is_set(navi_active)) {
+            return left;
+        }
+
+        u32 max_hp = get_cur_pet_navi_stats_hword(MEGAMAN, offsetof(NaviStats, MaxHP)).value;
+        set_cur_pet_navi_stats_hword(MEGAMAN, offsetof(NaviStats, CurHP), max_hp);
+        max_hp = get_cur_pet_navi_stats_hword(read_cur_pet_navi().navi, offsetof(NaviStats, MaxHP)).value;
+        left.address =
+            set_cur_pet_navi_stats_hword(read_cur_pet_navi().navi, offsetof(NaviStats, CurHP), max_hp).entry_addr;
+        left.hp_or_bug_value = max_hp;
+        return left;
+    }
+
+    u32 max_hp = get_cur_pet_navi_stats_hword(MEGAMAN, offsetof(NaviStats, MaxHP)).value;
+    if (get_cur_pet_navi_stats_hword(MEGAMAN, offsetof(NaviStats, CurHP)).value > max_hp) {
+        set_cur_pet_navi_stats_hword(MEGAMAN, offsetof(NaviStats, CurHP), max_hp);
+        left.hp_or_bug_value = max_hp;
+    }
+
+    max_hp = get_cur_pet_navi_stats_hword(read_cur_pet_navi().navi, offsetof(NaviStats, MaxHP)).value;
+    NaviStatHword cur_hp = get_cur_pet_navi_stats_hword(read_cur_pet_navi().navi, offsetof(NaviStats, CurHP));
+    left.address = cur_hp.entry_addr;
+    if (cur_hp.value > max_hp) {
+        left.address =
+            set_cur_pet_navi_stats_hword(read_cur_pet_navi().navi, offsetof(NaviStats, CurHP), max_hp).entry_addr;
+        left.hp_or_bug_value = max_hp;
+    }
+    return left;
 }
 
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool event_flag_set_reloadCurNaviStatBoosts_813c3ac(u8 page, u8 offset) {
-    R0 = page;
-    R1 = offset;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();
-}
-
-/* register form: calls pet_reloadCurNaviEffects outside this file, which has no typed C interface yet */
-static void call_sub_8121154(void) {
-    GUEST_CALL(pet_reloadCurNaviEffects);
-}
-
-/* register form: calls GetCurPETNaviStatsHword outside this file, which has no typed C interface yet */
-static u16 get_navi_stat(u8 navi, u8 stat) {
-    R0 = navi;
-    R1 = stat;
-    GUEST_CALL(GetCurPETNaviStatsHword);
-    return (u16)R0;
-}
-
-/* register form: calls SetCurPETNaviStatsHword outside this file, which has no typed C interface yet */
-static void set_navi_stat(u8 navi, u8 stat, u16 value) {
-    R0 = navi;
-    R1 = stat;
-    R2 = value;
-    GUEST_CALL(SetCurPETNaviStatsHword);
-}
-
-/* Reload current navi HP stats.
- * Real world (map_group < 0x80): full-heal slot 0 and active navi if EVENT_PET_NAVI_ACTIVE.
- * Internet (map_group >= 0x80): clamp CurHP to MaxHP for slot 0, then for the active navi.
- */
+/* reload_navi_stats() for C callers. */
 void reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac(void) {
-    /* If no PET navi (GetCurPETNavi returns 0), apply navi stats and check EVENT_163 */
-    if (get_cur_pet_navi_reloadCurNaviStatBoosts_813c3ac() == 0) {
-        apply_navi_stats_maybe();
-        if (event_flag_set_reloadCurNaviStatBoosts_813c3ac(1, 0x63)) { /* EVENT_163 */
-            call_sub_8121154();
-        }
-    }
-
-    GameState *game_state = G(GameState, LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr));
-    u8 map_group = LD8((u32)(uintptr_t)game_state + oGameState_MapGroup);
-
-    if ((s32)map_group < (s32)0x80) {
-        /* Real world: full heal if EVENT_PET_NAVI_ACTIVE is set */
-        if (!event_flag_set_reloadCurNaviStatBoosts_813c3ac(0x17, 0x1D)) { /* EVENT_PET_NAVI_ACTIVE */
-            return;
-        }
-
-        u16 max_hp = get_navi_stat(0, oNaviStats_MaxHP);
-        set_navi_stat(0, oNaviStats_CurHP, max_hp);
-
-        u8 navi = get_cur_pet_navi_reloadCurNaviStatBoosts_813c3ac();
-        max_hp = get_navi_stat(navi, oNaviStats_MaxHP);
-        navi = get_cur_pet_navi_reloadCurNaviStatBoosts_813c3ac();
-        set_navi_stat(navi, oNaviStats_CurHP, max_hp);
-    } else {
-        /* Internet: clamp CurHP down to MaxHP (never up) for slot 0 */
-        u16 max_hp = get_navi_stat(0, oNaviStats_MaxHP);
-        u16 cur_hp = get_navi_stat(0, oNaviStats_CurHP);
-        if ((s32)cur_hp > (s32)max_hp) {
-            set_navi_stat(0, oNaviStats_CurHP, max_hp);
-        }
-
-        /* Then clamp for the active navi */
-        u8 navi = get_cur_pet_navi_reloadCurNaviStatBoosts_813c3ac();
-        max_hp = get_navi_stat(navi, oNaviStats_MaxHP);
-        navi = get_cur_pet_navi_reloadCurNaviStatBoosts_813c3ac();
-        cur_hp = get_navi_stat(navi, oNaviStats_CurHP);
-
-        /* register form: the original's final `cmp r0, r4` / `ble .ret` leaves comparison
-         * flags in NZCV that callers branch on; no subsequent GUEST_CALL overwrites them
-         * on this path, and a plain C comparison cannot set guest CPU flags. */
-        SET_FLAGS_CMP(cur_hp, max_hp);
-        if ((s32)cur_hp > (s32)max_hp) {
-            navi = get_cur_pet_navi_reloadCurNaviStatBoosts_813c3ac();
-            set_navi_stat(navi, oNaviStats_CurHP, max_hp);
-        }
-    }
+    reload_navi_stats(0, 0);
 }
 
-/* reloadCurNaviStatBoosts_813c3ac(r10 = toolkit ptr) -> all registers + flags */
+/* reloadCurNaviStatBoosts_813c3ac() -> r2, r3; r4 to r7 come back as they were */
 Next reloadCurNaviStatBoosts_813c3ac(void) {
-    /* r6 and r7 come back as they were: the original pushes and pops r4-r7, and
-     * applyNaviStatsMaybe_813C458 changes r6 and r7 */
-    u32 saved_r6 = R6, saved_r7 = R7;
-    reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac();
-    R6 = saved_r6;
-    R7 = saved_r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    NaviReloadLeftovers left = reload_navi_stats(R2, R4);
+    R2 = left.hp_or_bug_value;
+    R3 = left.address;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2057,7 +2043,7 @@ enum { BEAST_OUT_FLAG_INDEX = 0xD };
 
 void init_battle_state_battle_initState_813BBD4(void);
 void save_restore_pet_navi_stats(u32 entry_r4);
-void apply_navicust_programs(void);
+void apply_navicust_programs_with_oversized_reg_chip(u32 *oversized_reg_chip);
 u32 process_navi_bug_slots(u32 r2);
 
 CurPETNaviInfo read_cur_pet_navi(void);
@@ -2084,16 +2070,16 @@ static inline void call_ClearEventFlagFromImmediate(u32 high, u32 low) {
     story_flag_clear_from_immediate(high, low);
 }
 
-void sync_active_navi_max_hp(void);
-/* generated wrapper: pet_syncNaviActiveNaviMaxHP_803CE44 calls its typed function sync_active_navi_max_hp directly (C values, no guest registers) */
-static inline void call_pet_syncNaviActiveNaviMaxHP_803CE44(void) {
-    sync_active_navi_max_hp();
+u32 sync_navi_max_hp(u32 lastHp);
+/* generated wrapper: pet_syncNaviActiveNaviMaxHP_803CE44 calls its typed function sync_navi_max_hp directly (C values, no guest registers) */
+static inline u32 call_pet_syncNaviActiveNaviMaxHP_803CE44(u32 last_hp) {
+    return sync_navi_max_hp(last_hp);
 }
 
 /* Rebuild the NaviCust state, refresh the PET Navi's stats and apply the programs
  * with Navi 0 selected. Returns the Navi that was selected before, to be reselected.
  * The three state values are handed on to the stat refresh. */
-static u32 rebuildAndApplyPrograms(u32 refreshStateA) {
+u32 rebuildAndApplyPrograms(u32 refreshStateA, u32 *oversizedRegChip) {
     init_battle_state_battle_initState_813BBD4();
     save_restore_pet_navi_stats(refreshStateA);
 
@@ -2105,27 +2091,26 @@ static u32 rebuildAndApplyPrograms(u32 refreshStateA) {
     /* EVENT_170D: flag bank EVENT_FLAG_BANK_BEAST_OUT, index BEAST_OUT_FLAG_INDEX */
     call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, BEAST_OUT_FLAG_INDEX);
 
-    apply_navicust_programs();
+    apply_navicust_programs_with_oversized_reg_chip(oversizedRegChip);
     return naviIndex;
 }
 
 /* Apply the NaviCust bugs, reselect the saved Navi and sync its max HP.
- * bugValue is the value the bug dispatch takes and hands back; it is returned. */
-static u32 applyBugsAndReselectNavi(u32 bugValue, u32 naviIndex) {
+ * bugValue is the value the bug dispatch takes. Returns the max HP stored last. */
+u32 applyBugsAndReselectNavi(u32 bugValue, u32 naviIndex) {
     u32 bugResult = process_navi_bug_slots(bugValue);
 
     call_SetCurPETNavi(naviIndex);
-    call_pet_syncNaviActiveNaviMaxHP_803CE44();
-
-    return bugResult;
+    return call_pet_syncNaviActiveNaviMaxHP_803CE44(bugResult);
 }
 
 /* applyNaviStatsMaybe_813C458: rebuild and re-apply the Navi stats. */
 Next applyNaviStatsMaybe_813C458(void) {
     u32 savedR4 = R4, savedR5 = R5;
-    u32 naviIndex = rebuildAndApplyPrograms(savedR4);
+    u32 oversizedRegChip;
+    u32 naviIndex = rebuildAndApplyPrograms(savedR4, &oversizedRegChip);
     R5 = savedR5;
-    R2 = applyBugsAndReselectNavi(R2, naviIndex);
+    R2 = applyBugsAndReselectNavi(oversizedRegChip, naviIndex);
     R4 = savedR4;
     RETURN_TO_CALLER();
 }
@@ -2416,12 +2401,14 @@ static inline void call_battle_clearIncompatibleChipSlot_813CEA0(u32 *oversized_
 static void invoke_navicust_program(
     u32 handler, u32 program_id, u32 slot,
     u32 base) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
     R0 = program_id & ~3u;
     R1 = handler;
     R4 = program_id;
     R6 = slot;
     R7 = base;
     GUEST_CALL_ADDR(handler);
+    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7;
 }
 
 /* Program ID for a 1-based kind stored in a list (0 if the entry is empty). */
@@ -2493,12 +2480,6 @@ void apply_navicust_programs_with_oversized_reg_chip(u32 *oversized_reg_chip) {
     apply_list_pass(call_getWorkAreaPtr_2006CC0_813BD14());
     call_petnavi_setStat42ToStat3EPlusCounter_803CED4(oversized_reg_chip);
     call_battle_clearIncompatibleChipSlot_813CEA0(oversized_reg_chip);
-}
-
-/* The same for callers that do not need oversized_reg_chip. */
-void apply_navicust_programs(void) {
-    u32 oversized_reg_chip = 0;
-    apply_navicust_programs_with_oversized_reg_chip(&oversized_reg_chip);
 }
 
 Next applyNavicustPrograms_813C684(void) {
@@ -8439,7 +8420,7 @@ typedef struct {
 
 /* compareMask is only changed when the current block carries the BRE5 magic:
  * it becomes the high-byte mask, or 0 when the whole key is compared. */
-static u32 choose_bre5_tag_block(u32 index, u32 matchHighByteOnly, u32 *compareMask) {
+u32 choose_bre5_tag_block(u32 index, u32 matchHighByteOnly, u32 *compareMask) {
     const LinkTagBlockSlots *slots;
     const Bre5TagBlock *block;
     u32 keyMask;

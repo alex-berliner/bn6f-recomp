@@ -1410,7 +1410,7 @@ static inline void call_object_clearInvulnerableTime(BattleObject *object) {
 }
 
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
@@ -1438,7 +1438,9 @@ AttackLandResult ai_attack_land_step(BattleObject *obj, AIAttackVars *vars) {
         u32 futureX = obj->FuturePanelX;
         u32 futureY = obj->FuturePanelY;
         PanelPos_object_getCoordinatesForPanels pos = panel_to_screen_coords(futureX, futureY);
-        spawn_effect_object_0(pos.x, pos.y, LANDING_EFFECT_Z, LANDING_EFFECT_PARAMS);
+        result.exitDataKeepMask = 0;
+        result.exitDataBits =
+            spawn_effect_object_0_report(pos.x, pos.y, LANDING_EFFECT_Z, LANDING_EFFECT_PARAMS).list_head_or_slot_map;
         /* the effect height is left behind in place of the AI data */
         result.aiDataKeepMask = 0;
         result.aiDataBits = LANDING_EFFECT_Z;
@@ -5030,7 +5032,7 @@ static inline call_object_getCoordinatesForPanels_result call_object_getCoordina
     return (call_object_getCoordinatesForPanels_result){result.x, result.y};
 }
 
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 PanelColumnSearch find_filtered_panel_column_ahead_with_object_get_panel_data_offset_address(
     BattleObject *object, const u32 *filter_table, u32 *object_get_panel_data_offset_address,
     u32 *checked_index_value_out);
@@ -5072,13 +5074,15 @@ void bounce_panel_tick(BattleObject *obj, AIAttackVars *vars, u32 *last_value, u
         /* Effect goes on the target panel's screen position. */
         call_object_getCoordinatesForPanels_result panel_pos =
             call_object_getCoordinatesForPanels(vars->TargetPanelX, vars->TargetPanelY);
-        BattleObject *effect = spawn_effect_object_0(panel_pos.x, panel_pos.y, 0, AI_ATTACK_EFFECT_SPAWN_ID);
-        if (effect != NULL) {
+        SpawnedBattleObject effect =
+            spawn_effect_object_0_report(panel_pos.x, panel_pos.y, 0, AI_ATTACK_EFFECT_SPAWN_ID);
+        *last_value = effect.list_head_or_slot_map;
+        *last_address = effect.z_or_pool_end;
+        if (effect.object != NULL) {
             /* Effect spawned: give it the attack's timer. */
             u32 timer = vars->TimerOrCycles;
-            effect->Timer = timer;
+            effect.object->Timer = timer;
             *last_value = timer;
-            *last_address = 0;
         }
     }
 
@@ -13923,7 +13927,7 @@ static void dispatch_chip_attack_step(BattleObject *object, AIAttackVars *attack
         LandingChanges landingMasks;
 
         run_landing_step(object, attackVars, &landingMasks, aiData);
-        *stepData &= landingMasks.value_keep_mask;
+        *stepData = (*stepData & landingMasks.value_keep_mask) | landingMasks.list_head_or_slot_map;
         *aiData = (*aiData & landingMasks.height_keep_mask) | landingMasks.spawn_height;
 
         break;
@@ -13968,7 +13972,7 @@ SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 ReservePanelAttempt reserve_panel_with_lookup(u32 panel_x, u32 panel_y, ObjectHeader *object);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
 u32 clear_impact_slot(u32 slotIndex, u32 unlinked);
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 typedef struct {
@@ -14057,6 +14061,7 @@ LandingResult_aiAttack_landAndSpawnImpactEffect_80EE92C run_landing_step(BattleO
     changes->value_keep_mask = KEEP_ALL_aiAttack_landAndSpawnImpactEffect_80EE92C;
     changes->height_keep_mask = KEEP_ALL_aiAttack_landAndSpawnImpactEffect_80EE92C;
     changes->spawn_height = 0;
+    changes->list_head_or_slot_map = 0;
 
     /* StepInitialized doubles as the "already landed" marker here */
     if (attack_vars->StepInitialized == 0) {
@@ -14075,7 +14080,8 @@ LandingResult_aiAttack_landAndSpawnImpactEffect_80EE92C run_landing_step(BattleO
     x = object->XCoord;
     y = object->YCoord;
     z = object->ZCoord + IMPACT_HEIGHT_OFFSET;
-    spawn_effect_object_0(x, y, z, IMPACT_EFFECT_TYPE);
+    changes->list_head_or_slot_map = spawn_effect_object_0_report(x, y, z, IMPACT_EFFECT_TYPE).list_head_or_slot_map;
+    changes->value_keep_mask = 0;
     call_PlaySoundEffect_result_aiAttack_landAndSpawnImpactEffect_80EE92C sound =
         call_PlaySoundEffect_aiAttack_landAndSpawnImpactEffect_80EE92C(IMPACT_SOUND, y);
     changes->height_keep_mask = 0;
@@ -14099,7 +14105,7 @@ Next aiAttack_landAndSpawnImpactEffect_80EE92C(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     LandingChanges changes;
     run_landing_step(G(BattleObject, R5), G(AIAttackVars, R7), &changes, &R3);
-    R1 = R1 & changes.value_keep_mask;
+    R1 = (R1 & changes.value_keep_mask) | changes.list_head_or_slot_map;
     R3 = (R3 & changes.height_keep_mask) | changes.spawn_height;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -14929,7 +14935,7 @@ call_object_getCoordinatesForPanels_ai_attackSpawnPanelDamageRegion(u32 column, 
     return (call_object_getCoordinatesForPanels_result_ai_attackSpawnPanelDamageRegion){result.x, result.y};
 }
 
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 
 /* ai_attackSpawnPanelDamageRegion (080EEC08): spawn a damage collision region
  * on the panel under panelObject, then the matching effect. Does nothing when
@@ -14978,9 +14984,10 @@ void ai_spawnPanelDamageRegion(Rec_ai_spawnPanelDamageRegion_panelObject *panelO
     u32 variantBits = (attackVars->AttackVariant + EFFECT_VARIANT_BASE) << 16;
     u32 allianceBits = attacker->Alliance << 8;
     u32 height = EFFECT_HEIGHT_PIXELS_ai_attackSpawnPanelDamageRegion << 16;
-    *mask_or_effect_x = pos.x;
-    *element_value = height;
-    spawn_effect_object_0(pos.x, pos.y, height, variantBits | allianceBits | PANEL_ATTACK_EFFECT);
+    SpawnedBattleObject spawn =
+        spawn_effect_object_0_report(pos.x, pos.y, height, variantBits | allianceBits | PANEL_ATTACK_EFFECT);
+    *mask_or_effect_x = spawn.list_head_or_slot_map;
+    *element_value = spawn.z_or_pool_end;
 }
 
 /* sub_080EEC08 entry: r0 = panel object, r5 = attacker, r7 = attack vars, r1 = entry r1 */
@@ -15107,7 +15114,7 @@ CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 
                                                   BattleObject *template_obj, u32 damage, u32 region_colors);
 ObjectFlip read_object_flip(BattleObject *obj);
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 
 /* ai_frontPanelSlashAttack: 080EECCC-080EED30 THUMB, bn6f asm31.s:124322.
  * Windup on StepTimer == 0xC spawns the slash; the timer then counts down,
@@ -15140,7 +15147,9 @@ u32 slash_attack_step(BattleObject *obj, AIAttackVars *vars, u32 sound_param, u3
                                     region_colors);
         flip = read_object_flip(obj).flipped;
         coords = panel_to_screen_coords(panel_x, panel_y);
-        spawn_effect_object_0(coords.x, coords.y, SLASH_EFFECT_HEIGHT, (flip << 8) + SLASH_EFFECT_KIND);
+        *released_ai_data =
+            spawn_effect_object_0_report(coords.x, coords.y, SLASH_EFFECT_HEIGHT, (flip << 8) + SLASH_EFFECT_KIND)
+                .list_head_or_slot_map;
         effect_height = SLASH_EFFECT_HEIGHT;
     }
 
@@ -16814,7 +16823,7 @@ SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object
 ReservePanelAttempt reserve_panel_with_lookup(u32 panel_x, u32 panel_y, ObjectHeader *object);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 OpposingRowPanel find_opposing_panel_in_row(BattleObject *object);
 PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
 PanelSearchWithCompare search_row_for_panel_object_getClosestPanelMatchingRowFiltered(u32 alliance, u32 row,
@@ -16864,9 +16873,10 @@ void panel_attack_step(BattleObject *obj, AIAttackVars *attack, u32 lockon_conte
         u32 x = position->unk_00;
         u32 y = position->unk_04;
         u32 z = position->unk_08;
-        *detail = x;
-        *row_or_height = z;
-        BattleObject *effect = spawn_effect_object_0(x, y, z, SLIDE_EFFECT_PARAMS);
+        SpawnedBattleObject spawn = spawn_effect_object_0_report(x, y, z, SLIDE_EFFECT_PARAMS);
+        BattleObject *effect = spawn.object;
+        *detail = spawn.list_head_or_slot_map;
+        *row_or_height = spawn.z_or_pool_end;
         if (effect != NULL) {
             effect->Timer = EFFECT_LIFETIME_FRAMES;
             effect->Y16 = effect->Y16 - 1;
@@ -20763,6 +20773,8 @@ static AttackUpdateResult update_attack_and_mark_scratch(BattleObject *object, A
         AttackStepResult_aiAttack_spawnEffectThenForEachObject_80EFCD8 step =
             attack_step_aiAttack_spawnEffectThenForEachObject_80EFCD8(object, attack_vars);
         result.step_data = (handler & step.kept_bits) | step.new_bits;
+        result.data_keep_mask = step.kept_bits;
+        result.data_new_bits = step.spawn_z;
         break;
     }
     case STEP_END_TIMER: {
@@ -20801,7 +20813,7 @@ SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 FrontDirection front_direction_of(BattleObject *obj);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 void for_each_battle_object(u32 r5);
 
 /* aiAttack_spawnEffectThenForEachObject_80EFCD8: one tick of an AI attack. Starts the attack when the step-initialized flag is clear, counts
@@ -20829,7 +20841,8 @@ enum {
 
 /* Begin an attack: set the pose, spawn the effect, play the sound. Returns the effect's new flags. */
 static u8 start_attack_aiAttack_spawnEffectThenForEachObject_80EFCD8(BattleObject *battle_object,
-                                                                     AIAttackVars *attack_vars) {
+                                                                     AIAttackVars *attack_vars,
+                                                                     u32 *spawn_z_or_pool_end) {
     u8 variant = get_alliance_navi_stats_byte(battle_object, NAVI_STAT_ATTACK_VARIANT);
     bool special = (variant == SPECIAL_ATTACK_VARIANT);
 
@@ -20845,7 +20858,9 @@ static u8 start_attack_aiAttack_spawnEffectThenForEachObject_80EFCD8(BattleObjec
     u32 spawn_z = battle_object->ZCoord;
     u32 spawn_params = ATTACK_EFFECT_PARAMS | (battle_object->Alliance << 8);
 
-    BattleObject *effect = spawn_effect_object_0(spawn_x, spawn_y, spawn_z, spawn_params);
+    SpawnedBattleObject spawn = spawn_effect_object_0_report(spawn_x, spawn_y, spawn_z, spawn_params);
+    BattleObject *effect = spawn.object;
+    *spawn_z_or_pool_end = spawn.z_or_pool_end;
     attack_vars->ScratchVarWord = (uintptr_t)effect;
 
     u8 effect_flags = effect->Flags & ~(OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
@@ -20866,7 +20881,8 @@ attack_step_aiAttack_spawnEffectThenForEachObject_80EFCD8(BattleObject *battle_o
         -1, 0}; /* keep every bit of the old value, add none */
 
     if (attack_vars->StepInitialized == 0) {
-        result.new_bits = start_attack_aiAttack_spawnEffectThenForEachObject_80EFCD8(battle_object, attack_vars);
+        result.new_bits =
+            start_attack_aiAttack_spawnEffectThenForEachObject_80EFCD8(battle_object, attack_vars, &result.spawn_z);
         result.kept_bits = 0;
     }
 
@@ -20888,6 +20904,7 @@ Next aiAttack_spawnEffectThenForEachObject_80EFCD8(void) {
     AttackStepResult_aiAttack_spawnEffectThenForEachObject_80EFCD8 result =
         attack_step_aiAttack_spawnEffectThenForEachObject_80EFCD8(G(BattleObject, R5), G(AIAttackVars, R7));
     R1 = (R1 & result.kept_bits) | result.new_bits;
+    R3 = (R3 & result.kept_bits) | result.spawn_z;
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -21423,7 +21440,7 @@ SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 spawn_linked_temp_attack(u32 x
                                                                            u32 incoming_value, u32 *z_or_pool_end);
 FrontDirection front_direction_of(BattleObject *obj);
 ObjectFlip read_object_flip(BattleObject *obj);
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 SpawnObject58Result spawn_and_init_object58(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params,
                                             BattleObject *parent, u32 damage_counter_disabler);
 
@@ -21446,13 +21463,6 @@ typedef struct {
     u8 pad_00[0x30];
     u8 keyHistory;
 } ChargeAttackKeyRecord;
-
-/* Result of one frame of the attack. effect_spawn_mask is all ones on the frame that spawned the slash
- * effect: the step value is then the one the effect spawn leaves behind. */
-typedef struct {
-    ChargeStepResult_battle_chargeAttackStep step;
-    u32 effect_spawn_mask;
-} ChargeAttackFrame;
 
 /* Each correct button combo input adds one more swing to the attack.
  * Returns the step value, updated if the combo buffer was checked. */
@@ -21515,9 +21525,10 @@ static u32 slash(u32 *z_value, BattleObject *obj, AIAttackVars *vars) {
     u32 effectId = (read_object_flip(obj).flipped << 8) + dword_80F0064[cycle];
     call_object_getCoordinatesForPanels_result_battle_chargeAttackStep pos =
         call_object_getCoordinatesForPanels_battle_chargeAttackStep(panelX, panelY);
-    spawn_effect_object_0(pos.x, pos.y, SLASH_EFFECT_HEIGHT_battle_chargeAttackStep, effectId);
+    SpawnedBattleObject spawn =
+        spawn_effect_object_0_report(pos.x, pos.y, SLASH_EFFECT_HEIGHT_battle_chargeAttackStep, effectId);
     *z_value = SLASH_EFFECT_HEIGHT_battle_chargeAttackStep;
-    return pos.x;
+    return spawn.list_head_or_slot_map;
 }
 
 /* Last swing: send a moving attack object forward from the front panel.
@@ -21541,14 +21552,14 @@ static u32 launch_wave(u32 *z_value, BattleObject *obj, AIAttackVars *vars) {
 }
 
 /* One frame of the multi-swing charge attack. */
-static ChargeAttackFrame run_charge_attack_frame(u32 step_value, u32 sound_param, u32 *z_value, BattleObject *object,
-                                                 AIAttackVars *attack_vars) {
-    ChargeAttackFrame frame;
-    frame.effect_spawn_mask = 0;
-    frame.step.last_value = check_extra_swing_input(step_value, sound_param, z_value, attack_vars, object->AIDataPtr);
+static ChargeStepResult_battle_chargeAttackStep run_charge_attack_frame(u32 step_value, u32 sound_param, u32 *z_value,
+                                                                        BattleObject *object,
+                                                                        AIAttackVars *attack_vars) {
+    ChargeStepResult_battle_chargeAttackStep frame;
+    frame.last_value = check_extra_swing_input(step_value, sound_param, z_value, attack_vars, object->AIDataPtr);
 
     if (attack_vars->StepInitialized == 0) {
-        frame.step.last_value = start_swing(z_value, object, attack_vars);
+        frame.last_value = start_swing(z_value, object, attack_vars);
     }
 
     if (attack_vars->StepTimer == SWING_HIT_FRAME) {
@@ -21556,17 +21567,16 @@ static ChargeAttackFrame run_charge_attack_frame(u32 step_value, u32 sound_param
             if (attack_vars->ChargeCycles == EXTRA_INPUT_OPEN_CYCLE) {
                 attack_vars->ExtraSwingInputState = 1;
             }
-            frame.step.last_value = slash(z_value, object, attack_vars);
-            frame.effect_spawn_mask = -1;
+            frame.last_value = slash(z_value, object, attack_vars);
         } else {
-            frame.step.last_value = launch_wave(z_value, object, attack_vars);
+            frame.last_value = launch_wave(z_value, object, attack_vars);
         }
     }
 
     u32 timer = attack_vars->StepTimer;
     attack_vars->StepTimer = timer - 1;
     if (timer != 0) {
-        frame.step.timer_or_next_step = timer - 1;
+        frame.timer_or_next_step = timer - 1;
         return frame;
     }
 
@@ -21574,13 +21584,13 @@ static ChargeAttackFrame run_charge_attack_frame(u32 step_value, u32 sound_param
     u32 cycles = attack_vars->ChargeCycles + 1;
     attack_vars->ChargeCycles = cycles;
     u32 swingCount = attack_vars->Unk_40;
-    frame.step.last_value = swingCount;
+    frame.last_value = swingCount;
     if ((s32)cycles < (s32)swingCount) {
-        frame.step.timer_or_next_step = 0;
-        attack_vars->StepInitialized = frame.step.timer_or_next_step;
+        frame.timer_or_next_step = 0;
+        attack_vars->StepInitialized = frame.timer_or_next_step;
     } else {
-        frame.step.timer_or_next_step = STEP_AFTER_LAST_SWING;
-        attack_vars->StepAndInitFlag = frame.step.timer_or_next_step;
+        frame.timer_or_next_step = STEP_AFTER_LAST_SWING;
+        attack_vars->StepAndInitFlag = frame.timer_or_next_step;
     }
     return frame;
 }
@@ -21591,7 +21601,7 @@ ChargeStepResult_battle_chargeAttackStep charge_attack_step_battle_chargeAttackS
                                                                                     BattleObject *object,
                                                                                     AIAttackVars *attack_vars,
                                                                                     u32 *z_value) {
-    return run_charge_attack_frame(step_value, 0, z_value, object, attack_vars).step;
+    return run_charge_attack_frame(step_value, 0, z_value, object, attack_vars);
 }
 
 /* battle_chargeAttackStep(r5 = battle object, r7 = attack vars).
@@ -21600,8 +21610,9 @@ ChargeStepResult_battle_chargeAttackStep charge_attack_step_battle_chargeAttackS
 Next battle_chargeAttackStep(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     u32 z_value = R3;
-    ChargeAttackFrame res = run_charge_attack_frame(R1, R2, &z_value, G(BattleObject, R5), G(AIAttackVars, R7));
-    R1 = (R1 & res.effect_spawn_mask) | (res.step.last_value & ~res.effect_spawn_mask);
+    ChargeStepResult_battle_chargeAttackStep res =
+        run_charge_attack_frame(R1, R2, &z_value, G(BattleObject, R5), G(AIAttackVars, R7));
+    R1 = res.last_value;
     R3 = z_value;
     R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;
     RETURN_TO_CALLER();
@@ -125329,28 +125340,18 @@ Next object_spawnCollisionRegionForObject(void) {
 }
 
 /* ── ai_stepRefreshSprite ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ArmRefreshResult refresh_flip_and_arm(BattleObject *object);
-/* generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 calls its typed function refresh_sprite_and_arm directly (C values, no guest registers) */
-static inline void call_battleObject_refreshSpriteAndArm_800F2C6_ai_stepRefreshSprite(BattleObject *object,
-                                                                                      u32 *flip_and_arm_value) {
-    *flip_and_arm_value = refresh_flip_and_arm(object).r1;
+
+/* Refresh the battle object's sprite and arm for this AI step. */
+ArmRefreshResult refresh_ai_sprite(BattleObject *battleObject) {
+    return refresh_flip_and_arm(battleObject);
 }
 
-/* Refresh the battle object's sprite and arm for this AI step.
- * flip_and_arm_value is set from the last refresh_sprite_and_arm call. */
-void refresh_ai_sprite_with_flip_and_arm_value(BattleObject *battleObject, u32 *flip_and_arm_value) {
-    call_battleObject_refreshSpriteAndArm_800F2C6_ai_stepRefreshSprite(battleObject, flip_and_arm_value);
-}
-
-/* The same for callers that do not need flip_and_arm_value. */
-void refresh_ai_sprite(BattleObject *battleObject) {
-    u32 flip_and_arm_value = 0;
-    refresh_ai_sprite_with_flip_and_arm_value(battleObject, &flip_and_arm_value);
-}
-
+/* ai_stepRefreshSprite(r5 = battle object) -> r1, r3 */
 Next ai_stepRefreshSprite(void) {
-    refresh_ai_sprite_with_flip_and_arm_value(G(BattleObject, R5), &R1);
+    ArmRefreshResult arm = refresh_ai_sprite(G(BattleObject, R5));
+    R1 = arm.arm_y;
+    R3 = arm.table_offset;
     RETURN_TO_CALLER();
 }
 
@@ -126355,12 +126356,13 @@ Next ai_attackStepMoveToTargetPanel(void) {
 }
 
 /* ── ai_stepFinishMoveToPanel ── */
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 void set_coordinates_from_panels(BattleObject *battleObject);
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
-void refresh_ai_sprite(BattleObject *battleObject);
+ArmRefreshResult refresh_ai_sprite(BattleObject *battleObject);
 
 enum {
     VARIANT_SETS_ARRIVAL_ANIM = 1, /* AttackVariant bit: change animation on arrival */
@@ -126379,9 +126381,10 @@ static void finish_move_to_panel(BattleObject *object, AIAttackVars *attack, u32
             PanelPos_object_getCoordinatesForPanels destination =
                 panel_to_screen_coords(object->FuturePanelX, object->FuturePanelY);
 
-            *leftover = destination.x;
             *effectZ = MOVE_EFFECT_HEIGHT;
-            spawn_effect_object_0(destination.x, destination.y, MOVE_EFFECT_HEIGHT, attack->TimerOrCycles);
+            *leftover =
+                spawn_effect_object_0_report(destination.x, destination.y, MOVE_EFFECT_HEIGHT, attack->TimerOrCycles)
+                    .list_head_or_slot_map;
         }
     }
 
@@ -126411,7 +126414,7 @@ static void finish_move_to_panel(BattleObject *object, AIAttackVars *attack, u32
     remove_panel_reserve(panelX, panelY, (uintptr_t)object);
     set_coordinates_from_panels(object);
     update_collision_panels_object_updateCollisionPanels(object);
-    refresh_ai_sprite(object);
+    *effectZ = refresh_ai_sprite(object).table_offset;
 
     if (attack->AttackVariant & VARIANT_SETS_ARRIVAL_ANIM) {
         object->CurAnim = attack->AttackStepIndex;
@@ -126966,7 +126969,7 @@ AiPanelPosition choose_ai_target_panel(u32 target, u32 chooser, u32 requiredFlag
 bool object_can_move(BattleObject *object);
 reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object);
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
 
 enum {
@@ -127010,7 +127013,9 @@ void start_panel_attack_aiAttack_pickPanelAndWarpStep_8109D08(BattleObject *obj,
     object_set_flag1(OBJECT_FLAGS_CANNOT_SLIDE, obj);
 
     /* Spawn the effect just above the object's position. */
-    spawn_effect_object_0(obj->XCoord, obj->YCoord, obj->ZCoord + WARP_EFFECT_HEIGHT, WARP_EFFECT_PARAMS);
+    *exit_data =
+        spawn_effect_object_0_report(obj->XCoord, obj->YCoord, obj->ZCoord + WARP_EFFECT_HEIGHT, WARP_EFFECT_PARAMS)
+            .list_head_or_slot_map;
 
     attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;
     attack_vars->StepAndInitFlag = AI_ATTACK_STEP_START;
@@ -131636,7 +131641,7 @@ PanelTest test_panel_with_checked_index(u32 object, u32 aux, u32 wanted_set, u32
 ReservePanelAttempt reserve_panel_with_lookup(u32 panel_x, u32 panel_y, ObjectHeader *object);
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
 
 /* ai_attackChargeAtTargetPanel: 0810B198-0810B1F4 THUMB */
@@ -131676,7 +131681,9 @@ void attack_charge_at_target_panel(BattleObject *battle_object, AIAttackVars *ai
 
             /* Spawn the charge effect at the target panel's screen coordinates. */
             coords = panel_to_screen_coords(ai_vars->TargetPanelX, ai_vars->TargetPanelY);
-            spawn_effect_object_0(coords.x, coords.y, CHARGE_EFFECT_HEIGHT, TARGET_CHARGE_EFFECT_PARAMS);
+            *exit_data =
+                spawn_effect_object_0_report(coords.x, coords.y, CHARGE_EFFECT_HEIGHT, TARGET_CHARGE_EFFECT_PARAMS)
+                    .list_head_or_slot_map;
 
             ai_vars->StepAndInitFlag = AI_ATTACK_STEP_START;
             return;
@@ -134751,6 +134758,7 @@ CollisionPanelsResult ai_attack_jump_step(BattleObject *obj, AIAttackVars *ai, u
             *left_value = panel_y;
             /* the panel update leaves its own scratch value behind */
             panels = update_collision_panels_object_updateCollisionPanels(obj);
+            *left_value = (*left_value & ~panels.done_mask) | panels.delta_y;
         }
     } else {
         /* At/above the landing height: deactivate collision if active. */
@@ -134775,6 +134783,7 @@ CollisionPanelsResult ai_attack_jump_step(BattleObject *obj, AIAttackVars *ai, u
         call_object_removePanelReserve_ai_attackJumpStep(fx, fy, (uintptr_t)obj);
         /* the coordinate update leaves its own scratch value behind */
         set_coordinates_from_panels(obj);
+        *left_value = obj->YCoord;
 
         obj->ZCoord = 0;
         ai->StepTimer = 0;
@@ -134791,7 +134800,7 @@ Next ai_attackJumpStep(void) {
     u32 caller_r4 = R4;
     u32 caller_r6 = R6;
     CollisionPanelsResult panels = ai_attack_jump_step(G(BattleObject, R5), G(AIAttackVars, R7), &R1);
-    R1 = (R1 & ~panels.done_mask) | panels.delta_y, R3 = (R3 & ~panels.done_mask) | panels.old_y, R4 = caller_r4;
+    R3 = (R3 & ~panels.done_mask) | panels.old_y, R4 = caller_r4;
     R6 = caller_r6;
     LR = return_addr;
     RETURN_TO_CALLER();

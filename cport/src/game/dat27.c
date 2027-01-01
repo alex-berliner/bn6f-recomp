@@ -282,54 +282,27 @@ Next get_areAllKeyIconsEarned(void) {
 }
 
 /* ── cutscene_resetGameStateForScene_8097580 ── */
-void reset_state_for_new_scene(u32 caller_arg_a, u32 caller_arg_b, u32 caller_arg_c, u32 entry_r4, u32 entry_r6,
-                               u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+void reset_state_for_new_scene(void);
 
-/* Reset the game state ahead of a new scene. Always returns 0 (so Z is set for the caller).
- * The six scene arguments are forwarded unchanged; their meaning is not recorded yet. */
-static u32 clear_state_for_new_scene(u32 scene_arg0, u32 scene_arg1, u32 scene_arg2, u32 scene_arg3, u32 scene_arg4,
-                                     u32 scene_arg5) {
-    /* the full reset takes the first three arguments twice */
-    reset_state_for_new_scene(scene_arg0, scene_arg1, scene_arg2, scene_arg0, scene_arg1, scene_arg2, scene_arg3,
-                              scene_arg4, scene_arg5);
-    return 0;
-}
-
-/* cutscene_resetGameStateForScene_8097580: passes its six scene arguments on to the clear routine -> r0 = 0, flags from it */
+/* cutscene_resetGameStateForScene_8097580: reset the game state ahead of a new scene -> r0 = 0, flags from it */
 Next cutscene_resetGameStateForScene_8097580(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = clear_state_for_new_scene(saved_r4, saved_r6, saved_r7, R9, R11, R12);
+    reset_state_for_new_scene();
+    R0 = 0;
     SET_FLAGS_NZ(R0);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── cutscene_resetGameStateReturnZero_8097654 ── */
-u32 reset_game_state_init_resetGameState(u32 pass_through_a, u32 pass_through_b, u32 pass_through_c, u32 entry_r4,
-                                         u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+void reset_game_state_init_resetGameState(void);
 
-/* Reset the game state, then report 0 (the caller sees the Z flag set).
- * The six inputs are passed through to the reset unchanged; their game
- * meaning is not yet known. The value the reset leaves behind for the
- * caller is stored through reset_value. */
-static u32 reset_game_state_and_return_zero(u32 init_arg_a, u32 init_arg_b, u32 init_arg_c, u32 init_arg_d,
-                                            u32 init_arg_e, u32 init_arg_f, u32 *reset_value) {
-    *reset_value = reset_game_state_init_resetGameState(init_arg_a, init_arg_b, init_arg_c, init_arg_a, init_arg_b,
-                                                        init_arg_c, init_arg_d, init_arg_e, init_arg_f);
-    return 0;
-}
-
-/* cutscene_resetGameStateReturnZero_8097654(r4, r6, r7, r9, r11, r12 passed on to init_resetGameState) -> Z set */
+/* Cutscene callback: reset the game state; returns 0, flags from it. */
 Next cutscene_resetGameStateReturnZero_8097654(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    R0 = reset_game_state_and_return_zero(R4, R6, R7, R9, R11, R12, &R2);
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    reset_game_state_init_resetGameState();
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

@@ -7280,7 +7280,7 @@ static inline void call_zeroFill_e200F3A0(void) {
 
 void prepare_menu_on_return(void);
 
-u32 reset_game_and_goto_main_state(u32 context, u32 game_state_address, u32 callback_arg, u32 menu_data_address);
+u32 reset_game_and_goto_main_state(void);
 
 call_Terminate_ePalette20097a0_Transform_result_TerminateGFXAnim terminate_gfx_anim(u32 anim_index);
 /* generated wrapper: TerminateGFXAnim calls its typed function terminate_gfx_anim directly (C values, no guest registers) */
@@ -7363,7 +7363,7 @@ void pet_menu_update_and_handle_exit(GameState *game_state, u32 reset_context, u
         call_zeroFill_e2009740();
         call_zeroFill_e200F3A0();
         prepare_menu_on_return();
-        reset_game_and_goto_main_state(reset_context, (uintptr_t)game_state, callback_arg, A_ePETMenuData);
+        reset_game_and_goto_main_state();
         call_TerminateGFXAnim(MENU_EXIT_GFX_ANIM);
         call_battle_resetEStructRecords_8046664_pet_menuUpdateAndHandleExit_8005462();
         call_chatbox_8040818_pet_menuUpdateAndHandleExit_8005462();
@@ -7403,135 +7403,44 @@ Next pet_menuUpdateAndHandleExit_8005462(void) {
 }
 
 /* ── mainState_resetGameAndGoto28_8005524 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r8, r9, r10, r11, r12;
-} call_FreeAllObjectsOfSpecifiedTypes_result;
-/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
-static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 r0, u32 r4, u32 r5,
-                                                                                             u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-    return (call_FreeAllObjectsOfSpecifiedTypes_result){R8, R9, R10, R11, R12};
-}
-
-NpcResetResult clear_overworld_npc_active_words(void);
-/* generated wrapper: npc_clearOverworldNpcStateWord_8004702 calls its typed function clear_overworld_npc_active_words directly (C values, no guest registers) */
-static inline void call_npc_clearOverworldNpcStateWord_8004702(void) {
-    clear_overworld_npc_active_words();
-}
-
+u32 free_object_types(u32 type_mask);
 u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
-/* generated wrapper: resetAllGraphicsState_8005F40 calls its typed function reset_all_graphics_state_resetAllGraphicsState_8005F40 directly (C values, no guest registers) */
-static inline void call_resetAllGraphicsState_8005F40_mainState_resetGameAndGoto28_8005524(void) {
-    reset_all_graphics_state_resetAllGraphicsState_8005F40();
-}
-
 void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
-/* generated wrapper: runSetupStepAndClearWorkArea_8005F6C calls its typed function run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C directly (C values, no guest registers) */
-static inline void call_runSetupStepAndClearWorkArea_8005F6C_mainState_resetGameAndGoto28_8005524(void) {
-    run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
-}
-
 void init_battle_fade_gfx_state(void);
-/* generated wrapper: sprite_initBattleFadeGfxState_80027C4 calls its typed function init_battle_fade_gfx_state directly (C values, no guest registers) */
-static inline void call_sprite_initBattleFadeGfxState_80027C4(void) {
-    init_battle_fade_gfx_state();
-}
-
 void zero_fill_struct200a6a0(void);
-/* generated wrapper: zeroFill_80024A2 calls its typed function zero_fill_struct200a6a0 directly (C values, no guest registers) */
-static inline void call_zeroFill_80024A2_mainState_resetGameAndGoto28_8005524(void) {
-    zero_fill_struct200a6a0();
-}
-
 void init_effect_state(void);
-/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
-static inline void call_scenario_initEffectState_8003962_mainState_resetGameAndGoto28_8005524(void) {
-    init_effect_state();
-}
-
 void init_struct_2001010(void);
-/* generated wrapper: zeroFill_8003AB2 calls its typed function init_struct_2001010 directly (C values, no guest registers) */
-static inline void call_zeroFill_8003AB2_mainState_resetGameAndGoto28_8005524(void) {
+void reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac(void);
+NpcResetResult clear_overworld_npc_active_words(void);
+u32 randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers(void);
+
+enum {
+    OBJECT_TYPES_TO_FREE = 0x21,
+    MAIN_STATE_AFTER_RESET = 0x28 /* main jumptable index of the state the game moves to */
+};
+
+/* Reset the object, graphics, scenario and effect state, then go to MAIN_STATE_AFTER_RESET.
+ * Returns that state. */
+u32 reset_game_and_goto_main_state(void) {
+    free_object_types(OBJECT_TYPES_TO_FREE);
+    clear_overworld_npc_active_words();
+    reset_all_graphics_state_resetAllGraphicsState_8005F40();
+    run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
+    init_battle_fade_gfx_state();
+    zero_fill_struct200a6a0();
+    init_effect_state();
     init_struct_2001010();
-}
+    randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers();
+    reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac();
 
-typedef struct {
-    u32 r1, r2, r4, r5, r6, r7;
-    bool c, v;
-} call_RandomizeExtraToolkitPointers_result;
-/* register form: generated wrapper: RandomizeExtraToolkitPointers has no typed C interface yet */
-static inline call_RandomizeExtraToolkitPointers_result
-call_RandomizeExtraToolkitPointers_mainState_resetGameAndGoto28_8005524(void) {
-    GUEST_CALL(RandomizeExtraToolkitPointers);
-    return (call_RandomizeExtraToolkitPointers_result){R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r8, r9;
-    Toolkit *r10;
-    u32 r11, r12;
-    bool c, v;
-} call_reloadCurNaviStatBoosts_813c3ac_result;
-/* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
-static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStatBoosts_813c3ac(u32 r4, u32 r5, u32 r6,
-                                                                                               u32 r7, u32 r9, u32 r11,
-                                                                                               u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-    return (call_reloadCurNaviStatBoosts_813c3ac_result){
-        R2, R3, R4, R5, R6, R8, R9, G(Toolkit, R10), R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Object types freed by the reset (passed in r0 by the original). */
-#define OBJECT_TYPES_TO_FREE 0x21
-/* Main jumptable index for the state the game moves to after a reset. */
-#define MAIN_STATE_AFTER_RESET 0x28
-
-/* Resets object, graphics, scenario and effect state, then points the main jumptable index at
- * MAIN_STATE_AFTER_RESET. The other output registers are left by the callees' wrappers, so they are
- * not returned here. */
-u32 reset_game_and_goto_main_state(u32 r4, u32 r5, u32 r6, u32 r7) {
-    call_FreeAllObjectsOfSpecifiedTypes_result freed =
-        call_FreeAllObjectsOfSpecifiedTypes(OBJECT_TYPES_TO_FREE, r4, r5, r6, r7);
-
-    call_npc_clearOverworldNpcStateWord_8004702();
-    call_resetAllGraphicsState_8005F40_mainState_resetGameAndGoto28_8005524();
-    call_runSetupStepAndClearWorkArea_8005F6C_mainState_resetGameAndGoto28_8005524();
-    call_sprite_initBattleFadeGfxState_80027C4();
-    call_zeroFill_80024A2_mainState_resetGameAndGoto28_8005524();
-    call_scenario_initEffectState_8003962_mainState_resetGameAndGoto28_8005524();
-    call_zeroFill_8003AB2_mainState_resetGameAndGoto28_8005524();
-
-    call_RandomizeExtraToolkitPointers_result randomized =
-        call_RandomizeExtraToolkitPointers_mainState_resetGameAndGoto28_8005524();
-
-    /* r9, r11 and r12 were last set by FreeAllObjectsOfSpecifiedTypes. */
-    call_reloadCurNaviStatBoosts_813c3ac_result reloaded = call_reloadCurNaviStatBoosts_813c3ac(
-        randomized.r4, randomized.r5, randomized.r6, randomized.r7, freed.r9, freed.r11, freed.r12);
-
-    /* Write the next main state through the toolkit's jumptable index pointer. */
-    Toolkit *toolkit = reloaded.r10;
-    u8 *jumptable_index_ptr = toolkit->MainJumptableIndexPtr;
-    *jumptable_index_ptr = MAIN_STATE_AFTER_RESET;
-
+    *eToolkit.MainJumptableIndexPtr = MAIN_STATE_AFTER_RESET;
     return MAIN_STATE_AFTER_RESET;
 }
 
-/* mainState_resetGameAndGoto28_8005524 (0x08005524): thin adapter. */
 Next mainState_resetGameAndGoto28_8005524(void) {
-    reset_game_and_goto_main_state(R4, R5, R6, R7);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    reset_game_and_goto_main_state();
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -9307,7 +9216,7 @@ static inline call_sub_811F6E0_result call_sub_811F6E0(void) {
 typedef struct {
     u32 r1, r2, r3, r5, r8, r9, r10, r11, r12;
 } call_mainState_resetGameAndGoto28_8005524_result;
-u32 reset_game_and_goto_main_state(u32 r4, u32 r5, u32 r6, u32 r7);
+u32 reset_game_and_goto_main_state(void);
 /* register form: generated wrapper: mainState_resetGameAndGoto28_8005524 runs its typed function reset_game_and_goto_main_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_mainState_resetGameAndGoto28_8005524_result call_mainState_resetGameAndGoto28_8005524(
     u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
@@ -9318,7 +9227,7 @@ static inline call_mainState_resetGameAndGoto28_8005524_result call_mainState_re
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    R1 = reset_game_and_goto_main_state(R4, R5, R6, R7);
+    R1 = reset_game_and_goto_main_state();
     return (call_mainState_resetGameAndGoto28_8005524_result){R1, R2, R3, R5, R8, R9, R10, R11, R12};
 }
 

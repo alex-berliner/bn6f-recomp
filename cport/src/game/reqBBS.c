@@ -22,7 +22,9 @@ enum { REQ_BBS_TABLE_ENTRY_SIZE = 0x24 };
 /* Zero the request record, store the slot index in its Unk_04 byte, and point
  * its frame counter at the table entry for that slot.
  * Returns the table base. */
-static u32 reset_req_bbs(struct ReqBBS2001150 *req, u32 slot) {
+u32 reset_req_bbs(u32 slot) {
+    struct ReqBBS2001150 *req = (struct ReqBBS2001150 *)&eReqBBS2001150;
+
     call_ZeroFillByWord_reqBBS_813E07C(A_eReqBBS2001150, sizeof(struct ReqBBS2001150));
     req->Unk_04 = slot;
     req->FrameCounter = A_off_813DF74 + slot * REQ_BBS_TABLE_ENTRY_SIZE;
@@ -31,7 +33,7 @@ static u32 reset_req_bbs(struct ReqBBS2001150 *req, u32 slot) {
 
 /* reqBBS_813E07C(r0 = slot) -> r2 */
 Next reqBBS_813E07C(void) {
-    R2 = reset_req_bbs(G(struct ReqBBS2001150, A_eReqBBS2001150), R0);
+    R2 = reset_req_bbs(R0);
     RETURN_TO_CALLER();
 }
 

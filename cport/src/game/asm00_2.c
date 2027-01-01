@@ -114,96 +114,62 @@ Next battle_getSelectedChipForUse_800ED90(void) {
 }
 
 /* ── getBattleObjectStateInfo_800EDD0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index);
-/* generated wrapper: unpackVerActorTyAndAIIdx_800F29C calls its typed function unpack_ver_actor_type_and_ai_index directly (C values, no guest registers) */
-static inline u32 call_unpackVerActorTyAndAIIdx_800F29C_getBattleObjectStateInfo_800EDD0(u32 enemy_index) {
-    return unpack_ver_actor_type_and_ai_index(enemy_index).actor_type;
-}
-
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
-/* generated wrapper: getBattleHandAddr_8010018 calls its typed function get_battle_hand_addr_getBattleHandAddr_8010018 directly (C values, no guest registers) */
-static inline u32 call_getBattleHandAddr_8010018(u32 slot) {
-    return (u32)(uintptr_t)get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
-}
-
 ChipBonus_battle_chipElementWeaknessBonus_800EF34 chip_element_weakness_bonus(u32 chip, u32 style_arg,
                                                                               BattleObject *battle_object);
+
+enum {
+    STATE_INFO_ACTOR_PLAYER = 2, /* the actor type that draws its chips from a battle hand */
+    STATE_INFO_HAND_SLOTS = 6,   /* chips in a battle hand */
+    STATE_INFO_HIGH_BYTE_SHIFT = 8
+};
+
+/* One side's battle hand: layout as this function uses it (parallel arrays indexed by the cursor). */
 typedef struct {
-    u32 damage;
-    u32 kind;
-    u32 value;
-    u32 value2;
-    u32 value3;
-} call_battle_chipElementWeaknessBonus_800EF34_result;
-/* generated wrapper: battle_chipElementWeaknessBonus_800EF34 calls its typed function chip_element_weakness_bonus directly (C values, no guest registers) */
-static inline call_battle_chipElementWeaknessBonus_800EF34_result call_battle_chipElementWeaknessBonus_800EF34(
-    u32 chip, u32 style_arg, u32 r4, BattleObject *battle_object, u32 r6, u32 r7) {
-    ChipBonus_battle_chipElementWeaknessBonus_800EF34 result =
-        chip_element_weakness_bonus(chip, style_arg, battle_object);
-    return (call_battle_chipElementWeaknessBonus_800EF34_result){result.damage, result.kind, r4, r6, r7};
-}
+    u8 Cursor;
+    u8 pad_01[1];
+    u16 ChipIds[STATE_INFO_HAND_SLOTS];
+    u16 unk_0E[STATE_INFO_HAND_SLOTS];
+    u16 AttackPowers[STATE_INFO_HAND_SLOTS];
+    u16 AttackBoosts[STATE_INFO_HAND_SLOTS];
+    u8 pad_32[0xC];
+    u8 unk_3E[STATE_INFO_HAND_SLOTS];
+    u8 unk_44[STATE_INFO_HAND_SLOTS];
+} StateInfoHand;
 
-/* getBattleObjectStateInfo_800EDD0: 0800EDD0-0800EE26 THUMB, bn6f asm00_2.s:62
- *
- * Returns the info block for a battle object. Objects of type 2 (chip carriers)
- * report their element bonus and the packed stats from the battle hand entry.
- * All other objects report their held chip. The original pops r5-r7 on exit,
- * so those are always returned as they came in. */
-
-BattleObjectStateInfo battle_object_state_info(BattleObject *object, u32 arg, u32 r4_in, BattleObject *r5_in, u32 r6_in,
-                                               u32 r7_in) {
-    BattleObjectStateInfo info;
-
-    /* Restored by the original's pop, so returned unchanged on every path. */
-    info.r5 = r5_in;
-    info.r6 = r6_in;
-    info.r7 = r7_in;
-
-    u32 type = call_unpackVerActorTyAndAIIdx_800F29C_getBattleObjectStateInfo_800EDD0(object->NameID);
-
-    if (type != 2) {
-        /* Not a chip-carrying object: report its held chip instead. */
-        info.chip_id = object->Chip;
-        info.r1 = 0;
-        info.r2 = 0;
-        info.r3 = object->ChipsHeld;
-        info.chip_word = r4_in; /* left unchanged on this path */
-        return info;
+/* The chip a battle object would use next. A player reports the chip at the cursor of its battle hand, with
+ * the element bonus (style_arg goes to the bonus calculation) added to its attack; any other object reports the
+ * chip it holds, and keeps unchanged_chip_word. */
+BattleObjectStateInfo battle_object_state_info(BattleObject *object, u32 style_arg, u32 unchanged_chip_word) {
+    if (unpack_ver_actor_type_and_ai_index(object->NameID).actor_type != STATE_INFO_ACTOR_PLAYER) {
+        return (BattleObjectStateInfo){
+            .chip_id = object->Chip, .bonus_kind_or_chips_held = object->ChipsHeld, .chip_word = unchanged_chip_word};
     }
 
-    /* Find this object's side of the battle hand, then its entry in that hand. */
-    u32 alliance = object->Alliance;
-    u32 hand = call_getBattleHandAddr_8010018(alliance);
-    u32 slot = LD8(hand);
-    u32 entry = hand + slot * 2 + 2;
+    const StateInfoHand *hand =
+        (const StateInfoHand *)get_battle_hand_addr_getBattleHandAddr_8010018(object->Alliance).entry_address;
+    u32 cursor = hand->Cursor;
+    ChipBonus_battle_chipElementWeaknessBonus_800EF34 bonus =
+        chip_element_weakness_bonus(hand->ChipIds[cursor], style_arg, object);
 
-    /* Element weakness bonus for the entry's chip. The callee returns updated
-     * hand, slot and entry values, which the rest of the code uses. */
-    call_battle_chipElementWeaknessBonus_800EF34_result bonus =
-        call_battle_chipElementWeaknessBonus_800EF34(LD16(entry), arg, hand, object, slot, entry);
-    hand = bonus.value;
-    slot = bonus.value2;
-    entry = bonus.value3;
-
-    info.r3 = bonus.kind;
-    info.r2 = LD16(entry + 0x18) + bonus.damage + LD16(entry + 0x24);
-    info.chip_id = LD16(entry);
-    info.r1 = LD16(entry + 0xC);
-
-    /* Two bytes from the hand table, packed as high << 8 | low. */
-    u32 low = LD8(hand + 0x44 + slot);
-    u32 high = LD8(hand + slot + 0x3E);
-    info.chip_word = (high << 8) + low;
-
-    return info;
+    return (BattleObjectStateInfo){
+        .chip_id = hand->ChipIds[cursor],
+        .chip_stat = hand->unk_0E[cursor],
+        .attack_total = hand->AttackPowers[cursor] + bonus.damage + hand->AttackBoosts[cursor],
+        .bonus_kind_or_chips_held = bonus.kind,
+        .chip_word = (hand->unk_3E[cursor] << STATE_INFO_HIGH_BYTE_SHIFT) + hand->unk_44[cursor],
+    };
 }
 
-/* Thin adapter for the original entry point. */
+/* getBattleObjectStateInfo_800EDD0(r0 = object, r1 = style argument, r4) -> r0 to r4 */
 Next getBattleObjectStateInfo_800EDD0(void) {
-    BattleObjectStateInfo info = battle_object_state_info(G(BattleObject, R0), R1, R4, G(BattleObject, R5), R6, R7);
-    R0 = info.chip_id, R1 = info.r1, R2 = info.r2, R3 = info.r3;
-    R4 = info.chip_word, R5 = (u32)(uintptr_t)info.r5, R6 = info.r6, R7 = info.r7;
+    BattleObjectStateInfo info = battle_object_state_info(G(BattleObject, R0), R1, R4);
+    R0 = info.chip_id;
+    R1 = info.chip_stat;
+    R2 = info.attack_total;
+    R3 = info.bonus_kind_or_chips_held;
+    R4 = info.chip_word;
     RETURN_TO_CALLER();
 }
 
@@ -1100,14 +1066,14 @@ enum {
  * bar with a forward-step delta, any other AI actor refreshes its tracked arm position.
  * An object without AI data only gets the flip.
  * The result carries the leftovers of the last routine run, which the entry point hands back:
- * the first and third members matter, the second is unused. */
+ * for a player actor and an object without AI data they come from other routines than the members' names say. */
 ArmRefreshResult refresh_flip_and_arm(BattleObject *object) {
     u32 facing = read_object_flip(object).flipped;
     SpriteFlipResult flip = set_sprite_flip_sprite_setFlip(facing, (uintptr_t)object);
 
     AIData *aiData = object->AIDataPtr;
     if (aiData == NULL) {
-        return (ArmRefreshResult){flip.frame, 0, flip.sprite};
+        return (ArmRefreshResult){flip.frame, flip.sprite};
     }
 
     u32 actorType = aiData->ActorType;
@@ -1118,7 +1084,7 @@ ArmRefreshResult refresh_flip_and_arm(BattleObject *object) {
     AIStepDeltaX step = computeAIStepForwardDeltaX(GAUGE_STEP_PAIR_INDEX, object);
     /* the gauge panel index is the negated second value of the step pair */
     GaugeAnimResult gauge = set_gauge_anim_for_key(step.delta, 0u - step.pairSecond, (uintptr_t)object);
-    return (ArmRefreshResult){gauge.panel_index_or_param_b, 0, gauge.slots_left};
+    return (ArmRefreshResult){gauge.panel_index_or_param_b, gauge.slots_left};
 }
 
 /* battleObject_refreshSpriteAndArm_800F2C6: refresh the object's sprite flip and arm. */
@@ -1128,28 +1094,27 @@ void refresh_sprite_and_arm(BattleObject *object) {
 
 Next battleObject_refreshSpriteAndArm_800F2C6(void) {
     ArmRefreshResult result = refresh_flip_and_arm(G(BattleObject, R5));
-    R1 = result.r1;
-    R3 = result.r3;
+    R1 = result.arm_y;
+    R3 = result.table_offset;
     RETURN_TO_CALLER();
 }
 
 /* ── ai_followTargetObject_800F2F0 ── */
-/* battleObject_faceTargetObject_800F2FC: turns a battle object to face a target on its row. */
-void face_target(BattleObject *targetObj, BattleObject *obj);
+void turn_to_target_with_flip_and_arm_value(BattleObject *targetObj, BattleObject *obj, u32 *sameColumnDelta,
+                                            u32 *sameColumn, u32 *flip_and_arm_value);
 
 /* Turns the battle object that owns this AI's data block to face the target on its row.
- * selfObject is the battle object whose AI is running. Returns selfObject, which is what
- * the original leaves in the output register. */
-u32 follow_ai_battle_object(BattleObject *selfObject) {
+ * selfObject is the battle object whose AI is running. arm_table_offset is set when the object had to turn. */
+void follow_ai_battle_object(BattleObject *selfObject, u32 *arm_table_offset) {
     AIData *aiData = selfObject->AIDataPtr;
     BattleObject *ownerObject = aiData->BattleObjectPtr;
 
-    face_target(ownerObject, selfObject);
-    return (uintptr_t)selfObject;
+    u32 columnDelta, column;
+    turn_to_target_with_flip_and_arm_value(ownerObject, selfObject, &columnDelta, &column, arm_table_offset);
 }
 
 Next ai_followTargetObject_800F2F0(void) {
-    R5 = follow_ai_battle_object(G(BattleObject, R5));
+    follow_ai_battle_object(G(BattleObject, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -1176,8 +1141,8 @@ void turn_to_target_with_flip_and_arm_value(BattleObject *targetObj, BattleObjec
     bool targetIsLeft = columnDelta < 0;
     obj->DirectionFlip = targetIsLeft ^ obj->Alliance;
     ArmRefreshResult refresh_result = refresh_flip_and_arm(obj);
-    *flip_and_arm_value = refresh_result.r3;
-    *sameColumnDelta = refresh_result.r1;
+    *flip_and_arm_value = refresh_result.table_offset;
+    *sameColumnDelta = refresh_result.arm_y;
 }
 
 /* The same for callers that do not need flip_and_arm_value. */
@@ -3936,9 +3901,9 @@ static inline call_useChipRelated_80127C0_result call_useChipRelated_80127C0(u32
                                                 R10, R11, R12};
 }
 
-void start_attack2(u32 action, u32 object);
+void start_attack2(u32 action, BattleObject *object);
 /* generated wrapper: object_setAttack2 calls its typed function start_attack2 directly (C values, no guest registers) */
-static inline void call_object_setAttack2(u32 action, u32 object) {
+static inline void call_object_setAttack2(u32 action, BattleObject *object) {
     start_attack2(action, object);
 }
 
@@ -4023,7 +3988,7 @@ static struct ai_chip_attack_result ai_tryUseChipAttack_calc_inner(u32 r4, Battl
     }
 
     /* Chip accepted: configure the attack and mark it active. */
-    call_object_setAttack2(use.r0, (uintptr_t)use.r5);
+    call_object_setAttack2(use.r0, use.r5);
     use.r7->PwrAtkState = 1;
     out.r0 = use.r7->ChipID;
 
@@ -6600,109 +6565,66 @@ Next battle_preUpdateAndGetPlayerObject_80103EC(void) {
 }
 
 /* ── battleObject_findClosestEnemyBattleObject_80103F8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index);
-typedef struct {
-    u32 actor_type;
-    u32 ai_index;
-} call_unpackVerActorTyAndAIIdx_800F29C_result;
-/* generated wrapper: unpackVerActorTyAndAIIdx_800F29C calls its typed function unpack_ver_actor_type_and_ai_index directly (C values, no guest registers) */
-static inline call_unpackVerActorTyAndAIIdx_800F29C_result call_unpackVerActorTyAndAIIdx_800F29C(u32 enemy_index) {
-    VerActorTyAndAIIdx result = unpack_ver_actor_type_and_ai_index(enemy_index);
-    return (call_unpackVerActorTyAndAIIdx_800F29C_result){result.actor_type, result.ai_index};
-}
+SqDistResult sq_dist_to_point(u32 x, u32 y, const u32 *point);
 
-typedef struct {
-    u32 r0, r1, r2;
-} call_get_sqDistToPoint_result;
-/* register form: generated wrapper: get_sqDistToPoint has no typed C interface yet */
-static inline call_get_sqDistToPoint_result call_get_sqDistToPoint(u32 r0, u32 r1, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R3 = r3;
-    GUEST_CALL(get_sqDistToPoint);
-    return (call_get_sqDistToPoint_result){R0, R1, R2};
-}
-
-#define ACTORS_PER_ALLIANCE 4
-#define ACTOR_LIST_SIZE     0x10 /* bytes per alliance: 4 object pointers */
-#define CUR_STATE_SKIPPED   8    /* objects in this state are never targeted */
-
-/* The original's frame: 5 saved registers, then the {x, y} origin point. */
-#define FRAME_SIZE 28
+enum {
+    ACTORS_PER_ALLIANCE = 4,
+    LAST_TARGETABLE_ACTOR_TYPE = 2, /* only actors of type 0, 1 and 2 can be targeted */
+    FIND_CLOSEST_ORIGIN_DEPTH = 28  /* the original keeps the origin point this far down its stack */
+};
 
 /* Search one alliance's actor list for the object whose panel is closest to
- * self's panel (squared distance). Ties keep the earlier list entry.
- *
- * register form: get_sqDistToPoint takes the guest address of the origin point,
- * so the point lives on the guest stack. That address is also left in r3, so
- * the frame has the original's size. */
+ * self's panel (squared distance). Ties keep the earlier list entry. */
 ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self) {
-    SP -= FRAME_SIZE;
-    u32 *origin = G(u32, SP);
-    ST32((u32)(uintptr_t)origin, LD8((u32)(uintptr_t)self + oBattleObject_PanelX));
-    ST32((u32)(uintptr_t)origin + 4, LD8((u32)(uintptr_t)self + oBattleObject_PanelY));
+    const u32 origin[] = {self->PanelX, self->PanelY};
+    /* the opponents' list follows the players' list */
+    BattleObject *const *actors =
+        (BattleObject *const *)eToolkit.BattleStatePtr->PlayerActors + alliance * ACTORS_PER_ALLIANCE;
+    ClosestEnemy result = {NULL, sizeof(eToolkit.BattleStatePtr->PlayerActors)};
 
-    u32 slot = LD32((u32)(uintptr_t)&eToolkit + oToolkit_BattleStatePtr) + alliance * ACTOR_LIST_SIZE +
-               oBattleState_BattleActors;
-    ClosestEnemy result = {0, ACTOR_LIST_SIZE};
-
-    for (int i = 0; i < ACTORS_PER_ALLIANCE; i++, slot += 4) {
-        BattleObject *object = G(BattleObject, LD32(slot));
-        if (object == 0) {
-            continue;
-        }
-        if (LD8((u32)(uintptr_t)object + oBattleObject_CurState) == CUR_STATE_SKIPPED) {
+    for (s32 i = 0; i < ACTORS_PER_ALLIANCE; i++) {
+        BattleObject *object = actors[i];
+        if (object == NULL || object->CurState == CUR_STATE_DESTROY) {
             continue;
         }
 
-        /* only actor types 0, 1 and 2 can be targeted */
-        call_unpackVerActorTyAndAIIdx_800F29C_result name =
-            call_unpackVerActorTyAndAIIdx_800F29C(LD16((u32)(uintptr_t)object + oBattleObject_NameID));
+        VerActorTyAndAIIdx name = unpack_ver_actor_type_and_ai_index(object->NameID);
         result.indexOrDistance = name.ai_index;
-        if (name.actor_type != 2 && name.actor_type != 0 && name.actor_type != 1) {
+        if (name.actor_type > LAST_TARGETABLE_ACTOR_TYPE) {
             continue;
         }
 
-        call_get_sqDistToPoint_result candidate =
-            call_get_sqDistToPoint(LD8((u32)(uintptr_t)object + oBattleObject_PanelX),
-                                   LD8((u32)(uintptr_t)object + oBattleObject_PanelY), (u32)(uintptr_t)origin);
-        result.indexOrDistance = candidate.r1;
-
-        if (result.object != 0) {
-            call_get_sqDistToPoint_result best = call_get_sqDistToPoint(
-                LD8((u32)(uintptr_t)result.object + oBattleObject_PanelX),
-                LD8((u32)(uintptr_t)result.object + oBattleObject_PanelY), (u32)(uintptr_t)origin);
-            result.indexOrDistance = candidate.r0;
-            if ((s32)best.r0 <= (s32)candidate.r0) {
-                continue;
-            }
+        SqDistResult candidate = sq_dist_to_point(object->PanelX, object->PanelY, origin);
+        if (result.object == NULL) {
+            result.indexOrDistance = candidate.dySq;
+            result.object = object;
+            continue;
         }
-        result.object = object;
-    }
 
-    SP += FRAME_SIZE;
+        SqDistResult best = sq_dist_to_point(result.object->PanelX, result.object->PanelY, origin);
+        result.indexOrDistance = candidate.sqDist;
+        if ((s32)best.sqDist > (s32)candidate.sqDist) {
+            result.object = object;
+        }
+    }
     return result;
 }
 
-/* battleObject_findClosestEnemyBattleObject_80103F8(r0 = alliance, r5 = self, r10 = toolkit)
- * -> r0 = closest object or 0 */
+/* battleObject_findClosestEnemyBattleObject_80103F8(r0 = alliance, r5 = self)
+ * -> r0 = closest object or 0, r1; r3 = where the original kept the origin point, if it measured a distance */
 Next battleObject_findClosestEnemyBattleObject_80103F8(void) {
     ClosestEnemy result = find_closest_enemy(R0, G(BattleObject, R5));
     R0 = (u32)(uintptr_t)result.object;
     R1 = result.indexOrDistance;
-    SET_FLAGS_ADD((u32)(uintptr_t)result.object, 0);
+    R3 = set_or_kept(result.object != NULL, SP - FIND_CLOSEST_ORIGIN_DEPTH, R3);
+    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── get_sqDistToPoint ── */
-typedef struct {
-    u32 sqDist;
-    u32 dySq;
-} SqDistResult;
-
 /* Compute the squared distance to a point stored as an (x, y) pair. */
-static SqDistResult sq_dist_to_point(u32 x, u32 y, const u32 *point) {
+SqDistResult sq_dist_to_point(u32 x, u32 y, const u32 *point) {
     u32 dx = point[0] - x;
     u32 dy = point[1] - y;
     u32 dySq = dy * dy;
@@ -6900,7 +6822,7 @@ Next battle_stepObjectForward(void) {
 }
 
 /* ── battle_allianceTickAndSpawnEffects_801050C ── */
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
@@ -6946,10 +6868,10 @@ void tick_and_spawn_alliance_effects(const BattleObject *object, u32 *scratch, u
         u32 x = target->XCoord;
         u32 y = target->YCoord;
         u32 z = target->ZCoord;
-        *scratch = x;
-        *sound_param = y;
-        *depth = z;
-        spawn_effect_object_0(x, y, z, RECOVER_EFFECT_PARAMS);
+        SpawnedBattleObject spawn = spawn_effect_object_0_report(x, y, z, RECOVER_EFFECT_PARAMS);
+        *scratch = spawn.list_head_or_slot_map;
+        *sound_param = spawn.neighbor_or_slot_mask;
+        *depth = spawn.z_or_pool_end;
         play_sound_effect(SOUND_UNK_8A, *sound_param);
     }
 }
@@ -7723,7 +7645,7 @@ Next battle_tickBattleObject_80107D4(void) {
 NaviStatsByte read_navi_stats_byte(u32 alliance, u32 offset);
 void store_navi_stats_byte(u32 alliance, u32 offset, u32 value);
 ArmPosition_getBattleArmPositionMaybe_8018810 get_battle_arm_position(s32 id, u32 pose, u32 facing_a, u32 facing_b);
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
@@ -7738,8 +7660,8 @@ enum {
 /* Adds `addend` (low byte) to the Attack stat of the battle object's side, capped at 9.
  * Then spawns the arm effect at the object's arm position and plays the arm sound.
  * Returns the Z coordinate the effect was spawned at. */
-static u32 add_navi_stat_and_spawn_arm_effect(u32 addend,
-                                              Rec_add_navi_stat_and_spawn_arm_effect_battleObject *battleObject) {
+static SpawnedBattleObject add_navi_stat_and_spawn_arm_effect(
+    u32 addend, Rec_add_navi_stat_and_spawn_arm_effect_battleObject *battleObject) {
     u32 currentAttack = read_navi_stats_byte(battleObject->Alliance, NAVI_STATS_ATTACK_OFFSET).value;
     s32 newAttack = currentAttack + (addend & 0xFF);
     if (newAttack >= ATTACK_STAT_OVERFLOW) {
@@ -7758,11 +7680,11 @@ static u32 add_navi_stat_and_spawn_arm_effect(u32 addend,
     /* The arm offsets go into the high halfword of the coordinates; the vertical one raises Z. */
     u32 effectX = objectX + (armOffset.x << 16);
     u32 effectZ = objectZ + (armOffset.y << 16);
-    spawn_effect_object_0(effectX, objectY, effectZ, ATTACK_BOOST_EFFECT);
+    SpawnedBattleObject spawn = spawn_effect_object_0_report(effectX, objectY, effectZ, ATTACK_BOOST_EFFECT);
 
     /* The effect's Y coordinate is also what the sound call receives as its parameter. */
     play_sound_effect(ATTACK_BOOST_SOUND, objectY);
-    return effectZ;
+    return spawn;
 }
 
 /* battle_addNaviStatByteAndSpawnArmEffect: r4 = addend, r5 = battle object -> r3 = effect Z.
@@ -7770,7 +7692,10 @@ static u32 add_navi_stat_and_spawn_arm_effect(u32 addend,
 Next battle_addNaviStatByteAndSpawnArmEffect(void) {
     u32 savedAddend = R4;
     u32 object = R5;
-    R3 = add_navi_stat_and_spawn_arm_effect(R4, G(Rec_add_navi_stat_and_spawn_arm_effect_battleObject, R5));
+    SpawnedBattleObject spawn =
+        add_navi_stat_and_spawn_arm_effect(R4, G(Rec_add_navi_stat_and_spawn_arm_effect_battleObject, R5));
+    R1 = spawn.list_head_or_slot_map;
+    R3 = spawn.z_or_pool_end;
     R4 = savedAddend;
     R5 = object;
     RETURN_TO_CALLER();
@@ -8942,42 +8867,168 @@ Next battle_DispatchEnemyAiRoutine_8010DDA(void) {
 }
 
 /* ── battle_dispatchSpawnHelperByKind_8010DF6 ── */
-/* register form: The indirect helper receives both table offsets and the
- * flags from the kind shift. The shift changes carry but preserves overflow. */
-static void call_spawn_helper(u32 address, u32 groupOffset, u32 kind, u32 spawnArg, u32 owner) {
-    R0 = groupOffset;
-    R1 = kind << 2;
-    R2 = spawnArg;
-    R3 = address;
-    R5 = owner;
+linked_spawn_result spawn_related_object56_variant(u32 x, u32 param, u32 z, BattleObject *owner);
+SpawnedBattleObject spawn_linked_and_store(BattleObject *owner, u32 x, u32 y, u32 z);
+BattleObject *spawn_delayed_object56(u32 x, u32 y, u32 z, BattleObject *owner);
+linked_spawn_result spawn_object56_into_related_object2(BattleObject *owner, u32 x, u32 variant, u32 z);
+BattleObject *spawn_paired_objects(u32 spawn_x, u32 parent_tag, u32 spawn_z, BattleObject *owner);
+BattleObject *spawn_object56_with_rom_param(u32 x, u32 variant, u32 z, BattleObject *owner);
+BattleObject *spawn_object56_as_related2(u32 x, u32 kind, u32 z, BattleObject *owner);
+BattleObject *spawn_object56_at_y_offset(u32 x, u32 y_offset, u32 z, BattleObject *owner);
+void battle_spawnObj56Variant104(u32 spawn_param, u32 high_arg, u32 extra_param, BattleObject *owner);
+void spawn_obj56_variant_108(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner);
+void spawn_obj56_from_10a(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner);
+void spawn_related_object56(u32 param1, u32 param2, u32 param3, BattleObject *owner);
+void spawn_related_object2_sub_8011308(u32 spawn_arg1, u32 high_arg, u32 spawn_arg3, BattleObject *owner);
+void spawn_obj56_with_param(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner);
+void spawn_related_object_fwd(u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, BattleObject *owner);
+void spawn_obj56_variant_109(u32 spawner_arg, u32 spawner_high_arg, u32 spawner_last_arg, BattleObject *parent_object);
+void spawn_related_object_10d(u32 x, u32 y, u32 z, BattleObject *owner);
+void spawn_obj56_112(u32 x, u32 y, u32 z, BattleObject *owner);
+ChildSpawn spawn_related_object2_battle_spawnRelatedObject2(u32 x, u32 params_high, u32 variant, BattleObject *object);
+ChildSpawn spawn_related_object2_battle_spawnRelatedObject2Variant2(u32 x, u32 params_high, BattleObject *object);
+ChildSpawn spawn_related_object2(u32 spawnArg, u32 param, BattleObject *parent);
+ChildSpawn spawn_related_object2_variant6(u32 spawnArg, u32 param, BattleObject *object);
+ChildSpawn spawn_related_object2_variant8(BattleObject *object, u32 spawner_arg, u32 halfword_param);
+ChildSpawn spawn_related_object2_variant10(u32 spawnerArg, u32 halfwordParam, BattleObject *battleObject);
 
-    /* Reproduce the shift carry while retaining the incoming overflow. */
-    if (OVERFLOW_FLAG()) {
-        if (kind & 0x40000000u) {
-            SET_FLAGS_CMP(0x80000000u, 1u);
-        } else {
-            SET_FLAGS_CMP(0x7FFFFFFFu, 0xFFFFFFFFu);
-        }
-    } else {
-        SET_FLAGS_CMP((kind >> 30) & 1u, 1u);
+/* Helper kinds of the actor types other than 0: the places of off_8010EA4 and, from HELPER_KIND_VARIANT_104 on, of
+ * off_8010F08, which follows it in the ROM. The places that are left out hold a function that does nothing. */
+enum {
+    HELPER_KIND_OBJECT56_VARIANT_2 = 1,
+    HELPER_KIND_OBJECT55 = 6,
+    HELPER_KIND_DELAYED = 9,
+    HELPER_KIND_OBJECT56_VARIANT_3 = 13,
+    HELPER_KIND_PAIR = 14,
+    HELPER_KIND_ROM_PARAM = 16,
+    HELPER_KIND_RELATED_2 = 18,
+    HELPER_KIND_Y_OFFSET = 19,
+    HELPER_KIND_GENERIC_24 = 24,
+    HELPER_KIND_VARIANT_104 = 25,
+    HELPER_KIND_VARIANT_108 = 26,
+    HELPER_KIND_VARIANT_10A = 27,
+    HELPER_KIND_VARIANT_10C = 28,
+    HELPER_KIND_VARIANT_111 = 29,
+    HELPER_KIND_VARIANT_105 = 30,
+    HELPER_KIND_VARIANT_10E = 31,
+    HELPER_KIND_VARIANT_109 = 32,
+    HELPER_KIND_VARIANT_10D = 33,
+    HELPER_KIND_VARIANT_112 = 34,
+    HELPER_KIND_GENERIC_36 = 36,
+    HELPER_KIND_GENERIC_VARIANT_2 = 42,
+    HELPER_KIND_GENERIC_VARIANT_4 = 43,
+    HELPER_KIND_GENERIC_VARIANT_6 = 44,
+    HELPER_KIND_GENERIC_VARIANT_8 = 45,
+    HELPER_KIND_GENERIC_VARIANT_10 = 46,
+    HELPER_KIND_GENERIC_48 = 48
+};
+
+/* What an object 56 helper leaves. */
+static SpawnHelperRest rest_of_linked(linked_spawn_result spawn, u32 z) {
+    return (SpawnHelperRest){spawn.flag_mask, z, false};
+}
+
+/* What a generic (object 47) helper leaves. */
+static SpawnHelperRest rest_of_generic(ChildSpawn spawn) {
+    return (SpawnHelperRest){spawn.flagBitOrFirstVar, spawn.extra_var1, true};
+}
+
+/* Spawn the helper object that goes with an actor of this type (group) and AI index (kind). The helpers of group 0
+ * do nothing. The original hands each helper its own table offset and address as x and z; the helper then follows its owner. */
+SpawnHelperRest run_spawn_helper(u32 group, u32 kind, u32 spawn_arg, BattleObject *owner) {
+    /* a table of tables: one word per group, the address of its helpers */
+    const u32 *helpers = (const u32 *)(uintptr_t)off_8010E0C[group];
+    u32 x = kind * sizeof(*helpers);
+    u32 z = helpers[kind];
+    SpawnHelperRest rest = {spawn_arg, z, false};
+
+    if (group == 0) {
+        return rest;
     }
-    SET_FLAGS_NZ(R1);
-    GUEST_CALL_ADDR(address);
+    switch (kind) {
+    case HELPER_KIND_OBJECT56_VARIANT_2:
+        return rest_of_linked(spawn_related_object56_variant(x, spawn_arg, z, owner), z);
+    case HELPER_KIND_OBJECT55: {
+        SpawnedBattleObject spawn = spawn_linked_and_store(owner, x, spawn_arg, z);
+        return (SpawnHelperRest){spawn.neighbor_or_slot_mask, spawn.z_or_pool_end, false};
+    }
+    case HELPER_KIND_DELAYED:
+        spawn_delayed_object56(x, spawn_arg, z, owner);
+        return rest;
+    case HELPER_KIND_OBJECT56_VARIANT_3:
+        return rest_of_linked(spawn_object56_into_related_object2(owner, x, spawn_arg, z), z);
+    case HELPER_KIND_PAIR:
+        spawn_paired_objects(x, spawn_arg, z, owner);
+        return rest;
+    case HELPER_KIND_ROM_PARAM:
+        spawn_object56_with_rom_param(x, spawn_arg, z, owner);
+        return rest;
+    case HELPER_KIND_RELATED_2:
+        spawn_object56_as_related2(x, spawn_arg, z, owner);
+        return rest;
+    case HELPER_KIND_Y_OFFSET:
+        spawn_object56_at_y_offset(x, spawn_arg, z, owner);
+        return rest;
+    case HELPER_KIND_VARIANT_104:
+        battle_spawnObj56Variant104(x, spawn_arg, z, owner);
+        return rest;
+    case HELPER_KIND_VARIANT_108:
+        spawn_obj56_variant_108(x, spawn_arg, z, owner);
+        return rest;
+    case HELPER_KIND_VARIANT_10A:
+        spawn_obj56_from_10a(x, spawn_arg, z, owner);
+        return rest;
+    case HELPER_KIND_VARIANT_10C:
+        spawn_related_object56(x, spawn_arg, z, owner);
+        return rest;
+    case HELPER_KIND_VARIANT_111:
+        spawn_related_object2_sub_8011308(x, spawn_arg, z, owner);
+        return rest;
+    case HELPER_KIND_VARIANT_105:
+        spawn_obj56_with_param(x, spawn_arg, z, owner);
+        return rest;
+    case HELPER_KIND_VARIANT_10E:
+        spawn_related_object_fwd(x, spawn_arg, z, owner);
+        return rest;
+    case HELPER_KIND_VARIANT_109:
+        spawn_obj56_variant_109(x, spawn_arg, z, owner);
+        return rest;
+    case HELPER_KIND_VARIANT_10D:
+        spawn_related_object_10d(x, spawn_arg, z, owner);
+        return rest;
+    case HELPER_KIND_VARIANT_112:
+        spawn_obj56_112(x, spawn_arg, z, owner);
+        return rest;
+    case HELPER_KIND_GENERIC_24:
+    case HELPER_KIND_GENERIC_36:
+    case HELPER_KIND_GENERIC_48:
+        return rest_of_generic(spawn_related_object2_battle_spawnRelatedObject2(x, spawn_arg, 0, owner));
+    case HELPER_KIND_GENERIC_VARIANT_2:
+        return rest_of_generic(spawn_related_object2_battle_spawnRelatedObject2Variant2(x, spawn_arg, owner));
+    case HELPER_KIND_GENERIC_VARIANT_4:
+        return rest_of_generic(spawn_related_object2(x, spawn_arg, owner));
+    case HELPER_KIND_GENERIC_VARIANT_6:
+        return rest_of_generic(spawn_related_object2_variant6(x, spawn_arg, owner));
+    case HELPER_KIND_GENERIC_VARIANT_8:
+        return rest_of_generic(spawn_related_object2_variant8(owner, x, spawn_arg));
+    case HELPER_KIND_GENERIC_VARIANT_10:
+        return rest_of_generic(spawn_related_object2_variant10(x, spawn_arg, owner));
+    default:
+        return rest;
+    }
 }
 
-/* Select the spawn helper for this battle object group and kind. */
-void dispatch_spawn_helper(u32 group, u32 kind, u32 spawnArg, u32 owner) {
-    u32 groupOffset = group << 2;
-    u32 helpers = LD32(A_off_8010E0C + groupOffset);
-    u32 address = LD32(helpers + (kind << 2));
-
-    call_spawn_helper(address, groupOffset, kind, spawnArg, owner);
+/* Spawn the helper object that goes with an actor of this type (group) and AI index (kind). */
+void dispatch_spawn_helper(u32 group, u32 kind, u32 spawn_arg, BattleObject *owner) {
+    run_spawn_helper(group, kind, spawn_arg, owner);
 }
 
+/* battle_dispatchSpawnHelperByKind_8010DF6(r0 = group, r1 = kind, r2 = argument, r5 = owner) -> r2, r3, c */
 Next battle_dispatchSpawnHelperByKind_8010DF6(void) {
-    /* every handler of the table puts r4-r7 back, as its callers rely on */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    dispatch_spawn_helper(R0, R1, R2, R5);
+    SpawnHelperRest rest = run_spawn_helper(R0, R1, R2, G(BattleObject, R5));
+    R2 = rest.second, R3 = rest.third;
+    SET_FLAGS_CMP(rest.carry, true);
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -9003,7 +9054,7 @@ linked_spawn_result spawn_object56_linked_to_owner(BattleObject *owner, u32 x, u
 /* Spawn variant 2 of battle object 56 linked to `owner`, and remember it as the owner's
  * second related object. `param` goes into bits 16 and up of the spawn parameters;
  * the shifted value is also what the spawner receives as its y argument. */
-static linked_spawn_result spawn_related_object56_variant(u32 x, u32 param, u32 z, BattleObject *owner) {
+linked_spawn_result spawn_related_object56_variant(u32 x, u32 param, u32 z, BattleObject *owner) {
     u32 shifted_param = param << 16;
     u32 spawn_params = OBJECT56_VARIANT + shifted_param;
 
@@ -9019,7 +9070,7 @@ Next battle_spawnRelatedObject56Variant(void) {
     u32 saved_r4 = R4, owner = R5;
     linked_spawn_result result = spawn_related_object56_variant(R1, R2, R3, G(BattleObject, owner));
     R0 = (u32)(uintptr_t)result.spawned;
-    R2 = result.r2;
+    R2 = result.flag_mask;
     R4 = saved_r4, R5 = owner;
     SET_FLAGS_ADD(result.nz_value, 0);
     RETURN_TO_CALLER();
@@ -9030,19 +9081,17 @@ SpawnedBattleObject spawn_linked_object_object_spawnType55Linked(BattleObject *p
 
 /* Spawn a type-55 object linked to the owner (with params = 0) and keep it in the owner's
  * RelatedObject2 slot. Returns the new object. */
-static u32 spawn_linked_and_store(BattleObject *owner, u32 x, u32 y, u32 z) {
-    BattleObject *spawned = spawn_linked_object_object_spawnType55Linked(owner, x, y, z, 0).object;
-
-    /* the spawn call hands back the new object's address as a number */
-    owner->RelatedObject2Ptr = spawned;
-    return (uintptr_t)spawned;
+SpawnedBattleObject spawn_linked_and_store(BattleObject *owner, u32 x, u32 y, u32 z) {
+    SpawnedBattleObject spawn = spawn_linked_object_object_spawnType55Linked(owner, x, y, z, 0);
+    owner->RelatedObject2Ptr = spawn.object;
+    return spawn;
 }
 
 /* battleObject_spawnLinkedRelatedObject2_8010F7A(r1 r2 r3 r4 r5) -> r0, r3, r4, r5 */
 Next battleObject_spawnLinkedRelatedObject2_8010F7A(void) {
     u32 saved_r4 = R4;
     BattleObject *owner = G(BattleObject, R5);
-    R0 = spawn_linked_and_store(owner, R1, R2, R3);
+    R0 = (u32)(uintptr_t)spawn_linked_and_store(owner, R1, R2, R3).object;
     R4 = saved_r4;
     R5 = (u32)(uintptr_t)owner;
     RETURN_TO_CALLER();
@@ -9058,7 +9107,7 @@ linked_spawn_result spawn_object56_linked_to_owner(BattleObject *owner, u32 x, u
  * owner's second related object. The low half of y is moved into the upper
  * halfword, both for the spawn position and for the spawn parameters.
  * Returns the spawned object, which is what gets stored in the owner. */
-static BattleObject *spawn_delayed_object56(u32 x, u32 y, u32 z, BattleObject *owner) {
+BattleObject *spawn_delayed_object56(u32 x, u32 y, u32 z, BattleObject *owner) {
     u32 shifted_y = y << 16;
     u32 spawn_params = DELAYED_OBJECT56_PARAM + shifted_y;
 
@@ -9088,7 +9137,7 @@ enum {
 
 /* Spawn a type-0x56 battle object linked to the owner and keep it as the owner's RelatedObject2.
  * The variant goes into the third byte of the spawn parameters. */
-static linked_spawn_result spawn_object56_into_related_object2(BattleObject *owner, u32 x, u32 variant, u32 z) {
+linked_spawn_result spawn_object56_into_related_object2(BattleObject *owner, u32 x, u32 variant, u32 z) {
     u32 params =
         OBJECT56_PARAM_BASE_battle_spawnObject56IntoRelatedObject2 + (variant << 16) + OBJECT56_Y_AND_PARAM_TOP;
     linked_spawn_result result = spawn_object56_linked_to_owner(owner, x, OBJECT56_Y_AND_PARAM_TOP, z, params);
@@ -9101,7 +9150,7 @@ Next battle_spawnObject56IntoRelatedObject2(void) {
     u32 entry_r4 = R4, entry_lr = LR;
     BattleObject *owner = G(BattleObject, R5);
     linked_spawn_result result = spawn_object56_into_related_object2(owner, R1, R2, R3);
-    R0 = (u32)(uintptr_t)result.spawned, R1 = result.header_flags, R2 = result.r2;
+    R0 = (u32)(uintptr_t)result.spawned, R1 = result.header_flags, R2 = result.flag_mask;
     SET_FLAGS_ADD(result.nz_value, 0);
     R4 = entry_r4, R5 = (u32)(uintptr_t)owner, LR = entry_lr;
     RETURN_TO_CALLER();
@@ -9119,7 +9168,7 @@ enum {
  * word, on top of the fixed top byte. `x` and `z` pass through to the spawner,
  * and the top byte alone is passed as `y`.
  * Returns the new object, as returned by the spawner. */
-static BattleObject *spawn_object56_as_related2(u32 x, u32 kind, u32 z, BattleObject *owner) {
+BattleObject *spawn_object56_as_related2(u32 x, u32 kind, u32 z, BattleObject *owner) {
     u32 type_bits = SPAWN_PARAMS_TOP_BYTE << 24;
     u32 spawn_params = (kind << 16) + type_bits;
 
@@ -9148,7 +9197,7 @@ linked_spawn_result spawn_object56_linked_to_owner(BattleObject *owner, u32 x, u
 /* Spawn a type 0x56 battle object linked to its owner, with the given Y offset
  * placed in the upper halfword of the parameter word, and remember it as the
  * owner's second related object. Returns the new object. */
-static BattleObject *spawn_object56_at_y_offset(u32 x, u32 y_offset, u32 z, BattleObject *owner) {
+BattleObject *spawn_object56_at_y_offset(u32 x, u32 y_offset, u32 z, BattleObject *owner) {
     u32 params = OBJECT56_PARAM_BASE + (y_offset << 16) + OBJECT56_PARAM_TOP;
 
     /* The spawner's Y argument is the constant used to build the top of the parameter word. */
@@ -9186,7 +9235,7 @@ enum {
  * parent tag (bits 16-23) and the slot into the parameter word. The second
  * spawn takes its first coordinate from what the first spawn hands back.
  * Returns the second helper. */
-static BattleObject *spawn_paired_objects(u32 spawn_x, u32 parent_tag, u32 spawn_z, BattleObject *owner) {
+BattleObject *spawn_paired_objects(u32 spawn_x, u32 parent_tag, u32 spawn_z, BattleObject *owner) {
     linked_spawn_result related =
         spawn_object56_linked_to_owner(owner, spawn_x, RELATED_HELPER_KIND << 24, spawn_z,
                                        (RELATED_HELPER_KIND << 24) + (parent_tag << 16) + RELATED_HELPER_SLOT);
@@ -9220,7 +9269,7 @@ enum { ROM_PARAM_BASE_BYTE0 = 0xF, ROM_PARAM_BASE_BYTE1 = 1 << 8, ROM_PARAM_BASE
 /* Spawn a type 0x56 battle object linked to its owner, with its parameter word
  * built from `variant`, and record it as the owner's second related object.
  * Returns the spawned object. */
-static BattleObject *spawn_object56_with_rom_param(u32 x, u32 variant, u32 z, BattleObject *owner) {
+BattleObject *spawn_object56_with_rom_param(u32 x, u32 variant, u32 z, BattleObject *owner) {
     /* the variant is added into bits 16 and up of the base word */
     u32 romParam = ROM_PARAM_BASE_BYTE0 + (variant << 16) + ROM_PARAM_BASE_BYTE1 + ROM_PARAM_BASE_BYTE3;
 
@@ -9584,7 +9633,7 @@ enum {
 
 /* Spawn the fixed variant of battle object type 0x56 for the owner; the shared
  * helper stores the new object in the owner's RelatedObject2Ptr. */
-static void battle_spawnObj56Variant104(u32 spawn_param, u32 high_arg, u32 extra_param, BattleObject *owner) {
+void battle_spawnObj56Variant104(u32 spawn_param, u32 high_arg, u32 extra_param, BattleObject *owner) {
     store_related_object2(OBJ56_VARIANT_SPAWN_ARG, spawn_param, high_arg, extra_param, owner);
 }
 
@@ -9605,7 +9654,7 @@ enum {
 
 /* Spawn a type 0x56 battle object with the variant 0x108 parameter; the shared spawner stores
  * the new object in the owner's related object slot. The other arguments are forwarded as given. */
-static void spawn_obj56_variant_108(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner) {
+void spawn_obj56_variant_108(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner) {
     store_related_object2(SPAWN_PACKED_VARIANT, second_arg, high_arg, fourth_arg, owner);
 }
 
@@ -9627,7 +9676,7 @@ enum {
 
 /* Spawn battle object type 0x56 linked to the owner, which keeps it in
  * RelatedObject2Ptr. */
-static void spawn_obj56_from_10a(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner) {
+void spawn_obj56_from_10a(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner) {
     store_related_object2(RELATED_OBJECT_LOW_ARG, second_arg, high_arg, fourth_arg, owner);
 }
 
@@ -9648,7 +9697,7 @@ enum {
 
 /* Spawn a type 0x56 battle object linked to the owner, which keeps the new object
  * as its second related object. The other spawn parameters are passed through. */
-static void spawn_related_object56(u32 param1, u32 param2, u32 param3, BattleObject *owner) {
+void spawn_related_object56(u32 param1, u32 param2, u32 param3, BattleObject *owner) {
     store_related_object2(OBJECT56_SPAWN_ARG, param1, param2, param3, owner);
 }
 
@@ -9670,7 +9719,7 @@ enum {
 /* Spawn a type 0x56 battle object linked to the owner and store it in the
  * owner's RelatedObject2Ptr. The other spawn arguments are passed through
  * unchanged from the caller. */
-static void spawn_related_object2_sub_8011308(u32 spawn_arg1, u32 high_arg, u32 spawn_arg3, BattleObject *owner) {
+void spawn_related_object2_sub_8011308(u32 spawn_arg1, u32 high_arg, u32 spawn_arg3, BattleObject *owner) {
     store_related_object2(RELATED_OBJECT2_SPAWN_ARG, spawn_arg1, high_arg, spawn_arg3, owner);
 }
 
@@ -9692,7 +9741,7 @@ enum { OBJ56_SPAWN_PARAM = 0x105 };
 
 /* Spawns an object of type 0x56 linked to the owner, with the spawn parameter above,
  * and passes the caller's other arguments through unchanged. */
-static void spawn_obj56_with_param(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner) {
+void spawn_obj56_with_param(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner) {
     store_related_object2(OBJ56_SPAWN_PARAM, second_arg, high_arg, fourth_arg, owner);
 }
 
@@ -9713,8 +9762,7 @@ enum {
 
 /* Spawn battle object 0x56, variant 0x109, and store it in the parent's second related object.
  * The other arguments are passed through unchanged to the spawner. */
-static void spawn_obj56_variant_109(u32 spawner_arg, u32 spawner_high_arg, u32 spawner_last_arg,
-                                    BattleObject *parent_object) {
+void spawn_obj56_variant_109(u32 spawner_arg, u32 spawner_high_arg, u32 spawner_last_arg, BattleObject *parent_object) {
     store_related_object2(SPAWN_OBJ56_VARIANT_109, spawner_arg, spawner_high_arg, spawner_last_arg, parent_object);
 }
 
@@ -9734,7 +9782,7 @@ void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObje
 
 /* Spawn a type 0x56 battle object with parameter 0x10D and link it to `owner`.
  * x, y and z are forwarded unchanged to the spawner (presumably the spawn position). */
-static void spawn_related_object_10d(u32 x, u32 y, u32 z, BattleObject *owner) {
+void spawn_related_object_10d(u32 x, u32 y, u32 z, BattleObject *owner) {
     store_related_object2(RELATED_OBJECT_SPAWN_PARAM, x, y, z, owner);
 }
 
@@ -9754,7 +9802,7 @@ static const u32 SPAWN_RELATED_OBJECT_ID = 0x10E;
 
 /* Spawn a related object for the owner with a fixed object id; the other three
  * spawn arguments are passed on unchanged. */
-static void spawn_related_object_fwd(u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, BattleObject *owner) {
+void spawn_related_object_fwd(u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, BattleObject *owner) {
     store_related_object2(SPAWN_RELATED_OBJECT_ID, spawn_arg1, spawn_arg2, spawn_arg3, owner);
 }
 
@@ -9775,7 +9823,7 @@ void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObje
 
 /* Spawn a type-56 battle object with parameter 0x112 at the given position,
  * linked to the object that is spawning it. */
-static void spawn_obj56_112(u32 x, u32 y, u32 z, BattleObject *owner) {
+void spawn_obj56_112(u32 x, u32 y, u32 z, BattleObject *owner) {
     store_related_object2(SPAWN_OBJ56_PARAM_sub_801133A, x, y, z, owner);
 }
 
@@ -9836,19 +9884,21 @@ Next battle_spawnObj56StoreRelatedObject2(void) {
 /* Variant number each entry point passes to the shared spawn routine. */
 enum { RELATED_OBJECT2_VARIANT2 = 2 };
 
-/* register form: the shared spawn body (loc_8011368) has no generated wrapper.
- * It spawns the type-1 battle object (kind 0x47) and links it to the battle
- * object in r5 as RelatedObject2Ptr. */
-static void spawn_related_object2_battle_spawnRelatedObject2Variant2(u32 spawn_arg, u32 param, u32 variant) {
-    R1 = spawn_arg;
-    R2 = param;
-    R3 = variant;
-    GUEST_CALL(loc_8011368);
+ChildSpawn spawn_related_object2_battle_spawnRelatedObject2(u32 x, u32 params_high, u32 variant, BattleObject *object);
+
+/* Spawn variant 2 of the related object of a battle object and keep it as RelatedObject2Ptr. */
+ChildSpawn spawn_related_object2_battle_spawnRelatedObject2Variant2(u32 x, u32 params_high, BattleObject *object) {
+    return spawn_related_object2_battle_spawnRelatedObject2(x, params_high, RELATED_OBJECT2_VARIANT2, object);
 }
 
-/* battle_spawnRelatedObject2Variant2(r1 = spawner arg, r2 = halfword param, r5 = battle object) */
+/* battle_spawnRelatedObject2Variant2(r1 = x, r2 = halfword param, r5 = battle object) -> r0 to r3, flags */
 Next battle_spawnRelatedObject2Variant2(void) {
-    spawn_related_object2_battle_spawnRelatedObject2Variant2(R1, R2, RELATED_OBJECT2_VARIANT2);
+    ChildSpawn spawn = spawn_related_object2_battle_spawnRelatedObject2Variant2(R1, R2, G(BattleObject, R5));
+    SET_FLAGS_CMP(RELATED_OBJECT2_VARIANT2, 0u);
+    R0 = (u32)(uintptr_t)spawn.object;
+    R1 = spawn.flagsOrListHead;
+    R2 = spawn.flagBitOrFirstVar;
+    R3 = spawn.extra_var1;
     RETURN_TO_CALLER();
 }
 
@@ -9864,7 +9914,7 @@ ChildSpawn spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(u32 x, u32 y
 
 /* Spawn a type-1 battle object (kind 0x47) and attach it to `parent` as its second
  * related object (0 is stored if none could be spawned). */
-static ChildSpawn spawn_related_object2(u32 spawnArg, u32 param, BattleObject *parent) {
+ChildSpawn spawn_related_object2(u32 spawnArg, u32 param, BattleObject *parent) {
     u32 packedParam = SPAWN_PARAM_BASE | (param << 16);
     ChildSpawn spawn = spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(spawnArg, SPAWN_FIRST_EXTRA_VAR,
                                                                                 SPAWN_VARIANT, packedParam, parent);
@@ -9895,7 +9945,7 @@ ChildSpawn spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(u32 x, u32 y
 
 /* Spawn a t1 battle object (kind 0x47) carrying the caller's halfword parameter and
  * remember it as the battle object's second related object. Returns the spawn result. */
-static ChildSpawn spawn_related_object2_variant6(u32 spawnArg, u32 param, BattleObject *object) {
+ChildSpawn spawn_related_object2_variant6(u32 spawnArg, u32 param, BattleObject *object) {
     u32 params = RELATED_SPAWN_PARAMS | (param << 16);
     ChildSpawn spawn =
         spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(spawnArg, 1, RELATED_VARIANT_6, params, object);
@@ -9927,7 +9977,7 @@ ChildSpawn spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(u32 x, u32 y
 
 /* Spawn a type 1 battle object (kind 0x47) and link it to `object` as its second related object.
  * Unlike the variant 0 entry, this one does not go on to call object_setFlag. */
-static ChildSpawn spawn_related_object2_variant8(BattleObject *object, u32 spawner_arg, u32 halfword_param) {
+ChildSpawn spawn_related_object2_variant8(BattleObject *object, u32 spawner_arg, u32 halfword_param) {
     u32 params = RELATED_OBJECT_PARAMS_LOW | (halfword_param << 16);
     ChildSpawn spawn = spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(spawner_arg, 1, RELATED_OBJECT_VARIANT,
                                                                                 params, object);
@@ -9964,7 +10014,7 @@ ChildSpawn spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(u32 x, u32 y
 /* Spawn the type-1 object (kind 0x47) and link it to the calling battle object
  * as its second related object. Returns what the spawner hands back, including
  * the spawned object. */
-static ChildSpawn spawn_related_object2_variant10(u32 spawnerArg, u32 halfwordParam, BattleObject *battleObject) {
+ChildSpawn spawn_related_object2_variant10(u32 spawnerArg, u32 halfwordParam, BattleObject *battleObject) {
     u32 params = SPAWN_PARAM_BASE_battle_spawnRelatedObject2Variant10_8011362 | (halfwordParam << 16);
     ChildSpawn spawn = spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(spawnerArg, 1, SPAWN_VARIANT_TEN,
                                                                                 params, battleObject);
@@ -9999,8 +10049,7 @@ enum {
  * Spawns the related object of a battle object and links it as RelatedObject2Ptr.
  * The caller's halfword goes in the high half of the spawn params. For variant 0,
  * the new object also gets its flag set. */
-static ChildSpawn spawn_related_object2_battle_spawnRelatedObject2(u32 x, u32 params_high, u32 variant,
-                                                                   BattleObject *object) {
+ChildSpawn spawn_related_object2_battle_spawnRelatedObject2(u32 x, u32 params_high, u32 variant, BattleObject *object) {
     u32 params = RELATED_OBJECT_PARAMS | (params_high << 16);
     ChildSpawn spawn = spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(x, 1, variant, params, object);
 
@@ -10141,7 +10190,7 @@ Next battle_releaseRelatedObject2_801140E(void) {
 
 /* ── battle_dispatchModeOrCategory2Spawn_8011420 ── */
 void dispatch_mode_dispatchMode_8011268(u32 mode, u32 spawn_z, BattleObject *object);
-void dispatch_spawn_helper(u32 group, u32 kind, u32 spawnArg, u32 owner);
+void dispatch_spawn_helper(u32 group, u32 kind, u32 spawnArg, BattleObject *owner);
 
 enum {
     /* helper category table used by the "by kind" spawn dispatch */
@@ -10152,16 +10201,15 @@ enum {
 };
 
 /* A zero selector runs the mode handler for mode_value. Any other selector is the kind
- * of a helper to spawn for the owner object.
+ * of a helper to spawn for the object.
  * Returns which object is current afterwards: a mode handler may switch to another one,
  * while a helper spawn always keeps the caller's. */
-u32 dispatch_mode_or_spawn_helper(u32 selector, u32 mode_value, u32 helper_arg, u32 spawn_z, BattleObject *object,
-                                  u32 owner) {
+u32 dispatch_mode_or_spawn_helper(u32 selector, u32 mode_value, u32 helper_arg, u32 spawn_z, BattleObject *object) {
     if (selector == 0) {
         dispatch_mode_dispatchMode_8011268(mode_value, spawn_z, object);
         return OBJECT_FROM_CALLEE;
     }
-    dispatch_spawn_helper(SPAWN_CATEGORY_HELPER, selector, helper_arg, owner);
+    dispatch_spawn_helper(SPAWN_CATEGORY_HELPER, selector, helper_arg, object);
     return OBJECT_FROM_CALLER;
 }
 
@@ -10169,7 +10217,7 @@ u32 dispatch_mode_or_spawn_helper(u32 selector, u32 mode_value, u32 helper_arg, 
 Next battle_dispatchModeOrCategory2Spawn_8011420(void) {
     u32 saved_r4 = R4;
     u32 object = R5;
-    u32 keep = dispatch_mode_or_spawn_helper(R0, R1, R2, R3, G(BattleObject, R5), R5);
+    u32 keep = dispatch_mode_or_spawn_helper(R0, R1, R2, R3, G(BattleObject, R5));
     R5 = (R5 & ~keep) | (object & keep);
     R4 = saved_r4;
     RETURN_TO_CALLER();
@@ -10830,7 +10878,7 @@ enum {
 
 DamageOutcome apply_collision_damage(u32 kind, u32 spawnArg2, BattleObject *object, bool carry, bool overflow,
                                      u32 *lastDataAddress);
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* Pick CMP operands that set exactly this carry and overflow pair. */
@@ -10848,8 +10896,7 @@ static CmpOperands_object_applyDamage cmp_operands_for_cv_object_applyDamage(boo
 
 /* If the object took damage, spawn the hit effect at its position and play the hit sound.
  * The damage result is returned unchanged. The two slots receive what the damage handling
- * leaves behind on no hit; on a hit they hold the effect's Y and Z for the spawn, which may
- * replace them. */
+ * leaves behind on no hit; on a hit, what the spawn of the effect reports. */
 static DamageResult apply_damage_with_effect(u32 hit_kind, u32 spawn_arg, BattleObject *object, u32 *kind_or_mask,
                                              u32 *data_address) {
     /* The entry carry and overflow only feed the callee's flags, which are replaced below. */
@@ -10866,9 +10913,9 @@ static DamageResult apply_damage_with_effect(u32 hit_kind, u32 spawn_arg, Battle
     u32 effect_x = object->XCoord;
     u32 effect_y = object->YCoord;
     u32 effect_z = object->ZCoord;
-    *kind_or_mask = effect_y;
-    *data_address = effect_z;
-    spawn_effect_object_0(effect_x, effect_y, effect_z, 0);
+    SpawnedBattleObject effect = spawn_effect_object_0_report(effect_x, effect_y, effect_z, 0);
+    *kind_or_mask = effect.neighbor_or_slot_mask;
+    *data_address = effect.z_or_pool_end;
 
     /* The sound call takes whatever the spawn left in the first slot. */
     SoundQueueFlags sound = play_sound_effect(SOUND_HIT_BOMB_1, *kind_or_mask);
@@ -10930,22 +10977,18 @@ Next object_lerpPos(void) {
 /* ── object_setAttack0 ── */
 ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c);
 
-enum { AI_ATTACK_VARS_OFFSET_object_setAttack0 = offsetof(AIData, AttackVars) };
-
 /* Start a type 0 attack: set the action and clear the attack state. Returns 0, the value the clear wrote. */
-/* register form: callers hand on the target object that the attack start leaves in r1 */
-u32 set_attack_zero(u32 attack, u32 object) {
-    R1 = set_object_attack(G(BattleObject, object), attack, 0).targetClearValue;
+/* register form: about 30 callers hand on the target object that the attack start leaves in r1 */
+u32 set_attack_zero(u32 attack, BattleObject *object) {
+    R1 = set_object_attack(object, attack, 0).targetClearValue;
     return 0;
 }
 
 /* object_setAttack0(r0 = action, r5 = battle object) -> r0 = 0, r1 = target object, r2 = 0, flags */
 Next object_setAttack0(void) {
-    R0 = set_attack_zero(R0, R5);
-    R2 = 0;
-    SET_FLAGS_ADD((u32)(uintptr_t)G(BattleObject, R5)->AIDataPtr,
-                  AI_ATTACK_VARS_OFFSET_object_setAttack0); /* C and V */
-    SET_FLAGS_NZ(0);
+    ClearPwrAtkResult cleared = set_object_attack(G(BattleObject, R5), R0, 0);
+    R0 = 0, R1 = cleared.targetClearValue, R2 = 0;
+    SET_FLAGS_ADD((u32)(uintptr_t)cleared.aiData, oAIData_AttackVars);
     RETURN_TO_CALLER();
 }
 
@@ -10953,27 +10996,27 @@ Next object_setAttack0(void) {
 ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c);
 
 /* Start a type 1 attack: set the action and clear the attack state. */
-/* register form: callers hand on the target object that the attack start leaves in r1 */
-void set_attack1(u32 attack, u32 object) {
-    R1 = set_object_attack(G(BattleObject, object), attack, 1).targetClearValue;
+void set_attack1(u32 attack, BattleObject *object) {
+    set_object_attack(object, attack, 1);
 }
 
 Next object_setAttack1(void) {
-    set_attack1(R0, R5);
+    set_attack1(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── object_setAttack2 ── */
 ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c);
 
+enum { ATTACK2_UNK_1C = 2 /* value of Unk_1c for a type 2 attack */ };
+
 /* Start a type 2 attack: set the action and clear the attack state. */
-/* register form: callers hand on the target object that the attack start leaves in r1 */
-void start_attack2(u32 action, u32 object) {
-    R1 = set_object_attack(G(BattleObject, object), action, 2).targetClearValue;
+void start_attack2(u32 action, BattleObject *object) {
+    set_object_attack(object, action, ATTACK2_UNK_1C);
 }
 
 Next object_setAttack2(void) {
-    start_attack2(R0, R5);
+    start_attack2(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11006,21 +11049,19 @@ Next object_setAttack3(void) {
 /* ── object_setAttack4 ── */
 ClearPwrAtkResult set_object_attack(BattleObject *object, u32 action, u32 unk1c);
 
-enum { AI_ATTACK_VARS_OFFSET_object_setAttack4 = offsetof(AIData, AttackVars) };
+enum { ATTACK4_UNK_1C = 4 /* value of Unk_1c for a type 4 attack */ };
 
 /* Start a type 4 attack: set the action and clear the attack state. */
-/* register form: callers hand on the target object that the attack start leaves in r1 */
-void start_attack4(u32 action, u32 object) {
-    R1 = set_object_attack(G(BattleObject, object), action, 4).targetClearValue;
+/* register form: about 10 callers hand on the target object that the attack start leaves in r1 */
+void start_attack4(u32 action, BattleObject *object) {
+    R1 = set_object_attack(object, action, ATTACK4_UNK_1C).targetClearValue;
 }
 
 /* object_setAttack4(r0 = action, r5 = battle object) -> r0 = 0, r1 = target object, flags */
 Next object_setAttack4(void) {
-    start_attack4(R0, R5);
-    R0 = 0;
-    SET_FLAGS_ADD((u32)(uintptr_t)G(BattleObject, R5)->AIDataPtr,
-                  AI_ATTACK_VARS_OFFSET_object_setAttack4); /* C and V */
-    SET_FLAGS_NZ(0);
+    ClearPwrAtkResult cleared = set_object_attack(G(BattleObject, R5), R0, ATTACK4_UNK_1C);
+    R0 = 0, R1 = cleared.targetClearValue;
+    SET_FLAGS_ADD((u32)(uintptr_t)cleared.aiData, oAIData_AttackVars);
     RETURN_TO_CALLER();
 }
 
@@ -11067,7 +11108,7 @@ Next loc_8011698(void) {
 }
 
 /* ── aiAttack_initVarsAndStart_80116AE ── */
-void start_attack4(u32 action, u32 object);
+void start_attack4(u32 action, BattleObject *object);
 AttackStepResult_aiAttack_stepStateMachine_80EB04C step_attack_state_machine(u32 object, AIAttackVars *attack_vars,
                                                                              u32 entry_r4, u32 entry_r6);
 
@@ -11087,7 +11128,7 @@ AttackStepResult_aiAttack_stepStateMachine_80EB04C start_ai_attack_aiAttack_init
     attackVars->AttackVariant = difficultyTier;
     attackVars->TargetObjectPtr = NULL;
 
-    start_attack4(AI_ATTACK_ACTION, (uintptr_t)battleObject);
+    start_attack4(AI_ATTACK_ACTION, battleObject);
     return step_attack_state_machine((uintptr_t)battleObject, attackVars, (uintptr_t)aiData, callerValue);
 }
 
@@ -11115,7 +11156,7 @@ Next aiAttack_initVarsAndStart_80116AE(void) {
 }
 
 /* ── aiAttack_startBoostedAttack ── */
-void start_attack4(u32 action, u32 object);
+void start_attack4(u32 action, BattleObject *object);
 AttackStepResult_aiAttack_stepStateMachine_80EB04C step_attack_state_machine(u32 object, AIAttackVars *attack_vars,
                                                                              u32 entry_r4, u32 entry_r6);
 
@@ -11136,7 +11177,7 @@ AttackStepResult_aiAttack_stepStateMachine_80EB04C start_boosted_attack(u32 boos
     ai_vars->AttackVariant = 1;
     ai_vars->TargetObjectPtr = NULL;
 
-    start_attack4(BOOSTED_ATTACK_ACTION, (uintptr_t)object);
+    start_attack4(BOOSTED_ATTACK_ACTION, object);
     return step_attack_state_machine((uintptr_t)object, ai_vars, caller_ai_data, caller_ai_state);
 }
 

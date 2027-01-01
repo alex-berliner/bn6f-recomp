@@ -6045,7 +6045,6 @@ Next convertXYToPanelXY_800E258(void) {
 #define PANEL_STRIDE_X 0x28
 #define PANEL_STRIDE_Y 0x18
 #define PANEL_X_ORIGIN 0xFF740000u /* -140 px, 16.16 */
-#define PANEL_Y_ORIGIN 0xFFEC0000u /* -20 px, 16.16 */
 
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row) {
     /* The original sign-extends the low byte of each argument. */
@@ -6070,37 +6069,23 @@ Next object_getCoordinatesForPanels(void) {
 }
 
 /* ── object_setCoordinatesFromPanels ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2;
-    bool z, n, c, v;
-} call_object_getCoordinatesForPanels_result;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result call_object_getCoordinatesForPanels(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result){
-        R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
 
-/* object_setCoordinatesFromPanels: 0800E29C-0800E2AC THUMB, bn6f object.s:4912
- * Reads the object's panel X/Y, converts them to pixel coordinates via
- * object_getCoordinatesForPanels, and stores the result in the object.
- * The flags and r0-r2 are left as the callee left them. */
+/* Put the object at the centre of the panel it is on. */
 void set_coordinates_from_panels(BattleObject *battleObject) {
-    u8 panelX = battleObject->PanelX;
-    u8 panelY = battleObject->PanelY;
-
-    call_object_getCoordinatesForPanels_result coords = call_object_getCoordinatesForPanels(panelX, panelY);
-
-    battleObject->XCoord = coords.r0;
-    battleObject->YCoord = coords.r1;
+    PanelPos_object_getCoordinatesForPanels position =
+        panel_to_screen_coords(battleObject->PanelX, battleObject->PanelY);
+    battleObject->XCoord = position.x;
+    battleObject->YCoord = position.y;
 }
 
-/* object_setCoordinatesFromPanels(r5 = battle object) */
+/* object_setCoordinatesFromPanels(r5 = battle object) -> r0, r1 = the new coordinates, r2 */
 Next object_setCoordinatesFromPanels(void) {
-    set_coordinates_from_panels(G(BattleObject, R5));
+    BattleObject *object = G(BattleObject, R5);
+    set_coordinates_from_panels(object);
+    R0 = object->XCoord;
+    R1 = object->YCoord;
+    R2 = PANEL_Y_ORIGIN;
     RETURN_TO_CALLER();
 }
 
@@ -6301,13 +6286,13 @@ typedef struct {
 
 TableEntryFields read_table_entry(u32 index);
 void object_add_hp(BattleObject *object, s32 amount);
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 SpawnRelatedResult_sub_80E37D2 spawn_related_object_sub_80E37D2(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z,
                                                                 u32 spawn_params, BattleObject *related, u32 damage,
                                                                 u32 chip_id_word);
 QueueResult queue_effect_with_head(u32 effect_id, u32 kind, u32 payload, u32 aux);
-void spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(u32 panelX, u32 panelY);
+SpawnedBattleObject spawn_panel_effect_report(u32 panelX, u32 panelY);
 u32 clear_impact_slot(u32 slotIndex, u32 unlinked);
 
 enum {
@@ -6317,8 +6302,6 @@ enum {
 
 /* added to the HP amount when it is handed to the special effect object */
 #define SPECIAL_EFFECT_DAMAGE_BITS (0x1E << 16)
-/* height at which the panel effect appears over the object's panel */
-#define PANEL_EFFECT_HEIGHT (0x20 << 16)
 
 /* Damage/heal a battle object. If special handling is requested and the opposing
  * side's table entry is HP_TO_EFFECT_ENTRY_ID, the HP change is turned into a
@@ -6336,9 +6319,9 @@ static HpChangeOutcome resolve_hp_change(u32 hp, u32 checkSpecial, u32 spawnPara
                                                  hp + SPECIAL_EFFECT_DAMAGE_BITS, entry.hw_00);
 
             queue_effect_with_head(obj->Alliance, 1, special.object, (uintptr_t)special.related);
-            spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(obj->PanelX, obj->PanelY);
+            SpawnedBattleObject panel_effect = spawn_panel_effect_report(obj->PanelX, obj->PanelY);
             clear_impact_slot(obj->Alliance ^ 1, 0);
-            return (HpChangeOutcome){1, PANEL_EFFECT_HEIGHT};
+            return (HpChangeOutcome){1, panel_effect.z_or_pool_end};
         }
     }
 
@@ -6349,9 +6332,9 @@ static HpChangeOutcome resolve_hp_change(u32 hp, u32 checkSpecial, u32 spawnPara
     u32 x = obj->XCoord;
     u32 y = obj->YCoord;
     u32 z = obj->ZCoord;
-    spawn_effect_object_0(x, y, z, HIT_SPARK_PARAMS);
+    SpawnedBattleObject spark = spawn_effect_object_0_report(x, y, z, HIT_SPARK_PARAMS);
     play_sound_effect(SOUND_UNK_8A, y);
-    return (HpChangeOutcome){0, z};
+    return (HpChangeOutcome){0, spark.z_or_pool_end};
 }
 
 /* Returns 1 if the special path was taken, 0 if HP was applied normally. */

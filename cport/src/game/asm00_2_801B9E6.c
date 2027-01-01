@@ -7704,9 +7704,8 @@ enum {
 
 /* Register the battle object in the custom-arm table, unless it is already there.
  * searchResult receives the number of slots left in the search if the object is
- * already registered, or 0 if the table is full. When a slot is claimed it is set
- * to the object's DirectionFlip before the position lookup, and then holds
- * whatever that lookup leaves there. */
+ * already registered, or 0 if the table is full. When a slot is claimed it is the
+ * table offset that the position lookup reports. */
 void register_custom_arm(BattleObject *battleObject, u32 *searchResult) {
     u32 invert;
     u32 index;
@@ -7729,9 +7728,9 @@ void register_custom_arm(BattleObject *battleObject, u32 *searchResult) {
         slot = &dword_20352E0[index];
         if (slot->unk_00_u8 == 0) {
             slot->unk_03 = invert;
-            *searchResult = battleObject->DirectionFlip;
-            position =
-                get_battle_arm_position(battleObject->NameID, CUSTOM_ARM_POSE, battleObject->Alliance, *searchResult);
+            position = get_battle_arm_position(battleObject->NameID, CUSTOM_ARM_POSE, battleObject->Alliance,
+                                               battleObject->DirectionFlip);
+            *searchResult = position.table_offset;
             slot->unk_01 = position.x;
             slot->unk_02 = -position.y - ARM_HEIGHT_BIAS;
             slot->unk_04 = battleObject;
@@ -7752,20 +7751,7 @@ Next battleObject_registerCustomArm_801DB84(void) {
 }
 
 /* ── battleRefreshTrackedObjectArmPos_801DBD4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5;
-} call_getBattleArmPositionMaybe_8018810_result;
-/* register form: generated wrapper: getBattleArmPositionMaybe_8018810 has no typed C interface yet */
-static inline call_getBattleArmPositionMaybe_8018810_result call_getBattleArmPositionMaybe_8018810(u32 r0, u32 r1,
-                                                                                                   u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(getBattleArmPositionMaybe_8018810);
-    return (call_getBattleArmPositionMaybe_8018810_result){R0, R1, R2, R3, R4, R5};
-}
+ArmPosition_getBattleArmPositionMaybe_8018810 get_battle_arm_position(s32 id, u32 pose, u32 facing_a, u32 facing_b);
 
 /* battleRefreshTrackedObjectArmPos_801DBD4: 0801DBD4-0801DC06 THUMB, bn6f asm00_2.s:31691
  *
@@ -7773,58 +7759,37 @@ static inline call_getBattleArmPositionMaybe_8018810_result call_getBattleArmPos
  * u8 in_use at +0, u32 object at +4, arm bytes written at +1 and +2).
  * If found, recomputes the arm position for that slot. If not, leaves the slot table alone.
  */
-#define ARM_TRACK_SLOT_COUNT 6
+enum {
+    ARM_TRACK_SLOT_COUNT = 6,
+    TRACKED_ARM_POSE = 3,
+    TRACKED_ARM_RAISE = 8 /* pixels */
+};
 
-ArmRefreshResult refresh_tracked_arm_pos(BattleObject *object, u32 r1_in) {
-    ArmRefreshResult res;
-    Rec_dword_20352E0 *entry = dword_20352E0;
-    u32 slot;
-    u8 flag = 0;
-    bool found = false;
+/* unchanged is handed back as the result's arm_y when no slot tracks the object. */
+ArmRefreshResult refresh_tracked_arm_pos(BattleObject *object, u32 unchanged) {
+    for (u32 slot = 0; slot < ARM_TRACK_SLOT_COUNT; slot++) {
+        Rec_dword_20352E0 *entry = &dword_20352E0[slot];
 
-    /* Find the slot that tracks this object. Only slots in use are compared. */
-    for (slot = 0; slot < ARM_TRACK_SLOT_COUNT; slot++) {
-        flag = entry->unk_00_u8;
-        if (flag != 0 && entry->unk_04 == object) {
-            found = true;
-            break;
+        if (entry->unk_00_u8 == 0 || entry->unk_04 != object) {
+            continue;
         }
-        entry += 1;
-    }
 
-    if (!found) {
-        res.r1 = r1_in;
-        res.r2 = flag;
-        res.r3 = 0;
-        res.cmp_lhs = 1;
-        res.cmp_rhs = 1;
-        return res;
-    }
+        ArmPosition_getBattleArmPositionMaybe_8018810 position =
+            get_battle_arm_position(object->NameID, TRACKED_ARM_POSE, object->Alliance, object->DirectionFlip);
+        u32 arm_y = -position.y - TRACKED_ARM_RAISE;
 
-    /* Ask the arm-position routine for this object's values. */
-    {
-        call_getBattleArmPositionMaybe_8018810_result pos =
-            call_getBattleArmPositionMaybe_8018810(object->NameID, 3, object->Alliance, object->DirectionFlip);
-
-        /* Store the arm X byte and the negated, offset Y byte into the slot. */
-        u32 negated = 0u - pos.r1;
-        u32 arm_y = negated - 8;
-        entry->unk_01 = pos.r0;
+        entry->unk_01 = position.x;
         entry->unk_02 = arm_y;
-
-        res.r1 = arm_y;
-        res.r2 = pos.r2;
-        res.r3 = pos.r3;
-        res.cmp_lhs = negated;
-        res.cmp_rhs = 8;
+        return (ArmRefreshResult){arm_y, position.table_offset};
     }
-    return res;
+
+    return (ArmRefreshResult){unchanged, 0};
 }
 
 Next battleRefreshTrackedObjectArmPos_801DBD4(void) {
     ArmRefreshResult res = refresh_tracked_arm_pos(G(BattleObject, R5), R1);
-    R1 = res.r1;
-    R3 = res.r3;
+    R1 = res.arm_y;
+    R3 = res.table_offset;
     RETURN_TO_CALLER();
 }
 

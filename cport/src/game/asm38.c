@@ -921,7 +921,7 @@ Next sprite_pushGfxRequest(void) {
 }
 
 /* ── sprite_projectWorldToScreen_300631C ── */
-s32 check_z_coord_modifiers(u32 object);
+s32 check_z_coord_modifiers(SourceCoords *object);
 
 enum {
     SPRITE_FLAG_RAW_Z = 0x04,   /* sprite flag bit: use the stored Z for both heights */
@@ -954,7 +954,7 @@ static SpriteProjection project_sprite_to_screen(Rec_project_sprite_to_screen_ob
     if (sprite->unk_03 & SPRITE_FLAG_RAW_Z) {
         z_term = obj_pos->unk_08;
     } else {
-        z_term = check_z_coord_modifiers((uintptr_t)obj_pos) << 16;
+        z_term = check_z_coord_modifiers((SourceCoords *)obj_pos) << 16;
     }
 
     Camera *cam = eToolkit.CameraPtr;
@@ -3204,175 +3204,109 @@ Next getSecondaryElementWeaknessMultipler_30074e2(void) {
 }
 
 /* ── _object_removeCollisionData ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 flip_direction(u32 a, u32 b);
+PanelOnGrid panel_on_grid(u32 column, u32 row);
+CollisionBitClear test_and_clear_collision_index_bit(u32 column, u32 row, CollisionData *collisionData);
+PanelFlagsRefresh refresh_panel_flags(u32 panelX, u32 panelY, u32 previousMask);
+u32 link_panel_collisions(u32 panel_x, u32 panel_y, CollisionData *collision, u32 paused_value);
+void object_applyElementPanelRules(u32 x, u32 y, CollisionData *collision, u32 *outValue, u32 *outDetail,
+                                   u32 *outTypeFlags, SetPanelTypeResult *outChange, u32 *old_type_out);
+
+/* One entry of a region's panel offset list. */
 typedef struct {
-    u32 r0, r3;
-    bool z, n;
-} call_object_testAndClearCollisionIndexBit_result;
-/* register form: generated wrapper: object_testAndClearCollisionIndexBit has no typed C interface yet */
-static inline call_object_testAndClearCollisionIndexBit_result call_object_testAndClearCollisionIndexBit(u32 r0, u32 r1,
-                                                                                                         u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(object_testAndClearCollisionIndexBit);
-    return (call_object_testAndClearCollisionIndexBit_result){R0, R3, ZERO_FLAG(), NEGATIVE_FLAG()};
+    s8 dx;
+    s8 dy;
+} RemovalPanelOffset;
+
+enum {
+    REMOVAL_REGION_WHOLE_FIELD = 0x80, /* region bit: every panel of the field instead of an offset list */
+    REMOVAL_OFFSET_LIST_END = 0x7F,    /* dx value that ends a panel offset list */
+    REMOVAL_LAST_COLUMN = 6,
+    REMOVAL_LAST_ROW = 3
+};
+
+/* After the collision index bit was cleared on a panel: refresh the panel's flags, link the collisions on it and
+ * apply the element rules. */
+static void update_released_panel(u32 panel_x, u32 panel_y, CollisionData *collision, CollisionRemoval *removal) {
+    PanelFlagsRefresh refresh = refresh_panel_flags(panel_x, panel_y, removal->mask);
+    removal->table_value = link_panel_collisions(panel_x, panel_y, collision, refresh.lastFlagsOrIndex);
+
+    removal->value = panel_x;
+    removal->detail = panel_y;
+    removal->mask = (uintptr_t)collision;
+    SetPanelTypeResult change = {removal->table_value, 0};
+    object_applyElementPanelRules(panel_x, panel_y, collision, &removal->value, &removal->detail, &removal->mask,
+                                  &change, &removal->table_value);
+    removal->table_value = change.old_type_or_index;
 }
 
-/* register form: generated wrapper: _object_updatePanelParameters has no typed C interface yet */
-static inline void call__object_updatePanelParameters(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(_object_updatePanelParameters);
+/* Clear the collision index bit on a panel. Returns whether it was set. */
+static bool clear_panel_bit(u32 panel_x, u32 panel_y, CollisionData *collision, CollisionRemoval *removal) {
+    CollisionBitClear cleared = test_and_clear_collision_index_bit(panel_x, panel_y, collision);
+    removal->value = cleared.oldWord;
+    removal->detail = cleared.newWord;
+    removal->mask = cleared.bitMask;
+    removal->table_value = cleared.wordAddr;
+    return (cleared.oldWord & cleared.bitMask) != 0;
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7;
-} call_object_linkCollisionData_result;
-/* register form: generated wrapper: object_linkCollisionData has no typed C interface yet */
-static inline call_object_linkCollisionData_result call_object_linkCollisionData(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(object_linkCollisionData);
-    return (call_object_linkCollisionData_result){R3, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r0, r3, r4, r5, r6, r7;
-} call_object_applyElementPanelRules_3007708_result;
-/* register form: generated wrapper: object_applyElementPanelRules_3007708 has no typed C interface yet */
-static inline call_object_applyElementPanelRules_3007708_result call_object_applyElementPanelRules_3007708(u32 r0,
-                                                                                                           u32 r1,
-                                                                                                           u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(object_applyElementPanelRules_3007708);
-    return (call_object_applyElementPanelRules_3007708_result){R0, R3, R4, R5, R6, R7};
-}
-
-/* Panel offset lists end with the signed byte 0x7F. */
-#define PANEL_LIST_END 0x7F
-
-/* What the function leaves behind: the final r0, the registers the original's
- * push/pop restores (r4-r7), and the flags of the original's last CMP. */
-typedef struct {
-    u32 r0;
-    u32 r4, r5, r6, r7;
-    u32 flagLhs; /* final flags are those of CMP flagLhs, flagRhs */
-    u32 flagRhs;
-} RemoveCollisionExit;
-
-/* object_getFlipDirection(r0 = alliance, r1 = flip) -> r0, called through a code pointer.
- * The pointer is loaded into r2, where the original leaves it. */
-static u32 object_getFlipDirection_call(
-    u32 alliance, u32 flip) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = alliance;
-    R1 = flip;
-    R2 = A_object_getFlipDirection + 1;
-    GUEST_CALL(object_getFlipDirection);
-    return R0;
-}
-
-/* object_isValidPanel(r0 = panel X, r1 = panel Y, r2 = collision data), called through a
- * code pointer that is loaded into r3, where the original leaves it.
- * Returns the Z flag, which is set when the panel is NOT valid. */
-static bool object_isValidPanel_zero(
-    u32 panelX, u32 panelY, u32 collision) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = panelX;
-    R1 = panelY;
-    R2 = collision;
-    R3 = A_object_isValidPanel + 1;
-    GUEST_CALL(object_isValidPanel);
-    return ZERO_FLAG();
-}
-
-/* Region bit 0x80 set: visit every panel of the 6x3 grid (columns 1..6, rows 1..3).
- * entryR4 is passed on to _object_updatePanelParameters unchanged. */
-static RemoveCollisionExit clear_grid_panels(u32 entryR4, u32 collision) {
-    u32 lastR0 = 0;
-
-    for (u32 row = 1; row <= 3; row++) {
-        for (u32 column = 1; column <= 6; column++) {
-            call_object_testAndClearCollisionIndexBit_result cleared =
-                call_object_testAndClearCollisionIndexBit(column, row, collision);
-            lastR0 = cleared.r0;
-
+/* Take the collision off every panel of the field. */
+static CollisionRemoval clear_field_panels(CollisionData *collision) {
+    CollisionRemoval removal = {0};
+    u32 row;
+    for (row = 1; row <= REMOVAL_LAST_ROW; row++) {
+        for (u32 column = 1; column <= REMOVAL_LAST_COLUMN; column++) {
             /* Only panels whose collision bit was actually cleared get refreshed. */
-            if (!cleared.z) {
-                call__object_updatePanelParameters(column, row, entryR4, collision, column, row);
-                call_object_linkCollisionData(column, row, collision);
-                call_object_applyElementPanelRules_3007708_result applied =
-                    call_object_applyElementPanelRules_3007708(column, row, collision);
-                lastR0 = applied.r0;
+            if (clear_panel_bit(column, row, collision, &removal)) {
+                update_released_panel(column, row, collision, &removal);
             }
         }
     }
-
-    /* The last compare in the original is cmp r7 (= 4), #3. */
-    return (RemoveCollisionExit){.r0 = lastR0, .flagLhs = 4, .flagRhs = 3};
+    removal.compared = row;
+    removal.limit = REMOVAL_LAST_ROW;
+    return removal;
 }
 
-/* Region bit 0x80 clear: walk the (dx, dy) offset list for this region, relative to the
- * panel that the object occupies, flipped by its facing direction. entryR7 is passed on
- * to _object_updatePanelParameters unchanged. */
-static RemoveCollisionExit clear_shape_panels(u32 region, CollisionData *collision_addr, u32 entryR7) {
-    CollisionData *collision = collision_addr;
-    u32 listPtr = (u32)(uintptr_t)PanelOffsetListsPointerTable[region];
-    u32 flip = object_getFlipDirection_call(collision->Alliance, collision->Flip);
+/* Take the collision off the panels of its region's offset list: panels relative to the one the object
+ * occupies, mirrored by its facing direction. */
+static CollisionRemoval clear_listed_panels(CollisionData *collision, u32 entry_table_value) {
+    const RemovalPanelOffset *offset = (const RemovalPanelOffset *)PanelOffsetListsPointerTable[collision->Region];
+    u32 direction = flip_direction(collision->Alliance, collision->Flip);
+    CollisionRemoval removal = {
+        .detail = collision->Flip, .mask = A_object_getFlipDirection + 1, .table_value = entry_table_value};
 
-    while (LDS8(listPtr) != PANEL_LIST_END) {
-        u32 panelX = LDS8(listPtr) * flip + collision->PanelX;
-        u32 panelY = LDS8(listPtr + 1) + collision->PanelY;
-
-        /* Skip offsets that fall outside the battlefield. */
-        if (!object_isValidPanel_zero(panelX, panelY, (u32)(uintptr_t)collision_addr)) {
-            call_object_testAndClearCollisionIndexBit(panelX, panelY, (u32)(uintptr_t)collision_addr);
-            call__object_updatePanelParameters(panelX, panelY, listPtr, (u32)(uintptr_t)collision_addr, flip, entryR7);
-            call_object_linkCollisionData(panelX, panelY, (u32)(uintptr_t)collision_addr);
-            call_object_applyElementPanelRules_3007708(panelX, panelY, (u32)(uintptr_t)collision_addr);
+    for (; offset->dx != REMOVAL_OFFSET_LIST_END; offset++) {
+        u32 panel_x = offset->dx * direction + collision->PanelX;
+        u32 panel_y = offset->dy + collision->PanelY;
+        PanelOnGrid on_grid = panel_on_grid(panel_x, panel_y);
+        if (on_grid.valid) {
+            clear_panel_bit(panel_x, panel_y, collision, &removal);
+            update_released_panel(panel_x, panel_y, collision, &removal);
+        } else {
+            removal.detail = on_grid.row;
+            removal.mask = (uintptr_t)collision;
+            removal.table_value = A_object_isValidPanel + 1;
         }
-        listPtr += 2;
     }
-
-    /* The loop ends on cmp r0, #0x7F with r0 = 0x7F. */
-    return (RemoveCollisionExit){.r0 = PANEL_LIST_END, .flagLhs = PANEL_LIST_END, .flagRhs = PANEL_LIST_END};
+    removal.value = removal.compared = removal.limit = REMOVAL_OFFSET_LIST_END;
+    return removal;
 }
 
-/* Remove the battle object's collision data from every panel it touches. */
-static RemoveCollisionExit remove_collision_data(BattleObject *battleObject, u32 entryR4, u32 entryR6, u32 entryR7) {
-    CollisionData *collision = battleObject->CollisionDataPtr;
-    u32 region = collision->Region;
-    RemoveCollisionExit exit;
-
-    if (region & 0x80) {
-        exit = clear_grid_panels(entryR4, (uintptr_t)collision);
-    } else {
-        exit = clear_shape_panels(region, collision, entryR7);
+/* Take the collision off every panel its region covers. entry_table_value is handed back if the region covers none. */
+CollisionRemoval take_collision_off_panels(CollisionData *collision, u32 entry_table_value) {
+    if (collision->Region & REMOVAL_REGION_WHOLE_FIELD) {
+        return clear_field_panels(collision);
     }
-
-    /* The original pops r4-r7 back to their entry values before returning. */
-    exit.r4 = entryR4;
-    exit.r5 = (u32)(uintptr_t)battleObject;
-    exit.r6 = entryR6;
-    exit.r7 = entryR7;
-    return exit;
+    return clear_listed_panels(collision, entry_table_value);
 }
 
-/* _object_removeCollisionData: r5 = battle object; r4, r6, r7 are restored on return. */
+/* _object_removeCollisionData(r5 = battle object) -> r0 to r3, flags; r4 to r7 are restored on return. */
 Next _object_removeCollisionData(void) {
-    RemoveCollisionExit exit = remove_collision_data(G(BattleObject, R5), R4, R6, R7);
-    R0 = exit.r0;
-    R4 = exit.r4;
-    R5 = exit.r5;
-    R6 = exit.r6;
-    R7 = exit.r7;
-    SET_FLAGS_CMP(exit.flagLhs, exit.flagRhs);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    CollisionRemoval removal = take_collision_off_panels(G(BattleObject, R5)->CollisionDataPtr, R3);
+    R0 = removal.value, R1 = removal.detail, R2 = removal.mask, R3 = removal.table_value;
+    SET_FLAGS_CMP(removal.compared, removal.limit);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -3661,7 +3595,7 @@ Next object_applyElementPanelRules_3007708(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     SetPanelTypeResult panelChange = {R3, 0};
     object_applyElementPanelRules(R0, R1, G(CollisionData, R2), &R0, &R1, &R2, &panelChange, &R3);
-    R3 = panelChange.r3;
+    R3 = panelChange.old_type_or_index;
     R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;
     RETURN_TO_CALLER();
 }

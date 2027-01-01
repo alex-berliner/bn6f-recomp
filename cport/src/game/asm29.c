@@ -65,7 +65,7 @@ u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHe
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-s32 check_z_coord_modifiers(u32 object);
+s32 check_z_coord_modifiers(SourceCoords *object);
 u32 apply_layer_effect_to_ow_object(LayerPoint *object);
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
@@ -94,7 +94,7 @@ ObjectEventResult init_map_object_sprite(OverworldMapObject *obj, Rec_apply_entr
         /* Look up the layer with the height taken from the map's Z modifier,
          * then restore the object's real height. */
         s32 saved_z = obj->Z;
-        u32 modified_z = check_z_coord_modifiers((uintptr_t)&obj->Coords);
+        u32 modified_z = check_z_coord_modifiers((SourceCoords *)&obj->Coords);
         obj->Z = modified_z << 16;
         priority = apply_layer_effect_to_ow_object((LayerPoint *)&obj->Coords);
         obj->Z = saved_z;
@@ -527,7 +527,7 @@ Next menu_stateDispatch_80A4BDC(void) {
 
 /* ── sprite_setupEffect_80A4BFC ── */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-s32 check_z_coord_modifiers(u32 object);
+s32 check_z_coord_modifiers(SourceCoords *object);
 u32 apply_layer_effect_to_ow_object(LayerPoint *object);
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
@@ -554,7 +554,7 @@ u32 setup_effect_sprite(OverworldMapObject *obj) {
 
     /* The layer is chosen with Z temporarily replaced by the modifier's height. */
     u32 saved_z = obj->Z;
-    u32 z_mod = check_z_coord_modifiers((uintptr_t)&obj->Coords);
+    u32 z_mod = check_z_coord_modifiers((SourceCoords *)&obj->Coords);
     obj->Z = z_mod << 16;
     u32 layer = apply_layer_effect_to_ow_object((LayerPoint *)&obj->Coords);
     obj->Z = saved_z;
@@ -2162,17 +2162,9 @@ Next owPlayer_setupPrologue_80A58E0(void) {
 }
 
 /* ── camera_stepTowardsTarget ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r4, r5, r8, r9, r10, r11, r12;
-} call_checkZCoordModifiers_8031612_result_camera_stepTowardsTarget;
-/* register form: generated wrapper: checkZCoordModifiers_8031612 has no typed C interface yet */
-static inline call_checkZCoordModifiers_8031612_result_camera_stepTowardsTarget
-call_checkZCoordModifiers_8031612_camera_stepTowardsTarget(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(checkZCoordModifiers_8031612);
-    return (call_checkZCoordModifiers_8031612_result_camera_stepTowardsTarget){R0, R4, R5, R8, R9, R10, R11, R12};
-}
+s32 check_z_coord_modifiers(SourceCoords *object);
+
+enum { CAMERA_HEIGHT_SHIFT = 16 }; /* whole pixels to 16.16 */
 
 /* One axis of the camera's approach to its target. The position moves by `step` toward
  * `target`, but only when the remaining distance is at least `step`; otherwise it stays put.
@@ -2213,10 +2205,9 @@ u32 camera_stepShared(Rec_camera_stepShared_obj *obj, u32 step, u32 movedIn) {
     if (camera_axisStep(obj->unk_10, obj->unk_28, step, &newPos)) {
         obj->unk_10 = newPos;
         /* Refresh the derived value at +0x14 and +0x20 from the Z coordinate modifiers. */
-        call_checkZCoordModifiers_8031612_result_camera_stepTowardsTarget z =
-            call_checkZCoordModifiers_8031612_camera_stepTowardsTarget((u32)(uintptr_t)obj + 0xC);
-        obj->unk_14 = z.r0 << 16;
-        obj->unk_20 = z.r0 << 16;
+        u32 height = check_z_coord_modifiers((SourceCoords *)&obj->unk_0C) << CAMERA_HEIGHT_SHIFT;
+        obj->unk_14 = height;
+        obj->unk_20 = height;
         /* The original sets r4 = 1 before this path and returns r4, so the moved flag is 1
          * here. Use the constant rather than the callee's r4, which is not the moved flag. */
         moved = 1;
@@ -3238,7 +3229,7 @@ Next sprite_initFromObject(void) {
 void copy_anim_target_from_object(Rec_copy_anim_target_from_object_sprite *sprite,
                                   Rec_copy_anim_target_from_object_object *object);
 void update_anim_toward_target(Rec_update_anim_toward_target_object *object, u32 animContext);
-s32 check_z_coord_modifiers(u32 object);
+s32 check_z_coord_modifiers(SourceCoords *object);
 
 enum {
     COORD_STEP = 0x10000 /* one whole unit of a 16.16 fixed-point coordinate */
@@ -3291,7 +3282,7 @@ u32 sync_object_angles(u32 animContext, OverworldMapObject *obj, Rec_copy_anim_t
     obj->Y = y;
     changed = 1;
 
-    u32 height = check_z_coord_modifiers((uintptr_t)&obj->Coords) << 16;
+    u32 height = check_z_coord_modifiers((SourceCoords *)&obj->Coords) << 16;
     obj->Z = height;
     obj->TargetZ = height;
     return changed;
@@ -8686,7 +8677,7 @@ AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 OverworldMapObject *apply_form_palette(OverworldMapObject *sprite, Rec_apply_form_palette_work *work);
 CursorCameraPos soul_weapon_cursor_camera_pos(u32 packed_tiles);
-s32 check_z_coord_modifiers(u32 object);
+s32 check_z_coord_modifiers(SourceCoords *object);
 u32 apply_layer_effect_to_ow_object(LayerPoint *object);
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 void update_beast_sp_battler(OverworldMapObject *battler, Rec_apply_form_palette_work *state);
@@ -8715,7 +8706,7 @@ void init_beast_sp(OverworldMapObject *object, Rec_apply_form_palette_work *batt
     object->Y = cursor.y;
     object->Z = BEAST_SP_SPAWN_HEIGHT << 16;
 
-    u32 height = check_z_coord_modifiers((uintptr_t)&object->Coords);
+    u32 height = check_z_coord_modifiers((SourceCoords *)&object->Coords);
     object->Z = height << 16;
 
     u32 priority = apply_layer_effect_to_ow_object((LayerPoint *)&object->Coords);
@@ -12144,7 +12135,7 @@ Next sprite_dirToAnimIndex(void) {
 }
 
 /* ── ow_refreshObjectSpritePriority ── */
-s32 check_z_coord_modifiers(u32 object);
+s32 check_z_coord_modifiers(SourceCoords *object);
 u32 apply_layer_effect_to_ow_object(LayerPoint *object);
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 
@@ -12154,7 +12145,7 @@ SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority
 void refresh_object_sprite_priority(OverworldMapObject *object) {
     s32 saved_z = object->Z;
 
-    u32 modified_height = check_z_coord_modifiers((uintptr_t)&object->X);
+    u32 modified_height = check_z_coord_modifiers((SourceCoords *)&object->X);
     object->Z = modified_height << 16;
 
     u32 priority = apply_layer_effect_to_ow_object((LayerPoint *)&object->X);
@@ -15392,7 +15383,7 @@ Next sprite_dispatchAnimStateHandler(void) {
 
 /* ── ow_updateObjectSprite ── */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-s32 check_z_coord_modifiers(u32 object);
+s32 check_z_coord_modifiers(SourceCoords *object);
 u32 apply_layer_effect_to_ow_object(LayerPoint *object);
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
@@ -15417,7 +15408,7 @@ OwObjectSpriteRefresh refresh_ow_object_sprite(OverworldMapObject *sprite) {
     /* Apply the layer effect as if the object stood at the height given by the
      * map's Z modifiers, then restore its real Z coordinate. */
     refresh.z = sprite->Z;
-    ground_z = check_z_coord_modifiers((uintptr_t)&sprite->Coords);
+    ground_z = check_z_coord_modifiers((SourceCoords *)&sprite->Coords);
     sprite->Z = ground_z << 16;
     layer_priority = apply_layer_effect_to_ow_object((LayerPoint *)&sprite->Coords);
     sprite->Z = refresh.z;
@@ -15513,7 +15504,7 @@ Next owMapObject_stateFree_80A9A96(void) {
 
 /* ── battle_dispatchObjectBehaviorStep_80A9B70 ── */
 /* the handlers of off_80A9B8C (typed functions, called directly) */
-u32 spawn_ow_object(OverworldMapObject *obj, Rec_spawn_ow_object_cfg *cfg, u32 savedZ, u32 *modifierResult);
+u32 spawn_ow_object(OverworldMapObject *obj, Rec_spawn_ow_object_cfg *cfg, u32 savedZ);
 void update_event_flag_object(OverworldMapObject *obj, Rec_update_event_flag_object_script *script);
 UnscalableResult free_overworld_map_object_for_battle_object(ObjectHeader *mapObject);
 /* Per-object behavior dispatch. The object's first parameter byte selects a
@@ -15539,8 +15530,7 @@ static void dispatch_object_behavior_step(BattleObject *obj) {
 
     switch (handler_offset) {
     case RUN_OW_SPAWN_OBJECT_FROM_CONFIG_80A9B9C: {
-        u32 modifierResult = 0;
-        spawn_ow_object((OverworldMapObject *)obj, (Rec_spawn_ow_object_cfg *)record, 0, &modifierResult);
+        spawn_ow_object((OverworldMapObject *)obj, (Rec_spawn_ow_object_cfg *)record, 0);
         break;
     }
     case RUN_EVENT_FLAG_NPC_UPDATE_80A9C26:
@@ -15565,7 +15555,7 @@ EventFlagByte story_flag_test(u32 flag);
 EventFlagByte story_flag_set(u32 flag);
 EventFlagByte story_flag_clear(u32 flag);
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-s32 check_z_coord_modifiers(u32 object);
+s32 check_z_coord_modifiers(SourceCoords *object);
 u32 apply_layer_effect_to_ow_object(LayerPoint *object);
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
@@ -15579,7 +15569,7 @@ void update_event_flag_object(OverworldMapObject *obj, Rec_update_event_flag_obj
 enum { MAP_OBJECT_SPRITE_LOAD_FLAGS_ow_spawnObjectFromConfig_80A9B9C = 0x80, PRIORITY_FROM_LAYER = 0xFF };
 
 /* Initialise a freshly spawned overworld object from its config entry. */
-u32 spawn_ow_object(OverworldMapObject *obj, Rec_spawn_ow_object_cfg *cfg, u32 savedZ, u32 *modifierResult) {
+u32 spawn_ow_object(OverworldMapObject *obj, Rec_spawn_ow_object_cfg *cfg, u32 savedZ) {
     ObjectHeader *header = (ObjectHeader *)obj;
     EventFlagByte spawnedFlag;
     u32 priority;
@@ -15605,9 +15595,7 @@ u32 spawn_ow_object(OverworldMapObject *obj, Rec_spawn_ow_object_cfg *cfg, u32 s
     if (priority == PRIORITY_FROM_LAYER) {
         /* Use the modified height only while determining the drawing layer. */
         savedZ = obj->Z;
-        *modifierResult = (uintptr_t)&obj->X;
-        check_z_coord_modifiers(*modifierResult);
-        obj->Z = *modifierResult << 16;
+        obj->Z = check_z_coord_modifiers((SourceCoords *)&obj->X) << 16;
         priority = apply_layer_effect_to_ow_object((LayerPoint *)&obj->X);
         obj->Z = savedZ;
     }
@@ -15626,7 +15614,7 @@ u32 spawn_ow_object(OverworldMapObject *obj, Rec_spawn_ow_object_cfg *cfg, u32 s
 }
 
 Next ow_spawnObjectFromConfig_80A9B9C(void) {
-    R6 = spawn_ow_object(G(OverworldMapObject, R5), G(Rec_spawn_ow_object_cfg, R7), R6, &R0);
+    R6 = spawn_ow_object(G(OverworldMapObject, R5), G(Rec_spawn_ow_object_cfg, R7), R6);
     RETURN_TO_CALLER();
 }
 
@@ -17468,7 +17456,7 @@ void init_sprite_state3(OverworldMapObject *object) {
     refresh_npc_sprite((Rec_refresh_npc_sprite_record *)object);
 }
 
-/* object_initSpriteState3_80AA2F8(r5 = object) -> r2 r10 r11 as the sprite refresh leaves them */
+/* object_initSpriteState3_80AA2F8(r5 = object) */
 Next object_initSpriteState3_80AA2F8(void) {
     u32 entry_r4 = R4;
     R4 = NPC_REFRESH_MODE_INIT; /* the sprite refresh takes its mode here */

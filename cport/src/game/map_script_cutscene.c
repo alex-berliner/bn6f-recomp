@@ -3022,17 +3022,19 @@ Next ReadMapScriptSignedHalfword(void) {
 }
 
 /* ── ReadMapScriptWord ── */
-/* ReadMapScriptWord: read a 32-bit big-endian word from the map script stream.
+/* ReadMapScriptWord: read a 32-bit little-endian word from the map script stream.
  *   r6 = offset into script, r7 = script base pointer
- *   returns the word in r4, leaves r6/r7 set up for the next word (r7 += r6) */
-
+ *   returns the word in r4 and its first byte in r6 */
 /* The little-endian word at SCRIPT + OFFSET, which need not be aligned, and its first byte. */
 MapScriptWord map_script_word_at(u32 offset, u32 script) {
-    Rec_map_script_word_at_at *at = G(Rec_map_script_word_at_at, script + offset);
-    u32 first_byte = at->unk_00;
-    Rec_load_gfx_anim_script *word =
-        G(Rec_load_gfx_anim_script, first_byte | at->unk_01 << 8 | at->unk_02 << 16 | at->unk_03 << 24);
-    return (MapScriptWord){(uintptr_t)word, first_byte};
+    /* scripts are passed by address */
+    const u8 *at = (const u8 *)(uintptr_t)script + offset;
+    u32 word = 0;
+
+    for (u32 i = sizeof(word); i-- > 0;) {
+        word = word << 8 | at[i];
+    }
+    return (MapScriptWord){word, at[0]};
 }
 
 Next ReadMapScriptWord(void) {
@@ -4820,8 +4822,9 @@ static u32 end_cutscene_maybe_reload(void) {
 
 /* CutsceneCmd_end_for_map_reload_maybe_8037c64: 080376C4-080376DC THUMB, map_script_cutscene.s:3857 */
 Next CutsceneCmd_end_for_map_reload_maybe_8037c64(void) {
-    u32 saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     R0 = end_cutscene_maybe_reload();
+    R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
     SET_FLAGS_NZ(R0);
@@ -4859,8 +4862,9 @@ static void cutscene_end_for_map_reload(void) {
 
 /* Returns 0 in r0 and sets N/Z from it; C and V come from cutscene_end_8036ED4. */
 Next CutsceneCmd_end_for_map_reload_maybe_80376dc(void) {
-    u32 saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     cutscene_end_for_map_reload();
+    R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
     R0 = 0;

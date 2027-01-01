@@ -140,7 +140,7 @@ Next commMenu_runStateAndUpdateSprites_812DAE4(void) {
 
 /* ── link_checkRecordsThenLoadSubmenu_812DB44 ── */
 LinkFrameResult link_dispatch_mode_handler(void);
-ChatboxTransitionResult advance_chatbox_state(SubMenu *state);
+void advance_chatbox_state(SubMenu *state);
 LinkSyncRecord *copy_link_state_to_end(void);
 LinkState *eLinkState_address(void);
 LinkSyncRecord *scan_and_advance(LinkSyncRecord *records, SubMenu *menu);
@@ -564,7 +564,7 @@ Next submenu_dispatchByJumpOffset03_812DD08(void) {
 
 /* ── link_runModeHandlerAndFadeStep_812DD2C ── */
 LinkFrameResult link_dispatch_mode_handler(void);
-ChatboxTransitionResult advance_chatbox_state(SubMenu *state);
+void advance_chatbox_state(SubMenu *state);
 LinkSyncRecord *copy_link_state_to_end(void);
 JumpOffsetResult read_jump_offset00(void);
 LinkState *eLinkState_address(void);
@@ -947,7 +947,7 @@ Next link_checkRecordsCompareOrExit_812DDE8(void) {
 
 /* ── link_checkTwoRecordsForState8_812DF00 ── */
 LinkFrameResult link_dispatch_mode_handler(void);
-ChatboxTransitionResult advance_chatbox_state(SubMenu *state);
+void advance_chatbox_state(SubMenu *state);
 LinkSyncRecord *copy_link_state_to_end(void);
 JumpOffsetResult read_jump_offset00(void);
 void start_dialogue_wait(u8 value, SubMenu *menu);
@@ -1317,7 +1317,7 @@ EmotionWalkResult battle_spawnSceneEStructRecords(EmotionRecord *table, u32 entr
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 u32 start_sprite_animation(Struct2008450Entry_sprite_startAnimationNoShadow_811A940 *entries, u32 animation, u32 index);
 u32 apply_obj_oam_attr(u32 attrIndex, u32 structIndex);
-ChatboxTransitionResult advance_chatbox_state(SubMenu *state);
+void advance_chatbox_state(SubMenu *state);
 void start_dialogue_wait(u8 value, SubMenu *menu);
 
 /* One side's link record, layout as this function uses it. */
@@ -1580,7 +1580,7 @@ Next link_dispatchByByte3_812E264(void) {
 
 /* ── submenu_linkCheckFedbFedcRecords_812E280 ── */
 LinkFrameResult link_dispatch_mode_handler(void);
-ChatboxTransitionResult advance_chatbox_state(SubMenu *state);
+void advance_chatbox_state(SubMenu *state);
 LinkSyncRecord *copy_link_state_to_end(void);
 LinkState *eLinkState_address(void);
 LinkSyncRecord *get_link_state_unk38(void);
@@ -1701,7 +1701,7 @@ Next submenu_linkCheckFedbFedcRecords_812E280(void) {
 
 /* ── link_checkTwoRecordsAndSetState_812E370 ── */
 LinkFrameResult link_dispatch_mode_handler(void);
-ChatboxTransitionResult advance_chatbox_state(SubMenu *state);
+void advance_chatbox_state(SubMenu *state);
 LinkSyncRecord *copy_link_state_to_end(void);
 LinkState *eLinkState_address(void);
 LinkSyncRecord *scan_and_advance(LinkSyncRecord *records, SubMenu *menu);
@@ -1798,7 +1798,7 @@ LinkState *eLinkState_address(void);
 LinkSyncRecord *get_link_state_unk38(void);
 LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
 LinkConnectionTypes read_link_connection_type(const LinkSyncRecord *base);
-ChatboxTransitionResult advance_chatbox_state(SubMenu *state);
+void advance_chatbox_state(SubMenu *state);
 void draw_indexed_entry_8x2(u32 index, Rec_draw_indexed_entry_8x2_state *state);
 
 enum {
@@ -2568,7 +2568,7 @@ Next link_checkRecordsThenSetState1C_812E718(void) {
 
 /* ── link_checkRecordsThenStartFade_812E7F4 ── */
 LinkFrameResult link_dispatch_mode_handler(void);
-ChatboxTransitionResult advance_chatbox_state(SubMenu *state);
+void advance_chatbox_state(SubMenu *state);
 LinkSyncRecord *copy_link_state_to_end(void);
 LinkState *eLinkState_address(void);
 LinkSyncRecord *scan_and_advance(LinkSyncRecord *records, SubMenu *menu);

@@ -7746,7 +7746,8 @@ void chatbox_open_shop_once(Rec_chatbox_open_shop_once_script_ctx *script_ctx, C
                             u32 *slot_offset);
 u32 run_chip_trader_command(ChipTraderCommand **cursor, Chatbox *chatbox, ScreenFadeResult *fade);
 struct HpCommandResult chatbox_add_navi_hp(const u8 *script, u32 sound_param, u32 *stored_value, u32 *entry_addr);
-u32 chatbox_launch_bbs_command(Rec_chatbox_launch_bbs_command_command *command, Chatbox *chatbox);
+u32 chatbox_launch_bbs_command(Rec_chatbox_launch_bbs_command_command *command, Chatbox *chatbox, u32 *fade_params,
+                               u32 *slot_offset);
 ChatboxWarpResult chatbox_script_step(Chatbox *chatbox, u32 chatbox_address, u32 first_leftover,
                                       MapTransitionRegs transition);
 u32 run_give_folder_command(const u8 *command, u32 *last_value, u32 *last_entry_value);
@@ -7851,7 +7852,8 @@ static void run_chatbox_FB_special(Rec_run_chatbox_FB_special_script_ptr *script
         break;
     }
     case ACTION_LAUNCH_BBS:
-        state->status = chatbox_launch_bbs_command((Rec_chatbox_launch_bbs_command_command *)script, chatbox);
+        state->status = chatbox_launch_bbs_command((Rec_chatbox_launch_bbs_command_command *)script, chatbox,
+                                                   &state->fade_params, &state->slot_offset);
         break;
     case ACTION_WARP: {
         u32 chatbox_address = (uintptr_t)chatbox;
@@ -8287,39 +8289,31 @@ Next sub_8042554(void) {
 }
 
 /* ── chatbox_8042580 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
-/* generated wrapper: chatbox_setflags_3e calls its typed function chatbox_set_flags directly (C values, no guest registers) */
-static inline void call_chatbox_setflags_3e_chatbox_8042580(u32 bits, Chatbox *chatbox) {
-    chatbox_set_flags(bits, chatbox);
-}
-
-void launch_bbs(u32 bbs);
-/* generated wrapper: subsystem_launchBBS calls its typed function launch_bbs directly (C values, no guest registers) */
-static inline void call_subsystem_launchBBS(u32 bbs) {
-    launch_bbs(bbs);
-}
+ScreenFadeResult launch_bbs(u32 bbs);
 
 /* Text script command: open a bulletin board (BBS).
  * Raises the chatbox flag every time, but launches the BBS only on the first pass
- * (script state 0). The BBS number is the command's third byte.
+ * (script state 0). The BBS number is the command's third byte. fade_params and slot_offset
+ * receive what starting the screen fade leaves, when it does.
  * Always returns 0. */
-u32 chatbox_launch_bbs_command(Rec_chatbox_launch_bbs_command_command *command, Chatbox *chatbox) {
-    call_chatbox_setflags_3e_chatbox_8042580(FLAGS_3E_UNK_0001, chatbox);
+u32 chatbox_launch_bbs_command(Rec_chatbox_launch_bbs_command_command *command, Chatbox *chatbox, u32 *fade_params,
+                               u32 *slot_offset) {
+    chatbox_set_flags(FLAGS_3E_UNK_0001, chatbox);
 
     if (chatbox->CommandState == 0) {
-        u8 bbs_id = command->unk_02;
-
-        call_subsystem_launchBBS(bbs_id);
+        ScreenFadeResult fade = launch_bbs(command->unk_02);
+        *fade_params = fade.fade_params;
+        *slot_offset = fade.slot_offset;
         chatbox->CommandState = 1;
     }
 
     return 0;
 }
 
-/* chatbox_8042580(r4 = script command, r5 = chatbox) -> r0 */
+/* chatbox_8042580(r4 = script command, r5 = chatbox) -> r0, r2, r3 */
 Next chatbox_8042580(void) {
-    R0 = chatbox_launch_bbs_command(G(Rec_chatbox_launch_bbs_command_command, R4), G(Chatbox, R5));
+    R0 = chatbox_launch_bbs_command(G(Rec_chatbox_launch_bbs_command_command, R4), G(Chatbox, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 

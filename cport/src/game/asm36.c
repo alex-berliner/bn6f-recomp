@@ -19443,8 +19443,9 @@ void pet_naviHealCutsceneStep_body(SubMenu *state, u32 heal_arg_b, u32 heal_arg_
 
 /* Thin adapter: reads the guest registers the body takes and returns to the caller. */
 Next pet_naviHealCutsceneStep(void) {
-    u32 saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     pet_naviHealCutsceneStep_body(G(SubMenu, R5), R4, R6, R7, R9, R11, R12);
+    R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -20037,7 +20038,7 @@ EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 void zero_fill_bytes_ZeroFillByByte(u8 *dst, u32 num_bytes);
 CopyListResult process_copy_list(const CopyListEntry *entry);
 void prepare_menu_on_return(void);
-u32 reset_game_and_goto_main_state(u32 r4, u32 r5, u32 r6, u32 r7);
+u32 reset_game_and_goto_main_state(void);
 
 enum {
     WORK_AREA_BYTES = 0x10,     /* size of the scratch block cleared before the menu is rebuilt */
@@ -20045,9 +20046,8 @@ enum {
 };
 
 /* Re-arm the two return event flags, clear the scratch block, load the menu
- * assets, rebuild the pet menu, then reset into main state 0x28. The four
- * arguments are handed on to the reset unchanged. Returns what the reset returns. */
-u32 pet_return_to_menu(u32 script_cursor, u32 cutscene_state, u32 script_value, u32 script_table) {
+ * assets, rebuild the pet menu, then reset into main state 0x28. Returns what the reset returns. */
+u32 pet_return_to_menu(void) {
     story_flag_set_from_immediate(0, EVENT_F4);
     story_flag_set_from_immediate(0, EVENT_F2);
 
@@ -20059,7 +20059,7 @@ u32 pet_return_to_menu(u32 script_cursor, u32 cutscene_state, u32 script_value, 
 
     eToolkit.SubmenuPtr->idx_00 = RETURN_SUBMENU_INDEX;
 
-    return reset_game_and_goto_main_state(script_cursor, cutscene_state, script_value, script_table);
+    return reset_game_and_goto_main_state();
 }
 
 /* register form: the original pushes r4-r7 and pops them from its stack on return,
@@ -20068,7 +20068,7 @@ u32 pet_return_to_menu(u32 script_cursor, u32 cutscene_state, u32 script_value, 
 Next pet_returnToPetMenu(void) {
     u32 caller_r9 = R9, caller_r11 = R11;
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
-    R1 = pet_return_to_menu(R4, R5, R6, R7);
+    R1 = pet_return_to_menu();
     R4 = entry_r4;
     R5 = entry_r5;
     R6 = entry_r6;

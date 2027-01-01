@@ -796,8 +796,7 @@ AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader 
 ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object);
 NaviPaletteLookup look_up_navi_palette(BattleObject *battle_obj, u32 last_operand);
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
-u32 dispatch_mode_or_spawn_helper(u32 selector, u32 mode_value, u32 helper_arg, u32 spawn_z, BattleObject *object,
-                                  u32 owner);
+u32 dispatch_mode_or_spawn_helper(u32 selector, u32 mode_value, u32 helper_arg, u32 spawn_z, BattleObject *object);
 ObjectFlip read_object_flip(BattleObject *obj);
 SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
 void update_battle_object_phase_sub_80E12BA(BattleObject *object);
@@ -847,8 +846,7 @@ static void navicopy_load_sprite(BattleObject *object, BattleObject *navi) {
         sprite_class = read_alliance_navi_stat(source, NAVI_STAT_SPRITE_CLASS).value;
         /* The sprite address from setting the palette is passed on as the spawn height.
          * The dispatched mode or helper is taken to leave the current object in place. */
-        dispatch_mode_or_spawn_helper(sprite_class, sprite_code, NAVICOPY_SPAWN_HELPER_ARG, sprite_address, object,
-                                      (uintptr_t)object);
+        dispatch_mode_or_spawn_helper(sprite_class, sprite_code, NAVICOPY_SPAWN_HELPER_ARG, sprite_address, object);
     }
 
     u32 flip = read_object_flip(object).flipped;
@@ -11590,7 +11588,7 @@ static inline void call_battle_setExtraVars(BattleObject *object, u32 extraVars)
 }
 
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-void dispatch_spawn_helper(u32 group, u32 kind, u32 spawnArg, u32 owner);
+void dispatch_spawn_helper(u32 group, u32 kind, u32 spawnArg, BattleObject *owner);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
@@ -11628,7 +11626,7 @@ void battleObject_initSprite(BattleObject *obj) {
 
         call_unpackVerActorTyAndAIIdx_800F29C_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8 unpacked =
             call_unpackVerActorTyAndAIIdx_800F29C_battleObject_initSpriteFromRelatedOrParam2_80E32D8(obj->NameID);
-        dispatch_spawn_helper(unpacked.actor_type, unpacked.ai_index, 0, (uintptr_t)obj);
+        dispatch_spawn_helper(unpacked.actor_type, unpacked.ai_index, 0, obj);
 
         call_battle_setExtraVars(obj->RelatedObject2Ptr, 1);
     } else {
@@ -57127,8 +57125,8 @@ static inline call_battleRefreshTrackedObjectArmPos_result_aiAttackVars_updateIl
 call_battleRefreshTrackedObjectArmPos_801DBD4_aiAttackVars_updateIllusionSpawnState_80EB79C(BattleObject *object,
                                                                                             u32 deltaY) {
     ArmRefreshResult refreshed = refresh_tracked_arm_pos(object, deltaY);
-    return (call_battleRefreshTrackedObjectArmPos_result_aiAttackVars_updateIllusionSpawnState_80EB79C){refreshed.r1,
-                                                                                                        refreshed.r3};
+    return (call_battleRefreshTrackedObjectArmPos_result_aiAttackVars_updateIllusionSpawnState_80EB79C){
+        refreshed.arm_y, refreshed.table_offset};
 }
 
 typedef struct {
@@ -57378,7 +57376,7 @@ CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 
 
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
 
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 
 enum {
     ATTACK_ANIMATION = 5,
@@ -57479,7 +57477,7 @@ static u32 spawn_attack_illusions(BattleObject *attacker, AIAttackVars *vars, u3
 /* Hit frame: spawn the damage region(s) in front of the attacker and the hit effect.
  * The leftover value is the one the effect spawn leaves, so it is not set here.
  * Returns the step's leftover parameter. */
-static u32 spawn_attack_hit(BattleObject *obj, AIAttackVars *attackVars) {
+static u32 spawn_attack_hit(BattleObject *obj, AIAttackVars *attackVars, u32 *leftoverValue) {
     u32 tier = attackVars->AttackVariant;
     /* the region colour table follows the collision parameter table in ROM */
     u32 regionColors = byte_80EBA18[ATTACK_VARIANT_COUNT + tier];
@@ -57508,7 +57506,7 @@ static u32 spawn_attack_hit(BattleObject *obj, AIAttackVars *attackVars) {
     }
 
     PanelPos_object_getCoordinatesForPanels screenPos = panel_to_screen_coords(panelX, panelY);
-    spawn_effect_object_0(screenPos.x, screenPos.y, HIT_EFFECT_Z, effect);
+    *leftoverValue = spawn_effect_object_0_report(screenPos.x, screenPos.y, HIT_EFFECT_Z, effect).list_head_or_slot_map;
     return HIT_EFFECT_Z;
 }
 
@@ -57526,7 +57524,7 @@ u32 temp_attack_step(BattleObject *obj, AIAttackVars *attackVars, u32 *leftoverV
     }
 
     if (attackVars->StepTimer == TEMP_ATTACK_HIT_TIME) {
-        leftoverParam = spawn_attack_hit(obj, attackVars);
+        leftoverParam = spawn_attack_hit(obj, attackVars, leftoverValue);
     }
 
     /* Count down the step timer; when it runs out, finish one charge cycle. */
@@ -57770,7 +57768,10 @@ AttackStepOutcome_ai_attackStepOntoPanel run_attack_step_ai_attackStepOntoPanel(
     remove_panel_reserve(panelX, panelY, (uintptr_t)object);
     *panels = update_collision_panels_object_updateCollisionPanels(object);
     set_coordinates_from_panels(object);
-    return finish_hit_element(attackVars);
+    AttackStepOutcome_ai_attackStepOntoPanel outcome = finish_hit_element(attackVars);
+    outcome.step.keepR1Mask = 0;
+    outcome.step.r1Value = object->YCoord;
+    return outcome;
 }
 
 /* ai_attackStepOntoPanel: r5 = battle object, r7 = AI attack vars. */

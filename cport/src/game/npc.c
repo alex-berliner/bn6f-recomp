@@ -513,7 +513,7 @@ static inline void call_npc_nonCutsceneMovementInit_809E704(OverworldNPCObject *
     start_npc_walk_step(npc);
 }
 
-s32 check_z_coord_modifiers(u32 object);
+s32 check_z_coord_modifiers(SourceCoords *object);
 u32 refresh_npc_interaction_area(OverworldNPCObject *npc, u32 z_radius_reach);
 
 /* The assembly builds this mask as OW_NPC_UNK_FLAGS_60_0x20 << 4. NPCs with it set keep their Z. */
@@ -546,7 +546,7 @@ static void advance_npc_target(OverworldNPCObject *npc) {
     npc->NextY += npc->DeltaY;
 
     if (!(npc->UnkFlags_60 & NPC_FLAGS_60_KEEP_Z)) {
-        u32 ground = check_z_coord_modifiers((uintptr_t)&npc->Coords);
+        u32 ground = check_z_coord_modifiers((SourceCoords *)&npc->Coords);
         u32 z = ground << 16;
         *(u32 *)&npc->Z = z;
         npc->NextZ = z;
@@ -593,7 +593,7 @@ Next npc_nonCutsceneMovementUpdate_809E7D8(void) {
  */
 
 void npc_init_hop_movement(OverworldNPCObject *npc);
-HopResult hop_advance(OverworldNPCObject *npc_ptr);
+void hop_advance(OverworldNPCObject *npc);
 s32 init_leap_movement(Rec_init_leap_movement_npc *npc);
 NpcLeapResult update_npc_leap(OverworldNPCObject *npc);
 void init_diagonal_leap_movement(OverworldNPCObject *npc);
@@ -673,72 +673,30 @@ Next npc_initHopMovement_809e8fc(void) {
 }
 
 /* ── npc_updateHopMovement_809e916 ── */
-/* register form: calls checkZCoordModifiers_8031612 outside this file, which has no typed C interface yet */
-static u32 get_ground_z(u32 coords_addr) {
-    R0 = coords_addr;
-    GUEST_CALL(checkZCoordModifiers_8031612);
-    return R0;
-}
+s32 check_z_coord_modifiers(SourceCoords *object);
+u32 enable_npc_script_0x19(OverworldNPCObject *npc);
 
-/* register form: calls npc_enableScript0x19_809f516 outside this file, which has no typed C interface yet */
-static u32 fire_hop_completion(u32 npc_ptr) {
-    R0 = 0;
-    GUEST_CALL(npc_enableScript0x19_809f516);
-    return R0;
-}
+enum { GROUND_HEIGHT_SHIFT = 16 }; /* whole pixels to 16.16 */
 
-/* HopResult: exit register values for the non-finished path.
- * For the finished path, r0 comes from the callee, r1/r2 are the same as here. */
+/* One frame of an NPC's hop: add the compounded hop speed to its height. Once that is below the ground there,
+ * put the NPC on the ground, unlock it and let its script go on. */
+void hop_advance(OverworldNPCObject *npc) {
+    s32 ground = check_z_coord_modifiers((SourceCoords *)&npc->X) << GROUND_HEIGHT_SHIFT;
+    s32 *height = (s32 *)&npc->Z; /* whole pixels in Z16, the fraction below them in Z */
 
-/* Advance one hop-movement frame for the NPC at npc_ptr.
- * Accumulates hopDelta into hopDeltaCompounded, adds to Z.
- * If new Z is below ground (signed <), the hop lands: Z snaps to ground,
- * interaction is unlocked, and the completion script fires.
- * Otherwise Z is simply stored for the next frame. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-HopResult hop_advance(OverworldNPCObject *npc_ptr) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)npc_ptr;
-    /* Ground-level Z scaled into the NPC's fixed-point coordinate space */
-    u32 ground_scaled = get_ground_z((uintptr_t)npc_ptr + oOverworldNPCObject_Coords) << 16;
+    npc->HopDeltaCompounded += npc->HopDelta;
+    *height += npc->HopDeltaCompounded;
 
-    /* Compound the per-frame delta into the running total */
-    u32 hop_compounded = npc_ptr->HopDeltaCompounded + npc_ptr->HopDelta;
-    npc_ptr->HopDeltaCompounded = hop_compounded;
-
-    /* Apply compounded delta to the current Z */
-    u32 current_z = LD32((uintptr_t)npc_ptr + oOverworldNPCObject_Z);
-    u32 new_z = hop_compounded + current_z;
-
-    HopResult res;
-    res.r1 = current_z;
-    res.r2 = ground_scaled;
-    res.cmp_a = new_z;
-    res.cmp_b = ground_scaled;
-
-    if ((s32)(new_z - ground_scaled) < 0) {
-        /* Hop finished: snap Z to ground, unlock interaction, fire script */
-        ST32((uintptr_t)npc_ptr + oOverworldNPCObject_Z, ground_scaled);
-        npc_ptr->InteractionLocked = 0;
-        res.r0 = fire_hop_completion((uintptr_t)npc_ptr);
-    } else {
-        /* Hop continues: store intermediate Z */
-        ST32((uintptr_t)npc_ptr + oOverworldNPCObject_Z, new_z);
-        res.r0 = new_z;
+    if (*height - ground < 0) {
+        *height = ground;
+        npc->InteractionLocked = 0;
+        enable_npc_script_0x19(npc);
     }
-    HopResult closed_result = res;
-    R5 = kept_r5;
-    return closed_result;
 }
 
-/* npc_updateHopMovement_809e916(r5 = NPC object pointer) -> r0 r1 r2 nzcv */
+/* npc_updateHopMovement_809e916(r5 = NPC) */
 Next npc_updateHopMovement_809e916(void) {
-    HopResult r = hop_advance(G(OverworldNPCObject, R5));
-    R0 = r.r0;
-    R1 = r.r1;
-    R2 = r.r2;
-    SET_FLAGS_CMP(r.cmp_a, r.cmp_b);
+    hop_advance(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -775,14 +733,14 @@ Next npc_initLeapMovement_809e944(void) {
 
 /* ── npc_updateLeapMovement_809e95e ── */
 u32 enable_npc_script_0x19(OverworldNPCObject *npc);
-s32 check_z_coord_modifiers(u32 object);
+s32 check_z_coord_modifiers(SourceCoords *object);
 
 /* One frame of an overworld NPC's leap: move along the leap direction, apply the
  * accelerating hop delta to Z, and land once Z drops below the floor.
  * floorHeight is the ground height looked up under the NPC, in whole units. */
 NpcLeapResult update_npc_leap(OverworldNPCObject *npc) {
     NpcLeapResult result = {0};
-    u32 floorHeight = check_z_coord_modifiers((uintptr_t)&npc->Coords);
+    u32 floorHeight = check_z_coord_modifiers((SourceCoords *)&npc->Coords);
 
     result.floorZ = floorHeight << 16;
 
@@ -861,7 +819,7 @@ Next npc_initDiagonalLeapMovement_809e9c0(void) {
  * script.
  */
 
-s32 check_z_coord_modifiers(u32 object);
+s32 check_z_coord_modifiers(SourceCoords *object);
 u32 enable_npc_script_0x19(OverworldNPCObject *npc);
 
 /* Operands of an addition that reproduces the flags left when the hop ends:
@@ -872,7 +830,7 @@ u32 enable_npc_script_0x19(OverworldNPCObject *npc);
 #define RESUME_POSITIVE_ADDEND 2u
 
 LeapUpdateResult update_diagonal_leap(OverworldNPCObject *npc) {
-    check_z_coord_modifiers((uintptr_t)&npc->Coords);
+    check_z_coord_modifiers((SourceCoords *)&npc->Coords);
 
     /* The leap table holds {coordinate field, direction} pairs, one per leap direction.
      * Direction 0 adds the step, 1 subtracts it. */
@@ -4066,7 +4024,7 @@ Next npc_enableScript0x19_809f516(void) {
 
 /* ── npc_createInteractionAreas_809F526 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-s32 check_z_coord_modifiers(u32 object);
+s32 check_z_coord_modifiers(SourceCoords *object);
 
 InteractionAreaPacked create_ow_object_interaction_area(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags,
                                                         u32 interactionFlagMask, u32 *interactionFlags);
@@ -4101,7 +4059,7 @@ u32 npc_create_interaction_areas(OverworldNPCObject *npc, u32 coordsAddress, u32
         /* While interaction is locked, the height comes from the map's Z modifiers. */
         u32 z;
         if (npc->InteractionLocked != 0) {
-            z = check_z_coord_modifiers(coordsAddress) << 16;
+            z = check_z_coord_modifiers((SourceCoords *)(uintptr_t)coordsAddress) << 16;
         } else {
             z = *(const u32 *)&npc->Z;
         }

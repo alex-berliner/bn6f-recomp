@@ -871,121 +871,58 @@ Next entity_runAllUpdateHandlers_80465BC(void) {
 }
 
 /* ── battle_updateEStructSprites_80465F8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-} call_battleObject_scanHitboxesAndSetFlags_80466D8_result;
-/* register form: generated wrapper: battleObject_scanHitboxesAndSetFlags_80466D8 has no typed C interface yet */
-static inline call_battleObject_scanHitboxesAndSetFlags_80466D8_result
-call_battleObject_scanHitboxesAndSetFlags_80466D8(u32 r5) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
-    R5 = r5;
-    GUEST_CALL(battleObject_scanHitboxesAndSetFlags_80466D8);
-    call_battleObject_scanHitboxesAndSetFlags_80466D8_result left = {R3};
-    R4 = kept_r4;
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
-    R8 = kept_r8;
-    R9 = kept_r9;
-    R12 = kept_r12;
-    return left;
-}
-
-typedef struct {
-    u32 r3, r8, r9, r10, r11, r12;
-} call_sprite_loadPalette_8002818_result_battle_updateEStructSprites_80465F8;
-/* register form: generated wrapper: sprite_loadPalette_8002818 has no typed C interface yet */
-static inline call_sprite_loadPalette_8002818_result_battle_updateEStructSprites_80465F8
-call_sprite_loadPalette_8002818_battle_updateEStructSprites_80465F8(Rec_sprite_loadPalette_8002818_5 *r5) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_loadPalette_8002818);
-    call_sprite_loadPalette_8002818_result_battle_updateEStructSprites_80465F8 left = {R3, R8, R9, R10, R11, R12};
-    R4 = kept_r4;
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
-    R8 = kept_r8;
-    R9 = kept_r9;
-    R12 = kept_r12;
-    return left;
-}
-
+HitboxScan scan_hitboxes(S2008450 *obj);
+u32 load_sprite_palette(u32 sprite);
 u32 upload_changed_frame_tiles(Rec_load_anim_frame_tiles_obj *obj, u32 queue_word);
-/* generated wrapper: sprite_loadAnimFrameTiles_8002874 calls its typed function load_anim_frame_tiles directly (C values, no guest registers) */
-static inline void call_sprite_loadAnimFrameTiles_8002874_battle_updateEStructSprites_80465F8(
-    Rec_load_anim_frame_tiles_obj *obj, u32 *queue_word) {
-    *queue_word = upload_changed_frame_tiles(obj, *queue_word);
-}
+void queue_sprite_pieces(u32 layer, u32 list_bias, ObjectSprite *sprite);
 
+enum {
+    ESTRUCT_COUNT = 15,
+    /* bits of an entry's flags */
+    ESTRUCT_ACTIVE = 0x02,     /* slot is drawn this frame */
+    ESTRUCT_LOAD_TILES = 0x20, /* upload the current animation frame's tiles */
+    ESTRUCT_QUEUE_ONLY = 0x40, /* skip palette and tile uploads */
+    ESTRUCT_SKIP_PALETTE = 0x80
+};
+
+/* One entry of eStructArr2008450; layout as this function uses it. */
 typedef struct {
-    u32 r0, r1, r2, r3;
-} call_sprite_queueFramePiecesViaSub_8002694_result_battle_updateEStructSprites_80465F8;
-/* register form: generated wrapper: sprite_queueFramePiecesViaSub_8002694 has no typed C interface yet */
-static inline call_sprite_queueFramePiecesViaSub_8002694_result_battle_updateEStructSprites_80465F8
-call_sprite_queueFramePiecesViaSub_8002694_battle_updateEStructSprites_80465F8(u32 r0, u32 r1, u32 r5) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_queueFramePiecesViaSub_8002694);
-    call_sprite_queueFramePiecesViaSub_8002694_result_battle_updateEStructSprites_80465F8 left = {R0, R1, R2, R3};
-    R4 = kept_r4;
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
-    R8 = kept_r8;
-    R9 = kept_r9;
-    R12 = kept_r12;
-    return left;
-}
-
-#define ESTRUCT_COUNT  15
-#define ESTRUCT_SPRITE 0x20 /* offset of the embedded sprite object */
-
-#define ESTRUCT_ACTIVE       0x02 /* slot is drawn this frame */
-#define ESTRUCT_LOAD_TILES   0x20 /* upload the current animation frame's tiles */
-#define ESTRUCT_QUEUE_ONLY   0x40 /* skip palette and tile uploads */
-#define ESTRUCT_SKIP_PALETTE 0x80
-
-/* What the last slot of the array leaves in r0 and r1. */
+    u8 flags;
+    u8 pad_01[0x1F];
+    u8 sprite[0x38]; /* the embedded sprite object */
+} EStructSpriteSlot;
 
 /* For each active entry of eStructArr2008450: scan its hitboxes, upload its
  * palette and tiles as its flags ask, and queue its sprite for drawing.
- * queue_word is set from the last load_anim_frame_tiles call; it stays as it is when there is none. */
+ * *queue_word receives the last of the hitbox flags, the palette value and the tile queue word; it stays as it is
+ * when no entry is active. */
 EStructLastValues update_estruct_sprites_with_queue_word(u32 *queue_word) {
     EStructLastValues last;
-    Rec_eStructArr2008450 *entry = eStructArr2008450;
+    EStructSpriteSlot *entry = (EStructSpriteSlot *)eStructArr2008450;
 
-    for (s32 i = 0; i < ESTRUCT_COUNT; i++, entry += 1) {
-        u32 flags = entry->unk_00;
-        u32 sprite = (uintptr_t)entry + ESTRUCT_SPRITE;
+    for (s32 i = 0; i < ESTRUCT_COUNT; i++, entry++) {
+        u32 flags = entry->flags;
 
         /* an inactive slot leaves its flag byte and the tested mask behind */
-        last.r0 = flags;
-        last.r1 = ESTRUCT_ACTIVE;
+        last.flags_or_layer = flags;
+        last.mask_or_bias = ESTRUCT_ACTIVE;
         if (!(flags & ESTRUCT_ACTIVE)) {
             continue;
         }
 
-        call_battleObject_scanHitboxesAndSetFlags_80466D8(sprite);
-
+        *queue_word = scan_hitboxes((S2008450 *)entry->sprite).flags;
         if (!(flags & ESTRUCT_QUEUE_ONLY)) {
             if (!(flags & ESTRUCT_SKIP_PALETTE)) {
-                call_sprite_loadPalette_8002818_battle_updateEStructSprites_80465F8(
-                    G(Rec_sprite_loadPalette_8002818_5, sprite));
+                *queue_word = load_sprite_palette((uintptr_t)entry->sprite);
             }
             if (flags & ESTRUCT_LOAD_TILES) {
-                call_sprite_loadAnimFrameTiles_8002874_battle_updateEStructSprites_80465F8(
-                    G(Rec_load_anim_frame_tiles_obj, sprite), queue_word);
+                *queue_word = upload_changed_frame_tiles((Rec_load_anim_frame_tiles_obj *)entry->sprite, *queue_word);
             }
         }
 
-        call_sprite_queueFramePiecesViaSub_8002694_result_battle_updateEStructSprites_80465F8 queued =
-            call_sprite_queueFramePiecesViaSub_8002694_battle_updateEStructSprites_80465F8(0, 0, sprite);
-        last.r0 = queued.r0;
-        last.r1 = queued.r1;
+        queue_sprite_pieces(0, 0, (ObjectSprite *)entry->sprite);
+        last.flags_or_layer = 0;
+        last.mask_or_bias = 0;
     }
     return last;
 }
@@ -996,13 +933,13 @@ EStructLastValues update_estruct_sprites(void) {
     return update_estruct_sprites_with_queue_word(&queue_word);
 }
 
-/* battle_updateEStructSprites_80465F8() -> r0, r1 from the last slot; flags from the loop end */
+/* battle_updateEStructSprites_80465F8() -> r0, r1 from the last slot, r3; flags from the loop end */
 Next battle_updateEStructSprites_80465F8(void) {
     /* the sprite routines overwrite registers that this function preserves */
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9, savedR12 = R12;
     EStructLastValues last = update_estruct_sprites_with_queue_word(&R3);
-    R0 = last.r0;
-    R1 = last.r1;
+    R0 = last.flags_or_layer;
+    R1 = last.mask_or_bias;
     R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     SET_FLAGS_CMP(ESTRUCT_COUNT, ESTRUCT_COUNT);
     RETURN_TO_CALLER();
@@ -2183,79 +2120,56 @@ Next shop_navigateAndUpdateBuyMenu_8046DF8(void) {
 }
 
 /* ── scramblePanel_tick_8046E06 ── */
-/* register form: calls chatbox_mask_eFlags2009F38 outside this file, which has no typed C interface yet */
-static bool chatbox_should_skip(u32 flag) {
-    R0 = flag;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return ZERO_FLAG(); /* original: beq loc_8046E40 — skip when return == 0 */
-}
+u32 chatbox_mask_eFlags(u32 flag_mask);
+u32 scrambled_counter_from_object(ScrambledCounterRecord *object);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+ShopFrameEnd shop_buy_menu_update_frame(ShopBuyMenuState *menu);
 
-/* register form: calls checkScrambledCounter_8047366 outside this file, which has no typed C interface yet */
-static bool scrambled_counter_active(u32 counter) {
-    R0 = counter;
-    GUEST_CALL(checkScrambledCounter_8047366);
-    return !ZERO_FLAG(); /* original: bne loc_8046E40 — skip when return != 0 */
-}
+enum {
+    SCRAMBLE_CHATBOX_FLAG = 8,
+    SCRAMBLE_TICKS_A_FRAME = 2,
+    SCRAMBLE_FRAMES = 0x10,
+    SCRAMBLE_STATE_LEAVE = 0x10,
+    SCRAMBLE_FADE = 0xC,
+    SCRAMBLE_FADE_TIMER = 0xC
+};
 
-/* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
-static void set_screen_fade_scramblePanel_tick_8046E06(u32 a, u32 b) {
-    R0 = a;
-    R1 = b;
-    GUEST_CALL(SetScreenFade);
-}
-
-/* register form: calls shopBuyMenu_updateFrame_8047134 outside this file, which has no typed C interface yet */
-static void call_sub_8047134(void) {
-    GUEST_CALL(shopBuyMenu_updateFrame_8047134);
-}
-
-/* Drives the scramble-counter UI panel stored at `state_ptr`.
- *   ticker (byte at +8):   subtract 2 each call; once it reaches 0,
- *                          reset it and bump the frame counter.
- *   frames (byte at +0xA): increment; once it hits 0x10, reset both,
- *                          store 0x10 at +0 and trigger the screen fade.
- * Suppressed while the chatbox flag 8 is clear, or a scramble counter
- * is currently being resolved. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void animate_scramble_panel(Rec_animate_scramble_panel_state_ptr *state_ptr) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)state_ptr;
-    if (chatbox_should_skip(8)) {
-        goto end;
-    }
-    if (scrambled_counter_active(state_ptr->unk_28)) {
-        goto end;
+/* Count down the scramble panel's ticker, and after SCRAMBLE_FRAMES runs of it leave with a screen fade.
+ * Nothing counts while the chatbox flag is clear or while the shown counter differs from the real one. */
+static void count_scramble_ticks(Rec_animate_scramble_panel_state_ptr *panel) {
+    if (chatbox_mask_eFlags(SCRAMBLE_CHATBOX_FLAG) == 0 ||
+        scrambled_counter_from_object((ScrambledCounterRecord *)panel) != panel->unk_28) {
+        return;
     }
 
-    {
-        u32 ticker = (u32)state_ptr->unk_08 - 2; /* ldrb / sub r0,#2 — 32-bit arithmetic */
-        state_ptr->unk_08 = ticker;              /* strb stores low byte */
-        if ((s32)ticker > 0) {                   /* original: cmp r0,#0 ; bgt (signed) */
-            goto end;
-        }
-        state_ptr->unk_08 = 0;
-
-        {
-            u32 frames = (u32)state_ptr->unk_0A + 1;
-            state_ptr->unk_0A = frames;
-            if (frames < 0x10) { /* original: cmp r0,#0x10 ; blt (signed) */
-                goto end;
-            }
-
-            state_ptr->unk_0A = 0;
-            state_ptr->unk_00 = 0x10;
-            set_screen_fade_scramblePanel_tick_8046E06(0xC, 0xC);
-        }
+    s32 ticks = panel->unk_08 - SCRAMBLE_TICKS_A_FRAME;
+    panel->unk_08 = ticks;
+    if (ticks > 0) {
+        return;
     }
+    panel->unk_08 = 0;
 
-end:
-    call_sub_8047134();
-    R5 = kept_r5;
+    u32 frames = panel->unk_0A + 1;
+    panel->unk_0A = frames;
+    if (frames < SCRAMBLE_FRAMES) {
+        return;
+    }
+    panel->unk_0A = 0;
+    panel->unk_00 = SCRAMBLE_STATE_LEAVE;
+    set_screen_fade(SCRAMBLE_FADE, SCRAMBLE_FADE_TIMER, 0);
 }
 
+/* One frame of the scramble panel: its countdown, then the shop menu it is part of. */
+void animate_scramble_panel(Rec_animate_scramble_panel_state_ptr *panel) {
+    count_scramble_ticks(panel);
+    shop_buy_menu_update_frame((ShopBuyMenuState *)panel);
+}
+
+/* scramblePanel_tick_8046E06(r5 = panel) -> r0 = 0, flags from it */
 Next scramblePanel_tick_8046E06(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     animate_scramble_panel(G(Rec_animate_scramble_panel_state_ptr, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

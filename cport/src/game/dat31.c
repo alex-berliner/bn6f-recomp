@@ -617,7 +617,7 @@ Next sub_810C720(void) {
 }
 
 /* ── aiAttack_dispatchScriptInitHandler_810C72E ── */
-void init_sniper_attack(AIData *ai_data, u32 object, AIState *ai_state, AIAttackVars *attack_vars);
+void init_sniper_attack(AIData *ai_data, BattleObject *object, AIState *ai_state, AIAttackVars *attack_vars);
 void setup_sniper_attack(Rec_setup_sniper_attack_ai_data *ai_data, BattleObject *battle_object, u8 *ai_state,
                          Rec_setup_sniper_attack_attack_vars *attack_vars);
 u32 ai_attack_setup(BattleObject *battleObj, AIData *aiData, AIState *aiState, AIAttackVars *attackVars);
@@ -645,7 +645,7 @@ static void run_attack_script_init(BattleObject *object, AIAttackVars *attack_va
 
     switch (ai_state->ScriptId) {
     case SCRIPT_INIT_SNIPER:
-        init_sniper_attack(ai_data, (uintptr_t)object, ai_state, attack_vars);
+        init_sniper_attack(ai_data, object, ai_state, attack_vars);
         break;
     case SCRIPT_INIT_CHIP_OR_SETUP:
         setup_sniper_attack((Rec_setup_sniper_attack_ai_data *)ai_data, object, (u8 *)ai_state,
@@ -673,9 +673,9 @@ Next aiAttack_dispatchScriptInitHandler_810C72E(void) {
 
 /* ── object_initSniperAttack ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 set_attack_zero(u32 attack, u32 object);
+u32 set_attack_zero(u32 attack, BattleObject *object);
 /* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
-static inline void call_object_setAttack0_object_initSniperAttack(u32 attack, u32 object) {
+static inline void call_object_setAttack0_object_initSniperAttack(u32 attack, BattleObject *object) {
     set_attack_zero(attack, object);
 }
 
@@ -685,7 +685,7 @@ enum {
 
 /* Start a Sniper style attack: load the first step timer for this enemy version,
  * set up the object's attack and switch the AI to the wait script. */
-void init_sniper_attack(AIData *ai_data, u32 object, AIState *ai_state, AIAttackVars *attack_vars) {
+void init_sniper_attack(AIData *ai_data, BattleObject *object, AIState *ai_state, AIAttackVars *attack_vars) {
     u8 version = ai_data->Version_16;
 
     /* One step timer per version: 120, 100, 80, 60, 60, 60 */
@@ -699,14 +699,14 @@ void init_sniper_attack(AIData *ai_data, u32 object, AIState *ai_state, AIAttack
 /* object_initSniperAttack(r4 = AI data, r5 = object, r6 = AI state, r7 = attack vars)
  * -> r1 as left by object_setAttack0 */
 Next object_initSniperAttack(void) {
-    init_sniper_attack(G(AIData, R4), R5, G(AIState, R6), G(AIAttackVars, R7));
+    init_sniper_attack(G(AIData, R4), G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_useChipOrSetupAttack0A_810C776 ── */
 SelectedChipUse use_selected_chip(BattleObject *object, AIAttackVars *attack_vars);
 u32 object_read_flags(BattleObject *object);
-u32 set_attack_zero(u32 attack, u32 object);
+u32 set_attack_zero(u32 attack, BattleObject *object);
 
 enum {
     VALUE_DOUBLING_FLAGS = 0xA000, /* object flags that double the stored per-version value */
@@ -737,7 +737,7 @@ static u32 prepare_sniper_attack(Rec_setup_sniper_attack_ai_data *ai_data, Battl
     u32 attack_value = byte_810C7B0[version] << shift;
     attack_vars->ScratchVar = attack_value;
 
-    set_attack_zero(SNIPER_ATTACK_ACTION_battle_useChipOrSetupAttack0A_810C776, (uintptr_t)battle_object);
+    set_attack_zero(SNIPER_ATTACK_ACTION_battle_useChipOrSetupAttack0A_810C776, battle_object);
     *ai_state = AI_SCRIPT_ATTACK;
     return 0;
 }
@@ -762,7 +762,7 @@ Next battle_useChipOrSetupAttack0A_810C776(void) {
 
 NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4,
                                     AIState *entry_r6, AIAttackVars *entry_r7);
-u32 set_attack_zero(u32 attack, u32 object);
+u32 set_attack_zero(u32 attack, BattleObject *object);
 u32 object_read_flags(BattleObject *object);
 
 #define FLAG_MASK_DOUBLE_TIMER 0xA000u /* battle object flag bits that double the step timer */
@@ -792,7 +792,7 @@ static u32 set_step_timer_and_script(AIData *aiData, BattleObject *battleObj, AI
     u32 baseTimer = byte_810C814[aiData->Version_16];
 
     attackVars->StepTimer = lsl_reg(baseTimer, shift);
-    set_attack_zero(ATTACK_TIMED_STEP, (uintptr_t)battleObj);
+    set_attack_zero(ATTACK_TIMED_STEP, battleObj);
     aiState->ScriptId = AI_SCRIPT_WAIT;
     return AI_SCRIPT_WAIT;
 }
@@ -831,7 +831,7 @@ u32 ai_attack_setup(BattleObject *battleObj, AIData *aiData, AIState *aiState, A
     /* No other actor matched: set the damage values and queue attack 11. */
     attackVars->Damage = byte_810C81A[aiData->Version_16];
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_SMALL_BONUS;
-    set_attack_zero(ATTACK_WITH_DAMAGE, (uintptr_t)battleObj);
+    set_attack_zero(ATTACK_WITH_DAMAGE, battleObj);
     battleObj->ExtraWord60 = 1;
     return 1;
 }
@@ -1581,6 +1581,7 @@ static inline call_object_getCoordinatesForPanels_result_sub_810CC54 call_object
     return (call_object_getCoordinatesForPanels_result_sub_810CC54){result.x, result.y};
 }
 
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
@@ -1643,8 +1644,9 @@ static PanelMoveStepValue step_move_to_future_panel(BattleObject *obj, AIAttackV
             u32 targetY = obj->FuturePanelY;
             call_object_getCoordinatesForPanels_result_sub_810CC54 pos =
                 call_object_getCoordinatesForPanels_sub_810CC54(targetX, targetY);
-            /* what the spawn leaves behind is handed on, so everything is kept */
-            spawn_effect_object_0(pos.x, pos.y, EFFECT_HEIGHT_OFFSET, DESTINATION_MARKER_EFFECT);
+            SpawnedBattleObject marker =
+                spawn_effect_object_0_report(pos.x, pos.y, EFFECT_HEIGHT_OFFSET, DESTINATION_MARKER_EFFECT);
+            step_value = (PanelMoveStepValue){0, marker.list_head_or_slot_map};
         } else {
             step_value = (PanelMoveStepValue){0, obj->FuturePanelY};
         }
@@ -1901,7 +1903,7 @@ Next sub_810CDEA(void) {
 }
 
 /* ── battleObject_aiActionStep_810CE1A ── */
-u32 set_attack_zero(u32 attack, u32 object);
+u32 set_attack_zero(u32 attack, BattleObject *object);
 RowPickRegs pick_random_row_object_field(u32 r0_in, BattleObject *r5_in, AIAttackVars *saved_r7);
 PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 panel_y, u32 layer);
 TargetPanelAttackSetup battle_ai_setupAttackOnTargetPanel(BattleObject *object, AIAttackVars *attack_vars);
@@ -1950,7 +1952,7 @@ static void battle_ai_setup_attack_params(Rec_battle_ai_action_step_aiData *aiDa
     attackVars->Damage = byte_810CDAE[tier];
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_SMALL_BONUS;
 
-    set_attack_zero(PANEL_ATTACK_ACTION, (uintptr_t)obj);
+    set_attack_zero(PANEL_ATTACK_ACTION, obj);
 
     /* Random 0 or 1 for the state's step counter. */
     aiState->StepCounter = call_GetPositiveSignedRNG() & 1;
@@ -1965,7 +1967,7 @@ static AiStepOutcome battle_ai_action_step(Rec_battle_ai_action_step_aiData *aiD
     if (obj->ExtraWord60 != 0) {
         u32 tier = aiData->Version_16;
         attackVars->StepTimer = battleAiAttackStepTimerTable_810CDA8[tier];
-        set_attack_zero(FOLLOW_UP_ACTION, (uintptr_t)obj);
+        set_attack_zero(FOLLOW_UP_ACTION, obj);
         obj->ExtraWord60 = 0;
         return (AiStepOutcome){0, false};
     }
@@ -2140,7 +2142,7 @@ ChipSelection_battle_getSelectedChipForUse_800ED90 select_chip_for_use(BattleObj
                                                                        Struct2035280 *entry_r5, u32 entry_r6,
                                                                        u32 entry_r7);
 ChipParamsResult write_chip_params(u32 chipId, BattleObject *object, AIAttackVars *attackVars, bool countUse);
-u32 set_attack_zero(u32 attack, u32 object);
+u32 set_attack_zero(u32 attack, BattleObject *object);
 void decrement_chip_held_and_clear_chip(BattleObject *object);
 
 u32 battle_get_chip_use_frame_counter(void);
@@ -2183,7 +2185,7 @@ TargetPanelAttackSetup battle_ai_setupAttackOnTargetPanel(BattleObject *object, 
 
     /* Commit the attack: write the chip params, set the attack, and clear the held chip. */
     ChipParamsResult params = write_chip_params(chip_id, object, attack_vars, true);
-    set_attack_zero(params.chipByteB, (uintptr_t)object);
+    set_attack_zero(params.chipByteB, object);
     decrement_chip_held_and_clear_chip(object);
     return (TargetPanelAttackSetup){1, selection.chip_stat, selection.chips_held};
 }
@@ -2420,6 +2422,7 @@ Next battle_attackChooseAndReservePanel_810D280(void) {
 
 /* ── battle_attackWarpToReservedPanel_810D2E4 ── */
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 void set_coordinates_from_panels(BattleObject *battleObject);
@@ -2440,9 +2443,9 @@ static void spawn_future_panel_effect(BattleObject *obj, u32 *effectXOrCollision
     u32 futureX = obj->FuturePanelX;
     u32 futureY = obj->FuturePanelY;
     PanelPos_object_getCoordinatesForPanels coords = panel_to_screen_coords(futureX, futureY);
-    *effectXOrCollision = coords.x;
-    *effectZ = EFFECT_HEIGHT;
-    spawn_effect_object_0(coords.x, coords.y, EFFECT_HEIGHT, FUTURE_PANEL_EFFECT);
+    SpawnedBattleObject spawn = spawn_effect_object_0_report(coords.x, coords.y, EFFECT_HEIGHT, FUTURE_PANEL_EFFECT);
+    *effectXOrCollision = spawn.list_head_or_slot_map;
+    *effectZ = spawn.z_or_pool_end;
 }
 
 /* Count down the attack's step timer. When it reaches zero, commit the object's
@@ -2604,49 +2607,33 @@ Next battle_attackRunTierHandlerWithSfx_810D378(void) {
 }
 
 /* ── battle_aiAttackStepTimerHandler_810D3EA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearAiAttackInvulnerables has no typed C interface yet */
-static inline void call_object_clearAiAttackInvulnerables(BattleObject *r5, u32 r7) {
-    R5 = (u32)(uintptr_t)r5;
-    R7 = r7;
-    GUEST_CALL(object_clearAiAttackInvulnerables);
-}
+void clear_ai_attack_invulnerables(AIAttackVars *vars, BattleObject *attacker);
+u32 make_targets_invulnerable(BattleObject *attacker, AIAttackVars *attack_vars);
 
-/* register form: generated wrapper: battle_setTargetsInvulnerableTimeMax_810D4BA has no typed C interface yet */
-static inline void call_sub_810D4BA(u32 r5, AIAttackVars *r7) {
-    R5 = r5;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(battle_setTargetsInvulnerableTimeMax_810D4BA);
-}
+enum { LAST_STEP_TICK = 1 };
 
-/* register form: the callees leave a stack address in r3 (an output of this function), so they
- * must run with SP lowered by the original's push {lr}. */
-/* Attack step: on the step timer's last tick, clear the attack's invulnerability flags and
- * write 0 to the word PanelParamFlags2 points at. Before that, run battle_setTargetsInvulnerableTimeMax_810D4BA once
- * (StepInitialized serves as the "already done" flag) and write 1 to that word.
- * r1 is left holding the value written, or unchanged if nothing was written. */
-static u32 update_attack_step_sub_810D3EA(BattleObject *r5, AIAttackVars *attack_vars, u32 r1) {
-    SP -= 4;
-    ST32(SP, LR);
+/* Attack step: once, give the attack's targets the longest invulnerability and raise the flag word the attack was
+ * given (StepInitialized serves as the "already done" flag). On the step timer's last tick, take both back.
+ * last_flag receives the flag word's new value; it is not written on the other frames. */
+static void tick_target_invulnerability(BattleObject *object, AIAttackVars *attack_vars, u32 *last_flag) {
+    /* PanelParamFlags2 holds panel flags or an object for other attacks, and here the address of a flag word */
+    u32 *flag_word = (u32 *)(uintptr_t)attack_vars->PanelParamFlags2;
 
-    if (LD16((u32)(uintptr_t)attack_vars + oAIAttackVars_StepTimer) == 1) {
-        call_object_clearAiAttackInvulnerables(r5, (u32)(uintptr_t)attack_vars);
-        r1 = 0;
-        ST32(LD32((u32)(uintptr_t)attack_vars + oAIAttackVars_PanelParamFlags2), r1);
-    } else if (LD8((u32)(uintptr_t)attack_vars + oAIAttackVars_AttackElement) == 0) {
-        ST8((u32)(uintptr_t)attack_vars + oAIAttackVars_AttackElement, 1);
-        call_sub_810D4BA((u32)(uintptr_t)r5, attack_vars);
-        r1 = 1;
-        ST32(LD32((u32)(uintptr_t)attack_vars + oAIAttackVars_PanelParamFlags2), r1);
+    if (attack_vars->StepTimer == LAST_STEP_TICK) {
+        clear_ai_attack_invulnerables(attack_vars, object);
+        *last_flag = false;
+        *flag_word = false;
+    } else if (attack_vars->StepInitialized == 0) {
+        attack_vars->StepInitialized = 1;
+        make_targets_invulnerable(object, attack_vars);
+        *last_flag = true;
+        *flag_word = true;
     }
-
-    SP += 4;
-    return r1;
 }
 
-/* battle_aiAttackStepTimerHandler_810D3EA(r5 = battle object, r7 = AI attack vars) -> r1; r2/r3/r5/r7 as the callees leave them */
+/* battle_aiAttackStepTimerHandler_810D3EA(r5 = battle object, r7 = AI attack vars) -> r1 */
 Next battle_aiAttackStepTimerHandler_810D3EA(void) {
-    R1 = update_attack_step_sub_810D3EA(G(BattleObject, R5), G(AIAttackVars, R7), R1);
+    tick_target_invulnerability(G(BattleObject, R5), G(AIAttackVars, R7), &R1);
     RETURN_TO_CALLER();
 }
 
@@ -2745,7 +2732,7 @@ Next battle_callSub810D476With33_810D444(void) {
 }
 
 /* ── battle_aiCallSub810D516AtTimer19_810D44E ── */
-void heal_targets_in_name_range(u32 self);
+void heal_targets_in_name_range(BattleObject *attacker);
 
 enum {
     HEAL_STEP_TIMER = 0x19 /* step timer value on which the targets are healed */
@@ -2756,31 +2743,33 @@ enum {
  * targets. Otherwise write no memory and call nothing.
  *
  * result receives the value that failed a check. It is not written on the heal
- * path, so it keeps what the heal routine left there.
+ * path, so it keeps what the heal routine left there. Returns whether it healed.
  *
  * Known gap: on the heal path the original's flags come from the heal routine;
  * here they are reported as an equal compare. */
-static void attack_step_check(const Rec_attack_step_check_attackVars *attackVars, BattleObject *battleObj,
-                              u32 battleObjAddr, u32 *result) {
+static bool attack_step_check(const Rec_attack_step_check_attackVars *attackVars, BattleObject *battleObj,
+                              u32 *result) {
     u8 element = attackVars->StepInitialized;
     if (element != 0) {
         *result = element;
-        return;
+        return false;
     }
 
     u16 stepTimer = attackVars->StepTimer;
     if (stepTimer != HEAL_STEP_TIMER) {
         *result = stepTimer;
-        return;
+        return false;
     }
 
     battleObj->PhaseInitialized = 1;
-    heal_targets_in_name_range(battleObjAddr);
+    heal_targets_in_name_range(battleObj);
+    return true;
 }
 
 /* battle_aiCallSub810D516AtTimer19_810D44E(r5 = battle object, r7 = AI attack vars) -> r0 */
 Next battle_aiCallSub810D516AtTimer19_810D44E(void) {
-    attack_step_check(G(Rec_attack_step_check_attackVars, R7), G(BattleObject, R5), R5, &R0);
+    bool healed = attack_step_check(G(Rec_attack_step_check_attackVars, R7), G(BattleObject, R5), &R0);
+    R1 = set_or_kept(healed, SECOND_NAME_RANGE_LOW, R1);
     RETURN_TO_CALLER();
 }
 
@@ -2851,8 +2840,6 @@ enum {
     /* Name ID ranges of the two categories of enemy objects that are counted. */
     FIRST_NAME_RANGE_LOW = 1,
     FIRST_NAME_RANGE_HIGH = 0x36,
-    SECOND_NAME_RANGE_LOW = 0x3D,
-    SECOND_NAME_RANGE_HIGH = 0x184,
     /* Actor slots of the opposing side that each search scans. */
     SCANNED_ENEMY_SLOTS = 4
 };
@@ -2880,81 +2867,33 @@ Next battle_getAttackTargetCountByNameRange(void) {
 }
 
 /* ── battle_setTargetsInvulnerableTimeMax_810D4BA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r4;
-    BattleObject *r5;
-    u32 r6, r7;
-} call_battle_getAttackTargetCountByNameRange_result_sub_810D4BA;
-/* register form: generated wrapper: battle_getAttackTargetCountByNameRange has no typed C interface yet */
-static inline call_battle_getAttackTargetCountByNameRange_result_sub_810D4BA
-call_battle_getAttackTargetCountByNameRange_sub_810D4BA(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_getAttackTargetCountByNameRange);
-    return (call_battle_getAttackTargetCountByNameRange_result_sub_810D4BA){R0, R1, R2, R3, R4, G(BattleObject, R5),
-                                                                            R6, R7};
-}
-
+u32 count_attack_targets(BattleObject **outList, BattleObject *attacker);
 void set_invulnerable_time_object_setInvulnerableTime(BattleObject *obj, u16 frames);
-/* generated wrapper: object_setInvulnerableTime calls its typed function set_invulnerable_time_object_setInvulnerableTime directly (C values, no guest registers) */
-static inline void call_object_setInvulnerableTime(u32 frames, BattleObject *obj) {
-    set_invulnerable_time_object_setInvulnerableTime(obj, (u16)frames);
-}
 
-/* Registers the routine leaves behind (r0 is always 0 by the time it returns). */
+enum {
+    INVULNERABLE_TIME_MAX = 0xFFFF,
+    TARGET_LIST_SIZE = 8 /* entries of the target list */
+};
 
-#define INVULNERABLE_TIME_MAX 0xFFFF
-/* 0x20-byte target list plus the word the original uses to save lr */
-#define TARGET_LIST_FRAME 0x24
-
-/* register form: the target list is a stack buffer whose guest address is passed to
- * battle_getAttackTargetCountByNameRange, so SP has to be moved to reserve it. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-InvulnerableTargetsResult make_targets_invulnerable(u32 obj, AIAttackVars *attack_vars) {
-    u32 kept_r7 = R7;
-    /* the guest calls below take these registers from here */
-    R7 = (u32)(uintptr_t)attack_vars;
-    SP -= TARGET_LIST_FRAME;
-    u32 target_list = SP;
-
-    call_battle_getAttackTargetCountByNameRange_result_sub_810D4BA found =
-        call_battle_getAttackTargetCountByNameRange_sub_810D4BA(target_list, obj);
-    InvulnerableTargetsResult result = {found.r0, found.r1, found.r2, found.r3, found.r5};
-
-    if (found.r0 != 0) {
-        /* flag in the attack's parameter that there is at least one target */
-        ST32((u32)(uintptr_t)attack_vars + oAIAttackVars_AiAttackParam, 1);
-
-        u32 entry = target_list;
-        u32 remaining = found.r0;
-        do {
-            u32 target = LD32(entry);
-            call_object_setInvulnerableTime(INVULNERABLE_TIME_MAX, G(BattleObject, target));
-            entry += 4;
-            remaining--;
-        } while (remaining != 0);
-
-        result.r0 = 0;
-        result.r1 = 1;
-        result.r3 = entry; /* one past the last target in the list */
+/* Make the attack's targets invulnerable for the longest time and note in the attack's parameter that there is at
+ * least one. Returns how many there are. */
+u32 make_targets_invulnerable(BattleObject *attacker, AIAttackVars *attack_vars) {
+    BattleObject *target_list[TARGET_LIST_SIZE];
+    u32 target_count = count_attack_targets(target_list, attacker);
+    if (target_count != 0) {
+        attack_vars->AiAttackParamWord = true;
     }
-
-    SP += TARGET_LIST_FRAME;
-    InvulnerableTargetsResult closed_result = result;
-    R7 = kept_r7;
-    return closed_result;
+    for (u32 i = 0; i < target_count; i++) {
+        set_invulnerable_time_object_setInvulnerableTime(target_list[i], INVULNERABLE_TIME_MAX);
+    }
+    return target_count;
 }
 
-/* battle_setTargetsInvulnerableTimeMax_810D4BA(r5 = acting object, r7 = its AI attack vars) */
+/* battle_setTargetsInvulnerableTimeMax_810D4BA(r5 = acting object, r7 = its AI attack vars) -> r0 = 0, r1 */
 Next battle_setTargetsInvulnerableTimeMax_810D4BA(void) {
-    InvulnerableTargetsResult result = make_targets_invulnerable(R5, G(AIAttackVars, R7));
-    R0 = result.r0;
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
-    R5 = (u32)(uintptr_t)result.r5;
-    SET_FLAGS_CMP(result.r0, 0); /* r0 is 0 on both paths: Z set, C set, V clear */
+    u32 target_count = make_targets_invulnerable(G(BattleObject, R5), G(AIAttackVars, R7));
+    R0 = 0;
+    R1 = set_or_kept(target_count != 0, true, SECOND_NAME_RANGE_LOW);
     RETURN_TO_CALLER();
 }
 
@@ -2987,107 +2926,37 @@ Next object_clearAiAttackInvulnerables(void) {
 }
 
 /* ── battle_addMaxHPToTargetsWithEffect_810D516 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
-} call_battle_getAttackTargetCountByNameRange_result_sub_810D516;
-/* register form: generated wrapper: battle_getAttackTargetCountByNameRange has no typed C interface yet */
-static inline call_battle_getAttackTargetCountByNameRange_result_sub_810D516
-call_battle_getAttackTargetCountByNameRange_sub_810D516(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_getAttackTargetCountByNameRange);
-    return (call_battle_getAttackTargetCountByNameRange_result_sub_810D516){R0, R1, R2, R3, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r2, r3, r4;
-    BattleObject *r5;
-    u32 r6, r7;
-} call_spawn_t1_0x0_EffectObject_result_sub_810D516;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_sub_810D516 call_spawn_t1_0x0_EffectObject_sub_810D516(u32 r1,
-                                                                                                           u32 r2,
-                                                                                                           u32 r3,
-                                                                                                           u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_sub_810D516){R2, R3, R4, G(BattleObject, R5), R6, R7};
-}
-
-/* register form: generated wrapper: object_addHP has no typed C interface yet */
-static inline void call_object_addHP(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_addHP);
-}
-
+u32 count_attack_targets(BattleObject **outList, BattleObject *attacker);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+void object_add_hp(BattleObject *object, s32 amount);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_sub_810D516(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
 
 enum {
-    FRAME_BYTES = 4 + 0x10, /* saved lr slot + target list */
-    OBJECT_POSITION = 0x34, /* X, Y, Z words of a battle object */
-    HEAL_EFFECT_ID = 6
+    HEALED_TARGET_SLOTS = 4, /* the two name ranges do not overlap, so each of the four slots counts once */
+    HEAL_EFFECT_PARAMS = 6
 };
 
-/* Fully heal every battle object found by the name-range target search,
- * with an effect on each one and a single sound if there were any. */
-/* register form: the target list is a stack buffer whose guest address is passed to the
- * search routine, and r1/r3/r5 must be restored around the per-target calls as the
- * original does, since they are left for PlaySoundEffect and the caller. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void heal_targets_in_name_range(u32 self) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = self;
-    SP -= FRAME_BYTES;
-    u32 targetList = SP;
+/* Heal every enemy virus and navi the attacker can target by its full HP, each with an effect, and play the sound. */
+void heal_targets_in_name_range(BattleObject *attacker) {
+    BattleObject *targets[HEALED_TARGET_SLOTS];
+    u32 count = count_attack_targets(targets, attacker);
 
-    call_battle_getAttackTargetCountByNameRange_result_sub_810D516 found =
-        call_battle_getAttackTargetCountByNameRange_sub_810D516(targetList, self);
-    u32 count = found.r0;
-    SET_FLAGS_CMP(count, 0);
-
-    if (count != 0) {
-        u32 entry = targetList;
-        u32 remaining = count;
-        do {
-            Rec_heal_targets_in_name_range_target *target = G(Rec_heal_targets_in_name_range_target, LD32(entry));
-            u32 x = LD32((u32)(uintptr_t)target + OBJECT_POSITION);
-            u32 y = LD32((u32)(uintptr_t)target + OBJECT_POSITION + 4);
-            u32 z = LD32((u32)(uintptr_t)target + OBJECT_POSITION + 8);
-
-            R5 = (u32)(uintptr_t)target;
-            call_spawn_t1_0x0_EffectObject_result_sub_810D516 spawned =
-                call_spawn_t1_0x0_EffectObject_sub_810D516(x, y, z, HEAL_EFFECT_ID);
-            /* adding MaxHP fills the HP bar */
-            call_object_addHP(LD16((u32)(uintptr_t)spawned.r5 + oBattleObject_MaxHP), (u32)(uintptr_t)spawned.r5);
-
-            entry += 4;
-            remaining--;
-        } while (remaining != 0);
-
-        R1 = found.r1;
-        R3 = entry;
-        R5 = found.r5;
-        SET_FLAGS_CMP(1, 1); /* flags of the final loop decrement */
-        call_PlaySoundEffect_sub_810D516(SOUND_UNK_8A, found.r2);
+    for (u32 i = 0; i < count; i++) {
+        BattleObject *target = targets[i];
+        spawn_effect_object_0(target->XCoord, target->YCoord, target->ZCoord, HEAL_EFFECT_PARAMS);
+        object_add_hp(target, target->MaxHP);
     }
-
-    SP += FRAME_BYTES;
-    R5 = kept_r5;
+    if (count != 0) {
+        play_sound_effect(SOUND_UNK_8A, SECOND_NAME_RANGE_HIGH);
+    }
 }
 
-/* battle_addMaxHPToTargetsWithEffect_810D516(r5 = battle object) */
+/* battle_addMaxHPToTargetsWithEffect_810D516(r5 = acting object) -> r1 */
 Next battle_addMaxHPToTargetsWithEffect_810D516(void) {
-    heal_targets_in_name_range(R5);
+    u32 saved_r5 = R5;
+    heal_targets_in_name_range(G(BattleObject, R5));
+    R1 = SECOND_NAME_RANGE_LOW;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -3148,263 +3017,103 @@ Next sub_810D590(void) {
 }
 
 /* ── battleObject_runAiFrameAndPostStep_810D5A6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r4;
-    BattleObject *r5;
-    u32 r6, r7;
-    bool c, v;
-} call_object_clearAiAttackInvulnerables_result_sub_810D5A6;
-/* register form: generated wrapper: object_clearAiAttackInvulnerables has no typed C interface yet */
-static inline call_object_clearAiAttackInvulnerables_result_sub_810D5A6
-call_object_clearAiAttackInvulnerables_sub_810D5A6(BattleObject *r5, u32 r7) {
-    R5 = (u32)(uintptr_t)r5;
-    R7 = r7;
-    GUEST_CALL(object_clearAiAttackInvulnerables);
-    return (call_object_clearAiAttackInvulnerables_result_sub_810D5A6){R2, R3, R4,           G(BattleObject, R5),
-                                                                       R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+void clear_ai_attack_invulnerables(AIAttackVars *vars, BattleObject *attacker);
+u32 make_targets_invulnerable(BattleObject *attacker, AIAttackVars *attack_vars);
+AiInitResult battleObject_initAndRunAI(BattleObject *obj, u32 aiData, u32 attackVars, u32 collisionData);
 
-typedef struct {
-    u32 r1, r2, r3, r4;
-    BattleObject *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
-} call_battleObject_initAndRunAI_8016B02_result;
-/* register form: generated wrapper: battleObject_initAndRunAI_8016B02 has no typed C interface yet */
-static inline call_battleObject_initAndRunAI_8016B02_result call_battleObject_initAndRunAI_8016B02(u32 r4, u32 r5,
-                                                                                                   u32 r7, u32 r8) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    GUEST_CALL(battleObject_initAndRunAI_8016B02);
-    return (call_battleObject_initAndRunAI_8016B02_result){R1, R2,  R3,  R4, G(BattleObject, R5), R6, R7, R8,
-                                                           R9, R10, R11, R12};
-}
+enum { AI_STEP_GATE_FLAG = 0x800 /* the object flag the AI step tests last */ };
 
-typedef struct {
-    u32 r0, r1, r2, r3, r4;
-    BattleObject *r5;
-    u32 r6, r7;
-    bool z, n, c, v;
-} call_sub_810D4BA_result_sub_810D5A6;
-/* register form: generated wrapper: battle_setTargetsInvulnerableTimeMax_810D4BA has no typed C interface yet */
-static inline call_sub_810D4BA_result_sub_810D5A6 call_sub_810D4BA_sub_810D5A6(u32 r5, AIAttackVars *r7) {
-    R5 = r5;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(battle_setTargetsInvulnerableTimeMax_810D4BA);
-    return (call_sub_810D4BA_result_sub_810D5A6){
-        R0, R1, R2, R3, R4, G(BattleObject, R5), R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Per-frame AI step for one battle object (battleObject_runAiFrameAndPostStep_810D5A6).
- *   1. On the first pass (phase not initialized, has extra vars), clear the AI attack invulnerabilities.
- *   2. Run the object's AI.
- *   3. Unless the object is in action 4, or has no extra vars, run the post-AI routine.
- * Returns the object pointer as the original leaves it in r5. */
-/* register form: the callees leave stack addresses in output registers (r3), so they must run at the
- * original's stack depth (one word pushed). */
-static u32 battle_object_ai_step(u32 r4, BattleObject *object, AIAttackVars *r7, u32 r8) {
-    SP -= 4;
-
-    /* First-pass setup: clear attack invulnerabilities. */
-    if (LD8((u32)(uintptr_t)object + oBattleObject_PhaseInitialized) == 0 &&
-        LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars) != 0) {
-        call_object_clearAiAttackInvulnerables_result_sub_810D5A6 cleared =
-            call_object_clearAiAttackInvulnerables_sub_810D5A6(object, (u32)(uintptr_t)r7);
-        r4 = cleared.r4;
-        object = cleared.r5;
-        r7 = G(AIAttackVars, cleared.r7);
+/* Run one AI step of the object.
+ * The attack's targets stop being invulnerable before the object's first step and are made invulnerable again after
+ * every step, when the object has such an attack. Returns a leftover of the last routine that ran. */
+static u32 run_ai_step_and_protect_targets(AIData *ai_data, BattleObject *object, AIAttackVars *attack_vars,
+                                           u32 collision_address) {
+    if (object->PhaseInitialized == 0 && object->ExtraWord60 != 0) {
+        clear_ai_attack_invulnerables(attack_vars, object);
     }
 
-    /* Run the object's AI. */
-    call_battleObject_initAndRunAI_8016B02_result ai =
-        call_battleObject_initAndRunAI_8016B02(r4, (u32)(uintptr_t)object, (u32)(uintptr_t)r7, r8);
-    object = ai.r5;
-    r7 = G(AIAttackVars, ai.r7);
+    battleObject_initAndRunAI(object, (uintptr_t)ai_data, (uintptr_t)attack_vars, collision_address);
+    u32 last_value = AI_STEP_GATE_FLAG;
 
-    /* Post-AI routine, skipped for action 4 and for objects without extra vars. */
-    if (LD8((u32)(uintptr_t)object + oBattleObject_CurAction) != CUR_ACTION_WAIT_ANIM &&
-        LD32((u32)(uintptr_t)object + oBattleObject_ExtraVars) != 0) {
-        call_sub_810D4BA_result_sub_810D5A6 post = call_sub_810D4BA_sub_810D5A6((u32)(uintptr_t)object, r7);
-        object = post.r5;
+    if (object->CurAction != CUR_ACTION_WAIT_ANIM && object->ExtraWord60 != 0) {
+        last_value = make_targets_invulnerable(object, attack_vars) != 0 ? true : SECOND_NAME_RANGE_LOW;
     }
-
-    SP += 4;
-    return (u32)(uintptr_t)object;
+    return last_value;
 }
 
-/* battleObject_runAiFrameAndPostStep_810D5A6(r4, r5 = object, r7, r8) -> r5 */
+/* battleObject_runAiFrameAndPostStep_810D5A6(r4 = AI data, r5 = battle object, r7 = attack vars, r8 = collision data) -> r1 */
 Next battleObject_runAiFrameAndPostStep_810D5A6(void) {
-    R5 = battle_object_ai_step(R4, G(BattleObject, R5), G(AIAttackVars, R7), R8);
+    u32 saved_r4 = R4, saved_r5 = R5;
+    R1 = run_ai_step_and_protect_targets(G(AIData, R4), G(BattleObject, R5), G(AIAttackVars, R7), R8);
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_objThinkCustom ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearAiAttackInvulnerables has no typed C interface yet */
-static inline void call_object_clearAiAttackInvulnerables_battle_objThinkCustom(BattleObject *r5, u32 r7) {
-    R5 = (u32)(uintptr_t)r5;
-    R7 = r7;
-    GUEST_CALL(object_clearAiAttackInvulnerables);
-}
+void clear_ai_attack_invulnerables(AIAttackVars *vars, BattleObject *attacker);
+u32 make_targets_invulnerable(BattleObject *attacker, AIAttackVars *attack_vars);
+PendingCommitResult commit_pending_state(u32 ai_data, BattleObject *object, u32 ai_state, u32 collision_data,
+                                         bool overflow);
 
-/* register form: generated wrapper: battle_objectStatePendingCommit has no typed C interface yet */
-static inline void call_battle_objectStatePendingCommit(u32 r4, u32 r5, u32 r7, u32 r8) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    GUEST_CALL(battle_objectStatePendingCommit);
-}
+enum {
+    COMMIT_WAIT_FLAG = 0x10000, /* the object flag the commit tests last */
+    ACTION_AFTER_COMMIT = 6
+};
 
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_sub_810D4BA_result_battle_objThinkCustom;
-/* register form: generated wrapper: battle_setTargetsInvulnerableTimeMax_810D4BA has no typed C interface yet */
-static inline call_sub_810D4BA_result_battle_objThinkCustom call_sub_810D4BA_battle_objThinkCustom(u32 r5,
-                                                                                                   AIAttackVars *r7) {
-    R5 = r5;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(battle_setTargetsInvulnerableTimeMax_810D4BA);
-    return (call_sub_810D4BA_result_battle_objThinkCustom){
-        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* battle_objThinkCustom: per-object AI think step.
- *  1. On the first think of a phase (PhaseInitialized == 0) for an object that has
- *     ExtraVars, clear its AI attack invulnerabilities.
- *  2. Always commit the pending object state.
- *  3. Unless the current action is 6 or there are no ExtraVars, run the custom think.
- * r0 is the action-6 value (6), 0 when there are no ExtraVars, or battle_setTargetsInvulnerableTimeMax_810D4BA's r0.
- * The original's push {lr} lowers SP for the callees, so the adapter moves SP and
- * this function stores the saved LR at the new SP. */
-#define CUR_ACTION_NO_THINK 6
-
-static u32 think_custom_pass(u32 r4, BattleObject *r5, AIAttackVars *r7, u32 r8, u32 *frame_sp, u32 saved_lr) {
-    /* push {lr}: the saved LR sits at the lowered SP. */
-    *frame_sp = saved_lr;
-
-    if (r5->PhaseInitialized == 0 && r5->ExtraWord60 != 0) {
-        call_object_clearAiAttackInvulnerables_battle_objThinkCustom(r5, (u32)(uintptr_t)r7);
+/* Commit the object's pending state.
+ * The attack's targets stop being invulnerable before the object's first step and are made invulnerable again after
+ * every step, when the object has such an attack. Returns a leftover of the last routine that ran. */
+static u32 commit_state_and_protect_targets(AIData *ai_data, BattleObject *object, AIAttackVars *attack_vars,
+                                            u32 collision_address) {
+    if (object->PhaseInitialized == 0 && object->ExtraWord60 != 0) {
+        clear_ai_attack_invulnerables(attack_vars, object);
     }
 
-    call_battle_objectStatePendingCommit(r4, (u32)(uintptr_t)r5, (u32)(uintptr_t)r7, r8);
+    commit_pending_state((uintptr_t)ai_data, object, (uintptr_t)attack_vars, collision_address, false);
+    u32 last_value = COMMIT_WAIT_FLAG;
 
-    if (r5->CurAction == CUR_ACTION_NO_THINK) {
-        return CUR_ACTION_NO_THINK;
+    if (object->CurAction != ACTION_AFTER_COMMIT && object->ExtraWord60 != 0) {
+        last_value = make_targets_invulnerable(object, attack_vars) != 0 ? true : SECOND_NAME_RANGE_LOW;
     }
-    if (r5->ExtraWord60 == 0) {
-        return 0;
-    }
-
-    /* Known gap: on this path the original's flags are battle_setTargetsInvulnerableTimeMax_810D4BA's own, which the
-     * adapter below overwrites with the compare-equal flags. Not verified. */
-    return call_sub_810D4BA_battle_objThinkCustom((u32)(uintptr_t)r5, r7).r0;
+    return last_value;
 }
 
-/* Thin adapter. The SP adjustment is a register-form exception: the original's
- * push {lr} makes the callees run on a lower stack, and their results depend on SP.
- * The early-return paths compare equal values (cmp 6,6 or cmp 0,0), which is
- * Z=1 N=0 C=1 V=0 and what SET_FLAGS_CMP(R0, R0) sets. */
+/* battle_objThinkCustom(r4 = AI data, r5 = battle object, r7 = attack vars, r8 = collision data) -> r1 */
 Next battle_objThinkCustom(void) {
-    /* register form: push {lr} moves SP for the callees, so SP changes here. */
-    SP -= 4;
-    R0 = think_custom_pass(R4, G(BattleObject, R5), G(AIAttackVars, R7), R8, G(u32, SP), LR);
-    SP += 4;
-    SET_FLAGS_CMP(R0, R0);
+    u32 saved_r4 = R4, saved_r5 = R5;
+    R1 = commit_state_and_protect_targets(G(AIData, R4), G(BattleObject, R5), G(AIAttackVars, R7), R8);
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_virusHoverBobHandler_810D5F6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearAiAttackInvulnerables has no typed C interface yet */
-static inline void call_object_clearAiAttackInvulnerables_sub_810D5F6(BattleObject *r5, u32 r7) {
-    R5 = (u32)(uintptr_t)r5;
-    R7 = r7;
-    GUEST_CALL(object_clearAiAttackInvulnerables);
-}
+void clear_ai_attack_invulnerables(AIAttackVars *vars, BattleObject *attacker);
+u32 make_targets_invulnerable(BattleObject *attacker, AIAttackVars *attack_vars);
+HoverBobResult hover_bob_update(BattleObject *object, u32 attack_vars, u32 collision_address);
 
-/* register form: generated wrapper: battle_hoverBobObjectUpdate has no typed C interface yet */
-static inline void call_battle_hoverBobObjectUpdate(BattleObject *r5, u32 r7, u32 r8) {
-    R5 = (u32)(uintptr_t)r5;
-    R7 = r7;
-    R8 = r8;
-    GUEST_CALL(battle_hoverBobObjectUpdate);
-}
+enum { ACTION_AFTER_HOVER = 7 };
 
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_sub_810D4BA_result_sub_810D5F6;
-/* register form: generated wrapper: battle_setTargetsInvulnerableTimeMax_810D4BA has no typed C interface yet */
-static inline call_sub_810D4BA_result_sub_810D5F6 call_sub_810D4BA_sub_810D5F6(u32 r5, AIAttackVars *r7) {
-    R5 = r5;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(battle_setTargetsInvulnerableTimeMax_810D4BA);
-    return (call_sub_810D4BA_result_sub_810D5F6){
-        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Per-frame step for a battle object. It clears the object's AI attack invulnerabilities
- * once, when the phase is not yet initialized and the object has extra vars. It then runs
- * the hover/bob update. Unless the object is in action 7, it runs the extra-vars step.
- * The result is r0, plus the operands whose compare sets the flags the original leaves. */
-typedef struct {
-    u32 r0;
-    u32 cmpLhs;
-    u32 cmpRhs;
-} ObjectStepResult_sub_810D5F6;
-
-static ObjectStepResult_sub_810D5F6 battle_object_step_sub_810D5F6(BattleObject *obj, AIAttackVars *r7_context,
-                                                                   u32 hover_arg) {
-    /* Clear AI attack invulnerabilities once per object, while its phase is uninitialized. */
-    if (obj->PhaseInitialized == 0 && obj->ExtraWord60 != 0) {
-        call_object_clearAiAttackInvulnerables_sub_810D5F6(obj, (u32)(uintptr_t)r7_context);
+/* Move the hovering virus up or down one step.
+ * The attack's targets stop being invulnerable before the object's first step and are made invulnerable again after
+ * every step, when the object has such an attack. Returns a leftover of the last routine that ran. */
+static u32 hover_step_and_protect_targets(BattleObject *object, AIAttackVars *attack_vars, u32 collision_address) {
+    if (object->PhaseInitialized == 0 && object->ExtraWord60 != 0) {
+        clear_ai_attack_invulnerables(attack_vars, object);
     }
 
-    call_battle_hoverBobObjectUpdate(obj, (u32)(uintptr_t)r7_context, hover_arg);
+    u32 last_value = hover_bob_update(object, (uintptr_t)attack_vars, collision_address).collision_flags;
 
-    /* Action 7 ends here: the flags are those of "cmp CurAction, #7". */
-    u32 cur_action = obj->CurAction;
-    if (cur_action == 7) {
-        return (ObjectStepResult_sub_810D5F6){.r0 = cur_action, .cmpLhs = cur_action, .cmpRhs = 7};
+    if (object->CurAction != ACTION_AFTER_HOVER && object->ExtraWord60 != 0) {
+        last_value = make_targets_invulnerable(object, attack_vars) != 0 ? true : SECOND_NAME_RANGE_LOW;
     }
-
-    /* No extra vars: the flags are those of "cmp ExtraVars, #0". */
-    u32 extra_vars = obj->ExtraWord60;
-    if (extra_vars == 0) {
-        return (ObjectStepResult_sub_810D5F6){.r0 = extra_vars, .cmpLhs = extra_vars, .cmpRhs = 0};
-    }
-
-    /* Extra-vars step. Its flags are left by the callee in CPU state, and this
-     * struct cannot reproduce them with SET_FLAGS_CMP. KNOWN GAP: the adapter's
-     * SET_FLAGS_CMP below overwrites them with an N/Z-only approximation, so C and V
-     * are not exact on this path. Needs a register-form note or a different
-     * flag-return mechanism. */
-    call_sub_810D4BA_result_sub_810D5F6 step = call_sub_810D4BA_sub_810D5F6((u32)(uintptr_t)obj, r7_context);
-    return (ObjectStepResult_sub_810D5F6){.r0 = step.r0, .cmpLhs = step.r0, .cmpRhs = 0};
+    return last_value;
 }
 
-/* The original does `push {lr}` on entry and `pop {pc}` on exit. The callees run with SP
- * 4 lower, and a callee can leave a stack address in r3, so the frame must be reproduced.
- * register form: SP is adjusted around the callees and LR is stored at the new top of
- * stack, exactly as push {lr} does; the matching pop is the SP += 4. */
-static ObjectStepResult_sub_810D5F6 battle_object_step_framed(BattleObject *obj, AIAttackVars *r7_context,
-                                                              u32 hover_arg, u32 lr) {
-    SP -= 4;
-    ST32(SP, lr);
-    ObjectStepResult_sub_810D5F6 step = battle_object_step_sub_810D5F6(obj, r7_context, hover_arg);
-    SP += 4;
-    return step;
-}
-
-/* battle_virusHoverBobHandler_810D5F6(r5 = object, r7, r8 = hover arg, lr = return address) -> r0 */
+/* battle_virusHoverBobHandler_810D5F6(r5 = battle object, r7 = attack vars, r8 = collision data) -> r1 */
 Next battle_virusHoverBobHandler_810D5F6(void) {
-    ObjectStepResult_sub_810D5F6 step = battle_object_step_framed(G(BattleObject, R5), G(AIAttackVars, R7), R8, LR);
-    R0 = step.r0;
-    SET_FLAGS_CMP(step.cmpLhs, step.cmpRhs);
+    u32 saved_r4 = R4, saved_r5 = R5;
+    R1 = hover_step_and_protect_targets(G(BattleObject, R5), G(AIAttackVars, R7), R8);
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -3416,9 +3125,9 @@ static inline u32 call_object_getFlag_sub_810D61E(BattleObject *object) {
     return object_read_flags(object);
 }
 
-u32 set_attack_zero(u32 attack, u32 object);
+u32 set_attack_zero(u32 attack, BattleObject *object);
 /* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
-static inline void call_object_setAttack0_sub_810D61E(u32 attack, u32 object) {
+static inline void call_object_setAttack0_sub_810D61E(u32 attack, BattleObject *object) {
     set_attack_zero(attack, object);
 }
 
@@ -3464,14 +3173,14 @@ static void start_ai_attack(BattleObject *battleObject, Rec_set_panel_choose_cal
         if (call_object_getFlag_sub_810D61E(battleObject) & SPECIAL_ATTACK_OBJECT_FLAGS) {
             /* Flagged object: short timed attack. */
             attackVars->StepTimer = AI_ATTACK_STEP_TIMER_WAIT_LONG;
-            call_object_setAttack0_sub_810D61E(ATTACK_TIMED_SPECIAL, (uintptr_t)battleObject);
+            call_object_setAttack0_sub_810D61E(ATTACK_TIMED_SPECIAL, battleObject);
         } else {
             /* Plain variant: duration from the per-version table. */
             set_panel_choose_callback(attackVars);
             attackVars->AiDifficultyTier = aiVersion;
             attackVars->AttackDuration = byte_810D58A[aiVersion];
             attackVars->PanelParamFlags2 = (uintptr_t)battleObject->ExtraVars;
-            call_object_setAttack0_sub_810D61E(ATTACK_PLAIN_SPECIAL, (uintptr_t)battleObject);
+            call_object_setAttack0_sub_810D61E(ATTACK_PLAIN_SPECIAL, battleObject);
         }
     } else {
         /* Normal attack: advance the counter and set up the full attack state. */
@@ -3485,7 +3194,7 @@ static void start_ai_attack(BattleObject *battleObject, Rec_set_panel_choose_cal
         attackVars->AttackStepIndex = COUNTED_STEP_INDEX;
         attackVars->ScratchVar = COUNTED_SCRATCH_VALUE;
         attackVars->AiAttackParam = COUNTED_ATTACK_PARAM;
-        call_object_setAttack0_sub_810D61E(ATTACK_COUNTED, (uintptr_t)battleObject);
+        call_object_setAttack0_sub_810D61E(ATTACK_COUNTED, battleObject);
     }
 }
 

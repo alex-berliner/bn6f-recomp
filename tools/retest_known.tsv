@@ -1209,3 +1209,4 @@ writeChipParams3	nothing	1	dead code (north_star.dead_code()), no call of it exi
 writeWord8At8IfNonNull_80C0498	nothing	1	dead code (north_star.dead_code()), no call of it exists
 writeWord8AtOffset8_80C1460	nothing	1	dead code (north_star.dead_code()), no call of it exists
 zeroFill2000370_802E896	nothing	1	dead code (north_star.dead_code()), no call of it exists
+battleObject_findClosestEnemyBattleObject_80103F8	filled	2	made-up actor lists hold the odd words 0x1 and 0x6e as object pointers: the original ldrh at an odd address is undefined, the actor lists of the game hold objects or 0

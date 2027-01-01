@@ -576,84 +576,42 @@ Next submenu_getSelectedTile(void) {
 }
 
 /* ── submenu_setState1cAndRunScript_812ED58 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ScreenFadeBytes read_screen_fade_bytes(void);
-/* generated wrapper: screenFade_80062C8 calls its typed function read_screen_fade_bytes directly (C values, no guest registers) */
-static inline u32 call_screenFade_80062C8_sub_812ED58(void) {
-    return read_screen_fade_bytes().fade_mode;
-}
-
-typedef struct {
-    u32 r2, r3;
-    SubMenu *r5;
-    bool c, v;
-} call_SetScreenFade_result_sub_812ED58;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_812ED58 call_SetScreenFade_sub_812ED58(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_812ED58){R2, R3, G(SubMenu, R5), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 Rec_eStruct200BC30 *eStruct200BC30_address(void);
-/* generated wrapper: eStruct200BC30_getRef calls its typed function eStruct200BC30_address directly (C values, no guest registers) */
-static inline Rec_eStruct200BC30 *call_eStruct200BC30_getRef_sub_812ED58(void) {
-    return eStruct200BC30_address();
-}
+u32 run_chatbox_text_script(u32 script_idx);
 
-typedef struct {
-    u32 r0, r1, r2, r3, r5, r6, r7;
-    bool z, n, c, v;
-} call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58
-call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812ED58(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58){
-        R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum {
+    FADE_MODE_BEFORE_SCRIPT = 0xC, /* in this mode the screen is faded back in first */
+    FADE_IN_TYPE_BEFORE_SCRIPT = 8,
+    FADE_IN_STEP_BEFORE_SCRIPT = 0x10,
+    SUBMENU_STATE_RUN_SCRIPT = 0x1C,
+    SUBMENU_FLAG_NO_SCRIPT = 1,
+    CONNECTION_KIND_2 = 2,
+    SCRIPT_CONNECTION_KIND_2 = 0x30,
+    SCRIPT_OTHER_CONNECTION = 0x40
+};
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-ChatboxTransitionResult advance_chatbox_state(SubMenu *state) {
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)state;
-    u32 fade = call_screenFade_80062C8_sub_812ED58();
-
-    /* register form: The options test preserves carry and overflow from
-     * either the fade comparison or SetScreenFade. The script path
-     * instead returns all four flags directly from the chatbox call. */
-    SET_FLAGS_CMP(fade, 0xC);
-    if (fade == 0xC) {
-        state = call_SetScreenFade_sub_812ED58(8, 0x10).r5;
+/* Go to the submenu state that waits for a text script, and start the script unless the menu's flags say no. */
+void advance_chatbox_state(SubMenu *state) {
+    if (read_screen_fade_bytes().fade_mode == FADE_MODE_BEFORE_SCRIPT) {
+        set_screen_fade(FADE_IN_TYPE_BEFORE_SCRIPT, FADE_IN_STEP_BEFORE_SCRIPT, 0);
     }
 
-    /* Advance to the next state and reset its counters. */
-    ST8((u32)(uintptr_t)state + 2, 0x1C);
-    ST8((u32)(uintptr_t)state + 0xC, 0);
-    ST8((u32)(uintptr_t)state + 3, 0);
-
-    u32 options = LD8((u32)(uintptr_t)state + 0x1B);
-    SET_FLAGS_NZ(options & 1);
-    if (options & 1) {
-        return (ChatboxTransitionResult){1, options};
+    state->JumpOffset02 = SUBMENU_STATE_RUN_SCRIPT;
+    state->SubStateOffset = 0;
+    state->JumpOffset03 = 0;
+    if (state->MenuFlags & SUBMENU_FLAG_NO_SCRIPT) {
+        return;
     }
 
-    /* Select the script for the current mode. */
-    u32 ref = (u32)(uintptr_t)call_eStruct200BC30_getRef_sub_812ED58();
-    u32 script = LD8(ref + 0xE) == 2 ? 0x30 : 0x40;
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58 result =
-        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812ED58(script, (u32)(uintptr_t)state);
-
-    return (ChatboxTransitionResult){result.r0, result.r1};
+    bool kind_2 = eStruct200BC30_address()->unk_0E == CONNECTION_KIND_2;
+    run_chatbox_text_script(kind_2 ? SCRIPT_CONNECTION_KIND_2 : SCRIPT_OTHER_CONNECTION);
 }
 
+/* submenu_setState1cAndRunScript_812ED58(r5 = submenu) */
 Next submenu_setState1cAndRunScript_812ED58(void) {
-    ChatboxTransitionResult result = advance_chatbox_state(G(SubMenu, R5));
-    R0 = result.value;
-    R1 = result.options;
+    advance_chatbox_state(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
