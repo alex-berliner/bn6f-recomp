@@ -3225,51 +3225,23 @@ Next chatbox_setBgTile(void) {
 }
 
 /* ── ow_redrawTilemapAtCamera ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: redrawBGTileMapWholeWindow_803086C has no typed C interface yet */
-static inline void call_redrawBGTileMapWholeWindow_803086C(u32 r0, u32 r1, MapTilesState200be70 *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(redrawBGTileMapWholeWindow_803086C);
-}
+void redraw_whole_window(u32 window_x, u32 window_y, MapTilesState200be70 *map_state);
 
 /* Redraw the overworld BG tilemap for the whole window, centered on the camera.
- * The camera's X/Y (signed 16-bit pixels at +4/+6) are converted to tile units. */
-static void redraw_tilemap_at_camera(void) {
+ * The camera's X/Y (signed 16-bit pixels) are converted to tile units. */
+void redraw_tilemap_at_camera(void) {
     Camera *camera = eToolkit.CameraPtr;
     s32 camera_x = (s16)camera->ScrollX;
     s32 camera_y = (s16)camera->CameraYInt;
 
-    call_redrawBGTileMapWholeWindow_803086C(camera_x >> 3, camera_y >> 3, &eMapTilesState200be70);
+    redraw_whole_window(camera_x >> 3, camera_y >> 3, &eMapTilesState200be70);
 }
 
-/* register form: the original pushes r4-r7, r8, r9 and r12 and pops them after the
- * call, but the callee (and the wrapper, which loads r5) changes them. Restoring
- * them here keeps them as on entry. r1/r2/r3/c/v stay as the callee left them. */
-void redraw_tilemap_at_camera_preserving(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
-    u32 saved_r8 = R8;
-    u32 saved_r9 = R9;
-    u32 saved_r12 = R12;
-
-    redraw_tilemap_at_camera();
-
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    R8 = saved_r8;
-    R9 = saved_r9;
-    R12 = saved_r12;
-}
-
-/* ow_redrawTilemapAtCamera(r10 = toolkit pointer) */
+/* ow_redrawTilemapAtCamera: the original saves r4 to r7, r8, r9 and r12 around the redraw */
 Next ow_redrawTilemapAtCamera(void) {
-    redraw_tilemap_at_camera_preserving();
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
+    redraw_tilemap_at_camera();
+    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7, R8 = kept_r8, R9 = kept_r9, R12 = kept_r12;
     RETURN_TO_CALLER();
 }
 

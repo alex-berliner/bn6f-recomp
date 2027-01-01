@@ -20,7 +20,7 @@ u32 enable_npc_script_0x19(OverworldNPCObject *npc);
 
 /* Vertical move: for MovementSpeed frames, raise (MovementDistance = 0) or lower the NPC by
  * LeapDirection pixels per frame; then let the script continue. */
-static void do_vertical_movement(OverworldNPCObject *npc) {
+void do_vertical_movement(OverworldNPCObject *npc) {
     if (npc->MovementSpeed == 0) {
         enable_npc_script_0x19(npc);
         return;
@@ -53,7 +53,7 @@ typedef struct {
 
 /* Diagonal move: for MovementSpeed frames, move X or Y by MovementCoordOffset pixels and Z by one
  * (up if MovementDistance = 0); then let the script continue. */
-static void do_diagonal_movement(OverworldNPCObject *npc) {
+void do_diagonal_movement(OverworldNPCObject *npc) {
     if (npc->MovementSpeed == 0) {
         enable_npc_script_0x19(npc);
         return;

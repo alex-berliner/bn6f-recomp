@@ -5880,6 +5880,7 @@ Next battle_initFadeToBattleResult_80094DA(void) {
 }
 
 /* ── battle_tutFullSynchroTextStep ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 /* Constants used by this part. */
 enum {
     CHATBOX_BUSY_BIT_battle_tutFullSynchroTextStep = 0x80, /* chatbox flag: set while the chatbox is still busy */
@@ -5897,10 +5898,15 @@ u32 get_battle_effects_GetBattleEffects(void);
 /* First visit (SubPhaseInitFlag == 0): show the full-synchro tutorial text and
  * mark the sub-phase as started. Later visits: once the chatbox is free,
  * pick the next battle index from the battle effects and reset the phase.
- * phaseIndex is written only when a new index is picked. */
-void tutFullSynchroTextStep_impl(BattleState *battleState, u16 *tutorialArchive, u32 *phaseIndex) {
+ * phaseIndex is written only when a new index is picked.
+ * and_run_chatbox_script_value is set from the last reset_and_run_chatbox_script call; it stays as it is when there is none. */
+void tutFullSynchroTextStep_impl(BattleState *battleState, u16 *tutorialArchive, u32 *phaseIndex,
+                                 u32 *and_run_chatbox_script_value) {
     if (battleState->SubPhaseInitFlag == 0) {
-        chatbox_runScript_impl(tutorialArchive, TUTORIAL_SCRIPT_FULL_SYNCHRO);
+        CopyByEightWordsResult words_result =
+            reset_and_run_chatbox_script(tutorialArchive, TUTORIAL_SCRIPT_FULL_SYNCHRO);
+        *and_run_chatbox_script_value = words_result.carried_word;
+        *phaseIndex = words_result.size;
         battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return;
     }
@@ -5921,7 +5927,7 @@ void tutFullSynchroTextStep_impl(BattleState *battleState, u16 *tutorialArchive,
  * registers are put back after the calls. */
 Next battle_tutFullSynchroTextStep(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    tutFullSynchroTextStep_impl(G(BattleState, R5), G(u16, A_TextScriptBattleTutFullSynchro), &R2);
+    tutFullSynchroTextStep_impl(G(BattleState, R5), G(u16, A_TextScriptBattleTutFullSynchro), &R2, &R3);
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;
@@ -5930,6 +5936,7 @@ Next battle_tutFullSynchroTextStep(void) {
 }
 
 /* ── battle_dadCybeastTutStep_8009552 ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -5960,14 +5967,18 @@ enum {
  *  - afterwards: wait until the textbox flag clears, then store the next
  *    tutorial index (chosen by a battle effect bit) and clear the
  *    state/phase word. The chosen index is also reported in *next_index,
- *    which is left alone on every other path. */
-void dad_cybeast_tutorial_step(BattleState *battle_state, u16 *tutorial_script, u32 *next_index) {
+ *    which is left alone on every other path.
+ * and_run_chatbox_script_value is set from the last reset_and_run_chatbox_script call; it stays as it is when there is none. */
+void dad_cybeast_tutorial_step(BattleState *battle_state, u16 *tutorial_script, u32 *next_index,
+                               u32 *and_run_chatbox_script_value) {
     if (battle_state->SubPhaseInitFlag == 0) {
         /* First pass: run the intro script for the current battle phase. */
         u32 script = (eToolkit.BattleStatePtr->BattlePhase > LAST_EARLY_BATTLE_PHASE) ? SCRIPT_TUTORIAL_LATE_PHASE
                                                                                       : SCRIPT_TUTORIAL_EARLY_PHASE;
 
-        chatbox_runScript_impl(tutorial_script, script);
+        CopyByEightWordsResult words_result = reset_and_run_chatbox_script(tutorial_script, script);
+        *and_run_chatbox_script_value = words_result.carried_word;
+        *next_index = words_result.size;
         battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return;
     }
@@ -5988,7 +5999,7 @@ void dad_cybeast_tutorial_step(BattleState *battle_state, u16 *tutorial_script, 
 /* battle_dadCybeastTutStep_8009552(r5 = battle state, r10 = toolkit) -> r2 r3 r4 r5 r6 */
 Next battle_dadCybeastTutStep_8009552(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    dad_cybeast_tutorial_step(G(BattleState, R5), G(u16, A_TextScriptDadCybeastTut), &R2);
+    dad_cybeast_tutorial_step(G(BattleState, R5), G(u16, A_TextScriptDadCybeastTut), &R2, &R3);
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;
@@ -5997,6 +6008,7 @@ Next battle_dadCybeastTutStep_8009552(void) {
 }
 
 /* ── battle_playShukoTutorialThenAdvance_8009594 ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 /* Local constants for this tutorial step. */
 enum {
     SHUKO_TUTORIAL_SCRIPT_INDEX = 3,   /* script entry of the Shuko cross tutorial */
@@ -6013,10 +6025,15 @@ u32 get_battle_effects_GetBattleEffects(void);
  * First call: start the tutorial text and mark the sub-phase as done.
  * Later calls: wait until the chatbox is free, then choose the next phase from the
  * battle effects and reset the phase/init halfword.
- * chosen_phase is written only when a next phase is chosen. */
-void battle_sub_phase_init(BattleState *battle, u16 *tutorial_script, u32 *chosen_phase) {
+ * chosen_phase is written only when a next phase is chosen.
+ * and_run_chatbox_script_value is set from the last reset_and_run_chatbox_script call; it stays as it is when there is none. */
+void battle_sub_phase_init(BattleState *battle, u16 *tutorial_script, u32 *chosen_phase,
+                           u32 *and_run_chatbox_script_value) {
     if (battle->SubPhaseInitFlag == 0) {
-        chatbox_runScript_impl(tutorial_script, SHUKO_TUTORIAL_SCRIPT_INDEX);
+        CopyByEightWordsResult words_result =
+            reset_and_run_chatbox_script(tutorial_script, SHUKO_TUTORIAL_SCRIPT_INDEX);
+        *and_run_chatbox_script_value = words_result.carried_word;
+        *chosen_phase = words_result.size;
         battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return;
     }
@@ -6035,7 +6052,7 @@ void battle_sub_phase_init(BattleState *battle, u16 *tutorial_script, u32 *chose
 
 Next battle_playShukoTutorialThenAdvance_8009594(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    battle_sub_phase_init(G(BattleState, R5), G(u16, A_TextScriptShukoCrossTut), &R2);
+    battle_sub_phase_init(G(BattleState, R5), G(u16, A_TextScriptShukoCrossTut), &R2, &R3);
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;
@@ -6044,6 +6061,7 @@ Next battle_playShukoTutorialThenAdvance_8009594(void) {
 }
 
 /* ── battle_stateNaviCommErrorMsg ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 u32 chatbox_mask_eFlags(u32 flag_mask);
 typedef struct {
     u32 result;
@@ -6065,12 +6083,18 @@ enum {
     BATTLE_STATE_AFTER_COMM_ERROR = 4    /* battle state entered once the message has closed */
 };
 
-/* Show the navi communication error text once, then wait for the message window to close. */
-u32 navi_comm_error_msg(Rec_navi_comm_error_msg_battle_state *battle_state, u16 *error_scripts) {
+/* Show the navi communication error text once, then wait for the message window to close.
+ * size is set from the last chatbox_runScript_impl call; it stays as it is when there is none.
+ * and_run_chatbox_script_value is set from the last reset_and_run_chatbox_script call; it stays as it is when there is none. */
+u32 navi_comm_error_msg(Rec_navi_comm_error_msg_battle_state *battle_state, u16 *error_scripts, u32 *size,
+                        u32 *and_run_chatbox_script_value) {
     if (battle_state->SubPhaseInitFlag == 0) {
         /* First pass: open the error script for the current PET navi and mark it as shown. */
         u32 navi = read_cur_pet_navi().navi;
-        chatbox_runScript_impl(error_scripts, COMM_ERROR_SCRIPT_FIRST_NAVI + navi);
+        CopyByEightWordsResult words_result =
+            reset_and_run_chatbox_script(error_scripts, COMM_ERROR_SCRIPT_FIRST_NAVI + navi);
+        *and_run_chatbox_script_value = words_result.carried_word;
+        *size = words_result.size;
         battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return BATTLE_SUBPHASE_INITIALIZED;
     }
@@ -6091,7 +6115,7 @@ u32 navi_comm_error_msg(Rec_navi_comm_error_msg_battle_state *battle_state, u16 
 
 Next battle_stateNaviCommErrorMsg(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    navi_comm_error_msg(G(Rec_navi_comm_error_msg_battle_state, R5), G(u16, A_TextScriptCommError87370C0));
+    navi_comm_error_msg(G(Rec_navi_comm_error_msg_battle_state, R5), G(u16, A_TextScriptCommError87370C0), &R2, &R3);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -7159,6 +7183,7 @@ Next battle_fadeOutAndFreeObjectsStep_800993A(void) {
 }
 
 /* ── battle_showNaviMessageStep_8009966 ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 CurPETNaviInfo read_cur_pet_navi(void);
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
@@ -7182,12 +7207,18 @@ enum {
     NAVI_MESSAGE_STEP_DONE = 4       /* value that marks a step as done and advances the state */
 };
 
-/* Show the current PET navi's message once, then wait for the chatbox before moving on. */
-static void show_navi_message_step(BattleState *battle, u16 *message_scripts) {
+/* Show the current PET navi's message once, then wait for the chatbox before moving on.
+ * size is set from the last chatbox_runScript_impl call; it stays as it is when there is none.
+ * and_run_chatbox_script_value is set from the last reset_and_run_chatbox_script call; it stays as it is when there is none. */
+static void show_navi_message_step(BattleState *battle, u16 *message_scripts, u32 *size,
+                                   u32 *and_run_chatbox_script_value) {
     /* First frame: run the navi's text script and mark it as started. */
     if (battle->SubPhaseInitFlag == 0) {
         u32 navi = read_cur_pet_navi().navi;
-        chatbox_runScript_impl(message_scripts, NAVI_MESSAGE_SCRIPT_BASE + navi);
+        CopyByEightWordsResult words_result =
+            reset_and_run_chatbox_script(message_scripts, NAVI_MESSAGE_SCRIPT_BASE + navi);
+        *and_run_chatbox_script_value = words_result.carried_word;
+        *size = words_result.size;
         battle->SubPhaseInitFlag = NAVI_MESSAGE_STEP_DONE;
         return;
     }
@@ -7204,7 +7235,7 @@ static void show_navi_message_step(BattleState *battle, u16 *message_scripts) {
 
 Next battle_showNaviMessageStep_8009966(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    show_navi_message_step(G(BattleState, R5), G(u16, A_TextScriptCommError87370C0));
+    show_navi_message_step(G(BattleState, R5), G(u16, A_TextScriptCommError87370C0), &R2, &R3);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -7732,17 +7763,24 @@ Next battle_runBattleStep_8009B20(void) {
 
 /* ── battle_runResultPhaseHandler_8009BAC ── */
 void run_result_screen_state(BattleState *battle);
-WaitSyncResult battle_wait_link_sync_tick(Rec_battle_wait_link_sync_tick_battle *battle);
+LinkSyncTick_battle_waitLinkResultSyncTick_8009BC8 run_link_sync_tick(Rec_battle_wait_link_sync_tick_battle *battle,
+                                                                      u32 source_address, u32 dest_address,
+                                                                      bool overflow_in);
 
 /* The battle state's phase byte is a byte offset into the handler table. */
 enum { PHASE_WAIT_LINK_RESULT_SYNC = 0, PHASE_RESULT_SCREEN = 4 };
 
 /* Runs the handler for the current result phase of the battle: the link result
- * sync wait or the result screen. */
-static void run_state_phase_handler_sub_8009BAC(Rec_run_state_phase_handler_sub_8009BAC_battleState *battleState) {
+ * sync wait or the result screen.
+ * The two words are set from the last run_link_sync_tick call; they stay as they are when there is none. */
+static void run_state_phase_handler_sub_8009BAC(Rec_run_state_phase_handler_sub_8009BAC_battleState *battleState,
+                                                u32 *count_or_tracked_id, u32 *buffer_or_sync_id) {
     switch (battleState->StatePhase) {
     case PHASE_WAIT_LINK_RESULT_SYNC:
-        battle_wait_link_sync_tick((Rec_battle_wait_link_sync_tick_battle *)battleState);
+        LinkSyncTick_battle_waitLinkResultSyncTick_8009BC8 sync_tick =
+            run_link_sync_tick((Rec_battle_wait_link_sync_tick_battle *)battleState, 0, 0, false);
+        *buffer_or_sync_id = sync_tick.buffer_or_sync_id | sync_tick.restored_pick.r3;
+        *count_or_tracked_id = sync_tick.count_or_tracked_id | sync_tick.restored_pick.r2;
         break;
     case PHASE_RESULT_SCREEN:
         run_result_screen_state((BattleState *)battleState);
@@ -7755,54 +7793,28 @@ static void run_state_phase_handler_sub_8009BAC(Rec_run_state_phase_handler_sub_
 /* battle_runResultPhaseHandler_8009BAC: runs the state phase handler for the battle state, then returns
  * to the caller. */
 Next battle_runResultPhaseHandler_8009BAC(void) {
-    run_state_phase_handler_sub_8009BAC(G(Rec_run_state_phase_handler_sub_8009BAC_battleState, R5));
+    u32 kept_r5 = R5;
+    run_state_phase_handler_sub_8009BAC(G(Rec_run_state_phase_handler_sub_8009BAC_battleState, R5), &R2, &R3);
+    R5 = kept_r5;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_waitLinkResultSyncTick_8009BC8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_sub_800B428_result_battle_waitLinkResultSyncTick_8009BC8;
-/* register form: generated wrapper: sub_800B428 has no typed C interface yet */
-static inline call_sub_800B428_result_battle_waitLinkResultSyncTick_8009BC8
-call_sub_800B428_battle_waitLinkResultSyncTick_8009BC8(void) {
-    GUEST_CALL(sub_800B428);
-    return (call_sub_800B428_result_battle_waitLinkResultSyncTick_8009BC8){
-        R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool v;
-} call_battle_doBothTrackedIdsMatch_800B46C_result_battle_waitLinkResultSyncTick_8009BC8;
-/* register form: generated wrapper: battle_doBothTrackedIdsMatch_800B46C has no typed C interface yet */
-static inline call_battle_doBothTrackedIdsMatch_800B46C_result_battle_waitLinkResultSyncTick_8009BC8
-call_battle_doBothTrackedIdsMatch_800B46C_battle_waitLinkResultSyncTick_8009BC8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_doBothTrackedIdsMatch_800B46C);
-    return (call_battle_doBothTrackedIdsMatch_800B46C_result_battle_waitLinkResultSyncTick_8009BC8){R0, R1, R2, R3,
-                                                                                                    OVERFLOW_FLAG()};
-}
-
 void battle_resetLinkSyncFlags(void);
-/* generated wrapper: battle_resetLinkSyncFlags_800B460 calls its typed function battle_resetLinkSyncFlags directly (C values, no guest registers) */
-static inline void call_battle_resetLinkSyncFlags_800B460_battle_waitLinkResultSyncTick_8009BC8(void) {
-    battle_resetLinkSyncFlags();
-}
+busting_result prepare_and_request_battle_mode(Rec_busting_update_base *result_record);
+TrackedIdMatch match_tracked_ids(u32 id);
+EffectSlotSync restore_records_and_sync_slot(u32 class_count, u32 *source_address, u32 *dest_address, bool overflow_in);
 
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_battle_restoreLinkResultRecords_800B444_result_battle_waitLinkResultSyncTick_8009BC8;
-/* register form: generated wrapper: battle_restoreLinkResultRecords_800B444 has no typed C interface yet */
-static inline call_battle_restoreLinkResultRecords_800B444_result_battle_waitLinkResultSyncTick_8009BC8
-call_battle_restoreLinkResultRecords_800B444_battle_waitLinkResultSyncTick_8009BC8(void) {
-    GUEST_CALL(battle_restoreLinkResultRecords_800B444);
-    return (call_battle_restoreLinkResultRecords_800B444_result_battle_waitLinkResultSyncTick_8009BC8){
-        R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum {
+    LINK_RESULT_SYNC_ID = 0x1F2F3F4F, /* tracked id both sides post once their results are in */
+    LINK_SYNC_TIMEOUT_FRAMES_battle_waitLinkResultSyncTick_8009BC8 = 0xB4,
+    NEXT_PHASE_UNINITIALIZED = 0x4, /* next result phase, with its init flag clear */
+    BATTLE_STATE_RUN_FRAME_battle_waitLinkResultSyncTick_8009BC8 =
+        0xC /* state index used when the partner never answers */
+};
+
+#define SIGNED_MIN_BITS 0x80000000u
+#define SIGNED_MAX_BITS 0x7FFFFFFFu
 
 typedef struct {
     u32 left;
@@ -7812,13 +7824,13 @@ typedef struct {
 /* Operands whose compare yields the given carry and overflow flags. */
 static CmpOperands_battle_waitLinkResultSyncTick_8009BC8 operands_for_cv(bool carry, bool overflow) {
     CmpOperands_battle_waitLinkResultSyncTick_8009BC8 ops;
-    ops.left = overflow ? (carry ? 0x80000000u : 0x7FFFFFFFu) : (carry ? 1u : 0u);
-    ops.right = overflow ? (carry ? 0x7FFFFFFFu : 0x80000000u) : (carry ? 0u : 1u);
+    ops.left = overflow ? (carry ? SIGNED_MIN_BITS : SIGNED_MAX_BITS) : (carry ? 1 : 0);
+    ops.right = overflow ? (carry ? SIGNED_MAX_BITS : SIGNED_MIN_BITS) : (carry ? 0 : 1);
     return ops;
 }
 
-static WaitSyncResult keep_cv_return(u32 result, u32 nzValue, bool c, bool v) {
-    CmpOperands_battle_waitLinkResultSyncTick_8009BC8 ops = operands_for_cv(c, v);
+static WaitSyncResult make_result_with_cv(u32 result, u32 nzValue, bool carry, bool overflow) {
+    CmpOperands_battle_waitLinkResultSyncTick_8009BC8 ops = operands_for_cv(carry, overflow);
     WaitSyncResult res;
     res.result = result;
     res.cmpLeft = ops.left;
@@ -7828,37 +7840,76 @@ static WaitSyncResult keep_cv_return(u32 result, u32 nzValue, bool c, bool v) {
 }
 
 /* One tick of the wait for the link result sync. */
-WaitSyncResult battle_wait_link_sync_tick(Rec_battle_wait_link_sync_tick_battle *battle) {
+LinkSyncTick_battle_waitLinkResultSyncTick_8009BC8 run_link_sync_tick(Rec_battle_wait_link_sync_tick_battle *battle,
+                                                                      u32 source_address, u32 dest_address,
+                                                                      bool overflow_in) {
+    LinkSyncTick_battle_waitLinkResultSyncTick_8009BC8 tick = {
+        .source_address = source_address,
+        .dest_address = dest_address,
+    };
+
     if (battle->SubPhaseInitFlag == 0) {
         /* First tick: run the link setup and move to the next sub-phase. */
-        call_sub_800B428_result_battle_waitLinkResultSyncTick_8009BC8 setup =
-            call_sub_800B428_battle_waitLinkResultSyncTick_8009BC8();
+        busting_result setup = prepare_and_request_battle_mode(dword_203CBE4);
+        bool carry = setup.flags_a + setup.flags_b < setup.flags_a;
+        bool overflow =
+            ((~(setup.flags_a ^ setup.flags_b) & (setup.flags_a ^ (setup.flags_a + setup.flags_b))) >> 31) != 0;
+
         battle->CountdownTimer = 0;
-        battle->SubPhaseInitFlag = 4;
-        return keep_cv_return(4, 4, setup.c, setup.v);
+        battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
+        tick.count_or_tracked_id = setup.count;
+        tick.buffer_or_sync_id = A_eStruct203F7D8;
+        tick.sync = make_result_with_cv(BATTLE_SUBPHASE_INITIALIZED, BATTLE_SUBPHASE_INITIALIZED, carry, overflow);
+        return tick;
     }
 
     /* Later ticks: wait until both sides have matching tracked IDs. */
-    if (call_battle_doBothTrackedIdsMatch_800B46C_battle_waitLinkResultSyncTick_8009BC8(0x1F2F3F4F).r0 != 0) {
-        call_battle_resetLinkSyncFlags_800B460_battle_waitLinkResultSyncTick_8009BC8();
-        call_battle_restoreLinkResultRecords_800B444_result_battle_waitLinkResultSyncTick_8009BC8 restored =
-            call_battle_restoreLinkResultRecords_800B444_battle_waitLinkResultSyncTick_8009BC8();
-        battle->StatePhaseAndInitFlag = 4;
-        return keep_cv_return(4, 4, restored.c, restored.v);
+    TrackedIdMatch match = match_tracked_ids(LINK_RESULT_SYNC_ID);
+    if (match.matched != 0) {
+        battle_resetLinkSyncFlags();
+        EffectSlotSync restored =
+            restore_records_and_sync_slot(LINK_RESULT_SYNC_ID, &tick.source_address, &tick.dest_address, overflow_in);
+        battle->StatePhaseAndInitFlag = NEXT_PHASE_UNINITIALIZED;
+        tick.restored_pick = restored.picker;
+        tick.sync =
+            make_result_with_cv(NEXT_PHASE_UNINITIALIZED, NEXT_PHASE_UNINITIALIZED, restored.carry, restored.overflow);
+        return tick;
     }
 
-    /* Not matched yet: count the frame, and after 0xB4 frames hand off to the frame runner. */
-    u32 newTimer = (u32)battle->CountdownTimer + 1;
+    tick.count_or_tracked_id = match.tracked_id;
+    tick.buffer_or_sync_id = LINK_RESULT_SYNC_ID;
+
+    /* Not matched yet: count the frame, and after the timeout hand off to the frame runner. */
+    u32 newTimer = battle->CountdownTimer + 1;
     battle->CountdownTimer = newTimer;
-    if (newTimer <= 0xB4) {
-        return (WaitSyncResult){.result = newTimer, .cmpLeft = newTimer, .cmpRight = 0xB4, .nzValue = newTimer - 0xB4};
+    if (newTimer <= LINK_SYNC_TIMEOUT_FRAMES_battle_waitLinkResultSyncTick_8009BC8) {
+        tick.sync =
+            (WaitSyncResult){.result = newTimer,
+                             .cmpLeft = newTimer,
+                             .cmpRight = LINK_SYNC_TIMEOUT_FRAMES_battle_waitLinkResultSyncTick_8009BC8,
+                             .nzValue = newTimer - LINK_SYNC_TIMEOUT_FRAMES_battle_waitLinkResultSyncTick_8009BC8};
+        return tick;
     }
-    battle->Index_00 = 0xC;
-    return (WaitSyncResult){.result = 0xC, .cmpLeft = newTimer, .cmpRight = 0xB4, .nzValue = 0xC};
+    battle->Index_00 = BATTLE_STATE_RUN_FRAME_battle_waitLinkResultSyncTick_8009BC8;
+    tick.sync = (WaitSyncResult){.result = BATTLE_STATE_RUN_FRAME_battle_waitLinkResultSyncTick_8009BC8,
+                                 .cmpLeft = newTimer,
+                                 .cmpRight = LINK_SYNC_TIMEOUT_FRAMES_battle_waitLinkResultSyncTick_8009BC8,
+                                 .nzValue = BATTLE_STATE_RUN_FRAME_battle_waitLinkResultSyncTick_8009BC8};
+    return tick;
+}
+
+WaitSyncResult battle_wait_link_sync_tick(Rec_battle_wait_link_sync_tick_battle *battle) {
+    return run_link_sync_tick(battle, 0, 0, false).sync;
 }
 
 Next battle_waitLinkResultSyncTick_8009BC8(void) {
-    WaitSyncResult res = battle_wait_link_sync_tick(G(Rec_battle_wait_link_sync_tick_battle, R5));
+    u32 object = R5, return_lr = LR;
+    LinkSyncTick_battle_waitLinkResultSyncTick_8009BC8 tick =
+        run_link_sync_tick(G(Rec_battle_wait_link_sync_tick_battle, object), R6, R7, OVERFLOW_FLAG());
+    R2 = tick.count_or_tracked_id | tick.restored_pick.r2;
+    R3 = tick.buffer_or_sync_id | tick.restored_pick.r3;
+    R6 = tick.source_address, R7 = tick.dest_address;
+    R5 = object, LR = return_lr;
     RETURN_TO_CALLER();
 }
 
@@ -7937,6 +7988,7 @@ Next battle_subphaseFadeOut(void) {
 }
 
 /* ── rfu_stepShowNaviCommError ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 u32 chatbox_mask_eFlags(u32 flag_mask);
 typedef struct {
     u32 result;
@@ -7960,13 +8012,18 @@ enum {
 };
 
 /* Shows the current PET navi's comm-error text once, then waits for the chatbox
- * flag to clear before advancing the enclosing state. */
+ * flag to clear before advancing the enclosing state.
+ * size is set from the last chatbox_runScript_impl call; it stays as it is when there is none.
+ * and_run_chatbox_script_value is set from the last reset_and_run_chatbox_script call; it stays as it is when there is none. */
 static void rfu_step_show_navi_comm_error(Rec_rfu_step_show_navi_comm_error_comm_state *comm_state,
-                                          u16 *comm_error_archive) {
+                                          u16 *comm_error_archive, u32 *size, u32 *and_run_chatbox_script_value) {
     if (comm_state->unk_03 == 0) {
         /* First call: show the error text for the current PET navi. */
         u32 navi = read_cur_pet_navi().navi;
-        chatbox_runScript_impl(comm_error_archive, COMM_ERROR_SCRIPT_BASE + navi);
+        CopyByEightWordsResult words_result =
+            reset_and_run_chatbox_script(comm_error_archive, COMM_ERROR_SCRIPT_BASE + navi);
+        *and_run_chatbox_script_value = words_result.carried_word;
+        *size = words_result.size;
         comm_state->unk_03 = COMM_ERROR_TEXT_SHOWN;
         return;
     }
@@ -7987,7 +8044,7 @@ static void rfu_step_show_navi_comm_error(Rec_rfu_step_show_navi_comm_error_comm
 Next rfu_stepShowNaviCommError(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     rfu_step_show_navi_comm_error(G(Rec_rfu_step_show_navi_comm_error_comm_state, R5),
-                                  G(u16, A_TextScriptCommError87370C0));
+                                  G(u16, A_TextScriptCommError87370C0), &R2, &R3);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -8366,7 +8423,8 @@ Next battle_countdown10ThenSetIndex0C_8009DEC(void) {
 
 /* ── battle_dispatchPhaseHandler ── */
 /* the handlers of off_8009E24 (typed functions, called directly) */
-void run_dust_man_undernet_tutorial_text(Rec_run_dust_man_undernet_tutorial_text_battle_state *battle_state);
+CopyByEightWordsResult run_dust_man_undernet_tutorial_text(
+    Rec_run_dust_man_undernet_tutorial_text_battle_state *battle_state);
 void force_state_c_if_flag80_clear(BattleState *battle_state);
 /* Selectors of off_8009E24 (a byte offset; the ROM words, in order: 0x08009e2d, 0x08009e41). */
 enum {
@@ -8375,15 +8433,20 @@ enum {
 };
 
 /* Run the handler for the battle's current state phase.
- * The phase is a byte offset into the handler table (0 or 4). */
+ * The phase is a byte offset into the handler table (0 or 4).
+ * copied_size and carried_word are set from the tutorial text's last palette copy; they stay as they are without it. */
 static void dispatch_battle_phase_battle_dispatchPhaseHandler(
-    BattleState *battle_state, Rec_run_dust_man_undernet_tutorial_text_battle_state *battle_state_2) {
+    BattleState *battle_state, Rec_run_dust_man_undernet_tutorial_text_battle_state *battle_state_2, u32 *copied_size,
+    u32 *carried_word) {
     u32 phase = battle_state->StatePhase;
 
     switch (phase) {
-    case RUN_RUN_TEXT_SCRIPT_DUST_MAN_UNDERNET_TUT_8009E2C:
-        run_dust_man_undernet_tutorial_text(battle_state_2);
+    case RUN_RUN_TEXT_SCRIPT_DUST_MAN_UNDERNET_TUT_8009E2C: {
+        CopyByEightWordsResult last_copy = run_dust_man_undernet_tutorial_text(battle_state_2);
+        *copied_size = last_copy.size;
+        *carried_word = last_copy.carried_word;
         break;
+    }
     case RUN_BATTLE_FORCE_STATE_CIF_FLAG80_CLEAR:
         force_state_c_if_flag80_clear(battle_state);
         break;
@@ -8394,36 +8457,39 @@ static void dispatch_battle_phase_battle_dispatchPhaseHandler(
 
 /* battle_dispatchPhaseHandler(r5 = battle state) */
 Next battle_dispatchPhaseHandler(void) {
-    dispatch_battle_phase_battle_dispatchPhaseHandler(G(BattleState, R5),
-                                                      G(Rec_run_dust_man_undernet_tutorial_text_battle_state, R5));
+    dispatch_battle_phase_battle_dispatchPhaseHandler(
+        G(BattleState, R5), G(Rec_run_dust_man_undernet_tutorial_text_battle_state, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
 /* ── RunTextScriptDustManUndernetTut_8009E2C ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 
 enum {
     TUTORIAL_NEXT_PHASE = 4 /* battle state phase that follows the dialogue start */
 };
 
-/* Start Dust Man's Undernet tutorial dialogue and advance the battle state. */
-void run_dust_man_undernet_tutorial_text(Rec_run_dust_man_undernet_tutorial_text_battle_state *battle_state) {
+/* Start Dust Man's Undernet tutorial dialogue and advance the battle state.
+ * Returns the result of reset_and_run_chatbox_script(). */
+CopyByEightWordsResult run_dust_man_undernet_tutorial_text(
+    Rec_run_dust_man_undernet_tutorial_text_battle_state *battle_state) {
     Rec_run_dust_man_undernet_tutorial_text_owner *owner = battle_state->unk_90;
     u32 script_idx = owner->unk_04; /* entry of the tutorial text archive */
 
     /* the text archive is ROM data that the headers give only as an address */
-    chatbox_runScript_impl(TextScriptDustManUndernetTut, script_idx);
+    CopyByEightWordsResult words_result = reset_and_run_chatbox_script(TextScriptDustManUndernetTut, script_idx);
 
     ((BattleState *)battle_state)->StatePhaseAndInitFlag = TUTORIAL_NEXT_PHASE;
+    return words_result;
 }
 
 /* RunTextScriptDustManUndernetTut_8009E2C(r5 = battle state) */
 Next RunTextScriptDustManUndernetTut_8009E2C(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    run_dust_man_undernet_tutorial_text(G(Rec_run_dust_man_undernet_tutorial_text_battle_state, R5));
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    CopyByEightWordsResult words_result =
+        run_dust_man_undernet_tutorial_text(G(Rec_run_dust_man_undernet_tutorial_text_battle_state, R5));
+    R2 = words_result.size, R3 = words_result.carried_word;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -8756,6 +8822,7 @@ Next battle_fadeOutPhase(void) {
 }
 
 /* ── battle_showNaviTextScriptThenAdvance_8009F8A ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CurPETNaviInfo read_cur_pet_navi(void);
 
@@ -8783,13 +8850,17 @@ enum {
 
 /* First step: start the current navi's comm-error script and move to the wait step.
  * Wait step: once the message event flag is clear, set the next phase state and
- * clear the phase halfword. */
+ * clear the phase halfword.
+ * size is set from the last chatbox_runScript_impl call; it stays as it is when there is none.
+ * and_run_chatbox_script_value is set from the last reset_and_run_chatbox_script call; it stays as it is when there is none. */
 static void show_navi_text_script_then_advance(Rec_show_navi_text_script_then_advance_state *state,
-                                               u16 *comm_error_scripts) {
+                                               u16 *comm_error_scripts, u32 *size, u32 *and_run_chatbox_script_value) {
     if (state->unk_03 == 0) {
         u32 navi_index = read_cur_pet_navi().navi;
-        chatbox_runScript_impl(comm_error_scripts,
-                               COMM_ERROR_SCRIPT_FIRST_NAVI_battle_showNaviTextScriptThenAdvance_8009F8A + navi_index);
+        CopyByEightWordsResult words_result = reset_and_run_chatbox_script(
+            comm_error_scripts, COMM_ERROR_SCRIPT_FIRST_NAVI_battle_showNaviTextScriptThenAdvance_8009F8A + navi_index);
+        *and_run_chatbox_script_value = words_result.carried_word;
+        *size = words_result.size;
         state->unk_03 = STEP_WAIT_FOR_MESSAGE;
         return;
     }
@@ -8810,7 +8881,7 @@ static void show_navi_text_script_then_advance(Rec_show_navi_text_script_then_ad
 Next battle_showNaviTextScriptThenAdvance_8009F8A(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     show_navi_text_script_then_advance(G(Rec_show_navi_text_script_then_advance_state, R5),
-                                       G(u16, A_TextScriptCommError87370C0));
+                                       G(u16, A_TextScriptCommError87370C0), &R2, &R3);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

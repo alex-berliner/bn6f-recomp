@@ -1841,7 +1841,7 @@ Next chipFolder_initGfx_812386C(void) {
 }
 
 /* ── petNaviMenu_runTextScript_8123A40 ── */
-void run_script_from_top(u32 archive, u32 script_index);
+u32 run_script_from_top(u32 archive, u32 script_index);
 
 /* Start chatbox text script script_index from the top, taken from the main text
  * archive (eTextScript201C220). */
@@ -4573,7 +4573,7 @@ Next npc_conditionalChat(void) {
 }
 
 /* ── chatbox_runScript201C100_812474C ── */
-void run_script_from_top(u32 archive, u32 script_index);
+u32 run_script_from_top(u32 archive, u32 script_index);
 
 /* Start text script script_idx of the eTextScript201C100 archive on the chatbox, from the top. */
 void chatbox_run_text_script(u32 script_idx) {

@@ -2784,7 +2784,7 @@ typedef struct {
 
 /* Set up the battle chip-select screen: raise its event flags, load its tiles,
  * reset the state block, draw the chip names and digits, and switch to the next state. */
-static void init_chip_select(S20364C0 *state) {
+void init_chip_select_battle_chipSelectScreenSetup_802A8A4(S20364C0 *state) {
     ChipSelectSetupRecord *record = (ChipSelectSetupRecord *)state;
 
     story_flag_set_from_immediate(EVENT_197 >> 8, EVENT_197 & 0xFF);
@@ -2817,7 +2817,7 @@ static void init_chip_select(S20364C0 *state) {
  * registers and flags are left as the callees leave them. */
 Next battle_chipSelectScreenSetup_802A8A4(void) {
     u32 held4 = R4, object = R5, held6 = R6, held7 = R7;
-    init_chip_select(G(S20364C0, R5));
+    init_chip_select_battle_chipSelectScreenSetup_802A8A4(G(S20364C0, R5));
     R4 = held4;
     R5 = object;
     R6 = held6;
@@ -2862,7 +2862,7 @@ typedef struct {
 
 /* Start the next battle phase: snapshot the alive actor list and, if it is not empty,
  * update the HUD and reset BG2's horizontal scroll. Then advance the caller's step. */
-static void run_next_phase(S20364C0 *phase_state, bool entry_overflow) {
+void run_next_phase(S20364C0 *phase_state, bool entry_overflow) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
     u32 actor_count = battle_state->AliveActorTurnIndex;
     u32 list_size = actor_count * sizeof(u32);
@@ -2923,8 +2923,8 @@ enum {
  * table (BG2 scroll/wipe, grid picking, chatbox wait, next-arrow OAM, ...).
  * The word pointers hold values carried through the step: each is written only
  * by the steps that produce or restore it. */
-static void run_current_step(S20364C0 *state, S20364C0 *stateAddress, u16 *runDialog, u32 *handlerArg, u32 *cursorWord,
-                             u32 *carriedValue, u32 *keptWordA, u32 *keptWordB) {
+void run_current_step(S20364C0 *state, S20364C0 *stateAddress, u16 *runDialog, u32 *handlerArg, u32 *cursorWord,
+                      u32 *carriedValue, u32 *keptWordA, u32 *keptWordB) {
     u32 stepArg = *handlerArg;
     u32 entryValue = *carriedValue;
     u32 entryWordA = *keptWordA;

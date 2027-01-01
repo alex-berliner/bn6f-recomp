@@ -1277,10 +1277,11 @@ static inline void call_battle_initAIChipQueueSlot(void) {
     init_ai_chip_queue_slot();
 }
 
-void bbs_request_scene(void);
+void bbs_request_scene_with_mask(u32 *mask, u32 *address);
 /* generated wrapper: bbs_requestOnEventBE4_809003C calls its typed function bbs_request_scene directly (C values, no guest registers) */
-static inline void call_bbs_requestOnEventBE4_809003C_weatherComp_init_808FDC0(void) {
-    bbs_request_scene();
+static inline void call_bbs_requestOnEventBE4_809003C_weatherComp_init_808FDC0(u32 *mask_value, u32 *address_value) {
+    u32 address = 0;
+    bbs_request_scene_with_mask(mask_value, address_value);
 }
 
 /* Event flags, as (group, index) pairs for the *EventFlagFromImmediate functions */
@@ -1335,8 +1336,10 @@ static void reset_weather_state(WeatherCompState *work) {
 
 /* Initialize the weather component: reset its state if needed, then spawn its
  * overworld objects and effects. The two carried values are handed on to the
- * 0x1B object spawn. Returns the result of the last of the seven object spawns. */
-static u32 init_weather_comp(u32 carried_value, u32 carried_extra) {
+ * 0x1B object spawn. Returns the result of the last of the seven object spawns.
+ * mask_value is set by the last of these calls: init_scenario_effect, bbs_request_scene.
+ * address_value is set from the last bbs_request_scene_with_mask call; it stays as it is when there is none. */
+static u32 init_weather_comp(u32 carried_value, u32 carried_extra, u32 *mask_value, u32 *address_value) {
     WeatherCompState *work = (WeatherCompState *)off_808FDB8[0];
 
     EventFlagByte initialized = story_flag_test_from_immediate(WEATHER_FLAG_GROUP, FLAG_STATE_INITIALIZED);
@@ -1350,7 +1353,8 @@ static u32 init_weather_comp(u32 carried_value, u32 carried_extra) {
     call_battle_initAIChipQueueSlot();
     u32 last_spawn_result = spawn_seven_overworld_map_objects();
     init_scenario_effect(WEATHER_SCENARIO_EFFECT);
-    call_bbs_requestOnEventBE4_809003C_weatherComp_init_808FDC0();
+    *mask_value = sizeof(Rec_init_scenario_effect_entry);
+    call_bbs_requestOnEventBE4_809003C_weatherComp_init_808FDC0(mask_value, address_value);
 
     return last_spawn_result;
 }
@@ -1359,7 +1363,7 @@ static u32 init_weather_comp(u32 carried_value, u32 carried_extra) {
 Next weatherComp_init_808FDC0(void) {
     u32 caller_r4 = R4;
     u32 caller_r5 = R5;
-    R2 = init_weather_comp(R4, R6);
+    R2 = init_weather_comp(R4, R6, &R1, &R3);
     R4 = caller_r4;
     R5 = caller_r5;
     RETURN_TO_CALLER();
@@ -1978,36 +1982,12 @@ Next weatherComp_checkTrigger60_8090020(void) {
 }
 
 /* ── bbs_requestOnEventBE4_809003C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 flag_bit_mask, flag_byte_address;
-    bool z, n, c, v;
-} call_TestEventFlagFromImmediate_result_sub_809003C;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_sub_809003C call_TestEventFlagFromImmediate_sub_809003C(u32 r0,
-                                                                                                             u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_sub_809003C){
-        R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: gameState_setUnk09_8001172 has no typed C interface yet */
-static inline void call_gameState_setUnk09_8001172(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(gameState_setUnk09_8001172);
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+u32 set_jack_out_lock_state(u8 lock_state);
+void store_struct2000aa0_byte3(u8 value);
 
 /* Typed function for the BBS request flag (event byte 0x17, flag 0x7). */
 EventFlagByte set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00(void);
-
-/* bl loc_809E306 with the sound id as its argument. */
-static void play_sound_loc_809E306(u32 sound_id) {
-    R0 = sound_id;
-    /* register form: bl through a code address (local label, no wrapper) */
-    GUEST_CALL(loc_809E306);
-}
 
 /* Story event BE4: bank 0x0B, flag 0xE4. */
 #define EVENT_BE4_BANK_bbs_requestOnEventBE4_809003C 0x0B
@@ -2020,20 +2000,23 @@ static void play_sound_loc_809E306(u32 sound_id) {
 
 /* BBS request hook: once the BE4 story event flag is set, play the mailbox
  * sound, put the game state into the BBS substate and raise the BBS request flag.
- * Nothing happens while the event flag is still clear.
- * mask is set from the last set_event_flag_e17_b0_f7 call; it stays as it is when there is none.
- * address is set from the last set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00 call; it stays as it is when there is none. */
+ * Nothing else happens while the event flag is still clear.
+ * mask and address receive the bit and byte address of the last event flag used:
+ * the BE4 flag while it is clear, otherwise the BBS request flag. */
 void bbs_request_scene_with_mask(u32 *mask, u32 *address) {
-    /* TestEventFlagFromImmediate leaves Z set when the flag is clear. */
-    if (call_TestEventFlagFromImmediate_sub_809003C(EVENT_BE4_BANK_bbs_requestOnEventBE4_809003C, EVENT_BE4_FLAG).z) {
+    EventFlagByte story_flag =
+        story_flag_test_from_immediate(EVENT_BE4_BANK_bbs_requestOnEventBE4_809003C, EVENT_BE4_FLAG);
+    *address = story_flag.address;
+    *mask = story_flag.mask;
+    if ((story_flag.value & story_flag.mask) == 0) {
         return;
     }
 
-    play_sound_loc_809E306(SOUND_MAILBOX);
-    call_gameState_setUnk09_8001172(GAME_STATE_SUBSTATE_BBS);
-    EventFlagByte flag_byte = set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00();
-    *address = flag_byte.address;
-    *mask = flag_byte.mask; /* raise BBS request e17b0f7 */
+    store_struct2000aa0_byte3(SOUND_MAILBOX);
+    set_jack_out_lock_state(GAME_STATE_SUBSTATE_BBS);
+    EventFlagByte request_flag = set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00();
+    *address = request_flag.address;
+    *mask = request_flag.mask; /* raise BBS request e17b0f7 */
 }
 
 /* The same for callers that do not need mask. */
@@ -2043,8 +2026,8 @@ void bbs_request_scene(void) {
     bbs_request_scene_with_mask(&mask, &address);
 }
 
-/* bbs_requestOnEventBE4_809003C: sets no registers itself; the callees leave
- * their own results and flags are clobbered only. */
+/* bbs_requestOnEventBE4_809003C: hands back the mask and address of the last
+ * event flag used. */
 Next bbs_requestOnEventBE4_809003C(void) {
     bbs_request_scene_with_mask(&R1, &R3);
     RETURN_TO_CALLER();

@@ -99,10 +99,10 @@ Next ow_clearAndRedrawTilemap(void) {
 /* ── ow_blitTilemapBlockAndRedraw ── */
 u32 copy_halfwords_CopyHalfwords(u32 src, u32 dest, u32 size);
 
-void redraw_tilemap_at_camera_preserving(void);
-/* generated wrapper: ow_redrawTilemapAtCamera calls its typed function redraw_tilemap_at_camera_preserving directly (C values, no guest registers) */
+void redraw_tilemap_at_camera(void);
+/* generated wrapper: ow_redrawTilemapAtCamera calls its typed function redraw_tilemap_at_camera directly (C values, no guest registers) */
 static inline void call_ow_redrawTilemapAtCamera(void) {
-    redraw_tilemap_at_camera_preserving();
+    redraw_tilemap_at_camera();
 }
 
 /* A 34-row block of tilemap entries. Source rows are packed, 0x64 apart. */

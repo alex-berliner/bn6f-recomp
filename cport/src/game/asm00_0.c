@@ -925,7 +925,7 @@ Next CopyByEightWords(void) {
     R0 = r.src;
     R1 = r.dest;
     R2 = r.size;
-    R3 = r.saved_r3;
+    R3 = r.carried_word;
     cpu.c = r.carry;
     RETURN_TO_CALLER();
 }
@@ -2367,26 +2367,6 @@ Next GetTitleScreenIconCount(void) {
 }
 
 /* ── init_saveFresh ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r4, r5, r6, r7, r8, r9;
-    Toolkit *r10;
-    u32 r11, r12;
-    bool z, n;
-} call_toolkit_initAndVerifyWorkArea_0803F838_result;
-/* register form: generated wrapper: toolkit_initAndVerifyWorkArea_0803F838 has no typed C interface yet */
-static inline call_toolkit_initAndVerifyWorkArea_0803F838_result call_toolkit_initAndVerifyWorkArea_0803F838(
-    u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(toolkit_initAndVerifyWorkArea_0803F838);
-    return (call_toolkit_initAndVerifyWorkArea_0803F838_result){
-        R2, R4, R5, R6, R7, R8, R9, G(Toolkit, R10), R11, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 typedef struct {
     u32 mask;
@@ -2398,52 +2378,37 @@ static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmedia
     return (call_SetEventFlagFromImmediate_result){result.mask, result.address};
 }
 
-/* register form: generated wrapper: save_writeAndVerifyEWRAMToSRAM_803F79E has no typed C interface yet */
-static inline void call_save_writeAndVerifyEWRAMToSRAM_803F79E(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7,
-                                                               u32 r8, u32 r9, u32 r11, u32 r12) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(save_writeAndVerifyEWRAMToSRAM_803F79E);
-}
+bool init_and_verify_work_area(void);
+u32 write_and_verify_save(u32 keepStoredPosition, u32 r8, u32 r9, u32 r11, u32 r12);
 
-/* Set up a fresh save: initialise and verify the work area and, if that succeeds
- * (Z set), set the two new-game event flags, record `saveValue` in the S2001c04
- * struct and write the save from EWRAM to SRAM.
- * r7, r8, r9, r11 and r12 are only handed on to the callees. */
-void init_fresh_save(u32 saveValue, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    call_toolkit_initAndVerifyWorkArea_0803F838_result work =
-        call_toolkit_initAndVerifyWorkArea_0803F838(r7, r8, r9, r11, r12);
-    if (!work.z) {
+/* Set up a fresh save: re-initialise and verify the work area and, when the
+ * verification reports false, set the two new-game event flags, record `saveValue`
+ * in the S2001c04 struct and write the save from EWRAM to SRAM.
+ * `reservedWord` is not used; the four context words are only handed on to the save writer. */
+void init_fresh_save(u32 saveValue, u32 reservedWord, u32 writerContext1, u32 writerContext2, u32 writerContext3,
+                     u32 writerContext4) {
+    (void)reservedWord;
+
+    if (init_and_verify_work_area()) {
         return;
     }
 
     call_SetEventFlagFromImmediate(EVENT_E00 >> 8, EVENT_E00 & 0xFF);
-    call_SetEventFlagFromImmediate_result flag = call_SetEventFlagFromImmediate(EVENT_1001 >> 8, EVENT_1001 & 0xFF);
+    call_SetEventFlagFromImmediate(EVENT_1001 >> 8, EVENT_1001 & 0xFF);
 
-    Rec_init_fresh_save_saveState *saveState = G(Rec_init_fresh_save_saveState, work.r10->S2001c04_Ptr);
+    Rec_init_fresh_save_saveState *saveState = (Rec_init_fresh_save_saveState *)eToolkit.S2001c04_Ptr;
     saveState->unk_18 = saveValue;
 
-    call_save_writeAndVerifyEWRAMToSRAM_803F79E(flag.mask, work.r2, flag.address, saveValue, work.r5, work.r6, work.r7,
-                                                work.r8, work.r9, work.r11, work.r12);
+    write_and_verify_save(1 /* keep the stored position */, writerContext1, writerContext2, writerContext3,
+                          writerContext4);
 }
 
-/* init_saveFresh(r0 = value stored at S2001c04 + 0x18); r4-r7 are preserved */
+/* init_saveFresh(r0 = value stored at S2001c04 + 0x18); r2 and r4-r7 are preserved */
 Next init_saveFresh(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    u32 savedR2 = R2, savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9,
+        savedR11 = R11;
     init_fresh_save(R0, R7, R8, R9, R11, R12);
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+    R2 = savedR2, R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7, R8 = savedR8, R9 = savedR9, R11 = savedR11;
     RETURN_TO_CALLER();
 }
 
@@ -5018,7 +4983,7 @@ GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 sr
 /* Queue the graphics upload for one animation frame: the source is the first
  * word of the anim data (its next-params pointer), the destination and size
  * come from the anim state's first two params. */
-static void queue_anim_frame_gfx_upload(const u32 *anim_data, const GFXAnimState *anim_state) {
+void queue_anim_frame_gfx_upload(const u32 *anim_data, const GFXAnimState *anim_state) {
     u32 src_addr = anim_data[0];
     u32 dest_addr = anim_state->ScriptParam0;
     u32 transfer_size = anim_state->Param1;
@@ -5035,12 +5000,6 @@ Next sprite_QueueAnimFrameGfxUpload_8001C44(void) {
 /* ── sub_8001C52 ── */
 u32 redraw_window_cells(u32 map_state);
 
-/* One tile to change: where in the layer (in bytes), and its new tile and flip bits. */
-typedef struct {
-    u32 offset;
-    u32 tile;
-} MapTileChange;
-
 enum { MAP_TILE_PALETTE_MASK = 0xF000 };
 
 /* The layers' offsets follow the first word of the tilemap. */
@@ -5050,7 +5009,7 @@ static u8 *tilemap_layer(u32 layer) {
 }
 
 /* Graphics animation command: change CopyCount tiles of a layer, which keep their palette, and draw the window again. */
-static void change_map_tiles(const MapTileChange *change, GFXAnimState *state) {
+void change_map_tiles(const MapTileChange *change, GFXAnimState *state) {
     u8 *layer = tilemap_layer(state->Param3);
     s32 changes_left = state->CopyCount;
 
@@ -5082,11 +5041,6 @@ void reorder_eight_words(const u32 *src, u32 *dst);
 void copy_words_reversed(u32 *src, u32 *dst);
 RotateTileResult rotate_tile_180(u32 *src, u32 *dest);
 
-/* One frame of a tile sheet animation, layout as this function uses it. */
-typedef struct {
-    const u16 *tiles; /* tile descriptors of the frame */
-} AnimTileSheetFrame;
-
 enum {
     TILE_INDEX_MASK = 0x3FF, /* low 10 bits of a descriptor: tile number */
     TILE_TYPE_SHIFT = 10,    /* top 6 bits of a descriptor: decoder type */
@@ -5104,7 +5058,7 @@ enum {
  * descriptor list, decode each tile by its type into the slot's EWRAM scratch
  * buffer, then queue a word-aligned copy of the whole scratch sheet to the
  * state's destination. */
-static void render_anim_tile_sheet(const AnimTileSheetFrame *frame, GFXAnimState *state) {
+void render_anim_tile_sheet(const AnimTileSheetFrame *frame, GFXAnimState *state) {
     const u16 *tiles = frame->tiles;
 
     /* EWRAM scratch buffer selected by the state's slot index */
@@ -5199,7 +5153,7 @@ static void call_frame_handler(u32 handler, u32 list_offset, u32 table_offset, u
 }
 
 /* The typed body. anim_data is the pointer to the list pointer; state is GFXAnimState. */
-static void build_gfx_anim_frame(u32 *anim_data, GFXAnimState *state) {
+void build_gfx_anim_frame(u32 *anim_data, GFXAnimState *state) {
     u32 list = *anim_data;
     u32 src_base = state->ScriptParam0;
     u32 dest = frame_buffer_slot(state);
@@ -5470,7 +5424,7 @@ static const u32 NEXT_PARAM_VALUE_MASK = 0x7FFFFFFF;
 /* Advance a GFX animation state to its next step: take the next-step value from the
  * first word of the next-animation data and fill the software palette slot chosen by
  * the state's index, using the state's parameters. */
-static void gfxAnimState_gotoNext(const u32 *animDataNext, const GFXAnimState *animState) {
+void gfxAnimState_gotoNext(const u32 *animDataNext, const GFXAnimState *animState) {
     u32 source = *animDataNext & NEXT_PARAM_VALUE_MASK;
     u32 priority = (u8)animState->ScriptParam0; /* only the low byte is used */
     u32 colorCount = animState->CopyCount;
@@ -5510,7 +5464,7 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 sound_id, u32
  * The loaded id is the result on both paths. The flags come from comparing the id with 0
  * when there is no sound, or from PlaySoundEffect when there is one. */
 
-static void play_frame_sound(u32 *param_next_addr, u32 sound_param) {
+void play_frame_sound(u32 *param_next_addr, u32 sound_param) {
     s32 sound_id = *param_next_addr;
 
     if (sound_id < 0) {
@@ -5533,7 +5487,7 @@ EventFlagByte story_flag_clear(u32 flag);
 /* Sets or clears the event flag named by an entry's 32-bit flag word.
  * A negative word means clear: the sign bit is dropped and the low 31 bits name the flag.
  * Otherwise the word itself names the flag to set. Returns the flag's byte as the flag call reports it. */
-static EventFlagByte apply_sprite_event_flag(const u32 *flagWord) {
+EventFlagByte apply_sprite_event_flag(const u32 *flagWord) {
     u32 entryWord = *flagWord;
     if ((s32)entryWord >= 0) {
         return story_flag_set(entryWord);
@@ -6146,34 +6100,41 @@ Next copyPalletesToIWRAM_8002650(void) {
 }
 
 /* ── copy_8002668 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline void call_CopyByEightWords_copy_8002668(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-}
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
 
-/* Copy the chatbox tile-row source into its scratch buffer (32 words). */
+enum {
+    CHATBOX_BLOCK_BYTES = 0x20,
+};
+
+/* Copy the chatbox tile-row source into its scratch buffer. */
 static void copy_chatbox_scratch(void) {
-    call_CopyByEightWords_copy_8002668(A_copiedData_86A5500, A_chatboxTileRowScratchBuf, 0x20);
+    copy_by_eight_words_CopyByEightWords(A_copiedData_86A5500, A_chatboxTileRowScratchBuf, CHATBOX_BLOCK_BYTES, 0);
 }
 
-/* Copy the second source block into its work buffer (32 words). Shared by both entries. */
+/* Copy the second source block into its work buffer. Returns the size the block copy reports. */
+u32 copy_tile_block_copy_8002668(void) {
+    return copy_by_eight_words_CopyByEightWords(A_byte_80025CC, A_byte_3001730, CHATBOX_BLOCK_BYTES, 0).size;
+}
+
+/* Copy only the second block. */
 void copy_chatbox_tiles(void) {
-    call_CopyByEightWords_copy_8002668(A_byte_80025CC, A_byte_3001730, 0x20);
+    copy_tile_block_copy_8002668();
+}
+
+/* Copy both blocks. Returns the size the last block copy reports. */
+static u32 copy_both_blocks(void) {
+    copy_chatbox_scratch();
+    return copy_tile_block_copy_8002668();
 }
 
 /* Copy both blocks. */
 void copy_chatbox_blocks(void) {
-    copy_chatbox_scratch();
-    copy_chatbox_tiles();
+    copy_both_blocks();
 }
 
 /* copy_8002668() -> r2 as the block copy leaves it */
 Next copy_8002668(void) {
-    copy_chatbox_blocks();
+    R2 = copy_both_blocks();
     RETURN_TO_CALLER();
 }
 
@@ -6181,7 +6142,7 @@ Next copy_8002668(void) {
  * final pop {pc} in the original, so it returns to the entry lr and leaves sp unchanged. */
 /* inputs: lr; outputs: r2; preserved: r3 */
 Next call_8002676(void) {
-    copy_chatbox_tiles();
+    R2 = copy_tile_block_copy_8002668();
     RETURN_TO_CALLER();
 }
 

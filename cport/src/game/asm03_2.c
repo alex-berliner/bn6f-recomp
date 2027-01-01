@@ -6985,7 +6985,7 @@ typedef struct {
 /* Battle screen setup: configure the display, load graphics, start the screen fade,
  * reset the state flags, fill the text and block tables, queue the first sprite
  * frames and hide the chatbox. */
-static void run_battle_screen_setup(SubMenu *menu, u32 caller_value) {
+void run_battle_screen_setup(SubMenu *menu, u32 caller_value) {
     u32 menu_address = (uintptr_t)menu;
     SceneSetupFlags *flags = (SceneSetupFlags *)menu;
 
@@ -7045,7 +7045,7 @@ enum {
 
 /* Unless the screen fade check returns 1, run the network chatbox script, set the module's
  * use counter and set its jump offset byte. Then always initialize the battle module. */
-static void fade_out_then_init(u32 script_context, SubMenu *module) {
+void fade_out_then_init(u32 script_context, SubMenu *module) {
     if (screen_fade_active_flag() != 1) {
         run_chatbox_script_for_state(FADE_NETWORK_SCRIPT, script_context);
         store_object_field_28((BattleObject *)module, FADE_USE_COUNTER);
@@ -7074,7 +7074,7 @@ u32 battle_module_init(SubMenu *module_state);
 
 /* While the chatbox bit is clear, consumes one use; once the uses are exhausted, changes the
  * object's state. The battle module init always runs, with the object as its module state. */
-static void chatbox_gated_init(BattleObject *obj) {
+void chatbox_gated_init(BattleObject *obj) {
     if (chatbox_mask_eFlags(CHATBOX_EVENT_MASK) == 0) {
         if (decrement_use_counter(&obj->NameIDAndChip).result != 0) {
             obj->Index = STATE_USES_EXHAUSTED_chatbox_gatedSubstateStep_80497EE;
@@ -7113,7 +7113,7 @@ enum {
 
 /* Per-frame step of the chip-select submenu: handles input, runs the handler of the
  * chosen action, then redoes the background display and draws the overlay frame. */
-static void run_chip_select_menu(Rec_chip_select_cursor_move_menu *menu, u32 sound_param, u32 script_param) {
+void run_chip_select_menu(Rec_chip_select_cursor_move_menu *menu, u32 sound_param, u32 script_param) {
     u32 action = chip_select_cursor_move(0, sound_param, menu);
 
     if (action != 0) {
@@ -7166,12 +7166,6 @@ u32 chatbox_get_state(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 u32 battle_module_init(SubMenu *module_state);
 
-/* layout as this function uses it: the battle module's state block */
-typedef struct {
-    u8 unk_00;
-    u8 State;
-} BattleWaitModuleState;
-
 enum {
     CHATBOX_WAIT_FLAG_battle_waitChatboxThenInit = 0x80, /* chatbox event flag that holds off the next state */
     MODULE_START_FADE_TYPE = 0x0C,
@@ -7185,7 +7179,7 @@ enum {
  * While the chatbox flag is set, leave the state alone. Once it is clear, either start a screen fade and
  * move to the fade state, or (when the chatbox state is non-zero) move to the chatbox state.
  * The module init always runs last. */
-static void battle_wait_chatbox_then_init(BattleWaitModuleState *state) {
+void battle_wait_chatbox_then_init(BattleWaitModuleState *state) {
     if (call_chatbox_mask_eFlags2009F38_battle_waitChatboxThenInit(
             CHATBOX_WAIT_FLAG_battle_waitChatboxThenInit)) { /* the flag is clear */
         if (chatbox_get_state() != 0) {
@@ -7224,7 +7218,7 @@ enum {
 
 /* If no screen fade is running, fill the module's block status lists and
  * restart its state, then run the battle module init. */
-static void init_battle_module_state(SubMenu *module_state) {
+void init_battle_module_state(SubMenu *module_state) {
     if (screen_fade_active_flag() != SCREEN_FADE_RUNNING_init_battleModule) {
         call_sub_8049CBC_init_battleModule((uintptr_t)module_state);
         module_state->idx_00 = MODULE_STATE_WITHOUT_FADE;
@@ -7255,7 +7249,7 @@ enum {
 /* chatbox_inputHandler_8049888: 08049888-080498AA THUMB, bn6f asm03_2.s:6054
  * Sets the chatbox input mode from the chatbox state, then runs the
  * battle module update. */
-static void chatbox_update_input(SubMenu *menu) {
+void chatbox_update_input(SubMenu *menu) {
     /* The mode is only updated while the gating chatbox flag is clear. */
     if (chatbox_mask_eFlags(CHATBOX_FLAG_KEEP_INPUT_MODE) == 0) {
         if (chatbox_get_state() != 0) {
@@ -7289,18 +7283,10 @@ enum {
     STATE_AFTER_LIST_SETUP = 0xC
 };
 
-/* layout as this function uses it, for the bytes that Joypad has no member for */
-typedef struct {
-    u8 unk_00;
-    u8 State;
-    u8 pad_02[0x2E];
-    u8 Entries[]; /* two bytes per entry, closed by an end marker */
-} BattlePreInitState;
-
 /* Pre-init battle state: unless chatbox flag 0x80 is set, clear the state's
  * byte at +0x13, reclaim the free-list tail, and store the count of entries
  * up to the list's end marker. Then always run battle module init. */
-static void battle_pre_init_setup(BattlePreInitState *state) {
+void battle_pre_init_setup(BattlePreInitState *state) {
     if (chatbox_mask_eFlags(CHATBOX_FLAG_SKIP_LIST_SETUP) == 0) {
         Joypad *fields = (Joypad *)state;
         fields->LowSensitivityTimer = 0; /* the state's byte at +0x13 */
@@ -7332,7 +7318,7 @@ enum {
 
 /* battle_workInit_80498D4: reset a battle work area (initialize state, init marker),
  * then let the battle module initializer fill in the rest. */
-static void init_battle_work_area(BattleObject *work) {
+void init_battle_work_area_battle_workInit_80498D4(BattleObject *work) {
     work->CurState = CUR_STATE_INITIALIZE;
     work->Index = BATTLE_WORK_INIT_MARKER;
     battle_module_init((SubMenu *)work);
@@ -7340,7 +7326,7 @@ static void init_battle_work_area(BattleObject *work) {
 
 Next battle_workInit_80498D4(void) {
     u32 saved_r5 = R5;
-    init_battle_work_area(G(BattleObject, R5));
+    init_battle_work_area_battle_workInit_80498D4(G(BattleObject, R5));
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }
@@ -7358,7 +7344,7 @@ enum {
     MODULE_STATE_CHATBOX_CLEAR = 0x28 /* state stored when that bit is clear */
 };
 
-static void init_battle_module(Rec_init_battle_module_modulePtr *modulePtr) {
+void init_battle_module(Rec_init_battle_module_modulePtr *modulePtr) {
     if (chatbox_mask_eFlags(CHATBOX_WAIT_FLAG_MASK) == 0) {
         modulePtr->unk_01 = MODULE_STATE_CHATBOX_CLEAR;
     }
@@ -7396,7 +7382,7 @@ enum {
 
 /* One frame of the chip-select menu: handle the cursor input, run the handler for the
  * resulting action, then the common scene update and overlay frame drawing. */
-static void chip_select_run_state_step(ChipSelectMenu *menu, u32 sound_param, u32 chatbox_value, u32 script_extra_arg) {
+void chip_select_run_state_step(ChipSelectMenu *menu, u32 sound_param, u32 chatbox_value, u32 script_extra_arg) {
     u32 action = chip_select_cursor_move(0, sound_param, (Rec_chip_select_cursor_move_menu *)menu);
 
     if (action != 0) {
@@ -7457,7 +7443,7 @@ enum {
 
 /* Unless the chatbox flag is set, pick the next battle-entry state of the menu
  * (start the screen fade if the chatbox is idle), then initialize the battle module. */
-static void battle_setup_start_transition(SubMenu *menu) {
+void battle_setup_start_transition(SubMenu *menu) {
     if (call_chatbox_mask_eFlags2009F38_battle_setupStartTransition(CHATBOX_TRANSITION_FLAG_MASK)) {
         if (menu->JumpOffset03 == 1) {
             menu->JumpOffset01 = MENU_STATE_START_WITHOUT_FADE;
@@ -7493,7 +7479,7 @@ u32 battle_module_init(SubMenu *module_state);
 /* battle_beginSetup (0x0804996A): unless the screen fade flag is 1, refill the
  * block's lists and restart its state and substate; then run battle module
  * init on the block. */
-static void battle_beginSetup_body(SubMenu *module_state) {
+void battle_beginSetup_body(SubMenu *module_state) {
     if (screen_fade_active_flag() != SCREEN_FADE_FLAG_SET) {
         fill_block_status((ListBlock *)module_state);
         module_state->idx_00 = BATTLE_SETUP_START_STATE;
@@ -7528,7 +7514,7 @@ enum {
     FIRST_FADE_SLOT_chatbox_stepState_8049984 = 0
 };
 
-static void chatbox_step_state(Chatbox *chatbox) {
+void chatbox_step_state(Chatbox *chatbox) {
     if (chatbox_mask_eFlags(CHATBOX_WAIT_FLAG) == 0) {
         if (chatbox_get_state() != 0) {
             chatbox->TextScriptIdx = CHATBOX_STATE_READY;
@@ -7560,18 +7546,11 @@ enum {
     RESET_STATE_VALUE = 0x28
 };
 
-/* layout as this function uses it: the state block of the battle-start handler */
-typedef struct {
-    Joypad joypad;
-    u8 pad_14[0x7C];
-    u8 List[]; /* 2-byte entries */
-} BattleSetupState;
-
 /* battle_setupBegin: 080499AE-080499CE THUMB, bn6f asm03_2.s:6318.
  * If chatbox flag 0x80 is clear, clears the byte at +0x13, reclaims the chatbox
  * free-list tail, and resets the state byte at +1.
  * Then always initialises the battle module. */
-static void battle_setupBegin_body(BattleSetupState *state) {
+void battle_setupBegin_body(BattleSetupState *state) {
     if (chatbox_mask_eFlags(CHATBOX_FLAG_SKIP_RESET) == 0) {
         state->joypad.LowSensitivityTimer = 0;
         reclaim_free_list_tail((const u8 *)state, TAIL_COUNT_INDEX, state->List, (uintptr_t)state->List,
@@ -7618,9 +7597,8 @@ typedef struct {
 /* Once the screen fade has ended, close the chatbox: record its state flag, save, reset the screen
  * and start the scene again. Until then only the battle module runs. The caller_ values are the
  * caller's registers, which the save and the scene setup hand on. */
-static void close_chatbox_after_fade(Rec_init_battle_scene_sub_8129248_state_r5 *chatbox, u32 caller_word_a,
-                                     u32 caller_word_b, u32 caller_high_a, u32 caller_high_b, u32 caller_high_c,
-                                     u32 caller_high_d) {
+void close_chatbox_after_fade(Rec_init_battle_scene_sub_8129248_state_r5 *chatbox, u32 caller_word_a, u32 caller_word_b,
+                              u32 caller_high_a, u32 caller_high_b, u32 caller_high_c, u32 caller_high_d) {
     if (screen_fade_active_flag() == SCREEN_FADE_RUNNING_chatbox_closeFadeHandler_80499CE) {
         battle_module_init((SubMenu *)chatbox);
         return;
@@ -8397,38 +8375,81 @@ Next submenu_resetVideoDuringFade(void) {
 }
 
 /* ── chatbox_dispatchSubstateStep_8049E84 ── */
-/* Run one substate handler. The handlers return nothing of their own to the dispatcher. */
-/* register form: a handler reached through the table may change r4-r7, which the
- * original saves and restores around the call, so callers get them back unchanged. */
-static void run_substate_handler_chatbox_dispatchSubstateStep_8049E84(u32 handler, u32 table_offset) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
+/* Byte offsets into the handler table off_8049E98, one per step of the sequence. */
+enum {
+    STEP_INIT_OVERLAY_SCENE = 0x00,
+    STEP_SCREEN_FADE_TICK = 0x04,
+    STEP_CONSUME_USE = 0x08,
+    STEP_CHIP_SELECT_SUBMENU = 0x0C,
+    STEP_WAIT_CHATBOX_THEN_FADEOUT = 0x10,
+    STEP_UPDATE_FADE_SPRITE = 0x14,
+    STEP_ADVANCE_CHATBOX = 0x18,
+    STEP_INIT_SCENE_LIST = 0x1C,
+    STEP_UPDATE_SCENE = 0x20
+};
 
-    R0 = handler;
-    R1 = table_offset;
-    GUEST_CALL_ADDR(handler & ~1u); /* drop the Thumb bit */
+/* layout as this function uses it: the start of the record shared by the step handlers */
+typedef struct {
+    u8 unk_00;
+    u8 Substate; /* current step, as a byte offset into the handler table */
+} ChatboxSequenceRecord;
 
+void init_overlay_scene(SubMenu *menu);
+void screen_fade_update_tick(u32 script_context, u32 work_address, ScreenFadeWork *work);
+void consume_use_then_run_8049F70(ChatboxStepRecord *object, u8 *object_addr);
+void update_chip_select_submenu(Rec_chip_select_cursor_move_menu *menu, u32 sound_param, u32 script_extra);
+void t3_wait_chatbox_then_fadeout(SubMenu *menu);
+void update_fade_sprite(Rec_update_fade_sprite_state *state);
+void chatbox_advance_step(ChatboxScript *chatbox);
+void init_scene_list_setup(SceneListObject *scene);
+void update_scene_804A078(const SceneUpdateRecord *scene, u8 *scene_addr);
+
+/* Run the current step of the chatbox / scene / fade sequence.
+ * Each handler views the same record through its own layout. */
+static void dispatch_chatbox_substate(ChatboxSequenceRecord *record, u32 record_address, u32 script_context,
+                                      u32 sound_param, u32 script_extra) {
+    switch (record->Substate) {
+    case STEP_INIT_OVERLAY_SCENE:
+        init_overlay_scene((SubMenu *)record);
+        break;
+    case STEP_SCREEN_FADE_TICK:
+        screen_fade_update_tick(script_context, record_address, (ScreenFadeWork *)record);
+        break;
+    case STEP_CONSUME_USE:
+        consume_use_then_run_8049F70((ChatboxStepRecord *)record, (u8 *)record);
+        break;
+    case STEP_CHIP_SELECT_SUBMENU:
+        update_chip_select_submenu((Rec_chip_select_cursor_move_menu *)record, sound_param, script_extra);
+        break;
+    case STEP_WAIT_CHATBOX_THEN_FADEOUT:
+        t3_wait_chatbox_then_fadeout((SubMenu *)record);
+        break;
+    case STEP_UPDATE_FADE_SPRITE:
+        update_fade_sprite((Rec_update_fade_sprite_state *)record);
+        break;
+    case STEP_ADVANCE_CHATBOX:
+        chatbox_advance_step((ChatboxScript *)record);
+        break;
+    case STEP_INIT_SCENE_LIST:
+        init_scene_list_setup((SceneListObject *)record);
+        break;
+    case STEP_UPDATE_SCENE:
+        update_scene_804A078((SceneUpdateRecord *)record, (u8 *)record);
+        break;
+    default: /* past the end of the handler table: out of domain */
+        break;
+    }
+}
+
+/* chatbox_dispatchSubstateStep_8049E84(r5 = sequence record); r2, r4 and r8 are handed on to the handlers.
+ * r4-r7 come back unchanged whatever the handler does. */
+Next chatbox_dispatchSubstateStep_8049E84(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    dispatch_chatbox_substate(G(ChatboxSequenceRecord, saved_r5), saved_r5, saved_r4, R2, R8);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
     R7 = saved_r7;
-}
-
-/* Run the current step of the chatbox / scene / fade sequence.
- * The byte at state+1 is the substate, stored as a byte offset into the
- * handler table (0, 4, 8, ...). */
-static void dispatch_chatbox_substate(u32 state) {
-    u32 table_offset = LD8(state + 1);
-    u32 handler = LD32(A_off_8049E98 + table_offset);
-
-    run_substate_handler_chatbox_dispatchSubstateStep_8049E84(handler, table_offset);
-}
-
-/* chatbox_dispatchSubstateStep_8049E84(r5 = state); r2, r4 and r10 pass through to the handler */
-Next chatbox_dispatchSubstateStep_8049E84(void) {
-    dispatch_chatbox_substate(R5);
     RETURN_TO_CALLER();
 }
 
@@ -8458,7 +8479,7 @@ enum {
 
 /* Set up the overlay scene: display registers, graphics, screen fade, text records, sprite block,
  * tile blocks and the first sprite frames, with the chatbox hidden. */
-static void init_overlay_scene(SubMenu *menu) {
+void init_overlay_scene(SubMenu *menu) {
     Rec_battle_initOverlayScene_8049EBC_state *state = (Rec_battle_initOverlayScene_8049EBC_state *)menu;
 
     set_render_info_lcd_control_SetRenderInfoLCDControl(OVERLAY_LCD_CONTROL);
@@ -8539,18 +8560,12 @@ static inline void call_sub_8049F70_screenFadeUpdateTick_8049F32(u32 r5) {
     setup_background_tile_block(G(u8, r5));
 }
 
-/* layout as this function uses it: the work struct that controls the screen fade sequence */
-typedef struct {
-    u8 unk_00;
-    u8 Step;
-} ScreenFadeWork;
-
 enum { NETWORK_SCRIPT_AFTER_FADE = 0x14, USE_COUNTER_AFTER_FADE = 0xF, STEP_AFTER_FADE = 8 };
 
 /* Once the screen fade is no longer active, run the network script, set the use counter
  * and move the controlling work struct to its next step. Then always continue with the
  * background drawing steps. */
-static void screen_fade_update_tick(u32 script_context, u32 work_address, ScreenFadeWork *work) {
+void screen_fade_update_tick(u32 script_context, u32 work_address, ScreenFadeWork *work) {
     if (!call_IsScreenFadeActive_screenFadeUpdateTick_8049F32()) {
         run_chatbox_script_for_state(NETWORK_SCRIPT_AFTER_FADE, script_context);
         call_battleObject_setUseCounter_803BB7C_screenFadeUpdateTick_8049F32(USE_COUNTER_AFTER_FADE, work_address);
@@ -8704,16 +8719,10 @@ enum {
     STATE_USES_EXHAUSTED = 0x0C         /* state entered when no uses are left */
 };
 
-/* The object this chatbox step works on: layout as this function uses it. */
-typedef struct {
-    u8 unk_00;
-    u8 State;
-} ChatboxStepRecord;
-
 /* Unless the chatbox flag says to skip it, consume one use from the object's
  * use counter, and change the object's state if the counter was already
  * exhausted. The draw steps then run in every case. */
-static void consume_use_then_run_8049F70(ChatboxStepRecord *object, u8 *object_addr) {
+void consume_use_then_run_8049F70(ChatboxStepRecord *object, u8 *object_addr) {
     if (call_chatbox_mask_eFlags2009F38_sub_8049F8A(CHATBOX_FLAG_SKIP_USE_COUNT)) {
         if (!call_object_consumeUseCounter_803BB80_sub_8049F8A((uintptr_t)object_addr)) {
             object->State = STATE_USES_EXHAUSTED;
@@ -8754,7 +8763,7 @@ enum {
 
 /* Per-frame submenu update: handle the chip-select cursor input, run the handler
  * for the resulting action (if any), then refresh the submenu and its overlay frame. */
-static void update_chip_select_submenu(Rec_chip_select_cursor_move_menu *menu, u32 sound_param, u32 script_extra) {
+void update_chip_select_submenu(Rec_chip_select_cursor_move_menu *menu, u32 sound_param, u32 script_extra) {
     u32 action = chip_select_cursor_move(CHIP_SELECT_CURSOR_LAYOUT, sound_param, menu);
 
     switch (action) {
@@ -8820,7 +8829,7 @@ enum {
 /* Wait while the chatbox flag is set. Once it clears and the chatbox reports
  * idle, start the fade-out and move the state byte on. Otherwise close the chatbox
  * state. Always ends by running the chatbox draw steps for this menu. */
-static void t3_wait_chatbox_then_fadeout(SubMenu *menu) {
+void t3_wait_chatbox_then_fadeout(SubMenu *menu) {
 
     if (call_chatbox_mask_eFlags2009F38_t3_waitChatboxThenFadeout(CHATBOX_FLAG_MASK)) {
         if (chatbox_get_state() != 0) {
@@ -8873,7 +8882,7 @@ enum {
 /* Fade-aware sprite update: once the screen fade is no longer active, load the
  * sprite's tile block with its sound effect and move the sprite to the
  * after-fade state. Then always set up and draw the background tile block. */
-static void update_fade_sprite(Rec_update_fade_sprite_state *state) {
+void update_fade_sprite(Rec_update_fade_sprite_state *state) {
     if (!call_IsScreenFadeActive_sub_804A00A()) {
         state = call_sprite_loadTilesAndPlaySfx_804A14C(state).state;
         state->unk_00 = SPRITE_STATE_AFTER_FADE;
@@ -8907,12 +8916,6 @@ u32 chatbox_get_state(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 void setup_background_tile_block(u8 *r5);
 
-/* Chatbox script state; layout as this function uses it. */
-typedef struct {
-    u8 unk_00;
-    u8 Step;
-} ChatboxScript;
-
 enum {
     CHATBOX_STEP_STILL_BUSY = 0x0C,
     CHATBOX_STEP_FADE_STARTED = 0x20,
@@ -8924,7 +8927,7 @@ enum {
 
 /* Advance the chatbox script's step, then run the common chatbox update.
  * While chatbox flag 0x80 is set, the step is left alone. */
-static void chatbox_advance_step(ChatboxScript *chatbox) {
+void chatbox_advance_step(ChatboxScript *chatbox) {
     if (call_chatbox_mask_eFlags2009F38_chatbox_stateStep_804A024(CHATBOX_FLAG_HOLD_STEP)) {
         if (chatbox_get_state() != 0) {
             chatbox->Step = CHATBOX_STEP_STILL_BUSY;
@@ -8961,22 +8964,10 @@ enum {
     SCENE_STATE_LIST_READY = 0x0C /* state set once the list has been counted */
 };
 
-/* The scene-list object, layout as this function uses it. Entries are 2 bytes each. */
-typedef struct {
-    u8 unk_00;
-    u8 State;
-    u8 pad_02[14];
-    u8 EntryCount;
-    u8 pad_11[2];
-    u8 unk_13;
-    u8 pad_14[28];
-    u8 Entries[];
-} SceneListObject;
-
 /* Scene-list setup: while the gate flag is not yet set, clear the byte unk_13,
  * reclaim the free slots at the list's tail, store the entry count and advance the state.
  * Then always run the shared background tile block setup. */
-static void init_scene_list_setup(SceneListObject *scene) {
+void init_scene_list_setup(SceneListObject *scene) {
     if (chatbox_mask_eFlags(SCENE_LIST_GATE_FLAG) == 0) {
         scene->unk_13 = 0;
         reclaim_free_list_tail((u8 *)scene, ENTRY_COUNT_OFFSET, scene->Entries, (uintptr_t)scene->Entries,
@@ -9054,19 +9045,13 @@ static inline void call_sub_8049F70_sceneUpdate_804A078(u8 *r5) {
     setup_background_tile_block(r5);
 }
 
-/* Scene state, layout as this function uses it. */
-typedef struct {
-    u8 pad_00[0x22];
-    u16 ChipId; /* chip whose data is queued when the scene is torn down */
-} SceneUpdateRecord;
-
 /* LCD control value used after teardown: only 1D OBJ tile mapping is enabled. */
 #define SCENE_TEARDOWN_LCD_CONTROL 0x40
 
 /* Scene-update hook. While a screen fade is active, run the normal scene
  * handler. Once no fade is active, queue the scene's chip data, clear its
  * graphics, reset the LCD and chatbox, and restore the submenu snapshot. */
-static void update_scene_804A078(const SceneUpdateRecord *scene, u8 *scene_addr) {
+void update_scene_804A078(const SceneUpdateRecord *scene, u8 *scene_addr) {
     if (call_IsScreenFadeActive_sceneUpdate_804A078()) {
         call_sub_8049F70_sceneUpdate_804A078(scene_addr);
         return;

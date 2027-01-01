@@ -3031,16 +3031,18 @@ Next ow_stampMapTileTemplate(void) {
 }
 
 /* ── ow_redrawMapTilemapsCb ── */
-void redraw_tilemap_at_camera_preserving(void);
+void redraw_tilemap_at_camera(void);
 
 /* Repaint both tilemap layers of the overworld map window centered on the camera. */
 void redraw_map_tilemaps(void) {
-    redraw_tilemap_at_camera_preserving();
+    redraw_tilemap_at_camera();
 }
 
 /* Callback form of the overworld map tilemap redraw. */
 Next ow_redrawMapTilemapsCb(void) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     redraw_map_tilemaps();
+    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7, R8 = kept_r8, R9 = kept_r9, R12 = kept_r12;
     RETURN_TO_CALLER();
 }
 

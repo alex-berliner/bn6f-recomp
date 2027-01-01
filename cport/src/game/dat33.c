@@ -2475,7 +2475,7 @@ struct TakeChipsResult take_chips(u32 chip_idx, u32 chip_code, u32 amount);
 GiveChipsResult give_chips_keeping_status(u32 chipIdx, u32 codeLetter, u32 count, u32 priorStatus);
 pack_all_folder_result add_all_folder_chips_to_pack(void);
 void start_at_first_index(void);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {

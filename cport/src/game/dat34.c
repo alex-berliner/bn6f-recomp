@@ -9,79 +9,132 @@
 #include "runtime.h"
 
 /* ── commMenu_runStateAndUpdateSprites_812DAE4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void run_all_update_handlers(void);
+EStructLastValues update_estruct_sprites_with_queue_word(u32 *queue_word);
+JumpOffsetResult read_jump_offset00(void);
+CustomCursorDraw draw_custom_chip_cursor(u32 x, u32 y, u32 transfer_size, u32 queue_word);
+void check_both_records_link_checkRecordsThenLoadSubmenu_812DB44(SubMenu *menu);
+void update_link_submenu(u32 r4, SubMenu *menu, u32 r6);
+void dispatch_handler_submenu_dispatchByJumpOffset03_812DD08(SubMenu *menu, u32 map_argument);
+void update_link_submenu_sub_812DFAC(SubMenu *menu);
+void update_link_menu_link_state16TwoChoiceInput_812E08C(
+    SubMenu *state, u32 sound_param, u32 *link_context, EmotionRecord *scene_table,
+    Struct2008450Entry_sprite_startAnimationNoShadow_811A940 *sprites);
+void call_selected_handler(SubMenu *record);
+void update_link_intro_wait(SubMenu *menu, u32 sprite_entry_value);
+SubMenu *update_alt_state(SubMenu *menu, u32 stopContext, u32 stopExtra, bool carry, bool overflow, u32 fadeParams,
+                          u32 fadeSlot);
+void update_link_connection(SubMenu *state);
+void check_both_records_link_checkRecordsThenStartFade_812E7F4(SubMenu *menu);
+void dispatch_object_state_dispatchStateByte0C_812E584(Rec_dispatch_object_state_object_6 *object);
+LinkMenuResult_sub_812E898 update_link_menu_sub_812E898(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12);
+
+/* Comm menu states, as byte offsets into the handler table. */
+enum {
+    STATE_LOAD_SUBMENU = 0x0,
+    STATE_CHECK_SELECTION = 0x4,
+    STATE_SUBMENU_STEP = 0x8,
+    STATE_CURSOR_AND_RECORDS = 0xC,
+    STATE_TWO_CHOICE_INPUT = 0x10,
+    STATE_STEP_BY_BYTE3 = 0x14,
+    STATE_COUNTDOWN_SLIDE = 0x18,
+    STATE_ALT_FIRST = 0x1C,
+    STATE_ALT_SECOND = 0x20,
+    STATE_CHECK_RECORDS_SET_STATE = 0x24,
+    STATE_CHECK_RECORDS_FADE = 0x28,
+    STATE_BYTE0C_DISPATCH = 0x2C,
+    STATE_LINK_RESULT = 0x30
+};
+
+/* Values the comm menu was entered with that some state handlers consume. */
 typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_entity_runAllUpdateHandlers_80465BC_result_sub_812DAE4;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_sub_812DAE4
-call_entity_runAllUpdateHandlers_80465BC_sub_812DAE4(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_sub_812DAE4){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+    u32 map_argument;
+    u32 link_flags;
+    u32 stop_context;
+    u32 stop_extra;
+    u32 link_detail;
+    bool carry;
+    bool overflow;
+} CommMenuEntryValues;
 
 typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_battle_updateEStructSprites_80465F8_result_sub_812DAE4;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_sub_812DAE4
-call_battle_updateEStructSprites_80465F8_sub_812DAE4(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_sub_812DAE4){
-        R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+    SubMenu *menu;
+    u32 jump_offset;
+} CommMenuUpdate;
 
-typedef struct {
-    u32 r0, r1;
-} call_eStruct200BC30_getJumpOffset00_result_sub_812DAE4;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result_sub_812DAE4 call_eStruct200BC30_getJumpOffset00_sub_812DAE4(
-    void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_sub_812DAE4){R0, R1};
-}
+/* Per-frame comm menu update: run the current state's handler, then update entities and sprites.
+ * The chip cursor is drawn only when the jump offset byte is nonzero. */
+static CommMenuUpdate update_comm_menu(SubMenu *menu, const CommMenuEntryValues *entry, u32 *shared_param,
+                                       u32 *queue_word, u32 *link_context, EmotionRecord *scene_table,
+                                       Struct2008450Entry_sprite_startAnimationNoShadow_811A940 *sprites) {
+    CommMenuUpdate update;
 
-/* register form: generated wrapper: battleObject_setupCustomChipCursorState_803C59C has no typed C interface yet */
-static inline void call_battleObject_setupCustomChipCursorState_803C59C_sub_812DAE4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_setupCustomChipCursorState_803C59C);
-}
-
-/* commMenu_runStateAndUpdateSprites_812DAE4 (0812DAE4): update the entity record in r5.
- * Byte +2 of the record selects a handler from the table at A_off_812DB10.
- * The selector is used as a raw byte offset into the table, as the original does.
- * Returns the jump offset, which the adapter needs to set the flags. */
-
-/* Calls the selected handler through its code address. r0 = handler, r1 = selector. */
-static void run_selected_handler(
-    u32 handler, u32 selector) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = selector;
-    GUEST_CALL_ADDR(handler);
-}
-
-static u32 update_selected_record(Rec_update_selected_record_record *record) {
-    u32 selector = record->unk_02;
-    u32 handler = off_812DB10[selector / sizeof(*off_812DB10)];
-    run_selected_handler(handler, selector);
-
-    call_entity_runAllUpdateHandlers_80465BC_sub_812DAE4();
-    call_battle_updateEStructSprites_80465F8_sub_812DAE4();
-
-    u32 jump_offset = call_eStruct200BC30_getJumpOffset00_sub_812DAE4().r0;
-    if (jump_offset != 0) {
-        /* Reset the custom chip cursor state. Its own flags are not reproduced:
-         * the adapter sets flags from the jump offset compare (Z is exact). */
-        call_battleObject_setupCustomChipCursorState_803C59C_sub_812DAE4(0, 0);
+    switch (menu->JumpOffset02) {
+    case STATE_LOAD_SUBMENU:
+        check_both_records_link_checkRecordsThenLoadSubmenu_812DB44(menu);
+        break;
+    case STATE_CHECK_SELECTION:
+        update_link_submenu(*link_context, menu, entry->map_argument);
+        break;
+    case STATE_SUBMENU_STEP:
+        dispatch_handler_submenu_dispatchByJumpOffset03_812DD08(menu, entry->map_argument);
+        break;
+    case STATE_CURSOR_AND_RECORDS:
+        update_link_submenu_sub_812DFAC(menu);
+        break;
+    case STATE_TWO_CHOICE_INPUT:
+        update_link_menu_link_state16TwoChoiceInput_812E08C(menu, *shared_param, link_context, scene_table, sprites);
+        break;
+    case STATE_STEP_BY_BYTE3:
+        call_selected_handler(menu);
+        break;
+    case STATE_COUNTDOWN_SLIDE:
+        update_link_intro_wait(menu, *queue_word);
+        break;
+    case STATE_ALT_FIRST:
+    case STATE_ALT_SECOND:
+        menu = update_alt_state(menu, entry->stop_context, entry->stop_extra, entry->carry, entry->overflow,
+                                *shared_param, *queue_word);
+        break;
+    case STATE_CHECK_RECORDS_SET_STATE:
+        update_link_connection(menu);
+        break;
+    case STATE_CHECK_RECORDS_FADE:
+        check_both_records_link_checkRecordsThenStartFade_812E7F4(menu);
+        break;
+    case STATE_BYTE0C_DISPATCH:
+        dispatch_object_state_dispatchStateByte0C_812E584((Rec_dispatch_object_state_object_6 *)menu);
+        break;
+    case STATE_LINK_RESULT:
+        update_link_menu_sub_812E898(*queue_word, *link_context, entry->map_argument, entry->link_flags,
+                                     entry->stop_context, entry->stop_extra, entry->link_detail);
+        break;
+    default:
+        break; /* past the handler table: out of domain */
     }
-    return jump_offset;
+
+    run_all_update_handlers();
+    update_estruct_sprites_with_queue_word(queue_word);
+
+    u32 jump_offset = read_jump_offset00().offset_byte;
+    if (jump_offset != 0) {
+        draw_custom_chip_cursor(0, 0, *shared_param, *queue_word);
+    }
+
+    update.menu = menu;
+    update.jump_offset = jump_offset;
+    return update;
 }
 
 Next commMenu_runStateAndUpdateSprites_812DAE4(void) {
-    u32 jump_offset = update_selected_record(G(Rec_update_selected_record_record, R5));
-    SET_FLAGS_CMP(jump_offset, 0);
+    CommMenuEntryValues entry = {R6, R8, R9, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
+    CommMenuUpdate update =
+        update_comm_menu(G(SubMenu, R5), &entry, &R2, &R3, &R4, G(EmotionRecord, A_byte_812DAD4),
+                         G(Struct2008450Entry_sprite_startAnimationNoShadow_811A940, A_eStructArr2008450));
+    R5 = (u32)(uintptr_t)update.menu;
+    R8 = entry.link_flags, R9 = entry.stop_context;
+    R11 = entry.stop_extra, R12 = entry.link_detail;
+    SET_FLAGS_CMP(update.jump_offset, 0);
     RETURN_TO_CALLER();
 }
 
@@ -1254,7 +1307,7 @@ LinkFrameResult link_dispatch_mode_handler(void);
 LinkSyncRecord *copy_link_state_to_end(void);
 JumpOffsetResult read_jump_offset00(void);
 LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 CmpOperands_sub_812F014 initBattleEStruct(Rec_initBattleEStruct_eStruct *eStruct, S200BC50 *battleObj);
 SlotScan scan_slots_sub_81324A8(const LinkSyncRecord *records);
 u32 set_selected_window(u32 window_bits, u32 lookup_key, u32 state_byte);
@@ -1919,7 +1972,7 @@ TakeItemResult remove_program_items(u32 program, u32 variant, u32 count);
 u32 give_program_with_context(u32 lookup_key, u32 lookup_ctx, u32 quantity, u32 caller_chatbox, u32 caller_joypad,
                               u32 ctx9, u32 ctx11, u32 ctx12);
 void start_at_first_index(void);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {

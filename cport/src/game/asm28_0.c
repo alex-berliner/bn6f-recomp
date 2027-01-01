@@ -782,6 +782,7 @@ Next submenu_chipTraderRunResultScript(void) {
 }
 
 /* ── ow_bugfragTraderExchange ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -830,7 +831,8 @@ typedef struct {
 } GameStateLastMap;
 
 /* Pay the BugFrags, give the rolled chip and start the result dialogue. */
-static void perform_bugfrag_trade(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *trader) {
+static void perform_bugfrag_trade(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *trader, u32 *dest,
+                                  u32 *and_run_chatbox_script_value) {
     /* Reset the trader state, then roll and hand out the reward chip */
     call_submenu_clearTraderState();
     ChipTraderReward rolled = roll_chip_trader_reward();
@@ -853,7 +855,10 @@ static void perform_bugfrag_trade(Rec_update_bugfrag_trader_screen_sub_809A1FC_t
     text_args->TextParam2 = chip_code;
     trader->unk_80 = chip_code;
 
-    chatbox_runScript_impl(TextScriptChipTrader86C580C, TRADE_RESULT_SCRIPT);
+    CopyByEightWordsResult words_result =
+        reset_and_run_chatbox_script(TextScriptChipTrader86C580C, TRADE_RESULT_SCRIPT);
+    *and_run_chatbox_script_value = words_result.carried_word;
+    *dest = words_result.dest;
 
     /* Clear the pending reward and advance the trader state */
     eS200AC80.unk_30 = 0;
@@ -866,15 +871,18 @@ static void perform_bugfrag_trade(Rec_update_bugfrag_trader_screen_sub_809A1FC_t
 }
 
 /* Per-frame step of the BugFrag trader's exchange while its dialogue runs.
- * Returns true only while the exchange is active and the trade is not yet confirmed. */
-static bool bugfrag_trader_exchange(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *trader) {
+ * Returns true only while the exchange is active and the trade is not yet confirmed.
+ * dest is set from the last chatbox_runScript_impl call; it stays as it is when there is none.
+ * and_run_chatbox_script_value is set from the last reset_and_run_chatbox_script call; it stays as it is when there is none. */
+static bool bugfrag_trader_exchange(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *trader, u32 *dest,
+                                    u32 *and_run_chatbox_script_value) {
     if (!call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(CHATBOX_EXCHANGE_ACTIVE_FLAG)) {
         if (call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(CHATBOX_TRADE_CONFIRM_FLAG)) {
             call_ow_bugfragTraderDrawScreen(trader->unk_74, trader);
             return true;
         }
         if (call_chatbox_GetState_8045F4C_ow_bugfragTraderExchange() == 0) {
-            perform_bugfrag_trade(trader);
+            perform_bugfrag_trade(trader, dest, and_run_chatbox_script_value);
         }
     }
     call_ow_bugfragTraderDrawScreen(trader->unk_74, trader);
@@ -884,7 +892,7 @@ static bool bugfrag_trader_exchange(Rec_update_bugfrag_trader_screen_sub_809A1FC
 /* ow_bugfragTraderExchange(r5 = trader state, r10 = toolkit) -> nz */
 Next ow_bugfragTraderExchange(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    bool waiting = bugfrag_trader_exchange(G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, saved_r5));
+    bool waiting = bugfrag_trader_exchange(G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, saved_r5), &R1, &R3);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -1510,6 +1518,7 @@ Next chipTrader_waitFlag8ThenRunScript33_809A404(void) {
 }
 
 /* ── chipTrader_waitChatboxFlagOrBCancel_809A44C ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 /* Chip trader menu step. */
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
@@ -1587,7 +1596,9 @@ static ChipTraderStepResult chip_trader_menu_step(Rec_chip_trader_menu_step_trad
     /* Start the chip trader dialogue script. */
     trader->unk_88 = eToolkit.ChatboxPtr->TextParam1;
     set_chatbox_var4c_from_table(trader);
-    chatbox_runScript_impl(dialogue_archive, CHIP_TRADER_DIALOGUE_SCRIPT);
+    CopyByEightWordsResult words_result = reset_and_run_chatbox_script(dialogue_archive, CHIP_TRADER_DIALOGUE_SCRIPT);
+    *flag_byte_address = words_result.carried_word;
+    *last_bit_test = words_result.dest;
     trader->unk_09 = 0;
     result.carry = false;
     result.overflow = false;
@@ -1710,6 +1721,7 @@ Next mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
 }
 
 /* ── menu_tickBugFragTraderStep_809A520 ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
     u32 r1, r2, r3, r4, r6, r7, r8, r9, r10, r11, r12;
@@ -1857,12 +1869,13 @@ static inline u32 call_get_bugfragTraderCost(u32 r5) {
 }
 
 /* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
-static inline void call_chatbox_runScript_sub_809A520(u32 archive, u32 script_idx) {
-    chatbox_runScript_impl((u16 *)(uintptr_t)archive, script_idx);
+static inline void call_chatbox_runScript_sub_809A520(u32 archive, u32 script_idx, u32 *and_run_chatbox_script_value) {
+    *and_run_chatbox_script_value = reset_and_run_chatbox_script((u16 *)(uintptr_t)archive, script_idx).carried_word;
 }
 
-/* Wait for the trader prompt, then handle the player's choice and reward. */
-static u32 update_bugfrag_trader_sub_809A520(u32 menu, u32 *scriptOffset) {
+/* Wait for the trader prompt, then handle the player's choice and reward.
+ * and_run_chatbox_script_value is set from the last chatbox_runScript_impl call; it stays as it is when there is none. */
+static u32 update_bugfrag_trader_sub_809A520(u32 menu, u32 *scriptOffset, u32 *and_run_chatbox_script_value) {
     call_menu_drawTraderTilesAndText_809A80C_result_sub_809A520 draw =
         call_menu_drawTraderTilesAndText_809A80C_sub_809A520(LD32(menu + 0x74), menu);
 
@@ -1871,7 +1884,7 @@ static u32 update_bugfrag_trader_sub_809A520(u32 menu, u32 *scriptOffset) {
     }
 
     if (call_chatbox_GetState_8045F4C_sub_809A520().r0 != 0) {
-        call_chatbox_runScript_sub_809A520(A_TextScriptChipTrader86C580C, 0x33);
+        call_chatbox_runScript_sub_809A520(A_TextScriptChipTrader86C580C, 0x33, and_run_chatbox_script_value);
         ST32(menu + 0x84, 8);
         ST8(menu + 9, 0);
         *scriptOffset = 0x84;
@@ -1882,7 +1895,7 @@ static u32 update_bugfrag_trader_sub_809A520(u32 menu, u32 *scriptOffset) {
         call_sub_813D48C(LD32(menu + 0x88), menu, draw.r6, draw.r8, draw.r9, draw.r11, draw.r12);
 
     if (reward.r0 == 0 || reward.r0 == 2) {
-        call_chatbox_runScript_sub_809A520(A_TextScriptChipTrader86C580C, 0x36);
+        call_chatbox_runScript_sub_809A520(A_TextScriptChipTrader86C580C, 0x36, and_run_chatbox_script_value);
         ST8(menu + 9, 2);
         return 0;
     }
@@ -1986,7 +1999,7 @@ static u32 update_bugfrag_trader_sub_809A520(u32 menu, u32 *scriptOffset) {
 
 Next menu_tickBugFragTraderStep_809A520(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    R0 = update_bugfrag_trader_sub_809A520(R5, &R1);
+    R0 = update_bugfrag_trader_sub_809A520(R5, &R1, &R3);
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;
@@ -4548,9 +4561,9 @@ static void reset_progress_and_pet_navi(CutsceneState *cutscene, u32 caller_valu
 
 /* start_resetProgressAndPetNavi(r5 = cutscene state, r10 = toolkit, r4, r6, r8, r9, r11, r12) -> Z set */
 Next start_resetProgressAndPetNavi(void) {
-    u32 saved_r7 = R7;
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     reset_progress_and_pet_navi(G(CutsceneState, R5), R4, R6, R9, R11, R12);
-    R7 = saved_r7;
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -5206,6 +5219,7 @@ Next ow_lookupScenarioTileData_809CA84(void) {
 }
 
 /* ── pet_runEffect0AndChatbox30 ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
 u32 set_effect_bit_if_active(u32 caller_value);
 u32 set_flag2001010_bit7(u32 current_value);
@@ -5215,13 +5229,14 @@ u32 set_flag2001010_bit7(u32 current_value);
 
 /* Runs PET effect 0, sets the top bit of the two effect state bytes if they are active,
  * shows the chatbox script, then resets the state of the caller's object and clears its
- * backup of the next Y position. Returns 0. */
-static u32 run_pet_effect0_and_chatbox30(u32 effect_arg, u16 *text_archive, OverworldNPCObject *object) {
+ * backup of the next Y position. Returns 0.
+ * size is set from the last chatbox_runScript_impl call. */
+static u32 run_pet_effect0_and_chatbox30(u32 effect_arg, u16 *text_archive, OverworldNPCObject *object, u32 *size) {
     do_pet_effect(0, effect_arg);
     u32 state_value = set_effect_bit_if_active(0);
     set_flag2001010_bit7(state_value);
 
-    chatbox_runScript_impl(text_archive, PET_EFFECT0_CHATBOX_SCRIPT);
+    *size = reset_and_run_chatbox_script(text_archive, PET_EFFECT0_CHATBOX_SCRIPT).size;
 
     object->CurState = NPC_CUR_STATE_INIT;
     object->NextYBackup = 0;
@@ -5231,7 +5246,7 @@ static u32 run_pet_effect0_and_chatbox30(u32 effect_arg, u16 *text_archive, Over
 /* doPETEffect0AndChatbox30 entry point (r2 = effect argument, r5 = object). */
 Next pet_runEffect0AndChatbox30(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7; /* the original pops these on return */
-    R0 = run_pet_effect0_and_chatbox30(R2, G(u16, A_eTextScript2033404), G(OverworldNPCObject, R5));
+    R0 = run_pet_effect0_and_chatbox30(R2, G(u16, A_eTextScript2033404), G(OverworldNPCObject, R5), &R2);
     SET_FLAGS_NZ(R0);
     R4 = saved4;
     R5 = saved5;
@@ -5241,6 +5256,7 @@ Next pet_runEffect0AndChatbox30(void) {
 }
 
 /* ── petNaviSelectDialogStep ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 u32 chatbox_mask_eFlags(u32 flag_mask);
 u32 chatbox_get_state(void);
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
@@ -5268,8 +5284,8 @@ enum {
 /* Run a text script from the pet-navi select archive, store the next dialog
  * step in the dialog object, and return 0. */
 static u32 run_text_and_set_step(Rec_pet_navi_select_dialog_step_dialog *dialog, u16 *textArchive, u32 scriptIdx,
-                                 u32 nextStep) {
-    chatbox_runScript_impl(textArchive, scriptIdx);
+                                 u32 nextStep, u32 *size) {
+    *size = reset_and_run_chatbox_script(textArchive, scriptIdx).size;
     dialog->unk_08 = nextStep;
     return 0;
 }
@@ -5280,8 +5296,9 @@ static bool event_163_is_set(void) {
     return (flag.value & flag.mask) != 0;
 }
 
-/* One step of the pet-navi selection dialog. Returns 1 when the dialog is done, else 0. */
-static u32 pet_navi_select_dialog_step(Rec_pet_navi_select_dialog_step_dialog *dialog, u16 *textArchive) {
+/* One step of the pet-navi selection dialog. Returns 1 when the dialog is done, else 0.
+ * size is set from the last chatbox_runScript_impl call; it stays as it is when there is none. */
+static u32 pet_navi_select_dialog_step(Rec_pet_navi_select_dialog_step_dialog *dialog, u16 *textArchive, u32 *size) {
     /* Active flag clear: nothing to select, the dialog is done. */
     if (chatbox_mask_eFlags(CHATBOX_FLAG_SELECT_ACTIVE) == 0) {
         return 1;
@@ -5289,7 +5306,7 @@ static u32 pet_navi_select_dialog_step(Rec_pet_navi_select_dialog_step_dialog *d
 
     /* Prompt flag set: show the selection prompt. */
     if (chatbox_mask_eFlags(CHATBOX_FLAG_SHOW_PROMPT) != 0) {
-        return run_text_and_set_step(dialog, textArchive, SELECT_PROMPT_TEXT_SCRIPT, DIALOG_STEP_PROMPT);
+        return run_text_and_set_step(dialog, textArchive, SELECT_PROMPT_TEXT_SCRIPT, DIALOG_STEP_PROMPT, size);
     }
 
     if (chatbox_get_state() == 0) {
@@ -5298,22 +5315,22 @@ static u32 pet_navi_select_dialog_step(Rec_pet_navi_select_dialog_step_dialog *d
             write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6();
             set_cur_pet_navi_SetCurPETNavi(DEFAULT_PET_NAVI);
             dialog->unk_70 = 0;
-            return run_text_and_set_step(dialog, textArchive, SELECT_PROMPT_TEXT_SCRIPT, DIALOG_STEP_START);
+            return run_text_and_set_step(dialog, textArchive, SELECT_PROMPT_TEXT_SCRIPT, DIALOG_STEP_START, size);
         }
         /* Event clear: show the "not available" text. */
-        return run_text_and_set_step(dialog, textArchive, UNAVAILABLE_TEXT_SCRIPT, DIALOG_STEP_UNAVAILABLE);
+        return run_text_and_set_step(dialog, textArchive, UNAVAILABLE_TEXT_SCRIPT, DIALOG_STEP_UNAVAILABLE, size);
     }
 
     if (event_163_is_set()) {
-        return run_text_and_set_step(dialog, textArchive, UNAVAILABLE_TEXT_SCRIPT, DIALOG_STEP_UNAVAILABLE);
+        return run_text_and_set_step(dialog, textArchive, UNAVAILABLE_TEXT_SCRIPT, DIALOG_STEP_UNAVAILABLE, size);
     }
-    return run_text_and_set_step(dialog, textArchive, SELECT_PROMPT_TEXT_SCRIPT, DIALOG_STEP_START);
+    return run_text_and_set_step(dialog, textArchive, SELECT_PROMPT_TEXT_SCRIPT, DIALOG_STEP_START, size);
 }
 
 /* petNaviSelectDialogStep(r5 = dialog) -> r0 */
 Next petNaviSelectDialogStep(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    R0 = pet_navi_select_dialog_step(G(Rec_pet_navi_select_dialog_step_dialog, R5), G(u16, A_eTextScript2033404));
+    R0 = pet_navi_select_dialog_step(G(Rec_pet_navi_select_dialog_step_dialog, R5), G(u16, A_eTextScript2033404), &R2);
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;
@@ -5806,21 +5823,23 @@ Next battle_pollLinkStateThenRunScript31_809CD60(void) {
 }
 
 /* ── chatbox_runScript1F_809CDC4 ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 
 enum {
     AREA_TEXT_SCRIPT = 0x1F /* script of the archive that this function runs */
 };
 
-/* Runs one chatbox text script from the given archive. Always returns 0. */
-static u32 run_chatbox_script_1f(u16 *archive) {
-    chatbox_runScript_impl(archive, AREA_TEXT_SCRIPT);
+/* Runs one chatbox text script from the given archive. Always returns 0.
+ * size is set from the last chatbox_runScript_impl call. */
+static u32 run_chatbox_script_1f(u16 *archive, u32 *size) {
+    *size = reset_and_run_chatbox_script(archive, AREA_TEXT_SCRIPT).size;
     return 0;
 }
 
 /* chatbox_runScript1F_809CDC4(void) -> r0 = 0 */
 Next chatbox_runScript1F_809CDC4(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    R0 = run_chatbox_script_1f(G(u16, A_eTextScript2033404));
+    R0 = run_chatbox_script_1f(G(u16, A_eTextScript2033404), &R2);
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;

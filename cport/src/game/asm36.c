@@ -847,7 +847,7 @@ Next t4_getWorkByte0CWithBit15_813040C(void) {
 ScreenFadeBytes read_screen_fade_bytes(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 Rec_eStruct200BC30 *eStruct200BC30_address(void);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 enum {
     FADE_KIND_OPENING = 0xC,
@@ -1533,7 +1533,7 @@ Next folderHasFlaggedChip(void) {
 /* ── battle_checkFolderChipRulesAndShowMessage_81307BC ── */
 FlaggedChipSearch find_flagged_chip_in_folder(void);
 ChipLimitCheck check_element_chip_limits(u32 element);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 enum {
     /* Message shown when the folder has a flagged chip. */
@@ -2037,7 +2037,7 @@ LinkSyncRecord *get_link_state_unk38(void);
 LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
 u32 compare_link_states(const LinkSyncRecord *records);
 void link_resetOrWaitAndSwitchState(SubMenu *menu, S200BC50 *wait_timer);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 void exit_link_match_state(Rec_exit_link_match_state_obj *obj, u32 sound_param);
 void tick_sub_state(CallerRegs caller);
 DialogStateResult show_dialog_state24(SubMenu *npc, u32 fade_params, u32 fade_slot);
@@ -2301,7 +2301,7 @@ LinkSyncRecord *scan_and_advance(LinkSyncRecord *records, SubMenu *menu);
 LinkSyncRecord *get_link_state_unk38(void);
 u32 chatbox_mask_eFlags(u32 flag_mask);
 ModeCheckResult check_mode_or_link_state(void);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 DialogStateResult show_dialog_state24(SubMenu *npc, u32 fade_params, u32 fade_slot);
 void copy_bg_tile_block_11x3(void);
 StepAnimResult queue_battle_sprite(void);
@@ -2663,7 +2663,7 @@ static inline call_npc_eventShowDialogState24_result_sub_8130DD0 call_npc_eventS
         R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 /* generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 calls its typed function run_chatbox_text_script directly (C values, no guest registers) */
 static inline void call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_8130DD0(u32 script_idx) {
     run_chatbox_text_script(script_idx);
@@ -3690,7 +3690,7 @@ static inline bool call_chatbox_mask_eFlags2009F38_chatbox_threeChoiceMenuUpdate
     return result == 0;
 }
 
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 ModeCheckResult check_mode_or_link_state(void);
 /* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
@@ -3942,7 +3942,7 @@ void load_cutscene_text_glyphs(void);
 
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 enum {
     CUTSCENE_STATE_SIZE = 0x80,
@@ -4061,7 +4061,7 @@ static inline Rec_eStruct200BC30 *call_eStruct200BC30_getRef_npc_eventShowDialog
 }
 
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 enum {
     FADE_MODE_RESTART = 0x0C, /* fade mode that makes the dialog start a new fade */
@@ -4882,7 +4882,7 @@ Next submenu_setUnk26(void) {
 
 /* ── e_linkMatchObjectStateExit ── */
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 enum {
     EXIT_TIMER_2A_VALUE = 0xFEDC,    /* stored in the second timer field on exit */
@@ -4910,7 +4910,7 @@ Next e_linkMatchObjectStateExit(void) {
 }
 
 /* ── e_linkMatchShowScript67 ── */
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 enum {
     LINK_MATCH_TEXT_SCRIPT = 0x67, /* script in eTextScript201BA20 */
@@ -5658,26 +5658,47 @@ Next eStruct200BC30_dispatchByFirstByte(void) {
 
 /* ── submenu_dispatchStateHandler ── */
 /* submenu state dispatch: 08131FA0-08131FC4 THUMB, bn6f asm36.s:4092.
- * Calls the handler for the object's current state from a table of 4-byte entries.
- * The state byte is used as a raw byte offset into the table, as in the original. */
+ * Runs the handler for the submenu's current state. The state byte is a byte offset
+ * into the four-entry handler table. */
 
-/* Calls the handler at `handler` with r1 = state (original: mov lr, pc. */
-static u32 call_state_handler_submenu_dispatchStateHandler(
-    u32 handler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(handler);
-    return R0;
+enum { STEP_SETUP_SCENE = 0, STEP_TICK_E290 = 4, STEP_LINK_MENU = 8, STEP_LINK_RESULT = 12 };
+
+void setup_e5rb_scene_after_fade(SubMenu *submenu);
+void tick_subsystem_E290(u32 e290_first, u32 e290_second, u32 e290_third, u32 e290_fourth, u32 e290_fifth,
+                         u32 e290_sixth);
+void step_link_submenu(SubMenu *menu);
+void handle_link_result(void);
+
+/* Runs the handler selected by the submenu's jump offset. The six e290 values are only
+ * handed on to the E290 subsystem tick. */
+static void run_submenu_state(SubMenu *submenu, u32 e290_first, u32 e290_second, u32 e290_third, u32 e290_fourth,
+                              u32 e290_fifth, u32 e290_sixth) {
+    switch (submenu->JumpOffset03) {
+    case STEP_SETUP_SCENE:
+        setup_e5rb_scene_after_fade(submenu);
+        break;
+    case STEP_TICK_E290:
+        tick_subsystem_E290(e290_first, e290_second, e290_third, e290_fourth, e290_fifth, e290_sixth);
+        break;
+    case STEP_LINK_MENU:
+        step_link_submenu(submenu);
+        break;
+    case STEP_LINK_RESULT:
+        handle_link_result();
+        break;
+    default: /* past the end of the table: out of domain */
+        break;
+    }
 }
 
-/* Looks up the handler for the object's state byte (object + 3) and runs it. */
+/* Runs the object's current submenu state when there are no E290 tick values to hand on. */
 void dispatch_submenu_state(Rec_dispatch_submenu_state_object *object) {
-    u32 state = object->unk_03;
-    u32 handler = off_8131FB4[state / sizeof(*off_8131FB4)];
-    call_state_handler_submenu_dispatchStateHandler(handler, state);
+    run_submenu_state((SubMenu *)object, 0, 0, 0, 0, 0, 0);
 }
 
 Next submenu_dispatchStateHandler(void) {
     u32 return_addr = LR; /* the original pushes lr on entry and pops it back to pc */
-    dispatch_submenu_state(G(Rec_dispatch_submenu_state_object, R5));
+    run_submenu_state(G(SubMenu, R5), R4, R6, R7, R2, R8, R12);
     LR = return_addr;
     RETURN_TO_CALLER();
 }
@@ -5757,7 +5778,7 @@ enum {
 
 /* Waits for the screen fade to finish, then sets up the link session for the E5RB scene, moves the
  * submenu to its next phase and switches the main jumptable to the scene. */
-static void setup_e5rb_scene_after_fade(SubMenu *submenu) {
+void setup_e5rb_scene_after_fade(SubMenu *submenu) {
     call_IsScreenFadeActive_result_e_setupE5rbSceneAfterFade fade = call_IsScreenFadeActive_e_setupE5rbSceneAfterFade();
     if (fade.z) {
         /* Fade still running. */
@@ -5793,8 +5814,8 @@ CursorSavedRegs update_cursor_state(u32 entry_r4, u32 entry_r5, u32 entry_r6, u3
 
 /* Tick the subsystem whose state block is eS200A290. The other values are the
  * caller's, handed on unchanged to the tick callback. */
-static void tick_subsystem_E290(u32 kept_first, u32 kept_second, u32 kept_third, u32 passed_first, u32 passed_second,
-                                u32 passed_fifth) {
+void tick_subsystem_E290(u32 kept_first, u32 kept_second, u32 kept_third, u32 passed_first, u32 passed_second,
+                         u32 passed_fifth) {
     update_cursor_state(kept_first, A_eS200A290, kept_second, kept_third, passed_first, passed_second, passed_fifth);
 }
 
@@ -5831,7 +5852,7 @@ enum {
 enum { LINK_REQUEST_END = 1 };
 
 /* Step the link, then the link menu's own state. */
-static void step_link_submenu(SubMenu *menu) {
+void step_link_submenu(SubMenu *menu) {
     LinkStateResult link = step_link_state();
     if (link.busy == 0) {
         if (link.request == LINK_REQUEST_END) {
@@ -6229,7 +6250,7 @@ enum {
 };
 
 /* Compare the peers' link records with our link state, then pick the next menu step and its network text. */
-static void handle_link_result(void) {
+void handle_link_result(void) {
     SubMenu *submenu = &sSubmenu;
 
     submenu->TextParam = 0;
@@ -6320,17 +6341,18 @@ Next submenu_linkResultHandler(void) {
 }
 
 /* ── chatbox_runScript_803FD9C_on_eTextScript201BA20 ── */
-void run_script_from_top(u32 archive, u32 script_index);
+u32 run_script_from_top(u32 archive, u32 script_index);
 
 /* Run script `script_idx` of the eTextScript201BA20 archive from the top.
- * The callers' script context and object are not arguments of the script runner. */
-void run_chatbox_text_script(u32 script_idx) {
-    run_script_from_top(A_eTextScript201BA20, script_idx);
+ * The callers' script context and object are not arguments of the script runner.
+ * Returns script_from_top, from run_script_from_top(). */
+u32 run_chatbox_text_script(u32 script_idx) {
+    return run_script_from_top(A_eTextScript201BA20, script_idx);
 }
 
 /* chatbox_runScript_803FD9C_on_eTextScript201BA20(r0 = script index, r4 = script context, r5 = object) */
 Next chatbox_runScript_803FD9C_on_eTextScript201BA20(void) {
-    run_chatbox_text_script(R0);
+    R3 = run_chatbox_text_script(R0);
     RETURN_TO_CALLER();
 }
 
@@ -7581,7 +7603,7 @@ enum {
 #define FIXED_SLOT_HEIGHTS   ((const u32 *)(uintptr_t)A_byte_8132954)
 
 /* Draw the two fixed texts: put each behind a one-entry script table, then run it as a script. */
-static void draw_two_fixed_texts(void) {
+void draw_two_fixed_texts(void) {
     const u8 *const texts[FIXED_TEXT_SLOTS] = {FIRST_FIXED_TEXT, SECOND_FIXED_TEXT};
 
     for (u32 slot = 0; slot < FIXED_TEXT_SLOTS; slot++) {
@@ -7880,7 +7902,7 @@ void fill_all_tilemaps(void);
 void draw_save_menu_background(void);
 void draw_save_menu_text(void);
 void decompose_tile_block(SubMenu *tile_block_header);
-void run_script_from_top(u32 archive, u32 script_index);
+u32 run_script_from_top(u32 archive, u32 script_index);
 
 enum {
     MENU_OVERLAY_PALETTE_ENTRY = 0x10,
@@ -9798,197 +9820,97 @@ Next object_dispatchState(void) {
 }
 
 /* ── chatbox_handleJackInResult ── */
-typedef struct {
-    u32 status, soundContext, scriptContext, chatAddress, toolkit;
-    Chatbox *chat;
-} call_sub_8133D64_result;
-/* register form: generated wrapper: battle_tryJackIn_8133D64 has no typed C interface yet */
-static inline call_sub_8133D64_result call_sub_8133D64(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_tryJackIn_8133D64);
-    return (call_sub_8133D64_result){R0, R2, R4, R5, R10, G(Chatbox, R5)};
-}
-
-typedef struct {
-    u32 chatAddress, toolkit;
-    Chatbox *chat;
-} call_chatbox_showCantJackInMsg_result;
-/* register form: generated wrapper: chatbox_showCantJackInMsg has no typed C interface yet */
-static inline call_chatbox_showCantJackInMsg_result call_chatbox_showCantJackInMsg(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_showCantJackInMsg);
-    return (call_chatbox_showCantJackInMsg_result){R5, R10, G(Chatbox, R5)};
-}
-
-typedef struct {
-    u32 scriptContext, chatAddress, savedContext, savedData, toolkit;
-    Chatbox *chat;
-} call_PlaySoundEffect_result_chatbox_handleJackInResult;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_chatbox_handleJackInResult call_PlaySoundEffect_chatbox_handleJackInResult(
-    u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_chatbox_handleJackInResult){R4, R5, R6, R7, R10, G(Chatbox, R5)};
-}
-
-typedef struct {
-    u32 result, scriptData, scriptArgument, scriptWork;
-    u32 scriptContext, chatAddress, savedContext, savedData;
-    bool zero, negative, carry, overflow;
-} call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_chatbox_handleJackInResult;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript2028A20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_chatbox_handleJackInResult
-call_chatbox_runScript_803FD9C_on_eTextScript2028A20_chatbox_handleJackInResult(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript2028A20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_chatbox_handleJackInResult){
-        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+JackInResult try_jack_in_sub_8133D64(SubMenu *battle_obj, SpawnCellRecord *spawn_cells, const u32 *turn_actions);
+void show_cant_jack_in_message(u32 reason);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void run_eTextScript2028A20_script(u32 scriptIdx);
 
 enum {
     JACK_IN_ACCEPTED = 0,
     JACK_IN_SKIP_MESSAGE = 0x10,
     CHATBOX_NEXT_AFTER_SKIP = 0x08,
     CHATBOX_NEXT_AFTER_JACK_IN = 0x0C,
-    CHATBOX_NEXT_AFTER_DENIAL = 0x10
+    CHATBOX_NEXT_AFTER_DENIAL = 0x10,
+    JACK_IN_SUCCESS_TEXT_SCRIPT = 0x0C
 };
 
-/* Select the next chatbox state and display the jack-in result. */
+/* Select the next chatbox state and display the jack-in result.
+ * Returns the address of the menu, which stays the same on every path. */
 u32 handle_jack_in_result(SubMenu *chatAddress) {
-    call_sub_8133D64_result attempt = call_sub_8133D64(chatAddress);
+    JackInResult attempt = try_jack_in_sub_8133D64(chatAddress, (SpawnCellRecord *)word_202A020, jackInTurnActions);
+    /* The menu keeps its next chatbox state in the chatbox layout. */
+    Chatbox *chat = (Chatbox *)chatAddress;
 
-    if (attempt.status == JACK_IN_ACCEPTED) {
-        call_PlaySoundEffect_result_chatbox_handleJackInResult sound =
-            call_PlaySoundEffect_chatbox_handleJackInResult(SOUND_MENU_SELECT, attempt.soundContext);
+    if (attempt.reason == JACK_IN_ACCEPTED) {
+        play_sound_effect(SOUND_MENU_SELECT, attempt.soundParam);
 
         /* Set the next state before starting the successful jack-in script. */
-        sound.chat->NextScriptDesc = CHATBOX_NEXT_AFTER_JACK_IN;
-        return call_chatbox_runScript_803FD9C_on_eTextScript2028A20_chatbox_handleJackInResult(
-                   CHATBOX_NEXT_AFTER_JACK_IN, sound.scriptContext, sound.chatAddress)
-            .chatAddress;
+        chat->NextScriptDesc = CHATBOX_NEXT_AFTER_JACK_IN;
+        run_eTextScript2028A20_script(JACK_IN_SUCCESS_TEXT_SCRIPT);
+    } else if (attempt.reason == JACK_IN_SKIP_MESSAGE) {
+        chat->NextScriptDesc = CHATBOX_NEXT_AFTER_SKIP;
+    } else {
+        /* Show the denial message before advancing the chatbox state. */
+        show_cant_jack_in_message(attempt.reason);
+        chat->NextScriptDesc = CHATBOX_NEXT_AFTER_DENIAL;
     }
 
-    if (attempt.status == JACK_IN_SKIP_MESSAGE) {
-        attempt.chat->NextScriptDesc = CHATBOX_NEXT_AFTER_SKIP;
-        return attempt.chatAddress;
-    }
-
-    /* Show the denial message before advancing the chatbox state. */
-    call_chatbox_showCantJackInMsg_result denial =
-        call_chatbox_showCantJackInMsg(attempt.status, attempt.scriptContext, attempt.chatAddress);
-
-    denial.chat->NextScriptDesc = CHATBOX_NEXT_AFTER_DENIAL;
-    return denial.chatAddress;
+    return (uintptr_t)chatAddress;
 }
 
 Next chatbox_handleJackInResult(void) {
+    u32 entry_r7 = R7;
     R5 = handle_jack_in_result(G(SubMenu, R5));
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_handleSub8133D64Result_8133648 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r4;
-    SubMenu *r5;
-    u32 r10;
-} call_sub_8133D64_result_sub_8133648;
-/* register form: generated wrapper: battle_tryJackIn_8133D64 has no typed C interface yet */
-static inline call_sub_8133D64_result_sub_8133648 call_sub_8133D64_sub_8133648(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_tryJackIn_8133D64);
-    return (call_sub_8133D64_result_sub_8133648){R0, R2, R4, G(SubMenu, R5), R10};
-}
+u32 react_to_jack_in_check(SubMenu *battleObj);
+JackInResult try_jack_in_sub_8133D64(SubMenu *battle_obj, SpawnCellRecord *spawn_cells, const u32 *turn_actions);
+void show_cant_jack_in_message(u32 reason);
+u32 update_history(SubMenu *menu, u32 unchanged_result, u32 preserved_word);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void run_eTextScript2028A20_script(u32 scriptIdx);
 
-typedef struct {
-    u32 r5, r10;
-} call_chatbox_showCantJackInMsg_result_sub_8133648;
-/* register form: generated wrapper: chatbox_showCantJackInMsg has no typed C interface yet */
-static inline call_chatbox_showCantJackInMsg_result_sub_8133648 call_chatbox_showCantJackInMsg_sub_8133648(u32 r0,
-                                                                                                           u32 r4,
-                                                                                                           u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_showCantJackInMsg);
-    return (call_chatbox_showCantJackInMsg_result_sub_8133648){R5, R10};
-}
+enum {
+    JACK_IN_ALLOWED = 0,
+    JACK_IN_SPECIAL_REFUSAL = 0x10, /* refusal code that shows no message here */
 
-typedef struct {
-    u32 r2, r4;
-} call_sub_8135404_result;
-/* register form: generated wrapper: moveRowToTargetIndex_8135404 has no typed C interface yet */
-static inline call_sub_8135404_result call_sub_8135404(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(moveRowToTargetIndex_8135404);
-    return (call_sub_8135404_result){R2, R4};
-}
+    MENU_STATE_JACK_IN_REFUSED = 8,
+    MENU_STATE_JACK_IN_SPECIAL = 0xC,
+    MENU_STATE_JACK_IN_STARTED = 0x14,
 
-typedef struct {
-    u32 r4;
-    Rec_PlaySoundEffect_result_sub_8133648_r5 *r5;
-    u32 r6, r7, r10;
-} call_PlaySoundEffect_result_sub_8133648;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_8133648 call_PlaySoundEffect_sub_8133648(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_8133648){R4, G(Rec_PlaySoundEffect_result_sub_8133648_r5, R5), R6, R7, R10};
-}
+    JACK_IN_TEXT_SCRIPT = 0x1A
+};
 
-typedef struct {
-    u32 r1, r2, r3, r5, r6, r7;
-    bool z, n, c, v;
-} call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_sub_8133648;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript2028A20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_sub_8133648
-call_chatbox_runScript_803FD9C_on_eTextScript2028A20_sub_8133648(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript2028A20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_sub_8133648){
-        R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* battle_tryJackIn_8133D64 result (r0): 0 = jack-in allowed, 0x10 = special case, anything else = blocked.
- * Returns the battle object's r5 after the reaction. */
+/* Act on the result of a jack-in attempt: start the jack-in, or record why it was refused.
+ * Returns the address of the menu. */
 u32 react_to_jack_in_check(SubMenu *battleObj) {
-    call_sub_8133D64_result_sub_8133648 check = call_sub_8133D64_sub_8133648(battleObj);
+    JackInResult check = try_jack_in_sub_8133D64(battleObj, (SpawnCellRecord *)word_202A020, jackInTurnActions);
 
-    if (check.r0 == 0) {
-        /* Jack-in allowed: run the hook, play the select sound, start the jack-in script. */
-        call_sub_8135404_result hook = call_sub_8135404((uintptr_t)check.r5);
-        call_PlaySoundEffect_result_sub_8133648 sound = call_PlaySoundEffect_sub_8133648(SOUND_SELECT_82, hook.r2);
-        sound.r5->unk_68 = 0x14;
-        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_sub_8133648 script =
-            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_sub_8133648(0x1A, sound.r4, (uintptr_t)sound.r5);
-        return script.r5;
+    if (check.reason == JACK_IN_ALLOWED) {
+        /* Update the history rows, play the select sound and start the jack-in script. */
+        u32 soundParam = update_history(battleObj, check.soundParam, 0);
+        play_sound_effect(SOUND_SELECT_82, soundParam);
+        battleObj->SpawnState = MENU_STATE_JACK_IN_STARTED;
+        run_eTextScript2028A20_script(JACK_IN_TEXT_SCRIPT);
+    } else if (check.reason == JACK_IN_SPECIAL_REFUSAL) {
+        battleObj->SpawnState = MENU_STATE_JACK_IN_SPECIAL;
+    } else {
+        /* Refused: show the "can't jack in" message. */
+        show_cant_jack_in_message(check.reason);
+        battleObj->SpawnState = MENU_STATE_JACK_IN_REFUSED;
     }
 
-    if (check.r0 == 0x10) {
-        /* Special case: set the state field to 0xC and leave. */
-        check.r5->SpawnState = 0xC;
-        return (uintptr_t)check.r5;
-    }
-
-    /* Blocked: show the "can't jack in" message and set the state field to 8. */
-    call_chatbox_showCantJackInMsg_result_sub_8133648 msg =
-        call_chatbox_showCantJackInMsg_sub_8133648(check.r0, check.r4, (uintptr_t)check.r5);
-    ST32(msg.r5 + 0x68, 8);
-    return msg.r5;
+    return (uintptr_t)battleObj;
 }
 
-/* battle_handleSub8133D64Result_8133648: r5 -> r5 (r4 and r10 are not read; r10 is preserved by the callees). */
+/* battle_handleSub8133D64Result_8133648: r5 -> r5 (r7 is kept across the jack-in attempt). */
 Next battle_handleSub8133D64Result_8133648(void) {
+    u32 saved_word = R7;
     R5 = react_to_jack_in_check(G(SubMenu, R5));
+    R7 = saved_word;
     RETURN_TO_CALLER();
 }
 
@@ -10001,7 +9923,7 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 enum { CANT_JACK_IN_FIRST_REASON = 4 /* the reasons are 4, 8 and 12: byte offsets past this one */ };
 
 /* Show why the player cannot jack in, with the error sound. */
-static void show_cant_jack_in_message(u32 reason) {
+void show_cant_jack_in_message(u32 reason) {
     run_eTextScript2028A20_script(CANT_JACK_IN_SCRIPTS[(reason - CANT_JACK_IN_FIRST_REASON) / sizeof(u32)]);
     play_sound_effect(SOUND_CANT_JACK_IN, 0);
 }
@@ -12309,7 +12231,7 @@ Next sprite_battleUpdatePosAndFlipSide_8134138(void) {
 }
 
 /* ── chatbox_runScript_803FD9C_on_eTextScript2028A20 ── */
-void run_script_from_top(u32 archive, u32 script_index);
+u32 run_script_from_top(u32 archive, u32 script_index);
 
 /* chatbox_runScript_803FD9C_on_eTextScript2028A20: 08134190-081341A0 THUMB, bn6f asm36.s:8603.
  * Runs the script at index scriptIdx of the eTextScript2028A20 archive from the top.
@@ -17613,7 +17535,7 @@ Next navicust_callSub3005EBAFixedArgs_8135F5C(void) {
 }
 
 /* ── chatbox_runScript_803FD9C_on_eTextScript201D280 ── */
-void run_script_from_top(u32 archive, u32 script_index);
+u32 run_script_from_top(u32 archive, u32 script_index);
 
 /* Show a dialog script: run entry scriptIdx of the eTextScript201D280 archive from the top.
  * The two runner arguments are part of the interface the callers use; the script runner takes
@@ -20556,7 +20478,7 @@ u32 navicust_show_dialog_store8(NaviCustDialogRecord *record) {
     clear_beast_sp_state((OverworldNPCObject *)record);
     NaviCustDialogResult dialog = run_navicust_dialog(NAVICUST_DIALOG_SCRIPT_navicust_showDialogStore8);
     record->State = NAVICUST_STATE_AFTER_DIALOG_navicust_showDialogStore8;
-    return dialog.tile_base;
+    return dialog.copied_size;
 }
 
 /* navicust_showDialogStore8: r5 = state record -> r2 = tile base from the dialog call;
@@ -20602,9 +20524,9 @@ enum {
 
 /* navicust_advanceBeastEventDialog: if EVENT_EE is set and the chatbox mask
  * check passes, clear the Beast SP state, run the NaviCust dialog, and set
- * the dialog state byte. The dialog's tile base is only written when the
+ * the dialog state byte. the size of its last copy is only written when the
  * script runs. */
-void advance_beast_event_dialog(OverworldNPCObject *dialog, u32 *tile_base) {
+void advance_beast_event_dialog(OverworldNPCObject *dialog, u32 *copied_size) {
     /* stop if the EVENT_EE flag is clear */
     if (call_TestEventFlagFromImmediate_navicust_advanceBeastEventDialog(0, BEAST_DIALOG_EVENT_FLAG)) {
         return;
@@ -20619,7 +20541,7 @@ void advance_beast_event_dialog(OverworldNPCObject *dialog, u32 *tile_base) {
     }
 
     clear_beast_sp_state(dialog);
-    *tile_base = run_navicust_dialog(BEAST_DIALOG_TEXT_SCRIPT).tile_base;
+    *copied_size = run_navicust_dialog(BEAST_DIALOG_TEXT_SCRIPT).copied_size;
     dialog->Flags = DIALOG_STATE_SCRIPT_STARTED; /* the dialog's state byte */
 }
 
@@ -20665,8 +20587,8 @@ enum {
 
 /* Beast Out dialog trigger. Runs only when event flag EVENT_EE is set. If the chatbox mask
  * also allows it, clears the Beast SP state, shows the NaviCust Beast Out dialog and advances
- * the state byte. The dialog's tile base is stored only when the dialog runs. */
-void trigger_beast_out_dialog(OverworldNPCObject *object, u32 *tile_base) {
+ * the state byte. the size of its last copy is stored only when the dialog runs. */
+void trigger_beast_out_dialog(OverworldNPCObject *object, u32 *copied_size) {
     if (call_TestEventFlagFromImmediate_sub_8136F40(EVENT_EE >> 8, EVENT_EE & 0xFF)) {
         return;
     }
@@ -20681,7 +20603,7 @@ void trigger_beast_out_dialog(OverworldNPCObject *object, u32 *tile_base) {
 
     clear_beast_sp_state(object);
     NaviCustDialogResult dialog = run_navicust_dialog(BEAST_OUT_DIALOG_SCRIPT_beastSp_triggerBeastOutDialog_8136F40);
-    *tile_base = dialog.tile_base;
+    *copied_size = dialog.copied_size;
     object->Flags = STATE_BEAST_OUT_DIALOG_SHOWN;
 }
 
@@ -20710,7 +20632,7 @@ enum {
 
 /* Start the one-time Beast Out dialog when story progress and chatbox state allow it.
  * The tile base is written only when the dialog script is run. */
-void navicust_runOnceDialog_body(OverworldNPCObject *navicust, u8 *menu_state, u32 *tile_base) {
+void navicust_runOnceDialog_body(OverworldNPCObject *navicust, u8 *menu_state, u32 *copied_size) {
     EventFlagByte story_flag = story_flag_test_from_immediate(0, EVENT_EE);
     if ((story_flag.value & story_flag.mask) == 0) {
         return;
@@ -20728,7 +20650,7 @@ void navicust_runOnceDialog_body(OverworldNPCObject *navicust, u8 *menu_state, u
     }
 
     NaviCustDialogResult dialog = run_navicust_dialog(NAVICUST_BEAST_OUT_DIALOG_SCRIPT);
-    *tile_base = dialog.tile_base;
+    *copied_size = dialog.copied_size;
     *menu_state = NAVICUST_STATE_AFTER_DIALOG;
 }
 
@@ -20797,13 +20719,13 @@ enum {
 };
 
 /* Block the joypad, run the text script for script_id, then set the object's
- * dialog state. The store goes through the object the text script hands back.
- * Returns the text script's tile base. */
-static u32 run_dialog_and_set_state(JoypadInputBlock *input, u32 script_id, u8 next_state) {
+ * dialog state.
+ * Returns the size of its last copy. */
+static u32 run_dialog_and_set_state(OverworldNPCObject *object, JoypadInputBlock *input, u32 script_id, u8 next_state) {
     update_joypad_state_battle_copyMaskedJoypadState_8137670(0, input);
     NaviCustDialogResult dialog = run_navicust_dialog(script_id);
-    dialog.text_cursor->Flags = next_state;
-    return dialog.tile_base;
+    object->Flags = next_state;
+    return dialog.copied_size;
 }
 
 /* Per-frame check for a navicust object's dialog. Returns the address or tile
@@ -20822,10 +20744,10 @@ u32 navicust_object_dialog_step(OverworldNPCObject *object, JoypadInputBlock *in
 
     u16 cursor = submenu->CursorA;
     if (cursor == CURSOR_FIRST_SCRIPT || cursor == CURSOR_FIRST_SCRIPT_ALT) {
-        return run_dialog_and_set_state(input, FIRST_DIALOG_SCRIPT, OBJECT_STATE_AFTER_DIALOG);
+        return run_dialog_and_set_state(object, input, FIRST_DIALOG_SCRIPT, OBJECT_STATE_AFTER_DIALOG);
     }
     if (cursor == CURSOR_SECOND_SCRIPT) {
-        return run_dialog_and_set_state(input, SECOND_DIALOG_SCRIPT, OBJECT_STATE_AFTER_DIALOG);
+        return run_dialog_and_set_state(object, input, SECOND_DIALOG_SCRIPT, OBJECT_STATE_AFTER_DIALOG);
     }
 
     u32 joypad_block = update_joypad_state_battle_copyMaskedJoypadState_8137670(1, input);
@@ -20944,14 +20866,14 @@ void confirm_navicust_piece_placement(NaviCustPlacement *placement, SubMenu *men
         0) {
         /* Part of the piece falls outside the board. */
         dialog = run_navicust_dialog(OUT_OF_BOARD_TEXT_SCRIPT);
-        reject_navicust_placement((NaviCustPlacement *)dialog.text_cursor);
+        reject_navicust_placement(placement);
         return;
     }
 
     if (check_row_occupied(run_ai_action_from_global_byte(NAVICUST_BOARD_ID), menu->PieceXOrCount, menu->PieceY) == 0) {
         /* The centre row of the grid has no occupied cell. */
         dialog = run_navicust_dialog(EMPTY_CENTER_ROW_TEXT_SCRIPT);
-        reject_navicust_placement((NaviCustPlacement *)dialog.text_cursor);
+        reject_navicust_placement(placement);
         return;
     }
 
@@ -21018,17 +20940,17 @@ enum { BEAST_OUT_DIALOG_DELAY_FRAMES = 20, BEAST_OUT_DIALOG_SCRIPT = 0xF, BEAST_
  * counter; once the delay has passed, the NaviCust dialog script is started and
  * the state byte at the start of the record moves on. Returns the dialog's tile
  * base once it has started, else the passed-in value unchanged. */
-u32 tick_beast_out_dialog_delay(Rec_tick_beast_out_dialog_delay_state *state, u32 tile_base) {
+u32 tick_beast_out_dialog_delay(Rec_tick_beast_out_dialog_delay_state *state, u32 copied_size) {
     u32 timer = state->unk_0E + 1;
     state->unk_0E = timer;
     if (timer < BEAST_OUT_DIALOG_DELAY_FRAMES) {
-        return tile_base;
+        return copied_size;
     }
 
     NaviCustDialogResult dialog = run_navicust_dialog(BEAST_OUT_DIALOG_SCRIPT);
     /* the state byte lies in the record type's leading gap */
     *(u8 *)state = BEAST_OUT_STATE_AFTER_DIALOG;
-    return dialog.tile_base;
+    return dialog.copied_size;
 }
 
 /* beastOutDialogDelayStep(r5 = state pointer, r2 = tile base) -> r2 */
@@ -21138,7 +21060,7 @@ u32 check_navicust_equip_dialogs(NaviCustMenuRecord *record, SubMenu *menu) {
             clear_beast_sp_state(flagRecord);
             record->MenuState = MENU_STATE_BEAST_WARNING_SHOWN;
         }
-        return dialog.tile_base;
+        return dialog.copied_size;
     }
 
     if (kind != WARNING_KIND_ITEM) {
@@ -21225,20 +21147,6 @@ static inline bool call_chatbox_mask_eFlags2009F38_sub_8137170(u32 flag_mask) {
 }
 
 NaviCustDialogResult run_navicust_dialog(u32 script_idx);
-typedef struct {
-    u32 tile_base;
-    u32 dialog_state;
-    OverworldNPCObject *text_cursor;
-    u32 transfer_size;
-    u32 transfer_dest;
-} call_RunTextScriptNaviCustDialog_result_sub_8137170;
-/* generated wrapper: RunTextScriptNaviCustDialog calls its typed function run_navicust_dialog directly (C values, no guest registers) */
-static inline call_RunTextScriptNaviCustDialog_result_sub_8137170 call_RunTextScriptNaviCustDialog_sub_8137170(
-    u32 script_idx) {
-    NaviCustDialogResult result = run_navicust_dialog(script_idx);
-    return (call_RunTextScriptNaviCustDialog_result_sub_8137170){
-        result.tile_base, result.dialog_state, result.text_cursor, result.transfer_size, result.transfer_dest};
-}
 
 enum {
     SETUP_FIRST_ARG = 0x40,
@@ -21253,7 +21161,7 @@ enum {
 /* Shows the "Beast Out" navi-cust dialog and then sets the object's state byte, when every
  * gate passes: event flag EVENT_EE set, the Beast Out use count check nonzero, and the
  * chatbox flag mask clear. */
-void navicust_beast_out_dialog(OverworldNPCObject *object, u32 *tile_base) {
+void navicust_beast_out_dialog(OverworldNPCObject *object, u32 *copied_size) {
     /* Gate 1: the event flag must be set. */
     bool flag_clear = call_TestEventFlagFromImmediate_sub_8137170(0, EVENT_EE);
     if (flag_clear) {
@@ -21261,7 +21169,7 @@ void navicust_beast_out_dialog(OverworldNPCObject *object, u32 *tile_base) {
     }
 
     /* The table index stays behind as the tile base value unless the dialog replaces it. */
-    *tile_base = SETUP_TABLE_INDEX;
+    *copied_size = SETUP_TABLE_INDEX;
     jump_table_dispatch(SETUP_TABLE_INDEX, SETUP_FIRST_ARG, SETUP_SECOND_ARG);
 
     /* Gate 2: the Beast Out use count check must pass. */
@@ -21275,11 +21183,10 @@ void navicust_beast_out_dialog(OverworldNPCObject *object, u32 *tile_base) {
         return;
     }
 
-    /* Show the dialog, then set the state byte of the object it leaves current. */
-    call_RunTextScriptNaviCustDialog_result_sub_8137170 dialog =
-        call_RunTextScriptNaviCustDialog_sub_8137170(BEAST_OUT_DIALOG_SCRIPT_sub_8137170);
-    *tile_base = dialog.tile_base;
-    dialog.text_cursor->Flags = STATE_AFTER_DIALOG;
+    /* Show the dialog, then set the object's state byte. */
+    NaviCustDialogResult dialog = run_navicust_dialog(BEAST_OUT_DIALOG_SCRIPT_sub_8137170);
+    *copied_size = dialog.copied_size;
+    object->Flags = STATE_AFTER_DIALOG;
 }
 
 /* battle_beastSpRunNaviCustDialog15_8137170(r2, r5 as on entry) -> r2; r4, r6 and r7 are kept */
@@ -21534,20 +21441,6 @@ Next battle_beastSpDialogAwaitChatboxClearA_8137234(void) {
 /* ── navicust_delayedDialogTimer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NaviCustDialogResult run_navicust_dialog(u32 script_idx);
-typedef struct {
-    u32 tile_base;
-    u32 dialog_state;
-    OverworldNPCObject *text_cursor;
-    u32 transfer_size;
-    u32 transfer_dest;
-} call_RunTextScriptNaviCustDialog_result_navicust_delayedDialogTimer;
-/* generated wrapper: RunTextScriptNaviCustDialog calls its typed function run_navicust_dialog directly (C values, no guest registers) */
-static inline call_RunTextScriptNaviCustDialog_result_navicust_delayedDialogTimer
-call_RunTextScriptNaviCustDialog_navicust_delayedDialogTimer(u32 script_idx) {
-    NaviCustDialogResult result = run_navicust_dialog(script_idx);
-    return (call_RunTextScriptNaviCustDialog_result_navicust_delayedDialogTimer){
-        result.tile_base, result.dialog_state, result.text_cursor, result.transfer_size, result.transfer_dest};
-}
 
 enum {
     DIALOG_DELAY_FRAMES = 20,
@@ -21556,26 +21449,24 @@ enum {
 
 /* Advance the object's dialog delay counter. Once it reaches the delay,
  * open the NaviCust dialog and advance the state machine.
- * Returns the dialog's tile base if the script ran, else the one passed in. */
-u32 navicust_delayedDialogTimer_body(Rec_navicust_delayedDialogTimer_body_obj *obj, u32 tile_base) {
+ * Returns the size of its last copy if the script ran, else the one passed in. */
+u32 navicust_delayedDialogTimer_body(NaviCustDialogDelayRecord *obj, u32 copied_size) {
     /* The counter is a 16-bit field, but the comparison uses the sum before truncation. */
-    u32 timer = obj->unk_0E + 1;
-    obj->unk_0E = timer;
+    u32 timer = obj->DelayTicks + 1;
+    obj->DelayTicks = timer;
     if (timer < DIALOG_DELAY_FRAMES) {
-        return tile_base;
+        return copied_size;
     }
 
-    /* The new state byte goes to the object the dialog call hands back. */
-    call_RunTextScriptNaviCustDialog_result_navicust_delayedDialogTimer dialog =
-        call_RunTextScriptNaviCustDialog_navicust_delayedDialogTimer(NAVICUST_DELAYED_DIALOG_SCRIPT);
-    dialog.text_cursor->Flags = OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE | OBJECT_FLAG_UNK_40;
+    NaviCustDialogResult dialog = run_navicust_dialog(NAVICUST_DELAYED_DIALOG_SCRIPT);
+    obj->State = OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE | OBJECT_FLAG_UNK_40;
 
-    return dialog.tile_base;
+    return dialog.copied_size;
 }
 
 /* navicust_delayedDialogTimer: 08137244 (r5 = object, r2 passed through) */
 Next navicust_delayedDialogTimer(void) {
-    R2 = navicust_delayedDialogTimer_body(G(Rec_navicust_delayedDialogTimer_body_obj, R5), R2);
+    R2 = navicust_delayedDialogTimer_body(G(NaviCustDialogDelayRecord, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -21638,7 +21529,6 @@ enum {
 
 /* Checks the battle object's NaviCust state and, if a condition holds, shows the
  * matching dialog and writes the next state byte to *state_ptr.
- * The state pointer is taken again from each dialog's result.
  * Returns the value the last lookup, dialog or joypad update leaves for the caller. */
 u32 check_beast_sp_state(OverworldNPCObject *state_ptr, SubMenu *submenu) {
     /* Always runs first, whatever the object's state. */
@@ -21662,15 +21552,13 @@ u32 check_beast_sp_state(OverworldNPCObject *state_ptr, SubMenu *submenu) {
             /* Completed-beast path. */
             update_joypad_state_battle_copyMaskedJoypadState_8137670(0, (JoypadInputBlock *)state_ptr);
             NaviCustDialogResult dialog = run_navicust_dialog(DIALOG_BEAST_SP_DONE);
-            leftover = dialog.tile_base;
-            state_ptr = dialog.text_cursor;
+            leftover = dialog.copied_size;
             state_ptr->Flags = STATE_DONE;
         } else {
             /* Setup path: reset beast SP state, then mark the state byte. */
             update_joypad_state_battle_copyMaskedJoypadState_8137670(1, (JoypadInputBlock *)state_ptr);
             NaviCustDialogResult dialog = run_navicust_dialog(DIALOG_BEAST_SP_SETUP);
-            leftover = dialog.tile_base;
-            state_ptr = dialog.text_cursor;
+            leftover = dialog.copied_size;
             call_clearBeastSpState_sub_813726C(state_ptr);
             state_ptr->Flags = STATE_BEAST_SP_SET;
         }
@@ -21682,7 +21570,6 @@ u32 check_beast_sp_state(OverworldNPCObject *state_ptr, SubMenu *submenu) {
             return leftover;
         }
         NaviCustDialogResult dialog = run_navicust_dialog(DIALOG_ITEM_CHECK);
-        state_ptr = dialog.text_cursor;
         state_ptr->Flags = STATE_DONE;
         leftover = update_joypad_state_battle_copyMaskedJoypadState_8137670(0, (JoypadInputBlock *)state_ptr);
     }
@@ -21759,8 +21646,8 @@ enum {
 /* Beast-out check on an object: if EVENT_EE is set, draw the icon at the object's grid cell.
  * If the Navi-cust beast-out count then reports nonzero and the blocking chatbox flag is
  * clear, clear the beast special state, run the NaviCust dialog, and set the object's flags.
- * The dialog's tile base is stored only when the dialog runs. */
-void update_beast_out_state(Rec_update_beast_out_state_object *object, u32 *dialog_tile_base) {
+ * the size of its last copy is stored only when the dialog runs. */
+void update_beast_out_state(Rec_update_beast_out_state_object *object, u32 *copied_size) {
     bool flag_clear = call_TestEventFlagFromImmediate_sub_81372F4(0, EVENT_EE);
     if (flag_clear) {
         return;
@@ -21781,7 +21668,7 @@ void update_beast_out_state(Rec_update_beast_out_state_object *object, u32 *dial
     }
 
     clear_beast_sp_state((OverworldNPCObject *)object);
-    *dialog_tile_base = run_navicust_dialog(BEAST_OUT_TEXT_SCRIPT_sub_81372F4).tile_base;
+    *copied_size = run_navicust_dialog(BEAST_OUT_TEXT_SCRIPT_sub_81372F4).copied_size;
     ((ObjectHeader *)object)->Flags = OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE |
                                       OBJECT_FLAG_UPDATE_DURING_TIMESTOP | OBJECT_FLAG_UNK_40;
 }
@@ -21818,8 +21705,8 @@ enum {
 /* Show the Beast Out dialog if the event flag is set, the Beast Out count is
  * nonzero and the chatbox mask is clear, then mark the Beast Out state as done.
  * The object and the state byte are the same record. When the dialog is run,
- * its tile base is stored in dialog_tile_base; otherwise that is left alone. */
-void beast_out_dialog_check(OverworldNPCObject *object, u8 *beast_state, u32 *dialog_tile_base) {
+ * the size of its last copy is stored in copied_size; otherwise that is left alone. */
+void beast_out_dialog_check(OverworldNPCObject *object, u8 *beast_state, u32 *copied_size) {
     EventFlagByte event = story_flag_test_from_immediate(EVENT_EE_GROUP, EVENT_EE_ID);
 
     /* Stop unless the event flag is set. */
@@ -21840,7 +21727,7 @@ void beast_out_dialog_check(OverworldNPCObject *object, u8 *beast_state, u32 *di
     }
 
     clear_beast_sp_state(object);
-    *dialog_tile_base = run_navicust_dialog(BEAST_DIALOG_SCRIPT).tile_base;
+    *copied_size = run_navicust_dialog(BEAST_DIALOG_SCRIPT).copied_size;
     *beast_state = BEAST_STATE_DONE;
 }
 
@@ -22119,24 +22006,24 @@ enum {
 };
 
 /* Increment the counter. Once it reaches the threshold, run the NaviCust
- * dialog script and mark the object returned by the dialog as done.
- * Returns the dialog's tile base, or `tile_base` unchanged when no dialog is shown. */
-u32 navicust_counter_then_show_dialog(Rec_navicust_counter_then_show_dialog_obj *obj, u32 tile_base) {
-    u32 counter = obj->unk_0E + 1;
-    obj->unk_0E = counter;
+ * dialog script and mark the object as done.
+ * Returns the size of its last copy, or `copied_size` unchanged when no dialog is shown. */
+u32 navicust_counter_then_show_dialog(NaviCustDialogDelayRecord *obj, u32 copied_size) {
+    u32 counter = obj->DelayTicks + 1;
+    obj->DelayTicks = counter;
 
     if (counter < NAVICUST_DIALOG_THRESHOLD) {
-        return tile_base;
+        return copied_size;
     }
 
     NaviCustDialogResult dialog = run_navicust_dialog(NAVICUST_DIALOG_SCRIPT);
-    dialog.text_cursor->Flags = NAVICUST_DONE_STATE;
-    return dialog.tile_base;
+    obj->State = NAVICUST_DONE_STATE;
+    return dialog.copied_size;
 }
 
 /* r5 = object pointer. Output r2 comes from the dialog, or stays unchanged when no dialog is shown. */
 Next navicust_counterThenShowDialog(void) {
-    R2 = navicust_counter_then_show_dialog(G(Rec_navicust_counter_then_show_dialog_obj, R5), R2);
+    R2 = navicust_counter_then_show_dialog(G(NaviCustDialogDelayRecord, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -22200,19 +22087,6 @@ call_battle_checkItemFlagFor_813B9B4_navicust_dialogStateHandler(u32 flag_index,
 }
 
 NaviCustDialogResult run_navicust_dialog(u32 script_idx);
-typedef struct {
-    u32 dialog_state;
-    OverworldNPCObject *text_cursor;
-    u32 transfer_size;
-    u32 transfer_dest;
-} call_RunTextScriptNaviCustDialog_result_navicust_dialogStateHandler;
-/* generated wrapper: RunTextScriptNaviCustDialog calls its typed function run_navicust_dialog directly (C values, no guest registers) */
-static inline call_RunTextScriptNaviCustDialog_result_navicust_dialogStateHandler
-call_RunTextScriptNaviCustDialog_navicust_dialogStateHandler(u32 script_idx) {
-    NaviCustDialogResult result = run_navicust_dialog(script_idx);
-    return (call_RunTextScriptNaviCustDialog_result_navicust_dialogStateHandler){
-        result.dialog_state, result.text_cursor, result.transfer_size, result.transfer_dest};
-}
 
 /* navicust_dialogStateHandler: 081374D4-08137528 THUMB
  * Per-frame check for the Navi Cust dialog triggers. Looks at the submenu
@@ -22272,12 +22146,10 @@ u32 navicust_dialogStep(SubMenu *state, OverworldNPCObject *inputBlock) {
         return lastCallResult;
     }
 
-    /* Run the item text script, then set the dialog state and refresh the joypad state,
-     * both through the block the script call hands back. */
-    call_RunTextScriptNaviCustDialog_result_navicust_dialogStateHandler text =
-        call_RunTextScriptNaviCustDialog_navicust_dialogStateHandler(NAVICUST_ITEM_TEXT_SCRIPT);
-    text.text_cursor->Flags = NAVICUST_DIALOG_STATE_ITEM;
-    return call_sub_8137670_navicust_dialogStateHandler(0, text.text_cursor);
+    /* Run the item text script, then set the dialog state and refresh the joypad state. */
+    run_navicust_dialog(NAVICUST_ITEM_TEXT_SCRIPT);
+    inputBlock->Flags = NAVICUST_DIALOG_STATE_ITEM;
+    return call_sub_8137670_navicust_dialogStateHandler(0, inputBlock);
 }
 
 Next navicust_dialogStateHandler(void) {
@@ -22367,26 +22239,19 @@ enum {
     DIALOG_STATE_DONE = 0x84 /* state the object switches to after the script starts */
 };
 
-/* The object that waits to open the NaviCust dialog, layout as this function uses it. */
-typedef struct {
-    u8 State;
-    u8 pad_01[0xD];
-    u16 DelayTicks;
-} NaviCustDialogDelayRecord;
-
 /* Advance the dialog's delay counter. Once it reaches the limit, clear the
  * beast special-attack state, start the dialog script and mark the object done.
- * Returns the script's tile base, or the passed-in value while still waiting. */
-u32 tick_navicust_dialog_delay(NaviCustDialogDelayRecord *dialog, u32 tile_base) {
+ * Returns the size of the script's last copy, or the passed-in value while still waiting. */
+u32 tick_navicust_dialog_delay(NaviCustDialogDelayRecord *dialog, u32 copied_size) {
     u32 ticks = dialog->DelayTicks + 1;
     dialog->DelayTicks = ticks;
     if (ticks < DIALOG_DELAY_TICK_LIMIT) {
-        return tile_base;
+        return copied_size;
     }
     clear_beast_sp_state((OverworldNPCObject *)dialog);
-    tile_base = run_navicust_dialog(NAVICUST_DELAYED_DIALOG_SCRIPT_navicust_dialogDelayTick).tile_base;
+    copied_size = run_navicust_dialog(NAVICUST_DELAYED_DIALOG_SCRIPT_navicust_dialogDelayTick).copied_size;
     dialog->State = DIALOG_STATE_DONE;
-    return tile_base;
+    return copied_size;
 }
 
 Next navicust_dialogDelayTick(void) {
@@ -22432,9 +22297,9 @@ enum {
 
 /* navicust_queueBeastOutDialog: show the Beast Out dialog when its event flag
  * is set, Beast Out still has uses left, and the chatbox gate flag is set.
- * Then sets the dialog marker on the navi state. The dialog's tile base is
+ * Then sets the dialog marker on the navi state. the size of its last copy is
  * stored only when the dialog runs. */
-void queue_beast_out_dialog(OverworldNPCObject *navi_state, u32 *tile_base) {
+void queue_beast_out_dialog(OverworldNPCObject *navi_state, u32 *copied_size) {
     NaviCustDialogResult dialog;
 
     /* The event flag is clear. */
@@ -22457,8 +22322,8 @@ void queue_beast_out_dialog(OverworldNPCObject *navi_state, u32 *tile_base) {
 
     /* Run the Beast Out text script, then mark the dialog as queued. */
     dialog = run_navicust_dialog(BEAST_OUT_TEXT_SCRIPT);
-    *tile_base = dialog.tile_base;
-    dialog.text_cursor->Flags = OBJECT_FLAG_STOP_SPRITE_UPDATE | OBJECT_FLAG_UNK_80;
+    *copied_size = dialog.copied_size;
+    navi_state->Flags = OBJECT_FLAG_STOP_SPRITE_UPDATE | OBJECT_FLAG_UNK_80;
 }
 
 Next navicust_queueBeastOutDialog(void) {
@@ -22712,51 +22577,20 @@ Next ow_forceKeyState(void) {
 }
 
 /* ── RunTextScriptNaviCustDialog ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* Field names are inferred from chatbox_runScript's summary: the chatbox tile base,
- * the dialog state it leaves behind, the text cursor, and the queued transfer. */
-typedef struct {
-    u32 script_result;
-    u32 tile_base;
-    u32 font_base;
-    u32 dialog_state;
-    OverworldNPCObject *text_cursor;
-    u32 transfer_size;
-    u32 transfer_dest;
-    bool c, v;
-} call_chatbox_runScript_result;
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 
-/* register form: the result carries back registers that chatbox_runScript_impl does not return */
-static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result){
-        R1, R2, R3, R4, G(OverworldNPCObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Run one script of the fixed NaviCust dialog archive in the chatbox, and hand
- * the values the caller reads back afterwards on to it. */
+/* Run one script of the NaviCust dialog archive in the chatbox. Returns what its last palette copy leaves. */
 NaviCustDialogResult run_navicust_dialog(u32 script_idx) {
-    call_chatbox_runScript_result res = call_chatbox_runScript(A_TextScriptNaviCustDialog, script_idx);
-
-    NaviCustDialogResult out;
-    out.tile_base = res.tile_base;
-    out.dialog_state = res.dialog_state;
-    out.text_cursor = res.text_cursor;
-    out.transfer_size = res.transfer_size;
-    out.transfer_dest = res.transfer_dest;
-    return out;
+    CopyByEightWordsResult last_copy = reset_and_run_chatbox_script(naviCustDialogScripts, script_idx);
+    return (NaviCustDialogResult){last_copy.size, last_copy.carried_word};
 }
 
-/* script index in, chatbox values out (see the typed function above) */
+/* RunTextScriptNaviCustDialog(r0 = script index); r4 to r7 are kept */
 Next RunTextScriptNaviCustDialog(void) {
-    NaviCustDialogResult out = run_navicust_dialog(R0);
-    R2 = out.tile_base;
-    R4 = out.dialog_state;
-    R5 = (u32)(uintptr_t)out.text_cursor;
-    R6 = out.transfer_size;
-    R7 = out.transfer_dest;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    NaviCustDialogResult dialog = run_navicust_dialog(R0);
+    R2 = dialog.copied_size, R3 = dialog.carried_word;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -26367,12 +26201,10 @@ static void finish_fade_into_fresh_save(Rec_finish_fade_into_fresh_save_state *s
 
 /* game_fadeDoneInitSaveAndJump_8138730(r5 = step state; r7-r9, r11, r12 forwarded to init_saveFresh) */
 Next game_fadeDoneInitSaveAndJump_8138730(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r11 = R11;
+    u32 savedR2 = R2, savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    u32 saved_r8 = R8, saved_r9 = R9, saved_r11 = R11;
     finish_fade_into_fresh_save(G(Rec_finish_fade_into_fresh_save_state, R5), R7, R8, R9, R11, R12);
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+    R2 = savedR2, R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;
     R8 = saved_r8, R9 = saved_r9, R11 = saved_r11;
     RETURN_TO_CALLER();
 }

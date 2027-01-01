@@ -2526,6 +2526,7 @@ Next battle_updateObjectByKind_8026E98(void) {
 }
 
 /* ── runBattleDialog_8026EC8 ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 u32 get_battle_effects_GetBattleEffects(void);
 u32 get_battle_mode(void);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -2543,8 +2544,9 @@ enum {
 };
 
 /* Runs the tutorial or battle-run dialog script that fits the current battle
- * and plays the unselect jingle. script_base is the first run-dialog script index. */
-static void run_battle_dialog(u32 script_base, S20364C0 *state_ptr, u16 *run_dialog_archive) {
+ * and plays the unselect jingle. script_base is the first run-dialog script index.
+ * Returns the result of reset_and_run_chatbox_script(). */
+static CopyByEightWordsResult run_battle_dialog(u32 script_base, S20364C0 *state_ptr, u16 *run_dialog_archive) {
     u32 effects = get_battle_effects_GetBattleEffects();
     u16 *archive;
     u32 script_idx;
@@ -2570,17 +2572,16 @@ static void run_battle_dialog(u32 script_base, S20364C0 *state_ptr, u16 *run_dia
         }
     }
 
-    chatbox_runScript_impl(archive, script_idx);
+    CopyByEightWordsResult words_result = reset_and_run_chatbox_script(archive, script_idx);
     play_sound_effect(SOUND_UNSELECT_7B, SOUND_PARAM_NONE);
+    return words_result;
 }
 
 Next runBattleDialog_8026EC8(void) {
     u32 sr4 = R4, sr5 = R5, sr6 = R6, sr7 = R7;
-    run_battle_dialog(R4, G(S20364C0, R5), G(u16, A_TextScriptBattleRunDialog));
-    R4 = sr4;
-    R5 = sr5;
-    R6 = sr6;
-    R7 = sr7;
+    CopyByEightWordsResult words_result = run_battle_dialog(R4, G(S20364C0, R5), G(u16, A_TextScriptBattleRunDialog));
+    R2 = words_result.size, R3 = words_result.carried_word;
+    R4 = sr4, R5 = sr5, R6 = sr6, R7 = sr7;
     RETURN_TO_CALLER();
 }
 
@@ -2733,6 +2734,7 @@ Next chip_advanceStateIfChatFlagClear(void) {
 }
 
 /* ── battle_runTutorialDialog_8026FC0 ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 /* Battle-run ("run away") tutorial dialog, driven by the S20364C0 state object:
  * StateHandled says whether the script has been started, CustMenuState takes
  * the timer armed when the dialog is done, Unk_04 selects the script page. */
@@ -2755,8 +2757,10 @@ u32 chatbox_mask_eFlags(u32 flag_mask);
  *    run the tutorial script page for the mode, moved to the alternate page
  *    when the battle effects ask for it.
  *  - On later entries: wait while the chatbox is busy, then arm the timer and
- *    zero the 16-bit state field. */
-u32 run_battle_run_tutorial(S20364C0 *self, u16 *dialog_archive) {
+ *    zero the 16-bit state field.
+ * size is set from the last chatbox_runScript_impl call; it stays as it is when there is none.
+ * and_run_chatbox_script_value is set from the last reset_and_run_chatbox_script call; it stays as it is when there is none. */
+u32 run_battle_run_tutorial(S20364C0 *self, u16 *dialog_archive, u32 *size, u32 *and_run_chatbox_script_value) {
     u32 page_offset = (get_battle_effects_GetBattleEffects() & BATTLE_EFFECT_ALT_RUN_TUTORIAL) ? ALT_PAGE_OFFSET : 0;
 
     if (self->StateHandled == 0) {
@@ -2764,7 +2768,9 @@ u32 run_battle_run_tutorial(S20364C0 *self, u16 *dialog_archive) {
         clear_pending_event_flag_battle_ClearPendingEventFlag_802A0EC();
         u32 script_idx = (self->Unk_04 == FIRST_PAGE_MODE) ? SCRIPT_PAGE_FIRST_MODE : SCRIPT_PAGE_OTHER_MODES;
         script_idx += page_offset;
-        chatbox_runScript_impl(dialog_archive, script_idx);
+        CopyByEightWordsResult words_result = reset_and_run_chatbox_script(dialog_archive, script_idx);
+        *and_run_chatbox_script_value = words_result.carried_word;
+        *size = words_result.size;
         return 0;
     }
 
@@ -2779,7 +2785,7 @@ u32 run_battle_run_tutorial(S20364C0 *self, u16 *dialog_archive) {
 
 Next battle_runTutorialDialog_8026FC0(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    run_battle_run_tutorial(G(S20364C0, R5), G(u16, A_TextScriptBattleRunDialog));
+    run_battle_run_tutorial(G(S20364C0, R5), G(u16, A_TextScriptBattleRunDialog), &R2, &R3);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -3154,6 +3160,7 @@ Next submenu_shiftChipSelectUp(void) {
 }
 
 /* ── custMenu_waitFadeThenCheckTutorial_80271C2 ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 u32 screen_fade_active_flag(void);
 
 enum {
@@ -3184,7 +3191,10 @@ void start_first_battle_tutorial(struct S20364C0 *cust_menu, u32 *step_leftover,
         return;
     }
 
-    chatbox_runScript_impl(TextScriptFirstBattleTutorials[tutorial_step], TUTORIAL_CHATBOX_SCRIPT);
+    CopyByEightWordsResult words_result =
+        reset_and_run_chatbox_script(TextScriptFirstBattleTutorials[tutorial_step], TUTORIAL_CHATBOX_SCRIPT);
+    *fade_check_leftover = words_result.carried_word;
+    *step_leftover = words_result.size;
 
     /* The tutorial text is running: advance the tutorial step and the menu state. */
     cust_menu->Unk_0d = FIRST_BATTLE_TUTORIAL_NEXT_STEP;
@@ -3499,6 +3509,7 @@ Next battle_loadObjTableEntryAndSetState4_80272B8(void) {
 }
 
 /* ── battle_tutorialRunScriptStep ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 NaviFieldResult set_mood_of_free_player(u32 alliance, u32 value, u32 version);
 
 /* Commands of the first-battle tutorial script (first byte of each step). */
@@ -3521,15 +3532,19 @@ enum {
 
 /* Run one two-byte step {command, argument} of the first-battle tutorial script
  * and set the controller's next state. Returns the navi mood write's result;
- * a step without that write returns the value held once the step is done. */
+ * a step without that write returns the value held once the step is done.
+ * and_run_chatbox_script_value is set from the last reset_and_run_chatbox_script call; it stays as it is when there is none. */
 static NaviFieldResult tutorial_runScriptStep(Rec_tutorial_runScriptStep_scriptPtr *step, S20364C0 *tutorial,
-                                              u32 *heldValue) {
+                                              u32 *heldValue, u32 *and_run_chatbox_script_value) {
     switch (step->unk_00) {
     case TUTORIAL_OP_RUN_TEXT_SCRIPT:
         tutorial->StateHandledAndCustMenuStep = TUTORIAL_STATE_TEXT_SCRIPT;
 
         /* The argument is the script number in this tutorial's text archive. */
-        chatbox_runScript_impl(TextScriptFirstBattleTutorials[tutorial->FirstBattleTutorialStep], step->unk_01);
+        CopyByEightWordsResult words_result = reset_and_run_chatbox_script(
+            TextScriptFirstBattleTutorials[tutorial->FirstBattleTutorialStep], step->unk_01);
+        *and_run_chatbox_script_value = words_result.carried_word;
+        *heldValue = words_result.size;
 
         /* StepTimer holds the script position here: move past this step. */
         tutorial->StepTimer = (uintptr_t)(step + 1);
@@ -3562,7 +3577,7 @@ static NaviFieldResult tutorial_runScriptStep(Rec_tutorial_runScriptStep_scriptP
  * r10 = toolkit. r2 changes only as the callees leave it. */
 Next battle_tutorialRunScriptStep(void) {
     u32 state = R5, saved6 = R6, saved7 = R7;
-    R2 = tutorial_runScriptStep(G(Rec_tutorial_runScriptStep_scriptPtr, R4), G(S20364C0, R5), &R2).r2;
+    R2 = tutorial_runScriptStep(G(Rec_tutorial_runScriptStep_scriptPtr, R4), G(S20364C0, R5), &R2, &R3).r2;
     R5 = state;
     R6 = saved6;
     R7 = saved7;
@@ -4563,6 +4578,7 @@ Next customScreen_rotateSelectedChipsAndExit_8027672(void) {
 }
 
 /* ── battle_runFirstTutorialChatboxStep ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 u32 screen_fade_active_flag(void);
 
 enum {
@@ -4596,7 +4612,10 @@ void run_first_tutorial_chatbox_step(S20364C0 *state, u32 *tutorialOut, u32 *fad
     *tutorialOut = tutorialId << 2; /* byte offset of the archive's table entry */
     /* pointer field TextScriptFirstBattleTutorials is still u32: the table needs
      * a pointer type in the headers before this cast can go */
-    chatbox_runScript_impl(TextScriptFirstBattleTutorials[tutorialId], TUTORIAL_SCRIPT_INDEX);
+    CopyByEightWordsResult words_result =
+        reset_and_run_chatbox_script(TextScriptFirstBattleTutorials[tutorialId], TUTORIAL_SCRIPT_INDEX);
+    *fadeCheckOut = words_result.carried_word;
+    *tutorialOut = words_result.size;
 
     state->Unk_0d = TUTORIAL_CHAT_STARTED;
     state->CustMenuState = CUST_MENU_STATE_TUTORIAL_CHAT;
@@ -5662,6 +5681,7 @@ Next battle_customScreenConfirmSelectedChip(void) {
 }
 
 /* ── battle_tickTutorialCustomScreen ── */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
 u32 screen_fade_active_flag(void);
 void init_bg_tilemap(void);
 S20364C0 *clear_chip_selection(S20364C0 *screen_addr, S20364C0 *screen);
@@ -5706,7 +5726,10 @@ static void tick_tutorial_custom_screen(u32 *step_out, u32 *fade_scratch, u32 ke
 
     /* starting the script must not disturb the picker's value */
     u32 picker_value = *picker_scratch;
-    chatbox_runScript_impl(TextScriptFirstBattleTutorials[step], TUTORIAL_TEXT_SCRIPT);
+    CopyByEightWordsResult words_result =
+        reset_and_run_chatbox_script(TextScriptFirstBattleTutorials[step], TUTORIAL_TEXT_SCRIPT);
+    *fade_scratch = words_result.carried_word;
+    *step_out = words_result.size;
     *picker_scratch = picker_value;
 
     cleared->Unk_0d = CUST_MENU_STATE_RESTART;

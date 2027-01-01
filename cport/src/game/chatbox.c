@@ -137,13 +137,14 @@ void chatbox_run_and_queue_next(u16 *archive, u32 scriptIdx) {
     queue_next_script_desc();
 }
 
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
+
 /* chatbox_runScript_803FD78(r0 = archive, r1 = scriptIdx, r10 = toolkit).
  * r2 is left holding the copy size and r3 what the script run left there (the
  * copy keeps it); r4 to r7 are kept across the calls. */
 Next chatbox_runScript_803FD78(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    chatbox_runScript_impl(G(u16, R0), R1);
-    u32 leftByScript = R3;
+    u32 leftByScript = reset_and_run_chatbox_script(G(u16, R0), R1).carried_word;
     queue_next_script_desc();
     R2 = NEXT_SCRIPT_DESC_BYTES, R3 = leftByScript;
     R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
@@ -151,80 +152,72 @@ Next chatbox_runScript_803FD78(void) {
 }
 
 /* ── chatbox_runScript_803FD9C ── */
-void run_chatbox_script_and_load_graphics(u32 archive, u32 script_idx, u32 palette_flag);
+u32 run_chatbox_script_and_load_graphics(u16 *archive, u32 script_idx, u32 palette_flag);
 
-/* Start the given chatbox script and load its tiles with palette variant A. */
-void run_script_from_top(u32 archive, u32 script_index) {
-    run_chatbox_script_and_load_graphics(archive, script_index, FALSE);
+/* Start the given chatbox script and load its tiles with palette variant A.
+ * Returns the word left by queueing the tile transfer. */
+u32 run_script_from_top(u32 archive, u32 script_index) {
+    return run_chatbox_script_and_load_graphics((u16 *)(uintptr_t)archive, script_index, FALSE);
 }
 
 /* chatbox_runScript_803FD9C(r0 = archive, r1 = script index): the original pushes r4, r5 and lr */
 Next chatbox_runScript_803FD9C(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_lr = LR;
-    run_script_from_top(R0, R1);
+    R3 = run_script_from_top(R0, R1);
     R4 = saved_r4, R5 = saved_r5, LR = saved_lr;
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_runScript_803FDA4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline void call_chatbox_runScript_chatbox_runScript_803FDA4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-}
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
+u32 copy_halfwords_CopyHalfwords(u32 src, u32 dest, u32 size);
 
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline void call_QueueEightWordAlignedGFXTransfer_chatbox_runScript_803FDA4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-}
+enum { SCRIPT_GFX_VRAM_DEST = 0x600DC80, SCRIPT_GFX_SIZE = 0x280, PALETTE_SIZE = 0x20, CHATBOX_FRAME_ENTRIES = 4 };
 
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline void call_CopyByEightWords_chatbox_runScript_803FDA4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-}
+/* The chatbox memory, layout as this function uses it: only the frame entries are known. */
+typedef struct {
+    u8 pad_00[0x68];
+    u16 FrameEntries[CHATBOX_FRAME_ENTRIES];
+} ChatboxFrameRecord;
 
-/* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
-static inline void call_CopyHalfwords_chatbox_runScript_803FDA4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyHalfwords);
-}
+/* Runs the chatbox script, uploads its tiles, loads palette variant B when
+ * palette_flag == TRUE (otherwise variant A), then copies the chatbox frame.
+ * Returns the word left by queueing the tile transfer. */
+static u32 load_chatbox_script_and_graphics(u16 *archive, u32 script_idx, u32 palette_flag) {
+    chatbox_runScript_impl(archive, script_idx);
 
-/* Shared body of chatbox_runScript_803FDA4 and loc_803FDA8.
- * Runs the chatbox script, uploads its tiles, loads palette variant B when
- * palette_flag == TRUE (otherwise variant A), then copies the 8-halfword chatbox frame. */
-void run_chatbox_script_and_load_graphics(u32 archive, u32 script_idx, u32 palette_flag) {
-    call_chatbox_runScript_chatbox_runScript_803FDA4(archive, script_idx);
-    call_QueueEightWordAlignedGFXTransfer_chatbox_runScript_803FDA4(A_chatboxScriptGfxTiles_86BFBA0, 0x600DC80, 0x280);
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer queued =
+        queue_eight_word_transfer(A_chatboxScriptGfxTiles_86BFBA0, SCRIPT_GFX_VRAM_DEST, SCRIPT_GFX_SIZE);
+    u32 queue_word = queued.count_address_or_queue_word;
 
     if (palette_flag == TRUE) {
-        call_CopyByEightWords_chatbox_runScript_803FDA4(A_chatboxPaletteVariantB_86BFE40, A_unk_3001B40, 0x20);
+        copy_by_eight_words_CopyByEightWords(A_chatboxPaletteVariantB_86BFE40, A_unk_3001B40, PALETTE_SIZE, queue_word);
     } else {
-        call_CopyByEightWords_chatbox_runScript_803FDA4(A_chatboxPaletteVariantA_86BFE20, A_unk_3001B40, 0x20);
+        copy_by_eight_words_CopyByEightWords(A_chatboxPaletteVariantA_86BFE20, A_unk_3001B40, PALETTE_SIZE, queue_word);
     }
 
-    /* The chatbox frame is at toolkit->ChatboxPtr + 0x68. */
-    call_CopyHalfwords_chatbox_runScript_803FDA4(A_byte_803FDE4, (uintptr_t)eToolkit.ChatboxPtr + 0x68, 8);
+    ChatboxFrameRecord *chatbox = (ChatboxFrameRecord *)eToolkit.ChatboxPtr;
+    copy_halfwords_CopyHalfwords(A_byte_803FDE4, (uintptr_t)chatbox->FrameEntries, sizeof(chatbox->FrameEntries));
+
+    return queue_word;
+}
+
+/* Shared body of chatbox_runScript_803FDA4 and loc_803FDA8, as called from other files. */
+u32 run_chatbox_script_and_load_graphics(u16 *archive, u32 script_idx, u32 palette_flag) {
+    return load_chatbox_script_and_graphics(archive, script_idx, palette_flag);
 }
 
 /* Head of chatbox_runScript_803FDA4: runs the shared body with the flag set to TRUE.
- * The original pushes r4, r5 and lr and pops them at the end; here the caller's
- * values are kept in locals and restored after the shared body returns. */
+ * The values the original saves are kept in locals and restored afterwards. */
 Next chatbox_runScript_803FDA4(void) {
-    u32 caller_r4 = R4, caller_r5 = R5, caller_lr = LR;
+    u32 caller_r4 = R4, caller_r5 = R5, caller_r6 = R6, caller_r7 = R7, caller_lr = LR;
     R4 = TRUE;
-    run_chatbox_script_and_load_graphics(R0, R1, TRUE);
-    R4 = caller_r4;
-    R5 = caller_r5;
+    R3 = load_chatbox_script_and_graphics(G(u16, R0), R1, TRUE);
+    R4 = caller_r4, R5 = caller_r5;
+    R6 = caller_r6, R7 = caller_r7;
     LR = caller_lr;
     RETURN_TO_CALLER();
 }
@@ -232,7 +225,13 @@ Next chatbox_runScript_803FDA4(void) {
 /* Entry at loc_803FDA8: r4 is the caller's flag, and the caller's {r4, r5, lr}
  * are still on the guest stack, so the final pop takes them off. */
 Next loc_803FDA8(void) {
-    run_chatbox_script_and_load_graphics(R0, R1, R4);
+    u32 caller_r6 = R6, caller_r7 = R7;
+    R3 = load_chatbox_script_and_graphics(G(u16, R0), R1, R4);
+    /* the source, target and size of the last copy, and the flags of its count */
+    R2 = sizeof(((ChatboxFrameRecord *)0)->FrameEntries);
+    R0 = A_byte_803FDE4, R1 = (u32)(uintptr_t)((ChatboxFrameRecord *)eToolkit.ChatboxPtr)->FrameEntries;
+    SET_FLAGS_NZ(CHATBOX_FRAME_ENTRIES);
+    R6 = caller_r6, R7 = caller_r7;
     RETURN_POP_FRAME(1u << 4 | 1u << 5);
 }
 
@@ -1152,40 +1151,44 @@ Next chatbox_runTrainScript(void) {
 #define FLAGS_3E_HIDE_CHATBOX_chatbox_runScript 0x100
 #define GFX_TRANSFER_SIZE                       0x160
 #define TILE_COPY_SIZE                          0x20
-#define CHATBOX_TILE_GEOM_OFFSET                0x68
 
-/* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
-static void zero_fill(u32 mem, u32 size) {
-    R0 = mem;
-    R1 = size;
-    GUEST_CALL(ZeroFillByWord);
-}
+enum {
+    PRINT_SPEED_DEFAULT = 2,
+    PRINT_DELAY_DEFAULT = 4,
+    TILE_GEOMETRY_HALFWORDS = 8,
+    WINDOW_TILE_Y = 0xC,
+    WINDOW_TILE_WIDTH = 0x1E,
+    WINDOW_TILE_HEIGHT = 8,
+    ICON_X_DEFAULT = 0xE2,
+    CURSOR_X_DEFAULT = 0x8D,
+    CURSOR_Y_DEFAULT = 0x6C,
+    CHAR_INDEX_START = 0x33,
+    MUGSHOT_X_DEFAULT = 0x19,
+    MUGSHOT_Y_DEFAULT = 0x80,
+    MUGSHOT_PALETTE_BANK = 0xD,
+    SCRIPT_PAIR_1F0_DEFAULT = 2,
+    SCRIPT_PAIR_1F4_DEFAULT = 3,
+    TEXT_EVENT_FLAG_ON_LOAD = 0x80,
+    CHATBOX_WINDOW_TILES_VRAM = 0x600DC80
+};
 
-/* register form: calls CopyHalfwords outside this file, which has no typed C interface yet */
-static void copy_halfwords(u32 src, u32 dest, u32 count) {
-    R0 = src;
-    R1 = dest;
-    R2 = count;
-    GUEST_CALL(CopyHalfwords);
-}
+/* Chatbox bytes that the header struct leaves unnamed; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x1F0];
+    u8 unk_1F0;
+    u8 unk_1F1;
+    u8 unk_1F2;
+    u8 unk_1F3;
+    u8 unk_1F4;
+    u8 unk_1F5;
+} ChatboxRunScriptRecord;
 
-/* register form: calls chatbox_set_eFlags2009F38 outside this file, which has no typed C interface yet */
-static void set_eflags_2009f38(u32 val, u32 flags_addr, u32 tile_width) {
-    R0 = val;
-    R1 = flags_addr;
-    R2 = tile_width;
-    GUEST_CALL(chatbox_set_eFlags2009F38);
-}
-
-/* register form: chatbox_resetAndClearBuffers reads R3 (page counter) and R5 (chatbox ptr) as context */
-static void reset_and_clear_buffers(u32 chatbox, u32 page_count) {
-    u32 kept_r5 = R5;
-    R2 = 0x1E;
-    R3 = page_count;
-    R5 = chatbox;
-    GUEST_CALL(chatbox_resetAndClearBuffers_8045F60);
-    R5 = kept_r5;
-}
+void zero_fill_by_word(u32 dest, u32 size);
+u32 copy_halfwords_CopyHalfwords(u32 src, u32 dest, u32 size);
+void chatbox_or_eFlags2009F38(u32 bits);
+void chatbox_clear_buffers(Chatbox *chatbox);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 carried_word);
 
 u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
 /* generated wrapper: chatbox_setflags_3e calls its typed function chatbox_set_flags directly (C values, no guest registers) */
@@ -1193,107 +1196,98 @@ static inline void call_set_flags_3e(u32 mask, Chatbox *chatbox) {
     chatbox_set_flags(mask, chatbox);
 }
 
-/* register form: QueueEightWordAlignedGFXTransfer reads R4/R6 as preserved context values */
-static void queue_gfx_transfer(u32 src, u32 dest, u32 size) {
-    R0 = src;
-    R1 = dest;
-    R2 = size;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-}
-
-/* register form: calls CopyByEightWords outside this file, which has no typed C interface yet */
-static void copy_by_eight_words(u32 src, u32 dest, u32 size) {
-    R0 = src;
-    R1 = dest;
-    R2 = size;
-    GUEST_CALL(CopyByEightWords);
-}
-
 /* Reset the chatbox, load a script entry from a TextScriptArchive, configure display defaults,
- * queue tilemap transfer, and copy tile/font data into work buffers. */
-void chatbox_runScript_impl(u16 *archive, u32 script_idx) {
+ * queue tilemap transfer, and copy tile/font data into work buffers.
+ * Returns what the last palette copy reports. */
+CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx) {
     Chatbox *chatbox = eToolkit.ChatboxPtr;
 
     /* Preserve four fields across the zero-fill that resets the rest of the struct. */
-    u32 saved_4C = chatbox->TextParam1;
-    u32 saved_50 = chatbox->TextParam2;
-    u32 saved_54 = chatbox->TextParam3;
-    u32 saved_58 = chatbox->TextParam4;
+    u32 text_param1 = chatbox->TextParam1;
+    u32 text_param2 = chatbox->TextParam2;
+    u32 text_param3 = chatbox->TextParam3;
+    u32 text_param4 = chatbox->TextParam4;
 
-    zero_fill((uintptr_t)chatbox, CHATBOX_SIZE);
+    zero_fill_by_word((uintptr_t)chatbox, CHATBOX_SIZE);
 
-    chatbox->TextParam1 = saved_4C;
-    chatbox->TextParam2 = saved_50;
-    chatbox->TextParam3 = saved_54;
-    chatbox->TextParam4 = saved_58;
+    chatbox->TextParam1 = text_param1;
+    chatbox->TextParam2 = text_param2;
+    chatbox->TextParam3 = text_param3;
+    chatbox->TextParam4 = text_param4;
 
     /* Store the script archive pointer and selected index. */
-    chatbox->TextScriptPtr = (u32)(uintptr_t)archive;
+    chatbox->TextScriptPtr = (uintptr_t)archive;
     chatbox->TextScriptIdx = script_idx;
     chatbox->SavedScriptIdx = script_idx;
 
     /* Resolve the per-script byte offset from the archive's u16 index table. */
-    u32 cursor = (u32)(uintptr_t)archive + (u32)archive[script_idx];
+    u32 cursor = (uintptr_t)archive + archive[script_idx];
     chatbox->TextScriptCursorPtr = cursor;
     chatbox->CurrTextScriptPtr = cursor;
 
     /* Configure initial display parameters. */
     chatbox->Visible = 1;
-    chatbox->TextScriptPrintSpeed = 2;
+    chatbox->TextScriptPrintSpeed = PRINT_SPEED_DEFAULT;
     chatbox->TextScriptSourcePtr = A_unk_200B2B0;
     chatbox->BoxY = 1;
     chatbox->ScriptYieldFlag = 1;
     chatbox->JumpTableOffset_11 = 1;
-    chatbox->PrintDelay = 4;
+    chatbox->PrintDelay = PRINT_DELAY_DEFAULT;
 
-    /* Copy the tile-geometry constants (8 halfwords from ROM) into the chatbox. */
-    copy_halfwords(A_byte_8040494, (uintptr_t)chatbox + CHATBOX_TILE_GEOM_OFFSET, 8);
+    /* Copy the tile-geometry constants from ROM into the chatbox. */
+    copy_halfwords_CopyHalfwords(A_byte_8040494, (uintptr_t)&chatbox->NextScriptDesc, TILE_GEOMETRY_HALFWORDS);
 
     /* Tile coordinate and cursor defaults. */
-    chatbox->WindowTileY = 0xC;
-    chatbox->WindowTileWidth = 0x1E;
-    chatbox->WindowTileHeight = 8;
-    chatbox->IconX = 0xE2;
-    chatbox->CursorX = 0x8D;
-    chatbox->TextScriptCharIdx = 0x33;
-    chatbox->CursorY = 0x6C;
+    chatbox->WindowTileY = WINDOW_TILE_Y;
+    chatbox->WindowTileWidth = WINDOW_TILE_WIDTH;
+    chatbox->WindowTileHeight = WINDOW_TILE_HEIGHT;
+    chatbox->IconX = ICON_X_DEFAULT;
+    chatbox->CursorX = CURSOR_X_DEFAULT;
+    chatbox->TextScriptCharIdx = CHAR_INDEX_START;
+    chatbox->CursorY = CURSOR_Y_DEFAULT;
 
     /* Additional per-script state slots. */
-    chatbox->MugshotX = 0x19;
-    chatbox->MugshotY = 0x80;
+    chatbox->MugshotX = MUGSHOT_X_DEFAULT;
+    chatbox->MugshotY = MUGSHOT_Y_DEFAULT;
 
-    /* Script-phase state bytes (idle pair values at 0x1F0..0x1F5). */
-    ST8((uintptr_t)chatbox + 0x1F0, 2);
-    ST8((uintptr_t)chatbox + 0x1F1, 2);
-    ST8((uintptr_t)chatbox + 0x1F2, 0);
-    ST8((uintptr_t)chatbox + 0x1F3, 0);
-    ST8((uintptr_t)chatbox + 0x1F4, 3);
-    ST8((uintptr_t)chatbox + 0x1F5, 3);
+    /* Script-phase state bytes (idle pair values). */
+    ChatboxRunScriptRecord *script_state = (ChatboxRunScriptRecord *)chatbox;
+    script_state->unk_1F0 = SCRIPT_PAIR_1F0_DEFAULT;
+    script_state->unk_1F1 = SCRIPT_PAIR_1F0_DEFAULT;
+    script_state->unk_1F2 = 0;
+    script_state->unk_1F3 = 0;
+    script_state->unk_1F4 = SCRIPT_PAIR_1F4_DEFAULT;
+    script_state->unk_1F5 = SCRIPT_PAIR_1F4_DEFAULT;
 
     /* Clear the text-event flag word, mark it dirty, then reset buffers. */
     eFlags2009F38 = 0;
-    set_eflags_2009f38(0x80, A_eFlags2009F38, 0x1E);
-    reset_and_clear_buffers((uintptr_t)chatbox, 8);
+    chatbox_or_eFlags2009F38(TEXT_EVENT_FLAG_ON_LOAD);
+    chatbox_clear_buffers(chatbox);
     call_set_flags_3e(FLAGS_3E_HIDE_CHATBOX_chatbox_runScript, chatbox);
 
     /* Mirror the character index and set the page-transfer counter. */
     chatbox->Unk_94 = chatbox->TextScriptCharIdx;
-    chatbox->MugshotPaletteBank = 0xD;
+    chatbox->MugshotPaletteBank = MUGSHOT_PALETTE_BANK;
 
     /* Queue the tilemap BG transfer and copy tile/font data. */
-    queue_gfx_transfer(A_chatboxWindowTiles_86BEB20, 0x600DC80, GFX_TRANSFER_SIZE);
-    copy_by_eight_words(A_chatboxPalette_86BEC80, A_unk_3001B40, TILE_COPY_SIZE);
-    copy_by_eight_words(A_ChatboxPalette, A_chatboxTileRowScratchBuf, TILE_COPY_SIZE);
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer queued =
+        queue_eight_word_transfer(A_chatboxWindowTiles_86BEB20, CHATBOX_WINDOW_TILES_VRAM, GFX_TRANSFER_SIZE);
+    CopyByEightWordsResult window_palette = copy_by_eight_words_CopyByEightWords(
+        A_chatboxPalette_86BEC80, A_unk_3001B40, TILE_COPY_SIZE, queued.count_address_or_queue_word);
+    return copy_by_eight_words_CopyByEightWords(A_ChatboxPalette, A_chatboxTileRowScratchBuf, TILE_COPY_SIZE,
+                                                window_palette.carried_word);
 }
 
-/* chatbox_runScript(r0 = archive, r1 = script_idx, r10 = toolkit) -> void */
+void chatbox_runScript_impl(u16 *archive, u32 script_idx) {
+    reset_and_run_chatbox_script(archive, script_idx);
+}
+
+/* chatbox_runScript(r0 = archive, r1 = script_idx, r10 = toolkit) -> r1, r2, r3 as the last copy leaves them */
 Next chatbox_runScript(void) {
     u32 sr4 = R4, sr5 = R5, sr6 = R6, sr7 = R7;
-    chatbox_runScript_impl(G(u16, R0), R1);
-    R4 = sr4;
-    R5 = sr5;
-    R6 = sr6;
-    R7 = sr7;
+    CopyByEightWordsResult last_copy = reset_and_run_chatbox_script(G(u16, R0), R1);
+    R1 = last_copy.dest, R2 = last_copy.size, R3 = last_copy.carried_word;
+    R4 = sr4, R5 = sr5, R6 = sr6, R7 = sr7;
     RETURN_TO_CALLER();
 }
 
@@ -10686,15 +10680,9 @@ typedef struct {
     u32 EntryCount;
 } ChatboxEntryTable;
 
-typedef struct {
-    u32 status;      /* always 1 when an entry is queued */
-    u32 cursor;      /* chatbox offset of the last word written */
-    u32 record_next; /* source pointer advanced past this record */
-} ChatboxQueueResult;
-
 /* Queue one chatbox entry: clear the id's flag byte, claim the next table slot,
  * then copy the entry id and two words from the chatbox state into that slot. */
-static ChatboxQueueResult queue_chatbox_entry(Chatbox *chatbox, Rec_queue_chatbox_entry_record *record) {
+ChatboxQueueResult queue_chatbox_entry(Chatbox *chatbox, Rec_queue_chatbox_entry_record *record) {
     ChatboxQueueResult result;
     ChatboxEntryTable *table = (ChatboxEntryTable *)chatbox;
     ChatboxQueueEntry *entry;
@@ -10789,16 +10777,7 @@ typedef struct {
     ChoiceLineSlot Slots[LINE_SLOT_COUNT];
 } ChoiceMenuLayout;
 
-/* Values the frame leaves behind for its caller. */
-typedef struct {
-    u32 slotsDrawn;
-    u32 shiftOrDigit;
-    u32 scriptPos;
-    u32 keyBits;
-    u32 rowTilesOffset;
-} ChoiceFrame;
-
-static ChoiceFrame choice_frame(u32 scriptPos, Chatbox *chatbox) {
+ChoiceFrame choice_frame(u32 scriptPos, Chatbox *chatbox) {
     ChoiceMenuLayout *menu = (ChoiceMenuLayout *)chatbox;
     u8 *digits = (u8 *)&chatbox->TextParam1;
     ChoiceFrame out;
@@ -10963,7 +10942,7 @@ typedef struct {
 
 /* Set the digit's flag, then append one entry to the chatbox's digit list.
  * entry: the script command (byte +1 = kind, byte +2 = digit id). */
-static u32 queue_chatbox_entry_chatbox_80432C8(Rec_queue_chatbox_entry_chatbox_80432C8_entry *entry, Chatbox *chatbox) {
+u32 queue_chatbox_entry_chatbox_80432C8(Rec_queue_chatbox_entry_chatbox_80432C8_entry *entry, Chatbox *chatbox) {
     u32 offsets;
     ChatboxDigitList *list = (ChatboxDigitList *)chatbox;
     u8 *digit_flags = (u8 *)&chatbox->TextParam1;
@@ -11089,15 +11068,6 @@ static inline call_chatbox_config_80408D0_result_chatbox_804330C call_chatbox_co
 #define CHATBOX_DIAL_TABLE    0xA0  /* per cursor position: D-pad targets and tile offset */
 #define CHATBOX_DIGIT_SPRITES 0x154 /* 12 bytes each: +0 dial position, +4 tile index */
 
-/* The exit values of the registers the callers read, plus the C and V flags. */
-typedef struct {
-    u32 r0, r1, r2, r3;
-    u32 script;  /* r4 */
-    u32 chatbox; /* r5 */
-    u32 r6, r7;
-    bool carry, overflow;
-} DialInputResult;
-
 /* register form: calls the IWRAM subtitle renderer through its code address */
 static void render_dial_digit(u32 mode, u32 glyph, u32 index, u32 chatbox, u32 tiles, u32 tableOffset) {
     R0 = mode;
@@ -11113,7 +11083,7 @@ static void render_dial_digit(u32 mode, u32 glyph, u32 index, u32 chatbox, u32 t
 /* One frame of the number-dial choice box: move the cursor, change the selected digit,
  * redraw the digits, then handle B (cancel), START (jump to the end) and A (confirm).
  * r0 is 1 when a follow-up script was started, else 0. */
-static DialInputResult update_number_dial(u32 script, u32 chatbox) {
+DialInputResult update_number_dial(u32 script, u32 chatbox) {
     DialInputResult out;
 
     out.chatbox = chatbox;
@@ -11190,13 +11160,13 @@ static DialInputResult update_number_dial(u32 script, u32 chatbox) {
         remaining--;
     } while (more);
 
-    out.r0 = 0;
-    out.r1 = glyph;
-    out.r2 = (u32)remaining;
-    out.r3 = r3;
+    out.status = 0;
+    out.lastRead = glyph;
+    out.cursor = (u32)remaining;
+    out.shiftOrDigit = r3;
     out.script = script;
-    out.r6 = r6;
-    out.r7 = tableOffset;
+    out.keyBits = r6;
+    out.rowTilesOffset = tableOffset;
     out.overflow = false;
 
     /* Wait for the box to finish scrolling, then one more frame before reading buttons. */
@@ -11221,25 +11191,25 @@ static DialInputResult update_number_dial(u32 script, u32 chatbox) {
     u32 nextIdOffset; /* which follow-up script id in the command to run */
     if (scriptKind != 5 && (LD16(chatbox + oChatbox_JoypadPressed) & 2)) {
         /* B: cancel */
-        call_PlaySoundEffect_chatbox_804330C(LD16(chatbox + CHATBOX_CANCEL_SOUND), out.r2);
-        out.r1 = CHATBOX_CANCEL_SOUND;
-        out.r2 = 4;
+        call_PlaySoundEffect_chatbox_804330C(LD16(chatbox + CHATBOX_CANCEL_SOUND), out.cursor);
+        out.lastRead = CHATBOX_CANCEL_SOUND;
+        out.cursor = 4;
         nextIdOffset = 4;
     } else {
         u32 joyUp = LD16(chatbox + oChatbox_JoypadPressed);
         out.carry = scriptKind >= 5;
         if (!(joyUp & 1)) {
-            out.r1 = 8;
+            out.lastRead = 8;
             if (joyUp & 8) {
                 /* START: jump to the confirm position */
                 u32 cursor = LD8(chatbox + oChatbox_ChoiceCursorPos);
                 u32 last = LD32(chatbox + CHATBOX_DIAL_COUNT) - 1;
-                out.r1 = last;
+                out.lastRead = last;
                 out.carry = cursor >= last;
                 out.overflow = (((cursor ^ last) & (cursor ^ (cursor - last))) >> 31) != 0;
                 if (cursor != last) {
-                    call_PlaySoundEffect_chatbox_804330C(LD16(chatbox + CHATBOX_MOVE_SOUND), out.r2);
-                    out.r1 = CHATBOX_MOVE_SOUND;
+                    call_PlaySoundEffect_chatbox_804330C(LD16(chatbox + CHATBOX_MOVE_SOUND), out.cursor);
+                    out.lastRead = CHATBOX_MOVE_SOUND;
                     u32 count = LD32(chatbox + CHATBOX_DIAL_COUNT);
                     ST8(chatbox + oChatbox_ChoiceCursorPos, count - 1);
                     out.carry = count >= 1;
@@ -11253,7 +11223,7 @@ static DialInputResult update_number_dial(u32 script, u32 chatbox) {
         u32 cursor = LD8(chatbox + oChatbox_ChoiceCursorPos);
         u32 last = LD32(chatbox + CHATBOX_DIAL_COUNT) - 1;
         if (cursor != last) {
-            out.r1 = last;
+            out.lastRead = last;
             out.carry = cursor >= last;
             out.overflow = (((cursor ^ last) & (cursor ^ (cursor - last))) >> 31) != 0;
             return out;
@@ -11271,15 +11241,15 @@ static DialInputResult update_number_dial(u32 script, u32 chatbox) {
         } else {
             call_chatbox_8042F10_result check = call_chatbox_8042F10(chatbox);
             correct = check.r0;
-            out.r3 = check.r3;
+            out.shiftOrDigit = check.r3;
         }
         if (correct != 0) {
             call_PlaySoundEffect_chatbox_804330C(LD16(chatbox + CHATBOX_REJECT_SOUND), 1);
-            out.r2 = 2;
+            out.cursor = 2;
         } else {
-            out.r2 = 3;
+            out.cursor = 3;
         }
-        nextIdOffset = out.r2;
+        nextIdOffset = out.cursor;
     }
 
     call_chatbox_clearFlags_3e_chatbox_804330C(FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001, chatbox);
@@ -11288,15 +11258,15 @@ static DialInputResult update_number_dial(u32 script, u32 chatbox) {
     if (scriptId != 0xFF) {
         call_chatbox_config_80408D0_result_chatbox_804330C config =
             call_chatbox_config_80408D0_chatbox_804330C(scriptId, chatbox);
-        out.r0 = 1;
-        out.r1 = config.r1;
+        out.status = 1;
+        out.lastRead = config.r1;
         out.script = config.r4;
         out.carry = config.c;
         out.overflow = config.v;
     } else {
         /* No follow-up script: skip past this command. */
         u32 next = script + 5;
-        out.r1 = scriptId;
+        out.lastRead = scriptId;
         out.script = next;
         out.carry = next < script;
         out.overflow = ((~(script ^ 5u) & (script ^ next)) >> 31) != 0;
@@ -11307,9 +11277,9 @@ static DialInputResult update_number_dial(u32 script, u32 chatbox) {
 /* chatbox_804330C(r4 = script, r5 = chatbox) -> r0 */
 Next chatbox_804330C(void) {
     DialInputResult r = update_number_dial(R4, R5);
-    R0 = r.r0, R1 = r.r1, R2 = r.r2, R3 = r.r3;
-    R4 = r.script, R5 = r.chatbox, R6 = r.r6, R7 = r.r7;
-    SET_FLAGS_NZ(r.r0);
+    R0 = r.status, R1 = r.lastRead, R2 = r.cursor, R3 = r.shiftOrDigit;
+    R4 = r.script, R5 = r.chatbox, R6 = r.keyBits, R7 = r.rowTilesOffset;
+    SET_FLAGS_NZ(r.status);
     cpu.c = r.carry;
     cpu.v = r.overflow;
     RETURN_TO_CALLER();
@@ -11575,7 +11545,7 @@ typedef struct {
 } ChatboxTileQueue;
 
 /* Returns the chatbox offset of the last word written in the new record. */
-static u32 chatbox_queue_tile_entry(Chatbox *chatbox, Rec_chatbox_queue_tile_entry_cmd_ptr *cmd_ptr) {
+u32 chatbox_queue_tile_entry(Chatbox *chatbox, Rec_chatbox_queue_tile_entry_cmd_ptr *cmd_ptr) {
     ChatboxTileQueue *queue = (ChatboxTileQueue *)chatbox;
     u32 tile_index = cmd_ptr->unk_02;
 
@@ -11629,15 +11599,6 @@ enum {
     NUMBER_ENTERED_FLAG = 0x20
 };
 
-/* The command in the text script: 0xFE, its kind, then the scripts to go on with. */
-typedef struct {
-    u8 Command;
-    u8 Kind;
-    u8 AcceptScript;
-    u8 RefuseScript;
-    u8 CancelScript;
-} NumberEntryCommand;
-
 enum {
     NUMBER_ENTRY_SUM = 3,       /* compare the sum of two numbers; the other kinds refuse the words of a list */
     NUMBER_ENTRY_NO_CANCEL = 5, /* B does nothing */
@@ -11654,12 +11615,6 @@ typedef struct {
     u8 pad_150[4];
     ChoiceLine Lines[];
 } NumberEntry;
-
-/* Where the text script goes on. */
-typedef struct {
-    u32 new_script; /* 1 if another script starts */
-    const u8 *script;
-} NumberEntryResult;
 
 #define DIRECTION_KEY_MASKS ((const u16 *)(uintptr_t)A_byte_80438A8) /* up, down, left, right */
 
@@ -11737,7 +11692,7 @@ static NumberEntryResult check_number_confirm(const NumberEntryCommand *command,
 
 /* One frame of entering a number: move the cursor, change the number, draw all numbers, then look at
  * the buttons. */
-static NumberEntryResult update_number_entry(const NumberEntryCommand *command, Chatbox *chatbox) {
+NumberEntryResult update_number_entry(const NumberEntryCommand *command, Chatbox *chatbox) {
     NumberEntry *entry = (NumberEntry *)chatbox;
     const NumberEntryResult stay = {0, (const u8 *)command};
     const u32 confirm_slot = entry->SlotCount - 1;

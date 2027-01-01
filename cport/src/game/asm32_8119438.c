@@ -5701,140 +5701,58 @@ Next object_runSpriteResource8StateHandler_811AB5C(void) {
 }
 
 /* ── object_initSpriteResource8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_object_initSpriteResource8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
+/* Values used to set up sprite resource 8. */
+enum {
+    SPRITE_RESOURCE_ID = 8,                          /* sprite id given to the GUI sprite setup */
+    GUI_SPRITE_BYTE3_object_initSpriteResource8 = 0, /* byte 3 of the new GUI sprite */
+    SPRITE_RESOURCE_PRIORITY = 2,                    /* OAM priority of the sprite */
+    SPRITE_RESOURCE_SUB_FIELD_A = 2                  /* value of field +0xA in the sprite's sub-record */
+};
+
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
+                                                                                   u32 object_addr);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+void step_sprite_resource8(S2008450 *object);
+
+/* Sets up sprite resource 8 for the object: loads the sprite with animation 0, no shadow,
+ * palette 0 and its priority, then moves to the update state and runs the first step. */
+void init_sprite_resource8(S2008450 *obj, u32 init_value_a, u32 init_value_b, u32 init_value_c, u32 init_value_d,
+                           u32 init_value_e, u32 init_value_f) {
+    ObjectHeader *header = (ObjectHeader *)obj;
+
+    obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
+    init_gui_sprite_initGuiSprite_8002770(SPRITE_RESOURCE_ID, A_unk_2024E8C, (uintptr_t)obj,
+                                          GUI_SPRITE_BYTE3_object_initSpriteResource8);
+
+    set_sprite_animation_sprite_setAnimation(header, 0);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+
+    set_sprite_no_shadow(header);
+    set_sprite_palette(0, header);
+    set_sprite_priority_sprite_setPriority_8002E14(SPRITE_RESOURCE_PRIORITY, header);
+    slot_store_halfword_and_clear_field(0, obj);
+
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(0, header, (uintptr_t)obj);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, SPRITE_RESOURCE_SUB_FIELD_A);
+
+    obj->CurState = CUR_STATE_UPDATE;
+
+    step_sprite_resource8(obj);
 }
 
-typedef struct {
-    u32 r2, r4;
-    S2008450 *r5;
-} call_sprite_loadAnimationData_result_object_initSpriteResource8;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_initSpriteResource8
-call_sprite_loadAnimationData_object_initSpriteResource8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_object_initSpriteResource8){R2, R4, G(S2008450, R5)};
-}
-
-typedef struct {
-    u32 r1;
-} call_sprite_noShadow_result_object_initSpriteResource8;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result_object_initSpriteResource8 call_sprite_noShadow_object_initSpriteResource8(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result_object_initSpriteResource8){R1};
-}
-
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_object_initSpriteResource8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
-typedef struct {
-    u32 r1, r2;
-} call_sprite_setPriority_8002E14_result_object_initSpriteResource8;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_object_initSpriteResource8
-call_sprite_setPriority_8002E14_object_initSpriteResource8(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_object_initSpriteResource8){R1, R2};
-}
-
-/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_object_initSpriteResource8(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
-}
-
-typedef struct {
-    u32 r2;
-} call_sprite_setSubEntryPaletteBank_800304A_result_object_initSpriteResource8;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_object_initSpriteResource8
-call_sprite_setSubEntryPaletteBank_800304A_object_initSpriteResource8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_object_initSpriteResource8){R2};
-}
-
-typedef struct {
-    u32 r3;
-} call_sprite_setSubRecordFieldA_8003060_result_object_initSpriteResource8;
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline call_sprite_setSubRecordFieldA_8003060_result_object_initSpriteResource8
-call_sprite_setSubRecordFieldA_8003060_object_initSpriteResource8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-    return (call_sprite_setSubRecordFieldA_8003060_result_object_initSpriteResource8){R3};
-}
-
-/* register form: generated wrapper: object_stepSpriteResource8 has no typed C interface yet */
-static inline void call_object_stepSpriteResource8(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9,
-                                                   u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(object_stepSpriteResource8);
-}
-
-/* loc_8002774(r0 = a1, r1 = a2) -> r0. No typed wrapper exists, so call the code address directly.
- * register form: the arguments go in R0/R1 and the result comes back in R0. */
-static void guest_loc_8002774(u32 a1, u32 a2) {
-    R0 = a1;
-    R1 = a2;
-    GUEST_CALL(loc_8002774);
-}
-
-/* Sets up the sprite resource of the object at obj. The caller's r6..r12 are passed in
- * unchanged because none of the calls below change them. */
-void init_sprite_resource8(S2008450 *obj, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    obj->Flags = 0x23; /* object type tag */
-    guest_loc_8002774(8, A_unk_2024E8C);
-
-    call_sprite_setAnimation_object_initSpriteResource8(0, (uintptr_t)obj);
-    call_sprite_loadAnimationData_result_object_initSpriteResource8 anim =
-        call_sprite_loadAnimationData_object_initSpriteResource8((uintptr_t)obj);
-    obj = anim.r5;
-
-    call_sprite_noShadow_object_initSpriteResource8((uintptr_t)obj);
-    call_sprite_setPalette_object_initSpriteResource8(0, (uintptr_t)obj);
-    call_sprite_setPriority_8002E14_object_initSpriteResource8(2, obj);
-    call_slotList_storeHalfwordAndClearField_800306C_object_initSpriteResource8(0, obj);
-
-    call_sprite_setSubEntryPaletteBank_800304A_result_object_initSpriteResource8 bank =
-        call_sprite_setSubEntryPaletteBank_800304A_object_initSpriteResource8(0, (uintptr_t)obj);
-    call_sprite_setSubRecordFieldA_8003060_result_object_initSpriteResource8 field =
-        call_sprite_setSubRecordFieldA_8003060_object_initSpriteResource8(2, (uintptr_t)obj);
-
-    obj->CurState = 4; /* set the resource's status field */
-
-    call_object_stepSpriteResource8(bank.r2, field.r3, anim.r4, (uintptr_t)obj, r6, r7, r8, r9, r11, r12);
-}
-
-/* The last callee's registers and flags are left in place by its wrapper. */
 Next object_initSpriteResource8(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
     init_sprite_resource8(G(S2008450, R5), R6, R7, R8, R9, R11, R12);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -10233,19 +10151,28 @@ Next object_updateSpriteTimerState8(void) {
 
 /* ── sprite_call8002676ThenMakeUnscalable_811C10E ── */
 UnscalableResult clear_counter_and_unscale(ObjectHeader *sprite, u32 flag_word);
-void copy_chatbox_tiles(void);
+u32 copy_tile_block_copy_8002668(void);
 
 /* Run the chatbox tile copy, then clear the sprite's scale counter and make the
  * sprite unscalable.
- * Returns offset_or_mask, from clear_counter_and_unscale(). */
+ * Returns offset_or_mask, from clear_counter_and_unscale().
+ * flag_word is set by the last of these calls: copy_chatbox_tiles, clear_counter_and_unscale. */
+u32 copy_tiles_and_disable_scaling_with_flag_word(ObjectHeader *scale_counter_addr, u32 *flag_word) {
+    *flag_word = copy_tile_block_copy_8002668();
+    UnscalableResult unscalable_result = clear_counter_and_unscale(scale_counter_addr, *flag_word);
+    *flag_word = unscalable_result.flag_word;
+    return unscalable_result.offset_or_mask;
+}
+
+/* The same for callers that do not need flag_word. */
 u32 copy_tiles_and_disable_scaling(ObjectHeader *scale_counter_addr) {
-    copy_chatbox_tiles();
-    return clear_counter_and_unscale(scale_counter_addr, 0).offset_or_mask;
+    u32 flag_word = 0;
+    return copy_tiles_and_disable_scaling_with_flag_word(scale_counter_addr, &flag_word);
 }
 
 /* sprite_call8002676ThenMakeUnscalable_811C10E(r5 = sprite's scale counter); r2, r3 and r5 are left as the callees set them */
 Next sprite_call8002676ThenMakeUnscalable_811C10E(void) {
-    R3 = copy_tiles_and_disable_scaling(G(ObjectHeader, R5));
+    R3 = copy_tiles_and_disable_scaling_with_flag_word(G(ObjectHeader, R5), &R2);
     RETURN_TO_CALLER();
 }
 

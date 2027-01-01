@@ -252,8 +252,8 @@ static inline void call_PlaySoundEffect_camera_runScriptedMove(u32 sound_id, u32
 
 void get_camera_xyz(u32 *out_x, u32 *out_y, u32 *out_z);
 typedef struct {
-    u32 value;
-    u32 value2;
+    u32 camera_x;
+    u32 camera_y;
 } call_GetCameraXYZ_result;
 /* generated wrapper: GetCameraXYZ calls its typed function get_camera_xyz directly (C values, no guest registers) */
 static inline call_GetCameraXYZ_result call_GetCameraXYZ(void) {
@@ -287,91 +287,90 @@ static inline void call_sprite_runFrameAlternatingLists(void) {
 #define KEY_B 0x0002 /* keypad bit 1 (B): selects the second move table */
 #define KEY_L 0x0200 /* keypad bit 9 (L): cancels the scripted move */
 
-/* Index of the first entry in byte_808CA18 whose bits are all held in keys, or 8 if none. */
+enum {
+    MOVE_PHASE_START = 0,
+    MOVE_PHASE_RUNNING = 1,
+    DIRECTION_COUNT = 8,      /* entries per move table */
+    DELTA_ONE_UNIT = 1 << 16, /* one map unit in camera coordinates */
+    CANCEL_SOUND = 0x83,
+    /* distance from the key mask table to the camera delta table in ROM */
+    DELTA_TABLE_OFFSET = A_byte_808CA24 - A_byte_808CA18
+};
+
+/* State of the scripted camera move, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 Phase;
+} ScriptedMoveState;
+
+/* Index of the first entry in byte_808CA18 whose bits are all held in keys, or DIRECTION_COUNT if none. */
 static u32 find_scripted_direction(u32 keys) {
-    for (u32 i = 0; i < 8; i++) {
+    for (u32 i = 0; i < DIRECTION_COUNT; i++) {
         u32 mask = byte_808CA18[i];
         if ((keys & mask) == mask) {
             return i;
         }
     }
-    return 8;
+    return DIRECTION_COUNT;
 }
 
-/* One frame of the scripted camera move. Returns 0 if the L button cancelled it, else 1.
- * unk_r1 and unk_r2 are the caller's r1 and r2, passed through to the calls that use them. */
-static u32 camera_scriptedMoveStep(u32 unk_r1, u32 unk_r2) {
-    u32 state = A_unk_2000B40; /* byte +1 holds the move phase */
-    u32 phase = LD8(state + 1);
-    u32 r2_value = unk_r2; /* r2 as left by the last callee that set it */
+/* One frame of the scripted camera move. Returns 0 if the L button cancelled it, else 1. */
+static u32 camera_scriptedMoveStep(u32 position_src, u32 sound_param) {
+    ScriptedMoveState *state = (ScriptedMoveState *)&unk_2000B40;
 
-    if (phase == 0) {
+    if (state->Phase == MOVE_PHASE_START) {
         /* First frame of the move: reset the camera setup and read the sub-menu gfx. */
-        call_camera_writeUnk03_14_80301b2(0, unk_r1);
-        r2_value = call_submenu_loadSelectedEntryGfx(1);
-        phase = phase + 1;
-        ST8(state + 1, phase);
+        call_camera_writeUnk03_14_80301b2(0, position_src);
+        sound_param = call_submenu_loadSelectedEntryGfx(1);
+        state->Phase = MOVE_PHASE_RUNNING;
     }
 
-    /* Keypad state is read through the toolkit's pointer at +4. */
-    u32 keys = LD16(LD32(A_eToolkit + 4));
+    u32 keys = eToolkit.JoypadPtr->Held;
 
     if (keys & KEY_L) {
-        /* Cancel: clear the move phase, clear EVENT_9D4 (passed as r0 = 9, r1 = 0xD4),
-         * play the cancel sound and stop. */
-        ST8(state + 1, 0);
-        call_ClearEventFlagFromImmediate_camera_runScriptedMove(0x9, 0xD4);
-        call_PlaySoundEffect_camera_runScriptedMove(0x83, r2_value);
+        /* Cancel: clear the move phase and EVENT_9D4, play the cancel sound and stop. */
+        state->Phase = MOVE_PHASE_START;
+        call_ClearEventFlagFromImmediate_camera_runScriptedMove(EVENT_9D4 >> 8, EVENT_9D4 & 0xFF);
+        call_PlaySoundEffect_camera_runScriptedMove(CANCEL_SOUND, sound_param);
         return 0;
     }
 
     call_GetCameraXYZ_result cam = call_GetCameraXYZ();
-    u32 cam_x = cam.value;
-    u32 cam_y = cam.value2;
 
     /* Pick a scripted direction from the held keys. With no match the target is the
      * current camera position, and the raw key bits are passed on as the queue argument. */
     u32 dir = find_scripted_direction(keys);
-    u32 target_x = cam_x;
-    u32 target_y = cam_y;
+    u32 target_x = cam.camera_x;
+    u32 target_y = cam.camera_y;
     u32 queue_arg = keys;
-    if (dir < 8) {
-        u32 b_offset = (keys & KEY_B) ? 0x10 : 0;
-        Rec_camera_scriptedMoveStep_entry *entry =
-            G(Rec_camera_scriptedMoveStep_entry, A_byte_808CA24 + dir * 2 + b_offset);
-        s32 dx = LDS8((u32)(uintptr_t)entry);
-        s32 dy = LDS8((u32)(uintptr_t)entry + 1);
-        target_x = cam_x + ((u32)dx << 16);
-        target_y = cam_y + ((u32)dy << 16);
+    if (dir < DIRECTION_COUNT) {
+        /* The table for B held follows the normal one. */
+        u32 table_start = (keys & KEY_B) ? DIRECTION_COUNT : 0;
+        const Rec_camera_scriptedMoveStep_entry *deltas =
+            (const Rec_camera_scriptedMoveStep_entry *)(byte_808CA18 + DELTA_TABLE_OFFSET);
+        const Rec_camera_scriptedMoveStep_entry *delta = &deltas[table_start + dir];
+        target_x += delta->unk_00 * DELTA_ONE_UNIT;
+        target_y += delta->unk_01 * DELTA_ONE_UNIT;
         queue_arg = dir;
     }
 
-    /* register form: the 12-byte move record lives on the guest stack and its address is
-     * passed to sub_80303FC, which reads or writes it. */
-    SP -= 12;
-    Rec_position_outside_map_pos *record = G(Rec_position_outside_map_pos, SP);
-    ST32((u32)(uintptr_t)record, target_x);
-    ST32((u32)(uintptr_t)record + 4, target_y);
-    ST32((u32)(uintptr_t)record + 8, 0);
+    Rec_position_outside_map_pos target = {target_x, target_y, 0};
 
-    u32 reached = call_sub_80303FC(record);
-    if (reached != 0) {
-        /* Target reached: queue the move's sprite and keep the camera where it is. */
+    if (call_sub_80303FC(&target) != 0) {
+        /* Target is outside the map: queue the indexed sprite and keep the camera where it is. */
         queue_fixed_oam_entry(queue_arg);
-        call_SetCameraXYZ(cam_x, cam_y, 0);
+        call_SetCameraXYZ(cam.camera_x, cam.camera_y, 0);
     } else {
-        /* Still moving: put the camera at the target (the record may have been updated). */
-        call_SetCameraXYZ(LD32((u32)(uintptr_t)record), LD32((u32)(uintptr_t)record + 4),
-                          LD32((u32)(uintptr_t)record + 8));
+        /* Still on the map: put the camera at the target. */
+        call_SetCameraXYZ(target.unk_00, target.unk_04, target.unk_08);
     }
     call_sprite_runFrameAlternatingLists();
 
-    SP += 12;
     return 1;
 }
 
 /* camera_runScriptedMove: 0808C948-0808CA68 THUMB
- * r1 and r2 are passed through; the result is 0 if the move was cancelled, else 1. */
+ * The result is 0 if the move was cancelled, else 1. */
 Next camera_runScriptedMove(void) {
     u32 saved_r8 = R8; /* the original pushes r8 on entry and pops it back on exit */
     R0 = camera_scriptedMoveStep(R1, R2);

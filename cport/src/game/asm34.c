@@ -1427,7 +1427,7 @@ Next submenu_getRotatedEntryHalfword_812D854(void) {
 /* ── t4_transitionToTextState1C ── */
 ScreenFadeBytes read_screen_fade_bytes(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 pack_all_folder_result add_all_folder_chips_to_pack(void);
 
 enum {
@@ -1852,7 +1852,7 @@ enum {
     DIALOG_TIMER_FRAMES = 0xF0
 };
 
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 /* Store the caller's dialog parameter, start the NPC's text script and load its dialog timer.
  * Returns the timer value. */

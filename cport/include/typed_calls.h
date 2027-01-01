@@ -296,13 +296,17 @@ typedef struct {
 } RemoveActorScan;
 
 /* RunTextScriptNaviCustDialog */
+#define naviCustDialogScripts ((u16 *)(uintptr_t)A_TextScriptNaviCustDialog)   /* the NaviCust dialog's text script archive */
 typedef struct {
-    u32 tile_base;
-    u32 dialog_state;
-    OverworldNPCObject *text_cursor;
-    u32 transfer_size;
-    u32 transfer_dest;
+    u32 copied_size;  /* bytes of the last palette copy */
+    u32 carried_word; /* what that copy hands through */
 } NaviCustDialogResult;
+/* An object that counts frames before it opens a NaviCust dialog, as the three delay functions use it. */
+typedef struct {
+    u8 State;
+    u8 pad_01[0xD];
+    u16 DelayTicks;
+} NaviCustDialogDelayRecord;
 
 /* SetAIDataUnk0x48Flag */
 typedef struct {
@@ -3235,7 +3239,7 @@ typedef struct {
     u32 src;
     u32 dest;
     u32 size;
-    u32 saved_r3;
+    u32 carried_word; /* handed through unchanged */
     u32 num_words;
     bool carry;
 } CopyByEightWordsResult;
@@ -4293,12 +4297,15 @@ typedef struct {
     u32 r3;
 } PatternAttackResult_ai_spawnPatternObjects;
 
+/* aiCircusMan_setupStepAttackVars_80FEB64 */
+#define circusManTierTriples ((const u8 *)(uintptr_t)A_byte_80FEA68)   /* three bytes per difficulty tier: boost, timer, sub-step */
+
 /* ai_spawnRandomPatternAttacks */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
-    u32 battle;   /* r5: the battle object, as the last spawn call returned it */
+    u32 first_column; /* first byte of the row, mirrored for the other side */
+    u32 first_row;
+    u32 mirror_base;  /* last column when mirrored, else 0 */
+    u32 battle;       /* address of the battle object */
 } PatternAttackResult;
 
 /* ai_spawnSpreadStrikeObject_80D61A8 */
@@ -6837,11 +6844,14 @@ typedef struct {
     u32 r2, r4;
 } SweepResult_battle_sweepLinePanels;
 
+/* battle_updateTimedObject_80D4D34 */
+#define timedObjectHandlers ((u32 *)(uintptr_t)A_off_80D4D60)   /* the timed object's action handlers */
+
+/* submenu_chipSelectTryJackIn: try_jack_in_sub_8133D64 */
+#define jackInTurnActions ((const u32 *)(uintptr_t)A_byte_8133E34)   /* turn actions that the jack-in check looks up */
+
 /* battle_timedHitCheckUpdate */
-struct TimedHitResult {
-    u32 object;  /* address of the battle object */
-    u32 r10;
-};
+/* (no result: the object is changed in place) */
 
 /* battle_timerExpireKillSelfAndRelated */
 typedef struct {
@@ -8222,9 +8232,11 @@ typedef struct {
 
 /* object_spawnLinkedType3 */
 typedef struct {
-    u32 object;   /* r0: new object pointer, or 0 if the spawn failed */
-    u32 r1;       /* r1 after the call */
-    BattleObject *owner;    /* r5: restored to the caller's value */
+    u32 object;          /* address of the new object, or 0 if the spawn failed */
+    u32 link_value;      /* the copied alliance and direction, or the spawn's list value if it failed */
+    BattleObject *owner;
+    u32 neighbor_or_slot_mask; /* these two as the spawn itself returned them */
+    u32 z_or_pool_end;
 } SpawnLinkedResult_object_spawnLinkedType3;
 
 /* object_spawnLinkedType41Helper */
@@ -13515,9 +13527,9 @@ typedef struct {
 
 /* battle_beastOutTick_80A5B70 */
 typedef struct {
-    u32 r4;
-    u32 r5;
-    u32 r6;
+    u32 callerValue;
+    u32 object;     /* address of the beast-out map object */
+    u32 formParams; /* address of the form parameters */
 } beast_out_regs;
 
 /* battle_getValidChipIdAtR7_802E558 */
@@ -19164,7 +19176,7 @@ u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
 
-void run_chatbox_script_and_load_graphics(u32 archive, u32 script_idx, u32 palette_b); /* chatbox_runScript_803FDA4 */
+u32 run_chatbox_script_and_load_graphics(u16 *archive, u32 script_idx, u32 palette_flag); /* chatbox_runScript_803FDA4 */
 void battleObject_updateSpriteGfxForAll(void);
 u32 upload_changed_frame_tiles(Rec_load_anim_frame_tiles_obj *obj, u32 queue_word);
 u32 load_sprite_palette(u32 sprite);
@@ -19218,5 +19230,308 @@ enum { /* StateHandled */
     STATE_HEAL_EFFECT = 0x8,
     STATE_RUN_OBJECT_HANDLER = 0xC
 };
+
+/* battle_fixedPosGuiSpriteInit_811DA00 */
+typedef struct {
+    u32 x_or_sprite_id;    /* screen x, or the zero sprite id when there is no sprite */
+    u32 y_or_table_offset; /* screen y, or the variant's table offset when there is no sprite */
+    u32 priority_mask;
+    u32 sprite_block;
+} GuiSpriteInitResult;
+
+/* chatbox_8043164 */
+/* Values the frame leaves behind for its caller. */
+typedef struct {
+    u32 slotsDrawn;
+    u32 shiftOrDigit;
+    u32 scriptPos;
+    u32 keyBits;
+    u32 rowTilesOffset;
+} ChoiceFrame;
+
+/* chatbox_804330C */
+typedef struct {
+    u32 status;         /* 1 when a follow-up script was started, else 0 */
+    u32 lastRead;       /* the value the last step compared or looked up */
+    u32 cursor;
+    u32 shiftOrDigit;
+    u32 script;         /* where the text script continues */
+    u32 chatbox;
+    u32 keyBits;
+    u32 rowTilesOffset; /* offset of the cursor row's tile data in the chatbox */
+    bool carry, overflow;
+} DialInputResult;
+
+/* chatbox_80436E8 */
+/* The command in the text script: 0xFE, its kind, then the scripts to go on with. */
+typedef struct {
+    u8 Command;
+    u8 Kind;
+    u8 AcceptScript;
+    u8 RefuseScript;
+    u8 CancelScript;
+} NumberEntryCommand;
+
+/* chatbox_80436E8 */
+/* Where the text script goes on. */
+typedef struct {
+    u32 new_script; /* 1 if another script starts */
+    const u8 *script;
+} NumberEntryResult;
+
+/* chatbox_queueEntryToTable_804312C */
+typedef struct {
+    u32 status;      /* always 1 when an entry is queued */
+    u32 cursor;      /* chatbox offset of the last word written */
+    u32 record_next; /* source pointer advanced past this record */
+} ChatboxQueueResult;
+
+/* chatbox_stateStep_804A024 */
+/* Chatbox script state; layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 Step;
+} ChatboxScript;
+
+/* e_condInitSceneListSetup */
+/* The scene-list object, layout as this function uses it. Entries are 2 bytes each. */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+    u8 pad_02[14];
+    u8 EntryCount;
+    u8 pad_11[2];
+    u8 unk_13;
+    u8 pad_14[28];
+    u8 Entries[];
+} SceneListObject;
+
+/* gfx_renderAnimTileSheet_8001C94 */
+/* One frame of a tile sheet animation, layout as this function uses it. */
+typedef struct {
+    const u16 *tiles; /* tile descriptors of the frame */
+} AnimTileSheetFrame;
+
+/* gui_initIndexedSprite */
+/* What the function hands back. The first three values depend on whether the index has a sprite. */
+typedef struct {
+    u32 xOrNoneMark;           /* x position, or 1 when there is no sprite */
+    u32 yOrActiveMark;         /* y position, or 1 when there is no sprite */
+    u32 positionOffsetOrTable; /* offset into the position table, or the sprite ID table's address */
+    u32 spriteBlock;           /* sprite block found while placing it, else the value passed in */
+    bool carry;
+    bool overflow;
+} IndexedSpriteResult;
+
+/* initObjectGuiSpriteVariant */
+/* Object that carries a GUI sprite, layout as this function uses it. */
+typedef struct {
+    u8 Flags;
+    u8 pad_01[4];
+    u8 Variant; /* 0x05: picks the sprite's look, 0 to 4 */
+    u8 pad_06[6];
+    u8 unk_0C;
+    u8 pad_0D[3];
+    u8 Animation; /* 0x10 */
+    u8 pad_11[9];
+    u16 X; /* 0x1A */
+    u8 pad_1C[2];
+    u16 Y; /* 0x1E */
+} GuiSpriteObject;
+
+/* initObjectGuiSpriteVariant */
+typedef struct {
+    u32 value;               /* the byte stored at the end */
+    u32 y;                   /* start y coordinate */
+    u32 priorityMask;        /* left by the priority setter */
+    SpriteBlock coordinates; /* sprite sub-entry that received the coordinates */
+} GuiSpriteVariantResult;
+
+/* initSpriteVariant */
+typedef struct {
+    u32 object_addr;   /* address of the object that was set up */
+    u32 color_shader;  /* shader applied to the sprite */
+    u32 kind;          /* the object's variant kind byte */
+    u32 nudge_scratch; /* left over from the Y position adjustment */
+    u32 sprite_offset; /* offset of the sprite block that received the shader */
+} SpriteVariantResult;
+
+/* link_chooseOfTwoAndSync_812F628 */
+/* Final r0-r3 and flags. C/V are expressed as the operands of an ADDS, N/Z as a result value. */
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 addLhs, addRhs;
+    u32 flagValue;
+} LinkMenuResult;
+
+/* link_waitBothRecordsThenAdvancePuzzle_812F858 */
+/* r0-r3 as the routine leaves them, plus its final flags expressed as the
+ * two addends of an ADDS that produces exactly those flags. */
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 flag_lhs, flag_rhs;
+} PuzzleStepResult;
+
+/* object_initIndexedVariantSprite_811D530 */
+typedef struct {
+    u32 x; /* screen position given to the sprite */
+    u32 y;
+    u32 coordinate_offset;    /* byte offset of the variant's position table entry */
+    SpriteBlock sprite_block; /* sprite sub-entry that received the position */
+    u32 object_addr;          /* address of the object that was set up */
+} VariantSpriteResult_object_initIndexedVariantSprite_811D530;
+
+/* object_setupGuiSpriteVariantA_811DAF0 */
+/* A GUI object that shows one of several variants of this sprite. */
+typedef struct {
+    u8 state; /* 0x00 */
+    u8 pad_01[4];
+    u8 variant; /* 0x05: byte offset into the table of positions, and index of the time */
+    u8 pad_06[6];
+    u16 time; /* 0x0C */
+} GuiSpriteVariant;
+
+/* object_setupVariantSprite */
+typedef struct {
+    u32 flipMask; /* flip bits mask; 1 for a variant without a sprite */
+    u32 frame;    /* new current frame; 1 for a variant without a sprite */
+    u32 flipBits; /* flip bits now set; the sprite table's address for a variant without a sprite */
+    u32 sprite;   /* address of the sprite data; unchanged for a variant without a sprite */
+} VariantSpriteResult;
+
+/* sceneUpdate_804A078 */
+/* Scene state, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x22];
+    u16 ChipId; /* chip whose data is queued when the scene is torn down */
+} SceneUpdateRecord;
+
+/* screenFadeUpdateTick_8049F32 */
+/* layout as this function uses it: the work struct that controls the screen fade sequence */
+typedef struct {
+    u8 unk_00;
+    u8 Step;
+} ScreenFadeWork;
+
+/* sprite_initGuiSprite1E_811DB7C */
+typedef struct {
+    u32 screenX;
+    u32 screenY;
+    u32 priorityMask;
+    u32 spriteBlock;
+} GuiSpriteSetup_sub_811DB7C;
+
+/* sprite_initGuiSprite8E_811D410 */
+typedef struct {
+    u32 scale;         /* the value stored in the object's Scale byte */
+    NudgeResult nudge; /* what the per-state vertical offset lookup produced */
+    u32 spriteBlock;   /* sprite sub-entry that received the coordinates */
+} GuiSpriteInitResult_sprite_initGuiSprite8E_811D410;
+
+/* sprite_spawnEffect */
+/* What the spawner leaves for its caller: the screen position, the sprite priority
+ * mask, the sprite block that was positioned, and the block offset and record address
+ * whose sum sets the final flags. */
+typedef struct {
+    u32 x, y;
+    u32 priorityMask;
+    u32 block;
+    u32 recordAddress;
+} SpawnEffectResult;
+
+/* sub_8001C52 */
+/* One tile to change: where in the layer (in bytes), and its new tile and flip bits. */
+typedef struct {
+    u32 offset;
+    u32 tile;
+} MapTileChange;
+
+/* sub_8049F8A */
+/* The object this chatbox step works on: layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+} ChatboxStepRecord;
+
+/* t4_dispatchAndUpdateChoiceOam */
+/* What the sub-state handler leaves for the rest of the frame. */
+typedef struct {
+    SubMenu *menu;
+    u32 jump_offset;
+    u32 restart_flag;
+} ChoiceDispatchResult;
+
+/* battle_preInitSetupState */
+/* layout as this function uses it, for the bytes that Joypad has no member for */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+    u8 pad_02[0x2E];
+    u8 Entries[]; /* two bytes per entry, closed by an end marker */
+} BattlePreInitState;
+
+/* battle_setupBegin */
+/* layout as this function uses it: the state block of the battle-start handler */
+typedef struct {
+    Joypad joypad;
+    u8 pad_14[0x7C];
+    u8 List[]; /* 2-byte entries */
+} BattleSetupState;
+
+/* battle_waitChatboxThenInit */
+/* layout as this function uses it: the battle module's state block */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+} BattleWaitModuleState;
+
+/* reloadCurNaviBaseStats_8120df0 */
+/* The result other files see, and the address of the last record looked up. */
+typedef struct {
+    ReloadNaviResult result;
+    u32 lookup_address;
+} ReloadOutcome;
+
+/* aiAttack_tickChargeAndFireShot_80EE748 */
+/* What the step hands back; each value changes only when the shot is spawned. */
+typedef struct {
+    u32 shotDamage; /* damage plus attack boost */
+    u32 spawnPanelX;
+    u32 spawnElement;
+    u32 spawnParams;
+} ChargeShotValues;
+
+/* battleObject_chipSelectAnimTick_8029C08 */
+/* Values of the affine setup that this function hands back to its caller. */
+typedef struct {
+    u32 tableIndex;
+    u32 scaleY;
+} ChipSelectTransform;
+
+/* battle_waitLinkResultSyncTick_8009BC8 */
+/* Everything one tick of the wait produces. */
+typedef struct {
+    WaitSyncResult sync;
+    RandomChipResult restored_pick; /* filled only when the partner's records were restored */
+    u32 count_or_tracked_id;        /* filled by the setup tick and the waiting ticks */
+    u32 buffer_or_sync_id;          /* filled by the setup tick and the waiting ticks */
+    u32 source_address;
+    u32 dest_address;
+} LinkSyncTick_battle_waitLinkResultSyncTick_8009BC8;
+
+/* check_playerCanAdvanceForward_8034C36 */
+/* The gate's verdict, plus what its last lookups worked with. */
+typedef struct {
+    bool allowed;
+    u32 compared_with; /* fade state compared against, event flag bit, or game state address */
+    u32 flag_address;  /* address of the last tested event flag's byte, 0 if no flag was tested */
+} PlayerAdvanceCheck;
+
+/* sprite_dispatchObjectUpdate_811BDCC */
+typedef struct {
+    u32 object;         /* address of the updated object */
+    u32 record_address; /* status table, or the palette record if the sprite advanced */
+    u32 last_index;     /* handler's result, or the last sub-frame read if the sprite advanced */
+} SpriteDispatchResult;
 
 #endif

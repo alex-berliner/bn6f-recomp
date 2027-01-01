@@ -6916,71 +6916,40 @@ Next battle_init_80052D8(void) {
 /* Subsystem index of the map entry handler that cbGameState_80050EC triggers. */
 #define SUBSYSTEM_MAP_ENTRY 0xC
 
-/* Fill word for the logo screen state block, written at the end of a battle. */
-#define LOGO_SCREEN_STATE_FILL_WORD 0x2180
+/* Number of bytes filled from the start of the logo screen state at the end of a battle. */
+#define LOGO_SCREEN_FILL_SIZE 0x2180
 
-/* Register-form helpers: every callee in this sequence is a game function that
- * has no typed C interface yet, so each is invoked through the guest registers. */
-
-/* register form: calls chatbox_8040818 outside this file, which has no typed C interface yet */
-static void call_chatbox_8040818_sub_800531C(void) {
-    GUEST_CALL(chatbox_8040818);
-}
-
-/* register form: calls FreeAllObjectsOfSpecifiedTypes outside this file, which has no typed C interface yet */
-void free_objects_of_type(u32 typeBits) {
-    R0 = typeBits;
-    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-}
-
-/* register form: calls npc_clearOverworldNpcStateWord_8004702 outside this file, which has no typed C interface yet */
-static void call_sub_8004702_sub_800531C(void) {
-    GUEST_CALL(npc_clearOverworldNpcStateWord_8004702);
-}
-
-/* register form: calls zeroFill_80024A2 outside this file, which has no typed C interface yet */
-static void call_zero_fill_80024A2_sub_800531C(void) {
-    GUEST_CALL(zeroFill_80024A2);
-}
-
-/* register form: calls scenario_initEffectState_8003962 outside this file, which has no typed C interface yet */
-static void call_scenario_initEffectState(void) {
-    GUEST_CALL(scenario_initEffectState_8003962);
-}
-
-/* register form: calls zeroFill_8003AB2 outside this file, which has no typed C interface yet */
-static void call_zero_fill_8003AB2_sub_800531C(void) {
-    GUEST_CALL(zeroFill_8003AB2);
-}
-
-/* register form: calls RandomizeExtraToolkitPointers outside this file, which has no typed C interface yet */
-static void call_randomize_extra_toolkit_pointers(void) {
-    GUEST_CALL(RandomizeExtraToolkitPointers);
-}
-
+u32 hide_chatbox_visible(void);
+u32 free_object_types(u32 type_mask);
+NpcResetResult clear_overworld_npc_active_words(void);
+void zero_fill_struct200a6a0(void);
+EffectInitFlags init_effect_state_with_flags(bool carry, bool overflow);
+InitStruct2001010Flags init_work_area(bool carry, bool overflow);
+u32 randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers(void);
 void init_battle_structs_and_vram(BattleSettingsRecord *settings);
+void word_fill_WordFill(u32 dest, u32 size, u32 value);
 
-/* register form: calls WordFill outside this file, which has no typed C interface yet */
-void word_fill(u32 dst, u32 word, u32 count) {
-    R0 = dst;
-    R1 = word;
-    R2 = count;
-    GUEST_CALL(WordFill);
+/* Free every active object of the types in the mask. */
+void free_objects_of_type(u32 typeBits) {
+    free_object_types(typeBits);
 }
 
-/* End-of-battle teardown: free the chatbox and all battle objects, reset the
+/* End-of-battle teardown: hide the chatbox and free all battle objects, reset the
  * misc state blocks, then switch the game state to the map entry subsystem
  * (the handler cbGameState_80050EC waits for battle main to end and then
  * triggers the map entry), rebuild the battle structures/VRAM one last time,
- * and fill the logo screen state buffer with the logo fill word. */
-void finish_battle_and_enter_map(void) {
-    call_chatbox_8040818_sub_800531C();
+ * and fill the logo screen state buffer with all ones. */
+static void finish_battle_and_enter_map(void) {
+    hide_chatbox_visible();
     free_objects_of_type(BATTLE_OBJECT_TYPE_MASK);
-    call_sub_8004702_sub_800531C();
-    call_zero_fill_80024A2_sub_800531C();
-    call_scenario_initEffectState();
-    call_zero_fill_8003AB2_sub_800531C();
-    call_randomize_extra_toolkit_pointers();
+    clear_overworld_npc_active_words();
+    zero_fill_struct200a6a0();
+
+    /* the condition flags these two hand on are not used after the teardown */
+    EffectInitFlags effectFlags = init_effect_state_with_flags(false, false);
+    init_work_area(effectFlags.carry, effectFlags.overflow);
+
+    randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers();
 
     GameState *gameState = eToolkit.GameStatePtr;
 
@@ -6989,11 +6958,13 @@ void finish_battle_and_enter_map(void) {
 
     init_battle_structs_and_vram((BattleSettingsRecord *)gameState->CurBattleDataPtr);
 
-    word_fill(A_eLogoScreenState, LOGO_SCREEN_STATE_FILL_WORD, ~0u);
+    word_fill_WordFill(A_eLogoScreenState, LOGO_SCREEN_FILL_SIZE, ~0u);
 }
 
 Next endBattleAndEnterMap_800531C(void) {
+    u32 return_address = LR;
     finish_battle_and_enter_map();
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 
@@ -10391,9 +10362,9 @@ static void check_then_start_battle(void) {
 /* checkThenStartBattle_8005A8C: checks the field-state guards and, if all pass,
  * starts the queued battle and fades the screen. */
 Next checkThenStartBattle_8005A8C(void) {
-    u32 saved_object = R5;
+    u32 saved_object = R5, saved_r7 = R7;
     check_then_start_battle();
-    R5 = saved_object;
+    R5 = saved_object, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

@@ -155,7 +155,7 @@ Next crt0_start_800027C(void) {
 void install_comm_interrupt_handlers(void);
 
 /* Install the link cable's interrupt handlers. The ROM entry of init_installCommIntrHandlers, which runs from IWRAM. */
-static void install_link_interrupts(void) {
+void install_link_interrupts(void) {
     install_comm_interrupt_handlers();
 }
 

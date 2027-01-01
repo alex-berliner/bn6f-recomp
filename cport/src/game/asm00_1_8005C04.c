@@ -6587,7 +6587,7 @@ void copy_chatbox_blocks(void);
 
 /* Reset the battle subsystems for a match start, then set the battle state
  * index so the battle dispatch phase runs next. */
-static void battle_initForMatchStart(BattleState *battleState) {
+void battle_initForMatchStart(BattleState *battleState) {
     call_clearBattleObjectLinkedLists_800318C();
     call_InitializeT1BattleObjectStructs();
     call_InitializeT3BattleObjectStructs();
@@ -6619,7 +6619,8 @@ void reveal_field_columns(BattleState *battle_state);
 
 /* Runs the handler of the current battle phase. The address of the battle state and
  * the two buffer values are only handed on to the cue phase. */
-static void dispatch_battle_phase(BattleState *battle_state, u32 battle_state_address, u32 buffer_a, u32 buffer_b) {
+void dispatch_battle_phase_battle_dispatchPhase_8007978(BattleState *battle_state, u32 battle_state_address,
+                                                        u32 buffer_a, u32 buffer_b) {
     switch (battle_state->StatePhase) {
     case PHASE_CUE:
         cue_then_set_state4(battle_state, battle_state_address, buffer_a, buffer_b);
@@ -6641,7 +6642,7 @@ static void dispatch_battle_phase(BattleState *battle_state, u32 battle_state_ad
 /* battle_dispatchPhase_8007978: r5 = battle state; r6 and r7 are passed through to the cue phase. */
 Next battle_dispatchPhase_8007978(void) {
     u32 saved_r4 = R4;
-    dispatch_battle_phase(G(BattleState, R5), R5, R6, R7);
+    dispatch_battle_phase_battle_dispatchPhase_8007978(G(BattleState, R5), R5, R6, R7);
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -6808,7 +6809,7 @@ enum {
  * Clears hit data, resets object/panel lists, initialises the logo-sprite
  * decompressor, optionally loads extra sprite data, empties the enemy fade-in
  * queue, and advances the battle state so the main loop runs the battle update. */
-static void setup_battle_entry(BattleState *battle_state, u32 panel_update_value, u32 panel_refresh_arg) {
+void setup_battle_entry(BattleState *battle_state, u32 panel_update_value, u32 panel_refresh_arg) {
     collision_reset_all_hit_data();
     init_refresh_panel_params(panel_update_value, panel_refresh_arg);
     clear_battle_object_linked_lists();

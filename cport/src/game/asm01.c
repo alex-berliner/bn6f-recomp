@@ -232,7 +232,8 @@ enum { HANDLER_EXCHANGE = 0x0, HANDLER_UPDATE = 0x4, HANDLER_UPDATE_ALT = 0x8, H
  * handler jump table. The mode is passed through. The handler slot receives the address of the selected
  * handler, or the slot value the link update hands back.
  * stateEntry is set by the last of these calls: exchange_link_packets, update_battle_link; it stays as it is when there is none. */
-static void run_state_handler(S203CBE0 *mode, Struct203F7D8 *link, u32 *handlerSlot, u32 *stateEntry) {
+void run_state_handler_eStruct200BC30_dispatchStateHandler_801FEEE(S203CBE0 *mode, Struct203F7D8 *link,
+                                                                   u32 *handlerSlot, u32 *stateEntry) {
     u32 jumpOffset = read_jump_offset00().offset_byte;
     u32 handler = off_801FF08[jumpOffset / sizeof(*off_801FF08)]; /* Handler jump table */
 
@@ -257,13 +258,13 @@ static void run_state_handler(S203CBE0 *mode, Struct203F7D8 *link, u32 *handlerS
 void dispatch_state_handler(S203CBE0 *ctx, Struct203F7D8 *link) {
     u32 stateEntry = 0;
     u32 handlerSlot;
-    run_state_handler(ctx, link, &handlerSlot, &stateEntry);
+    run_state_handler_eStruct200BC30_dispatchStateHandler_801FEEE(ctx, link, &handlerSlot, &stateEntry);
 }
 
 /* eStruct200BC30_dispatchStateHandler_801FEEE: r0 = context -> handler runs, r0 clobbered */
 Next eStruct200BC30_dispatchStateHandler_801FEEE(void) {
     u32 savedLink = R4, savedPacket = R5;
-    run_state_handler(G(S203CBE0, R0), G(Struct203F7D8, R4), &R2, &R3);
+    run_state_handler_eStruct200BC30_dispatchStateHandler_801FEEE(G(S203CBE0, R0), G(Struct203F7D8, R4), &R2, &R3);
     R4 = savedLink;
     R5 = savedPacket;
     RETURN_TO_CALLER();
@@ -649,7 +650,7 @@ Next battleObject_checkTerminateFlagAndDispatch_8020140(void) {
 
 /* ── eStruct2038160_getBattleTerminate01 ── */
 /* Read the battle termination flag. */
-static u8 get_battle_terminate_01(void) {
+u8 get_battle_terminate_01(void) {
     return eStruct2038160_BattleTerminate01;
 }
 

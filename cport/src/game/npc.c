@@ -395,50 +395,41 @@ Next npc_waitTimer_809e6c8(void) {
 }
 
 /* ── npc_doNonCutsceneMovement_809E6DC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: npc_runSecondaryScriptMaybe_809ebf8 has no typed C interface yet */
-static inline void call_npc_runSecondaryScriptMaybe_809ebf8_npc_doNonCutsceneMovement_809E6DC(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(npc_runSecondaryScriptMaybe_809ebf8);
-}
+u32 begin_walk_step(OverworldNPCObject *npc, u32 z_radius_reach);
+void update_npc_walk(OverworldNPCObject *npc, u32 z_radius_reach);
+void do_vertical_movement(OverworldNPCObject *npc);
+void do_diagonal_movement(OverworldNPCObject *npc);
+void run_npc_secondary_script(u32 npc);
 
-/* The r2 and r5 a movement step leaves behind; the secondary script takes them. */
-typedef struct {
-    u32 r2;
-    u32 object;
-} NpcStepResult;
+/* Movement steps in ActionStep, as byte offsets into the step table. */
+enum { STEP_WALK_INIT = 0, STEP_WALK_UPDATE = 4, STEP_VERTICAL_MOVE = 8, STEP_DIAGONAL_MOVE = 12 };
 
-/* register form: calls a movement step through its code address and collects the
- * r2/r5 it leaves for the secondary script. */
-static NpcStepResult run_npc_movement_step(u32 movement_flag, u32 r2, u32 object, u32 step) {
-    NpcStepResult result;
+/* Non-cutscene NPC movement: run the current movement step (walk init, walk update,
+ * vertical or diagonal, chosen by ActionStep), then the NPC's secondary script. */
+static void npc_do_non_cutscene_movement(OverworldNPCObject *npc, u32 npc_address, u32 z_radius_reach) {
+    switch (npc->ActionStep) {
+    case STEP_WALK_INIT:
+        begin_walk_step(npc, z_radius_reach);
+        break;
+    case STEP_WALK_UPDATE:
+        update_npc_walk(npc, z_radius_reach);
+        break;
+    case STEP_VERTICAL_MOVE:
+        do_vertical_movement(npc);
+        break;
+    case STEP_DIAGONAL_MOVE:
+        do_diagonal_movement(npc);
+        break;
+    default:
+        break; /* past the step table: out of domain */
+    }
 
-    R0 = movement_flag;
-    R2 = r2;
-    R5 = object;
-    R7 = step;
-    GUEST_CALL_ADDR(step);
-
-    result.r2 = R2;
-    result.object = R5;
-    return result;
-}
-
-/* Non-cutscene NPC movement: run the current movement step (init, update, vertical
- * or diagonal, chosen by MovementFlag_0a as a jump table offset), then the NPC's
- * secondary script. */
-static void npc_do_non_cutscene_movement(u32 r2, u32 object) {
-    u32 movement_flag = LD8(object + oOverworldNPCObject_ActionStep);
-    u32 step = LD32(A_jt_809E6F0 + movement_flag);
-    NpcStepResult after_step = run_npc_movement_step(movement_flag, r2, object, step);
-
-    call_npc_runSecondaryScriptMaybe_809ebf8_npc_doNonCutsceneMovement_809E6DC(after_step.r2, after_step.object);
+    run_npc_secondary_script(npc_address);
 }
 
 /* npc_doNonCutsceneMovement_809E6DC(r2, r5 = NPC object) -> r5, r10, r11 (left by the callee) */
 Next npc_doNonCutsceneMovement_809E6DC(void) {
-    npc_do_non_cutscene_movement(R2, R5);
+    npc_do_non_cutscene_movement(G(OverworldNPCObject, R5), R5, R2);
     RETURN_TO_CALLER();
 }
 
@@ -467,7 +458,7 @@ typedef struct {
  * directions move). Sets the step's target, its length in frames at
  * MovementSpeed and the per-frame deltas, then hands over to the walking
  * update. Returns what rebuilding the interaction area returns. */
-static u32 begin_walk_step(OverworldNPCObject *npc, u32 z_radius_reach) {
+u32 begin_walk_step(OverworldNPCObject *npc, u32 z_radius_reach) {
     /* Target position in pixels, added as 16.16 fixed point */
     const NPCStepOffset *offset = &NPCMovementIterationDeltas[npc->MovementDirection];
     npc->NextYBackup = *(u32 *)&npc->X + (offset->x << 16); /* target X */
@@ -564,7 +555,7 @@ static void advance_npc_target(OverworldNPCObject *npc) {
 
 /* Per-frame update of a walking NPC outside cutscenes. A blocked NPC does not
  * move this frame; NPCs with collision disabled are never checked for that. */
-static void update_npc_walk(OverworldNPCObject *npc, u32 z_radius_reach) {
+void update_npc_walk(OverworldNPCObject *npc, u32 z_radius_reach) {
     if (!(npc->UnkFlags_60 & OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION_0x10)) {
         if (call_check_npc_blocked(npc) != 0) {
             refresh_npc_interaction_area(npc, z_radius_reach);

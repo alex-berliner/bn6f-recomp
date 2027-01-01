@@ -1757,33 +1757,45 @@ Next pickBBSMsgForMapGroup_80A5764(void) {
 }
 
 /* ── battleObject_dispatchAICustomOp_80A57AC ── */
-/* Calls through a code address read from a table. Register form: the table
- * slot address and the table index come in as the first two parameters and are
- * placed in r0 and r1 for the callee. The handler address is read from the
- * slot (the table is indexed unscaled, as the original does), and the call goes
- * through that address with lr set to the return point, as bx-based dispatch
- * does. */
-static void call_guest_addr(u32 target, u32 index) {
-    /* register form: no struct for the custom-op handler table */
-    target = LD32(target + index);
-    GUEST_CALL_ADDR(target);
+enum {
+    SHRINE_STATE_INIT = 0,    /* set up the player object for the Beast Out shrine */
+    SHRINE_STATE_UPDATE = 4,  /* per-frame Beast Out Power Attack playback */
+    SHRINE_STATE_RELEASE = 8, /* free the overworld map object */
+};
+
+u32 initPlayerBeastOutShrine(OverworldMapObject *obj, Rec_copy_position_offset_player *ai_state, u32 camera_moved_in,
+                             u32 setup_context);
+SpriteUpdateResult updateBeastOutPwrAtk(OverworldMapObject *obj, Rec_copy_position_offset_player *owner,
+                                        u32 camera_moved_in, u32 setup_context);
+UnscalableResult release_map_object_on_custom_op(OverworldMapObject *map_object);
+
+/* Run the Beast Out shrine object's handler for its current state. The init and
+ * update handlers work with the shared unk_2011A90 buffer. */
+static void dispatch_ai_custom_op(OverworldMapObject *obj, u32 camera_moved, u32 setup_context) {
+    Rec_copy_position_offset_player *shared_state = (Rec_copy_position_offset_player *)&unk_2011A90;
+
+    switch (obj->CurState) {
+    case SHRINE_STATE_INIT:
+        initPlayerBeastOutShrine(obj, shared_state, camera_moved, setup_context);
+        break;
+    case SHRINE_STATE_UPDATE:
+        updateBeastOutPwrAtk(obj, shared_state, camera_moved, setup_context);
+        break;
+    case SHRINE_STATE_RELEASE:
+        release_map_object_on_custom_op(obj);
+        break;
+    default: /* past the end of the handler table: out of domain */
+        break;
+    }
 }
 
-/* Look up the AI custom-op handler for this AI data by its B-button ability
- * byte and call it. The handler receives the AI data and the table index, and
- * leaves its results in the guest registers. */
-static void dispatch_ai_custom_op(AIData *aiData) {
-    u32 abilityIndex = aiData->BLeftAbility;
-    call_guest_addr(A_off_80A57C0, abilityIndex);
-}
-
-/* Dispatch the AI custom op for the AI data in r5. r6 is set to the
- * shared unk_2011A90 buffer before the handler runs, and the caller's return
- * address is restored afterward. */
+/* Dispatch the state handler of the object in r5. r6 is set to the shared
+ * unk_2011A90 buffer, and the caller's return address is restored afterward. */
 Next battleObject_dispatchAICustomOp_80A57AC(void) {
-    u32 returnAddr = LR;
+    u32 returnAddr = LR, camera_moved = R4, object = R5, saved_r7 = R7;
     R6 = A_unk_2011A90;
-    dispatch_ai_custom_op(G(AIData, R5));
+    dispatch_ai_custom_op(G(OverworldMapObject, R5), R4, R7);
+    R4 = camera_moved, R5 = object, R7 = saved_r7;
     LR = returnAddr;
     RETURN_TO_CALLER();
 }
@@ -2497,30 +2509,46 @@ Next battle_copyActorIndexToBattleFlags_80A5A5C(void) {
 
 /* ── battle_beastOutDispatch_80A5AD4 ── */
 /* battle_beastOutDispatch_80A5AD4: 080A5AD4-080A5AF8 THUMB, bn6f asm29.s:1766
- * Runs the beast-out handler selected by the state byte of the battle object.
- * The handler table is indexed by that byte, as in the original (not scaled by 4).
- * The handler sets the output registers. */
+ * Runs the beast-out handler selected by the state byte of the object. */
 
-/* register form: the handler is reached through a code address (mov lr, pc; bx r0).
- * It runs with r0 = handler address, r1 = state offset, r6 = work area. */
-void call_beast_out_handler(u32 handler, u32 state, u32 work_area) {
-    R0 = handler;
-    R1 = state;
-    R6 = work_area;
-    GUEST_CALL_ADDR(handler);
+BeastOutInitRegs beastOutInit(u32 savedWord, OverworldMapObject *beastOut,
+                              Rec_load_beast_out_form_params_dest *formParams);
+beast_out_regs beast_out_tick_battle_beastOutTick_80A5B70(u32 entry_r4, u32 entry_r5, u32 entry_r6);
+UnscalableResult free_overworld_map_object_sub_80A5C6C(OverworldMapObject *map_object);
+
+static BeastOutInitRegs beast_out_dispatch(u32 savedWord, OverworldMapObject *beastOut) {
+    /* the values the handlers may replace; freeing the object leaves them as they are */
+    BeastOutInitRegs result = {savedWord, (uintptr_t)beastOut, A_unk_2011A90};
+
+    /* the state byte is at the same place as in a battle object */
+    switch ((beastOut)->CurState) {
+    case CUR_STATE_INITIALIZE:
+        result = beastOutInit(savedWord, beastOut, (Rec_load_beast_out_form_params_dest *)&unk_2011A90);
+        break;
+    case CUR_STATE_UPDATE: {
+        beast_out_regs ticked =
+            beast_out_tick_battle_beastOutTick_80A5B70(result.callerValue, result.object, result.formParams);
+
+        result.callerValue = ticked.callerValue;
+        result.object = ticked.object;
+        result.formParams = ticked.formParams;
+        break;
+    }
+    case CUR_STATE_DESTROY:
+        free_overworld_map_object_sub_80A5C6C(beastOut);
+        break;
+    default:
+        break; /* past the handler table: out of domain */
+    }
+    return result;
 }
 
-static void beast_out_dispatch(BattleObject *object) {
-    /* the current state byte selects the handler */
-    u32 state = object->CurState;
-    /* Beast-out handler table, entries are Thumb addresses (bit 0 set) */
-    u32 handler = off_80A5AE8[state / sizeof(*off_80A5AE8)];
-    call_beast_out_handler(handler, state, A_unk_2011A90);
-}
-
-/* battle_beastOutDispatch_80A5AD4: inputs r5 (battle object), r10, lr */
+/* battle_beastOutDispatch_80A5AD4: inputs r5 (beast-out object), r10, lr */
 Next battle_beastOutDispatch_80A5AD4(void) {
-    beast_out_dispatch(G(BattleObject, R5));
+    BeastOutInitRegs regs = beast_out_dispatch(R4, G(OverworldMapObject, R5));
+    R4 = regs.callerValue;
+    R5 = regs.object;
+    R6 = regs.formParams;
     RETURN_TO_CALLER();
 }
 
@@ -2891,9 +2919,9 @@ beast_out_regs beast_out_tick_battle_beastOutTick_80A5B70(u32 entry_r4, u32 entr
 
 Next battle_beastOutTick_80A5B70(void) {
     beast_out_regs out = beast_out_tick_battle_beastOutTick_80A5B70(R4, R5, R6);
-    R4 = out.r4;
-    R5 = out.r5;
-    R6 = out.r6;
+    R4 = out.callerValue;
+    R5 = out.object;
+    R6 = out.formParams;
     RETURN_TO_CALLER();
 }
 
@@ -17823,27 +17851,7 @@ call_GetPositiveSignedRNG_battle_tryEncounter_80AA4C0(void) {
     return (call_GetPositiveSignedRNG_result_battle_tryEncounter_80AA4C0){result.value, result.seed_shl1};
 }
 
-typedef struct {
-    Rec_get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings_battle_settings *r0;
-    u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_pickBattleSettingsEntry_80AA5F4_result;
-/* register form: generated wrapper: pickBattleSettingsEntry_80AA5F4 has no typed C interface yet */
-static inline call_pickBattleSettingsEntry_80AA5F4_result call_pickBattleSettingsEntry_80AA5F4(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(pickBattleSettingsEntry_80AA5F4);
-    return (call_pickBattleSettingsEntry_80AA5F4_result){
-        G(Rec_get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings_battle_settings, R0),
-        R2,
-        R4,
-        R5,
-        R6,
-        R7,
-        R8,
-        R9,
-        R10,
-        R11,
-        R12};
-}
+PickResult_pickBattleSettingsEntry_80AA5F4 pick_battle_settings_entry(u32 filter, u32 r4, u32 r5, u32 r6, u32 r7);
 
 u32 get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings(
     Rec_get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings_battle_settings *battle_settings);
@@ -17859,157 +17867,178 @@ static inline u32 call_GetCurPETNaviStatsHword(u32 which_navi, u32 which_stat) {
     return get_cur_pet_navi_stats_hword(which_navi, which_stat).value;
 }
 
-/* battle_tryEncounter_80AA4C0 (0x080AA4C0): roll for a random battle on a step.
- * Returns the chosen BattleSettings pointer, or 0 if no battle starts.
- * Also returns the final r2, which the original leaves set by its last
- * instruction or by the last battle-settings pick. */
+enum {
+    STEPS_PER_ENCOUNTER_CHECK = 0x40,
+    ENCOUNTER_CLASS_NONE = 7,
+    MAX_STEP_BUCKET = 0x10,
+    ENCOUNTER_ROLL_MASK = 0x1F,
+    ROM_ADDRESS_PAGE = 8,
+    SLOT_PICK_MIN_VALUE = 8,
+    SLOT_PICK_FILTER = 0x40,
+    RARE_PICK_FILTER = 0x20,
+    LAST_RESORT_PICK_FILTER = 0x1F,
+    RARE_PICK_DIVISOR = 12,
+    RARE_PICK_REMAINDER = 6,
+    NAVI_STAT_CANCEL_ENCOUNTER_CLASS = 0x28,
+    NAVI_STAT_PICK_FILTER = 0x27,
+    NAVI_STAT_BATTLE_CANCEL = 0x1E,
+    NAVI_STAT_LEVEL_HWORD = 0x3E,
+    LEVEL_ROUNDING_BIAS = 4,
+    LEVEL_DIVISOR = 5,
+};
 
-static EncounterResult make_result(Rec_get_battle_effects_from_settings_settings *result, u32 out_r2) {
-    EncounterResult res = {result, out_r2};
+/* battle_tryEncounter_80AA4C0 (0x080AA4C0): roll for a random battle on a step.
+ * Returns the chosen BattleSettings pointer, or 0 if no battle starts,
+ * together with the last value looked up on the way. */
+
+static EncounterResult make_result(Rec_get_battle_effects_from_settings_settings *result, u32 last_value) {
+    EncounterResult res = {result, last_value};
     return res;
 }
 
-EncounterResult try_encounter(u32 entry_r2) {
+EncounterResult try_encounter(u32 initial_value) {
     GameState *game_state = eToolkit.GameStatePtr;
     S2001c04 *encounter = eToolkit.S2001c04_Ptr;
-    u32 out_r2 = entry_r2;
+    u32 last_value = initial_value;
 
     /* Random encounters only happen in map groups 0x80 and up. */
     u8 map_group = game_state->MapGroup;
     if (map_group < MAP_GROUP_REAL_WORLD_START) {
-        return make_result(0, out_r2);
+        return make_result(0, last_value);
     }
 
-    /* A roll is made every 0x40 steps. */
+    /* A roll is made every STEPS_PER_ENCOUNTER_CHECK steps. */
     u32 step_acc = encounter->EncounterStepAccumulator;
-    u32 roll_value = encounter->LastEncounterCheckSteps;
-    out_r2 = roll_value;
-    if ((s32)(step_acc - roll_value) < 0x40) {
-        return make_result(0, out_r2);
+    u32 last_check_steps = encounter->LastEncounterCheckSteps;
+    last_value = last_check_steps;
+    if ((s32)(step_acc - last_check_steps) < STEPS_PER_ENCOUNTER_CHECK) {
+        return make_result(0, last_value);
     }
     encounter->LastEncounterCheckSteps = step_acc;
 
     /* Look up the encounter class for this map. */
-    u32 area = map_group - 0x80;
+    u32 area = map_group - MAP_GROUP_REAL_WORLD_START;
     u8 map_number = game_state->MapNumber;
-    u8 encounter_class = LD8(A_overworldEncounterClassTable + ((area << 4) + map_number));
-    out_r2 = encounter_class;
-    if (encounter_class == 7) {
-        return make_result(0, out_r2);
+    u8 encounter_class = overworldEncounterClassTable[(area << 4) + map_number];
+    last_value = encounter_class;
+    if (encounter_class == ENCOUNTER_CLASS_NONE) {
+        return make_result(0, last_value);
     }
 
-    /* Stat 0x28 of the current NAVI cancels this class. */
+    /* A stat of the current NAVI cancels this class. */
     u32 navi = call_GetCurPETNavi();
-    u32 stat28 = call_GetCurPETNaviStatsByte(navi, 0x28);
+    u32 cancel_class = call_GetCurPETNaviStatsByte(navi, NAVI_STAT_CANCEL_ENCOUNTER_CLASS);
     u32 effective_class = encounter_class;
-    if (stat28 != 0) {
+    if (cancel_class != 0) {
         effective_class = 0;
     }
-    out_r2 = effective_class;
+    last_value = effective_class;
 
-    /* Per-class threshold, indexed by accumulated steps (capped at 0x10). */
+    /* Per-class threshold, indexed by accumulated steps (capped). */
     u32 step_bucket = step_acc >> 6;
-    if (step_bucket >= 0x11) {
-        step_bucket = 0x10;
+    if (step_bucket > MAX_STEP_BUCKET) {
+        step_bucket = MAX_STEP_BUCKET;
     }
-    u8 threshold = LD8(A_overworldEncounterThresholdTable_8020C5C + (step_bucket << 3) + effective_class);
+    u8 threshold = overworldEncounterThresholdTable_8020C5C[(step_bucket << 3) + effective_class];
 
     /* Roll 0..31; the encounter fails if the roll meets the threshold. */
-    u32 rng = call_GetRNG();
-    out_r2 = rng & 0x1F;
-    if ((s32)out_r2 >= threshold) {
-        return make_result(0, out_r2);
+    u32 roll = call_GetRNG() & ENCOUNTER_ROLL_MASK;
+    last_value = roll;
+    if (roll >= threshold) {
+        return make_result(0, last_value);
     }
 
     /* Gated encounters can reuse a battle that was already set up. */
     if (encounter->EncounterGateFlag != 0) {
         call_GetPositiveSignedRNG_result_battle_tryEncounter_80AA4C0 gated =
             call_GetPositiveSignedRNG_battle_tryEncounter_80AA4C0();
-        out_r2 = gated.seed_shl1;
+        last_value = gated.seed_shl1;
         if ((gated.value & 1) == 0) {
             u32 battle_data = encounter->OptCurBattleDataPtr;
-            if (battle_data != 0 && (battle_data >> 24) == 8) {
-                ST32((u32)(uintptr_t)game_state + oGameState_CurBattleDataPtr, battle_data);
-                return make_result(G(Rec_get_battle_effects_from_settings_settings, battle_data), out_r2);
+            if (battle_data != 0 && (battle_data >> 24) == ROM_ADDRESS_PAGE) {
+                BattleState *prepared = (BattleState *)(uintptr_t)battle_data;
+                game_state->CurBattleDataPtr = prepared;
+                return make_result((Rec_get_battle_effects_from_settings_settings *)prepared, last_value);
             }
         }
     }
 
-    /* The fixed slot in dword_2000B30 is tried once, then marked used. */
-    Rec_get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings_battle_settings *settings = 0;
+    /* The fixed slot in dword_2000B30 is tried once, then marked used.
+     * The pick only hands its last four arguments back, so they are 0. */
+    BattleState *settings = NULL;
     bool have_settings = false;
-    if (dword_2000B30.unk_02 == 0 && (u32)dword_2000B30.unk_00_u16 >= 8) {
-        call_pickBattleSettingsEntry_80AA5F4_result slot_pick = call_pickBattleSettingsEntry_80AA5F4(0x40);
-        out_r2 = slot_pick.r2;
-        if (slot_pick.r0 != 0) {
+    if (dword_2000B30.unk_02 == 0 && dword_2000B30.unk_00_u16 >= SLOT_PICK_MIN_VALUE) {
+        BattleState *slot_entry = pick_battle_settings_entry(SLOT_PICK_FILTER, 0, 0, 0, 0).entry;
+        last_value = SLOT_PICK_FILTER;
+        if (slot_entry != NULL) {
             dword_2000B30.unk_02 = 1;
-            out_r2 = 1;
-            settings = slot_pick.r0;
+            last_value = 1;
+            settings = slot_entry;
             have_settings = true;
         }
     }
 
-    /* Otherwise, a roll whose remainder mod 12 is 6 tries class 0x20. */
+    /* Otherwise, a roll with the right remainder tries the rare pick. */
     if (!have_settings) {
-        call_GetPositiveSignedRNG_result_battle_tryEncounter_80AA4C0 twelfth =
+        call_GetPositiveSignedRNG_result_battle_tryEncounter_80AA4C0 rare_roll =
             call_GetPositiveSignedRNG_battle_tryEncounter_80AA4C0();
-        out_r2 = twelfth.seed_shl1;
-        if ((s32)twelfth.value % 12 == 6) {
-            call_pickBattleSettingsEntry_80AA5F4_result class_pick = call_pickBattleSettingsEntry_80AA5F4(0x20);
-            out_r2 = class_pick.r2;
-            if (class_pick.r0 != 0) {
-                settings = class_pick.r0;
+        last_value = rare_roll.seed_shl1;
+        if (bios_divide(rare_roll.value, RARE_PICK_DIVISOR).remainder == RARE_PICK_REMAINDER) {
+            BattleState *rare_entry = pick_battle_settings_entry(RARE_PICK_FILTER, 0, 0, 0, 0).entry;
+            last_value = RARE_PICK_FILTER;
+            if (rare_entry != NULL) {
+                settings = rare_entry;
                 have_settings = true;
             }
         }
     }
 
-    /* Fall back to the class chosen by stat 0x27, then class 0x1F. */
+    /* Fall back to the filter chosen by a NAVI stat, then the last resort. */
     if (!have_settings) {
-        u32 navi27 = call_GetCurPETNavi();
-        u32 stat27 = call_GetCurPETNaviStatsByte(navi27, 0x27);
-        out_r2 = stat27;
-        call_pickBattleSettingsEntry_80AA5F4_result fallback_pick = call_pickBattleSettingsEntry_80AA5F4(stat27);
-        out_r2 = fallback_pick.r2;
-        settings = fallback_pick.r0;
-        if (settings == 0) {
-            fallback_pick = call_pickBattleSettingsEntry_80AA5F4(0x1F);
-            out_r2 = fallback_pick.r2;
-            settings = fallback_pick.r0;
+        u32 filter_navi = call_GetCurPETNavi();
+        u32 navi_filter = call_GetCurPETNaviStatsByte(filter_navi, NAVI_STAT_PICK_FILTER);
+        settings = pick_battle_settings_entry(navi_filter, 0, 0, 0, 0).entry;
+        last_value = navi_filter;
+        if (settings == NULL) {
+            settings = pick_battle_settings_entry(LAST_RESORT_PICK_FILTER, 0, 0, 0, 0).entry;
+            last_value = LAST_RESORT_PICK_FILTER;
         }
     }
 
     /* Record the chosen battle. */
-    ST32((u32)(uintptr_t)game_state + oGameState_CurBattleDataPtr, (u32)(uintptr_t)settings);
+    game_state->CurBattleDataPtr = settings;
 
-    /* Without the gate flag, stat 0x1E can still cancel the battle. */
+    /* Without Sneak Run, a NAVI stat decides whether the level check applies. */
     if (encounter->SneakRunStepsLeft == 0) {
-        u32 navi1e = call_GetCurPETNavi();
-        u32 stat1e = call_GetCurPETNaviStatsByte(navi1e, 0x1E);
-        if (stat1e == 0) {
-            return make_result((Rec_get_battle_effects_from_settings_settings *)settings, out_r2);
+        u32 cancel_navi = call_GetCurPETNavi();
+        u32 battle_cancel = call_GetCurPETNaviStatsByte(cancel_navi, NAVI_STAT_BATTLE_CANCEL);
+        if (battle_cancel == 0) {
+            return make_result((Rec_get_battle_effects_from_settings_settings *)settings, last_value);
         }
     }
 
-    /* Accept the battle unless the step counter has passed its limit. */
-    u32 unk01 = call_GetBattleSettingsUnk01FromBattleSettings(settings);
-    u32 navi3e = call_GetCurPETNavi();
-    u32 hword = call_GetCurPETNaviStatsHword(navi3e, 0x3E);
-    s32 quotient = (s32)(hword + 4) / 5;
-    if (quotient <= (s32)unk01) {
-        return make_result((Rec_get_battle_effects_from_settings_settings *)settings, out_r2);
+    /* Accept the battle unless the NAVI's level value exceeds the battle's. */
+    s32 battle_level = call_GetBattleSettingsUnk01FromBattleSettings(
+        (Rec_get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings_battle_settings *)settings);
+    u32 level_navi = call_GetCurPETNavi();
+    u32 navi_hword = call_GetCurPETNaviStatsHword(level_navi, NAVI_STAT_LEVEL_HWORD);
+    s32 navi_level = bios_divide(navi_hword + LEVEL_ROUNDING_BIAS, LEVEL_DIVISOR).quotient;
+    if (navi_level <= battle_level) {
+        return make_result((Rec_get_battle_effects_from_settings_settings *)settings, last_value);
     }
 
     /* Reset the step counters after a battle is cancelled. */
     encounter->EncounterStepAccumulator = 0;
     encounter->LastEncounterCheckSteps = 0;
-    return make_result(0, out_r2);
+    return make_result(0, last_value);
 }
 
 Next battle_tryEncounter_80AA4C0(void) {
+    u32 saved_r7 = R7; /* the battle-settings pick can leave it changed */
     EncounterResult res = try_encounter(R2);
     R0 = (u32)(uintptr_t)res.result;
     R2 = res.out_r2;
+    R7 = saved_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

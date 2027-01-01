@@ -2139,7 +2139,7 @@ static inline call_chatbox_8040818_result_sub_8126F40 call_chatbox_8040818_sub_8
 
 u32 screen_fade_active_flag(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
-void run_script_from_top(u32 archive, u32 script_index);
+u32 run_script_from_top(u32 archive, u32 script_index);
 
 enum {
     FADE_SLOT_RUNNING = 1,       /* screen fade slot flag while the fade is in progress */
@@ -3789,7 +3789,7 @@ Next checkStoryFlagPair_8127800(void) {
 }
 
 /* ── submenu_runTextScript ── */
-void run_script_from_top(u32 archive, u32 script_index);
+u32 run_script_from_top(u32 archive, u32 script_index);
 
 /* Run a script from the submenu's text archive. */
 void run_submenu_text_script(u32 script_index) {
@@ -4940,7 +4940,8 @@ Next npc_runFlagConditionalText(void) {
 }
 
 /* ── chatbox_runVariantScript_8127ED4 ── */
-void run_script_from_top(u32 archive, u32 script_index);
+u32 run_chatbox_script_and_load_graphics(u16 *archive, u32 script_idx, u32 palette_flag);
+u32 run_script_from_top(u32 archive, u32 script_index);
 
 enum {
     VARIANT_SCRIPT_FLAG = 1,    /* bit of the chatbox's flags byte that selects the second script set */
@@ -4954,7 +4955,7 @@ SubMenu *chatbox_runVariantScript(u32 scriptIdx, u32 step, SubMenu *chatbox) {
     (void)step;
 
     if (chatbox->YesNoCursor & VARIANT_SCRIPT_FLAG) {
-        run_chatbox_script_and_load_graphics(A_eTextScript201BA00, scriptIdx + VARIANT_SCRIPT_OFFSET, TRUE);
+        run_chatbox_script_and_load_graphics((u16 *)eTextScript201BA00, scriptIdx + VARIANT_SCRIPT_OFFSET, TRUE);
     } else {
         run_script_from_top(A_eTextScript201BA00, scriptIdx);
     }
@@ -8303,7 +8304,7 @@ BgLoadSavedValues bg_LoadFullScreenTilesAndSetup(u32 loader_value, SubMenu *menu
 u32 hide_chatbox_visible(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 u32 read_anti_tamper_flags(void);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 enum {
     FADE_IS_ACTIVE = 1,      /* screen fade check: value that means "still running" */
@@ -8399,7 +8400,7 @@ enum {
 u32 screen_fade_active_flag(void);
 CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
 u32 read_anti_tamper_flags(void);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 u32 read_pressed_buttons(void);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 void eStruct200BC30_store_jump_offset00(u8 offset);
@@ -8499,7 +8500,7 @@ static inline void call_battle_spawnEStructRecordsFromTable_80465A0(u32 record) 
 BgLoadSavedValues bg_LoadFullScreenTilesAndSetup(u32 kept_first, SubMenu *kept_second, u32 kept_third, u32 kept_fourth);
 u32 hide_chatbox_visible(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 void run_all_update_handlers(void);
 EStructLastValues update_estruct_sprites(void);
 u32 position_option_sprite_submenu_positionOptionSprite(u8 *submenu, u32 option_offset);
@@ -8560,7 +8561,7 @@ Next scene_runFadePopTick_8129400(void) {
 u32 screen_fade_active_flag(void);
 CursorMove move_cursor_left_right(u32 keys, u32 count, u32 flags, u32 index);
 CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 u32 read_pressed_buttons(void);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
@@ -8946,7 +8947,7 @@ void screens3_load_background_tiles(void);
 void load_entry_pair_table(const u8 *list);
 void queue_object_oam_frame(u8 *obj, u32 table_index);
 u32 load_entity_jump_offset00_gfx(SubMenu *entity);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 
 u32 screen_fade_active_flag(void);
@@ -9950,7 +9951,7 @@ static inline bool call_TestEventFlagFromImmediate_sub_81299B0(u32 high, u32 low
 CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
 void run_chatbox_script_from_object(SubMenu *object);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 void battle_selectTarget(SubMenu *menu);
 
 #define JOYPAD_A_sub_81299B0 1
@@ -10982,7 +10983,7 @@ Next object_waitEntriesIdleThenFade(void) {
 
 /* ── npc_showStateDialogue ── */
 u32 screen_fade_active_flag(void);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 enum {
     DIALOGUE_SHOWN_JUMP_OFFSET = 0x1C /* value of the NPC's jump offset once its line has been started */
@@ -11712,7 +11713,7 @@ LinkSyncRecord *copy_link_state_to_end(void);
 LinkSyncRecord *get_link_state_unk38(void);
 LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
 u32 dispatch_menu_state(SubMenu *menu);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 void run_wait_state_step(SubMenu *menu, u32 *queue_word);
 SpriteDrawFlags sprite_drawIfFlagSet(const SubMenu *menu, bool carry, bool overflow, u32 *row, u32 *table);
 
@@ -14268,7 +14269,7 @@ Next battleObject_advanceChipAnimFrames_812B318(void) {
 }
 
 /* ── chatbox_runVariantScriptForObject_812B39C ── */
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 /* chatbox_runVariantScriptForObject_812B39C: pick the chat script for an object and run it.
  * The script id comes from a byte table (dword_812B3B0) indexed by the
@@ -14287,7 +14288,7 @@ Next chatbox_runVariantScriptForObject_812B39C(void) {
 }
 
 /* ── chatbox_runObjectScriptFromTable_812B3B4 ── */
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 /* Look up the chatbox script id for the submenu's row in the table at
  * dword_812B3C8 and run that script. The caller's value and the submenu's
@@ -14304,7 +14305,7 @@ Next chatbox_runObjectScriptFromTable_812B3B4(void) {
 }
 
 /* ── chatbox_runScriptByObjMsgId_812B3CC ── */
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 /* Look up a script id from the byte table at dword_812B3E0, indexed by the
  * object's message id (the byte at RowIndex), and run that chatbox script.
@@ -14321,7 +14322,7 @@ Next chatbox_runScriptByObjMsgId_812B3CC(void) {
 }
 
 /* ── chatbox_runObjectTableScript_812B3E4 ── */
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 /* Text script id for an object: the object's row index byte selects the table entry. */
 static u32 chatbox_script_for_object(SubMenu *object) {
@@ -14344,7 +14345,7 @@ Next chatbox_runObjectTableScript_812B3E4(void) {
 }
 
 /* ── chatbox_runTableScriptFromObj_812B3FC ── */
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 /* Reads a script id from the byte table at A_dword_812B410, indexed by the chatbox's
  * reset flag byte, and runs that script in the chatbox with the given text context.
@@ -14363,7 +14364,7 @@ Next chatbox_runTableScriptFromObj_812B3FC(void) {
 }
 
 /* ── battle_selectTarget_812B414 ── */
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 enum {
     SELECT_TARGET_SCRIPT = 0x23,      /* "Target selected" dialogue */
@@ -15593,7 +15594,7 @@ static inline u32 call_sub_81323B0_sub_812B8DC(LinkSyncRecord *record, SubMenu *
     return found ? (u32)(uintptr_t)found : 0xFFFFFFFF;
 }
 
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 /* generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 calls its typed function run_chatbox_text_script directly (C values, no guest registers) */
 static inline void call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B8DC(u32 script_idx) {
     run_chatbox_text_script(script_idx);
@@ -16478,7 +16479,7 @@ Next submenu_chipLibraryMergeNewFlags(void) {
  * the default script), then moves the object to its next sub-state. */
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 enum {
     /* object kinds that have their own script and play no sound */
@@ -16805,7 +16806,7 @@ Next e_checkCountersSetFlags(void) {
 /* object_waitTimerThenChatboxScript: 0812BEEC-0812BF10 THUMB, bn6f asm33.s:19029 */
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 enum {
     SILENT_TEXT_PARAM = 0x11,         /* this text parameter plays no sound */

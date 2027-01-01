@@ -2721,89 +2721,69 @@ Next MapScriptCmd_run_or_end_secondary_continuous_map_script(void) {
 }
 
 /* ── MapScriptCmd_spawn_or_free_objects ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r7;
-} call_ReadMapScriptByte_result_MapScriptCmd_spawn_or_free_objects;
-/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
-static inline call_ReadMapScriptByte_result_MapScriptCmd_spawn_or_free_objects
-call_ReadMapScriptByte_MapScriptCmd_spawn_or_free_objects(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptByte);
-    return (call_ReadMapScriptByte_result_MapScriptCmd_spawn_or_free_objects){R4, R7};
-}
+u8 read_map_script_byte(u8 *base, u32 offset);
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+SpawnListResult spawn_listed_objects(Rec_spawner_entry *entry, u32 object, u32 last_y_or_neighbor,
+                                     u32 last_z_or_pool_end);
+u32 free_object_types(u32 type_mask);
 
-typedef struct {
-    u32 r4, r7;
-} call_ReadMapScriptWord_result_MapScriptCmd_spawn_or_free_objects;
-/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
-static inline call_ReadMapScriptWord_result_MapScriptCmd_spawn_or_free_objects
-call_ReadMapScriptWord_MapScriptCmd_spawn_or_free_objects(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptWord);
-    return (call_ReadMapScriptWord_result_MapScriptCmd_spawn_or_free_objects){R4, R7};
-}
+enum {
+    MODE_BYTE_OFFSET = 1,             /* where the command's mode byte is */
+    SPAWN_OR_FREE_OPERAND_OFFSET = 2, /* where the type mask or the list address starts */
+    MODE_FREE_OBJECTS = 1,            /* mode byte: free by type; any other value spawns */
+    FREE_CMD_SIZE = 3,                /* command, mode and type mask bytes */
+    SPAWN_OR_FREE_CMD_SIZE = 6,       /* command and mode bytes, list address word */
+    SPAWN_LIST_TERMINATOR = 0xFF      /* type byte that ends a spawn list */
+};
 
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline void call_SpawnObjectsFromList_MapScriptCmd_spawn_or_free_objects(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SpawnObjectsFromList);
-}
-
+/* What the command leaves behind for the script engine and its caller. */
 typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_FreeAllObjectsOfSpecifiedTypes_result_MapScriptCmd_spawn_or_free_objects;
-/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
-static inline call_FreeAllObjectsOfSpecifiedTypes_result_MapScriptCmd_spawn_or_free_objects
-call_FreeAllObjectsOfSpecifiedTypes_MapScriptCmd_spawn_or_free_objects(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-    return (call_FreeAllObjectsOfSpecifiedTypes_result_MapScriptCmd_spawn_or_free_objects){R1, R2, R3, R4,  R5,  R6,
-                                                                                           R7, R8, R9, R10, R11, R12};
-}
-
-/* Script position before the trailing skip is added, and the number of bytes
- * the command occupies. */
-typedef struct {
-    u32 pos;
-    u32 skip;
-} MapCmdStep;
+    u32 next_script_pos;
+    u32 operand; /* type mask or spawn list address */
+    u32 list_end_or_free_handler;
+    u32 last_y_or_object_memory;
+    u32 last_z_or_active_bitfield;
+} SpawnOrFreeResult;
 
 /* Script command: free objects of the given types (mode byte 1), or spawn
- * objects from a data list (any other mode byte). Returns the script position
- * and the command's size in bytes. */
-static MapCmdStep spawn_or_free_objects_cmd(u32 script_pos) {
-    MapCmdStep step;
-    call_ReadMapScriptByte_result_MapScriptCmd_spawn_or_free_objects mode =
-        call_ReadMapScriptByte_MapScriptCmd_spawn_or_free_objects(1, script_pos);
+ * objects from a data list (any other mode byte). */
+static SpawnOrFreeResult spawn_or_free_objects_cmd(u8 *script, u32 cutscene_state, u32 last_y_or_neighbor,
+                                                   u32 last_z_or_pool_end) {
+    SpawnOrFreeResult result;
+    u8 mode = read_map_script_byte(script, MODE_BYTE_OFFSET);
 
-    if (mode.r4 == 1) {
-        /* Free path: read an object type, then free all objects of that type. */
-        call_ReadMapScriptByte_result_MapScriptCmd_spawn_or_free_objects type =
-            call_ReadMapScriptByte_MapScriptCmd_spawn_or_free_objects(2, mode.r7);
-        call_FreeAllObjectsOfSpecifiedTypes_MapScriptCmd_spawn_or_free_objects(type.r4);
-        step.pos = type.r7;
-        step.skip = 3;
+    if (mode == MODE_FREE_OBJECTS) {
+        /* Free path: read a type mask, then free all objects of those types. */
+        u8 type_mask = read_map_script_byte(script, SPAWN_OR_FREE_OPERAND_OFFSET);
+        u32 slot = free_object_types(type_mask);
+
+        result.next_script_pos = (uintptr_t)script + FREE_CMD_SIZE;
+        result.operand = type_mask;
+        result.list_end_or_free_handler = A_FreeObjectJumptable + slot;
+        result.last_y_or_object_memory = A_ObjectMemoryPointers + slot;
+        result.last_z_or_active_bitfield = A_ActiveObjectBitfieldPointers + slot;
     } else {
-        /* Spawn path: read a pointer to the spawn data, then spawn from it. */
-        call_ReadMapScriptWord_result_MapScriptCmd_spawn_or_free_objects list =
-            call_ReadMapScriptWord_MapScriptCmd_spawn_or_free_objects(2, mode.r7);
-        call_SpawnObjectsFromList_MapScriptCmd_spawn_or_free_objects(list.r4);
-        step.pos = list.r7;
-        step.skip = 6;
+        /* Spawn path: read the address of the spawn list, then spawn from it. */
+        MapScriptWord list = map_script_word_at(SPAWN_OR_FREE_OPERAND_OFFSET, (uintptr_t)script);
+        SpawnListResult spawned =
+            spawn_listed_objects(list.spawner_list, cutscene_state, last_y_or_neighbor, last_z_or_pool_end);
+
+        result.next_script_pos = (uintptr_t)script + SPAWN_OR_FREE_CMD_SIZE;
+        result.operand = list.word;
+        result.list_end_or_free_handler = SPAWN_LIST_TERMINATOR;
+        result.last_y_or_object_memory = spawned.last_y_or_neighbor;
+        result.last_z_or_active_bitfield = spawned.last_z_or_pool_end;
     }
-    return step;
+    return result;
 }
 
 /* MapScriptCmd_spawn_or_free_objects: r7 = script position, r5 preserved.
- * Returns r0 = 1. C and V come from the final add of the skip, since the
- * MOVS of r0 only sets N and Z. */
+ * Returns r0 = 1. */
 Next MapScriptCmd_spawn_or_free_objects(void) {
-    MapCmdStep step = spawn_or_free_objects_cmd(R7);
-    R7 = step.pos + step.skip;
-    SET_FLAGS_ADD(step.pos, step.skip);
+    u32 cutscene_state = R5;
+    SpawnOrFreeResult result = spawn_or_free_objects_cmd(G(u8, R7), R5, R2, R3);
+    R1 = result.list_end_or_free_handler, R2 = result.last_y_or_object_memory, R3 = result.last_z_or_active_bitfield;
+    R4 = result.operand, R5 = cutscene_state, R7 = result.next_script_pos;
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

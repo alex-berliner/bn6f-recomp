@@ -9933,7 +9933,7 @@ enum {
 };
 
 WhiteDotLoadResult run_script_and_load_white_dot(u16 *archive, u32 script_index);
-void run_script_from_top(u32 archive, u32 script_index);
+u32 run_script_from_top(u32 archive, u32 script_index);
 bool pet_navi_active(void);
 
 /* Run the network chatbox script for the current state, chosen by the main jumptable index. */
@@ -14011,7 +14011,7 @@ Next copyData_803CC60(void) {
 
 /* ── RunTextScriptCommError_803CCB0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void run_script_from_top(u32 archive, u32 script_index);
+u32 run_script_from_top(u32 archive, u32 script_index);
 /* generated wrapper: chatbox_runScript_803FD9C calls its typed function run_script_from_top directly (C values, no guest registers) */
 static inline void call_chatbox_runScript_803FD9C_RunTextScriptCommError_803CCB0(u32 archive, u32 script_index) {
     run_script_from_top(archive, script_index);

@@ -798,7 +798,8 @@ loc_80DC562	filled	2	entry inside a function, its contract names every register:
 loc_8101D90	nothing	1	an end of ai_chooseActionScript that no code enters any more; no call of it was recorded
 loc_810C7F4	captured	3	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_810C7F4	filled	1	entry inside a function, its contract names every register: only r0-r3 or a flag differs
-loc_8126FC4	captured	1	entry inside a function, its contract names every register: only r0-r3 or a flag differs
+loc_8126FC4	captured	12	entry inside a function, its contract names every register: only r0-r3 or a flag differs
+loc_8126FC4	filled	2	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_812BA1C	captured	1	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_812BA1C	filled	6	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_812D922	captured	2	entry inside a function, its contract names every register: only r0-r3 or a flag differs

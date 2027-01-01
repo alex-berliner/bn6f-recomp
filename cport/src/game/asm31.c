@@ -22494,26 +22494,20 @@ void init_object_and_dispatch(BattleObject *obj, u32 reg4, u32 reg6, u32 reg7, u
                               u32 reg12);
 void dispatch_action_phase(BattleObject *object);
 void free_object_and_clear_extra_vars(BattleObject *object);
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
-static inline void call_object_updateSprite_t1_0x21_80BDBA4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSprite);
-}
+ObjectSpriteUpdate update_object_sprite_frame(BattleObject *obj, u32 palette_record, u32 frame_data,
+                                              u32 carry_overflow);
 
 /* Per-frame update of a type-1 battle object (index 0x21): run its current state
  * (init battleObject_setupActorFromRelated_80BDBC8, action-phase dispatch, or free), then update its sprite.
- * The state handlers keep the object pointer in place.
- * object is the battle object; object_addr is the same object's guest address,
- * which the sprite update wants. */
-static void update_object_t1_0x21(BattleObject *object, u32 object_addr, u32 reg6, u32 reg7, u32 reg8, u32 reg9,
-                                  u32 reg11, u32 reg12) {
-    u32 state_offset = object->CurState;
-    /* State handler jump table */
-
-    switch (state_offset) {
+ * The values after the object are handed on to the setup handler and to the sprite update. */
+static void update_object_t1_0x21(BattleObject *object, u32 game_state_addr, u32 linked_object_addr,
+                                  u32 collision_data_addr, u32 setup_address, u32 setup_value, u32 setup_mask,
+                                  u32 palette_record, u32 frame_data, u32 carry_overflow) {
+    /* State handler jump table, indexed by the state's byte offset */
+    switch (object->CurState) {
     case CUR_STATE_INITIALIZE:
-        init_object_and_dispatch(object, 0, reg6, reg7, reg8, reg9, reg11, reg12);
+        init_object_and_dispatch(object, 0, game_state_addr, linked_object_addr, collision_data_addr, setup_address,
+                                 setup_value, setup_mask);
         break;
     case CUR_STATE_UPDATE:
         dispatch_action_phase(object);
@@ -22524,13 +22518,13 @@ static void update_object_t1_0x21(BattleObject *object, u32 object_addr, u32 reg
     default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7928b5d0) */
         break;
     }
-    call_object_updateSprite_t1_0x21_80BDBA4(object_addr);
+    update_object_sprite_frame(object, palette_record, frame_data, carry_overflow);
 }
 
-/* t1_0x21_80BDBA4(r5 = battle object); registers and flags are left as
- * object_updateSprite leaves them. */
+/* t1_0x21_80BDBA4(r5 = battle object) */
 Next t1_0x21_80BDBA4(void) {
-    update_object_t1_0x21(G(BattleObject, R5), R5, R6, R7, R8, R9, R11, R12);
+    update_object_t1_0x21(G(BattleObject, R5), R6, R7, R8, R9, R11, R12, R2, R3,
+                          ((u32)CARRY_FLAG() << 31) | ((u32)(CARRY_FLAG() != OVERFLOW_FLAG()) << 30));
     RETURN_TO_CALLER();
 }
 
@@ -45762,109 +45756,129 @@ Next battle_timerCountdownStateUpdate(void) {
 }
 
 /* ── battle_cardDrawAnimUpdate ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r3;
-    bool c, v;
-} call_sprite_getFrameParameters_result_battle_cardDrawAnimUpdate;
-/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
-static inline call_sprite_getFrameParameters_result_battle_cardDrawAnimUpdate
-call_sprite_getFrameParameters_battle_cardDrawAnimUpdate(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_getFrameParameters);
-    return (call_sprite_getFrameParameters_result_battle_cardDrawAnimUpdate){R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r2, r4, r6;
-} call_battle_findPlayer_result_battle_cardDrawAnimUpdate;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result_battle_cardDrawAnimUpdate call_battle_findPlayer_battle_cardDrawAnimUpdate(
-    u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_battle_cardDrawAnimUpdate){R0, R2, R4, R6};
-}
-
-typedef struct {
-    u32 r2, r3;
-    bool c, v;
-} call_battle_drawCardToHand_800FC7C_result;
-/* register form: generated wrapper: battle_drawCardToHand_800FC7C has no typed C interface yet */
-static inline call_battle_drawCardToHand_800FC7C_result call_battle_drawCardToHand_800FC7C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_drawCardToHand_800FC7C);
-    return (call_battle_drawCardToHand_800FC7C_result){R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
 u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
 /* generated wrapper: object_setCollisionRegion calls its typed function set_collision_region_object_setCollisionRegion directly (C values, no guest registers) */
 static inline u32 call_object_setCollisionRegion_battle_cardDrawAnimUpdate(u32 region, BattleObject *object) {
     return set_collision_region_object_setCollisionRegion(object, (u8)region);
 }
 
-/* Frame-parameter bit that marks the card-draw trigger frame. */
-#define FRAME_PARAM_DRAW_TRIGGER 0x80
-/* Param3 value that means "no card draw": the object only plays the animation. */
-#define CARD_DRAW_SKIP_PARAM3 0x17E
-#define CARD_DRAW_ANIM        3
-#define CARD_DRAW_TIMER       0x3C
-#define CARD_DRAW_PHASE       0x10
-#define COLLISION_REGION_DRAW 1
+struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(ObjectHeader *object);
+PlayerSearch search_player_actor(u32 alliance, u32 version);
+CardDrawResult draw_card_to_hand(BattleObject *object, u32 empty_marker);
 
-/* Everything the adapter writes back: r0, r1, the value the last flag-setting
- * instruction produced (N/Z come from it), and r5. */
+enum {
+    FRAME_PARAM_DRAW_TRIGGER = 0x80, /* frame-parameter bit that marks the card-draw trigger frame */
+    CARD_DRAW_SKIP_PARAM3 = 0x17E,   /* Param3 halfword that means "no card draw": animation only */
+    CARD_DRAW_ANIM = 3,
+    CARD_DRAW_TIMER = 0x3C,
+    CARD_DRAW_PHASE = 0x10,
+    COLLISION_REGION_DRAW = 1
+};
+
+/* Most negative signed word: subtracting 1 from it overflows. */
+#define SIGNED_WORD_MIN_battle_cardDrawAnimUpdate 0x80000000u
+
+typedef struct {
+    u32 value;                 /* frame parameters, or the new phase once started */
+    u32 detail;                /* the trigger bit, or what setting the collision region returned */
+    u32 frame_index_or_marker; /* animation index, player version or empty-slot marker */
+    u32 record_address;        /* sprite data, or the battle hand after a draw */
+    BattleObject *object;      /* the updated object, NULL if no player was found */
+    u32 flag_value;            /* the result that decides N and Z */
+    u32 compare_left;          /* a comparison that gives the final N, Z, C and V */
+    u32 compare_right;
+} CardDrawAnimState;
 
 /* Start the card-draw animation on the object when its sprite frame has the trigger bit.
- * If the object draws a card, it asks the owning player's hand to draw first.
+ * If the object draws a card, it asks the opposing player's hand to draw first.
  *
  * Known difference: when no player is found, the original keeps the pushed object
  * pointer on the stack and never pops it, so its final pop returns to the object
  * address. This port does not reproduce that stray push. Real states do not reach
  * that path. The object writes still go to address 0 (BIOS, ignored), as in the original. */
-CardDrawAnimResult card_draw_anim_update(BattleObject *obj) {
-    CardDrawAnimResult out;
-    u32 frameParams = call_sprite_getFrameParameters_battle_cardDrawAnimUpdate((u32)(uintptr_t)obj).r0;
+static CardDrawAnimState run_card_draw_anim(BattleObject *obj) {
+    CardDrawAnimState out;
+    struct sprite_frame_params_sprite_getFrameParameters frame = read_sprite_frame_params((ObjectHeader *)obj);
+
+    out.frame_index_or_marker = frame.anim_index;
+    out.record_address = (uintptr_t)frame.sprite;
 
     /* No trigger frame: nothing to start, return the frame parameters as they are. */
-    if ((frameParams & FRAME_PARAM_DRAW_TRIGGER) == 0) {
-        out.r0 = frameParams;
-        out.r1 = FRAME_PARAM_DRAW_TRIGGER;
-        out.flagValue = frameParams & FRAME_PARAM_DRAW_TRIGGER;
-        out.r5 = (u32)(uintptr_t)obj;
+    if ((frame.attr_flags & FRAME_PARAM_DRAW_TRIGGER) == 0) {
+        out.value = frame.attr_flags;
+        out.detail = FRAME_PARAM_DRAW_TRIGGER;
+        out.flag_value = frame.attr_flags & FRAME_PARAM_DRAW_TRIGGER;
+        out.object = obj;
+        /* Equal operands: zero result, no borrow, no overflow. */
+        out.compare_left = 0;
+        out.compare_right = 0;
         return out;
     }
 
     BattleObject *target = obj;
-    if (LD16((u32)(uintptr_t)obj + oBattleObject_Param3) != CARD_DRAW_SKIP_PARAM3) {
+    bool carry = true;
+    bool overflow = false;
+    /* Param3 and the byte after it are read as one halfword. */
+    if (*(const u16 *)&obj->Param3 != CARD_DRAW_SKIP_PARAM3) {
         /* Look up the opposing side's player (alliance is inverted). */
-        u32 alliance = obj->Alliance;
-        u32 player = call_battle_findPlayer_battle_cardDrawAnimUpdate(alliance ^ 1).r0;
-        if (player == 0) {
-            target = G(BattleObject, 0);
+        PlayerSearch search = search_player_actor(obj->Alliance ^ 1, frame.anim_index);
+        u32 left;
+        u32 right;
+
+        if (search.found.actor == NULL) {
+            target = search.found.actor;
+            out.frame_index_or_marker = search.version;
+            left = search.found.flags_lhs;
+            right = search.found.flags_rhs;
         } else {
-            call_battle_drawCardToHand_800FC7C(player);
+            CardDrawResult draw = draw_card_to_hand(search.found.actor, search.version);
+            out.frame_index_or_marker = draw.empty_marker;
+            out.record_address = (uintptr_t)draw.hand;
+            left = draw.compare_left;
+            right = draw.compare_right;
         }
+        carry = left >= right;
+        overflow = (((left ^ right) & (left ^ (left - right))) >> 31) != 0;
     }
 
     target->CurAnim = CARD_DRAW_ANIM;
     target->Timer = CARD_DRAW_TIMER;
-    out.r1 = call_object_setCollisionRegion_battle_cardDrawAnimUpdate(COLLISION_REGION_DRAW, target);
+    out.detail = call_object_setCollisionRegion_battle_cardDrawAnimUpdate(COLLISION_REGION_DRAW, target);
     target->CurPhaseAndPhaseInitialized = CARD_DRAW_PHASE;
 
-    out.r0 = CARD_DRAW_PHASE;
-    out.flagValue = CARD_DRAW_PHASE;
-    out.r5 = (u32)(uintptr_t)target;
+    out.value = CARD_DRAW_PHASE;
+    out.flag_value = CARD_DRAW_PHASE;
+    out.object = target;
+
+    /* The phase value leaves N and Z clear; carry and overflow stay from the last comparison. */
+    if (overflow) {
+        out.compare_left = SIGNED_WORD_MIN_battle_cardDrawAnimUpdate;
+        out.compare_right = 1;
+    } else if (carry) {
+        out.compare_left = CARD_DRAW_PHASE;
+        out.compare_right = 0;
+    } else {
+        /* 0 - (-1): positive result with a borrow. */
+        out.compare_left = 0;
+        out.compare_right = -1;
+    }
     return out;
 }
 
-/* battle_cardDrawAnimUpdate: r5 = object -> r0, r1, r5 (N/Z from the last flag-setting op) */
+CardDrawAnimResult card_draw_anim_update(BattleObject *obj) {
+    CardDrawAnimState state = run_card_draw_anim(obj);
+    return (CardDrawAnimResult){state.value, state.detail, state.flag_value, (uintptr_t)state.object};
+}
+
+/* battle_cardDrawAnimUpdate: r5 = object -> r0, r1, r2, r3, r5, flags */
 Next battle_cardDrawAnimUpdate(void) {
-    CardDrawAnimResult res = card_draw_anim_update(G(BattleObject, R5));
-    R0 = res.r0;
-    R1 = res.r1;
-    R5 = res.r5;
-    SET_FLAGS_NZ(res.flagValue);
+    CardDrawAnimState res = run_card_draw_anim(G(BattleObject, R5));
+    R0 = res.value;
+    R1 = res.detail;
+    R2 = res.frame_index_or_marker;
+    R3 = res.record_address;
+    R5 = (u32)(uintptr_t)res.object;
+    SET_FLAGS_CMP(res.compare_left, res.compare_right);
     RETURN_TO_CALLER();
 }
 
@@ -49310,207 +49324,78 @@ Next battle_object_spawnBeast_80C40F8(void) {
 }
 
 /* ── t1_0x55_updateFromRelatedObject_80C4146 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 sprite_palette_of_object(ObjectHeader *object);
-/* generated wrapper: sprite_getPalette calls its typed function sprite_palette_of_object directly (C values, no guest registers) */
-static inline u32 call_sprite_getPalette_t1_0x55_updateFromRelatedObject_80C4146(ObjectHeader *object) {
-    return sprite_palette_of_object(object);
-}
-
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_t1_0x55_updateFromRelatedObject_80C4146(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
 u16 get_sprite_color_shader(BattleObject *object);
-/* generated wrapper: sprite_getColorShader calls its typed function get_sprite_color_shader directly (C values, no guest registers) */
-static inline u32 call_sprite_getColorShader_t1_0x55_updateFromRelatedObject_80C4146(BattleObject *object) {
-    return get_sprite_color_shader(object);
-}
+u32 set_color_shader(u32 color_shader, ObjectHeader *header);
+u32 sprite_palette_of(ObjectHeader *object);
+FinalPaletteResult set_final_palette_sprite_setFinalPalette(ObjectHeader *object, u32 palette_bits);
+SpriteFlagMosaic read_sprite_flag10_and_mosaic_high(ObjectHeader *object);
+MosaicRegs apply_mosaic(u32 size, u32 spriteFlag, ObjectHeader *object);
+ObjectFlip read_object_flip(BattleObject *obj);
+SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
+MosaicScalingResult get_mosaic_scaling_params(ObjectHeader *object);
+SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, ObjectHeader *objectBase);
+u32 battle_time_stop_flag(void);
+BattlePauseQuery query_battle_paused(void);
+ObjectSpriteUpdate update_object_sprite_frame(BattleObject *obj, u32 palette_record, u32 frame_data,
+                                              u32 carry_overflow);
 
-/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
-static inline void call_sprite_setColorShader_t1_0x55_updateFromRelatedObject_80C4146(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setColorShader);
-}
+enum {
+    RELATED_ANIMATING_Z = 0xFF /* Z16 while the related object plays an animation other than the first */
+};
 
-typedef struct {
-    u32 r1;
-} call_sprite_getFinalPalette_result_t1_0x55_updateFromRelatedObject_80C4146;
-/* register form: generated wrapper: sprite_getFinalPalette has no typed C interface yet */
-static inline call_sprite_getFinalPalette_result_t1_0x55_updateFromRelatedObject_80C4146
-call_sprite_getFinalPalette_t1_0x55_updateFromRelatedObject_80C4146(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getFinalPalette);
-    return (call_sprite_getFinalPalette_result_t1_0x55_updateFromRelatedObject_80C4146){R1};
-}
+/* Mirror the sprite and render state of RelatedObject1 onto the battle object, then tick its sprite
+ * unless the battle is paused or time is stopped. Returns the object. */
+u32 update_from_related_object(BattleObject *obj) {
+    BattleObject *src = obj->RelatedObject1Ptr;
 
-typedef struct {
-    u32 r0, r2;
-} call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_result_t1_0x55_updateFromRelatedObject_80C4146;
-/* register form: generated wrapper: obj_getSpriteFlag10AndRenderInfoHigh_8002F3E has no typed C interface yet */
-static inline call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_result_t1_0x55_updateFromRelatedObject_80C4146
-call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_t1_0x55_updateFromRelatedObject_80C4146(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(obj_getSpriteFlag10AndRenderInfoHigh_8002F3E);
-    return (call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_result_t1_0x55_updateFromRelatedObject_80C4146){R0, R2};
-}
+    /* position */
+    obj->XCoord = src->XCoord;
+    obj->YCoord = src->YCoord;
+    obj->ZCoord = src->ZCoord;
 
-typedef struct {
-    u32 r0;
-} call_object_getFlip_result_t1_0x55_updateFromRelatedObject_80C4146;
-/* register form: generated wrapper: object_getFlip has no typed C interface yet */
-static inline call_object_getFlip_result_t1_0x55_updateFromRelatedObject_80C4146
-call_object_getFlip_t1_0x55_updateFromRelatedObject_80C4146(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlip);
-    return (call_object_getFlip_result_t1_0x55_updateFromRelatedObject_80C4146){R0};
-}
+    /* visibility follows the related object, the other flags are kept */
+    u8 flags = obj->Flags & ~OBJECT_FLAG_VISIBLE;
+    flags |= src->Flags & OBJECT_FLAG_VISIBLE;
+    obj->Flags = flags;
 
-/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
-static inline void call_sprite_setFlip_t1_0x55_updateFromRelatedObject_80C4146(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setFlip);
-}
+    set_sprite_palette(sprite_palette_of_object((ObjectHeader *)src), (ObjectHeader *)obj);
+    set_color_shader(get_sprite_color_shader(src), (ObjectHeader *)obj);
+    set_final_palette_sprite_setFinalPalette((ObjectHeader *)obj, sprite_palette_of((ObjectHeader *)src));
 
-typedef struct {
-    u32 r0, r2;
-} call_sprite_getMosaicScalingParameters_result_t1_0x55_updateFromRelatedObject_80C4146;
-/* register form: generated wrapper: sprite_getMosaicScalingParameters has no typed C interface yet */
-static inline call_sprite_getMosaicScalingParameters_result_t1_0x55_updateFromRelatedObject_80C4146
-call_sprite_getMosaicScalingParameters_t1_0x55_updateFromRelatedObject_80C4146(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getMosaicScalingParameters);
-    return (call_sprite_getMosaicScalingParameters_result_t1_0x55_updateFromRelatedObject_80C4146){R0, R2};
-}
+    /* mosaic */
+    SpriteFlagMosaic mosaic = read_sprite_flag10_and_mosaic_high((ObjectHeader *)src);
+    apply_mosaic(mosaic.mosaic_high, mosaic.sprite_flag10, (ObjectHeader *)obj);
 
-/* register form: generated wrapper: sprite_setAlpha has no typed C interface yet */
-static inline void call_sprite_setAlpha_t1_0x55_updateFromRelatedObject_80C4146(u32 r0, u32 r2, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_setAlpha);
-}
+    /* facing */
+    obj->DirectionFlip = src->DirectionFlip;
+    set_sprite_flip_sprite_setFlip(read_object_flip(obj).flipped, (uintptr_t)obj);
 
-typedef struct {
-    u32 r0, r1;
-    bool z, n;
-} call_battle_isTimeStop_result_t1_0x55_updateFromRelatedObject_80C4146;
-/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
-static inline call_battle_isTimeStop_result_t1_0x55_updateFromRelatedObject_80C4146
-call_battle_isTimeStop_t1_0x55_updateFromRelatedObject_80C4146(void) {
-    GUEST_CALL(battle_isTimeStop);
-    return (call_battle_isTimeStop_result_t1_0x55_updateFromRelatedObject_80C4146){R0, R1, ZERO_FLAG(),
-                                                                                   NEGATIVE_FLAG()};
-}
+    /* alpha blending */
+    MosaicScalingResult scaling = get_mosaic_scaling_params((ObjectHeader *)src);
+    SpriteAlphaResult_sprite_setAlpha alpha =
+        sprite_set_alpha(scaling.scalingParam, scaling.spriteFlags, (ObjectHeader *)obj);
 
-typedef struct {
-    u32 r0, r1;
-    bool z, n;
-} call_battle_isPaused_result_t1_0x55_updateFromRelatedObject_80C4146;
-/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
-static inline call_battle_isPaused_result_t1_0x55_updateFromRelatedObject_80C4146
-call_battle_isPaused_t1_0x55_updateFromRelatedObject_80C4146(void) {
-    GUEST_CALL(battle_isPaused);
-    return (call_battle_isPaused_result_t1_0x55_updateFromRelatedObject_80C4146){R0, R1, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3;
-    BattleObject *r5;
-    bool z, n, c, v;
-} call_object_updateSprite_result_t1_0x55_updateFromRelatedObject_80C4146;
-/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
-static inline call_object_updateSprite_result_t1_0x55_updateFromRelatedObject_80C4146
-call_object_updateSprite_t1_0x55_updateFromRelatedObject_80C4146(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSprite);
-    return (call_object_updateSprite_result_t1_0x55_updateFromRelatedObject_80C4146){
-        R0, R1, R2, R3, G(BattleObject, R5), ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Helper: sprite_setFinalPalette has no generated wrapper; reads r1 (palette) and r5 (target). */
-static void call_sprite_setFinalPalette(u32 target, u32 palette) {
-    /* register form: no generated wrapper for sprite_setFinalPalette */
-    R5 = target;
-    R1 = palette;
-    GUEST_CALL(sprite_setFinalPalette);
-}
-
-/* Helper: loc_8002F02 applies sprite flag 10 / render-info-high to the destination.
- * Called through a code address (local label, no public symbol or generated wrapper). */
-static void call_8002F02(u32 flag_info, u32 render_high) {
-    /* register form: call through code address to local label */
-    R0 = flag_info;
-    R2 = render_high;
-    GUEST_CALL(loc_8002F02);
-}
-
-/* Mirror sprite and render state from RelatedObject1 onto the battle object (r5).
- * Returns r5 (possibly modified by object_updateSprite). */
-u32 update_from_related_object(BattleObject *r5) {
-    BattleObject *src = G(BattleObject, G(BattleObject, r5)->RelatedObject1Ptr);
-
-    /* Copy the 3-dword sprite data block at offset 0x34 */
-    r5->XCoord = src->XCoord;
-    r5->YCoord = src->YCoord;
-    r5->ZCoord = src->ZCoord;
-
-    /* Merge active flag (bit 1) from source, preserving other bits */
-    u8 flags = r5->Flags & ~0x02;
-    flags |= src->Flags & 0x02;
-    r5->Flags = flags;
-
-    /* Copy palette */
-    call_sprite_setPalette_t1_0x55_updateFromRelatedObject_80C4146(
-        call_sprite_getPalette_t1_0x55_updateFromRelatedObject_80C4146((ObjectHeader *)src), (u32)(uintptr_t)r5);
-
-    /* Copy color shader */
-    call_sprite_setColorShader_t1_0x55_updateFromRelatedObject_80C4146(
-        call_sprite_getColorShader_t1_0x55_updateFromRelatedObject_80C4146(src), (u32)(uintptr_t)r5);
-
-    /* Copy final palette */
-    call_sprite_setFinalPalette((u32)(uintptr_t)r5,
-                                call_sprite_getFinalPalette_t1_0x55_updateFromRelatedObject_80C4146((uintptr_t)src).r1);
-
-    /* Copy sprite flag 10 / render info high */
-    {
-        call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_result_t1_0x55_updateFromRelatedObject_80C4146 info =
-            call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E_t1_0x55_updateFromRelatedObject_80C4146((uintptr_t)src);
-        call_8002F02(info.r0, info.r2);
+    /* carry and overflow as they stand when the sprite update is reached */
+    bool carry;
+    bool overflow;
+    if (obj->ExtraWord60 == 0) {
+        /* without extra vars, the Z value follows the related object's animation */
+        obj->Z16 = src->CurAnim != 0 ? RELATED_ANIMATING_Z : 0;
+        carry = true;
+        overflow = false;
+    } else {
+        carry = alpha.alphaMinus16 == 0;
+        overflow = ((alpha.alphaMinus16 & (0 - alpha.alphaMinus16)) >> 31) != 0;
     }
 
-    /* Copy direction flip */
-    r5->DirectionFlip = src->DirectionFlip;
-
-    /* Copy horizontal flip */
-    call_sprite_setFlip_t1_0x55_updateFromRelatedObject_80C4146(
-        call_object_getFlip_t1_0x55_updateFromRelatedObject_80C4146((u32)(uintptr_t)r5).r0, (u32)(uintptr_t)r5);
-
-    /* Copy mosaic scaling / alpha settings */
-    {
-        call_sprite_getMosaicScalingParameters_result_t1_0x55_updateFromRelatedObject_80C4146 ms =
-            call_sprite_getMosaicScalingParameters_t1_0x55_updateFromRelatedObject_80C4146((uintptr_t)src);
-        call_sprite_setAlpha_t1_0x55_updateFromRelatedObject_80C4146(ms.r0, ms.r2, (u32)(uintptr_t)r5);
+    if (battle_time_stop_flag() == 0 && query_battle_paused().paused == 0) {
+        u32 carry_overflow = (carry << 31) | ((carry != overflow) << 30);
+        update_object_sprite_frame(obj, alpha.blendControl, alpha.blendBlock, carry_overflow);
     }
 
-    /* If no custom extra vars, derive Z-depth from the related object's animation index */
-    if (r5->ExtraWord60 == 0) {
-        u8 anim = src->CurAnim;
-        r5->Z16 = anim != 0 ? 0xFF : 0;
-    }
-
-    /* Update sprite visuals only when neither time-stop nor pause is active */
-    if (call_battle_isTimeStop_t1_0x55_updateFromRelatedObject_80C4146().z &&
-        call_battle_isPaused_t1_0x55_updateFromRelatedObject_80C4146().z) {
-        r5 = call_object_updateSprite_t1_0x55_updateFromRelatedObject_80C4146((u32)(uintptr_t)r5).r5;
-    }
-
-    return (u32)(uintptr_t)r5;
+    return (uintptr_t)obj;
 }
 
 /* t1_0x55_updateFromRelatedObject_80C4146(r5 = battle object) -> r5 */
@@ -57676,58 +57561,47 @@ Next trainArrow_80C619C(void) {
 }
 
 /* ── object_spawnLinkedType3 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r4;
-    BattleObject *r5;
-    u32 r6, r7;
-} call_object_spawnType3_result_object_spawnLinkedType3;
-/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
-static inline call_object_spawnType3_result_object_spawnLinkedType3 call_object_spawnType3_object_spawnLinkedType3(
-    u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(object_spawnType3);
-    return (call_object_spawnType3_result_object_spawnLinkedType3){R1, R2, R3, R4, G(BattleObject, R5), R6, R7};
-}
+SpawnedBattleObject spawn_type3(u32 index, u32 x, u32 y, u32 z, u32 params);
+
+enum {
+    LINKED_OBJECT_INDEX_object_spawnLinkedType3 = 0xB /* which type-3 battle object this function spawns */
+};
 
 /* object_spawnLinkedType3: 080C6248-080C6264 THUMB, bn6f asm31.s:32396
- * Spawns object type 0xB and, if the spawn succeeded, links it to the caller's
- * object (owner): copies the owner's alliance/direction flags, points the new
- * object back at the owner, and passes on the owner's extra variables.
- * Returns the spawned object (0 on failure) in r0; r1 is the copied halfword
- * on success, else the callee's r1; r5 is restored to the owner. */
+ * Spawns type-3 object 0xB and, if the spawn succeeded, links it to the owner:
+ * sets its damage, copies the owner's alliance/direction flags, points the new
+ * object back at the owner, and passes on the extra variables.
+ * The linked result holds the new object (0 on failure), then the copied
+ * alliance/direction halfword (on failure, the spawn's list value), then the owner. */
+SpawnLinkedResult_object_spawnLinkedType3 spawn_linked_type3_object_spawnLinkedType3(u32 x, u32 y, u32 z, u32 params,
+                                                                                     BattleObject *owner, u32 damage,
+                                                                                     u32 extra_vars) {
+    SpawnedBattleObject spawned = spawn_type3(LINKED_OBJECT_INDEX_object_spawnLinkedType3, x, y, z, params);
+    BattleObject *object = spawned.object;
+    u32 link_value = spawned.list_head_or_slot_map;
 
-SpawnLinkedResult_object_spawnLinkedType3 spawn_linked_type3_object_spawnLinkedType3(u32 r1, u32 r2, u32 r3, u32 r4,
-                                                                                     BattleObject *owner) {
-    call_object_spawnType3_result_object_spawnLinkedType3 spawned =
-        call_object_spawnType3_object_spawnLinkedType3(0xB, r1, r2, r3, r4);
-    BattleObject *object = spawned.r5;
-    SpawnLinkedResult_object_spawnLinkedType3 result = {(u32)(uintptr_t)object, spawned.r1, owner};
-
-    if (object == 0) {
-        return result;
+    if (object != NULL) {
+        /* Link the new object to its owner. */
+        object->DamageAndStaminaDamageCounterDisabler = damage;
+        link_value = owner->AllianceAndDirectionFlip;
+        object->AllianceAndDirectionFlip = link_value;
+        object->RelatedObject1Ptr = owner;
+        object->ExtraWord60 = extra_vars;
     }
 
-    /* Link the new object to its owner. */
-    object->DamageAndStaminaDamageCounterDisabler = spawned.r6;
-    result.r1 = owner->AllianceAndDirectionFlip;
-    object->AllianceAndDirectionFlip = result.r1;
-    object->RelatedObject1Ptr = owner;
-    object->ExtraWord60 = spawned.r7;
-
-    return result;
+    return (SpawnLinkedResult_object_spawnLinkedType3){(uintptr_t)object, link_value, owner,
+                                                       spawned.neighbor_or_slot_mask, spawned.z_or_pool_end};
 }
 
 Next object_spawnLinkedType3(void) {
-    SpawnLinkedResult_object_spawnLinkedType3 result =
-        spawn_linked_type3_object_spawnLinkedType3(R1, R2, R3, R4, G(BattleObject, R5));
-    R0 = result.object;
-    R1 = result.r1;
-    R5 = (u32)(uintptr_t)result.owner;
+    u32 owner = R5;
+    SpawnLinkedResult_object_spawnLinkedType3 outcome =
+        spawn_linked_type3_object_spawnLinkedType3(R1, R2, R3, R4, G(BattleObject, R5), R6, R7);
+    R0 = outcome.object;
+    R1 = outcome.link_value;
+    R2 = outcome.neighbor_or_slot_mask;
+    R3 = outcome.z_or_pool_end;
+    R5 = owner;
     RETURN_TO_CALLER();
 }
 

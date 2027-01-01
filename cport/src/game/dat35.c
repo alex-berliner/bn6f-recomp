@@ -78,7 +78,7 @@ typedef struct {
     u8 unk_1F;
 } SubMenuDialogueFields;
 
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 /* Enter the dialogue state, run script 0x41 and start the wait timer. */
 void start_dialogue_wait(u8 value, SubMenu *menu) {
@@ -199,114 +199,118 @@ Next commMenu_resetLinkOrStartWaitAndSetState1C_812F014(void) {
 }
 
 /* ── commMenu_dispatchStateAndUpdateObjects_812F094 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_entity_runAllUpdateHandlers_80465BC_result_sub_812F094;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_sub_812F094
-call_entity_runAllUpdateHandlers_80465BC_sub_812F094(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_sub_812F094){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+void run_all_update_handlers(void);
+EStructLastValues update_estruct_sprites_with_queue_word(u32 *queue_word);
+JumpOffsetResult read_jump_offset00(void);
+CustomCursorDraw draw_custom_chip_cursor(u32 x, u32 y, u32 transfer_size, u32 queue_word);
+void update_link_wait_sub_812F0F8(SubMenu *menu);
+void update_link_menu_sub_812F190(u32 r4, SubMenu *menu, u32 r6);
+void dispatch_second_table(SubMenu *object, u32 dispatch_arg, u32 dialog, u32 context, u32 arg8, u32 arg9, u32 arg11,
+                           u32 arg12);
+u32 update_link_folder_menu(SubMenu *menu, u32 context6, u32 context7);
+LinkMenuResult run_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32 r6, u32 r7);
+void dispatch_battle_substate(Rec_dispatch_battle_substate_object *object);
+void update_folder_slide(SubMenu *menu);
+ChoiceDispatchResult dispatch_t4_subtype_and_update_oam(SubMenu *menu, u32 jump_offset, u32 restart_flag,
+                                                        u32 value_for_box, u32 stop_context, u32 stop_extra, bool carry,
+                                                        bool overflow);
+void update_link_choice_sub_812FE10(u32 menu);
+void link_wait_for_matching_records(SubMenu *menu);
+SubMenu *dispatch_by_subtype(SubMenu *menu, u32 fade_params, u32 fade_slot, u32 folder_first_word,
+                             u32 folder_second_word, u32 folder_third_word, u32 folder_fourth_word, u32 link_ram_addr,
+                             u32 link_extra, u32 folder_last_word, bool carry, bool overflow);
+void check_both_records_link_checkRecordsFed8ThenRunScript41_812F7C8(SubMenu *menu);
+PuzzleStepResult step_link_code_puzzle(u32 r3, u32 r4, SubMenu *object);
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-    bool z, n, c, v;
-} call_battle_updateEStructSprites_80465F8_result_sub_812F094;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_sub_812F094
-call_battle_updateEStructSprites_80465F8_sub_812F094(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_sub_812F094){
-        R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+/* Byte offsets into the comm menu's handler table, one per menu step. */
+enum {
+    STEP_WAIT_BOTH_THEN_SCENE_INIT = 0x0,
+    STEP_EXCHANGE_STATES = 0x4,
+    STEP_SECOND_TABLE = 0x8,
+    STEP_FOLDER_CURSOR = 0xC,
+    STEP_CHOOSE_OF_TWO = 0x10,
+    STEP_BATTLE_SUBSTATE = 0x14,
+    STEP_FOLDER_SLIDE = 0x18,
+    STEP_CHOICE_OAM = 0x1C,
+    STEP_CHOICE_OAM_ALTERNATE = 0x20,
+    STEP_CHECK_CHOICE_ENTRIES = 0x24,
+    STEP_WAIT_RECORDS_THEN_FADE = 0x28,
+    STEP_SUBTYPE = 0x2C,
+    STEP_CHECK_RECORDS_THEN_SCRIPT = 0x30,
+    STEP_ADVANCE_PUZZLE = 0x34
+};
 
-typedef struct {
-    u32 r0, r1;
-} call_eStruct200BC30_getJumpOffset00_result_sub_812F094;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result_sub_812F094 call_eStruct200BC30_getJumpOffset00_sub_812F094(
-    void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_sub_812F094){R0, R1};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_battleObject_setupCustomChipCursorState_803C59C_result_sub_812F094;
-/* register form: generated wrapper: battleObject_setupCustomChipCursorState_803C59C has no typed C interface yet */
-static inline call_battleObject_setupCustomChipCursorState_803C59C_result_sub_812F094
-call_battleObject_setupCustomChipCursorState_803C59C_sub_812F094(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_setupCustomChipCursorState_803C59C);
-    return (call_battleObject_setupCustomChipCursorState_803C59C_result_sub_812F094){
-        R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Operands x, y for which CMP x, y leaves the given N, Z, C, V flags. Used to
- * reproduce flags left by a callee. Combinations no compare can produce map to 0, 0. */
-typedef struct {
-    u32 a;
-    u32 b;
-} CmpOperands_sub_812F094;
-
-static CmpOperands_sub_812F094 cmp_operands_for_flags_sub_812F094(bool z, bool n, bool c, bool v) {
-    CmpOperands_sub_812F094 ops = {0, 0}; /* Z=1 N=0 C=1 V=0 */
-    if (z) {
-        return ops;
-    }
-    if (c && !v) {
-        return n ? (CmpOperands_sub_812F094){0x80000001u, 1u} : (CmpOperands_sub_812F094){1u, 0u};
-    }
-    if (!c && !v) {
-        return n ? (CmpOperands_sub_812F094){0u, 1u} : (CmpOperands_sub_812F094){0u, 0x80000001u};
-    }
-    if (c && v && !n) {
-        return (CmpOperands_sub_812F094){0x80000000u, 1u};
-    }
-    if (!c && v && n) {
-        return (CmpOperands_sub_812F094){0x7FFFFFFFu, 0xFFFFFFFFu};
-    }
-    return ops; /* unreachable with CMP */
-}
-
-/* Calls a dispatch-table routine through its code address (mov lr, pc; bx r0).
- * r0 = routine address from the table, r1 = byte offset of its table entry. */
-static void run_table_routine(u32 routine,
-                              u32 offset) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = routine;
-    R1 = offset;
-    GUEST_CALL_ADDR(routine);
-}
-
-/* Runs the routine selected by the entity's byte at +2, then the per-frame
- * updates. If the jump offset is nonzero, resets the custom chip cursor.
- * Returns the operands whose CMP gives the flags the original leaves behind. */
-static CmpOperands_sub_812F094 dispatch_entity_and_update(Rec_dispatch_entity_and_update_entity *entity) {
-    u32 offset = entity->unk_02;
-    u32 routine = off_812F0C0[offset / sizeof(*off_812F0C0)];
-    run_table_routine(routine, offset);
-
-    call_entity_runAllUpdateHandlers_80465BC_sub_812F094();
-    call_battle_updateEStructSprites_80465F8_sub_812F094();
-
-    call_eStruct200BC30_getJumpOffset00_result_sub_812F094 jump = call_eStruct200BC30_getJumpOffset00_sub_812F094();
-    if (jump.r0 == 0) {
-        return (CmpOperands_sub_812F094){jump.r0, 0}; /* flags from cmp r0, #0 */
+/* Runs the comm menu step selected by the menu's jump offset, then the per-frame
+ * object and sprite updates. If the jump offset record is nonzero, also draws the
+ * custom chip cursor. Returns the menu the step leaves current. */
+static SubMenu *dispatch_menu_step_and_update(SubMenu *menu, const u32 *transfer_size, u32 *queue_word, u32 jump_offset,
+                                              u32 restart_flag, u32 value_for_box, u32 link_ram_addr, u32 stop_context,
+                                              u32 stop_extra, u32 folder_last_word, bool carry, bool overflow) {
+    switch (menu->JumpOffset02) {
+    case STEP_WAIT_BOTH_THEN_SCENE_INIT:
+        update_link_wait_sub_812F0F8(menu);
+        break;
+    case STEP_EXCHANGE_STATES:
+        update_link_menu_sub_812F190(jump_offset, menu, restart_flag);
+        break;
+    case STEP_SECOND_TABLE:
+        dispatch_second_table(menu, *queue_word, jump_offset, restart_flag, link_ram_addr, stop_context, stop_extra,
+                              folder_last_word);
+        break;
+    case STEP_FOLDER_CURSOR:
+        update_link_folder_menu(menu, restart_flag, value_for_box);
+        break;
+    case STEP_CHOOSE_OF_TWO:
+        run_link_menu(*transfer_size, *queue_word, jump_offset, menu, restart_flag, value_for_box);
+        break;
+    case STEP_BATTLE_SUBSTATE:
+        dispatch_battle_substate((Rec_dispatch_battle_substate_object *)menu);
+        break;
+    case STEP_FOLDER_SLIDE:
+        update_folder_slide(menu);
+        break;
+    case STEP_CHOICE_OAM:
+    case STEP_CHOICE_OAM_ALTERNATE:
+        menu = dispatch_t4_subtype_and_update_oam(menu, jump_offset, restart_flag, value_for_box, stop_context,
+                                                  stop_extra, carry, overflow)
+                   .menu;
+        break;
+    case STEP_CHECK_CHOICE_ENTRIES:
+        update_link_choice_sub_812FE10((uintptr_t)menu);
+        break;
+    case STEP_WAIT_RECORDS_THEN_FADE:
+        link_wait_for_matching_records(menu);
+        break;
+    case STEP_SUBTYPE:
+        menu = dispatch_by_subtype(menu, *transfer_size, *queue_word, jump_offset, restart_flag, value_for_box,
+                                   link_ram_addr, stop_context, stop_extra, folder_last_word, carry, overflow);
+        break;
+    case STEP_CHECK_RECORDS_THEN_SCRIPT:
+        check_both_records_link_checkRecordsFed8ThenRunScript41_812F7C8(menu);
+        break;
+    case STEP_ADVANCE_PUZZLE:
+        step_link_code_puzzle(*queue_word, jump_offset, menu);
+        break;
+    default:
+        break; /* past the end of the table: out of domain */
     }
 
-    call_battleObject_setupCustomChipCursorState_803C59C_result_sub_812F094 cursor =
-        call_battleObject_setupCustomChipCursorState_803C59C_sub_812F094(0, 0);
-    return cmp_operands_for_flags_sub_812F094(cursor.z, cursor.n, cursor.c, cursor.v);
+    run_all_update_handlers();
+    update_estruct_sprites_with_queue_word(queue_word);
+
+    if (read_jump_offset00().offset_byte != 0) {
+        draw_custom_chip_cursor(0, 0, *transfer_size, *queue_word);
+    }
+    return menu;
 }
 
-/* commMenu_dispatchStateAndUpdateObjects_812F094: dispatch the entity's handler, update sprites, reset the cursor if needed. */
+/* commMenu_dispatchStateAndUpdateObjects_812F094: dispatch the menu's step, update sprites, draw the cursor if needed. */
 Next commMenu_dispatchStateAndUpdateObjects_812F094(void) {
-    CmpOperands_sub_812F094 ops = dispatch_entity_and_update(G(Rec_dispatch_entity_and_update_entity, R5));
-    SET_FLAGS_CMP(ops.a, ops.b);
+    u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    SubMenu *menu = dispatch_menu_step_and_update(G(SubMenu, R5), &R2, &R3, R4, R6, R7, R8, R9, R11, R12, CARRY_FLAG(),
+                                                  OVERFLOW_FLAG());
+    R5 = (u32)(uintptr_t)menu;
+    R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 
@@ -335,7 +339,7 @@ static bool both_records_synced(const LinkSyncRecord *records, const LinkState *
 
 /* Run the link mode handler for this menu. Once the link is idle, check that both
  * link records match the local link state, then start the next scene. */
-static void update_link_wait_sub_812F0F8(SubMenu *menu) {
+void update_link_wait_sub_812F0F8(SubMenu *menu) {
     menu->MenuFlags = 0;
     menu->TextParam = LINK_WAIT_TEXT_PARAM;
 
@@ -641,7 +645,7 @@ static void dispatch_link_menu(u32 r4, SubMenu *menu, u32 r6) {
 }
 
 /* Per-frame update of the link menu, followed by its choice cursor and player box. */
-static void update_link_menu_sub_812F190(u32 r4, SubMenu *menu, u32 r6) {
+void update_link_menu_sub_812F190(u32 r4, SubMenu *menu, u32 r6) {
     dispatch_link_menu(r4, menu, r6);
     call_object_queueChoiceOam_sub_812F190();
     call_t4_drawPlayerBox_sub_812F190();
@@ -677,8 +681,8 @@ LinkExit dispatch_link_mode(SubMenu *obj, u32 in_r3, u32 in_r4, u32 in_r6, u32 i
                             u32 in_r12);
 
 /* The values after the submenu are only handed on to the chosen handler. */
-static void dispatch_second_table(SubMenu *object, u32 dispatch_arg, u32 dialog, u32 context, u32 arg8, u32 arg9,
-                                  u32 arg11, u32 arg12) {
+void dispatch_second_table(SubMenu *object, u32 dispatch_arg, u32 dialog, u32 context, u32 arg8, u32 arg9, u32 arg11,
+                           u32 arg12) {
     switch (object->JumpOffset03) {
     case STEP_FADE:
     case STEP_FADE_ALT:
@@ -1340,7 +1344,7 @@ enum { LINK_RECORD_SIZE_sub_812F530 = 0x10, LINK_EXIT_MARKER = 0xFEDC, LINK_SKIP
 /* register form: Early exits expose different subsets of the comparison
  * operands and flags. Other exits retain the last callee's registers and
  * flags, including carry and overflow across flag-setting moves. */
-static u32 update_link_folder_menu(SubMenu *menu, u32 context6, u32 context7) {
+u32 update_link_folder_menu(SubMenu *menu, u32 context6, u32 context7) {
     ST8((u32)(uintptr_t)menu + 0x10, 0x13);
 
     Joypad *joypad = G(Joypad, LD32(A_eToolkit + oToolkit_JoypadPtr));
@@ -1643,13 +1647,6 @@ static inline call_npc_startDialogScript_result call_npc_startDialogScript(u32 r
         R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-/* Final r0-r3 and flags. C/V are expressed as the operands of an ADDS, N/Z as a result value. */
-typedef struct {
-    u32 r0, r1, r2, r3;
-    u32 addLhs, addRhs;
-    u32 flagValue;
-} LinkMenuResult;
-
 /* Registers that the input handling leaves for the mode handler */
 typedef struct {
     u32 r3, r4, r6;
@@ -1801,7 +1798,7 @@ static LinkMenuResult apply_link_outcome(u32 found, SubMenu *state, u32 r2) {
 }
 
 /* One frame of the link menu: read input, run the link mode handler, react to its status */
-static LinkMenuResult run_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32 r6, u32 r7) {
+LinkMenuResult run_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32 r6, u32 r7) {
     LinkMenuInputRegs input = handle_menu_input(r2, r3, r4, state, r6, r7);
     call_link_dispatchModeHandler_803EAE4_result_sub_812F628 link =
         call_link_dispatchModeHandler_803EAE4_sub_812F628(input.r3, input.r4, input.r6);
@@ -1893,7 +1890,7 @@ LinkState *eLinkState_address(void);
 LinkSyncRecord *scan_and_advance(LinkSyncRecord *records, SubMenu *menu);
 LinkSyncRecord *get_link_state_unk38(void);
 void pack_chip_entry_record(Rec_pack_chip_entry_record_record *record);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 
 enum { PLAYER_COUNT = 2, TEXT_PARAM = 0x16, STEP_SCRIPT = 0x34, WAIT_SCRIPT = 0x41 };
 
@@ -1909,7 +1906,7 @@ static bool both_records_match(const LinkSyncRecord *records, const LinkState *l
 }
 
 /* Send FED8; when both players' records match and hold it too, pack the chip entry and run the script. */
-static void check_both_records(SubMenu *menu) {
+void check_both_records_link_checkRecordsFed8ThenRunScript41_812F7C8(SubMenu *menu) {
     menu->TextParam = TEXT_PARAM;
     u32 status = link_dispatch_mode_handler().status;
     if (status == LINK_FRAME_FAILED) {
@@ -1942,7 +1939,7 @@ static void check_both_records(SubMenu *menu) {
 /* link_checkRecordsFed8ThenRunScript41_812F7C8: r5 = the menu; r4 to r7 end as they were. */
 Next link_checkRecordsFed8ThenRunScript41_812F7C8(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    check_both_records(G(SubMenu, R5));
+    check_both_records_link_checkRecordsFed8ThenRunScript41_812F7C8(G(SubMenu, R5));
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -2044,13 +2041,6 @@ enum {
 
 #define NO_PUZZLE_ENTRY 0xFFFFFFFFu
 
-/* r0-r3 as the routine leaves them, plus its final flags expressed as the
- * two addends of an ADDS that produces exactly those flags. */
-typedef struct {
-    u32 r0, r1, r2, r3;
-    u32 flag_lhs, flag_rhs;
-} PuzzleStepResult;
-
 typedef struct {
     bool n, z, c, v;
 } PuzzleFlags;
@@ -2112,7 +2102,7 @@ static void set_verify_passthrough(u32 r1, u32 r2, u32 r3, u32 old_progress) {
 }
 
 /* One step of the link-mode code puzzle for the script object at `object`. */
-static PuzzleStepResult step_link_code_puzzle(u32 r3, u32 r4, SubMenu *object) {
+PuzzleStepResult step_link_code_puzzle(u32 r3, u32 r4, SubMenu *object) {
     object->TextParam = 0x16;
 
     call_link_dispatchModeHandler_803EAE4_result_sub_812F858 handler =
@@ -2220,7 +2210,7 @@ enum {
     RUN_LINK_CHECK_RECORDS_ON_FOLDER_SCREEN_812FA0C = 4,
 };
 
-static void dispatch_battle_substate(Rec_dispatch_battle_substate_object *object) {
+void dispatch_battle_substate(Rec_dispatch_battle_substate_object *object) {
     u32 index = object->unk_03; /* sub-state index stored in the object */
     switch (index) {
     case RUN_LINK_CHECK_RECORDS_AND_OPEN_FOLDER_SCREEN_812F920:
@@ -2778,7 +2768,7 @@ LinkSyncRecord *get_link_state_unk38(void);
 LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
 LinkConnectionTypes read_link_connection_type(const LinkSyncRecord *base);
 u32 show_flagged_chip_message(Rec_reset_object_state_object *object, u32 *detail);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 void start_npc_dialog(SubMenu *menu);
 
 enum {
@@ -2890,7 +2880,7 @@ static void check_both_folders(SubMenu *menu) {
 }
 
 /* Link menu step: slide the two players' sprites, then compare what their folder checks say. */
-static void update_folder_slide(SubMenu *menu) {
+void update_folder_slide(SubMenu *menu) {
     menu->TextParam = FOLDER_SLIDE_TEXT_PARAM;
     u32 status = link_dispatch_mode_handler().status;
 
@@ -2937,10 +2927,9 @@ enum {
 
 /* Run the update handler for the menu's current sub-state.
  * Returns the menu to continue with: the scene setup handler may give back its own. */
-static SubMenu *dispatch_by_subtype(SubMenu *menu, u32 fade_params, u32 fade_slot, u32 folder_first_word,
-                                    u32 folder_second_word, u32 folder_third_word, u32 folder_fourth_word,
-                                    u32 link_ram_addr, u32 link_extra, u32 folder_last_word, bool carry,
-                                    bool overflow) {
+SubMenu *dispatch_by_subtype(SubMenu *menu, u32 fade_params, u32 fade_slot, u32 folder_first_word,
+                             u32 folder_second_word, u32 folder_third_word, u32 folder_fourth_word, u32 link_ram_addr,
+                             u32 link_extra, u32 folder_last_word, bool carry, bool overflow) {
     switch (menu->SubStateOffset) {
     case SUB_STATE_COMM_STEP_subMenu_dispatchSubState_812FC2C:
         run_comm_step_sub_state((u8 *)menu);
@@ -3275,18 +3264,11 @@ ChoiceBoxUpdate update_choice_oam_and_player_box(SubMenu *menu, u32 caller_value
 /* Sub-state values of the T4 object: byte offsets into the handler table. */
 enum { SUB_STATE_COMM_STEP = 0x0, SUB_STATE_RECOVER_LINK = 0x4, SUB_STATE_RESET_CHOICE = 0x8, SUB_STATE_IDLE = 0xC };
 
-/* What the sub-state handler leaves for the rest of the frame. */
-typedef struct {
-    SubMenu *menu;
-    u32 jump_offset;
-    u32 restart_flag;
-} ChoiceDispatchResult;
-
 /* Runs the handler for this object's sub-state, then refreshes the choice OAM
  * and player box. */
-static ChoiceDispatchResult dispatch_t4_subtype_and_update_oam(SubMenu *menu, u32 jump_offset, u32 restart_flag,
-                                                               u32 value_for_box, u32 stop_context, u32 stop_extra,
-                                                               bool carry, bool overflow) {
+ChoiceDispatchResult dispatch_t4_subtype_and_update_oam(SubMenu *menu, u32 jump_offset, u32 restart_flag,
+                                                        u32 value_for_box, u32 stop_context, u32 stop_extra, bool carry,
+                                                        bool overflow) {
     ChoiceDispatchResult result;
     u32 sub_state = menu->SubStateOffset;
 
@@ -3633,7 +3615,7 @@ static inline void call_npc_startDialogScript_sub_812FE10(u32 r4, SubMenu *r5) {
  * other exits combine TST flags with carry and overflow from earlier calls
  * or comparisons. Several intermediate values also survive across calls
  * whose generated wrappers have no parameters for those registers. */
-static void update_link_choice_sub_812FE10(u32 menu) {
+void update_link_choice_sub_812FE10(u32 menu) {
     call_t4_updateChoiceOamAndPlayerBox_result choice = call_t4_updateChoiceOamAndPlayerBox(menu);
     call_link_dispatchModeHandler_803EAE4_result_sub_812FE10 dispatch =
         call_link_dispatchModeHandler_803EAE4_sub_812FE10(choice.r3, choice.r4, choice.r6);
@@ -3808,7 +3790,7 @@ static bool both_records_match_link_waitRecordsAndFlagThenFade_812FEF0(const Lin
 /* Link menu step: run the link mode handler, then either start the dialog script or, once both
  * players' records agree with the local link state and the chatbox is ready, fade out and move
  * on to the fade step. */
-static void link_wait_for_matching_records(SubMenu *menu) {
+void link_wait_for_matching_records(SubMenu *menu) {
     menu->TextParam = TEXT_PARAM_link_waitRecordsAndFlagThenFade_812FEF0;
     u32 status = link_dispatch_mode_handler().status;
     if (status == LINK_FRAME_FAILED) {
@@ -3864,7 +3846,7 @@ Next link_waitRecordsAndFlagThenFade_812FEF0(void) {
 ModeCheckResult check_mode_or_link_state(void);
 LinkSyncRecord *copy_link_state_to_end(void);
 u32 set_entry_value0c_wrap(u32 entry_index_raw, u32 value);
-void run_chatbox_text_script(u32 script_idx);
+u32 run_chatbox_text_script(u32 script_idx);
 UnscalableResult clear_sprite_slot_scale(u32 index, u32 pass_through);
 
 enum {
