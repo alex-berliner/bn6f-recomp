@@ -1213,8 +1213,8 @@ typedef struct { u32 sub_id; u32 object; } FlaggedSubIdResult;
 
 /* getMysteryDataRewards */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 first;  /* index in the first list */
+    u32 second; /* index in the second list */
 } MysteryDataRewards;
 
 /* getNextEntryAddress_800AAAE */
@@ -2336,14 +2336,8 @@ typedef struct {
 
 /* battle_queueEffectRequest */
 typedef struct {
-    union {
-        u32 r1;
-        u32 queued; /* the same word: 1 */
-    };
-    union {
-        u32 r3;
-        u32 displaced_object; /* the same word: the object of the request this one replaces, 0 if none */
-    };
+    u32 queued;           /* 1, or 0 from apply_hp_recovery without a request */
+    u32 displaced_object; /* the object of the request this one replaces, 0 if none */
 } QueueResult;
 
 /* ow_getEventFlagIds */
@@ -2415,10 +2409,10 @@ typedef struct {
 
 /* sub_803BA64 */
 typedef struct {
-    u32 r1;
-    u32 r2;
-    u32 r3;
-    u32 r5;
+    u32 first_left;  /* r1 */
+    u32 second_left; /* r2 */
+    u32 third_left;  /* r3 */
+    u32 object;      /* r5 */
 } sub_803BA64_result;
 
 /* battle_spawnType86WithAlliance */
@@ -3926,8 +3920,8 @@ typedef struct {
 
 /* ai_beginPanelSlideMove */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 sub_state;
+    u32 row;
     u32 flag_a;   /* flag_a + flag_b reproduces the final C and V flags */
     u32 flag_b;
 } PanelSlideResult;
@@ -4149,6 +4143,8 @@ typedef struct {
 typedef struct {
     u32 panel_x;  /* the picked panel's column, 0 when no panel matched */
     u32 panel_y;  /* its row, or what the last panel check left when no panel matched */
+    u32 check_word; /* what the draw left of the last panel check */
+    u32 match_count; /* how many panels matched */
 } RandomPanelPick;
 
 /* One transfer request; layout as this function uses it. */
@@ -6087,16 +6083,10 @@ typedef struct {
 
 /* battle_queueIntroRevealOamEntries_812674C */
 typedef struct {
-    union {
-        u32 r4;
-        u32 tile_end_col; /* the same word, as battle_runTransition_8125444 takes it */
-    };
-    u32 r5;
-    u32 r6;
-    union {
-        u32 r7;
-        u32 last_object; /* the same word, as battle_runTransition_8125444 takes it */
-    };
+    u32 tile_end_col; /* as battle_runTransition_8125444 takes it */
+    u32 menu;
+    u32 reveal_word;
+    u32 last_object;  /* as battle_runTransition_8125444 takes it */
 } OamQueueRegs;
 
 /* battle_regenEnemyUpdate */
@@ -7184,10 +7174,10 @@ typedef struct {
 /* chatbox_8041FB4 */
 typedef struct {
     u32 status;     /* r0: always 1 */
-    u32 r2_left;    /* r2: left at 4 by the original */
-    u32 slot_ptr;   /* r4: slot the text was copied into */
-    u32 r6;         /* r6: unchanged when no table offset is applied */
-    u32 r7;         /* r7: chatbox + CHATBOX_SLOT_COUNTER */
+    u32 command_bytes; /* r2: left at 4 by the original */
+    u32 slot_ptr;      /* r4: slot the text was copied into */
+    u32 table_offset;  /* r6: unchanged when no table offset is applied */
+    u32 slot_address;  /* r7: chatbox + CHATBOX_SLOT_COUNTER */
 } ChatboxOpenResult;
 
 /* chatbox_8042418 */
@@ -7660,7 +7650,10 @@ typedef struct {
 
 /* internet_drawHpDigits_8033E0C */
 typedef struct {
-    u32 r5, r6, r7, r8;
+    u32 hud_object;       /* address of the HUD object that was drawn */
+    u32 ease_direction;   /* HP_DIR_*: which way the shown HP moved */
+    u32 last_digit_shift; /* final value of the digit shift counter */
+    u32 digit_printed;    /* 1 once a non-zero digit was drawn */
 } hp_draw_regs;
 
 /* isFolderSlotInUse_81377EC */
@@ -7724,11 +7717,6 @@ typedef struct {
     u32 r0;
     u32 r3;
 } SoundFrameResult;
-
-/* map_beginEnterMapOnWarpStep4_80342EC */
-typedef struct {
-    u32 r8, r9, r10, r11, r12;
-} MapEnterRegs;
 
 /* map_triggerEnterMapOnWarp_8005C04 */
 typedef struct {
@@ -7817,8 +7805,8 @@ typedef struct {
 
 /* navicust_validatePartPlacement */
 typedef struct {
-    u32 r0;
-    u32 r2;
+    u32 verdict; /* 0 = the part may lie there */
+    u32 detail;
 } PartPlacementResult_navicust_validatePartPlacement;
 
 /* npc_checkKeyItemTrampoline_803D138 */
@@ -7922,13 +7910,6 @@ typedef struct {
     u32 nzSource;
 } AdvanceResult;
 
-/* object_allClearedRunScriptFade */
-typedef struct {
-    u32 r3;
-    u32 cmp_left;
-    u32 cmp_right;
-} AllClearedResult;
-
 /* object_applySelfCollision_8019F44 */
 typedef struct {
     u32 result;
@@ -7994,7 +7975,7 @@ typedef struct {
 
 /* object_decrementPhaseCountdown */
 typedef struct {
-    u32 r0, r1, r2;        /* output registers */
+    u32 phase, collision_data, flags; /* the last two as they came in while the countdown runs */
     u32 flagLhs, flagRhs;  /* SET_FLAGS_ADD operands that reproduce the NZCV result */
 } PhaseCountdownResult;
 
@@ -8086,6 +8067,7 @@ typedef struct {
 typedef struct {
     u32 row_or_lookup_address;
     u32 row_index_or_flip_mode;
+    u32 highlighted; /* what the last panel highlight left, or the flip mode for an empty shape */
 } HighlightRegionLeftovers;
 
 /* object_hopResolveLanding */
@@ -11243,6 +11225,7 @@ struct internet_hook_regs {
 /* math_getThrowSpeeds */
 typedef struct {
     u32 x, y, z;
+    u32 rise_magnitude; /* z without its sign */
 } ThrowSpeeds;
 
 /* memory_bcd_8000D84 */
@@ -11279,8 +11262,8 @@ typedef struct {
 
 /* ow_testCameraInMapRegions_80A5690 */
 struct sub_80A5690_result {
-    u32 r0;   /* 1 = found inside a region, 0 = not found */
-    u32 r2;   /* last scaled X threshold (internal, visible to caller) */
+    u32 inside;     /* 1 = the position is inside a region */
+    u32 half_width; /* of the last region tested, in fixed point */
 };
 
 /* pickWeightedIndex_8000E3A */
@@ -12103,8 +12086,6 @@ typedef struct {
     u32 dy;          /* second table byte, sign-extended */
     u32 param;       /* third table byte */
     u32 direction;   /* +1 or -1, or 0 when there is no slide */
-    u32 flag_lhs;    /* operands of an addition that yields the final C and V */
-    u32 flag_rhs;
 } HitSlide;
 
 /* battle_getMissingHpCapped */
@@ -12310,12 +12291,13 @@ typedef struct {
     /* operands of an addition that yields the original's final N, Z, C and V flags */
     u32 flagsLhs;
     u32 flagsRhs;
+    u32 third_left; /* size of the random number's quotient, or the forbidden flags without a pick */
 } PickedPanel_sub_8015C48;
 
 /* battle_queueAnimatedOamEntry */
 typedef struct {
     u32 queue_result;
-    u32 cmp_a, cmp_b;   /* SET_FLAGS_CMP operands that yield the original C and V */
+    bool carry, overflow; /* C and V of the last step */
 } AnimOamResult;
 
 /* battle_queueEmotionSpriteRequestBit_802937A */
@@ -12377,13 +12359,6 @@ typedef struct {
     u32 frames;     /* time needed to cover the distance at that speed */
 } PanelMoveX;
 
-/* battle_slot_spawnNavPic_811677A */
-struct sub_811677A_result {
-    u32 r3;
-    u32 r5;
-    AIState *r6;
-};
-
 /* battle_spawnAnimFrameEffect */
 typedef struct {
     u32 result_value;   /* frame parameters word, or the new phase */
@@ -12429,9 +12404,11 @@ typedef struct {
 
 /* battle_state4EventWaitHandler */
 typedef struct {
-    u32 r0;
-    u32 r1;
-} EventWaitRegs;
+    u32 value;       /* frames left, or the value the step stored last */
+    u32 event_count; /* the events found pending, or the caller's value when they were not looked at */
+    u32 timer;       /* the countdown before this frame, if it ticked */
+    bool ticked;
+} EventWaitResult;
 
 /* battle_stepVerticalPanelAttackWindup */
 typedef struct {
@@ -12540,16 +12517,6 @@ typedef struct {
     u32 alignedOffset;  /* start offset scaled to a multiple of 8 */
     u32 nextCharX;      /* start X plus the current character index */
 } ChatboxPlaceText;
-
-/* chatbox_renderTextRowToVram_8128A44 */
-typedef struct {
-    SubMenu *menu;
-    u32 unk_first;
-    u32 unk_second;
-    Toolkit *toolkit;
-    u32 render_state;
-    u32 render_mode;
-} RenderRowResult;
 
 /* chatbox_runScriptAndSetWhiteDot803FE74 */
 typedef struct {
@@ -13561,7 +13528,7 @@ typedef struct {
 /* DeterminePowerAttackChargeTime */
 typedef struct {
     u32 chargeTime; /* -> r0: charge frames, or 0xFF when there is no entry */
-    u32 r1Value;    /* -> r1: charge-table index, or 0xFF on the early return */
+    u32 table_offset;    /* -> r1: charge-table index, or 0xFF on the early return */
 } PowerAttackChargeResult;
 
 /* aiAttack_pickRandomTargetPanel_81064F4 */
@@ -13587,8 +13554,9 @@ typedef struct {
 
 /* battle_getValidChipIdAtR7_802E558 */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 chip_id;       /* the valid chip ID, or 0 */
+    u32 byte_offset;   /* 0 with a valid chip, else 0x4C */
+    u32 chip_id_limit; /* the limit of the chip ID check, or 0 when no check ran */
 } EntryProbeResult;
 
 /* object_sendHelperToRandomColumnPanel_80C776C */
@@ -14171,12 +14139,6 @@ typedef struct {
     MapTransitionRegs transition;
     bool already_started;
 } ChatboxWarpResult;
-
-/* chatbox_tickBAndExit_8046E84 */
-typedef struct {
-    u32 r10;
-    u32 r11;
-} ChatboxTickResult;
 
 /* custMenu_matchChipComboPattern */
 typedef struct {
@@ -15880,12 +15842,9 @@ typedef struct {
 
 /* battleObject_glideThenLandOnFuturePanel_80180EC */
 typedef struct {
-    u32 timer;
-    u32 y;
-    u32 z;
-    u32 stepX;
-    u32 compareLeft;
-    u32 compareRight;
+    u32 timer; /* frames left, 0 when the object has landed */
+    u32 y, z, step_x; /* while it moves; then what spawning the hit left */
+    u32 timer_before;
 } MovementResult;
 
 /* battleObject_spawnDimmingRegionThenDestroy_80DC588 */
@@ -16080,9 +16039,11 @@ typedef struct {
 
 /* object_blinkThenSetState8_811CD60 */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
+    u32 value;  /* frames left, or the value the step stored last */
+    u32 flags;  /* the object's flags after the flicker */
+    u32 toggle; /* the flag bits that it flipped */
+    u32 timer;  /* the timer before this frame, if it ticked */
+    bool ticked;
 } BlinkResult;
 
 /* object_checkPanelParameters */
@@ -17266,12 +17227,6 @@ typedef struct {
     u32 r4, r5, r6, r7;
 } ConnectSavedRegs;
 
-/* runObjectStateHandler_802C1D4 */
-typedef struct {
-    u32 folder_open_value;
-    u32 order_reset_value;
-} StateHandlerResult;
-
 /* scanFrontPanels_800FAF6 */
 typedef struct {
     u32 table_byte;  /* battlePanelScanTable_80209CC[index] */
@@ -18240,6 +18195,8 @@ typedef struct {
 typedef struct {
     u32 panel;        /* chosen panel, or 0 */
     u32 second_value; /* second value left by the last search */
+    u32 check_word;   /* what the last pick left, if there was one */
+    bool searched;    /* an enemy was found, and a panel was looked for */
 } AheadPanelPick;
 
 /* battle_spawnEnemyObject */
@@ -18307,12 +18264,6 @@ typedef struct {
     EdgeDash dash;
     u32 distance_remainder;
 } EdgeDashDivision;
-
-/* object_highlightPanelRegion */
-typedef struct {
-    u32 highlighted;
-    HighlightRegionLeftovers leftovers;
-} RegionHighlight;
 
 /* object_runTypeUpdateThenSpriteUpdate_811A0A4 */
 typedef struct {
@@ -18545,12 +18496,8 @@ typedef struct {
 /* Everything the routine leaves behind: r0/r1/r2/r5 unchanged from entry,
  * r3 = status of the last camera move, r12 = accumulated status bits. */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
-    u32 r3;
-    u32 r5;
-    u32 r12;
+    u32 last_moved; /* whether the last pass moved the camera */
+    u32 status;     /* bit 0 = the first pass moved it, bit 1 = the second */
 } EdgeScrollResult;
 
 /* camera_initAndActivate_803123E */
@@ -18914,12 +18861,6 @@ typedef struct {
     u32 flag_byte_address; /* byte of the last event flag tested, 0 if the fade stopped the gate first */
 } AdvanceGate;
 
-/* object_updateSpriteObjA1 */
-/* What the sprite update reports and the callers of this update receive. */
-typedef struct {
-    u32 palette_record; /* address of the palette record */
-    u32 last_sub_frame; /* index of the last sub-frame read */
-} LaneSpriteFrame;
 
 /* ow_updateObjectSprite */
 typedef struct {
@@ -19340,7 +19281,7 @@ CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u
 u32 run_chatbox_script_and_load_graphics(u16 *archive, u32 script_idx, u32 palette_flag); /* chatbox_runScript_803FDA4 */
 void battleObject_updateSpriteGfxForAll(void);
 u32 upload_changed_frame_tiles(Rec_load_anim_frame_tiles_obj *obj, u32 queue_word);
-u32 load_sprite_palette(u32 sprite);
+u32 load_sprite_palette(ObjectSprite *sprite);
 
 /* The per-frame handlers of the scenario effects (jt_80038E8) and of the overworld's battle objects (off_80039F8) */
 void battleObject_perFrameUpdate(void);
@@ -19692,5 +19633,157 @@ typedef struct {
 
 /* guest stack frame of owMapObject_handlePlayerInteract_809D9E0 that holds the trigger coordinates */
 enum { INTERACTION_FRAME_BYTES = 16 };
+
+/* One search-table entry (buildChipSearchTable_811FE7C): each word is (value << 16) | key. */
+typedef struct {
+    u32 by_number;
+    u32 by_unk_18;
+    u32 by_code;
+    u32 by_category;
+    u32 by_element;
+    u32 by_quantity;
+    u32 by_mb;
+    u32 by_pack_value;
+} ChipSearchEntry;
+
+/* Result of the confirm/cancel handler. */
+typedef struct {
+    u32 status;   /* selected step after a confirm, or the cursor routine's "moved" mark */
+    u32 lastRow;  /* bottom visible row, from the cursor routine */
+    u32 wrap;     /* wrap mode, from the cursor routine */
+} PromptInputOutcome;
+
+typedef struct {
+    u8 *slot;
+    u8 lastCopiedByte;
+} BufferedStringCall;
+
+/* text_convertTwoCodeListsToIndices_803C1A8 */
+/* The length limits of a record's two character code lists; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x24];
+    u16 First;
+    u16 Second;
+} CodeListLengths;
+
+/* object_timerBeepTick */
+typedef struct {
+    u32 remaining;      /* frames left; at 0 the object beeps */
+    u32 sprite_address; /* what clearing the shader left, if it beeped */
+} BeepTick;
+
+/* TakeBugfrags */
+typedef struct {
+    u32 status;
+    bool intact;          /* the count passed its check */
+    u32 left;             /* bugfrags left, if it did */
+    GameState *gameState; /* where they are kept, if it did */
+} BugfragTaking;
+
+/* battleObject_spawnOwnedObjectOnce_810DCCE */
+typedef struct {
+    u32 owned_object;       /* address of the helper object */
+    bool spawned_now;       /* it was spawned by this call */
+    SpawnOwnedResult spawn; /* what the spawn left */
+} SpawnOnceResult;
+
+typedef struct {
+    BattleObject *child;
+    BattleObject *parent;
+    u32 z_or_pool_end;
+} LinkedChild;
+
+/* battle_incrementNaviStatsCounter */
+typedef struct {
+    u32 count;  /* the counter plus 1 */
+    u32 result; /* the same if it is over its cap, else the address of the stored byte */
+} NaviCounterIncrement;
+
+/* battle_assignActorSlotToSprite */
+typedef struct {
+    u32 assigned;    /* 1 if a slot was given to the sprite, else 0 */
+    u32 second_left; /* r1 */
+    u32 third_left;  /* r2: the sprite's new flags, if it was assigned */
+} ActorSlotResult;
+
+/* Results of spawn_child_dispatch. */
+typedef struct {
+    u32 anim_byte;     /* the rewritten animation byte */
+    u32 shifted_ticks; /* the tick count moved into the high nibble */
+    u32 anim_offset;   /* offset of the animation byte in the menu */
+    u32 frame_mask;
+    bool carry;
+    bool overflow;
+} SpawnChildResult;
+
+/* battle_dispatchNextCmd_81272C4 */
+typedef struct {
+    SpawnChildResult spawned; /* what the last spawn left */
+    bool compared;            /* a compare of the object's state ended the routine */
+    u32 value, expected;      /* that compare */
+    u32 extra_attr;           /* OAM attribute bits of the last sprite */
+} NextCmdResult;
+
+/* object_breakPanel_dup2 */
+typedef struct {
+    u32 changed;     /* 1 if the panel was broken or cracked */
+    u32 flags;       /* the panel's flags word, or what the lookup left without a panel */
+    u32 type_or_mask; /* the new panel type, or the flag that was missing, or what the lookup left */
+} PanelChange;
+
+/* chatbox_E6_end */
+typedef struct {
+    bool resumed;         /* a calling script goes on */
+    u32 script;           /* its address */
+    u32 stack_offset;     /* where the chatbox keeps that address */
+    u32 stack_index_bytes;
+} ScriptEnd;
+
+typedef struct {
+    u32 cursor;      /* cursor moved on to the next entry */
+    u32 message_log; /* this board's entries in the message log */
+} ChatboxBbsResult;
+
+typedef struct {
+    RequestAppend append; /* what registering the BBS request produced */
+    u32 nextCursor;       /* the caller's cursor after this request */
+} ChatboxRequestResult;
+
+typedef struct {
+    u32 second, third, fourth;
+    BattleObject *object;
+} call_object_spawnType3_result_sub_80C59F6;
+
+/* Result of aiAttack_pickRandomStepOffset_810EF40: the object's X and Y plus a random attack step. */
+typedef struct {
+    u32 x;         /* object X + (signed step x * facing) << 16 */
+    u32 y;         /* object Y, passed through unchanged */
+    u32 dyShifted; /* signed step y << 16 */
+} AttackStepOffset;
+
+/* Mr. Weather component, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x0B];
+    u8 RingScriptMark; /* 0x0B: set once the last ring script has been picked */
+    u8 pad_0C[2];
+    u8 State; /* 0x0E */
+    u8 pad_0F[7];
+    u8 TornadoTimer; /* 0x16: counts down while the tornado-hit flag is set */
+    u8 pad_17[5];
+    u8 PaletteIndex; /* 0x1C: navi palette chosen from the timer */
+} WeatherComponent;
+
+/* object_updateCollisionAndResolveCleared_8014606 */
+typedef struct {
+    u32 linked; /* the linked object that was there, or the flag value of the spawn */
+    u32 z_left; /* the address of the collision data, or what the spawn left */
+} LinkedUpdate;
+
+/* The number of chips, and what the last tests looked at. */
+typedef struct {
+    u32 count;
+    u32 chip_flag;    /* 0 if no chip was looked at */
+    u32 flag_address; /* of the last event flag */
+} ChipTally;
 
 #endif

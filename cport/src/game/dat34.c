@@ -1591,7 +1591,7 @@ u32 screen_fade_active_flag(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 TableRectFill draw_table_pair(u32 index);
 void reset_entity_records(void);
-void submenu_init_entry_table(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+void submenu_init_entry_table(void);
 void spawn_submenu_estruct_records(void);
 void render_selected_window(SubMenu *result_block);
 CopyTilesResult copy_screen_tiles_from_buffer(void);
@@ -1627,7 +1627,7 @@ static void start_next_screen(SubMenu *menu, const LinkSyncRecord *records, cons
     draw_table_pair(0);
     draw_table_pair(1);
     reset_entity_records();
-    submenu_init_entry_table((uintptr_t)own_record, (uintptr_t)menu, (uintptr_t)link, (uintptr_t)&records[1]);
+    submenu_init_entry_table();
     spawn_submenu_estruct_records();
     render_selected_window(menu);
     copy_screen_tiles_from_buffer();
@@ -2098,7 +2098,7 @@ LinkHandlerFlags wireless_chatbox_update(SubMenu *menu, u32 stopContext, u32 sto
                                          u32 *result, u32 *detail, u32 *fadeParams, u32 *fadeSlot);
 SubMenu *battle_initSceneAfterFade(SubMenu *scene, u32 stop_mode_arg_a, u32 stop_mode_arg_b, u32 caller_return_addr);
 void sub_812E714_impl(void);
-u32 run_unless_state_1e(void);
+void run_unless_state_1e(void);
 
 /* The state byte is a byte offset into the handler table. */
 enum {
@@ -2285,7 +2285,7 @@ static inline void call_ZeroFillByWord_sub_812E6CC(u32 dest, u32 size) {
     zero_fill_by_word(dest, size);
 }
 
-void screens3_load_background_tiles(void);
+u32 screens3_load_background_tiles(void);
 
 EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function walk_emotion_records directly (C values, no guest registers) */
@@ -3063,7 +3063,7 @@ static inline void call_SetScreenFade_sub_812E9AC(u32 fadeIndex, u32 timer) {
 
 void collect_unassigned_key_presses(void);
 CopyTilesResult copy_screen_tiles_from_buffer(void);
-void submenu_init_entry_table(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+void submenu_init_entry_table(void);
 void spawn_submenu_estruct_records(void);
 void render_selected_window(SubMenu *result_block);
 
@@ -3129,7 +3129,7 @@ void init_submenu_screen(SubMenu *menu) {
 
     /* build the entry table and draw the selected window */
     copy_screen_tiles_from_buffer();
-    submenu_init_entry_table(0, (uintptr_t)menu, 0, state);
+    submenu_init_entry_table();
     spawn_submenu_estruct_records();
     render_selected_window(menu);
 
@@ -3145,7 +3145,7 @@ void init_submenu_screen(SubMenu *menu) {
     call_SetScreenFade_sub_812E9AC(SUBMENU_FADE_IN, SUBMENU_FADE_SPEED);
 }
 
-/* submenu_initScreen_812E9AC() -> r8-r12 (left by the callees); r7 is preserved */
+/* submenu_initScreen_812E9AC(r5 = menu) */
 Next submenu_initScreen_812E9AC(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     init_submenu_screen(G(SubMenu, R5));

@@ -73,14 +73,14 @@ Next start_copyMemory(void) {
 }
 
 /* ── entryRomInit_800023C ── */
-/* register form: calls irq_initCallbackTableAndEnable_3005DA0 outside this file, which has no typed C
- * interface yet. */
+void setup_interrupt_callbacks(const u32 *default_callbacks);
+
+/* GBA ROM entry stub: install the interrupt callback table, which the ROM holds
+ * with the code it copies to IWRAM, and enable interrupts. */
 void call_rom_init(void) {
-    GUEST_CALL(irq_initCallbackTableAndEnable_3005DA0);
+    setup_interrupt_callbacks((const u32 *)IWRAM_ROM(A_off_3005CA0));
 }
 
-/* GBA ROM entry stub: invoke the main initialization routine irq_initCallbackTableAndEnable_3005DA0,
- * then return to the BIOS/caller. */
 Next entryRomInit_800023C(void) {
     call_rom_init();
     RETURN_TO_CALLER();
@@ -137,12 +137,11 @@ Next start_dead_8000268(void) {
 }
 
 /* ── crt0_start_800027C ── */
-/* Boot trampoline: calls the routine at irq_clearDword3001D60WithImeOff_3005E18 through its Thumb address
- * (low bit set, as the original's bx needs), then returns to the caller.
- * The original saves LR on the stack and pops it back for the return,
- * so no stack handling is needed here. */
-void call_boot_routine(void) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL(irq_clearDword3001D60WithImeOff_3005E18);
+void clear_flag_with_irqs_masked(void);
+
+/* Boot trampoline: clears the boot flag word with interrupts masked. */
+void call_boot_routine(void) {
+    clear_flag_with_irqs_masked();
 }
 
 /* crt0_start_800027C: no inputs used, no outputs. Returns to the caller. */

@@ -94,6 +94,10 @@ Next ACDCTown_LoadGFXAnims(void) {
     u32 table_offset = R1 * 4;
     R1 = table_offset; /* the original leaves the scaled index in r1 unless the loader replaces it */
     load_acdc_town_gfx_anims(table_offset);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -215,6 +219,10 @@ Next CentralTown_LoadGFXAnims(void) {
 
     R1 = map_index * 4; /* the original's table offset stays in r1 unless LoadGFXAnims changes it */
     load_central_town_gfx_anims(map_index);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -308,6 +316,10 @@ Next CyberAcademy_LoadGFXAnims(void) {
     u32 map_index = R1;
     R1 = map_index << 2;
     load_cyber_academy_gfx_anims(map_index);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -406,6 +418,10 @@ Next SeasideTown_LoadGFXAnims(void) {
     u32 map_index = R1;
     R1 = map_index << 2;
     seaside_town_load_gfx_anims(map_index);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -505,6 +521,10 @@ Next GreenTown_LoadGFXAnims(void) {
     u32 map = R1;
     R1 = map * 4; /* the original leaves the table offset in r1 going into LoadGFXAnims */
     load_green_town_gfx_anims(map);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -622,6 +642,10 @@ void load_sky_town_gfx_anims(u32 area) {
 /* SkyTown_LoadGFXAnims(r1 = sub-area index) */
 Next SkyTown_LoadGFXAnims(void) {
     load_sky_town_gfx_anims(R1);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -722,6 +746,10 @@ Next ExpoSite_LoadGFXAnims(void) {
 
     R1 = area << 2;
     expo_site_load_gfx_anims(area);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -843,6 +871,10 @@ Next RobotControlComp_LoadGFXAnims(void) {
      * the LoadGFXAnims wrapper does not set r1, so it must be written here. */
     R1 = tableOffset;
     load_robot_control_gfx_anims(tableOffset);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -1077,6 +1109,10 @@ void load_aquarium_comp_gfx_anims(u32 area_offset) {
 Next AquariumComp_LoadGFXAnims(void) {
     R1 <<= 2;
     load_aquarium_comp_gfx_anims(R1);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -1325,6 +1361,10 @@ void load_judge_tree_comp_gfx_anims(u32 table_offset) {
 Next JudgeTreeComp_LoadGFXAnims(void) {
     R1 = R1 << 2;
     load_judge_tree_comp_gfx_anims(R1);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -1579,6 +1619,10 @@ Next MrWeatherComp_LoadGFXAnims(void) {
      * value if LoadGFXAnims does not change r1 */
     R1 = R1 * 4;
     load_weather_gfx_anims(R1);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -1848,6 +1892,10 @@ Next PavilionComp_LoadGFXAnims(void) {
     u32 table_offset = R1 << 2;
     R1 = table_offset;
     load_pavilion_comp_gfx_anims(table_offset);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -2114,6 +2162,10 @@ void load_home_page_gfx_anims(u32 table_offset) {
 Next HomePages_LoadGFXAnims(void) {
     R1 = R1 << 2;
     load_home_page_gfx_anims(R1);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -2514,6 +2566,10 @@ Next Comps1_LoadGFXAnims(void) {
     u32 table_offset = R1 << 2;
     R1 = table_offset;
     comps1_load_gfx_anims(table_offset);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -2823,32 +2879,21 @@ Next Comps2_EnterMapGroup(void) {
 }
 
 /* ── Comps2_LoadGFXAnims ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_gfx_anim_list(u32 *gfxAnimList);
-/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims_Comps2_LoadGFXAnims(u32 *gfxAnimList) {
-    load_gfx_anim_list(gfxAnimList);
+
+#define Comps2GfxAnimLists ((u32 *const *)(uintptr_t)A_off_806FD0C) /* one animation script list per variant */
+
+/* Start the GFX animation scripts of one Comps2 component. All entries name the same list. */
+void comps2_load_gfx_anims(u32 variant) {
+    load_gfx_anim_list(Comps2GfxAnimLists[variant]);
 }
 
-/* Per-component GFX animation lists for Comps2: one pointer per component index.
- * Every entry points at the same list (byte_806D820, ended by 0xFFFFFFFF). */
-#define COMPS2_GFX_ANIM_TABLE A_off_806FD0C
-
-/* Start the GFX animation scripts of the given Comps2 component.
- * LoadGFXAnims leaves its outputs (r1, r2, r4..r12) in the registers itself. */
-void comps2_load_gfx_anims(u32 component_index) {
-    u32 table_offset = component_index * 4;
-    u32 *anim_list = G(u32, LD32(COMPS2_GFX_ANIM_TABLE + table_offset));
-    /* register form: the original leaves the scaled table offset in r1 across the
-     * call, and LoadGFXAnims hands r1 back unchanged when its list ends at once,
-     * so callers can see it; the generated wrapper only sets r0. */
-    R1 = table_offset;
-    call_LoadGFXAnims_Comps2_LoadGFXAnims(anim_list);
-}
-
-/* Comps2_LoadGFXAnims(r1 = component index) */
+/* Comps2_LoadGFXAnims(r1 = variant); loading an animation leaves the caller's r8, r9 and r12 in r1 to r3 */
 Next Comps2_LoadGFXAnims(void) {
     comps2_load_gfx_anims(R1);
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -3174,6 +3219,10 @@ Next CentralArea_LoadGFXAnims(void) {
      * and stays that way if LoadGFXAnims does not overwrite it. */
     R1 = map_index * sizeof(u32);
     load_central_area_gfx_anims(map_index);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -3414,6 +3463,10 @@ Next SeasideArea_LoadGFXAnims(void) {
         R1
         << 2; /* register form: the scaled variant offset stays in the register because LoadGFXAnims can leave it unchanged */
     load_seaside_gfx_anims(R1);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -3618,29 +3671,21 @@ Next GreenArea_EnterMapGroup(void) {
 }
 
 /* ── GreenArea_LoadGFXAnims ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_gfx_anim_list(u32 *gfxAnimList);
-/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims_GreenArea_LoadGFXAnims(u32 *gfxAnimList) {
-    load_gfx_anim_list(gfxAnimList);
+
+#define GreenAreaGfxAnimLists ((u32 *const *)(uintptr_t)A_off_8077D9C) /* one animation script list per variant */
+
+/* Start the animated tile graphics for one Green Area map: each list ends with a negative entry. */
+void green_area_load_gfx_anims(u32 variant) {
+    load_gfx_anim_list(GreenAreaGfxAnimLists[variant]);
 }
 
-/* Start the animated tile graphics for one Green Area map.
- * The table at off_8077D9C holds one animation script list per map
- * (each list ends with 0xFFFFFFFF); LoadGFXAnims starts every script in it. */
-void green_area_load_gfx_anims(u32 map_index) {
-    u32 table_offset = map_index * 4;
-    u32 *anim_script_list = G(u32, LD32(A_off_8077D9C + table_offset));
-    /* register form: the original passes the scaled table offset in r1 to
-     * LoadGFXAnims, which leaves r1 untouched on some paths, so callers see
-     * it as this function's r1 result; the generated wrapper only sets r0. */
-    R1 = table_offset;
-    call_LoadGFXAnims_GreenArea_LoadGFXAnims(anim_script_list);
-}
-
-/* GreenArea_LoadGFXAnims(r1 = map index within the area) */
+/* GreenArea_LoadGFXAnims(r1 = variant); loading an animation leaves the caller's r8, r9 and r12 in r1 to r3 */
 Next GreenArea_LoadGFXAnims(void) {
     green_area_load_gfx_anims(R1);
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -3869,6 +3914,10 @@ Next Underground_LoadGFXAnims(void) {
      * if LoadGFXAnims leaves r1 alone. */
     R1 = map * 4;
     load_underground_gfx_anims(map);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -4094,6 +4143,10 @@ void load_sky_acdc_gfx_anims(u32 list_offset) {
 Next SkyACDCArea_LoadGFXAnims(void) {
     R1 = R1 << 2; /* callers see the table offset in r1 unless LoadGFXAnims changes it */
     load_sky_acdc_gfx_anims(R1);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -4382,29 +4435,21 @@ Next Undernet_EnterMapGroup(void) {
 }
 
 /* ── Undernet_LoadGFXAnims ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_gfx_anim_list(u32 *gfxAnimList);
-/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims_Undernet_LoadGFXAnims(u32 *gfxAnimList) {
-    load_gfx_anim_list(gfxAnimList);
-}
 
-/* Load the GFX animation scripts for one Undernet area variant.
- * off_807CEA4 is a table of four 0xFFFFFFFF-terminated lists of GFXAnimScript
- * pointers; the selected list goes to LoadGFXAnims. */
+#define UndernetGfxAnimLists ((u32 *const *)(uintptr_t)A_off_807CEA4) /* one animation script list per variant */
+
+/* Load the GFX animation scripts for one Undernet area variant: each list ends with a negative entry. */
 void load_undernet_gfx_anims(u32 variant) {
-    u32 table_offset = variant * 4;
-    u32 *anim_list = G(u32, LD32(A_off_807CEA4 + table_offset));
-    /* register form: the original passes the scaled table offset to LoadGFXAnims
-     * in r1, which LoadGFXAnims leaves unchanged on some paths and callers then
-     * see as this function's r1; the wrapper only sets r0 */
-    R1 = table_offset;
-    call_LoadGFXAnims_Undernet_LoadGFXAnims(anim_list);
+    load_gfx_anim_list(UndernetGfxAnimLists[variant]);
 }
 
-/* Undernet_LoadGFXAnims(r1 = variant); r1, r2, r4..r12 are left as LoadGFXAnims leaves them */
+/* Undernet_LoadGFXAnims(r1 = variant); loading an animation leaves the caller's r8, r9 and r12 in r1 to r3 */
 Next Undernet_LoadGFXAnims(void) {
     load_undernet_gfx_anims(R1);
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -4667,6 +4712,10 @@ Next GraveyardImmortalArea_LoadGFXAnims(void) {
 
     R1 = table_offset;
     load_graveyard_immortal_area_gfx_anims(G(u32 *, A_off_807ED80), table_offset);
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 

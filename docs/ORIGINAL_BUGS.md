@@ -177,8 +177,37 @@ the original.
 - **Seen:** nothing: the count is lost on both.
 - **Show:** `grep -n -A40 '^custMenu_storeRequestFromCursorPhase_80293B0:' bn6f/asm/asm03_0.s`
 
+### 50. Entry of an empty address: `battle_getHitSlideDelta`
+- **Original:** the function picks a table entry by the slide bits 2 to 5 of the hit modifier. With none of them set, the entry's
+  address stays the small number it started with, so the slide is read from the BIOS.
+- **Meant:** no slide.
+- **C:** returns no slide and keeps the direction.
+- **Seen:** nothing in the recorded calls; three synthetic calls show it (`tools/retest_known.tsv`).
+- **Show:** `grep -n -A40 '^battle_getHitSlideDelta:' bn6f/asm/asm00_2.s`
+
+### 51. Table on the stack too small: `battle_rollChargeShotOutcome_8013D5E`
+- **Original:** it fills a table of 16 bytes on the stack with as many marks as the chance says, without a limit. A chance above 16
+  overwrites the saved registers and the return address.
+- **Meant:** 16 is certainty.
+- **C:** stops at 16 marks.
+- **Seen:** nothing in the recorded calls; two synthetic calls show it (`tools/retest_known.tsv`).
+- **Show:** `grep -n -A40 '^battle_rollChargeShotOutcome_8013D5E:' bn6f/asm/asm00_2.s`
+
+### 52. List over its own variables: `battle_pickRandomRewardId_80AAA3C`
+- **Original:** the rewards of the wanted rarity go into a list of halfwords at the start of a 12-byte stack frame, whose second word
+  is the reward being looked at and whose third word is their number. From the third reward on the list and those two
+  words overwrite each other, and from the seventh on it overwrites the saved registers.
+- **Meant:** each reward of the wanted rarity has the same chance.
+- **C:** counts them and then picks one.
+- **Seen:** one synthetic call (`tools/retest_known.tsv`): the overwritten r4 and r5. The random number is used in the same way.
+- **Show:** `grep -n -A60 '^battle_pickRandomRewardId_80AAA3C:' bn6f/asm/asm29.s`
+
 ## Open
-Nothing at the moment.
+- **Vertical drift read from the BIOS: `battle_addDriftToBg3Scroll_804CE0C`.** The function loads the horizontal drift over its
+  own table pointer, so it reads the vertical drift from BIOS address 9 and not from the table, which holds 8 for both.
+  The C still does the same: route `beastsp` runs it, and the repair would show as a difference on every frame. It needs the same
+  repair in the original that the routes compare with.
+  Show: `grep -n -A8 '^battle_addDriftToBg3Scroll_804CE0C:' bn6f/asm/asm03_2.s`
 
 ## Looked at, not a fault of the game
 - **Garbage colours:** three made-up boss attack steps (AI index 1, 5 and 16) load a palette through an invalid pointer,

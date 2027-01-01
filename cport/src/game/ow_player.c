@@ -1440,54 +1440,28 @@ Next ow_player_processAction_809D75E(void) {
 }
 
 /* ── owPlayer_triggerNpcChat ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-} call_IsCutsceneScriptNonNull_result;
-/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
-static inline call_IsCutsceneScriptNonNull_result call_IsCutsceneScriptNonNull_owPlayer_triggerNpcChat(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return (call_IsCutsceneScriptNonNull_result){R0};
-}
+u32 cutscene_script_position(void);
+void owPlayer_clearActionState(OWPlayerObject *playerObj);
 
-/* register form: the original pushes lr and then branches (not bl) to loc_809D7E2,
- * which pops that stack slot itself. */
-static void continue_at_loc_809D7E2(void) {
-    SP -= 4;
-    ST32(SP, LR);
-    GUEST_CALL(loc_809D7E2);
-}
+enum { PLAYER_ACTION_STEP_CHATTING = 4 };
 
-/* Start an NPC chat from the overworld player. While a cutscene script is
- * running, continues at loc_809D7E2 instead (its body is not part of this
- * function's listing). Otherwise copies the player's facing into its animation
+/* Start an NPC chat from the overworld player. While a cutscene script is running, only
+ * ends the player's action. Otherwise copies the player's facing into its animation
  * select and, unless the NPC is interaction-locked, flags the NPC's chat as
- * triggered and moves the player to action sub-state 4. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void trigger_npc_chat_inner(OWPlayerObject *player) {
-    if (call_IsCutsceneScriptNonNull_owPlayer_triggerNpcChat().r0 != 0) {
-        continue_at_loc_809D7E2();
+ * triggered and moves the player to the chatting step. */
+void trigger_npc_chat(OWPlayerObject *player) {
+    if (cutscene_script_position() != 0) {
+        owPlayer_clearActionState(player);
         return;
     }
 
     player->AnimationSelect = player->FacingDirection;
 
     OverworldNPCObject *npc = player->interactedNPC;
-    if (npc->InteractionLocked != 0) {
-        return;
+    if (npc->InteractionLocked == 0) {
+        npc->ChatTriggered = TRUE;
+        player->ActionSubState = PLAYER_ACTION_STEP_CHATTING;
     }
-
-    npc->ChatTriggered = TRUE;
-    player->ActionSubState = 4;
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void trigger_npc_chat(OWPlayerObject *player) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)player;
-    trigger_npc_chat_inner(player);
-    R5 = kept_r5;
 }
 
 /* owPlayer_triggerNpcChat: r5 = player object; no outputs. */
@@ -1526,7 +1500,7 @@ u32 chatbox_mask_eFlags(u32 flag_mask);
 
 /* Clear the overworld player's action state: the game state's busy/cutscene flag
  * and the player object's sub-state bytes. Shared by both entry points. */
-static void owPlayer_clearActionState(OWPlayerObject *playerObj) {
+void owPlayer_clearActionState(OWPlayerObject *playerObj) {
     GameState *gameState = eToolkit.GameStatePtr;
     gameState->OWPlayerBusyOrCutscene = 0;
     playerObj->Unk_07 = 0;

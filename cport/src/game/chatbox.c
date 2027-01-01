@@ -236,34 +236,19 @@ Next loc_803FDA8(void) {
 }
 
 /* ── chatbox_runScript_803FE08 ── */
-/* Run script `script_index` of a text archive in the chatbox, with the shared
- * script-start routine's mode flag (r4) set to FALSE.
- *
- * register form: this is an alternate entry into loc_803FE14, which expects the
- * flag in r4 and pops the {r4, r5, return address} frame built here. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void run_chatbox_script_without_flag(u32 archive, u32 script_index, u32 entry_r4, u32 entry_r5) {
-    /* the guest calls below take these registers from here */
-    R4 = entry_r4;
-    R5 = entry_r5;
-    u32 return_address = LR;
+void chatbox_run_script_and_refresh(u16 *archive, u32 scriptIdx, bool useVariantB);
 
-    SP -= 12;
-    ST32(SP, R4);
-    ST32(SP + 4, R5);
-    ST32(SP + 8, return_address);
-
-    R0 = archive;
-    R1 = script_index;
-    R4 = FALSE;
-    GUEST_CALL(loc_803FE14);
-
-    LR = return_address;
+/* Run script `script_index` of a text archive in the chatbox, in the first of the
+ * shared script-start routine's two variants. */
+void run_chatbox_script_without_flag(u16 *archive, u32 script_index) {
+    chatbox_run_script_and_refresh(archive, script_index, false);
 }
 
 /* chatbox_runScript_803FE08(r0 = text script archive, r1 = script index) */
 Next chatbox_runScript_803FE08(void) {
-    run_chatbox_script_without_flag(R0, R1, R4, R5);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    run_chatbox_script_without_flag(G(u16, R0), R1);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -1838,76 +1823,51 @@ Next chatbox_804082C(void) {
 }
 
 /* ── chatbox_config_80408D0 ── */
-/* register form: calls chatbox_resetAndClearBuffers_8045F60 outside this file, which has no typed C interface yet */
-static void chatbox_reset_buffers(u32 chatbox) {
-    R0 = chatbox;
-    GUEST_CALL(chatbox_resetAndClearBuffers_8045F60);
-}
+void chatbox_clear_buffers(Chatbox *chatbox);
+void chatbox_clear_flags(u32 bits, Chatbox *chatbox);
 
-/* register form: calls chatbox_clearFlags_3e outside this file, which has no typed C interface yet */
-static void chatbox_clear_flags_3e(u32 mask, Chatbox *chatbox) {
-    R0 = mask;
-    R5 = (u32)(uintptr_t)chatbox;
-    GUEST_CALL(chatbox_clearFlags_3e);
-}
+/* Fields that are cleared as whole words, with the unused bytes behind them. */
+typedef struct {
+    u8 pad_00[0x64];
+    u32 ScriptTimerWord;
+    u8 pad_68[0x18];
+    u32 ChoiceSlotCountWord;
+} ChatboxClearedWords;
 
-/* Configure the chatbox state for the given text script index.
- * Returns the script pointer (r4) and the flag value loaded into r1 just before the ORR. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *out_r1) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)chatbox;
-    /* Record the requested script entry. */
+/* Point the chatbox at script number script_idx of its text archive and reset its script
+ * state. Returns the script. flag_left receives the second of the two flags cleared here. */
+Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *flag_left) {
+    /* the archive starts with the scripts' offsets */
+    const u16 *script_offsets = (const u16 *)(uintptr_t)chatbox->TextScriptPtr;
+    u8 *script = (u8 *)script_offsets + script_offsets[script_idx];
+
     chatbox->TextScriptIdx = script_idx;
+    chatbox->TextScriptCursorPtr = (uintptr_t)script;
+    chatbox->CurrTextScriptPtr = (uintptr_t)script;
 
-    /* Resolve the script cursor from the array of u16 offsets at TextScriptPtr. */
-    u16 *script_array = G(u16, chatbox->TextScriptPtr);
-    u16 rel = script_array[script_idx];
-    Rec_run_chatbox_entry_chatbox_8041670_entry *script_ptr =
-        G(Rec_run_chatbox_entry_chatbox_8041670_entry, (u32)(uintptr_t)script_array + rel);
-
-    chatbox->TextScriptCursorPtr = (u32)(uintptr_t)script_ptr;
-    chatbox->CurrTextScriptPtr = (u32)(uintptr_t)script_ptr;
-
-    /* Clear the small script-state fields. */
     chatbox->CommandState = 0;
-    ST32((u32)(uintptr_t)chatbox + oChatbox_TextScriptTimer, 0);
+    ((ChatboxClearedWords *)chatbox)->ScriptTimerWord = 0;
     chatbox->ChoicesPageTag = 0;
     chatbox->CurrLine = 0;
     chatbox->BoxIconAnimIdx = 0;
     chatbox->DroppedName = 0;
-    ST32((u32)(uintptr_t)chatbox + 0x80, 0);
-
-    /* Set jump-table offset / Unk_74 to 1. */
+    ((ChatboxClearedWords *)chatbox)->ChoiceSlotCountWord = 0;
     chatbox->JumpTableOffset_11 = 1;
     chatbox->ScriptYieldFlag = 1;
+    chatbox->Unk_94 = chatbox->TextScriptCharIdx;
 
-    /* Mirror the current text-coordinate into unk_94. */
-    u32 text_coord = chatbox->TextScriptCharIdx;
-    chatbox->Unk_94 = text_coord;
+    chatbox_clear_buffers(chatbox);
+    chatbox_clear_flags(FLAGS_3E_UNK_0400 | FLAGS_3E_UNK_0800, chatbox);
 
-    /* Reset the chatbox's internal buffers. */
-    chatbox_reset_buffers((u32)(uintptr_t)chatbox);
-
-    /* Clear the two unrelated chatbox flags. */
-    u32 mask = FLAGS_3E_UNK_0400 | FLAGS_3E_UNK_0800;
-    chatbox_clear_flags_3e(mask, chatbox);
-
-    /* r1 holds the second flag constant at the moment of the final ORR; r4 holds script_ptr. */
-    *out_r1 = FLAGS_3E_UNK_0800;
-    Rec_run_chatbox_entry_chatbox_8041670_entry *closed_result = script_ptr;
-    R5 = kept_r5;
-    return closed_result;
+    *flag_left = FLAGS_3E_UNK_0800;
+    return (Rec_run_chatbox_entry_chatbox_8041670_entry *)script;
 }
 
+/* chatbox_config_80408D0(r5 = chatbox, r1 = script) -> r4 = its address, r1 */
 Next chatbox_config_80408D0(void) {
-    u32 r1_out;
-    R4 = (u32)(uintptr_t)chatbox_config(G(Chatbox, R5), R1, &r1_out);
-    R1 = r1_out;
-    /* Final flag-setter is `orr r0, r1` with the OR'd mask: sets N/Z only (no C/V effect).
-     * C/V are unchanged by ORR; the original carries whatever state they had before.
-     * Match the original by performing the same ORR: NZ reflect the result. */
+    u32 flag_left;
+    R4 = (u32)(uintptr_t)chatbox_config(G(Chatbox, R5), R1, &flag_left);
+    R1 = flag_left;
     SET_FLAGS_NZ(FLAGS_3E_UNK_0400 | FLAGS_3E_UNK_0800);
     RETURN_TO_CALLER();
 }
@@ -2180,7 +2140,7 @@ typedef struct {
 } ChatboxMugshot;
 
 void load_mugshot_sprite(u32 mugshot_index, ObjectSprite *sprite_addr, ObjectSprite *sprite);
-void call_sprite_loadAnimationData_by_address(ObjectHeader *object);
+AnimLoadResult call_sprite_loadAnimationData_by_address(ObjectSprite *sprite);
 /* generated wrapper: spriteLoadMugshot_800275A calls its typed function load_mugshot_sprite directly (C values, no guest registers) */
 static inline void call_loadMugshotGraphics(u32 mugshotId, u32 attr01, ObjectSprite *spriteObj) {
     load_mugshot_sprite(mugshotId, spriteObj, spriteObj);
@@ -2188,8 +2148,8 @@ static inline void call_loadMugshotGraphics(u32 mugshotId, u32 attr01, ObjectSpr
 
 /* Set up the chatbox's sprite to show a character mugshot: load the portrait
  * graphics, reset the sprite's state fields and point it at the mugshot's
- * animation data. */
-static void showMugshotInChatbox(u32 mugshotId, u32 attr01, Chatbox *chatbox) {
+ * animation data. Returns what loading the animation leaves. */
+static AnimLoadResult showMugshotInChatbox(u32 mugshotId, u32 attr01, Chatbox *chatbox) {
     MugshotSprite *sprite = &((ChatboxMugshot *)chatbox)->Sprite;
 
     call_loadMugshotGraphics(mugshotId, attr01, (ObjectSprite *)sprite);
@@ -2208,11 +2168,12 @@ static void showMugshotInChatbox(u32 mugshotId, u32 attr01, Chatbox *chatbox) {
 
     /* The mugshot's palette bank goes in the upper bits of the palette byte. */
     sprite->OamPalettePriority = chatbox->MugshotPaletteBank << 4;
-    call_sprite_loadAnimationData_by_address((ObjectHeader *)sprite);
+    AnimLoadResult frame = call_sprite_loadAnimationData_by_address((ObjectSprite *)sprite);
 
     sprite->TileAttributes = MUGSHOT_TILE_ATTRIBUTES;
     sprite->X = chatbox->MugshotX;
     sprite->Y = chatbox->MugshotY;
+    return frame;
 }
 
 /* chatbox_loadMugshotPortrait_8040B3A(r0 = mugshotId, r1 = attr01, r4 = unused, r5 = chatbox)
@@ -2220,7 +2181,8 @@ static void showMugshotInChatbox(u32 mugshotId, u32 attr01, Chatbox *chatbox) {
 Next chatbox_loadMugshotPortrait_8040B3A(void) {
     u32 return_address = LR;
     u32 chatbox_address = R5;
-    showMugshotInChatbox(R0, R1, G(Chatbox, chatbox_address));
+    AnimLoadResult frame = showMugshotInChatbox(R0, R1, G(Chatbox, chatbox_address));
+    R2 = frame.sum, R3 = frame.subframe;
     R5 = chatbox_address; /* the original restores r5; r7 ends up pointing at the chatbox */
     R7 = chatbox_address;
     LR = return_address;
@@ -2671,97 +2633,62 @@ Next chatbox_E5_nop(void) {
 }
 
 /* ── chatbox_E6_end ── */
-/* Flag constants for the chatbox E-flag system */
-#define FLAGS_3E_UNK_0001                    1
-#define FLAGS_3E_UNK_0008                    8
-#define FLAGS_3E_HIDE_CHATBOX_chatbox_E6_end 0x100
-#define FLAGS_3E_UNK_0002                    2
+u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
+u32 mask_chatbox_flags_3e(u32 bits, const Chatbox *chatbox);
+u32 chatbox_hide_step(Chatbox *chatbox);
+u32 clear_eflags_bits(u32 mask);
 
-/* Chatbox struct field offsets */
-#define oChatbox_Unk_05_chatbox_E6_end 5
-#define oChatbox_Visible               0
-#define oChatbox_TextScriptState       4
-#define CHATBOX_SCRIPT_TABLE_BASE      0x140
+enum {
+    CHATBOX_SCRIPT_ENDED = 1, /* bits of flags_3E */
+    CHATBOX_KEEP_OPEN = 2,
+    CHATBOX_CLOSE_LATER = 8,
+    CHATBOX_HIDDEN = 0x100,
+    CHATBOX_OPEN_EFLAG = 0x80,
+    SCRIPT_STACK_SIZE = 8
+};
 
-/* register form: calls chatbox_setflags_3e outside this file, which has no typed C interface yet */
-static void chatbox_setflags_3e_helper(u32 mask) {
-    R0 = mask;
-    GUEST_CALL(chatbox_setflags_3e);
-}
+/* Where the chatbox keeps the scripts that called the current one; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x140];
+    u32 Callers[SCRIPT_STACK_SIZE]; /* script addresses */
+} ChatboxScriptStack_chatbox_E6_end;
 
-/* register form: calls chatbox_maskFlags_3e outside this file, which has no typed C interface yet.
- * Returns true if the flag was present (Z clear after masking → bne path taken). */
-static bool chatbox_maskFlags_3e_helper(u32 mask) {
-    R0 = mask;
-    GUEST_CALL(chatbox_maskFlags_3e);
-    return !ZERO_FLAG();
-}
-
-/* register form: calls chatbox_8041090 outside this file, which has no typed C interface yet */
-static s32 chatbox_8041090_helper(void) {
-    GUEST_CALL(chatbox_8041090);
-    return (s32)R0;
-}
-
-/* register form: calls chatbox_clear_eFlags2009F38 outside this file, which has no typed C interface yet */
-static void chatbox_clear_eFlags_helper(u32 a1) {
-    R0 = a1;
-    GUEST_CALL(chatbox_clear_eFlags2009F38);
-}
-
-/* Advance or hide the chatbox.
- * Returns 1 if a pending message was dequeued, 0 otherwise.
- * On the decrement path, sets R1/R2/R4 directly (see register-form note).
- * On other paths, callees leave R1/R2/R4 via GUEST_CALL side-effects. */
-/* register form: the decrement path writes output registers r1/r2/r4 directly;
- * no callee exists to set them and the adapter cannot branch to write them conditionally */
-static u32 chatbox_e6_end_impl(Chatbox *self) {
-    u32 count = LD8((u32)(uintptr_t)self + oChatbox_Unk_05_chatbox_E6_end);
-
-    if (count != 0) {
-        /* Dequeue next message: decrement counter, load script pointer */
-        count = count - 1;
-        u32 r2_val = 4 * count;
-        u32 r1_val = CHATBOX_SCRIPT_TABLE_BASE + r2_val;
-        u32 r4_val = LD32((u32)(uintptr_t)self + r1_val);
-        ST8((u32)(uintptr_t)self + oChatbox_Unk_05_chatbox_E6_end, count);
-        R1 = r1_val;
-        R2 = r2_val;
-        R4 = r4_val;
-        return 1;
+/* A script ends. If another script called it, that one goes on. Else the chatbox starts to
+ * close, and once it is closed it is made invisible. */
+static ScriptEnd chatbox_end_script(Chatbox *chatbox) {
+    if (chatbox->TextScriptDepth != 0) {
+        u32 depth = --chatbox->TextScriptDepth;
+        const u32 *caller = &((const ChatboxScriptStack_chatbox_E6_end *)chatbox)->Callers[depth];
+        return (ScriptEnd){true, *caller, (uintptr_t)caller - (uintptr_t)chatbox, depth * sizeof(*caller)};
     }
 
-    /* Mark that a chatbox advance was requested */
-    chatbox_setflags_3e_helper(FLAGS_3E_UNK_0001);
+    chatbox_set_flags(CHATBOX_SCRIPT_ENDED, chatbox);
 
-    if (chatbox_maskFlags_3e_helper(FLAGS_3E_HIDE_CHATBOX_chatbox_E6_end)) {
-        /* HIDE flag was set: check secondary flag 2 */
-        if (chatbox_maskFlags_3e_helper(FLAGS_3E_UNK_0002)) {
-            /* Flag 2 was set: mark pending and return 0 (no hide/clear) */
-            chatbox_setflags_3e_helper(FLAGS_3E_UNK_0008);
-        } else {
-            /* Flag 2 was not set (beq → loc_8040EDC): clear and hide */
-            chatbox_clear_eFlags_helper(0x80);
-            ST8((u32)(uintptr_t)self + oChatbox_Visible, 0);
-            ST8((u32)(uintptr_t)self + oChatbox_TextScriptState, 0);
-        }
+    bool closed;
+    if (mask_chatbox_flags_3e(CHATBOX_HIDDEN, chatbox) == 0) {
+        closed = chatbox_hide_step(chatbox) != 0;
     } else {
-        /* HIDE flag was not set: try to advance dialog */
-        if (chatbox_8041090_helper() != 0) {
-            /* Cannot advance (bne → loc_8040EDC): clear and hide */
-            chatbox_clear_eFlags_helper(0x80);
-            ST8((u32)(uintptr_t)self + oChatbox_Visible, 0);
-            ST8((u32)(uintptr_t)self + oChatbox_TextScriptState, 0);
+        closed = mask_chatbox_flags_3e(CHATBOX_KEEP_OPEN, chatbox) == 0;
+        if (!closed) {
+            chatbox_set_flags(CHATBOX_CLOSE_LATER, chatbox);
         }
-        /* If advance returned 0, fall through (callee already left r0=0) */
     }
 
-    return 0;
+    if (closed) {
+        clear_eflags_bits(CHATBOX_OPEN_EFLAG);
+        chatbox->Visible = 0;
+        chatbox->CommandState = 0;
+    }
+    return (ScriptEnd){0};
 }
 
-/* chatbox_E6_end(r5 = self) -> r0, nz, c/v, r1, r2, r3, r4 */
+/* chatbox_E6_end(r5 = chatbox) -> r0 = 1 with r1, r2, r4 if a calling script goes on, else 0; flags */
 Next chatbox_E6_end(void) {
-    R0 = chatbox_e6_end_impl(G(Chatbox, R5));
+    ScriptEnd end = chatbox_end_script(G(Chatbox, R5));
+    R1 = set_or_kept(end.resumed, end.stack_offset, R1);
+    R2 = set_or_kept(end.resumed, end.stack_index_bytes, R2);
+    R4 = set_or_kept(end.resumed, end.script, R4);
+    R0 = end.resumed;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -3021,7 +2948,7 @@ static inline void call_chatbox_clearFlags_3e(u32 bits, Chatbox *chatbox) {
 
 /* chatbox_8041090: per-frame step that hides the chatbox.
  * Returns 1 on the step that finds the box fully closed, else 0. */
-static u32 chatbox_hide_step(Chatbox *chatbox) {
+u32 chatbox_hide_step(Chatbox *chatbox) {
     u8 boxY;
     u8 openState;
 
@@ -3192,36 +3119,112 @@ Next chatbox_E9_newline(void) {
 }
 
 /* ── chatbox_EA_flag ── */
-/* Calls one chatbox handler through the jump table (mov lr, pc; bx r2).
- * Sets r0 = arg and r2 = handler as the original does, and leaves r2 as the handler
- * left it. The original pushes and pops r5 and lr around the call, so both are saved
- * here and restored after it; lr must be the caller's again for the adapter's return.
- * register form: the call goes through a code address held in a register, and the
- * saved r5/lr must be restored after the call, which C cannot express otherwise. */
-static void call_chatbox_handler_chatbox_EA_flag(u32 handler, u32 arg) {
-    u32 saved_r5 = R5;
-    u32 caller_lr = LR;
-    R0 = arg;
-    R2 = handler;
-    GUEST_CALL_ADDR(handler);
-    R5 = saved_r5;
-    LR = caller_lr;
+SetEventFlagStep setEventFlagAndAdvanceCursor(u32 eventFlagId, u32 eventCursor);
+ChatboxEntryAdvance clear_entry_wait_flag_and_advance(u32 wait_flag, u32 entry_address);
+ChatboxFlagStep toggle_entry_flag_and_advance(u32 entry_flag_bitfield, u32 entry_ptr);
+ChatboxFlagRangeResult set_chatbox_flag_range(Rec_set_chatbox_flag_range_entry *entry);
+ClearedFlags clear_flag_range_from_entry(Rec_clear_flag_range_from_entry_entry *entry);
+u32 chatbox_cmd_set_event_flag(const u8 *cmd, const Chatbox *chatbox, u32 *flag_address);
+u32 chatbox_add_mail(u32 mail_id, u32 cursor, AddMailResult *list);
+u32 chatbox_advance_word(u32 ptr);
+ChatboxBbsResult chatbox_advance_cursor(u32 message_flag, u32 cursor);
+ChatboxRequestResult add_request_and_advance(u32 request, u32 keptValue, u8 *keptPointer, u32 cursor);
+
+/* What a flag command does: indices of off_8041184, in its order. */
+enum {
+    FLAG_COMMAND_SET,
+    FLAG_COMMAND_CLEAR,
+    FLAG_COMMAND_TOGGLE,
+    FLAG_COMMAND_SET_RANGE,
+    FLAG_COMMAND_CLEAR_RANGE,
+    FLAG_COMMAND_SET_FROM_CHATBOX = 6, /* entry 5 is empty */
+    FLAG_COMMAND_ADD_MAIL,
+    FLAG_COMMAND_SKIP,
+    FLAG_COMMAND_ADD_BBS_MESSAGE,
+    FLAG_COMMAND_ADD_REQUEST
+};
+
+enum { CLEAR_FLAG_RANGE_SIZE = 5 /* bytes of that command */ };
+
+/* One flag command of a chatbox script. */
+typedef struct {
+    u8 Code;
+    u8 Kind;
+    u8 ArgumentLow;
+    u8 ArgumentHigh;
+} ChatboxFlagCommand;
+
+/* What the handlers leave besides the next command; each sets only some of them. */
+typedef struct {
+    u32 first, second, third;
+} FlagCommandLeft;
+
+/* Run one flag command of the script and return the address of the next command. */
+static u32 run_flag_command(const ChatboxFlagCommand *command, const Chatbox *chatbox, FlagCommandLeft *left) {
+    u32 cursor = (uintptr_t)command;
+    u32 argument = (command->ArgumentHigh << 8) | command->ArgumentLow;
+
+    switch (command->Kind) {
+    case FLAG_COMMAND_SET: {
+        SetEventFlagStep step = setEventFlagAndAdvanceCursor(argument, cursor);
+        left->third = step.flagAddress;
+        return step.eventCursor;
+    }
+    case FLAG_COMMAND_CLEAR: {
+        ChatboxEntryAdvance step = clear_entry_wait_flag_and_advance(argument, cursor);
+        left->third = step.flag_address;
+        return step.next_entry;
+    }
+    case FLAG_COMMAND_TOGGLE: {
+        ChatboxFlagStep step = toggle_entry_flag_and_advance(argument, cursor);
+        left->third = step.flag_address;
+        return step.next_entry;
+    }
+    case FLAG_COMMAND_SET_RANGE: {
+        ChatboxFlagRangeResult range = set_chatbox_flag_range((Rec_set_chatbox_flag_range_entry *)command);
+        left->second = range.flag_range.remaining;
+        left->third = (uintptr_t)range.flag_range.last_byte;
+        return range.next_command;
+    }
+    case FLAG_COMMAND_CLEAR_RANGE: {
+        ClearedFlags cleared = clear_flag_range_from_entry((Rec_clear_flag_range_from_entry_entry *)command);
+        left->second = cleared.remaining;
+        left->third = cleared.address;
+        return cursor + CLEAR_FLAG_RANGE_SIZE;
+    }
+    case FLAG_COMMAND_SET_FROM_CHATBOX:
+        return cursor + chatbox_cmd_set_event_flag((const u8 *)command, chatbox, &left->third);
+    case FLAG_COMMAND_ADD_MAIL: {
+        AddMailResult list;
+        u32 next = chatbox_add_mail(argument, cursor, &list);
+        left->first = list.shift_index;
+        left->second = A_byte_2006530;
+        left->third = list.last_value;
+        return next;
+    }
+    case FLAG_COMMAND_SKIP:
+        return chatbox_advance_word(cursor);
+    case FLAG_COMMAND_ADD_BBS_MESSAGE: {
+        ChatboxBbsResult added = chatbox_advance_cursor(argument, cursor);
+        left->second = added.message_log;
+        return added.cursor;
+    }
+    case FLAG_COMMAND_ADD_REQUEST: {
+        ChatboxRequestResult added = add_request_and_advance(argument, 0, NULL, cursor);
+        left->second = added.append.blockAddr;
+        return added.nextCursor;
+    }
+    default: /* no such command */
+        return cursor;
+    }
 }
 
-/* Reads the 4-byte chatbox entry at `entry`: byte 1 selects a handler from the
- * word table at A_off_8041184 (index * 4), and bytes 2-3 form its 16-bit argument
- * (byte 3 << 8 | byte 2). Then calls that handler. */
-static void run_chatbox_entry(Rec_run_chatbox_entry_entry *entry) {
-    u32 handler_index = entry->unk_01;
-    u32 handler = off_8041184[handler_index];
-    u32 arg = ((u32)entry->unk_03 << 8) | entry->unk_02;
-    call_chatbox_handler_chatbox_EA_flag(handler, arg);
-}
-
-/* chatbox_EA_flag: 08041160-080411B0 THUMB, bn6f chatbox.s:3017.
- * Runs the chatbox entry at r4 and returns with r0 = 1. */
+/* chatbox_EA_flag(r4 = script, r5 = chatbox) -> r0 = 1, r1 to r3 as the handler leaves them, r4 = next command */
 Next chatbox_EA_flag(void) {
-    run_chatbox_entry(G(Rec_run_chatbox_entry_entry, R4));
+    const ChatboxFlagCommand *command = G(ChatboxFlagCommand, R4);
+    FlagCommandLeft left = {command->ArgumentLow, off_8041184[command->Kind], R3};
+    R4 = run_flag_command(command, G(Chatbox, R5), &left);
+    R1 = left.first, R2 = left.second, R3 = left.third;
     R0 = 1;
     RETURN_TO_CALLER();
 }
@@ -3301,7 +3304,7 @@ AddMailResult add_mail_entry(u32 raw_id);
 enum { ADD_MAIL_COMMAND_SIZE = 4 };
 
 /* Script command: put a received mail in the inbox. Returns the cursor behind the command. */
-static u32 chatbox_add_mail(u32 mail_id, u32 cursor, AddMailResult *list) {
+u32 chatbox_add_mail(u32 mail_id, u32 cursor, AddMailResult *list) {
     *list = add_mail_entry(mail_id);
     return cursor + ADD_MAIL_COMMAND_SIZE;
 }
@@ -3322,7 +3325,7 @@ enum {
 };
 
 /* Advance a data pointer by one word. Returns the new pointer. */
-static u32 chatbox_advance_word(u32 ptr) {
+u32 chatbox_advance_word(u32 ptr) {
     return ptr + WORD_BYTES;
 }
 
@@ -3400,7 +3403,7 @@ enum {
 /* Set the event flag whose number is stored in the chatbox text parameter chosen
  * by the command. Returns the command's length so the script can move past it,
  * and gives back the address of the changed flag byte through flag_address. */
-static u32 chatbox_cmd_set_event_flag(const u8 *cmd, const Chatbox *chatbox, u32 *flag_address) {
+u32 chatbox_cmd_set_event_flag(const u8 *cmd, const Chatbox *chatbox, u32 *flag_address) {
     u32 param_index = cmd[SET_EVENT_FLAG_CMD_PARAM_POS];
     EventFlagByte flag_byte = story_flag_set((&chatbox->TextParam1)[param_index]);
     *flag_address = flag_byte.address;
@@ -3423,13 +3426,8 @@ enum {
     BBS_CURSOR_STEP = 4 /* bytes the cursor advances per message */
 };
 
-typedef struct {
-    u32 cursor;      /* cursor moved on to the next entry */
-    u32 message_log; /* this board's entries in the message log */
-} ChatboxBbsResult;
-
 /* Record the chatbox's message on its BBS board, then advance the cursor by one entry. */
-static ChatboxBbsResult chatbox_advance_cursor(u32 message_flag, u32 cursor) {
+ChatboxBbsResult chatbox_advance_cursor(u32 message_flag, u32 cursor) {
     BbsAddResult added = add_bbs_message(message_flag);
     return (ChatboxBbsResult){cursor + BBS_CURSOR_STEP, added.messageLog};
 }
@@ -3450,13 +3448,8 @@ enum {
     CHATBOX_CURSOR_STEP = 4, /* bytes the caller's cursor moves past one request */
 };
 
-typedef struct {
-    RequestAppend append; /* what registering the BBS request produced */
-    u32 nextCursor;       /* the caller's cursor after this request */
-} ChatboxRequestResult;
-
 /* Register one BBS request and advance the caller's cursor past it. */
-static ChatboxRequestResult add_request_and_advance(u32 request, u32 keptValue, u8 *keptPointer, u32 cursor) {
+ChatboxRequestResult add_request_and_advance(u32 request, u32 keptValue, u8 *keptPointer, u32 cursor) {
     ChatboxRequestResult result;
 
     result.append = append_request(request, keptValue, keptPointer);
@@ -5489,7 +5482,7 @@ Next chatbox_80419F8(void) {
 }
 
 /* ── chatbox_8041A28 ── */
-u32 count_event_chips(s32 chip_type);
+ChipTally tally_event_chips(u32 category);
 Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *out_r1);
 
 /* layout as this function uses it: a 4-byte script command holding two alternative text script IDs */
@@ -5508,11 +5501,12 @@ enum {
 /* Play one of the command's two text scripts, chosen by how many chips of the category are flagged.
  * Returns where the chatbox continues: what the chatbox setup gives for a played script,
  * or the next command when there is nothing to play. */
-static u8 *play_chip_count_script(ChipCountScriptCommand *command, Chatbox *chatbox) {
+static u8 *play_chip_count_script(ChipCountScriptCommand *command, Chatbox *chatbox, ChipTally *tally) {
     u32 script_idx;
     u32 config_extra;
 
-    if ((s32)count_event_chips(COUNTED_CHIP_CATEGORY) < MANY_CHIPS_THRESHOLD) {
+    *tally = tally_event_chips(COUNTED_CHIP_CATEGORY);
+    if (tally->count < MANY_CHIPS_THRESHOLD) {
         script_idx = command->FewChipsScriptIdx;
     } else {
         script_idx = command->ManyChipsScriptIdx;
@@ -5527,7 +5521,10 @@ static u8 *play_chip_count_script(ChipCountScriptCommand *command, Chatbox *chat
 
 /* chatbox_8041A28: r4 = script command, r5 = chatbox. r4 = where to continue, r0 = 1 always. */
 Next chatbox_8041A28(void) {
-    R4 = (u32)(uintptr_t)play_chip_count_script(G(ChipCountScriptCommand, R4), G(Chatbox, R5));
+    ChipTally tally;
+    R4 = (u32)(uintptr_t)play_chip_count_script(G(ChipCountScriptCommand, R4), G(Chatbox, R5), &tally);
+    R2 = tally.chip_flag;
+    R3 = tally.flag_address;
     R0 = 1;
     RETURN_TO_CALLER();
 }
@@ -6367,54 +6364,11 @@ Next chatbox_F6_textcolor(void) {
 }
 
 /* ── chatbox_8041DF4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-    Rec_read_script_chip_id_script *r4;
-    Chatbox *r5;
-    u32 r6, r7, r10;
-} call_PlaySoundEffect_result_chatbox_8041DF4;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_chatbox_8041DF4 call_PlaySoundEffect_chatbox_8041DF4(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_chatbox_8041DF4){
-        R3, G(Rec_read_script_chip_id_script, R4), G(Chatbox, R5), R6, R7, R10};
-}
-
-typedef struct {
-    u32 r2, r4, r5, r6, r7;
-} call_sub_811FFC0_result;
-/* register form: generated wrapper: chip_giveFlaggedChipsAllCodes_811FFC0 has no typed C interface yet */
-static inline call_sub_811FFC0_result call_sub_811FFC0(void) {
-    GUEST_CALL(chip_giveFlaggedChipsAllCodes_811FFC0);
-    return (call_sub_811FFC0_result){R2, R4, R5, R6, R7};
-}
-
-/* register form: generated wrapper: GiveChips has no typed C interface yet */
-static inline void call_GiveChips(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(GiveChips);
-}
-
-/* register form: generated wrapper: TakeChips has no typed C interface yet */
-static inline void call_TakeChips(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(TakeChips);
-}
-
-/* register form: generated wrapper: pack_setChipQuantity has no typed C interface yet */
-static inline void call_pack_setChipQuantity(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(pack_setChipQuantity);
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+u32 give_chips_for_flagged_ids(u32 give_status);
+GiveChipsResult give_chips_keeping_status(u32 chipIdx, u32 codeLetter, u32 count, u32 priorStatus);
+struct TakeChipsResult take_chips(u32 chip_idx, u32 chip_code, u32 amount);
+u32 set_chip_quantity(u32 chipIndex, u32 chipCode, u32 quantity);
 
 /* Chatbox script command: sub-commands 0x10..0x12 change the player's chips.
  * Command layout: [0] opcode, [1] sub-command, [2..3] chip id (little endian),
@@ -6425,9 +6379,20 @@ enum {
     CHIP_CMD_SET_QUANTITY = 0x12,
 };
 
+/* Bytes the script advances by. */
+enum {
+    CHIP_CMD_LENGTH = 6,
+    OTHER_CMD_LENGTH = 2,
+};
+
 /* Script values meaning "use the chatbox's parameter instead". */
 #define CHIP_ID_FROM_PARAM   0xFFFF
 #define CHIP_CODE_FROM_PARAM 0xFF
+
+typedef struct {
+    u32 chip_count;  /* count value the chip routine hands back */
+    u32 next_script; /* address of the following script command */
+} ChipCommandResult;
 
 /* Read the unaligned 16-bit chip id stored in the command. */
 static u32 read_script_chip_id(Rec_read_script_chip_id_script *script) {
@@ -6436,52 +6401,57 @@ static u32 read_script_chip_id(Rec_read_script_chip_id_script *script) {
     return low | (high << 8);
 }
 
-/* Run one chip command and return the script pointer just past it.
- * sound_r2 is handed through to PlaySoundEffect. */
-static u32 run_chip_command(u32 command, u32 sound_r2, Rec_read_script_chip_id_script *script, u32 chatbox) {
+/* Run one chip command and return the script position just past it. */
+static ChipCommandResult run_chip_command(u32 command, u32 sound_param, u32 pack_status,
+                                          Rec_read_script_chip_id_script *script, Chatbox *chatbox) {
+    ChipCommandResult result;
+
     switch (command) {
     case CHIP_CMD_GIVE: {
-        call_PlaySoundEffect_result_chatbox_8041DF4 sound =
-            call_PlaySoundEffect_chatbox_8041DF4(SOUND_UNK_73, sound_r2);
+        play_sound_effect(SOUND_UNK_73, sound_param);
 
-        u32 chip_id = read_script_chip_id(sound.r4);
+        u32 chip_id = read_script_chip_id(script);
         if (chip_id == CHIP_ID_FROM_PARAM) {
-            chip_id = sound.r5->TextParam3;
+            chip_id = chatbox->TextParam3;
         }
 
-        u32 code = sound.r4->unk_04;
+        u32 code = script->unk_04;
         if (code == CHIP_CODE_FROM_PARAM) {
-            code = sound.r5->TextParam4;
+            code = chatbox->TextParam4;
         }
 
-        u32 quantity = sound.r4->unk_05;
-        call_GiveChips(chip_id, code, quantity);
-        return (uintptr_t)script + 6;
+        u32 quantity = script->unk_05;
+        result.chip_count = give_chips_keeping_status(chip_id, code, quantity, pack_status).countField;
+        result.next_script = (uintptr_t)script + CHIP_CMD_LENGTH;
+        break;
     }
     case CHIP_CMD_TAKE: {
         u32 chip_id = read_script_chip_id(script);
         u32 code = script->unk_04;
         u32 quantity = script->unk_05;
-        call_TakeChips(chip_id, code, quantity);
-        return (uintptr_t)script + 6;
+        result.chip_count = take_chips(chip_id, code, quantity).amount;
+        result.next_script = (uintptr_t)script + CHIP_CMD_LENGTH;
+        break;
     }
     case CHIP_CMD_SET_QUANTITY: {
-        call_PlaySoundEffect_result_chatbox_8041DF4 sound =
-            call_PlaySoundEffect_chatbox_8041DF4(SOUND_UNK_73, sound_r2);
+        play_sound_effect(SOUND_UNK_73, sound_param);
 
-        u32 chip_id = read_script_chip_id(sound.r4);
-        u32 code = sound.r4->unk_04;
-        u32 quantity = sound.r4->unk_05;
-        call_pack_setChipQuantity(chip_id, code, quantity);
-        return (uintptr_t)script + 6;
+        u32 chip_id = read_script_chip_id(script);
+        u32 code = script->unk_04;
+        u32 quantity = script->unk_05;
+        result.chip_count = set_chip_quantity(chip_id, code, quantity);
+        result.next_script = (uintptr_t)script + CHIP_CMD_LENGTH;
+        break;
     }
     default: {
         /* Any other sub-command is only two bytes long. */
-        call_PlaySoundEffect_chatbox_8041DF4(SOUND_UNK_73, sound_r2);
-        call_sub_811FFC0_result after = call_sub_811FFC0();
-        return after.r4 + 2;
+        play_sound_effect(SOUND_UNK_73, sound_param);
+        result.chip_count = give_chips_for_flagged_ids(pack_status);
+        result.next_script = (uintptr_t)script + OTHER_CMD_LENGTH;
+        break;
     }
     }
+    return result;
 }
 
 /* chatbox_8041DF4(r0 = sub-command, r2, r4 = script pointer, r5 = chatbox)
@@ -6489,7 +6459,13 @@ static u32 run_chip_command(u32 command, u32 sound_r2, Rec_read_script_chip_id_s
 /* register form: the return address is not in LR on entry. The script dispatcher
  * pushed it on the stack, and this handler must pop it (SP + 4) and return there. */
 Next chatbox_8041DF4(void) {
-    R4 = run_chip_command(R0, R2, G(Rec_read_script_chip_id_script, R4), R5);
+    u32 chatbox = R5, saved_r6 = R6, saved_r7 = R7;
+    ChipCommandResult result = run_chip_command(R0, R2, R3, G(Rec_read_script_chip_id_script, R4), G(Chatbox, R5));
+    R2 = result.chip_count;
+    R4 = result.next_script;
+    R5 = chatbox;
+    R6 = saved_r6;
+    R7 = saved_r7;
     R0 = 1;
     LR = LD32(SP);
     SP += 4;
@@ -6835,29 +6811,114 @@ Next chatbox_scriptStepSyncPlayerTextState_8041F44(void) {
 }
 
 /* ── chatbox_FA_print ── */
-/* Calls the chatbox handler at the given Thumb code address. The handler
- * reads its inputs from the guest registers and leaves its results there.
- * As in the original, it is entered with R0 = its own address and
- * R1 = its byte offset in the jump table. */
-static void call_chatbox_handler_chatbox_FA_print(
-    u32 handler_address, u32 table_offset) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler_address;
-    R1 = table_offset;
-    GUEST_CALL_ADDR(handler_address);
-}
+OpenScriptOutcome open_text_script(Rec_chatbox_open_text_script_cmd *cmd, Chatbox *chatbox, u32 table_offset);
+u8 load_navi_text_line(Rec_chatbox_load_text_scriptPtr *scriptPtr, Chatbox *chatbox, ChatboxResult *result);
+void chatbox_return_to_caller(void);
+u32 chatbox_push_text_level(const TextLevelCommand *command, Chatbox *chat, u32 *formatterFirst, u32 *formatterSecond,
+                            u32 *formatterThird);
+u32 chatbox_print_number_command(Rec_chatbox_print_number_command *command, Chatbox *chatbox, u32 *formatterLeftFirst,
+                                 u32 *formatterLeftSecond, u32 *formatterLeftThird);
+ChatboxPushResult_chatbox_80430A0 push_text_script(Rec_chatbox_push_text_script_scriptPtr *scriptPtr, Chatbox *chatbox,
+                                                   u8 *lastByteCopied);
+BufferedStringCall chatbox_call_buffered_string(const u8 *cursor, Chatbox *chatbox);
+u32 chatbox_advance(Rec_chatbox_advance_script_ptr *script_ptr, Chatbox *chatbox);
+void chatbox_return_stub(void);
 
-/* FA print sub-command dispatcher. The command byte at param_block[1] selects
- * one of the entries in the FA print jump table (4-byte entries). */
-static void dispatch_fa_print(Rec_dispatch_fa_print_param_block *param_block) {
+/* FA print sub-commands, as indices into the jump table; the numbers left out have no handler. */
+enum {
+    FA_PRINT_OPEN_SCRIPT = 0,
+    FA_PRINT_NAVI_LINE = 1,
+    FA_PRINT_RETURN = 2,
+    FA_PRINT_PUSH_LEVEL = 3,
+    FA_PRINT_PUSH_LEVEL_ALT = 4,
+    FA_PRINT_NUMBER = 6,
+    FA_PRINT_PUSH_SCRIPT = 10,
+    FA_PRINT_BUFFERED_STRING = 11,
+    FA_PRINT_ADVANCE = 12,
+    FA_PRINT_STUB = 13,
+    FA_PRINT_COMMAND_BYTES = 4 /* left by most of the handlers */
+};
+
+/* What a handler leaves for the script loop; each changes only some of these. */
+typedef struct {
+    u32 command_bytes;
+    u32 text_byte;    /* last byte copied, or the number formatter's first leftover */
+    u32 cursor;       /* script position to go on from */
+    u32 table_offset; /* or the number formatter's second leftover */
+    u32 slot_address;
+    u32 formatter_third;
+} FaPrintValues;
+
+/* FA print sub-command dispatcher. The command byte of the parameter block selects the
+ * handler. Returns the handler's status; the two handlers that do nothing keep the
+ * handler address, which the original looks up into the same place. */
+static u32 dispatch_fa_print(u32 block, Chatbox *chatbox, FaPrintValues *out) {
+    /* a pointer to the command's bytes; each handler reads them as its own record */
+    const Rec_dispatch_fa_print_param_block *param_block = (const Rec_dispatch_fa_print_param_block *)(uintptr_t)block;
     u8 command = param_block->unk_01;
-    u32 handler_address = jt_FA_print_8041F7C[command];
-    call_chatbox_handler_chatbox_FA_print(handler_address, (u32)command << 2);
+
+    switch (command) {
+    case FA_PRINT_OPEN_SCRIPT: {
+        OpenScriptOutcome outcome =
+            open_text_script((Rec_chatbox_open_text_script_cmd *)param_block, chatbox, out->table_offset);
+        *out = (FaPrintValues){outcome.open.command_bytes, outcome.last_copied_byte,  outcome.open.slot_ptr,
+                               outcome.open.table_offset,  outcome.open.slot_address, out->formatter_third};
+        return outcome.open.status;
+    }
+    case FA_PRINT_NAVI_LINE: {
+        ChatboxResult line;
+        out->text_byte = load_navi_text_line((Rec_chatbox_load_text_scriptPtr *)param_block, chatbox, &line);
+        out->cursor = line.dest;
+        out->slot_address = line.slot_addr;
+        break;
+    }
+    case FA_PRINT_RETURN:
+        chatbox_return_to_caller();
+        return jt_FA_print_8041F7C[command];
+    case FA_PRINT_PUSH_LEVEL:
+    case FA_PRINT_PUSH_LEVEL_ALT:
+        out->cursor = chatbox_push_text_level((const TextLevelCommand *)param_block, chatbox, &out->text_byte,
+                                              &out->table_offset, &out->formatter_third);
+        out->slot_address = 0;
+        break;
+    case FA_PRINT_NUMBER:
+        out->cursor = chatbox_print_number_command((Rec_chatbox_print_number_command *)param_block, chatbox,
+                                                   &out->text_byte, &out->table_offset, &out->formatter_third);
+        out->slot_address = 0;
+        break;
+    case FA_PRINT_PUSH_SCRIPT: {
+        u8 last_byte;
+        out->cursor = push_text_script((Rec_chatbox_push_text_script_scriptPtr *)param_block, chatbox, &last_byte).dest;
+        out->text_byte = last_byte;
+        out->slot_address = (uintptr_t)chatbox + offsetof(Chatbox, TextScriptTimer);
+        break;
+    }
+    case FA_PRINT_BUFFERED_STRING: {
+        BufferedStringCall call = chatbox_call_buffered_string((const u8 *)param_block, chatbox);
+        out->text_byte = call.lastCopiedByte;
+        out->cursor = (uintptr_t)call.slot;
+        break;
+    }
+    case FA_PRINT_ADVANCE:
+        out->cursor = chatbox_advance((Rec_chatbox_advance_script_ptr *)param_block, chatbox);
+        break;
+    case FA_PRINT_STUB:
+        chatbox_return_stub();
+        return jt_FA_print_8041F7C[command];
+    default: /* no handler: no script has such a command */
+        return 0;
+    }
+    out->command_bytes = FA_PRINT_COMMAND_BYTES;
+    return 1;
 }
 
-/* chatbox_FA_print: r4 = parameter block pointer. Dispatches to the handler
- * selected by its command byte; the handler's results stay in the registers. */
+/* chatbox_FA_print(r4 = script position, r5 = chatbox) -> r0 = status, r2-r4, r6-r8 as the handler leaves them */
 Next chatbox_FA_print(void) {
-    dispatch_fa_print(G(Rec_dispatch_fa_print_param_block, R4));
+    FaPrintValues values = {R2, R3, R4, R6, R7, R8};
+    R0 = dispatch_fa_print(R4, G(Chatbox, R5), &values);
+    R2 = values.command_bytes, R3 = values.text_byte;
+    R4 = values.cursor, R6 = values.table_offset;
+    R7 = values.slot_address, R8 = values.formatter_third;
     RETURN_TO_CALLER();
 }
 
@@ -6951,11 +7012,11 @@ OpenScriptOutcome open_text_script(Rec_chatbox_open_text_script_cmd *cmd, Chatbo
 Next chatbox_8041FB4(void) {
     OpenScriptOutcome res = open_text_script(G(Rec_chatbox_open_text_script_cmd, R4), G(Chatbox, R5), R6);
     R0 = res.open.status;
-    R2 = res.open.r2_left;
+    R2 = res.open.command_bytes;
     R3 = res.last_copied_byte;
     R4 = res.open.slot_ptr;
-    R6 = res.open.r6;
-    R7 = res.open.r7;
+    R6 = res.open.table_offset;
+    R7 = res.open.slot_address;
     RETURN_TO_CALLER();
 }
 
@@ -7131,8 +7192,8 @@ typedef struct {
  * resumes after this command.
  * The command's third byte is passed to the formatter; the fourth selects the variable.
  * The three values the formatter leaves behind go out through the pointers. */
-static u32 chatbox_print_number(Rec_chatbox_print_number_command *command, Chatbox *chatbox, u32 *formatterLeftFirst,
-                                u32 *formatterLeftSecond, u32 *formatterLeftThird) {
+u32 chatbox_print_number_command(Rec_chatbox_print_number_command *command, Chatbox *chatbox, u32 *formatterLeftFirst,
+                                 u32 *formatterLeftSecond, u32 *formatterLeftThird) {
     u32 result;
 
     chatbox->TextScriptDepth++;
@@ -7159,7 +7220,7 @@ static u32 chatbox_print_number(Rec_chatbox_print_number_command *command, Chatb
 /* chatbox_8042184(r4 = script command, r5 = chatbox) -> r0 = 1, r4 = new script cursor;
  * r3 and r6-r8 are left as the number formatter returns them. */
 Next chatbox_8042184(void) {
-    u32 result = chatbox_print_number(G(Rec_chatbox_print_number_command, R4), G(Chatbox, R5), &R3, &R6, &R8);
+    u32 result = chatbox_print_number_command(G(Rec_chatbox_print_number_command, R4), G(Chatbox, R5), &R3, &R6, &R8);
     R0 = 1;
     R2 = 4;
     R4 = result;
@@ -7186,18 +7247,13 @@ typedef struct {
     const u8 *ReturnCursors[];
 } ChatboxBufferedCallRecord;
 
-typedef struct {
-    u8 *slot;
-    u8 lastCopiedByte;
-} BufferedStringCall;
-
 u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
 
 /* Script command: run a 3-byte string as a nested text script.
  * The command's operand selects a string pointer held by the chatbox. The string is
  * copied into a fresh text slot and terminated, and the position after the command
  * is saved for the return. */
-static BufferedStringCall chatbox_call_buffered_string(const u8 *cursor, Chatbox *chatbox) {
+BufferedStringCall chatbox_call_buffered_string(const u8 *cursor, Chatbox *chatbox) {
     ChatboxBufferedCallRecord *record = (ChatboxBufferedCallRecord *)chatbox;
     BufferedStringCall call;
 
@@ -7251,7 +7307,7 @@ typedef struct {
 
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
-static u32 chatbox_advance(Rec_chatbox_advance_script_ptr *script_ptr, Chatbox *chatbox) {
+u32 chatbox_advance(Rec_chatbox_advance_script_ptr *script_ptr, Chatbox *chatbox) {
     chatbox->TextScriptDepth++;
 
     /* The script command's third byte selects the string. */
@@ -7292,7 +7348,7 @@ Next chatbox_804222C(void) {
 /* chatbox_804228C: 0804228C-08042290 THUMB, bn6f chatbox.s:5625
  * push {r7,lr} / pop {r7,pc}: a leaf stub that saves and restores r7 and returns
  * to the caller. r7 comes back with its entry value, so nothing is computed. */
-static void chatbox_return_stub(void) {
+void chatbox_return_stub(void) {
     /* Nothing to do: r7 and the return address pass through unchanged. */
 }
 
@@ -10182,7 +10238,7 @@ Next chatbox_8042B38(void) {
 }
 
 /* ── chatbox_8042C18 ── */
-u32 take_bugfrags(u32 amount);
+BugfragTaking take_bugfrags(u32 amount);
 
 BugfragGrant grant_bugfrags(u32 amount, u32 previous_state_address, u32 previous_grant_status);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -10253,8 +10309,12 @@ static u32 chatbox_step_chatbox_8042C18(BugfragsScriptEntry *entry, Chatbox *cha
 
     if (kind == KIND_TAKE) {
         /* Take BugFrags. The result selects the follow-up script. */
-        u32 outcome = take_bugfrags(operand);
-        return finish_entry_chatbox_8042C18(entry, chatbox, entry->FollowUpScripts[outcome]);
+        BugfragTaking taking = take_bugfrags(operand);
+        if (taking.intact) {
+            *sound_param = (uintptr_t)taking.gameState;
+            *top_byte = taking.status;
+        }
+        return finish_entry_chatbox_8042C18(entry, chatbox, entry->FollowUpScripts[taking.status]);
     }
 
     if (kind == KIND_SYNC) {

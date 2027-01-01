@@ -805,7 +805,7 @@ static inline void call_submenu_clearTraderState(void) {
 
 ChipTraderReward roll_chip_trader_reward(void);
 GiveChipsResult give_chips_keeping_status(u32 chipIdx, u32 codeLetter, u32 count, u32 priorStatus);
-u32 take_bugfrags(u32 amount);
+BugfragTaking take_bugfrags(u32 amount);
 void start_at_first_index(void);
 
 void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object);
@@ -5339,139 +5339,59 @@ Next petNaviSelectDialogStep(void) {
 }
 
 /* ── battle_waitLink ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2;
-} call_clear_e200AD04_result;
-/* register form: generated wrapper: clear_e200AD04 has no typed C interface yet */
-static inline call_clear_e200AD04_result call_clear_e200AD04(void) {
-    GUEST_CALL(clear_e200AD04);
-    return (call_clear_e200AD04_result){R2};
-}
+void clear_word_200AD04(void);
+u32 reset_state_for_new_battle(u32 battleType);
+LinkStateCode probe_link_state(u32 first_context, u32 second_context);
+u32 store_byte_word_200AD04(u8 value);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+u32 store_second_halfword(u16 value);
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_battle_resetStateForNewBattle_803F6B0_result;
-/* register form: generated wrapper: battle_resetStateForNewBattle_803F6B0 has no typed C interface yet */
-static inline call_battle_resetStateForNewBattle_803F6B0_result call_battle_resetStateForNewBattle_803F6B0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_resetStateForNewBattle_803F6B0);
-    return (call_battle_resetStateForNewBattle_803F6B0_result){R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum {
+    LINK_WAIT_TIMEOUT_FRAMES = 240,      /* countdown started on the first call */
+    BATTLE_WAIT_LINK_TEXT_SCRIPT = 0x22, /* text script queued when the link wait ends with the flag set */
+};
 
-typedef struct {
-    u32 r2, r3, r6, r7, r10;
-    bool z, n;
-} call_battle_getLinkStateCode_803F560_result_battle_waitLink;
-/* register form: generated wrapper: battle_getLinkStateCode_803F560 has no typed C interface yet */
-static inline call_battle_getLinkStateCode_803F560_result_battle_waitLink
-call_battle_getLinkStateCode_803F560_battle_waitLink(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_getLinkStateCode_803F560);
-    return (call_battle_getLinkStateCode_803F560_result_battle_waitLink){
-        R2, R3, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r1;
-} call_setByte_200AD04_803F4EC_result;
-/* register form: generated wrapper: setByte_200AD04_803F4EC has no typed C interface yet */
-static inline call_setByte_200AD04_803F4EC_result call_setByte_200AD04_803F4EC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(setByte_200AD04_803F4EC);
-    return (call_setByte_200AD04_803F4EC_result){R1};
-}
-
-typedef struct {
-    u32 r1, r2, r3;
-    bool c, v;
-} call_chatbox_runScript_result_battle_waitLink;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_battle_waitLink call_chatbox_runScript_battle_waitLink(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_battle_waitLink){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 waiting; /* r0: 1 while the caller should keep waiting */
-    u32 r1;      /* r1 as the path taken leaves it */
-    u32 flagLhs; /* operands of an addition that yields the final C and V */
-    u32 flagRhs;
-} WaitLinkResult;
-
-/* register form: loc_803F512 has no generated wrapper, and the r1 it leaves is part of the result */
-static u32 battle_waitLink_call803F512(void) {
-    GUEST_CALL(loc_803F512);
-    return R1;
-}
-
-static WaitLinkResult battle_waitLink_result(u32 waiting, u32 r1, bool carry, bool overflow) {
-    /* operand pairs for C/V = 0/0, 0/1, 1/0, 1/1 */
-    static const u32 lhs[4] = {0, 0x7FFFFFFF, 0xFFFFFFFF, 0x80000000};
-    static const u32 rhs[4] = {0, 1, 1, 0x80000000};
-    u32 index = (carry ? 2 : 0) + (overflow ? 1 : 0);
-    WaitLinkResult result;
-
-    result.waiting = waiting;
-    result.r1 = r1;
-    result.flagLhs = lhs[index];
-    result.flagRhs = rhs[index];
-    return result;
-}
-
-/* Wait for the link partner before a battle. */
-static WaitLinkResult battle_waitLink_step(Rec_battle_waitLink_step_state *state, u32 r8, u32 r9, u32 r11, u32 r12) {
+/* Wait for the link partner before a battle. Returns 1 while the caller should keep waiting, 0 once done.
+ * link_word gets the word that the link reset or the link probe leaves. */
+static u32 battle_waitLink_step(Rec_battle_waitLink_step_state *state, u32 *link_word) {
     u32 startChatbox = 1;
-    u32 r1;
 
-    /* first call: start the wait and reset the battle/link state */
+    /* first call: reset the battle/link state and start the countdown */
     if (state->unk_70 == 0) {
         state->unk_70 = 1;
-        call_clear_e200AD04();
-        call_battle_resetStateForNewBattle_803F6B0_result reset = call_battle_resetStateForNewBattle_803F6B0(0);
-        r1 = battle_waitLink_call803F512();
-        return battle_waitLink_result(1, r1, reset.c, reset.v);
+        clear_word_200AD04();
+        *link_word = reset_state_for_new_battle(0);
+        store_second_halfword(LINK_WAIT_TIMEOUT_FRAMES);
+        return 1;
     }
 
-    if (!call_battle_getLinkStateCode_803F560_battle_waitLink(1, (u32)(uintptr_t)state, r8, r9, r11, r12).z) {
+    LinkStateCode link = probe_link_state(startChatbox, (uintptr_t)state);
+    *link_word = link.sound_or_compare_mask;
+    if (link.code != 0) {
         u32 delay = word_200AD06;
 
         startChatbox = 0;
         /* count down before reporting that the wait is over */
         if (delay != 0) {
             word_200AD06 = delay - 1;
-            return battle_waitLink_result(1, A_word_200AD04, true, false);
+            return 1;
         }
     }
 
-    r1 = call_setByte_200AD04_803F4EC(startChatbox).r1;
+    store_byte_word_200AD04(startChatbox);
     state->unk_08 = startChatbox;
-    if (startChatbox == 0) {
-        return battle_waitLink_result(0, r1, false, false);
+    if (startChatbox != 0) {
+        chatbox_runScript_impl(eTextScript2033404, BATTLE_WAIT_LINK_TEXT_SCRIPT);
     }
-
-    call_chatbox_runScript_result_battle_waitLink chat =
-        call_chatbox_runScript_battle_waitLink(A_eTextScript2033404, 0x22);
-    return battle_waitLink_result(0, chat.r1, chat.c, chat.v);
+    return 0;
 }
 
 /* battle_waitLink(r5 = state) -> r0 = still waiting */
 Next battle_waitLink(void) {
-    u32 entryR4 = R4, entryR12 = R12;
-    WaitLinkResult result = battle_waitLink_step(G(Rec_battle_waitLink_step_state, R5), R8, R9, R11, R12);
-    SET_FLAGS_ADD(result.flagLhs, result.flagRhs);
-    R0 = result.waiting;
+    u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7, entryR12 = R12;
+    R0 = battle_waitLink_step(G(Rec_battle_waitLink_step_state, R5), &R2);
+    R4 = entryR4, R5 = entryR5, R6 = entryR6, R7 = entryR7, R12 = entryR12;
     SET_FLAGS_NZ(R0);
-    R1 = result.r1;
-    R4 = entryR4, R12 = entryR12;
     RETURN_TO_CALLER();
 }
 
@@ -5508,6 +5428,7 @@ static inline void call_PlaySoundEffect_pet_confirmNaviSelect(u32 sound_id, u32 
     play_sound_effect(sound_id, sound_param);
 }
 
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 /* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
 static inline void call_chatbox_runScript_pet_confirmNaviSelect(u16 *archive, u32 script_idx) {
     chatbox_runScript_impl(archive, script_idx);
@@ -5519,10 +5440,23 @@ static inline void call_link_resetHardwareAndClearLinkBuffers_81440D8_pet_confir
     reset_comm_hardware();
 }
 
-#define PETCONFIRM_RANGE_COUNT 7              /* cursor ranges, one word each */
-#define PETCONFIRM_RANGE_SPAN  0xF            /* each range covers 15 cursor values */
-#define PETCONFIRM_RANGE_TABLE A_byte_809CCF8 /* range start values */
-#define PETCONFIRM_NAVI_TABLE  byte_809CD18   /* navi id for each range */
+enum {
+    PETCONFIRM_RANGE_COUNT = 7,        /* cursor ranges, one word each */
+    PETCONFIRM_RANGE_SPAN = 0xF,       /* each range covers 15 cursor values */
+    PETCONFIRM_CHATBOX_FLAG = 0x8,     /* chatbox event flag that marks a confirm */
+    PETCONFIRM_CANCEL_KEY = 0x2,       /* joypad bit that cancels the selection */
+    PETCONFIRM_NAVI_EVENT_HIGH = 0x01, /* EVENT_163, high byte */
+    PETCONFIRM_NAVI_EVENT_LOW = 0x63,  /* EVENT_163, low byte */
+    PETCONFIRM_SELECT_SOUND = 0x8D,
+    PETCONFIRM_ACCEPT_TEXT_SCRIPT = 0x23,
+    PETCONFIRM_CANCEL_TEXT_SCRIPT = 0x20
+};
+
+/* layout as this function uses it: the menu state that keeps the confirmed cursor value */
+typedef struct {
+    u8 pad_00[0x30];
+    u32 ConfirmedCursor;
+} PetNaviSelectMenu;
 
 /* Ends the navi selection: reset the link hardware and mark the step done. */
 static void close_navi_select(Rec_close_navi_select_battle_obj *battle_obj) {
@@ -5539,48 +5473,48 @@ static u32 confirm_navi_select(Rec_close_navi_select_battle_obj *battle_obj) {
         return 0;
     }
 
-    /* Flag 8 is not set for this menu: nothing to confirm. */
-    if (call_chatbox_mask_eFlags2009F38_pet_confirmNaviSelect(8)) {
+    /* The confirm flag is not set for this menu: nothing to confirm. */
+    if (call_chatbox_mask_eFlags2009F38_pet_confirmNaviSelect(PETCONFIRM_CHATBOX_FLAG)) {
         return 1;
     }
 
     u32 cursor = battle_obj->unk_74;
 
     /* Find the cursor range that contains the current cursor value. */
-    for (u32 i = 0; i < PETCONFIRM_RANGE_COUNT * 4; i += 4) {
-        s32 range_start = byte_809CCF8[i / sizeof(*byte_809CCF8)];
+    for (u32 range = 0; range < PETCONFIRM_RANGE_COUNT; range++) {
+        s32 range_start = byte_809CCF8[range];
         if ((s32)cursor < range_start || (s32)cursor >= range_start + PETCONFIRM_RANGE_SPAN) {
             continue;
         }
 
         /* A navi was picked: record it and start the navi change. */
-        u32 navi_id = PETCONFIRM_NAVI_TABLE[i / sizeof(*PETCONFIRM_NAVI_TABLE)];
-        S2001c04 *menu = eToolkit.S2001c04_Ptr;
-        ST32((uintptr_t)menu + 0x30, cursor);
+        u32 navi_id = byte_809CD18[range];
+        PetNaviSelectMenu *menu = (PetNaviSelectMenu *)eToolkit.S2001c04_Ptr;
+        menu->ConfirmedCursor = cursor;
         battle_obj->unk_78 = navi_id;
 
-        call_SetEventFlagFromImmediate_pet_confirmNaviSelect(1, 0x63); /* sets EVENT_163 */
+        call_SetEventFlagFromImmediate_pet_confirmNaviSelect(PETCONFIRM_NAVI_EVENT_HIGH, PETCONFIRM_NAVI_EVENT_LOW);
         call_writeCurPETNaviToS2001c04_Unk07_80010c6_pet_confirmNaviSelect();
 
         Chatbox *pet_state = eToolkit.ChatboxPtr;
         pet_state->TextParam1 = navi_id;
         call_SetCurPETNavi_pet_confirmNaviSelect(navi_id);
-        call_PlaySoundEffect_pet_confirmNaviSelect(0x8D, (uintptr_t)pet_state);
-        call_chatbox_runScript_pet_confirmNaviSelect(G(u16, A_eTextScript2033404), 0x23);
+        call_PlaySoundEffect_pet_confirmNaviSelect(PETCONFIRM_SELECT_SOUND, (uintptr_t)pet_state);
+        call_chatbox_runScript_pet_confirmNaviSelect(eTextScript2033404, PETCONFIRM_ACCEPT_TEXT_SCRIPT);
 
         close_navi_select(battle_obj);
         return 0;
     }
 
-    /* No range matched: cancel if the cancel key (bit 1) is held. */
+    /* No range matched: cancel if the cancel key is pressed. */
     u16 keys = eToolkit.JoypadPtr->Pressed;
-    if ((keys & 2) == 0) {
+    if ((keys & PETCONFIRM_CANCEL_KEY) == 0) {
         return 1;
     }
 
-    call_PlaySoundEffect_pet_confirmNaviSelect(SOUND_UNSELECT_68, PETCONFIRM_RANGE_TABLE);
+    call_PlaySoundEffect_pet_confirmNaviSelect(SOUND_UNSELECT_68, A_byte_809CCF8);
     call_writeCurPETNaviToS2001c04_Unk07_80010c6_pet_confirmNaviSelect();
-    call_chatbox_runScript_pet_confirmNaviSelect(G(u16, A_eTextScript2033404), 0x20);
+    call_chatbox_runScript_pet_confirmNaviSelect(eTextScript2033404, PETCONFIRM_CANCEL_TEXT_SCRIPT);
 
     close_navi_select(battle_obj);
     return 0;
@@ -5661,151 +5595,60 @@ Next ow_endScenarioEffect(void) {
 }
 
 /* ── battle_pollLinkStateThenRunScript31_809CD60 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2;
-} call_clear_e200AD04_result_sub_809CD60;
-/* register form: generated wrapper: clear_e200AD04 has no typed C interface yet */
-static inline call_clear_e200AD04_result_sub_809CD60 call_clear_e200AD04_sub_809CD60(void) {
-    GUEST_CALL(clear_e200AD04);
-    return (call_clear_e200AD04_result_sub_809CD60){R2};
-}
+void clear_word_200AD04(void);
+u32 reset_state_for_new_battle(u32 battleType);
+u32 store_second_halfword(u16 value);
+LinkStateCode probe_link_state(u32 first_context, u32 second_context);
+u32 store_byte_word_200AD04(u8 value);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_battle_resetStateForNewBattle_803F6B0_result_sub_809CD60;
-/* register form: generated wrapper: battle_resetStateForNewBattle_803F6B0 has no typed C interface yet */
-static inline call_battle_resetStateForNewBattle_803F6B0_result_sub_809CD60
-call_battle_resetStateForNewBattle_803F6B0_sub_809CD60(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_resetStateForNewBattle_803F6B0);
-    return (call_battle_resetStateForNewBattle_803F6B0_result_sub_809CD60){R2, R3, R4,           R5,
-                                                                           R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum {
+    LINK_EXIT_TIMEOUT_FRAMES = 0xF0, /* longest wait for the link to go idle */
+    LINK_EXIT_EVENT_FLAG = 0x163,    /* EVENT_163 */
+    LINK_EXIT_TEXT_SCRIPT = 0x31     /* closing chatbox script of the link battle */
+};
 
-typedef struct {
-    u32 r2, r3, r6, r7, r10;
-    bool z, n;
-} call_battle_getLinkStateCode_803F560_result_sub_809CD60;
-/* register form: generated wrapper: battle_getLinkStateCode_803F560 has no typed C interface yet */
-static inline call_battle_getLinkStateCode_803F560_result_sub_809CD60 call_battle_getLinkStateCode_803F560_sub_809CD60(
-    u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_getLinkStateCode_803F560);
-    return (call_battle_getLinkStateCode_803F560_result_sub_809CD60){R2, R3, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-/* register form: generated wrapper: setByte_200AD04_803F4EC has no typed C interface yet */
-static inline void call_setByte_200AD04_803F4EC_sub_809CD60(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(setByte_200AD04_803F4EC);
-}
-
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_sub_809CD60(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct {
-    u32 r1, r2, r3;
-    bool c, v;
-} call_chatbox_runScript_result_sub_809CD60;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_sub_809CD60 call_chatbox_runScript_sub_809CD60(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_sub_809CD60){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 busy;         /* 1 while still waiting, 0 once the exit script has started */
-    u32 r1;           /* value left in r1 */
-    u32 flagA, flagB; /* addends whose sum reproduces the final C and V flags */
-} LinkExitResult;
-
-/* Pick addends for which an ADDS yields the wanted carry and overflow. */
-static void set_carry_overflow_sub_809CD60(LinkExitResult *result, bool carry, bool overflow) {
-    if (carry && overflow) {
-        result->flagA = 0x80000000;
-        result->flagB = 0x80000000;
-    } else if (carry) {
-        result->flagA = 0xFFFFFFFF;
-        result->flagB = 1;
-    } else if (overflow) {
-        result->flagA = 0x7FFFFFFF;
-        result->flagB = 1;
-    } else {
-        result->flagA = 0;
-        result->flagB = 0;
-    }
-}
-
-/* register form: loc_803F512 has no generated wrapper; returns the r1 it leaves behind */
-static u32 run_loc_803F512(void) {
-    GUEST_CALL(loc_803F512);
-    return R1;
-}
-
-/* Leaving a link battle: on the first frame reset the battle state. After that, wait
- * for the link to go idle (or for the countdown to run out), then clear event flag
- * 0x163 and start the closing chatbox script. */
-static LinkExitResult update_link_battle_exit(Rec_battle_waitLink_step_state *state, u32 r8, u32 r9, u32 r11, u32 r12) {
-    LinkExitResult result;
-    u32 linkIdle;
+/* Leaving a link battle: on the first frame reset the battle state and start the
+ * countdown. After that, wait for the link to go idle (or for the countdown to run
+ * out), then clear the link event flag and start the closing chatbox script.
+ * Returns 1 while still waiting, 0 once the script has started. link_word gets the word that the link reset or the link probe leaves. */
+static u32 update_link_battle_exit(Rec_battle_waitLink_step_state *state, u32 *link_word) {
+    u8 linkIdle;
 
     if (state->unk_70 == 0) {
         state->unk_70 = 1;
-        call_clear_e200AD04_sub_809CD60();
-        call_battle_resetStateForNewBattle_803F6B0_result_sub_809CD60 reset =
-            call_battle_resetStateForNewBattle_803F6B0_sub_809CD60(0);
-        result.r1 = run_loc_803F512();
-        result.busy = 1;
-        set_carry_overflow_sub_809CD60(&result, reset.c, reset.v);
-        return result;
+        clear_word_200AD04();
+        *link_word = reset_state_for_new_battle(0);
+        store_second_halfword(LINK_EXIT_TIMEOUT_FRAMES); /* countdown halfword after word_200AD04 */
+        return 1;
     }
 
-    if (call_battle_getLinkStateCode_803F560_sub_809CD60(1, (u32)(uintptr_t)state, r8, r9, r11, r12).z) {
+    LinkStateCode link = probe_link_state(1, (uintptr_t)state);
+    *link_word = link.sound_or_compare_mask;
+    if (link.code == 0) {
         linkIdle = 1;
     } else {
         linkIdle = 0;
         u32 countdown = word_200AD06;
         if (countdown != 0) {
             word_200AD06 = countdown - 1;
-            result.r1 = A_word_200AD04;
-            result.busy = 1;
-            /* the decrement of a nonzero halfword: carry set, no overflow */
-            set_carry_overflow_sub_809CD60(&result, true, false);
-            return result;
+            return 1;
         }
     }
 
-    call_setByte_200AD04_803F4EC_sub_809CD60(linkIdle);
+    store_byte_word_200AD04(linkIdle);
     state->unk_08 = linkIdle;
-    call_ClearEventFlagFromImmediate_sub_809CD60(1, 0x63); /* EVENT_163 */
-    call_chatbox_runScript_result_sub_809CD60 script = call_chatbox_runScript_sub_809CD60(A_eTextScript2033404, 0x31);
-    result.r1 = script.r1;
-    result.busy = 0;
-    set_carry_overflow_sub_809CD60(&result, script.c, script.v);
-    return result;
+    story_flag_clear_from_immediate(LINK_EXIT_EVENT_FLAG >> 8, LINK_EXIT_EVENT_FLAG & 0xFF);
+    chatbox_runScript_impl(eTextScript2033404, LINK_EXIT_TEXT_SCRIPT);
+    return 0;
 }
 
-/* battle_pollLinkStateThenRunScript31_809CD60(r5 = state) -> r0 = still busy, r1, flags; r4 and r12 are preserved */
+/* battle_pollLinkStateThenRunScript31_809CD60(r5 = state) -> r0 = still busy, N/Z of it; r4-r7 and r12 are preserved */
 Next battle_pollLinkStateThenRunScript31_809CD60(void) {
-    u32 savedR4 = R4, savedR12 = R12;
-    LinkExitResult result = update_link_battle_exit(G(Rec_battle_waitLink_step_state, R5), R8, R9, R11, R12);
-    R0 = result.busy;
-    R1 = result.r1;
-    R4 = savedR4, R12 = savedR12;
-    SET_FLAGS_ADD(result.flagA, result.flagB);
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR12 = R12;
+    R0 = update_link_battle_exit(G(Rec_battle_waitLink_step_state, R5), &R2);
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7, R12 = savedR12;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -5986,50 +5829,44 @@ Next pet_copyNaviStatsFieldsToFirstNavi(void) {
 }
 
 /* ── tryStartBbsGuiCutscene_809CF2C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-bool player_advance_allowed(void);
-/* generated wrapper: check_playerCanAdvanceForward_8034C36 calls its typed function player_advance_allowed directly (C values, no guest registers) */
-static inline bool call_check_playerCanAdvanceForward_8034C36_tryStartBbsGuiCutscene_809CF2C(void) {
-    bool result = player_advance_allowed();
-    return ((u32)result) == 0;
-}
+PlayerAdvanceCheck check_player_advance(void);
+BbsAdvance try_advance_bbs_request(u32 pointIndexIn);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 
-typedef struct {
-    u32 r0, r1, r2, r3;
-} call_reqBBS_81407D8_result;
-/* register form: generated wrapper: reqBBS_81407D8 has no typed C interface yet */
-static inline call_reqBBS_81407D8_result call_reqBBS_81407D8(void) {
-    GUEST_CALL(reqBBS_81407D8);
-    return (call_reqBBS_81407D8_result){R0, R1, R2, R3};
-}
+/* cutscene parameter for the first BBS request; the others follow it */
+enum { FIRST_BBS_CUTSCENE_PARAM = 0x32 };
 
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline void call_StartCutscene_tryStartBbsGuiCutscene_809CF2C(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(StartCutscene);
+/* Once the player may move and a BBS request was picked, start the BBS cutscene for it.
+ * Hands back what the last check worked with. */
+static BbsAdvance start_bbs_gui_cutscene_from(u32 point_index) {
+    PlayerAdvanceCheck check = check_player_advance();
+    if (!check.allowed) {
+        return (BbsAdvance){0, check.compared_with, point_index, check.flag_address};
+    }
+
+    BbsAdvance request = try_advance_bbs_request(point_index);
+    if (request.advanced == 0) {
+        return request;
+    }
+
+    /* Convert the one-based BBS selection to a cutscene parameter. */
+    u32 param = FIRST_BBS_CUTSCENE_PARAM + (eReqBBSGui.RequestRank - 1);
+    start_cutscene_StartCutscene(A_byte_809CEB4, param);
+    request.maskOrLimit = param;
+    request.pointIndex = offsetof(ReqBBSGui, RequestRank); /* the original still has the offset it read at */
+    return request;
 }
 
 void try_start_bbs_gui_cutscene(void) {
-    if (call_check_playerCanAdvanceForward_8034C36_tryStartBbsGuiCutscene_809CF2C()) {
-        return;
-    }
-
-    if (call_reqBBS_81407D8().r0 == 0) {
-        return;
-    }
-
-    /* Convert the one-based BBS selection to a cutscene parameter. The original still has the
-     * offset it read the selection at in r2 when it starts the script. */
-    u32 selection = eReqBBSGui.RequestRank;
-    call_StartCutscene_tryStartBbsGuiCutscene_809CF2C(A_byte_809CEB4, 0x32 + (selection - 1),
-                                                      offsetof(ReqBBSGui, RequestRank));
+    start_bbs_gui_cutscene_from(0);
 }
 
 Next tryStartBbsGuiCutscene_809CF2C(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    try_start_bbs_gui_cutscene();
+    BbsAdvance last = start_bbs_gui_cutscene_from(R2);
+    R1 = last.maskOrLimit;
+    R2 = last.pointIndex;
+    R3 = last.flagAddress;
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();

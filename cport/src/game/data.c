@@ -614,14 +614,7 @@ Next camera_tickRaiseTimer_8072B54(void) {
 }
 
 /* ── ow_tickAdvanceSoundEffect_8072B70 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-bool player_advance_allowed(void);
-/* generated wrapper: check_playerCanAdvanceForward_8034C36 calls its typed function player_advance_allowed directly (C values, no guest registers) */
-static inline bool call_check_playerCanAdvanceForward_8034C36(void) {
-    bool result = player_advance_allowed();
-    return ((u32)result) == 0;
-}
-
+PlayerAdvanceCheck check_player_advance(void);
 RngStep advance_rng_GetRNG(void);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
@@ -636,12 +629,15 @@ typedef struct {
 
 /* While the player can advance forward, tick the sound timer down. Once it runs
  * out, restart it with a random delay and play entry `soundIndex` of the sound
- * effect table. Only a timer restart writes the three outputs: the minimum delay
- * and the two intermediate values of the RNG step. */
+ * effect table. The outputs are the minimum delay
+ * and the two intermediate values of the RNG step after a restart, else what the advance check worked with. */
 static void tick_advance_sound(u32 soundIndex, u32 *delayMin, u32 *rngShifted, u32 *rngSignBit) {
     SoundTimerState *state = (SoundTimerState *)eToolkit.S2001c04_Ptr;
 
-    if (call_check_playerCanAdvanceForward_8034C36()) {
+    PlayerAdvanceCheck advance = check_player_advance();
+    *delayMin = advance.compared_with;
+    *rngSignBit = advance.flag_address;
+    if (!advance.allowed) {
         return;
     }
 

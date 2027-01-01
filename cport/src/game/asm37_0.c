@@ -607,71 +607,28 @@ Next t4_loadToolkitSceneBuffers(void) {
 }
 
 /* ── navicust_validatePartPlacement ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r5, r7, r8, r9, r10, r11, r12;
-    bool z, n;
-} call_battle_checkPanelPlacement_813BB00_result;
-/* register form: generated wrapper: battle_checkPanelPlacement_813BB00 has no typed C interface yet */
-static inline call_battle_checkPanelPlacement_813BB00_result call_battle_checkPanelPlacement_813BB00(u32 r0, u32 r1,
-                                                                                                     u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(battle_checkPanelPlacement_813BB00);
-    return (call_battle_checkPanelPlacement_813BB00_result){
-        R5, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+u8 *run_ai_action_from_global_byte(u32 object_index);
+u32 check_board_placement(const u8 *shape, const u8 *grid, u32 column, u32 row);
+overlap_result check_piece_overlap(const u8 *footprint_row, u32 column, u32 row);
 
-typedef struct {
-    u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_navicust_checkPieceOverlap_result;
-/* register form: generated wrapper: navicust_checkPieceOverlap has no typed C interface yet */
-static inline call_navicust_checkPieceOverlap_result call_navicust_checkPieceOverlap(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(navicust_checkPieceOverlap);
-    return (call_navicust_checkPieceOverlap_result){R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-/* navicust_validatePartPlacement: 0813BAEC-0813BB00 THUMB, bn6f asm37_0.s:636
- *
- * Checks that a navicust part fits its panel placement, then that it does not
- * overlap another piece. Returns the original r0 and r2 when the placement check
- * fails; otherwise returns the overlap check's r0 and r2. The other outputs (r5,
- * r7-r12) come from whichever callee ran last and are already in the guest registers.
- */
-
-PartPlacementResult_navicust_validatePartPlacement validate_part_placement(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
-    PartPlacementResult_navicust_validatePartPlacement result;
-
-    /* Both checks receive the same four arguments. */
-    call_battle_checkPanelPlacement_813BB00_result placement =
-        call_battle_checkPanelPlacement_813BB00(arg0, arg1, arg2, arg3);
-
-    /* Placement failed: the original leaves r0 and r2 as they were on entry. */
-    if (!placement.z) {
-        result.r0 = arg0;
-        result.r2 = arg2;
-        return result;
+/* Check that the part fits the board at this place, and then that it covers no other part.
+ * `grid` is the address of the board. If it does not fit, the verdict is the part's id and the
+ * detail is the column. */
+PartPlacementResult_navicust_validatePartPlacement validate_part_placement(u32 part_id, u32 grid, u32 column, u32 row) {
+    const u8 *shape = run_ai_action_from_global_byte(part_id);
+    if (check_board_placement(shape, (const u8 *)(uintptr_t)grid, column, row) != 0) {
+        return (PartPlacementResult_navicust_validatePartPlacement){part_id, column};
     }
 
-    /* Placement is valid: the result is the piece overlap check's output. */
-    call_navicust_checkPieceOverlap_result overlap = call_navicust_checkPieceOverlap(arg0, arg1, arg2, arg3);
-    result.r0 = overlap.r0;
-    result.r2 = overlap.r2;
-    return result;
+    overlap_result overlap = check_piece_overlap(run_ai_action_from_global_byte(part_id), column, row);
+    return (PartPlacementResult_navicust_validatePartPlacement){overlap.found, overlap.board_y};
 }
 
-/* navicust_validatePartPlacement(r0, r1, r2, r3, r10) -> r0, r2
- * The flags are clobbered, so no flag output is needed. */
+/* navicust_validatePartPlacement(r0 = part id, r1 = board, r2 = column, r3 = row) -> r0, r2 */
 Next navicust_validatePartPlacement(void) {
     PartPlacementResult_navicust_validatePartPlacement result = validate_part_placement(R0, R1, R2, R3);
-    R0 = result.r0;
-    R2 = result.r2;
+    R0 = result.verdict;
+    R2 = result.detail;
     RETURN_TO_CALLER();
 }
 
@@ -689,7 +646,7 @@ enum {
 /* Lay the 7x7 part shape over the 15x15 grid at the target cell.
  * Returns 1 as soon as an occupied shape cell lands on an empty grid cell.
  * Otherwise returns 1 if every occupied shape cell lies on a cell of value 3, else 0. */
-static u32 check_part_placement(const u8 *shape, const u8 *grid, u32 column, u32 row) {
+u32 check_board_placement(const u8 *shape, const u8 *grid, u32 column, u32 row) {
     const u8 *window = grid + ((column + GRID_MARGIN) + (row + GRID_MARGIN) * GRID_WIDTH);
     u32 all_on_three = 1;
 
@@ -721,7 +678,7 @@ Next battle_checkPanelPlacement_813BB00(void) {
     const u8 *grid = G(u8, R1);
     u32 column = R2, row = R3;
     u8 *shape = run_ai_action_from_global_byte(R0);
-    R0 = check_part_placement(shape, (u8 *)grid, column, row);
+    R0 = check_board_placement(shape, (u8 *)grid, column, row);
     R5 = entry_r5;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1951,7 +1908,7 @@ EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 u32 reload_cur_navi_effects(void);
 NaviStatHword get_cur_pet_navi_stats_hword(u32 which_navi, u32 which_stat);
 NaviStatsEntryAddr set_cur_pet_navi_stats_hword(u32 navi, u32 field_offset, u32 value);
-u32 rebuildAndApplyPrograms(u32 refreshStateA, u32 *oversizedRegChip);
+u32 rebuildAndApplyPrograms(u32 *oversizedRegChip);
 u32 applyBugsAndReselectNavi(u32 bugValue, u32 naviIndex);
 
 enum {
@@ -1976,12 +1933,12 @@ static bool flag_is_set(EventFlagByte flag) {
 /* Reload the current navi's effects and HP.
  * Real world: full heal for MegaMan and the active navi if EVENT_PET_NAVI_ACTIVE is set.
  * Internet: bring the HP of both down to their maximum, never up. */
-static NaviReloadLeftovers reload_navi_stats(u32 bug_value, u32 refresh_state) {
+static NaviReloadLeftovers reload_navi_stats(u32 bug_value) {
     NaviReloadLeftovers left = {bug_value, 0};
 
     if (read_cur_pet_navi().navi == MEGAMAN) {
         u32 oversized_reg_chip;
-        u32 navi_index = rebuildAndApplyPrograms(refresh_state, &oversized_reg_chip);
+        u32 navi_index = rebuildAndApplyPrograms(&oversized_reg_chip);
         left.hp_or_bug_value = applyBugsAndReselectNavi(oversized_reg_chip, navi_index);
         if (flag_is_set(story_flag_test_from_immediate(FLAG_BANK_RELOAD_EFFECTS, FLAG_INDEX_RELOAD_EFFECTS))) {
             left.hp_or_bug_value = reload_cur_navi_effects();
@@ -2024,13 +1981,13 @@ static NaviReloadLeftovers reload_navi_stats(u32 bug_value, u32 refresh_state) {
 
 /* reload_navi_stats() for C callers. */
 void reload_cur_navi_stat_boosts_reloadCurNaviStatBoosts_813c3ac(void) {
-    reload_navi_stats(0, 0);
+    reload_navi_stats(0);
 }
 
 /* reloadCurNaviStatBoosts_813c3ac() -> r2, r3; r4 to r7 come back as they were */
 Next reloadCurNaviStatBoosts_813c3ac(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    NaviReloadLeftovers left = reload_navi_stats(R2, R4);
+    NaviReloadLeftovers left = reload_navi_stats(R2);
     R2 = left.hp_or_bug_value;
     R3 = left.address;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
@@ -2042,7 +1999,7 @@ Next reloadCurNaviStatBoosts_813c3ac(void) {
 enum { BEAST_OUT_FLAG_INDEX = 0xD };
 
 void init_battle_state_battle_initState_813BBD4(void);
-void save_restore_pet_navi_stats(u32 entry_r4);
+void save_restore_pet_navi_stats(void);
 void apply_navicust_programs_with_oversized_reg_chip(u32 *oversized_reg_chip);
 u32 process_navi_bug_slots(u32 r2);
 
@@ -2077,11 +2034,10 @@ static inline u32 call_pet_syncNaviActiveNaviMaxHP_803CE44(u32 last_hp) {
 }
 
 /* Rebuild the NaviCust state, refresh the PET Navi's stats and apply the programs
- * with Navi 0 selected. Returns the Navi that was selected before, to be reselected.
- * The three state values are handed on to the stat refresh. */
-u32 rebuildAndApplyPrograms(u32 refreshStateA, u32 *oversizedRegChip) {
+ * with Navi 0 selected. Returns the Navi that was selected before, to be reselected. */
+u32 rebuildAndApplyPrograms(u32 *oversizedRegChip) {
     init_battle_state_battle_initState_813BBD4();
-    save_restore_pet_navi_stats(refreshStateA);
+    save_restore_pet_navi_stats();
 
     /* Remember the current Navi, then deselect it while the programs are applied. */
     u32 naviIndex = call_GetCurPETNavi();
@@ -2108,7 +2064,7 @@ u32 applyBugsAndReselectNavi(u32 bugValue, u32 naviIndex) {
 Next applyNaviStatsMaybe_813C458(void) {
     u32 savedR4 = R4, savedR5 = R5;
     u32 oversizedRegChip;
-    u32 naviIndex = rebuildAndApplyPrograms(savedR4, &oversizedRegChip);
+    u32 naviIndex = rebuildAndApplyPrograms(&oversizedRegChip);
     R5 = savedR5;
     R2 = applyBugsAndReselectNavi(oversizedRegChip, naviIndex);
     R4 = savedR4;
@@ -3119,46 +3075,29 @@ Next navicust_NCP_AutoHeal(void) {
 }
 
 /* ── navicust_NCP_BustPack ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r3;
-} call_GetCurPETNaviStatsByte_result;
-/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetCurPETNaviStatsByte);
-    return (call_GetCurPETNaviStatsByte_result){R0, R3};
-}
+NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
-/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline void call_SetCurPETNaviStatsByte_navicust_NCP_BustPack(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetCurPETNaviStatsByte);
-}
+/* The three stat bytes that BustPack raises, and by how much. */
+enum { BUSTER_FIRST_STAT = 1, BUSTER_LAST_STAT = 3, BUST_PACK_BONUS = 3, BUSTER_STAT_MAX = 4 };
 
-/* BustPack: raise each NaviCust stat cap (ATK / DEF / SPD, slots 1-3) by 3,
- * clamped to a maximum of 4.  Operates on the current PET (index 0). */
+/* BustPack: raise each of MegaMan's three buster stats by 3, up to 4. Returns the last stat's address. */
+static u8 *bust_pack(void) {
+    u8 *entry = NULL;
 
-/* register form: the Get/SetCurPETNaviStatsByte wrappers parameterise only r0
- * (PET index); the stat slot (r1) and new cap value (r2) must already be in
- * the guest register file before each call. */
-static void bust_pack(void) {
-    for (u32 slot = 1; slot <= 3; slot++) {
-        R1 = slot; /* register form: slot for Get */
-        u32 stat = call_GetCurPETNaviStatsByte(0).r0;
-        s32 value = (s32)(stat + 3);
-        if (value > 4) {
-            value = 4;
+    for (u32 stat = BUSTER_FIRST_STAT; stat <= BUSTER_LAST_STAT; stat++) {
+        u32 value = find_curpet_navi_stats_byte(0, stat).value + BUST_PACK_BONUS;
+        if (value > BUSTER_STAT_MAX) {
+            value = BUSTER_STAT_MAX;
         }
-        R1 = slot;       /* register form: slot for Set */
-        R2 = (u32)value; /* register form: new cap for Set */
-        call_SetCurPETNaviStatsByte_navicust_NCP_BustPack(0);
+        entry = store_cur_pet_navi_stats_byte(0, stat, value).entry;
     }
+    return entry;
 }
 
-/* navicust_NCP_BustPack(r10, lr) -> void; clobbers r0-r3, flags, lr */
+/* navicust_NCP_BustPack() -> r3 = address of the last stat */
 Next navicust_NCP_BustPack(void) {
-    bust_pack();
+    R3 = (u32)(uintptr_t)bust_pack();
     RETURN_TO_CALLER();
 }
 

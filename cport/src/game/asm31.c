@@ -1426,15 +1426,9 @@ enum {
     LINKED_CHILD_OBJ_INDEX = 2,
 };
 
-typedef struct {
-    BattleObject *child;
-    BattleObject *parent;
-    u32 z_or_pool_end;
-} LinkedChild;
-
 /* Spawn object #2, link it to its parent and inherit the parent's
  * alliance and facing direction. */
-static LinkedChild spawn_linked_child(u32 x, u32 y, u32 z, u32 params, BattleObject *parent) {
+LinkedChild spawn_linked_child(u32 x, u32 y, u32 z, u32 params, BattleObject *parent) {
     SpawnedBattleObject spawned = spawn_type1(LINKED_CHILD_OBJ_INDEX, x, y, z, params);
     BattleObject *child = spawned.object;
 
@@ -6532,11 +6526,10 @@ static void continue_dash(BattleObject *obj, u32 *leftover) {
         const Rec_dword_80B9E3C *region = &dword_80B9E3C[obj->Alliance];
         u8 regionX = region->unk_00;
         u8 regionY = region->unk_01;
-        /* The highlight routine may replace this value while it walks the panels. */
-        *leftover = regionY;
-        soundParam = highlight_panel_region(regionX, regionY, DASH_HIGHLIGHT_TYPE, obj->AllianceAndDirectionFlip)
-                         .row_or_lookup_address;
-        callerValue = *leftover;
+        HighlightRegionLeftovers highlight =
+            highlight_panel_region(regionX, regionY, DASH_HIGHLIGHT_TYPE, obj->AllianceAndDirectionFlip);
+        soundParam = highlight.row_or_lookup_address;
+        callerValue = highlight.highlighted;
     }
 
     s32 timeLeft = obj->Timer - 1;
@@ -10578,7 +10571,7 @@ FrontDirection front_direction_of(BattleObject *obj);
 u32 object_panelSolidBits(u32 object, u32 position);
 PanelBreakEffectRegs spawn_panel_break_effect(u32 panelX, u32 panelY, u32 element, u32 spawnArg3, u32 spawnArg4,
                                               BattleObject *parent, u32 damage);
-void set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
+u32 set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
 
 enum {
     PANEL_BREAK_EFFECT_ELEMENT = 2,
@@ -10726,7 +10719,7 @@ static inline u32 call_object_isPanelSolid_sub_80BAF06(u32 object, u32 position)
     return object_panelSolidBits(object, position);
 }
 
-void set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
+u32 set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
 BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
@@ -12555,7 +12548,7 @@ Next battleObject_stepCounterUpTo3_80BB514(void) {
 FrontDirection front_direction_of(BattleObject *obj);
 DimmingRegionResult spawn_dimming_region(u32 spawn_arg0, u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4,
                                          BattleObject *spawn_arg5, u32 spawn_arg6, u32 spawn_arg7);
-u32 break_panel_object_breakPanel_dup2(u32 panel_x, u32 panel_y);
+PanelChange break_panel_object_breakPanel_dup2(u32 panel_x, u32 panel_y);
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 u32 camera_initShakeEffect(u16 magnitude, u16 duration);
@@ -55725,10 +55718,6 @@ Next object_blinkTimedDespawn(void) {
 /* ── battleObject_spawnType6Copy_80C59F6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SpawnedBattleObject spawn_type3(u32 index, u32 x, u32 y, u32 z, u32 params);
-typedef struct {
-    u32 second, third, fourth;
-    BattleObject *object;
-} call_object_spawnType3_result_sub_80C59F6;
 /* generated wrapper: object_spawnType3 calls its typed function spawn_type3 directly (C values, no guest registers) */
 static inline call_object_spawnType3_result_sub_80C59F6 call_object_spawnType3_sub_80C59F6(u32 r0, u32 r1, u32 r2,
                                                                                            u32 r3, u32 r4) {
@@ -55740,8 +55729,8 @@ static inline call_object_spawnType3_result_sub_80C59F6 call_object_spawnType3_s
 /* battleObject_spawnType6Copy_80C59F6: spawn an object. If the spawn succeeds, copy the source object's
  * alliance/direction flip into it, set its element and its damage. Returns what the spawn left, with
  * the copy's element as the second value if the copy was made. */
-static call_object_spawnType3_result_sub_80C59F6 spawn_copy_of_object(u32 arg1, u32 arg2, u32 arg3, u32 arg4,
-                                                                      BattleObject *sourceObj, u32 damage) {
+call_object_spawnType3_result_sub_80C59F6 spawn_copy_of_object(u32 arg1, u32 arg2, u32 arg3, u32 arg4,
+                                                               BattleObject *sourceObj, u32 damage) {
     enum {
         SPAWNED_COPY_OBJECT_ID = 6, /* which object the spawner creates */
     };

@@ -872,7 +872,7 @@ Next entity_runAllUpdateHandlers_80465BC(void) {
 
 /* ── battle_updateEStructSprites_80465F8 ── */
 HitboxScan scan_hitboxes(S2008450 *obj);
-u32 load_sprite_palette(u32 sprite);
+u32 load_sprite_palette(ObjectSprite *sprite);
 u32 upload_changed_frame_tiles(Rec_load_anim_frame_tiles_obj *obj, u32 queue_word);
 void queue_sprite_pieces(u32 layer, u32 list_bias, ObjectSprite *sprite);
 
@@ -913,7 +913,7 @@ EStructLastValues update_estruct_sprites_with_queue_word(u32 *queue_word) {
         *queue_word = scan_hitboxes((S2008450 *)entry->sprite).flags;
         if (!(flags & ESTRUCT_QUEUE_ONLY)) {
             if (!(flags & ESTRUCT_SKIP_PALETTE)) {
-                *queue_word = load_sprite_palette((uintptr_t)entry->sprite);
+                *queue_word = load_sprite_palette((ObjectSprite *)entry->sprite);
             }
             if (flags & ESTRUCT_LOAD_TILES) {
                 *queue_word = upload_changed_frame_tiles((Rec_load_anim_frame_tiles_obj *)entry->sprite, *queue_word);
@@ -1392,16 +1392,7 @@ Next battle_callAIDispatch_8046818(void) {
 /* ── battleObject_updateSpriteGfxForAll_8046854 ── */
 u32 update_hitbox_panel_overlap(Rec_update_hitbox_panel_overlap_obj *obj);
 
-/* register form: the piece queue is IWRAM code that takes the sprite in r5 and uses all the other registers; they are put
- * back, because the callers keep nothing for it */
-static void queue_frame_pieces(const SpriteObject2011860 *object) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
-    R0 = 0;
-    R1 = 0;
-    R5 = (uintptr_t)object->Sprite;
-    GUEST_CALL(sprite_queueFramePiecesViaSub_8002694);
-    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7, R8 = kept_r8, R9 = kept_r9, R12 = kept_r12;
-}
+void queue_sprite_pieces(u32 layer, u32 list_bias, ObjectSprite *sprite);
 
 enum {
     SPRITE_OBJECT_COUNT = 5,
@@ -1426,13 +1417,13 @@ void battleObject_updateSpriteGfxForAll(void) {
         update_hitbox_panel_overlap((Rec_update_hitbox_panel_overlap_obj *)object->Sprite);
         if (!(flags & SPRITE_OBJECT_LOAD_NOTHING)) {
             if (!(flags & SPRITE_OBJECT_KEEP_PALETTE)) {
-                load_sprite_palette((uintptr_t)object->Sprite);
+                load_sprite_palette((ObjectSprite *)object->Sprite);
             }
             if (flags & SPRITE_OBJECT_LOAD_TILES) {
                 upload_changed_frame_tiles((Rec_load_anim_frame_tiles_obj *)object->Sprite, 0);
             }
         }
-        queue_frame_pieces(object);
+        queue_sprite_pieces(0, 0, (ObjectSprite *)object->Sprite);
     }
 }
 
@@ -2176,194 +2167,89 @@ Next scramblePanel_tick_8046E06(void) {
 }
 
 /* ── dialogueEnd_unlockPlayer_8046E48 ── */
-/* register form: calls shopBuyMenu_updateFrame_8047134 outside this file, which has no typed C interface yet */
-static void sub_8047134_call(void) {
-    GUEST_CALL(shopBuyMenu_updateFrame_8047134);
-}
+ShopFrameEnd shop_buy_menu_update_frame(ShopBuyMenuState *menu);
+u32 screen_fade_active_flag(void);
+u32 scrambled_counter_from_object(ScrambledCounterRecord *object);
+void sync_protected_bugfrags(u32 bugfrags);
+void protect_zenny(u32 zenny);
+EventFlagByte end_nonnpc_dialogue(void);
+u32 reset_to_opening_state(void);
 
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static bool is_screen_fade_active_sub_8046E48(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return ZERO_FLAG(); /* beq taken (Z=1) when a fade transition is in progress */
-}
+enum { SHOP_CURRENCY_BUGFRAGS = 1 };
 
-/* register form: calls checkScrambledCounter_8047366 outside this file, which has no typed C interface yet */
-static bool scrambled_counter_valid(u32 counter) {
-    R0 = counter;
-    GUEST_CALL(checkScrambledCounter_8047366);
-    return ZERO_FLAG(); /* bne taken (Z=0) when the scramble check fails */
-}
-
-/* register form: calls bugfrags_syncProtectedCounters outside this file, which has no typed C interface yet */
-static void apply_counter_normal(u32 counter) {
-    R0 = counter;
-    GUEST_CALL(bugfrags_syncProtectedCounters);
-}
-
-/* register form: calls protectZenny_803D02C outside this file, which has no typed C interface yet */
-static void apply_counter_default(u32 counter) {
-    R0 = counter;
-    GUEST_CALL(protectZenny_803D02C);
-}
-
-/* register form: calls owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 outside this file, which has no typed C interface yet */
-static void unlock_player_after_dialogue(void) {
-    GUEST_CALL(owPlayer_unlockPlayerAfterNonNPCDialogue_809E122);
-}
-
-/* register form: calls resetGameStateToOpening_8005F84 outside this file, which has no typed C interface yet */
-static void sub_8005F84_call(void) {
-    GUEST_CALL(resetGameStateToOpening_8005F84);
-}
-
-/* Attempt to unlock the player after a non-NPC overworld dialogue ends.
- * Returns 1 on success, 0 if skipped (fade active or scramble check failed). */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 handle_dialogue_unlock_inner(Rec_handle_dialogue_unlock_dialogue_ptr *dialogue_ptr) {
-    sub_8047134_call();
-
-    if (is_screen_fade_active_sub_8046E48()) {
-        return 0;
-    }
-
-    u32 counter = dialogue_ptr->unk_28;
-    if (!scrambled_counter_valid(counter)) {
-        return 0;
-    }
-
-    u32 state = *dialogue_ptr->unk_1C;
-    if (state == 1) {
-        apply_counter_normal(counter);
-    } else {
-        apply_counter_default(counter);
-    }
-
-    unlock_player_after_dialogue();
-    sub_8005F84_call();
-    return 1;
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+/* Leave the shop once the screen has faded: store what is left of the money, unlock the player
+ * and go back to the map. Returns whether that is done. Nothing happens if the money does not
+ * match its scrambled copy. */
 u32 handle_dialogue_unlock(Rec_handle_dialogue_unlock_dialogue_ptr *dialogue_ptr) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)dialogue_ptr;
-    u32 closed_result = handle_dialogue_unlock_inner(dialogue_ptr);
-    R5 = kept_r5;
-    return closed_result;
+    shop_buy_menu_update_frame((ShopBuyMenuState *)dialogue_ptr);
+    if (screen_fade_active_flag() == true) {
+        return false;
+    }
+
+    u32 money = dialogue_ptr->unk_28;
+    if (scrambled_counter_from_object((ScrambledCounterRecord *)dialogue_ptr) != money) {
+        return false;
+    }
+    if (*dialogue_ptr->unk_1C == SHOP_CURRENCY_BUGFRAGS) {
+        sync_protected_bugfrags(money);
+    } else {
+        protect_zenny(money);
+    }
+    end_nonnpc_dialogue();
+    reset_to_opening_state();
+    return true;
 }
 
-/* dialogueEnd_unlockPlayer_8046E48(r5 = dialogue struct ptr) -> r0 */
+/* dialogueEnd_unlockPlayer_8046E48(r5 = shop menu) -> r0, flags */
 Next dialogueEnd_unlockPlayer_8046E48(void) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7; /* the shop writes them */
     R0 = handle_dialogue_unlock(G(Rec_handle_dialogue_unlock_dialogue_ptr, R5));
+    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_tickBAndExit_8046E84 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r8, r9;
-    Toolkit *r10;
-    u32 r11, r12;
-    bool c, v;
-} call_sub_8047134_result;
-/* register form: generated wrapper: shopBuyMenu_updateFrame_8047134 has no typed C interface yet */
-static inline call_sub_8047134_result call_sub_8047134_sub_8046E84(void) {
-    GUEST_CALL(shopBuyMenu_updateFrame_8047134);
-    return (call_sub_8047134_result){
-        R2, R3, R4, R5, R6, R8, R9, G(Toolkit, R10), R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
+ShopFrameEnd shop_buy_menu_update_frame(ShopBuyMenuState *menu);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_sub_8046E84(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
-
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_sub_8046E84(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
-
-typedef struct {
-    u32 r0, r1;
-} call_chatbox_GetState_8045F4C_result;
-/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
-static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C(void) {
-    GUEST_CALL(chatbox_GetState_8045F4C);
-    return (call_chatbox_GetState_8045F4C_result){R0, R1};
-}
-
-/* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
-static inline void call_chatbox_runScript(u16 *archive, u32 script_idx) {
-    chatbox_runScript_impl(archive, script_idx);
-}
-
+u32 chatbox_get_state(void);
 void chatbox_or_eFlags2009F38(u32 bits);
-/* generated wrapper: chatbox_set_eFlags2009F38 calls its typed function chatbox_or_eFlags2009F38 directly (C values, no guest registers) */
-static inline void call_chatbox_set_eFlags2009F38(u32 bits) {
-    chatbox_or_eFlags2009F38(bits);
+
+enum {
+    SHOP_CHATBOX_ANSWERED = 0x20, /* chatbox flags */
+    SHOP_CHATBOX_CLOSING = 0x40,
+    SHOP_SCRIPT_CONFIRM = 1, /* scripts of the shop's text archive */
+    SHOP_SCRIPT_GOODBYE = 3,
+    SHOP_STEP_CONFIRM = 8,
+    SHOP_STEP_LEAVE = 12
+};
+
+/* One frame of the shop while its first text waits for an answer: B or the answer "no" ends the
+ * shop with the goodbye text, any other answer goes on to the next text. */
+static void wait_shop_answer(Rec_chatbox_tick_cb *shop) {
+    u16 *texts = (u16 *)(uintptr_t)shop->unk_24;
+
+    shop_buy_menu_update_frame((ShopBuyMenuState *)shop);
+    if (eToolkit.JoypadPtr->Pressed & JOYPAD_B) {
+        play_sound_effect(SOUND_UNSELECT_68, 0);
+    } else if (chatbox_mask_eFlags(SHOP_CHATBOX_ANSWERED) == 0) {
+        return;
+    } else if (chatbox_get_state() != 0) {
+        chatbox_runScript_impl(texts, SHOP_SCRIPT_CONFIRM);
+        shop->unk_00 = SHOP_STEP_CONFIRM;
+        return;
+    }
+    chatbox_or_eFlags2009F38(SHOP_CHATBOX_CLOSING);
+    chatbox_runScript_impl(texts, SHOP_SCRIPT_GOODBYE);
+    shop->unk_00 = SHOP_STEP_LEAVE;
 }
 
-/* Chatbox tick logic for chatbox_tickBAndExit_8046E84.
- * Handles B-cancel, busy-prompt (script 1), and default exit (script 3). */
-
-/* R5 = chatbox state pointer; toolkit in R10 is read by shopBuyMenu_updateFrame_8047134 via its wrapper.
- * Dispatches based on B-button press, the 0x20 chatbox flag, and current state. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-ChatboxTickResult chatbox_tick_chatbox_tickBAndExit_8046E84(Rec_chatbox_tick_cb *cb) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)cb;
-    call_sub_8047134_result setup = call_sub_8047134_sub_8046E84();
-
-    Joypad *joypad_ptr = setup.r10->JoypadPtr;
-    u16 pressed = joypad_ptr->Pressed;
-
-    bool run_default = false;
-
-    if (pressed & 2) {
-        /* B pressed: play "unselect" SFX, then fall through to default exit path */
-        call_PlaySoundEffect_sub_8046E84(SOUND_UNSELECT_68, setup.r2);
-        run_default = true;
-    } else {
-        bool mask = call_chatbox_mask_eFlags2009F38_sub_8046E84(0x20);
-        if (!mask) {
-            /* Flag 0x20 is set – chatbox is mid-prompt; check its state */
-            call_chatbox_GetState_8045F4C_result st = call_chatbox_GetState_8045F4C();
-            if (st.r0 == 0) {
-                /* State idle → default exit */
-                run_default = true;
-            } else {
-                /* Chatbox active → run confirmation script 1, state = 8 */
-                call_chatbox_runScript(G(u16, cb->unk_24), 1);
-                cb->unk_00 = 8;
-            }
-        }
-        /* else: flag 0x20 clear → original jumps to end (nothing to do) */
-    }
-
-    if (run_default) {
-        /* Set 0x40 flag, run good-bye script 3, state = 0xC */
-        call_chatbox_set_eFlags2009F38(0x40);
-        call_chatbox_runScript(G(u16, cb->unk_24), 3);
-        cb->unk_00 = 0xC;
-    }
-
-    ChatboxTickResult out = {(u32)(uintptr_t)setup.r10, setup.r11};
-    ChatboxTickResult closed_result = out;
-    R5 = kept_r5;
-    return closed_result;
-}
-
-/* chatbox_tickBAndExit_8046E84(r5 = chatbox state ptr, r10 = toolkit, lr) -> r10, r11 */
+/* chatbox_tickBAndExit_8046E84(r5 = shop menu) */
 Next chatbox_tickBAndExit_8046E84(void) {
-    ChatboxTickResult out = chatbox_tick_chatbox_tickBAndExit_8046E84(G(Rec_chatbox_tick_cb, R5));
-    R10 = out.r10;
-    R11 = out.r11;
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7; /* the shop writes them */
+    wait_shop_answer(G(Rec_chatbox_tick_cb, R5));
+    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2397,7 +2283,7 @@ static void play_sound_success(u32 sound) {
 }
 
 /* register form: calls chatbox_GetState_8045F4C outside this file, which has no typed C interface yet */
-static u32 chatbox_get_state(void) {
+static u32 shop_chatbox_state(void) {
     GUEST_CALL(chatbox_GetState_8045F4C);
     return R0;
 }
@@ -2496,7 +2382,7 @@ static u32 handle_item_selection_inner(Rec_handle_item_selection_ctx *ctx, u32 e
     }
 
     /* If chatbox is busy displaying text */
-    if (chatbox_get_state() != 0) {
+    if (shop_chatbox_state() != 0) {
         if (!ctx->unk_07) {
             play_sound(SOUND_UNSELECT_68);
         }
@@ -5397,7 +5283,8 @@ u32 apply_overlay_palette(u32 entry_index);
 void reset_entity_records(void);
 u32 hide_chatbox_visible(void);
 void queue_sprite_frames_and_gfx(u32 table_index);
-u32 call_pair_803C1BC(u32 r0, u32 r1, u32 r2, u32 r3, Rec_pair_803C1BC_entry_r5 *entry_r5);
+u32 convert_two_code_lists(CharIndexWords *first_indices, CharCode *first_codes, CharIndexWords *second_indices,
+                           CharCode *second_codes, const CodeListLengths *lengths);
 u32 clear_state_fields_s200A290(void);
 void clear_struct_buffer_pair(SubMenu *base);
 
@@ -5429,9 +5316,9 @@ PostBattleSceneResult init_post_battle_scene(PostBattleSceneRecord *scene) {
     call_storeNextRngSeed_8049D70();
 
     /* Convert the two code lists held in the scene record. */
-    result.conversion_result =
-        call_pair_803C1BC((uintptr_t)&scene->unk_F0, (uintptr_t)&scene->unk_30, (uintptr_t)&scene->unk_100,
-                          (uintptr_t)&scene->unk_90, (Rec_pair_803C1BC_entry_r5 *)scene);
+    result.conversion_result = convert_two_code_lists((CharIndexWords *)&scene->unk_F0, (CharCode *)&scene->unk_30,
+                                                      (CharIndexWords *)&scene->unk_100, (CharCode *)&scene->unk_90,
+                                                      (const CodeListLengths *)scene);
     result.state_clear_result = clear_state_fields_s200A290();
     clear_struct_buffer_pair((SubMenu *)scene);
 
@@ -6877,9 +6764,9 @@ u32 copy_init_data(u32 saved_r5);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 void build_text_records(void);
 void fill_block_status(ListBlock *block);
-void call_entries_4_to_9(u32 arg1, u32 arg2, u32 arg3);
+TextDrawn call_entries_4_to_9(u32 param_0, u32 param_1, u32 param_2, u32 param_3);
 CallerRegs_sub_803A752 process_entries_4_to_15(CallerRegs_sub_803A752 saved);
-u32 call_each_slot(u32 saved_r5);
+CopyTilesResult load_background_tile_range(void);
 void queue_sprite_frames_and_gfx(u32 table_index);
 u32 hide_chatbox_visible(void);
 
@@ -6902,7 +6789,7 @@ typedef struct {
 /* Battle screen setup: configure the display, load graphics, start the screen fade,
  * reset the state flags, fill the text and block tables, queue the first sprite
  * frames and hide the chatbox. */
-void run_battle_screen_setup(SubMenu *menu, u32 caller_value) {
+void run_battle_screen_setup(SubMenu *menu, u32 caller_value, u32 text_param) {
     u32 menu_address = (uintptr_t)menu;
     SceneSetupFlags *flags = (SceneSetupFlags *)menu;
 
@@ -6926,9 +6813,9 @@ void run_battle_screen_setup(SubMenu *menu, u32 caller_value) {
     fill_block_status((ListBlock *)menu);
 
     /* The slot setup receives the values the screen fade left behind. */
-    call_entries_4_to_9(fade.timer, fade.fade_params, fade.slot_offset);
+    call_entries_4_to_9(fade.timer, fade.fade_params, fade.slot_offset, text_param);
     process_entries_4_to_15((CallerRegs_sub_803A752){caller_value, menu_address});
-    call_each_slot(menu_address);
+    load_background_tile_range();
 
     queue_sprite_frames_and_gfx(0);
     queue_sprite_frames_and_gfx(1);
@@ -6940,7 +6827,7 @@ void run_battle_screen_setup(SubMenu *menu, u32 caller_value) {
 /* sceneEnter_8049770: battle screen setup entry point. Thin adapter. */
 Next sceneEnter_8049770(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    run_battle_screen_setup(G(SubMenu, R5), R4);
+    run_battle_screen_setup(G(SubMenu, R5), R4, R8);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -8313,15 +8200,15 @@ typedef struct {
     u8 Substate; /* current step, as a byte offset into the handler table */
 } ChatboxSequenceRecord;
 
-void init_overlay_scene(SubMenu *menu);
-void screen_fade_update_tick(u32 script_context, u32 work_address, ScreenFadeWork *work);
-void consume_use_then_run_8049F70(ChatboxStepRecord *object, u8 *object_addr);
+void init_overlay_scene(SubMenu *menu, u32 text_param);
+void screen_fade_update_tick(u32 script_context, u32 work_address, ScreenFadeWork *work, u32 text_param);
+void consume_use_then_run_8049F70(ChatboxStepRecord *object, u8 *object_addr, u32 text_param);
 void update_chip_select_submenu(Rec_chip_select_cursor_move_menu *menu, u32 sound_param, u32 script_extra);
-void t3_wait_chatbox_then_fadeout(SubMenu *menu);
-void update_fade_sprite(Rec_update_fade_sprite_state *state);
-void chatbox_advance_step(ChatboxScript *chatbox);
-void init_scene_list_setup(SceneListObject *scene);
-void update_scene_804A078(const SceneUpdateRecord *scene, u8 *scene_addr);
+void t3_wait_chatbox_then_fadeout(SubMenu *menu, u32 text_param);
+void update_fade_sprite(Rec_update_fade_sprite_state *state, u32 text_param);
+void chatbox_advance_step(ChatboxScript *chatbox, u32 text_param);
+void init_scene_list_setup(SceneListObject *scene, u32 text_param);
+void update_scene_804A078(const SceneUpdateRecord *scene, u8 *scene_addr, u32 text_param);
 
 /* Run the current step of the chatbox / scene / fade sequence.
  * Each handler views the same record through its own layout. */
@@ -8329,31 +8216,31 @@ static void dispatch_chatbox_substate(ChatboxSequenceRecord *record, u32 record_
                                       u32 sound_param, u32 script_extra) {
     switch (record->Substate) {
     case STEP_INIT_OVERLAY_SCENE:
-        init_overlay_scene((SubMenu *)record);
+        init_overlay_scene((SubMenu *)record, script_extra);
         break;
     case STEP_SCREEN_FADE_TICK:
-        screen_fade_update_tick(script_context, record_address, (ScreenFadeWork *)record);
+        screen_fade_update_tick(script_context, record_address, (ScreenFadeWork *)record, script_extra);
         break;
     case STEP_CONSUME_USE:
-        consume_use_then_run_8049F70((ChatboxStepRecord *)record, (u8 *)record);
+        consume_use_then_run_8049F70((ChatboxStepRecord *)record, (u8 *)record, script_extra);
         break;
     case STEP_CHIP_SELECT_SUBMENU:
         update_chip_select_submenu((Rec_chip_select_cursor_move_menu *)record, sound_param, script_extra);
         break;
     case STEP_WAIT_CHATBOX_THEN_FADEOUT:
-        t3_wait_chatbox_then_fadeout((SubMenu *)record);
+        t3_wait_chatbox_then_fadeout((SubMenu *)record, script_extra);
         break;
     case STEP_UPDATE_FADE_SPRITE:
-        update_fade_sprite((Rec_update_fade_sprite_state *)record);
+        update_fade_sprite((Rec_update_fade_sprite_state *)record, script_extra);
         break;
     case STEP_ADVANCE_CHATBOX:
-        chatbox_advance_step((ChatboxScript *)record);
+        chatbox_advance_step((ChatboxScript *)record, script_extra);
         break;
     case STEP_INIT_SCENE_LIST:
-        init_scene_list_setup((SceneListObject *)record);
+        init_scene_list_setup((SceneListObject *)record, script_extra);
         break;
     case STEP_UPDATE_SCENE:
-        update_scene_804A078((SceneUpdateRecord *)record, (u8 *)record);
+        update_scene_804A078((SceneUpdateRecord *)record, (u8 *)record, script_extra);
         break;
     default: /* past the end of the handler table: out of domain */
         break;
@@ -8382,7 +8269,7 @@ void load_screen_graphics_copyData_804A0AC(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 void build_text_records(void);
 u32 load_sprite_block_and_count(SpriteBlockObject *object);
-void call_entries_4_to_9(u32 arg1, u32 arg2, u32 arg3);
+TextDrawn call_entries_4_to_9(u32 param_0, u32 param_1, u32 param_2, u32 param_3);
 CallerRegs_sub_803A752 process_entries_4_to_15(CallerRegs_sub_803A752 saved);
 void load_overlay_tile_blocks(void);
 void queue_sprite_frames_and_gfx(u32 table_index);
@@ -8398,7 +8285,7 @@ enum {
 
 /* Set up the overlay scene: display registers, graphics, screen fade, text records, sprite block,
  * tile blocks and the first sprite frames, with the chatbox hidden. */
-void init_overlay_scene(SubMenu *menu) {
+void init_overlay_scene(SubMenu *menu, u32 text_param) {
     Rec_battle_initOverlayScene_8049EBC_state *state = (Rec_battle_initOverlayScene_8049EBC_state *)menu;
 
     set_render_info_lcd_control_SetRenderInfoLCDControl(OVERLAY_LCD_CONTROL);
@@ -8418,7 +8305,7 @@ void init_overlay_scene(SubMenu *menu) {
 
     build_text_records();
     load_sprite_block_and_count((SpriteBlockObject *)menu);
-    call_entries_4_to_9(0, 0, 0);
+    call_entries_4_to_9(0, 0, 0, text_param);
     process_entries_4_to_15((CallerRegs_sub_803A752){0, 0});
     load_overlay_tile_blocks();
 
@@ -8432,7 +8319,7 @@ void init_overlay_scene(SubMenu *menu) {
 /* battle_initOverlayScene_8049EBC(r5 = menu state) */
 Next battle_initOverlayScene_8049EBC(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    init_overlay_scene(G(SubMenu, R5));
+    init_overlay_scene(G(SubMenu, R5), R8);
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -8473,10 +8360,10 @@ static inline void call_battleObject_setUseCounter_803BB7C_screenFadeUpdateTick_
     store_object_field_28(G(BattleObject, object), value);
 }
 
-void setup_background_tile_block(u8 *r5);
+void setup_background_tile_block(u8 *state, u32 text_param);
 /* generated wrapper: sub_8049F70 calls its typed function setup_background_tile_block directly (C values, no guest registers) */
-static inline void call_sub_8049F70_screenFadeUpdateTick_8049F32(u32 r5) {
-    setup_background_tile_block(G(u8, r5));
+static inline void call_sub_8049F70_screenFadeUpdateTick_8049F32(u32 r5, u32 text_param) {
+    setup_background_tile_block(G(u8, r5), text_param);
 }
 
 enum { NETWORK_SCRIPT_AFTER_FADE = 0x14, USE_COUNTER_AFTER_FADE = 0xF, STEP_AFTER_FADE = 8 };
@@ -8484,21 +8371,21 @@ enum { NETWORK_SCRIPT_AFTER_FADE = 0x14, USE_COUNTER_AFTER_FADE = 0xF, STEP_AFTE
 /* Once the screen fade is no longer active, run the network script, set the use counter
  * and move the controlling work struct to its next step. Then always continue with the
  * background drawing steps. */
-void screen_fade_update_tick(u32 script_context, u32 work_address, ScreenFadeWork *work) {
+void screen_fade_update_tick(u32 script_context, u32 work_address, ScreenFadeWork *work, u32 text_param) {
     if (!call_IsScreenFadeActive_screenFadeUpdateTick_8049F32()) {
         run_chatbox_script_for_state(NETWORK_SCRIPT_AFTER_FADE, script_context);
         call_battleObject_setUseCounter_803BB7C_screenFadeUpdateTick_8049F32(USE_COUNTER_AFTER_FADE, work_address);
         work->Step = STEP_AFTER_FADE;
     }
 
-    call_sub_8049F70_screenFadeUpdateTick_8049F32(work_address);
+    call_sub_8049F70_screenFadeUpdateTick_8049F32(work_address, text_param);
 }
 
 /* screenFadeUpdateTick_8049F32(r4, r5 = state struct); r8-r12 are left as sub_8049F70 sets them */
 Next screenFadeUpdateTick_8049F32(void) {
     /* r4-r7 are preserved for the caller, though the callees may change them */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    screen_fade_update_tick(saved_r4, saved_r5, G(ScreenFadeWork, saved_r5));
+    screen_fade_update_tick(saved_r4, saved_r5, G(ScreenFadeWork, saved_r5), R8);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -8517,7 +8404,7 @@ typedef struct {
 /* generated wrapper: chatbox_copyScriptExpandEndMarkersSet30_803BA64 calls its typed function copy_chatbox_script_standard_frame directly (C values, no guest registers) */
 static inline call_sub_803BA64_result call_sub_803BA64(u8 *r5_in) {
     sub_803BA64_result result = copy_chatbox_script_standard_frame(r5_in);
-    return (call_sub_803BA64_result){result.r2, result.r3, result.r5};
+    return (call_sub_803BA64_result){result.second_left, result.third_left, result.object};
 }
 
 u32 sub_803BAE2_logic(u32 table_index, BattleObject *obj);
@@ -8556,58 +8443,30 @@ Next sub_8049F50(void) {
 }
 
 /* ── sub_8049F70 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 sub_803BA64_result copy_chatbox_script_standard_frame(u8 *r5_in);
-typedef struct {
-    u32 value;
-    u32 value2;
-    u32 value3;
-} call_sub_803BA64_result_sub_8049F70;
-/* generated wrapper: chatbox_copyScriptExpandEndMarkersSet30_803BA64 calls its typed function copy_chatbox_script_standard_frame directly (C values, no guest registers) */
-static inline call_sub_803BA64_result_sub_8049F70 call_sub_803BA64_sub_8049F70(u8 *r5_in) {
-    sub_803BA64_result result = copy_chatbox_script_standard_frame(r5_in);
-    return (call_sub_803BA64_result_sub_8049F70){result.r1, result.r2, result.r3};
-}
-
-/* register form: the script entry also stores the value r8 had on entry to this routine,
- * which the pointer-only interface of setup_background_tile_block does not carry */
-static inline void call_sub_803B522_sub_8049F70(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sub_803B522);
-}
-
+TextDrawn run_script_entry(u32 index, u32 param_0, u32 param_1, u32 param_2, u32 param_3);
 CopyTilesResult build_and_copy_background_tile_block(u32 index);
-
 u32 draw_object_tiles(u32 row_offset, Rec_draw_object_tiles_sub_803A8E2_obj *object);
-/* generated wrapper: battleObject_stepAndDrawTileBlockAtRow_803A8B4 calls its typed function draw_object_tiles directly (C values, no guest registers) */
-static inline void call_battleObject_stepAndDrawTileBlockAtRow_803A8B4_sub_8049F70(
-    u32 row_offset, Rec_draw_object_tiles_sub_803A8E2_obj *object) {
-    draw_object_tiles(row_offset, object);
-}
 
 enum { SETUP_SCRIPT_ENTRY_INDEX = 0xA, SETUP_TILE_BLOCK_INDEX = 0x28, SETUP_TILE_BLOCK_ROW = 1 };
 
-/* Set up a battle background: copy the chatbox script frame, run the setup script entry,
- * load the background tile block, then step and draw it one row down. */
-void setup_background_tile_block(u8 *state) {
-    call_sub_803BA64_result_sub_8049F70 frame = call_sub_803BA64_sub_8049F70(state);
-    call_sub_803B522_sub_8049F70(SETUP_SCRIPT_ENTRY_INDEX, frame.value, frame.value2, frame.value3);
+/* Set up a battle background: copy the chatbox script frame, draw the setup text with what the
+ * copy left and text_param as its parameters, load the background tile block, then step and
+ * draw it one row down. */
+void setup_background_tile_block(u8 *state, u32 text_param) {
+    sub_803BA64_result frame = copy_chatbox_script_standard_frame(state);
 
+    run_script_entry(SETUP_SCRIPT_ENTRY_INDEX, frame.first_left, frame.second_left, frame.third_left, text_param);
     build_and_copy_background_tile_block(SETUP_TILE_BLOCK_INDEX);
-    call_battleObject_stepAndDrawTileBlockAtRow_803A8B4_sub_8049F70(SETUP_TILE_BLOCK_ROW,
-                                                                    (Rec_draw_object_tiles_sub_803A8E2_obj *)state);
+    draw_object_tiles(SETUP_TILE_BLOCK_ROW, (Rec_draw_object_tiles_sub_803A8E2_obj *)state);
 }
 
-/* sub_8049F70(r5) */
+/* sub_8049F70(r5 = state, r8 = parameter of the text) */
 Next sub_8049F70(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    setup_background_tile_block(G(u8, saved_r5));
+    u32 saved_r4 = R4, state = R5;
+    setup_background_tile_block(G(u8, state), R8);
     R4 = saved_r4;
-    R5 = saved_r5;
+    R5 = state;
     RETURN_TO_CALLER();
 }
 
@@ -8627,10 +8486,10 @@ static inline bool call_object_consumeUseCounter_803BB80_sub_8049F8A(u32 r5) {
     return result.result == 0;
 }
 
-void setup_background_tile_block(u8 *r5);
+void setup_background_tile_block(u8 *state, u32 text_param);
 /* generated wrapper: sub_8049F70 calls its typed function setup_background_tile_block directly (C values, no guest registers) */
-static inline void call_sub_8049F70_sub_8049F8A(u8 *r5) {
-    setup_background_tile_block(r5);
+static inline void call_sub_8049F70_sub_8049F8A(u8 *r5, u32 text_param) {
+    setup_background_tile_block(r5, text_param);
 }
 
 enum {
@@ -8641,19 +8500,19 @@ enum {
 /* Unless the chatbox flag says to skip it, consume one use from the object's
  * use counter, and change the object's state if the counter was already
  * exhausted. The draw steps then run in every case. */
-void consume_use_then_run_8049F70(ChatboxStepRecord *object, u8 *object_addr) {
+void consume_use_then_run_8049F70(ChatboxStepRecord *object, u8 *object_addr, u32 text_param) {
     if (call_chatbox_mask_eFlags2009F38_sub_8049F8A(CHATBOX_FLAG_SKIP_USE_COUNT)) {
         if (!call_object_consumeUseCounter_803BB80_sub_8049F8A((uintptr_t)object_addr)) {
             object->State = STATE_USES_EXHAUSTED;
         }
     }
-    call_sub_8049F70_sub_8049F8A(object_addr);
+    call_sub_8049F70_sub_8049F8A(object_addr, text_param);
 }
 
 /* sub_8049F8A(r5 = object) */
 Next sub_8049F8A(void) {
     u32 saved_r5 = R5;
-    consume_use_then_run_8049F70(G(ChatboxStepRecord, R5), G(u8, R5));
+    consume_use_then_run_8049F70(G(ChatboxStepRecord, R5), G(u8, R5), R8);
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }
@@ -8734,7 +8593,7 @@ static inline bool call_chatbox_mask_eFlags2009F38_t3_waitChatboxThenFadeout(u32
 
 u32 chatbox_get_state(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
-void setup_background_tile_block(u8 *r5);
+void setup_background_tile_block(u8 *state, u32 text_param);
 
 enum {
     CHATBOX_FLAG_MASK = 0x80,   /* chatbox event flag that is waited on */
@@ -8748,7 +8607,7 @@ enum {
 /* Wait while the chatbox flag is set. Once it clears and the chatbox reports
  * idle, start the fade-out and move the state byte on. Otherwise close the chatbox
  * state. Always ends by running the chatbox draw steps for this menu. */
-void t3_wait_chatbox_then_fadeout(SubMenu *menu) {
+void t3_wait_chatbox_then_fadeout(SubMenu *menu, u32 text_param) {
 
     if (call_chatbox_mask_eFlags2009F38_t3_waitChatboxThenFadeout(CHATBOX_FLAG_MASK)) {
         if (chatbox_get_state() != 0) {
@@ -8759,14 +8618,14 @@ void t3_wait_chatbox_then_fadeout(SubMenu *menu) {
             menu->JumpOffset01 = STATE_FADE_DONE;
         }
     }
-    setup_background_tile_block((u8 *)menu);
+    setup_background_tile_block((u8 *)menu, text_param);
 }
 
 /* t3_waitChatboxThenFadeout (0x08049FE0): r5 = state pointer. */
 Next t3_waitChatboxThenFadeout(void) {
     u32 entry_r4 = R4;
     u32 entry_r5 = R5;
-    t3_wait_chatbox_then_fadeout(G(SubMenu, entry_r5));
+    t3_wait_chatbox_then_fadeout(G(SubMenu, entry_r5), R8);
     R4 = entry_r4; /* the original's pop restores r4 and r5 */
     R5 = entry_r5;
     RETURN_TO_CALLER();
@@ -8792,7 +8651,7 @@ static inline call_sprite_loadTilesAndPlaySfx_804A14C_result call_sprite_loadTil
     return (call_sprite_loadTilesAndPlaySfx_804A14C_result){G(Rec_update_fade_sprite_state, result)};
 }
 
-void setup_background_tile_block(u8 *r5);
+void setup_background_tile_block(u8 *state, u32 text_param);
 
 enum {
     SPRITE_STATE_AFTER_FADE = 4, /* state entered once the screen fade is no longer active */
@@ -8801,20 +8660,20 @@ enum {
 /* Fade-aware sprite update: once the screen fade is no longer active, load the
  * sprite's tile block with its sound effect and move the sprite to the
  * after-fade state. Then always set up and draw the background tile block. */
-void update_fade_sprite(Rec_update_fade_sprite_state *state) {
+void update_fade_sprite(Rec_update_fade_sprite_state *state, u32 text_param) {
     if (!call_IsScreenFadeActive_sub_804A00A()) {
         state = call_sprite_loadTilesAndPlaySfx_804A14C(state).state;
         state->unk_00 = SPRITE_STATE_AFTER_FADE;
         state->unk_01 = 0;
     }
-    setup_background_tile_block((u8 *)state);
+    setup_background_tile_block((u8 *)state, text_param);
 }
 
 /* scene_onFadeDoneSetState4_804A00A(r5 = sprite state) */
 Next scene_onFadeDoneSetState4_804A00A(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
     u32 saved_r6 = R6, saved_r7 = R7;
-    update_fade_sprite(G(Rec_update_fade_sprite_state, R5));
+    update_fade_sprite(G(Rec_update_fade_sprite_state, R5), R8);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -8833,7 +8692,7 @@ static inline bool call_chatbox_mask_eFlags2009F38_chatbox_stateStep_804A024(u32
 
 u32 chatbox_get_state(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
-void setup_background_tile_block(u8 *r5);
+void setup_background_tile_block(u8 *state, u32 text_param);
 
 enum {
     CHATBOX_STEP_STILL_BUSY = 0x0C,
@@ -8846,7 +8705,7 @@ enum {
 
 /* Advance the chatbox script's step, then run the common chatbox update.
  * While chatbox flag 0x80 is set, the step is left alone. */
-void chatbox_advance_step(ChatboxScript *chatbox) {
+void chatbox_advance_step(ChatboxScript *chatbox, u32 text_param) {
     if (call_chatbox_mask_eFlags2009F38_chatbox_stateStep_804A024(CHATBOX_FLAG_HOLD_STEP)) {
         if (chatbox_get_state() != 0) {
             chatbox->Step = CHATBOX_STEP_STILL_BUSY;
@@ -8858,13 +8717,13 @@ void chatbox_advance_step(ChatboxScript *chatbox) {
         }
     }
 
-    setup_background_tile_block((u8 *)chatbox);
+    setup_background_tile_block((u8 *)chatbox, text_param);
 }
 
 /* chatbox_stateStep_804A024(r5 = chatbox state); r8-r12 are left as sub_8049F70 sets them */
 Next chatbox_stateStep_804A024(void) {
     u32 saved_r5 = R5;
-    chatbox_advance_step(G(ChatboxScript, R5));
+    chatbox_advance_step(G(ChatboxScript, R5), R8);
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }
@@ -8874,7 +8733,7 @@ u32 chatbox_mask_eFlags(u32 flag_mask);
 ChatboxTailResult reclaim_free_list_tail(const u8 *chatbox, u32 count_index, u8 *list, u32 list_address,
                                          u32 list_offset);
 u32 count_entries_to_end_marker(const u8 *entry);
-void setup_background_tile_block(u8 *r5);
+void setup_background_tile_block(u8 *state, u32 text_param);
 
 enum {
     SCENE_LIST_GATE_FLAG = 0x80,  /* chatbox event flag that skips the list setup */
@@ -8886,7 +8745,7 @@ enum {
 /* Scene-list setup: while the gate flag is not yet set, clear the byte unk_13,
  * reclaim the free slots at the list's tail, store the entry count and advance the state.
  * Then always run the shared background tile block setup. */
-void init_scene_list_setup(SceneListObject *scene) {
+void init_scene_list_setup(SceneListObject *scene, u32 text_param) {
     if (chatbox_mask_eFlags(SCENE_LIST_GATE_FLAG) == 0) {
         scene->unk_13 = 0;
         reclaim_free_list_tail((u8 *)scene, ENTRY_COUNT_OFFSET, scene->Entries, (uintptr_t)scene->Entries,
@@ -8894,14 +8753,14 @@ void init_scene_list_setup(SceneListObject *scene) {
         scene->EntryCount = count_entries_to_end_marker(scene->Entries);
         scene->State = SCENE_STATE_LIST_READY;
     }
-    setup_background_tile_block((u8 *)scene);
+    setup_background_tile_block((u8 *)scene, text_param);
 }
 
 /* Thin adapter: r5 = scene-list object. r4 and r5 are kept across the setup. */
 Next e_condInitSceneListSetup(void) {
     u32 saved_r4 = R4;
     u32 object = R5;
-    init_scene_list_setup(G(SceneListObject, object));
+    init_scene_list_setup(G(SceneListObject, object), R8);
     R4 = saved_r4;
     R5 = object;
     RETURN_TO_CALLER();
@@ -8958,10 +8817,10 @@ static inline void call_submenu_restoreSnapshot_sceneUpdate_804A078(void) {
     restore_submenu_snapshot();
 }
 
-void setup_background_tile_block(u8 *r5);
+void setup_background_tile_block(u8 *state, u32 text_param);
 /* generated wrapper: sub_8049F70 calls its typed function setup_background_tile_block directly (C values, no guest registers) */
-static inline void call_sub_8049F70_sceneUpdate_804A078(u8 *r5) {
-    setup_background_tile_block(r5);
+static inline void call_sub_8049F70_sceneUpdate_804A078(u8 *r5, u32 text_param) {
+    setup_background_tile_block(r5, text_param);
 }
 
 /* LCD control value used after teardown: only 1D OBJ tile mapping is enabled. */
@@ -8970,9 +8829,9 @@ static inline void call_sub_8049F70_sceneUpdate_804A078(u8 *r5) {
 /* Scene-update hook. While a screen fade is active, run the normal scene
  * handler. Once no fade is active, queue the scene's chip data, clear its
  * graphics, reset the LCD and chatbox, and restore the submenu snapshot. */
-void update_scene_804A078(const SceneUpdateRecord *scene, u8 *scene_addr) {
+void update_scene_804A078(const SceneUpdateRecord *scene, u8 *scene_addr, u32 text_param) {
     if (call_IsScreenFadeActive_sceneUpdate_804A078()) {
-        call_sub_8049F70_sceneUpdate_804A078(scene_addr);
+        call_sub_8049F70_sceneUpdate_804A078(scene_addr, text_param);
         return;
     }
 
@@ -8988,7 +8847,7 @@ void update_scene_804A078(const SceneUpdateRecord *scene, u8 *scene_addr) {
 /* sceneUpdate_804A078(r5 = scene state); r8-r12 are left as the callees set them. */
 Next sceneUpdate_804A078(void) {
     u32 scene_addr = R5;
-    update_scene_804A078(G(SceneUpdateRecord, scene_addr), G(u8, scene_addr));
+    update_scene_804A078(G(SceneUpdateRecord, scene_addr), G(u8, scene_addr), R8);
     R5 = scene_addr; /* chatbox_8040818 changes r5; the original restores it */
     RETURN_TO_CALLER();
 }
@@ -9508,7 +9367,7 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battl
     return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){result.index, result.byte};
 }
 
-u32 build_chip_search_table(u32 dest, u32 mode);
+u32 build_chip_search_table(ChipSearchEntry *table, u32 filtered);
 FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8);
 void load_screen_graphics(void);
 void spawn_and_link_sprites(EmotionRecord *spawn_table, BattleObject *first_sprite);
@@ -9547,7 +9406,7 @@ static void init_chip_select_screen(SubMenu *state, EmotionRecord *spawn_table, 
     call_ZeroFillByWord_sub_804A360(PACK_WORK_BUFFER, PACK_WORK_BUFFER_SIZE);
     call_removeFolderChipsFromPack();
 
-    u32 chip_count = build_chip_search_table(CHIP_SEARCH_TABLE, 1);
+    u32 chip_count = build_chip_search_table((ChipSearchEntry *)CHIP_SEARCH_TABLE, 1);
     state->PieceXOrCount = chip_count;
 
     field_lock_dispatch(CHIP_SEARCH_TABLE, chip_count, CHIP_SELECT_HANDLER_INDEX, CHIP_SELECT_HANDLER_MODE,
@@ -13332,7 +13191,7 @@ enum {
 };
 
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
-void battle_render_setBlurAndAnimUpdate(u32 blur_obj, Rec_battle_render_setBlurAndAnimUpdate_sprite *sprite);
+u32 battle_render_setBlurAndAnimUpdate(u32 blur_obj, Rec_battle_render_setBlurAndAnimUpdate_sprite *sprite);
 
 /* Battle "blur" (afterimage) effect setup, used when a blur/ghost state starts:
  * queues the effect's graphics, sets up BG3 and the window layers, and runs the
@@ -13363,71 +13222,36 @@ Next battle_render_startBlurEffect_804C43C(void) {
 }
 
 /* ── battle_render_setBlurAndAnimUpdate_804C478 ── */
-/* Bit in the render-info control word that enables the blur/animation
- * redraw path for this frame (dword_804C4AC = 0x4800). */
-#define RENDER_INFO_BLUR_FLAG 0x4800
+u32 scroll_first_layer_to_projected_pos(Rec_project_object_to_screen_sub_8003694_obj_ptr *object, u16 *tile_ids,
+                                        u32 width, u32 height);
 
-/*
- * Sprite-draw callee loc_80024D8 has no generated wrapper, so drive it
- * directly through the guest registers: r0 = draw-packet address,
- * r1 = palette, r2 = layer, r3 = priority.  Its leftovers in r2/r8/r9
- * are this function's outputs, so nothing here may touch them afterwards.
- */
-static void draw_sprite_packet(
-    u32 packet, u32 palette, u32 layer,
-    u32 priority) { /* register form: calls loc_80024D8, which has no typed C interface yet (noted by the tool) */
-    R0 = packet;
-    R1 = palette;
-    R2 = layer;
-    R3 = priority;
-    GUEST_CALL(loc_80024D8);
+#define WINDOW_AND_BG_DISPLAY_BITS 0x4800 /* bits set in the LCD control word: window 1 and background 3 */
+#define EFFECT_WHOLE_UNIT_SHIFT    16     /* positions are 16.16 fixed point */
+
+/* The effect object; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[13];
+    u8 Height; /* whole units that the background sits below the sprite */
+} BlurEffectObject_battle_render_setBlurAndAnimUpdate_804C478;
+
+/* Show the effect's background and its window, centred on the sprite's position on the
+ * screen. Returns the window's bottom edge. */
+u32 battle_render_setBlurAndAnimUpdate(u32 blur_obj, Rec_battle_render_setBlurAndAnimUpdate_sprite *sprite) {
+    /* the callers hold the effect object's address as a plain word */
+    const BlurEffectObject_battle_render_setBlurAndAnimUpdate_804C478 *effect =
+        (const BlurEffectObject_battle_render_setBlurAndAnimUpdate_804C478 *)(uintptr_t)blur_obj;
+    Rec_project_object_to_screen_sub_8003694_obj_ptr position = {
+        sprite->unk_00, sprite->unk_04, sprite->unk_08 - (effect->Height << EFFECT_WHOLE_UNIT_SHIFT)};
+
+    eToolkit.RenderInfoPtr->LCDControl |= WINDOW_AND_BG_DISPLAY_BITS;
+    /* the record holds the address of the background's tile map as a word */
+    return scroll_first_layer_to_projected_pos(&position, (u16 *)(uintptr_t)sprite->unk_0C, sprite->unk_10,
+                                               sprite->unk_11);
 }
 
-/*
- * Turn on the blur/animation-update flag in the toolkit's render-info
- * control word, then submit one sprite draw: a 12-byte (x, y, z) packet
- * built on the guest stack, plus the sprite's palette, layer and priority.
- * The sprite's z is lowered by the blur object's +0xD byte, shifted into
- * the upper halfword (a fixed-point subpixel offset).
- *
- * blur_obj (r5)  – object whose +0xD byte subtracts from the z position
- * sprite   (r7)  – x/y/z at +0/+4/+8, palette at +0xC, layer +0x10, priority +0x11
- * toolkit  (r10) – toolkit, render-info pointer at oToolkit_RenderInfoPtr
- */
-void battle_render_setBlurAndAnimUpdate(u32 blur_obj, Rec_battle_render_setBlurAndAnimUpdate_sprite *sprite) {
-    u16 *render_info;
-    u32 x, y, z;
-    u32 palette, layer, priority;
-
-    /* Enable the blur + animation-update path in the render info. */
-    render_info = G(u16, LD32((u32)(uintptr_t)&eToolkit + oToolkit_RenderInfoPtr));
-    ST16((u32)(uintptr_t)render_info, LD16((u32)(uintptr_t)render_info) | RENDER_INFO_BLUR_FLAG);
-
-    /* Gather the draw position; the blur byte subtracts from the high
-     * halfword of z. */
-    x = LD32((u32)(uintptr_t)sprite);
-    y = LD32((u32)(uintptr_t)sprite + 4);
-    z = LD32((u32)(uintptr_t)sprite + 8) - ((u32)LD8(blur_obj + 0xD) << 16);
-
-    palette = LD32((u32)(uintptr_t)sprite + 0xC);
-    layer = LD8((u32)(uintptr_t)sprite + 0x10);
-    priority = LD8((u32)(uintptr_t)sprite + 0x11);
-
-    /* register form: the 12-byte draw packet lives on the guest stack and
-     * the callee receives its guest address (SP) as its first argument */
-    SP -= 12;
-    ST32(SP, x);
-    ST32(SP + 4, y);
-    ST32(SP + 8, z);
-    draw_sprite_packet(SP, palette, layer, priority);
-    SP += 12;
-}
-
-/* battle_render_setBlurAndAnimUpdate_804C478
- * (r5 = blur object, r7 = sprite, r10 = toolkit)
- * -> r2, r8, r9 are simply what the draw callee left behind. */
+/* battle_render_setBlurAndAnimUpdate_804C478(r5 = effect object, r7 = sprite) -> r2 */
 Next battle_render_setBlurAndAnimUpdate_804C478(void) {
-    battle_render_setBlurAndAnimUpdate(R5, G(Rec_battle_render_setBlurAndAnimUpdate_sprite, R7));
+    R2 = battle_render_setBlurAndAnimUpdate(R5, G(Rec_battle_render_setBlurAndAnimUpdate_sprite, R7));
     RETURN_TO_CALLER();
 }
 

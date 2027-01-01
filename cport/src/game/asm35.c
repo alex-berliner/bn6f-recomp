@@ -182,49 +182,20 @@ Next submenu_spawnEStructRecordsFromTable(void) {
 }
 
 /* ── submenu_initEntryTable ── */
-/* Shared body of the submenu entry-table setup, entered at loc_812EB9A.
- *
- * register form: loc_812EB9A is the middle of a routine, not a function with its
- * own prologue. It expects r1, r2 and r4 to be loaded and the caller's r4-r7 and
- * lr to be on the guest stack, and its epilogue pops that frame. No wrapper
- * covers it, so the frame is built here.
- *
- * Porting note: the body of loc_812EB9A was not available for this conversion.
- * This assumes GUEST_CALL can enter it and return when it pops the stacked lr. */
-static void enter_entry_table_body(u32 entryParam, u32 entrySize, u32 sourceData) {
-    u32 returnAddress = LR;
+void spawn_slot_if_free(EmotionRecord *record_table, u32 slot, u32 alt_y);
 
-    /* push {r4-r7, lr}; the shared epilogue pops these, so no SP += here */
-    SP -= 20;
-    ST32(SP, R4);
-    ST32(SP + 4, R5);
-    ST32(SP + 8, R6);
-    ST32(SP + 12, R7);
-    ST32(SP + 16, returnAddress);
+enum { ENTRY_TABLE_SLOT = 9, ENTRY_TABLE_Y = 0x44 };
 
-    R1 = entryParam;
-    R2 = entrySize;
-    R4 = sourceData;
-    GUEST_CALL(loc_812EB9A);
-
-    /* keep the adapter's return going to our own caller */
-    LR = returnAddress;
+/* Set up the submenu's entry table from byte_812DABC, unless its slot is taken. */
+void submenu_init_entry_table(void) {
+    spawn_slot_if_free((EmotionRecord *)(uintptr_t)A_byte_812DABC, ENTRY_TABLE_SLOT, ENTRY_TABLE_Y);
 }
 
-/* Set up the submenu's entry table from byte_812DABC (parameters 9 and 0x44). */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void submenu_init_entry_table(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
-    /* the guest calls below take these registers from here */
-    R4 = entry_r4;
-    R5 = entry_r5;
-    R6 = entry_r6;
-    R7 = entry_r7;
-    enter_entry_table_body(9, 0x44, A_byte_812DABC);
-}
-
-/* submenu_initEntryTable() -> r5 (left in place by the shared body) */
+/* submenu_initEntryTable(); r4 to r7 are preserved */
 Next submenu_initEntryTable(void) {
-    submenu_init_entry_table(R4, R5, R6, R7);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    submenu_init_entry_table();
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

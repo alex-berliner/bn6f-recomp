@@ -1378,7 +1378,7 @@ Next SpawnObjectsFromList(void) {
 /* ── FreeAllObjectsOfSpecifiedTypes ── */
 UnscalableResult release_ow_player_object(ObjectHeader *object);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
-void free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object);
+UnscalableResult free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object);
 UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *object);
 
 /* Object types, in the order of the per-type object tables (bit n of a type mask = type n). */
@@ -3235,38 +3235,32 @@ Next SpawnOverworldNPCObject(void) {
 }
 
 /* ── FreeOverworldNPCObject ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through);
-/* generated wrapper: sprite_makeUnscalable calls its typed function sprite_makeUnscalable_body directly (C values, no guest registers) */
-static inline void call_sprite_makeUnscalable_FreeOverworldNPCObject(ObjectHeader *object) {
-    sprite_makeUnscalable_body(object, 0);
-}
 
-/* Clears this object's bit in the active-NPC bitfield, marks the object slot free,
- * then makes its sprite unscalable. The bit is 0x80000000 >> list index; indices of 32 or more clear it. */
-void free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object) {
-    u32 list_index = LD8((u32)(uintptr_t)object + oObjectHeader_ListIndex);
+enum {
+    NPC_BITFIELD_FIRST = 0x80000000, /* bit of list index 0; the later ones follow downwards */
+    NPC_BITFIELD_BITS = 32
+};
+
+/* Free an overworld NPC object: clear its bit in the active-NPC bitfield (an index past the
+ * bitfield clears none), mark its slot free and take its sprite's scale away. */
+UnscalableResult free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object) {
+    ObjectHeader *header = (ObjectHeader *)object;
     u32 slot_bit = 0;
-    if (list_index < 32) {
-        slot_bit = 0x80000000u >> list_index;
+
+    if (header->ListIndex < NPC_BITFIELD_BITS) {
+        slot_bit = NPC_BITFIELD_FIRST >> header->ListIndex;
     }
-
-    u32 active_bits = LD32(A_eActiveOverworldNPCObjectsBitfield) & ~slot_bit;
-    ST32(A_eActiveOverworldNPCObjectsBitfield, active_bits);
-    ST8((u32)(uintptr_t)object + oObjectHeader_Flags, 0);
-
-    /* register form: sprite_makeUnscalable reads the updated bitfield from r2 on entry,
-     * and no wrapper parameter carries it, so r2 is set before the call. */
-    R2 = active_bits;
-    call_sprite_makeUnscalable_FreeOverworldNPCObject((ObjectHeader *)object);
+    eActiveOverworldNPCObjectsBitfield &= ~slot_bit;
+    header->Flags = 0;
+    return sprite_makeUnscalable_body(header, eActiveOverworldNPCObjectsBitfield);
 }
 
-/* FreeOverworldNPCObject: r5 = object. The original pops the saved lr at the end,
- * so the caller's return address is restored after the call clobbers LR. */
+/* FreeOverworldNPCObject(r5 = object) */
 Next FreeOverworldNPCObject(void) {
-    u32 return_address = LR;
-    free_overworld_npc_object_FreeOverworldNPCObject(G(OverworldNPCObject, R5));
-    LR = return_address;
+    UnscalableResult freed = free_overworld_npc_object_FreeOverworldNPCObject(G(OverworldNPCObject, R5));
+    R2 = freed.flag_word;
+    R3 = freed.offset_or_mask;
     RETURN_TO_CALLER();
 }
 
@@ -5671,7 +5665,7 @@ void reset_state_for_new_location(void) {
     /* Restore player movement and reset the camera and overworld NPCs. */
     call_set_player_can_move();
     camera->InteractionFlag = 0;
-    eRenderDirtyFlags = 0;
+    *(u8 *)&eRenderDirtyFlags = 0; /* only the first of the two flag bytes */
     call_sub_8004702();
 
     /* Clear navigation and interaction flags. */
@@ -7145,7 +7139,7 @@ enum {
 static GameState *scene_update(GameState *game_state, u32 callback_first_value, u32 callback_second_value,
                                u32 *pet_menu_scene_value) {
     /* Per-frame updates: dispatch, NPC AI, sprites, events */
-    *pet_menu_scene_value = run_pet_menu_scene(0, *pet_menu_scene_value).r8;
+    *pet_menu_scene_value = run_pet_menu_scene(0, *pet_menu_scene_value).digit_printed;
     dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA();
     dispatch_object_by_type();
     sprite_set_render_flush_state();

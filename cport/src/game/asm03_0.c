@@ -1403,51 +1403,42 @@ Next camera_shouldApplyBgScrollToBothLayerPairs_80269E2(void) {
 }
 
 /* ── battle_endSequenceDispatchStateTick_8026A28 ── */
-/* Dispatch one step of the state machine whose object lives at eS20364C0.
- *
- * The object's state byte (oS20364C0_JumpOffset00) selects an entry in the
- * handler table at off_8026A3C:
- *   +0  battle_allocActorAndStartAffine_8026A50
- *   +4  custMenuMainMaybe_8026A88        (custom menu main loop)
- *   +8  object_runFrameUpdate_8026A6C
- * The chosen handler is called with the object pointer set to the state
- * object, and the state byte and table entry left as they are. Whatever the
- * handler leaves behind passes straight through to this routine's caller.
- * Only the object pointer is restored afterwards, matching the original's
- * saved-register push and pop. */
+AffineActorInit init_affine_actor(S20364C0 *actor);
+CustMenuStepResult cust_menu_main_step(u32 caller_r5);
+FrameUpdateResult battle_object_frame_update(S20364C0 *object);
 
-/* Typed lookups used by the dispatcher. */
+/* Steps of the custom menu object, entries of the handler table off_8026A3C (byte offsets). */
+enum { CUST_MENU_ALLOC_ACTOR = 0, CUST_MENU_MAIN = 4, CUST_MENU_FRAME_UPDATE = 8 };
 
-/* Read the state byte of the state object. */
-static u32 object_stateByte(void) {
-    return eS20364C0.JumpOffset00;
+/* Run the handler of the custom menu's current step. Returns the handler's status.
+ * second and third receive what two of the handlers leave. */
+static u32 run_state_step(u32 caller_value, u32 *second, u32 *third) {
+    switch (eS20364C0.JumpOffset00) {
+    case CUST_MENU_ALLOC_ACTOR: {
+        AffineActorInit init = init_affine_actor(&eS20364C0);
+        *second = init.table_index;
+        *third = init.scale_y;
+        return init.status;
+    }
+    case CUST_MENU_MAIN:
+        return cust_menu_main_step(caller_value).result;
+    case CUST_MENU_FRAME_UPDATE: {
+        FrameUpdateResult update = battle_object_frame_update(&eS20364C0);
+        *second = update.dispatch_value;
+        *third = A_eToolkit; /* as left by the sound step */
+        return update.state;
+    }
+    default: /* past the table: never stored */
+        return 0;
+    }
 }
 
-/* Read the handler address for a state byte from the jump table. */
-static u32 state_handlerAddress(u32 stateByte) {
-    return off_8026A3C[stateByte / sizeof(*off_8026A3C)];
-}
-
-/* register form: the handler is reached through the object's jump table by a
- * code-address call, and the register state it leaves behind is this routine's
- * output contract. No typed signature can express a call that returns many
- * live values at once, so run_state_step cannot be made register-free and
- * stays in register form. Its lookups are typed and live above. */
-static void run_state_step(void) {
-    u32 callerObjectPointer = R5; /* saved caller's object pointer */
-
-    R5 = A_eS20364C0; /* the state object (self) */
-    u32 stateByte = object_stateByte();
-    R0 = stateByte; /* live at handler entry, as in the original */
-    R1 = state_handlerAddress(stateByte);
-
-    GUEST_CALL_ADDR(R1); /* run the selected handler */
-
-    R5 = callerObjectPointer; /* restore the caller's object pointer */
-}
-
+/* battle_endSequenceDispatchStateTick_8026A28() -> r0 = status, r2, r3; r5 is preserved */
 Next battle_endSequenceDispatchStateTick_8026A28(void) {
-    run_state_step();
+    u32 saved_r5 = R5;
+    R0 = run_state_step(saved_r5, &R2, &R3);
+    SET_FLAGS_NZ(R0);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -2023,7 +2014,7 @@ Next custMenuUpdateWaitSelectionState_8026CCC(void) {
 /* ── battleObject_chipSelectOverlayTick ── */
 void set_navi_status_gfx(u8 status_gfx);
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
-probe_result call_probe_with_fixed_params(u32 saved_r4, u32 saved_r5);
+u32 clear_fixed_background_rect(void);
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 u32 compute_puppeteer_switch_element(u32 query, u32 *second_out);
@@ -2090,7 +2081,7 @@ static ChipOverlayTickResult chip_select_overlay_tick(u32 elementQuery, S20364C0
         renderInfo->unk_18 = OVERLAY_SCROLL_X;
         set_navi_status_gfx(0);
         run_update_handlers_dispatch_801DACC(OVERLAY_HUD_FLAGS, false);
-        call_probe_with_fixed_params(probeArgument, (uintptr_t)self);
+        clear_fixed_background_rect();
         u32 fillResult = fill_background_rect(0, 0, OVERLAY_TILE_BLOCK, 0, OVERLAY_WIDTH, OVERLAY_HEIGHT);
         play_sound_effect(SOUND_CUR_MOVE_80, fillResult);
         return (ChipOverlayTickResult){fillResult, 0, 0, 0};
@@ -3308,7 +3299,7 @@ static S20364C0 *run_shuffle_tick(u32 shuffle_count, S20364C0 *screen, u32 effec
     if (frames / SHUFFLE_STEP_FRAMES >= SHUFFLE_ANIM_STEPS) {
         /* animation finished: commit the shuffle */
         s32 refill_result = refill_battle_folder((Rec_refill_battle_folder_hand *)screen);
-        *last_word_value = (u32)refill_result;
+        *last_word_value = refill_result;
         screen->ShuffleUseCount++; /* count this shuffle */
 
         /* use up one count in the shuffle chip's entry, and flag it when none are left */
@@ -3493,24 +3484,25 @@ enum {
 };
 
 /* Run one two-byte step {command, argument} of the first-battle tutorial script
- * and set the controller's next state. Returns the navi mood write's result;
- * a step without that write returns the value held once the step is done.
- * and_run_chatbox_script_value is set from the last reset_and_run_chatbox_script call; it stays as it is when there is none. */
-static NaviFieldResult tutorial_runScriptStep(Rec_tutorial_runScriptStep_scriptPtr *step, S20364C0 *tutorial,
-                                              u32 *heldValue, u32 *and_run_chatbox_script_value) {
+ * and set the controller's next state. heldValue and carriedWord are set by the
+ * step's callee: the size and carried word of the text script's last copy, or the
+ * navi mood write's own value; other steps keep them. */
+static void tutorial_runScriptStep(Rec_tutorial_runScriptStep_scriptPtr *step, S20364C0 *tutorial, u32 *heldValue,
+                                   u32 *carriedWord) {
     switch (step->unk_00) {
-    case TUTORIAL_OP_RUN_TEXT_SCRIPT:
+    case TUTORIAL_OP_RUN_TEXT_SCRIPT: {
         tutorial->StateHandledAndCustMenuStep = TUTORIAL_STATE_TEXT_SCRIPT;
 
         /* The argument is the script number in this tutorial's text archive. */
-        CopyByEightWordsResult words_result = reset_and_run_chatbox_script(
+        CopyByEightWordsResult last_copy = reset_and_run_chatbox_script(
             TextScriptFirstBattleTutorials[tutorial->FirstBattleTutorialStep], step->unk_01);
-        *and_run_chatbox_script_value = words_result.carried_word;
-        *heldValue = words_result.size;
+        *heldValue = last_copy.size;
+        *carriedWord = last_copy.carried_word;
 
         /* StepTimer holds the script position here: move past this step. */
         tutorial->StepTimer = (uintptr_t)(step + 1);
         break;
+    }
 
     case TUTORIAL_OP_WAIT:
         tutorial->StateHandledAndCustMenuStep = TUTORIAL_STATE_WAIT;
@@ -3519,27 +3511,24 @@ static NaviFieldResult tutorial_runScriptStep(Rec_tutorial_runScriptStep_scriptP
 
     case TUTORIAL_OP_SET_NAVI_MOOD: {
         BattleState *battleState = eToolkit.BattleStatePtr;
-        NaviFieldResult result = set_mood_of_free_player(battleState->PlayerSide, step->unk_01, *heldValue);
-        *heldValue = result.r2;
+        *heldValue = set_mood_of_free_player(battleState->PlayerSide, step->unk_01, *heldValue).r2;
 
         /* StepTimer holds the script position here: move past this step. */
         tutorial->StepTimer = (uintptr_t)(step + 1);
-        return result;
+        break;
     }
 
     default:
         tutorial->StateHandledAndCustMenuStep = TUTORIAL_STATE_UNKNOWN_OP;
         break;
     }
-
-    return (NaviFieldResult){0, 0, *heldValue};
 }
 
 /* battle_tutorialRunScriptStep: r4 = script position, r5 = tutorial state,
- * r10 = toolkit. r2 changes only as the callees leave it. */
+ * r10 = toolkit. r2 and r3 change only as the callees leave them. */
 Next battle_tutorialRunScriptStep(void) {
     u32 state = R5, saved6 = R6, saved7 = R7;
-    R2 = tutorial_runScriptStep(G(Rec_tutorial_runScriptStep_scriptPtr, R4), G(S20364C0, R5), &R2, &R3).r2;
+    tutorial_runScriptStep(G(Rec_tutorial_runScriptStep_scriptPtr, R4), G(S20364C0, R5), &R2, &R3);
     R5 = state;
     R6 = saved6;
     R7 = saved7;
@@ -5108,13 +5097,7 @@ enum {
  * frame counters and plays the sound. Once the counter passes the last frame, the
  * selection is cleared, the chip's picker effect runs, the menu state advances
  * and the phase is reset. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-ChipUseAnimResult chip_use_anim_step(u32 word2, u32 word3, u32 kept_first, u32 kept_third, S20364C0 *obj) {
-    u32 kept_r4 = R4;
-    /* the guest calls below take these registers from here */
-    R4 = kept_first;
-    R5 = (u32)(uintptr_t)obj;
-    R6 = kept_third;
+static ChipUseAnimResult chip_use_anim_step(u32 word2, u32 word3, u32 kept_first, u32 kept_third, S20364C0 *obj) {
     if (obj->StateHandled == 0) {
         obj->StepTimer2 = 0;
         obj->StepTimer = 0;
@@ -5143,9 +5126,7 @@ ChipUseAnimResult chip_use_anim_step(u32 word2, u32 word3, u32 kept_first, u32 k
     result.record_word2 = upload.record_word2;
     result.record_word3 = upload.record_word3;
     result.keep_words = upload.record_addr == 0 && !tick.drawn ? -1 : 0;
-    ChipUseAnimResult closed_result = result;
-    R4 = kept_r4;
-    return closed_result;
+    return result;
 }
 
 Next battle_customScreenChipUseAnimStep(void) {
@@ -5995,7 +5976,7 @@ static inline void call_ZeroFillByWord_battle_initChipSelectTurn_8027E2C(u32 des
 
 void beast_update_out_counter(S20364C0 *dest);
 
-u32 reset_battle_record(Rec_reset_battle_record_slot_array_ptr *slot_array_ptr, u32 entry_r5);
+u32 reset_battle_record(Rec_reset_battle_record_slot_array_ptr *slots, S20364C0 *screen);
 
 void build_folder_entry_records(FolderEntryRecord *records, S20364C0 *source, u32 limit);
 
@@ -6053,7 +6034,7 @@ void init_chip_select_turn(S20364C0 *chipSelect) {
     call_ZeroFillByWord_battle_initChipSelectTurn_8027E2C(activeChipsAddress, ACTIVE_CHIP_LIST_BYTES);
 
     beast_update_out_counter(chipSelect);
-    reset_battle_record((Rec_reset_battle_record_slot_array_ptr *)activeChips, (uintptr_t)chipSelect);
+    reset_battle_record((Rec_reset_battle_record_slot_array_ptr *)activeChips, (S20364C0 *)chipSelect);
 
     /* Mark the first entry if the Regular Chip is still pending. */
     BattleState *battleState = eToolkit.BattleStatePtr;
@@ -6093,80 +6074,42 @@ Next battle_initChipSelectTurn_8027E2C(void) {
 }
 
 /* ── resetBattleRecordSlots_8027E90 ── */
-/* Battle mode flag used to select the panel-status branch. */
+u32 get_battle_mode(void);
+u32 check_event_gate(BattleState *battle_state);
+EmotionCheck check_emotion(S20364C0 *actor);
+
 enum {
     BATTLE_MODE_SINGLE = 1,
+    CHIP_SLOT_COUNT = 12,
+    EXTRA_CHIP_SLOT_resetBattleRecordSlots_8027E90 = 11, /* the slot whose kind depends on the battle mode */
+    EXTRA_SLOT_KIND_SINGLE = 3,
+    EXTRA_SLOT_KIND_OTHER = 2
 };
 
-/* Offsets into a battle-record slot (12 slots, 0xC bytes each). */
-#define SLOT_SIZE               0xC
-#define SLOT_COUNT_sub_8027E90  12
-#define PANEL_MODE_VALUE_SINGLE 3
-#define PANEL_MODE_VALUE_OTHER  2
-
-/* ROM address of the per-slot template table (each entry: 4-byte panel-id pointer). */
-#define SLOT_TEMPLATE_TABLE_PTR dword_802A7CC
-
-/* RAM address of the battle-mode configuration struct. */
-#define BATTLE_CONFIG_PTR A_dword_20349A0
-
-/* register form: calls GetBattleMode outside this file, which has no typed C interface yet */
-static u32 get_battle_mode_sub_8027E90(void) {
-    GUEST_CALL(GetBattleMode);
-    return R0;
-}
-
-/* register form: calls checkBattleEventGate_8029FB4 outside this file, which has no typed C interface yet */
-static bool sub_8029FB4_retbool(void) {
-    GUEST_CALL(checkBattleEventGate_8029FB4);
-    return R0 != 0;
-}
-
-/* register form: calls battle_checkEmotionAllowsAction_802A57E outside this file, which has no typed C interface yet */
-static bool sub_802A57E_retbool(void) {
-    GUEST_CALL(battle_checkEmotionAllowsAction_802A57E);
-    return R0 != 0;
-}
-
-/* resetBattleRecordSlots_8027E90: initialise the 12 battle-record slots from the ROM template, then set the
- * panel-status byte on the slot array header according to the current battle mode.
- * slot_array_ptr (r4) points to the slot array. Returns the address one past the last slot
- * (r4 + 12 * 0xC), matching the original's final r2. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-u32 reset_battle_record(Rec_reset_battle_record_slot_array_ptr *slot_array_ptr, u32 entry_r5) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = entry_r5;
-    const u32 *template_addr = SLOT_TEMPLATE_TABLE_PTR;
-    Rec_reset_battle_record_slot_array_ptr *slot_addr = slot_array_ptr;
-    for (u32 i = 0; i < SLOT_COUNT_sub_8027E90; i++) {
-        slot_addr->unk_00 = *template_addr;
-        slot_addr->unk_04 = 0;
-        slot_addr->unk_08 = 0;
-        template_addr += 1;
-        slot_addr += 1;
+/* Set the 12 chip slots from their template, then choose the kind of the last one by the
+ * battle mode, and say there whether the emotion forbids it. screen is the Custom Screen
+ * state. Returns the address after the last slot. */
+u32 reset_battle_record(Rec_reset_battle_record_slot_array_ptr *slots, S20364C0 *screen) {
+    for (u32 i = 0; i < CHIP_SLOT_COUNT; i++) {
+        slots[i].unk_00 = dword_802A7CC[i];
+        slots[i].unk_04 = 0;
+        slots[i].unk_08 = 0;
     }
 
-    u32 mode = get_battle_mode_sub_8027E90();
-    if (mode == BATTLE_MODE_SINGLE) {
-        if (LD8(BATTLE_CONFIG_PTR + 4) == 0) {
-            slot_array_ptr[11].unk_00_u8 = PANEL_MODE_VALUE_SINGLE;
+    Rec_reset_battle_record_slot_array_ptr *extra_slot = &slots[EXTRA_CHIP_SLOT_resetBattleRecordSlots_8027E90];
+    if (get_battle_mode() == BATTLE_MODE_SINGLE) {
+        if (((Rec_dword_20349A0 *)&dword_20349A0)->unk_04 == 0) {
+            extra_slot->unk_00_u8 = EXTRA_SLOT_KIND_SINGLE;
         }
-    } else if (sub_8029FB4_retbool()) {
-        u32 flag = 1;
-        if (sub_802A57E_retbool()) {
-            flag = 0;
-        }
-        slot_array_ptr[11].unk_00_u8 = PANEL_MODE_VALUE_OTHER;
-        slot_array_ptr[11].unk_07 = flag;
+    } else if (check_event_gate((BattleState *)screen) != 0) {
+        extra_slot->unk_07 = check_emotion(screen).allowed == 0;
+        extra_slot->unk_00_u8 = EXTRA_SLOT_KIND_OTHER;
     }
-    u32 closed_result = (u32)(uintptr_t)slot_addr;
-    R5 = kept_r5;
-    return closed_result;
+    return (uintptr_t)&slots[CHIP_SLOT_COUNT];
 }
 
 Next resetBattleRecordSlots_8027E90(void) {
-    R2 = reset_battle_record(G(Rec_reset_battle_record_slot_array_ptr, R4), R5);
+    R2 = reset_battle_record(G(Rec_reset_battle_record_slot_array_ptr, R4), G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6217,23 +6160,41 @@ Next battle_BuildFolderEntryRecords_8027EE8(void) {
 #define BEAST_OUT_KIND_A       0x0A
 #define BEAST_OUT_KIND_B       0x16
 
+/* One record of the chip list; layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 pad_01[2];
+    u8 unk_03;
+    u8 unk_04;
+    u8 pad_05[2];
+    u8 unk_07;
+    u8 pad_08[4];
+    u8 unk_0C;
+    u8 pad_0D;
+    u8 unk_0E;
+} BeastOutChipRecord;
+
+/* The values that mark a beast out record; what each byte stands for is not known. */
+enum { BEAST_OUT_UNK_00 = 8, BEAST_OUT_UNK_0C = 9, RECORD_UNK_03 = 0x0B, RECORD_UNK_0E = 7 };
+
 u32 init_beast_out_chip_entry(u32 entry, u32 slot, S20364C0 *battle_obj, u32 kind) {
-    u32 base = slot;
+    /* both records are handed around as plain addresses */
+    BeastOutChipRecord *record = (BeastOutChipRecord *)(uintptr_t)slot;
 
     if (battle_obj->ScrollPending != 0) {
         return entry;
     }
 
     if (kind == BEAST_OUT_KIND_A || kind == BEAST_OUT_KIND_B) {
-        base = entry + BEAST_OUT_ENTRY_OFFSET;
-        ST8(base, 8);
-        ST8(base + 0x0C, 9);
-        ST8(base + 4, 1 - battle_obj->ConfirmCount);
-        ST8(base + 7, 1);
+        record = (BeastOutChipRecord *)(uintptr_t)(entry + BEAST_OUT_ENTRY_OFFSET);
+        record->unk_00 = BEAST_OUT_UNK_00;
+        record->unk_0C = BEAST_OUT_UNK_0C;
+        record->unk_04 = 1 - battle_obj->ConfirmCount;
+        record->unk_07 = 1;
     }
 
-    ST8(base + 3, 0x0B);
-    ST8(base + 0x0E, 7);
+    record->unk_03 = RECORD_UNK_03;
+    record->unk_0E = RECORD_UNK_0E;
     return entry;
 }
 
@@ -10918,38 +10879,16 @@ Next battle_refillFolderFromDiscardPile(void) {
 }
 
 /* ── battle_enterLoc802952AWithFlag1_8029514 ── */
-/* register form: this is one entry into a larger routine. It builds that routine's
- * stack frame (saved r4-r7/lr plus 0x20 bytes of locals, addressed through r7) and
- * continues at loc_802952A, which releases the frame. A C local cannot stand in for it.
- *
- * NOT VERIFIED: the original branches (b) to loc_802952A, but the only way to express
- * that here is GUEST_CALL. The listing of loc_802952A was not provided, so this assumes
- * that its final pop of the saved lr returns correctly to this GUEST_CALL. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void enter_shared_body_with_flag_set(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7, u32 return_address) {
-    /* the guest calls below take these registers from here */
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    SP -= 20;
-    ST32(SP, r4);
-    ST32(SP + 4, r5);
-    ST32(SP + 8, r6);
-    ST32(SP + 12, r7);
-    ST32(SP + 16, return_address);
-    SP -= 0x20;
+ComboMatch match_chip_combo_alternate(const s16 *chips, u32 seen_word, u32 pattern_in);
 
-    R0 = r0;
-    R1 = r1;
-    R2 = 1;
-    R7 = SP;            /* frame pointer for the shared body */
-    ST32(SP + 0x1C, 1); /* local flag: 1 for this entry point */
-    GUEST_CALL(loc_802952A);
-}
-
-/* battle_enterLoc802952AWithFlag1_8029514(r0, r1): run the shared routine with its local flag set to 1 */
+/* battle_enterLoc802952AWithFlag1_8029514(r0 = chip list, r1 = seen argument) -> r0 (r1-r3 scratch):
+ * match the selected chips against the alternate pattern table */
 Next battle_enterLoc802952AWithFlag1_8029514(void) {
-    enter_shared_body_with_flag_set(R0, R1, R4, R5, R6, R7, LR);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    ComboMatch match = match_chip_combo_alternate(G(s16, R0), R1, R3);
+    R0 = match.result, R1 = match.chip;
+    R2 = match.combo_length, R3 = match.combo_pattern;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -11089,6 +11028,15 @@ ComboMatch match_chip_combo_default(const s16 *chips, u32 seen_word, u32 pattern
 
     frame.use_alt_table = 0;
     return match_chip_combo(&frame, chips, seen_word, 0, pattern_in, normal_table, alt_table);
+}
+
+/* Match the selected chips against the alternate pattern table. */
+ComboMatch match_chip_combo_alternate(const s16 *chips, u32 seen_word, u32 pattern_in) {
+    ComboFrame frame = {0};
+
+    frame.use_alt_table = 1;
+    return match_chip_combo(&frame, chips, seen_word, 1, pattern_in, (const ComboPatternRef *)(uintptr_t)A_off_802BCB0,
+                            (const ComboPatternRef *)(uintptr_t)A_off_802BC60);
 }
 
 /* custMenu_matchChipComboPattern(r0 = chip list, r1 = seen argument) -> r0 (r1-r3 scratch) */
@@ -11604,115 +11552,59 @@ Next battle_pushFifoRecordD796_80298D8(void) {
 }
 
 /* ── custMenu_80298F4 ── */
-/* First battle tutorial custMenu handler.
- *
- * The menu struct's state byte at +0x0C selects one of six tutorial checks.
- * Each check returns the text script index to show, or 0 when there is
- * nothing to show this frame. When a script is produced it is played through
- * the chatbox (TextScriptFirstBattleTutorials is a table of text archives,
- * one entry per tutorial state), then the menu is parked while the text
- * plays: the old value of the timer byte at +0x01 is saved to +0x0D, the
- * timer is restarted at 0x34 and the halfword counter at +0x02 is cleared.
- *
- * Returns 1 if a script was started, 0 otherwise (state 0xFF, states with no
- * check, or a check that returned nothing).
- *
- * Only the menu pointer (r5) is actually used; r4/r6/r7/r10 pass through
- * untouched, and r2/r3 are left exactly as the called game routines leave
- * them, matching the original.
- */
+u32 tutorial_check_custom_screen(Rec_tutorial_check_custom_screen_battle_obj *battle_obj);
+PrepResult get_prep_status(BattleObject *battle_obj, u32 aux_in);
+u32 battleTutorial_pick_message(BattleState *battle_state);
+TutorialEmotionCheck tutorialCheckEmotionMsg(BattleObject *actor);
+u32 tutorial_hint_message_id(BattleObject *battle_object);
 
-/* register form: calls battleTutorialCheckCustomScreen outside this file, which has no typed C interface yet */
-static u32 tutorial_script_0(u32 state) {
-    R0 = state;
-    GUEST_CALL(battleTutorialCheckCustomScreen);
-    return R0;
-}
+/* The steps of the first battle tutorial that can show a text while the custom screen is open. */
+enum {
+    CUST_TUTORIAL_STEP_START = 0,
+    CUST_TUTORIAL_STEP_PREPARE = 1,
+    CUST_TUTORIAL_STEP_MESSAGE = 3,
+    CUST_TUTORIAL_STEP_EMOTION_A = 4,
+    CUST_TUTORIAL_STEP_EMOTION_B = 5,
+    CUST_TUTORIAL_STEP_CHIP_HINT = 6
+};
 
-/* register form: calls battle_getPrepStatus_80299B6 outside this file, which has no typed C interface yet */
-static u32 tutorial_script_1(u32 state) {
-    R0 = state;
-    GUEST_CALL(battle_getPrepStatus_80299B6);
-    return R0;
-}
+enum { CUST_MENU_WAITS_FOR_TUTORIAL = 0x34 };
 
-/* register form: calls battleTutorial_getMessageId outside this file, which has no typed C interface yet */
-static u32 tutorial_script_3(u32 state) {
-    R0 = state;
-    GUEST_CALL(battleTutorial_getMessageId);
-    return R0;
-}
-
-/* register form: calls battle_tutorialCheckEmotionMsg outside this file, which has no typed C interface yet */
-static u32 tutorial_script_4(u32 state) { /* tutorial states 4 and 5 share this check */
-    R0 = state;
-    GUEST_CALL(battle_tutorialCheckEmotionMsg);
-    return R0;
-}
-
-/* register form: calls t1_checkCustomChipMsg outside this file, which has no typed C interface yet */
-static u32 tutorial_script_6(u32 state) {
-    R0 = state;
-    GUEST_CALL(t1_checkCustomChipMsg);
-    return R0;
-}
-
-static inline void run_chatbox_script(u32 archive, u32 script_idx) {
-    chatbox_runScript_impl((u16 *)(uintptr_t)archive, script_idx);
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 first_battle_tutorial_menu_inner(S20364C0 *menu) {
-    u32 state = menu->FirstBattleTutorialStep;
-
-    u32 script;
-    switch (state) {
-    case 0:
-        script = tutorial_script_0(state);
-        break;
-    case 1:
-        script = tutorial_script_1(state);
-        break;
-    case 3:
-        script = tutorial_script_3(state);
-        break;
-    case 4:
-    case 5:
-        script = tutorial_script_4(state);
-        break;
-    case 6:
-        script = tutorial_script_6(state);
-        break;
-    default:
-        return 0; /* 0xFF: no tutorial active; state 2 and others have no check */
+/* The script of the current step's text archive that shall play now, 0 for none. */
+static u32 cust_menu_tutorial_script(S20364C0 *menu) {
+    /* each check looks at the menu with its own layout */
+    switch (menu->FirstBattleTutorialStep) {
+    case CUST_TUTORIAL_STEP_START:
+        return tutorial_check_custom_screen((Rec_tutorial_check_custom_screen_battle_obj *)menu);
+    case CUST_TUTORIAL_STEP_PREPARE:
+        return get_prep_status((BattleObject *)menu, 0).status;
+    case CUST_TUTORIAL_STEP_MESSAGE:
+        return battleTutorial_pick_message((BattleState *)menu);
+    case CUST_TUTORIAL_STEP_EMOTION_A:
+    case CUST_TUTORIAL_STEP_EMOTION_B:
+        return tutorialCheckEmotionMsg((BattleObject *)menu).message;
+    case CUST_TUTORIAL_STEP_CHIP_HINT:
+        return tutorial_hint_message_id((BattleObject *)menu);
+    default: /* step 2, and 0xFF after the tutorial, have no text */
+        return 0;
     }
-
-    if (script == 0) {
-        return 0; /* the check found nothing to say this frame */
-    }
-
-    /* Pick the text archive for this tutorial state and start the script. */
-    u32 archive = (u32)(uintptr_t)TextScriptFirstBattleTutorials[state];
-    run_chatbox_script(archive, script);
-
-    /* Park the menu while the text is on screen. */
-    menu->Unk_0d = menu->CustMenuState;    /* remember the previous timer value */
-    menu->CustMenuState = 0x34;            /* restart the timer at 0x34 ticks */
-    menu->StateHandledAndCustMenuStep = 0; /* clear the halfword counter */
-    return 1;
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+/* Start the tutorial text that the current step asks for, and let the custom screen wait for
+ * it; the state to go back to is kept. Returns whether a text was started. */
 u32 first_battle_tutorial_menu(S20364C0 *menu) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)menu;
-    u32 closed_result = first_battle_tutorial_menu_inner(menu);
-    R5 = kept_r5;
-    return closed_result;
+    u32 script = cust_menu_tutorial_script(menu);
+    if (script == 0) {
+        return false;
+    }
+    chatbox_runScript_impl((u16 *)(uintptr_t)TextScriptFirstBattleTutorials[menu->FirstBattleTutorialStep], script);
+    menu->Unk_0d = menu->CustMenuState;
+    menu->CustMenuState = CUST_MENU_WAITS_FOR_TUTORIAL;
+    menu->StateHandledAndCustMenuStep = 0;
+    return true;
 }
 
-/* custMenu_80298F4(r5 = custMenu) -> r0; r2/r3 reflect the callees, r4-r7/r10 untouched */
+/* custMenu_80298F4(r5 = custom screen) -> r0 */
 Next custMenu_80298F4(void) {
     R0 = first_battle_tutorial_menu(G(S20364C0, R5));
     RETURN_TO_CALLER();

@@ -2639,30 +2639,15 @@ Next battle_aiAttackStepTimerHandler_810D3EA(void) {
 }
 
 /* ── battle_aiAttackHandlerArg23_810D414 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_sub_810D476_result;
-/* register form: generated wrapper: battle_spawnCollisionRegionWithArgShl8_810D476 has no typed C interface yet */
-static inline call_sub_810D476_result call_sub_810D476(u32 r0, u32 r3, u32 r5) {
-    R0 = r0;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(battle_spawnCollisionRegionWithArgShl8_810D476);
-    return (call_sub_810D476_result){
-        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+CollisionRegionResult spawn_target_region(u32 param, u32 spawn_z, BattleObject *object);
 
-/* battle_spawnCollisionRegionWithArgShl8_810D476 with r0 = 0x23, forwarding r3 and r5 unchanged. Returns the callee's r0.
- * The other results (r1-r7, flags, lr) are left in place by the wrapper call. */
-static u32 call_sub_810D476_with_type_0x23(u32 r3, u32 r5) {
-    return call_sub_810D476(0x23, r3, r5).r0;
-}
+enum { TARGET_REGION_PARAM_23 = 0x23 };
 
-/* battle_aiAttackHandlerArg23_810D414(r3, r5) -> r0 via battle_spawnCollisionRegionWithArgShl8_810D476(0x23, r3, r5) */
+/* battle_aiAttackHandlerArg23_810D414(r3 = spawn height, r5 = battle object) -> r0 = the region's object, r1 */
 Next battle_aiAttackHandlerArg23_810D414(void) {
-    R0 = call_sub_810D476_with_type_0x23(R3, R5);
+    CollisionRegionResult region = spawn_target_region(TARGET_REGION_PARAM_23, R3, G(BattleObject, R5));
+    R0 = (u32)(uintptr_t)region.object;
+    R1 = region.panel_x;
     RETURN_TO_CALLER();
 }
 
@@ -3494,7 +3479,7 @@ Next battleAiAttackTick(void) {
 }
 
 /* ── aiAttack_countdownThenSpawnOwnedObject_810D8EA ── */
-u32 spawn_owned_object_once(BattleObject *object);
+SpawnOnceResult spawn_owned_object_once(BattleObject *object);
 
 /* AI attack step: counts down the step timer and the charge counter. When the charge counter
  * runs out, it stops the object's animation, sets the scratch flag, spawns the object's owned
@@ -3515,7 +3500,10 @@ void run_attack_step_sub_810D8EA(BattleObject *battleObject, Rec_run_attack_step
     *scratchVar = 1;
 
     *scratchAddressOut = (uintptr_t)scratchVar;
-    spawn_owned_object_once(battleObject);
+    SpawnOnceResult once = spawn_owned_object_once(battleObject);
+    if (once.spawned_now) {
+        *scratchAddressOut = once.spawn.first_param;
+    }
 
     attackVars->StepAndInitFlag = AI_ATTACK_STEP_INTRO;
 }
@@ -3529,15 +3517,16 @@ Next aiAttack_countdownThenSpawnOwnedObject_810D8EA(void) {
 }
 
 /* ── battleInitObjectExtraVarsFromVersion ── */
-u32 spawn_owned_object_once(BattleObject *object);
+SpawnOnceResult spawn_owned_object_once(BattleObject *object);
 
 /* Entries per half of the version table: the second value sits this far past the first. */
 enum { VERSION_TABLE_STRIDE = 6 };
 
 typedef struct {
-    u32 secondValue; /* last value written, to the second extra var */
-    u8 *table;       /* address of the version table */
-    u32 version;     /* AI version used to index the table */
+    u32 secondValue;      /* last value written, to the second extra var */
+    u8 *table;            /* address of the version table */
+    u32 version;          /* AI version used to index the table */
+    SpawnOnceResult once; /* whether the entity was spawned now, and what that left */
 } VersionExtraVars;
 
 /* Spawn the object's auxiliary entity if it has none yet, then set the battle
@@ -3545,7 +3534,7 @@ typedef struct {
 static VersionExtraVars init_extra_vars_from_version(BattleObject *object) {
     VersionExtraVars result;
 
-    spawn_owned_object_once(object);
+    result.once = spawn_owned_object_once(object);
 
     result.version = object->AIDataPtr->Version_16;
     result.table = battleAiVersionExtraVarTable_810D964;
@@ -3563,5 +3552,6 @@ Next battleInitObjectExtraVarsFromVersion(void) {
     u32 saved_r4 = R4;
     VersionExtraVars result = init_extra_vars_from_version(G(BattleObject, R5));
     R4 = saved_r4;
+    R3 = set_or_kept(result.once.spawned_now, result.once.spawn.third_param, R3);
     RETURN_TO_CALLER();
 }

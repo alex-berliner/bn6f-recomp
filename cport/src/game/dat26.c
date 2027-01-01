@@ -64,42 +64,118 @@ Next cutscene_passExcessOver0x96ToFieldC_8092E44(void) {
 }
 
 /* ── ow_player_dispatchStateHandler_8092E78 ── */
-/* register form: the handler is reached through a code address, takes r7 as an implicit
- * argument, and may change r4-r7 and lr, which this function must hand back unchanged
- * (the original's push/pop). */
-static u32 call_player_state_handler(u32 handler, u32 table, u32 workspace) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-    u32 savedLR = LR;
+u32 groundman_minigame_center_player_on_panel(u8 *state, u32 state_address, u32 *motion);
+u32 face_player_toward_goal(CutsceneState *state, const Rec_offset_ow_player_coords_params *params,
+                            const u32 *goal_cell_ptr);
+u32 reset_and_enter_state_0c(CutsceneState *cutscene, AiChipQueueSlotsSetup *setup);
+ConfirmCancelResult handle_confirm_cancel_input(u32 velocity, u32 sound_param, u32 limit,
+                                                Rec_handle_confirm_cancel_input_state *state);
+u32 tick_long_pause(CutsceneState *cutscene);
+u32 groundman_update(CutsceneState *cutscene, u32 *stored_cell);
+OWPlayerShift shift_player_until_countdown_expires(CutsceneState *cutscene,
+                                                   const Rec_offset_ow_player_coords_params *params);
+u32 start_facing_animation(Rec_handle_confirm_cancel_input_state *state_addr);
+u32 start_move_to_tile_ahead_on_timer(CutsceneState *state, Rec_offset_ow_player_coords_params *motion,
+                                      u32 sound_param);
+GroundmanMoveResult update_groundman_minigame_move(Rec_handle_confirm_cancel_input_state *state,
+                                                   Rec_offset_ow_player_coords_params *work);
+GroundmanFinishStep finish_groundman_minigame_after_move(CutsceneState *cutscene,
+                                                         const Rec_offset_ow_player_coords_params *shift_params);
+GroundmanCountdownResult groundman_countdown_step(Rec_handle_confirm_cancel_input_state *state, u32 state_addr,
+                                                  const u32 *packed_cell, Rec_offset_ow_player_coords_params *motion);
+OWPlayerShiftStep shift_ow_player_until_countdown_expires(CutsceneState *cutscene,
+                                                          const Rec_offset_ow_player_coords_params *offsets);
 
-    R0 = handler;
-    R1 = table;
-    R7 = workspace;
-    GUEST_CALL_ADDR(handler);
+/* Byte offsets into the handler table, one per step of the routine. */
+enum {
+    STEP_CENTER_ON_CELL = 0x00,
+    STEP_MOVE_THEN_FACE_TARGET = 0x04,
+    STEP_RESET_AND_ENTER_INPUT = 0x08,
+    STEP_HANDLE_AB_INPUT = 0x0C,
+    STEP_WAIT_LONG_PAUSE = 0x10,
+    STEP_SETUP_VELOCITY = 0x14,
+    STEP_SHIFT_BY_OFFSET = 0x18,
+    STEP_SET_FACING_ANIM = 0x1C,
+    STEP_START_MOVE_AHEAD = 0x20,
+    STEP_UPDATE_TILE_MOVE = 0x24,
+    STEP_FINISH_AFTER_MOVE = 0x28,
+    STEP_START_MOTION_TO_CELL = 0x2C,
+    STEP_SHIFT_UNTIL_EXPIRED = 0x30,
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
-    LR = savedLR;
-    return R0;
-}
+    HANDLER_CONTINUE = 1
+};
 
 /* Run the overworld player's current state handler and return its result.
  * The first byte of the player state data is the state, already scaled to a
- * byte offset into the handler table. Handlers get the area at +0x70 in r7. */
-static u32 run_player_state(u8 *playerState) {
-    u32 stateOffset = *playerState;
-    u32 handler = off_8092E90[stateOffset / sizeof(*off_8092E90)];
+ * byte offset into the handler table. Handlers share the work area that
+ * follows the state fields. */
+static u32 run_player_state(CutsceneState *cutscene, u32 sound_param, u32 input_limit) {
+    u32 step = *(const u8 *)cutscene;
+    Rec_offset_ow_player_coords_params *motion = (Rec_offset_ow_player_coords_params *)cutscene->pad_70;
+    u32 *cell = (u32 *)cutscene->pad_70;
+    u32 result = 0;
 
-    return call_player_state_handler(handler, A_off_8092E90, (uintptr_t)playerState + 0x70);
+    switch (step) {
+    case STEP_CENTER_ON_CELL:
+        groundman_minigame_center_player_on_panel((u8 *)cutscene, (uintptr_t)cutscene, cell);
+        result = HANDLER_CONTINUE;
+        break;
+    case STEP_MOVE_THEN_FACE_TARGET:
+        face_player_toward_goal(cutscene, motion, cell);
+        result = HANDLER_CONTINUE;
+        break;
+    case STEP_RESET_AND_ENTER_INPUT: {
+        AiChipQueueSlotsSetup setup;
+        result = reset_and_enter_state_0c(cutscene, &setup);
+        break;
+    }
+    case STEP_HANDLE_AB_INPUT:
+        /* the incoming velocity is the handler table's address */
+        result = handle_confirm_cancel_input(A_off_8092E90, sound_param, input_limit,
+                                             (Rec_handle_confirm_cancel_input_state *)cutscene)
+                     .handled;
+        break;
+    case STEP_WAIT_LONG_PAUSE:
+        result = tick_long_pause(cutscene);
+        break;
+    case STEP_SETUP_VELOCITY:
+        result = groundman_update(cutscene, cell);
+        break;
+    case STEP_SHIFT_BY_OFFSET:
+        shift_player_until_countdown_expires(cutscene, motion);
+        result = HANDLER_CONTINUE;
+        break;
+    case STEP_SET_FACING_ANIM:
+        result = start_facing_animation((Rec_handle_confirm_cancel_input_state *)cutscene);
+        break;
+    case STEP_START_MOVE_AHEAD:
+        result = start_move_to_tile_ahead_on_timer(cutscene, motion, sound_param);
+        break;
+    case STEP_UPDATE_TILE_MOVE:
+        result = update_groundman_minigame_move((Rec_handle_confirm_cancel_input_state *)cutscene, motion).keep_going;
+        break;
+    case STEP_FINISH_AFTER_MOVE:
+        result = finish_groundman_minigame_after_move(cutscene, motion).still_running;
+        break;
+    case STEP_START_MOTION_TO_CELL:
+        result = groundman_countdown_step((Rec_handle_confirm_cancel_input_state *)cutscene, (uintptr_t)cutscene, cell,
+                                          motion)
+                     .value;
+        break;
+    case STEP_SHIFT_UNTIL_EXPIRED:
+        result = shift_ow_player_until_countdown_expires(cutscene, motion).stillShifting;
+        break;
+    default:
+        break; /* past the end of the handler table: never happens */
+    }
+    return result;
 }
 
 /* ow_player_dispatchStateHandler_8092E78(r5 = player state data) -> N/Z of the state handler's result */
 Next ow_player_dispatchStateHandler_8092E78(void) {
-    u32 result = run_player_state(G(u8, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_lr = LR;
+    u32 result = run_player_state(G(CutsceneState, R5), R2, R3);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, LR = saved_lr;
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
@@ -363,153 +439,75 @@ Next sub8092_setByte8UnlessCountdownZ_8092FBE(void) {
 }
 
 /* ── groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* Launch step of the Groundman minigame: once the countdown runs out, start a linear motion from the
+ * stored grid cell to the player's grid cell and advance the minigame state. */
+
+CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
+void clear_groundman_minigame_entries_3_and_4(CutsceneState *context);
+MapCoords convert_groundman_grid_to_map(u32 packed_cell);
+GroundmanPlayerCell groundman_find_player_cell(void);
+void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps,
+                         Rec_handle_confirm_cancel_input_state *r5, Rec_offset_ow_player_coords_params *motion);
+u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value);
+LevelLookup lookup_level_threshold(void);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
+enum {
+    LAUNCH_MOTION_STEPS = 0x40,
+    POST_LAUNCH_COUNTDOWN_FRAMES = 8,
+    LAUNCH_SOUND_EFFECT = 0x1C0,
+    MINIGAME_STATE_LAUNCHED = 0x18
+};
+
+/* Start of the cutscene state block, layout as this function uses it during the minigame. */
 typedef struct {
-    bool z, n, c, v;
-} call_e_countdownExpired_result_sub_8092FD2;
-/* register form: generated wrapper: e_countdownExpired has no typed C interface yet */
-static inline call_e_countdownExpired_result_sub_8092FD2 call_e_countdownExpired_sub_8092FD2(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(e_countdownExpired);
-    return (call_e_countdownExpired_result_sub_8092FD2){ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r3, r5;
-    u32 *r7;
-} call_battle_clearGroundmanMinigameEntries3and4_result_sub_8092FD2;
-/* register form: generated wrapper: battle_clearGroundmanMinigameEntries3and4 has no typed C interface yet */
-static inline call_battle_clearGroundmanMinigameEntries3and4_result_sub_8092FD2
-call_battle_clearGroundmanMinigameEntries3and4_sub_8092FD2(void) {
-    GUEST_CALL(battle_clearGroundmanMinigameEntries3and4);
-    return (call_battle_clearGroundmanMinigameEntries3and4_result_sub_8092FD2){R2, R3, R5, G(u32, R7)};
-}
-
-typedef struct {
-    u32 r0, r1, r4, r5, r6, r7;
-} call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8092FD2;
-/* register form: generated wrapper: ConvertGroundmanMinigameGridCoordsToMapCoords has no typed C interface yet */
-static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8092FD2
-call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8092FD2(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ConvertGroundmanMinigameGridCoordsToMapCoords);
-    return (call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8092FD2){R0, R1, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r0, r2, r5, r7;
-} call_groundmanMinigameGetPlayerGridIndex_result_sub_8092FD2;
-/* register form: generated wrapper: groundmanMinigameGetPlayerGridIndex has no typed C interface yet */
-static inline call_groundmanMinigameGetPlayerGridIndex_result_sub_8092FD2
-call_groundmanMinigameGetPlayerGridIndex_sub_8092FD2(void) {
-    GUEST_CALL(groundmanMinigameGetPlayerGridIndex);
-    return (call_groundmanMinigameGetPlayerGridIndex_result_sub_8092FD2){R0, R2, R5, R7};
-}
-
-typedef struct {
-    u32 r5;
-    bool c, v;
-} call_sub_809323A_result_sub_8092FD2;
-/* register form: generated wrapper: sub_809323A has no typed C interface yet */
-static inline call_sub_809323A_result_sub_8092FD2 call_sub_809323A_sub_8092FD2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4,
-                                                                               u32 r5, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(sub_809323A);
-    return (call_sub_809323A_result_sub_8092FD2){R5, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: minigame_setCountdown_80931FA has no typed C interface yet */
-static inline void call_sub_80931FA_sub_8092FD2(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(minigame_setCountdown_80931FA);
-}
-
-typedef struct {
-    u32 r1, r2, r3;
-    Rec_sub_8144010_result_r5 *r5;
-} call_sub_8144010_result;
-/* register form: generated wrapper: groundmanMinigame_getGaugeLevel_8144010 has no typed C interface yet */
-static inline call_sub_8144010_result call_sub_8144010(void) {
-    GUEST_CALL(groundmanMinigame_getGaugeLevel_8144010);
-    return (call_sub_8144010_result){R1, R2, R3, G(Rec_sub_8144010_result_r5, R5)};
-}
-
-typedef struct {
-    u32 r1, r2, r3;
-    u8 *r5;
-    u32 r10;
-    bool c, v;
-} call_PlaySoundEffect_result_sub_8092FD2;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_8092FD2 call_PlaySoundEffect_sub_8092FD2(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_8092FD2){R1, R2, R3, G(u8, R5), R10, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Result of the routine: r0 is its return value. r4-r7 are the caller's values, which the
- * original restores from its frame on return. */
+    u8 state; /* 0x00 */
+    u8 pad_01[8];
+    u8 gauge_level; /* 0x09 */
+} GroundmanMinigameRecord;
 
 /* Shared exit (loc_809300E): the routine reports success with 1. */
 static u32 groundman_done(void) {
     return 1;
 }
 
-/* Body of groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2. Does nothing once the countdown has expired. Otherwise it clears
- * the minigame entries and updates the grid and map positions. */
-GroundmanRoutineResult groundman_update(u32 r4, u32 r5, u32 r6, u32 r7) {
-    GroundmanRoutineResult result;
-    result.r4 = r4;
-    result.r5 = r5;
-    result.r6 = r6;
-    result.r7 = r7;
+/* Does nothing while the countdown is still running. When it has expired, clears minigame entries 3 and 4,
+ * sets up the motion toward the player's cell, records the gauge level and plays the launch sound. */
+u32 groundman_update(CutsceneState *cutscene, u32 *stored_cell) {
+    if (tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer).result != 0) {
+        GroundmanMinigameRecord *minigame = (GroundmanMinigameRecord *)cutscene;
 
-    call_e_countdownExpired_result_sub_8092FD2 countdown = call_e_countdownExpired_sub_8092FD2(r5);
-    if (!countdown.z) {
-        call_battle_clearGroundmanMinigameEntries3and4_result_sub_8092FD2 cleared =
-            call_battle_clearGroundmanMinigameEntries3and4_sub_8092FD2();
+        clear_groundman_minigame_entries_3_and_4(cutscene);
 
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8092FD2 storedMap =
-            call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8092FD2(*cleared.r7);
+        MapCoords start = convert_groundman_grid_to_map(*stored_cell);
+        GroundmanPlayerCell player = groundman_find_player_cell();
+        MapCoords target = convert_groundman_grid_to_map(player.grid_index);
 
-        call_groundmanMinigameGetPlayerGridIndex_result_sub_8092FD2 playerIndex =
-            call_groundmanMinigameGetPlayerGridIndex_sub_8092FD2();
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8092FD2 playerMap =
-            call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8092FD2(playerIndex.r0);
+        setup_linear_motion(target.x, target.y, start.x, start.y, LAUNCH_MOTION_STEPS,
+                            (Rec_handle_confirm_cancel_input_state *)cutscene,
+                            (Rec_offset_ow_player_coords_params *)stored_cell);
 
-        call_sub_809323A_result_sub_8092FD2 placed = call_sub_809323A_sub_8092FD2(
-            playerMap.r0, playerMap.r1, storedMap.r0, storedMap.r1, 0x40, playerMap.r5, playerMap.r7);
+        setMinigameCountdown((Rec_handle_confirm_cancel_input_state *)cutscene, POST_LAUNCH_COUNTDOWN_FRAMES);
 
-        call_sub_80931FA_sub_8092FD2(8, placed.r5);
+        LevelLookup gauge = lookup_level_threshold();
+        minigame->gauge_level = gauge.index;
 
-        call_sub_8144010_result menu = call_sub_8144010();
-        menu.r5->unk_09 = menu.r1;
-
-        call_PlaySoundEffect_result_sub_8092FD2 sound = call_PlaySoundEffect_sub_8092FD2(0xC1 + 0xFF, menu.r2);
-        *sound.r5 = 0x18;
+        play_sound_effect(LAUNCH_SOUND_EFFECT, A_byte_8144040);
+        minigame->state = MINIGAME_STATE_LAUNCHED;
     }
 
-    result.keep_going = groundman_done();
-    return result;
+    return groundman_done();
 }
 
 /* groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2: entered with its frame pushed by the head, so the exit restores r4-r7 from
  * the caller's values. */
 Next groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2(void) {
-    GroundmanRoutineResult result = groundman_update(R4, R5, R6, R7);
-    R0 = result.keep_going;
-    R4 = result.r4;
-    R5 = result.r5;
-    R6 = result.r6;
-    R7 = result.r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = groundman_update(G(CutsceneState, R5), G(u32, R7));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

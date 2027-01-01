@@ -197,84 +197,68 @@ Next t1_checkCustomChipMsg(void) {
 }
 
 /* ── firstBattleTutorial_step_8029A56 ── */
-/* register form: calls battle_getObjectStatusCode_8029AAA outside this file, which has no typed C interface yet */
-static u32 sub_8029AAA_register_form(void) {
-    GUEST_CALL(battle_getObjectStatusCode_8029AAA);
-    return R0;
-}
+u32 get_battle_object_status_code(BattleObject *obj);
+u32 action_index_for_entity(S20364C0 *entity);
+u32 sub_8029B16_body(void);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
-/* register form: calls entity_getActionIndex_8029ADA outside this file, which has no typed C interface yet */
-static u32 sub_8029ADA_register_form(void) {
-    GUEST_CALL(entity_getActionIndex_8029ADA);
-    return R0;
-}
+enum {
+    /* values of FirstBattleTutorialStep: which check picks the script */
+    TUTORIAL_STEP_OBJECT_STATUS = 0,
+    TUTORIAL_STEP_ACTION_INDEX = 1,
+    TUTORIAL_STEP_STUB = 3,
+    TUTORIAL_STEP_IDLE = 0xFF,
 
-/* register form: calls returnZero_8029B16 outside this file, which has no typed C interface yet */
-static u32 sub_8029B16_register_form(void) {
-    GUEST_CALL(returnZero_8029B16);
-    return R0;
-}
+    /* menu jump offset to switch to once a tutorial script has been started */
+    JUMP_OFFSET_TUTORIAL_TEXT = 0x34
+};
 
-static inline void chatbox_runScript_register_form(u32 archive, u32 script_idx) {
-    chatbox_runScript_impl((u16 *)(uintptr_t)archive, script_idx);
-}
+/* Drive one tick of the first-battle tutorial chatbox.
+ * The check for the current tutorial step picks a script index; if it is non-zero,
+ * run that script from the step's archive, remember the menu's jump offset in Unk_0d,
+ * switch to the tutorial text state and clear the handled flag and cust menu step. */
+void driver_step(S20364C0 *menu) {
+    u32 step = menu->FirstBattleTutorialStep;
 
-/* Drive one step of the first-battle tutorial chatbox.
- * Reads the driver state at (obj + 0xC). When the state is 0/1/3, the matching
- * predicate (battle_getObjectStatusCode_8029AAA/ADA/B16) is consulted; a non-zero result runs the
- * tutorial script indexed by `state` from TextScriptFirstBattleTutorials, then
- * stores the current chatbox state byte into offset 0xD, sets the new state to
- * 0x34 and clears the timer at offset 0x2. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void driver_step_inner(S20364C0 *obj) {
-    u32 step = obj->FirstBattleTutorialStep;
-
-    /* 0xFF (idle) and any unhandled state: nothing to do. */
-    if (step == 0xFF) {
+    if (step == TUTORIAL_STEP_IDLE) {
         return;
     }
 
-    u32 next_step;
+    u32 script_idx;
     switch (step) {
-    case 0:
-        next_step = sub_8029AAA_register_form();
+    case TUTORIAL_STEP_OBJECT_STATUS:
+        script_idx = get_battle_object_status_code((BattleObject *)menu);
         break;
-    case 1:
-        next_step = sub_8029ADA_register_form();
+    case TUTORIAL_STEP_ACTION_INDEX:
+        script_idx = action_index_for_entity(menu);
         break;
-    case 3:
-        next_step = sub_8029B16_register_form();
+    case TUTORIAL_STEP_STUB:
+        script_idx = sub_8029B16_body();
         break;
     default:
         return;
     }
 
-    if (next_step == 0) {
+    if (script_idx == 0) {
         return;
     }
 
-    /* Look up the script archive pointer, then run the script. */
-    u32 archive_entry = (u32)(uintptr_t)TextScriptFirstBattleTutorials[step];
-    chatbox_runScript_register_form(archive_entry, next_step);
+    /* one text script archive per tutorial step */
+    u16 *const *archives = (u16 *const *)TextScriptFirstBattleTutorials;
+    chatbox_runScript_impl(archives[menu->FirstBattleTutorialStep], script_idx);
 
-    /* Snapshot the chatbox state byte, set new state to 0x34, clear timer. */
-    u8 prev_state = obj->CustMenuState;
-    obj->Unk_0d = prev_state;
-    obj->CustMenuState = 0x34;
-    obj->StateHandledAndCustMenuStep = 0;
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void driver_step(S20364C0 *obj) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)obj;
-    driver_step_inner(obj);
-    R5 = kept_r5;
+    menu->Unk_0d = menu->CustMenuState;
+    menu->CustMenuState = JUMP_OFFSET_TUTORIAL_TEXT;
+    menu->StateHandledAndCustMenuStep = 0;
 }
 
 Next firstBattleTutorial_step_8029A56(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     driver_step(G(S20364C0, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -395,97 +379,54 @@ Next returnZero_8029B16(void) {
 }
 
 /* ── battleTutorial_first_checkTextStep_8029B1C ── */
-/*
- * First-battle tutorial chatbox trigger (r5 = tutorial work struct):
- *   +0x01  state/timer byte
- *   +0x02  u16 timer
- *   +0x0C  current tutorial step
- *   +0x0D  saved copy of the state byte, written when text starts
- *
- * Depending on the current step, a step checker decides whether a text
- * script should play now and returns its index (0 = nothing to show).
- * When a script plays, the task is handed over to its post-text wait
- * state and 1 is returned; otherwise 0.
- */
+u32 scaled_slot_value(u8 *record, bool force_zero);
+u32 first_check_step_flag_result(S20364C0 *tutorial);
+u32 first_get_step_script_id(S20364C0 *object);
+u32 first_check_text_trigger(S20364C0 *object);
 
-/* register form: calls battleTutorial_first_getStepTextValue_8029B86 outside this file, which has no typed C interface yet */
-static u32 step0_script_index(void) {
-    GUEST_CALL(battleTutorial_first_getStepTextValue_8029B86);
-    return R0;
-}
+/* The steps of the first battle tutorial that can show a text. */
+enum {
+    TUTORIAL_STEP_START = 0,
+    TUTORIAL_STEP_FLAG = 1,
+    TUTORIAL_STEP_SCRIPT_A = 3,
+    TUTORIAL_STEP_SCRIPT_B = 4,
+    TUTORIAL_STEP_TRIGGER = 6
+};
 
-/* register form: calls battleTutorial_firstCheckStepFlag outside this file, which has no typed C interface yet */
-static u32 step1_script_index(void) {
-    GUEST_CALL(battleTutorial_firstCheckStepFlag);
-    return R0;
-}
+enum { CUST_MENU_STATE_TUTORIAL_TEXT = 0x34 };
 
-/* register form: calls battleTutorial_firstGetStepScriptId outside this file, which has no typed C interface yet */
-static u32 step3_4_script_index(void) {
-    GUEST_CALL(battleTutorial_firstGetStepScriptId);
-    return R0;
-}
-
-/* register form: calls battleTutorial_firstCheckTextTrigger outside this file, which has no typed C interface yet */
-static u32 step6_script_index(void) {
-    GUEST_CALL(battleTutorial_firstCheckTextTrigger);
-    return R0;
-}
-
-static inline void chatbox_show_script(u32 archive, u32 script_idx) {
-    chatbox_runScript_impl((u16 *)(uintptr_t)archive, script_idx);
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 tutorial_text_update_inner(S20364C0 *work) {
-    u32 step = work->FirstBattleTutorialStep;
-    u32 script;
-
-    switch (step) {
-    case 0:
-        script = step0_script_index();
-        break;
-    case 1:
-        script = step1_script_index();
-        break;
-    case 3:
-    case 4:
-        script = step3_4_script_index();
-        break;
-    case 6:
-        script = step6_script_index();
-        break;
-    default:
-        /* Step 0xFF (tutorial finished) and unknown steps have no text;
-         * the original branches to a shared return-0 epilogue here. */
+/* The script of the current step's text archive that shall play now, 0 for none. */
+static u32 tutorial_script(S20364C0 *work) {
+    switch (work->FirstBattleTutorialStep) {
+    case TUTORIAL_STEP_START:
+        return scaled_slot_value((u8 *)work, false);
+    case TUTORIAL_STEP_FLAG:
+        return first_check_step_flag_result(work);
+    case TUTORIAL_STEP_SCRIPT_A:
+    case TUTORIAL_STEP_SCRIPT_B:
+        return first_get_step_script_id(work);
+    case TUTORIAL_STEP_TRIGGER:
+        return first_check_text_trigger(work);
+    default: /* the other steps, and 0xFF after the tutorial, have no text */
         return 0;
     }
-
-    if (script == 0) {
-        return 0;
-    }
-
-    /* The table at TextScriptFirstBattleTutorials holds one text archive
-     * per step; the checker picked the script inside that archive. */
-    chatbox_show_script((u32)(uintptr_t)TextScriptFirstBattleTutorials[step], script);
-
-    /* Save the old state byte and put the task into its post-text wait. */
-    work->Unk_0d = work->CustMenuState;
-    work->CustMenuState = 0x34;
-    work->StateHandledAndCustMenuStep = 0;
-    return 1;
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+/* Start the tutorial text that the current step asks for, and let the custom screen wait for
+ * it; the state to go back to is kept. Returns whether a text was started. */
 u32 tutorial_text_update(S20364C0 *work) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)work;
-    u32 closed_result = tutorial_text_update_inner(work);
-    R5 = kept_r5;
-    return closed_result;
+    u32 script = tutorial_script(work);
+    if (script == 0) {
+        return false;
+    }
+    chatbox_runScript_impl((u16 *)(uintptr_t)TextScriptFirstBattleTutorials[work->FirstBattleTutorialStep], script);
+    work->Unk_0d = work->CustMenuState;
+    work->CustMenuState = CUST_MENU_STATE_TUTORIAL_TEXT;
+    work->StateHandledAndCustMenuStep = 0;
+    return true;
 }
 
+/* battleTutorial_first_checkTextStep_8029B1C(r5 = custom screen) -> r0 */
 Next battleTutorial_first_checkTextStep_8029B1C(void) {
     R0 = tutorial_text_update(G(S20364C0, R5));
     RETURN_TO_CALLER();
@@ -786,7 +727,7 @@ Next customScreen_redrawChipSlot_8029CD4(void) {
 
 /* ── battle_endingBgUpdate_8029D34 ── */
 BattleEndingCheck check_battle_ending(u32 carried_value);
-probe_result call_probe_with_fixed_params(u32 saved_r4, u32 saved_r5);
+u32 clear_fixed_background_rect(void);
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
                                            u32 height);
 
@@ -815,7 +756,8 @@ probe_result update_ending_background(S20364C0 *screen, u16 *ending_tiles, u32 t
 
     u32 frame = screen->StepTimer & STEP_TIMER_CYCLE_MASK;
     if (frame >= LATE_PHASE_FRAME) {
-        return call_probe_with_fixed_params(0, 0);
+        *data_address = 0;
+        return (probe_result){clear_fixed_background_rect()};
     }
 
     CopyTilesResult copy = copy_background_tile_block(ENDING_STRIP_COLUMN, ENDING_STRIP_ROW, ENDING_STRIP_TILE_BLOCK,
@@ -837,41 +779,21 @@ Next battle_endingBgUpdate_8029D34(void) {
 }
 
 /* ── bg_call3005EbaFixedArgs_8029D80 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r6, r7;
-} call_call_sub_3005EBA_result_sub_8029D80;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_sub_8029D80 call_call_sub_3005EBA_sub_8029D80(u32 r0, u32 r1, u32 r2, u32 r3,
-                                                                                         u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_sub_8029D80){R2, R6, R7};
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+
+/* The rectangle of background tiles that this routine clears. */
+enum { CLEAR_RECT_X = 15, CLEAR_RECT_Y = 4, CLEAR_RECT_BACKGROUND = 3, CLEAR_RECT_WIDTH = 7, CLEAR_RECT_HEIGHT = 2 };
+
+/* Clear a fixed 7x2 rectangle of background 3. Returns the tile offset the fill leaves. */
+u32 clear_fixed_background_rect(void) {
+    return fill_background_rect(CLEAR_RECT_X, CLEAR_RECT_Y, CLEAR_RECT_BACKGROUND, 0, CLEAR_RECT_WIDTH,
+                                CLEAR_RECT_HEIGHT);
 }
 
-/* bg_call3005EbaFixedArgs_8029D80: 08029D80-08029D94 THUMB, bn6f asm03_0.s:8523.
- * Calls bg_fillTilemapRect_3005EBA with fixed parameters (0xF, 4, 3, 0, 7, 2).
- * Returns the callee's r2, r6, r7. The caller's r4 and r5 are restored,
- * since the original pops them back from the stack. */
-
-probe_result call_probe_with_fixed_params(u32 saved_r4, u32 saved_r5) {
-    call_call_sub_3005EBA_result_sub_8029D80 res = call_call_sub_3005EBA_sub_8029D80(0xF, 4, 3, 0, 7, 2);
-    probe_result out = {res.r2, saved_r4, saved_r5, res.r6, res.r7};
-    return out;
-}
-
+/* bg_call3005EbaFixedArgs_8029D80() -> r2 = tile offset, r3 */
 Next bg_call3005EbaFixedArgs_8029D80(void) {
-    probe_result res = call_probe_with_fixed_params(R4, R5);
-    R2 = res.tile_offset;
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
-    R7 = res.r7;
+    R2 = clear_fixed_background_rect();
+    R3 = 0; /* the tile */
     RETURN_TO_CALLER();
 }
 
@@ -3608,49 +3530,35 @@ Next battle_stepRemoveSlotObjects_802AD84(void) {
 }
 
 /* ── object_waitCountdownStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r5;
-    bool z, n, c, v;
-} call_sub_802AF0E_result_object_waitCountdownStep;
-/* register form: generated wrapper: battle_placeEnemyOnSlotPanel_802AF0E has no typed C interface yet */
-static inline call_sub_802AF0E_result_object_waitCountdownStep call_sub_802AF0E_object_waitCountdownStep(S20364C0 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_placeEnemyOnSlotPanel_802AF0E);
-    return (call_sub_802AF0E_result_object_waitCountdownStep){
-        R0, R1, R2, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+void place_enemy_on_slot_panel(S20364C0 *slot_record);
 
-/* Fields of the waiting object that this step touches */
-#define WAIT_PHASE_OFFSET 0x01 /* u8 */
-#define WAIT_STEP_OFFSET  0x02 /* u16 */
-#define WAIT_TIMER_OFFSET 0x3C /* u32, frames left to wait */
+enum { WAIT_DONE_STATE = 0x0C, WAIT_DONE_STEP = 4 };
 
-#define WAIT_DONE_PHASE 0x0C
-#define WAIT_DONE_STEP  4
-
-/* register form: callers branch on the flags, which come from the timer decrement while waiting
- * but are whatever battle_placeEnemyOnSlotPanel_802AF0E leaves once the wait ends, so only the waiting path may set them. */
 /* Count one frame off the object's wait timer. When it runs out, move the object on to its next
- * phase. Returns the r0 left behind: the frames remaining, or battle_placeEnemyOnSlotPanel_802AF0E's result. */
+ * state and place the enemy on its panel. Returns the frames remaining. */
 u32 count_down_wait(S20364C0 *object) {
-    u32 framesBefore = LD32((u32)(uintptr_t)object + WAIT_TIMER_OFFSET);
-    u32 framesLeft = framesBefore - 1;
+    u32 frames_left = --object->WaitTimer;
 
-    ST32((u32)(uintptr_t)object + WAIT_TIMER_OFFSET, framesLeft);
-    if (framesLeft != 0) {
-        SET_FLAGS_CMP(framesBefore, 1);
-        return framesLeft;
+    if (frames_left == 0) {
+        object->CustMenuState = WAIT_DONE_STATE;
+        object->StateHandledAndCustMenuStep = WAIT_DONE_STEP;
+        place_enemy_on_slot_panel(object);
     }
-
-    ST8((u32)(uintptr_t)object + WAIT_PHASE_OFFSET, WAIT_DONE_PHASE);
-    ST16((u32)(uintptr_t)object + WAIT_STEP_OFFSET, WAIT_DONE_STEP);
-    return call_sub_802AF0E_object_waitCountdownStep(object).r0;
+    return frames_left;
 }
 
-/* object_waitCountdownStep(r5 = object) -> r0, flags (r1, r2 are left by battle_placeEnemyOnSlotPanel_802AF0E) */
+/* What the wait leaves in r2: the placement of its last frame ends with the panels' origin there. */
+static u32 wait_second_value(u32 frames_left, u32 unchanged) {
+    return frames_left == 0 ? PANEL_Y_ORIGIN : unchanged;
+}
+
+/* object_waitCountdownStep(r5 = object) -> r0 = frames remaining, with the flags of the count */
 Next object_waitCountdownStep(void) {
-    R0 = count_down_wait(G(S20364C0, R5));
+    u32 object = R5;
+    R0 = count_down_wait(G(S20364C0, object));
+    R2 = wait_second_value(R0, R2);
+    R5 = object;
+    SET_FLAGS_CMP(R0 + 1, 1);
     RETURN_TO_CALLER();
 }
 
@@ -6165,63 +6073,53 @@ Next objStepFinishSetState4_802BE0C(void) {
 }
 
 /* ── battleObject_tickProgressCounter_802BE36 ── */
-/* ----------------------------------------------------------------------
- * battleObject_tickProgressCounter_802BE36 -- one per-frame tick of a battle object (r5 -> object).
- *
- * Object fields touched here:
- *   +0x01  u8   state     switched to 4 once the progress counter tops out
- *   +0x02  u16  timer     cleared at the same moment
- *   +0x04  u8   mode      mode 2 skips the per-frame updates below
- *   +0x06  s8   progress  stepped by 2 each tick, clamped at 3
- *   +0x08  u8   id        argument of battle_drawCounterDigitsToRow_802C6EC
- *   +0x0e  u8   frame     second argument of battle_drawBattleTimerDigits_802C4E8
- *   +0x1c  ptr  component first argument of battle_drawBattleTimerDigits_802C4E8
- * ---------------------------------------------------------------------- */
-
 void draw_timer(u32 time, u32 palette);
-/* generated wrapper: battle_drawBattleTimerDigits_802C4E8 calls its typed function draw_timer directly (C values, no guest registers) */
-static inline void call_run_component_update(u32 component, u32 frame) {
-    draw_timer(component, frame);
-}
+void draw_value_as_tiles(u32 value);
 
-void draw_value_as_tiles(u32 value, u32 entry_r4);
-/* generated wrapper: battle_drawCounterDigitsToRow_802C6EC calls its typed function draw_value_as_tiles directly (C values, no guest registers) */
-static inline void call_run_display_update(u32 id) {
-    draw_value_as_tiles(id, 0);
-}
+/* The counter that this routine ticks; layout as it uses it. */
+typedef struct {
+    u8 pad_00;
+    u8 State;
+    u16 Timer;
+    u8 Mode;
+    u8 pad_05;
+    s8 Progress;
+    u8 pad_07;
+    u8 DrawnValue;
+    u8 pad_09[5];
+    u8 TimerPalette;
+    u8 pad_0F[13];
+    u32 BattleTime;
+} ProgressCounter;
 
-/* Advance the object's progress counter by 2.  When it reaches 3 the
- * sequence is finished: the counter is pinned at 3, the state moves on
- * to 4 and the timer restarts.  Unless the object is in mode 2 (frozen),
- * its component and display are refreshed afterwards. */
+enum { PROGRESS_STEP = 2, PROGRESS_MAX = 3, PROGRESS_DONE_STATE = 4, COUNTER_HIDDEN_MODE = 2 };
+
+/* Advance the counter's progress. At the maximum the counter goes to its next state and its
+ * timer restarts. Then draw the battle timer and the value, unless the counter is hidden. */
 void tick_object(S20364C0 *obj) {
-    /* register form: the callees bake the guest stack pointer into r6 (an
-     * output the caller reads), so SP must sit exactly where the original's
-     * push {lr} leaves it -- 4 below entry, holding the saved return address
-     * -- for the whole body; this guest-stack effect cannot be written in
-     * plain C. */
-    SP -= 4;
-    ST32(SP, LR);
+    ProgressCounter *counter = (ProgressCounter *)obj;
+    s32 progress = counter->Progress + PROGRESS_STEP;
 
-    s32 progress = (s8)LD8((u32)(uintptr_t)obj + 6) + 2;
-    ST8((u32)(uintptr_t)obj + 6, progress);
-    if (progress >= 3) {
-        ST8((u32)(uintptr_t)obj + 6, 3);  /* pin the counter at its maximum */
-        ST8((u32)(uintptr_t)obj + 1, 4);  /* switch to the follow-up state */
-        ST16((u32)(uintptr_t)obj + 2, 0); /* restart the halfword timer */
+    counter->Progress = progress;
+    if (progress >= PROGRESS_MAX) {
+        counter->Progress = PROGRESS_MAX;
+        counter->State = PROGRESS_DONE_STATE;
+        counter->Timer = 0;
     }
 
-    if (LD8((u32)(uintptr_t)obj + 4) != 2) { /* mode 2: no per-frame updates */
-        call_run_component_update(LD32((u32)(uintptr_t)obj + 0x1c), LD8((u32)(uintptr_t)obj + 0xe));
-        call_run_display_update(LD8((u32)(uintptr_t)obj + 8));
+    if (counter->Mode != COUNTER_HIDDEN_MODE) {
+        draw_timer(counter->BattleTime, counter->TimerPalette);
+        draw_value_as_tiles(counter->DrawnValue);
     }
-
-    SP += 4; /* the original's pop {pc} */
 }
 
-/* battleObject_tickProgressCounter_802BE36(r5 = object) -> r5 unchanged; r6/r7 as the last callee leaves them */
+/* battleObject_tickProgressCounter_802BE36(r5 = counter); drawing the timer leaves r6 = where the original
+ * kept a digit's tiles on its stack, and r7 = its table of digit positions */
 Next battleObject_tickProgressCounter_802BE36(void) {
     tick_object(G(S20364C0, R5));
+    bool shown = G(ProgressCounter, R5)->Mode != COUNTER_HIDDEN_MODE;
+    R6 = set_or_kept(shown, SP - 16, R6);
+    R7 = set_or_kept(shown, A_byte_802C538, R7);
     RETURN_TO_CALLER();
 }
 
@@ -6230,8 +6128,7 @@ MenuDispatchResult dispatch_battle_object_battle_objectDispatchByType_802BEB4(S2
                                                                               u32 animState);
 void dispatch_behavior_vtable(S20364C0 *menu);
 u32 update_heal_effect(S20364C0 *effect, u32 previous_address);
-StateHandlerResult run_object_state_handler_runObjectStateHandler_802C1D4(S20364C0 *object, u32 folder_open_value,
-                                                                          u32 order_reset_value);
+u32 run_object_state_handler_runObjectStateHandler_802C1D4(S20364C0 *object, u32 order_reset_value);
 
 /* Run the routine for the menu's current state. */
 void dispatch_battle_object_state_sub_802BE90(S20364C0 *menu) {
@@ -6246,7 +6143,7 @@ void dispatch_battle_object_state_sub_802BE90(S20364C0 *menu) {
         update_heal_effect(menu, 0);
         break;
     case STATE_RUN_OBJECT_HANDLER:
-        run_object_state_handler_runObjectStateHandler_802C1D4(menu, 0, 0);
+        run_object_state_handler_runObjectStateHandler_802C1D4(menu, 0);
         break;
     default:
         /* the table has only four entries; other states do not occur */
@@ -6763,39 +6660,30 @@ Next battle_updateHealEffect(void) {
 
 /* ── runObjectStateHandler_802C1D4 ── */
 u32 reset_shuffled_order_table(S20364C0 *object);
-u32 chip_folder_screen_open(S20364C0 *screen);
+void chip_folder_screen_open(S20364C0 *screen);
 
 /* Byte offsets into the handler table, as stored in the object's step byte. */
 enum { STEP_RESET_ORDER_TABLE = 0, STEP_OPEN_FOLDER_SCREEN = 4 };
 
-/* What the two handlers hand back to the caller; each one produces only its own value. */
-
-/* Run the handler for the object's current step. The value of the handler that
- * does not run is passed through unchanged. */
-StateHandlerResult run_object_state_handler_runObjectStateHandler_802C1D4(S20364C0 *object, u32 folder_open_value,
-                                                                          u32 order_reset_value) {
-    StateHandlerResult result = {folder_open_value, order_reset_value};
-
+/* Run the handler for the object's current step. Returns the value of the reset step; the other
+ * one hands back the value that came in. */
+u32 run_object_state_handler_runObjectStateHandler_802C1D4(S20364C0 *object, u32 order_reset_value) {
     switch (object->CustMenuStep) {
     case STEP_RESET_ORDER_TABLE:
-        result.order_reset_value = reset_shuffled_order_table(object);
-        break;
+        return reset_shuffled_order_table(object);
     case STEP_OPEN_FOLDER_SCREEN:
-        result.folder_open_value = chip_folder_screen_open(object);
-        break;
+        chip_folder_screen_open(object);
+        return order_reset_value;
     default:
-        break; /* past the end of the handler table: out of domain */
+        return order_reset_value; /* past the end of the handler table: out of domain */
     }
-    return result;
 }
 
-/* runObjectStateHandler_802C1D4(r5 = object) */
+/* runObjectStateHandler_802C1D4(r5 = object) -> r6, r7 */
 Next runObjectStateHandler_802C1D4(void) {
-    SP -= 4; /* the handlers run one word deeper, below the original's pushed lr */
-    StateHandlerResult result = run_object_state_handler_runObjectStateHandler_802C1D4(G(S20364C0, R5), R6, R7);
-    SP += 4;
-    R6 = result.folder_open_value;
-    R7 = result.order_reset_value;
+    /* address of the work buffer of sub_802C218, below this function's saved lr */
+    R6 = set_or_kept(G(S20364C0, R5)->CustMenuStep == STEP_OPEN_FOLDER_SCREEN, SP - 0x7C, R6);
+    R7 = run_object_state_handler_runObjectStateHandler_802C1D4(G(S20364C0, R5), R7);
     RETURN_TO_CALLER();
 }
 
@@ -6836,51 +6724,42 @@ Next initShuffledOrderTable42_802C1F0(void) {
 }
 
 /* ── sub_802C218 ── */
-/* sub_802C218 -- Chip Folder screen opening: redraw the folder window and
- * advance the screen object to its next state.
- *
- * Note: the binary carries a second path (0802C226-0802C27A) that revealed the
- * window one tile per call while the timer at +0xB was below 42 (= the 7x6
- * tiles of the window).  The unconditional branch at 0802C224 jumps straight
- * past its test, so that path is unreachable and is not ported. */
-
-/* chip-folder screen object fields (offsets as in the disassembly) */
-#define oFolderScreen_state 2   /* u16: state/phase id */
-#define oFolderScreen_timer 0xB /* u8: frame counter/timer */
-
 void chipFolder_clear_tilemap_area(u16 *tilemap);
-/* generated wrapper: chipFolder_ClearTilemapArea_802C59C calls its typed function chipFolder_clear_tilemap_area directly (C values, no guest registers) */
-static inline void call_clear_tilemap_area(u16 *row_buffer) {
-    chipFolder_clear_tilemap_area(row_buffer);
-}
-
 u16 *copy_tile_block_rows(u32 column, u32 row, u16 *src, u32 width, u32 height);
-/* generated wrapper: blitTileBlockToRowBuffer_802C4B6 calls its typed function copy_tile_block_rows directly (C values, no guest registers) */
-static inline void call_blit_tile_block(u32 x, u32 y, u16 *row_buffer, u32 width, u32 height) {
-    (u32)(uintptr_t) copy_tile_block_rows(x, y, row_buffer, width, height);
+
+enum {
+    FOLDER_WINDOW_COLUMN = 14,
+    FOLDER_WINDOW_ROW = 10,
+    FOLDER_WINDOW_WIDTH = 7,
+    FOLDER_WINDOW_HEIGHT = 6,
+    FOLDER_SCREEN_OPEN_STEP = 4,
+    FOLDER_SCREEN_OPEN_TIMER = 30
+};
+
+/* The chip folder screen's object; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[2];
+    u16 Step;
+    u8 pad_04[7];
+    u8 Timer;
+} FolderScreenObject;
+
+/* Clear the window of the chip folder screen and go to the next step. The binary has a second
+ * path that revealed the window tile by tile, but nothing reaches it. */
+void chip_folder_screen_open(S20364C0 *screen) {
+    u16 window[FOLDER_WINDOW_HEIGHT * FOLDER_WINDOW_WIDTH];
+    FolderScreenObject *object = (FolderScreenObject *)screen;
+
+    chipFolder_clear_tilemap_area(window);
+    copy_tile_block_rows(FOLDER_WINDOW_COLUMN, FOLDER_WINDOW_ROW, window, FOLDER_WINDOW_WIDTH, FOLDER_WINDOW_HEIGHT);
+    object->Step = FOLDER_SCREEN_OPEN_STEP;
+    object->Timer = FOLDER_SCREEN_OPEN_TIMER;
 }
 
-/* register form: the tilemap work buffer must live on the guest stack -- its
- * guest address is handed to the tilemap routines above, which read and write
- * guest memory through it */
-u32 chip_folder_screen_open(S20364C0 *screen) {
-    SP -= 0x78;     /* saved-lr slot + the original's 0x74-byte frame */
-    u32 frame = SP; /* the original's r6; callers read it afterwards */
-    u16 *row_buffer = G(u16, frame + 4);
-
-    call_clear_tilemap_area(row_buffer);
-    call_blit_tile_block(14, 10, row_buffer, 7, 6); /* 7x6-tile folder window at tile (14,10) */
-
-    ST16((u32)(uintptr_t)screen + oFolderScreen_state, 4); /* switch to the next state */
-    ST8((u32)(uintptr_t)screen + oFolderScreen_timer, 30); /* with a 30-frame timer */
-
-    SP += 0x78;
-    return frame; /* r6 keeps the address of the released frame */
-}
-
-/* sub_802C218(r5 = chip-folder screen object) -> r6 = stack-frame address; r5, r7 unchanged */
+/* sub_802C218(r5 = chip folder screen) -> r6 = address of the original's work buffer on its stack */
 Next sub_802C218(void) {
-    R6 = chip_folder_screen_open(G(S20364C0, R5));
+    chip_folder_screen_open(G(S20364C0, R5));
+    R6 = SP - 0x78;
     RETURN_TO_CALLER();
 }
 
@@ -7311,55 +7190,43 @@ Next blitTileBlockToRowBuffer_802C4B6(void) {
  * original's table at 0x802C538; gaps at 0x0F/0x12 are the separators */
 static const u8 timer_digit_x[TIMER_DIGIT_COUNT] = {0x14, 0x13, 0x11, 0x10, 0x0E};
 
-/* register form: calls memory_bcd_8000D84 outside this file, which has no typed C interface yet */
-static u32 to_bcd(u32 value) {
-    R0 = value;
-    GUEST_CALL(memory_bcd_8000D84);
-    return R0;
-}
+struct PackedBcd playtime_to_bcd(u32 frames, u32 r2_in, u32 r3_in);
+u16 *copy_tile_block_rows(u32 column, u32 row, u16 *src, u32 width, u32 height);
 
-/* register form: calls blitTileBlockToRowBuffer_802C4B6 outside this file (no
- * typed C interface yet); the callee takes the digit's two tile-map entries by
- * guest address, so they must sit in the original's stack slot (entry SP - 12),
- * and the original leaves the loop's r6 (that slot) and r7 (the x table) in
- * those registers for its callers. */
-static void blit_digit_tiles(u32 x, u16 top_entry, u16 bottom_entry) {
-    SP -= 12;
-    ST16(SP, top_entry);
-    ST16(SP + 2, bottom_entry);
-    R0 = x;  /* column */
-    R1 = 4;  /* row */
-    R2 = SP; /* the two tile-map entries on the guest stack */
-    R3 = 1;  /* one tile wide */
-    R4 = 2;  /* two tiles tall */
-    GUEST_CALL(blitTileBlockToRowBuffer_802C4B6);
-    R6 = SP;             /* return-time r6 = the digit buffer slot */
-    R7 = A_byte_802C538; /* return-time r7 = the digit x-position table */
-    SP += 12;
-}
+enum {
+    TIMER_ROW = 4,
+    TIMER_DIGIT_HEIGHT = 2,
+    TIMER_PALETTE_FIRST = 9,
+    TILE_ENTRY_PALETTE_SHIFT = 12,
+    BCD_DIGIT_BITS_battle_drawBattleTimerDigits_802C4E8 = 4,
+    BCD_DIGIT_MASK_battle_drawBattleTimerDigits_802C4E8 = 0xF
+};
 
 /* Draw `time` (converted to BCD) as the five big timer digits, using palette
  * number (palette + 9) for the tile-map entries. */
 void draw_timer(u32 time, u32 palette) {
-    u32 digits = to_bcd(time);
-    if ((s32)digits > TIMER_CAP_BCD) { /* signed compare, as the original */
+    u32 digits = playtime_to_bcd(time, 0, 0).packed;
+    if ((s32)digits > TIMER_CAP_BCD) {
         digits = TIMER_CAP_BCD;
     }
 
-    /* tile-map entry base: palette (palette + 9) in bits 12-15,
-     * first of the digit's two glyph tiles in the low bits */
-    u32 entry_base = ((palette + 9) << 12) | TIMER_DIGIT_TILE;
+    u32 first_entry = ((palette + TIMER_PALETTE_FIRST) << TILE_ENTRY_PALETTE_SHIFT) | TIMER_DIGIT_TILE;
 
-    for (int i = 0; i < TIMER_DIGIT_COUNT; i++) {
-        u32 entry = entry_base + (digits & 0xF) * 2;
-        blit_digit_tiles(timer_digit_x[i], entry, entry + 1);
-        digits >>= 4; /* next digit, up to the ten-minutes place */
+    for (u32 i = 0; i < TIMER_DIGIT_COUNT; i++) {
+        u32 entry = first_entry + (digits & BCD_DIGIT_MASK_battle_drawBattleTimerDigits_802C4E8) * TIMER_DIGIT_HEIGHT;
+        u16 tiles[TIMER_DIGIT_HEIGHT] = {entry, entry + 1};
+
+        copy_tile_block_rows(timer_digit_x[i], TIMER_ROW, tiles, 1, TIMER_DIGIT_HEIGHT);
+        digits >>= BCD_DIGIT_BITS_battle_drawBattleTimerDigits_802C4E8; /* next digit, up to the ten-minutes place */
     }
 }
 
-/* battle_drawBattleTimerDigits_802C4E8(r0 = time value, r1 = palette) -> r5 unchanged, r6/r7 left as by the loop */
+/* battle_drawBattleTimerDigits_802C4E8(r0 = time value, r1 = palette) -> r6 = where the original kept the digit's
+ * tiles on its stack, r7 = its table of digit positions */
 Next battle_drawBattleTimerDigits_802C4E8(void) {
     draw_timer(R0, R1);
+    R6 = SP - 12;
+    R7 = A_byte_802C538;
     RETURN_TO_CALLER();
 }
 
@@ -7646,100 +7513,53 @@ Next submenu_drawNumberPanel_802C646(void) {
 }
 
 /* ── battle_drawCounterDigitsToRow_802C6EC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
-/* generated wrapper: memory_bcdConvert calls its typed function bcd_convert_memory_bcdConvert directly (C values, no guest registers) */
-static inline u32 call_memory_bcdConvert(u32 value) {
-    return bcd_convert_memory_bcdConvert(value, 0, 0).packed_digits;
-}
-
 u32 count_hex_digits_countHexDigits_8000C5C(u32 value);
-/* generated wrapper: countHexDigits_8000C5C calls its typed function count_hex_digits_countHexDigits_8000C5C directly (C values, no guest registers) */
-static inline u32 call_countHexDigits_8000C5C(u32 value) {
-    return count_hex_digits_countHexDigits_8000C5C(value);
-}
-
 u16 *copy_tile_block_rows(u32 column, u32 row, u16 *src, u32 width, u32 height);
-/* generated wrapper: blitTileBlockToRowBuffer_802C4B6 calls its typed function copy_tile_block_rows directly (C values, no guest registers) */
-static inline void call_blitTileBlockToRowBuffer_802C4B6(u32 column, u32 row, u16 *src, u32 width, u32 height) {
-    (u32)(uintptr_t) copy_tile_block_rows(column, row, src, width, height);
-}
 
 #define NUMBER_TILE_BANK 0x90A0u /* first tile index of the digit glyphs */
-#define MAX_DRAWN_VALUE  0xB     /* values above this are clamped to 11 */
 
-/*
- * Render a small number as tile glyphs and blit it into the row buffer.
- *
- * A scratch row is built on the guest stack (SP lowered by 0x1C):
- *   +0x00..+0x13  five u16 tile slots, each duplicated at +0x0A
- *   +0x14         the clamped value (spill slot, as in the original)
- * The slots are pre-filled with a blank tile pair, then digit glyphs are
- * written right-to-left over them.  Values >= 11 draw a single glyph taken
- * from a tile bank shifted 0x1000 indices further in; smaller values are
- * converted to packed BCD first and drawn digit by digit.
- */
-void draw_value_as_tiles(u32 value, u32 entry_r4) {
-    /* register form: the scratch row must live at the guest SP because
-     * blitTileBlockToRowBuffer is handed that exact stack address (r2 = sp),
-     * so SP is lowered and restored around the build instead of using a
-     * plain C array. */
-    SP -= 0x1C;
+enum {
+    MAX_DRAWN_VALUE = 11,          /* larger values are drawn as this one */
+    MAX_VALUE_TILE_BANK = 1 << 12, /* its glyph sits this many tiles further in */
+    BLANK_DIGIT = 10,              /* glyph index of the empty digit */
+    DRAWN_DIGIT_SLOTS = 5,
+    NUMBER_COLUMN = 16,
+    NUMBER_ROW = 6,
+    GLYPH_TILES = 2, /* each glyph is two tiles high */
+    DECIMAL_DIGIT_BITS = 4,
+    DECIMAL_DIGIT_MASK = 0xF
+};
 
-    u32 clamped = ((s32)value > (s32)MAX_DRAWN_VALUE) ? MAX_DRAWN_VALUE : value;
-    ST32(SP + 0x14, clamped);
+/* Draw a small number as tile glyphs, right-aligned in five digit slots. Values of 11 and
+ * more have a glyph of their own. */
+void draw_value_as_tiles(u32 value) {
+    u16 tiles[GLYPH_TILES][DRAWN_DIGIT_SLOTS];
+    bool is_maximum = (s32)value >= MAX_DRAWN_VALUE;
+    u32 bank = is_maximum ? NUMBER_TILE_BANK + MAX_VALUE_TILE_BANK : NUMBER_TILE_BANK;
+    u32 digits = is_maximum ? MAX_DRAWN_VALUE : bcd_convert_memory_bcdConvert(value, 0, 0).packed_digits;
+    u32 digit_count = is_maximum ? 1 : count_hex_digits_countHexDigits_8000C5C(digits);
 
-    /* Pre-fill every slot, both copies, with a blank tile pair. */
-    u32 blank = NUMBER_TILE_BANK + 0x14;
-    u32 slot = SP;
-    for (s32 i = 0; i < 5; i++) {
-        ST16(slot, blank);
-        ST16(slot + 0xA, blank + 1);
-        slot += 2;
+    for (u32 i = 0; i < DRAWN_DIGIT_SLOTS; i++) {
+        tiles[0][i] = NUMBER_TILE_BANK + BLANK_DIGIT * GLYPH_TILES;
+        tiles[1][i] = tiles[0][i] + 1;
     }
 
-    u32 bank;
-    u32 digits;
-    s32 digit_count;
-    if ((s32)clamped >= (s32)MAX_DRAWN_VALUE) {
-        /* 11: a single glyph from the bank 0x1000 tile indices further in. */
-        bank = NUMBER_TILE_BANK + (1u << 12);
-        digits = MAX_DRAWN_VALUE;
-        digit_count = 1;
-    } else {
-        digits = call_memory_bcdConvert(clamped); /* packed BCD value */
-        digit_count = (s32)call_countHexDigits_8000C5C(digits);
-        bank = NUMBER_TILE_BANK;
-    }
-
-    /* Write the digit glyphs right-to-left; each slot's second copy gets
-     * the following tile (glyph + 1). */
-    u32 dst = SP + 8;
+    u32 slot = DRAWN_DIGIT_SLOTS - 1;
     do {
-        u32 glyph = (digits & 0xF) * 2 + bank;
-        ST16(dst, glyph);
-        ST16(dst + 0xA, glyph + 1);
-        digits >>= 4;
-        dst -= 2;
+        tiles[0][slot] = bank + (digits & DECIMAL_DIGIT_MASK) * GLYPH_TILES;
+        tiles[1][slot] = tiles[0][slot] + 1;
+        digits >>= DECIMAL_DIGIT_BITS;
+        slot--;
         digit_count--;
-    } while (digit_count > 0);
+    } while ((s32)digit_count > 0);
 
-    /* Blit the finished row: 16x6 area, five tile pairs, 2 rows apart. */
-    call_blitTileBlockToRowBuffer_802C4B6(0x10, 6, G(u16, SP), 5, 2);
-
-    SP += 0x1C;
-    /* register form: the blit wrapper passes r4 = 2 as an argument and the
-     * callee keeps it, so the guest's r4 is left at 2, while the original
-     * pops its saved r4 back over it.  No wrapper returns r4, so typed C
-     * has no way to obtain and restore the entry value. */
-    R4 = entry_r4;
+    copy_tile_block_rows(NUMBER_COLUMN, NUMBER_ROW, &tiles[0][0], DRAWN_DIGIT_SLOTS, GLYPH_TILES);
 }
 
-/* battle_drawCounterDigitsToRow_802C6EC(r0 = value to draw)
- * r4-r6 are callee-saved (the original pushes/pops them); r7 ends as the
- * blit helper leaves it. */
+/* battle_drawCounterDigitsToRow_802C6EC(r0 = value to draw); r4-r6 are kept */
 Next battle_drawCounterDigitsToRow_802C6EC(void) {
-    draw_value_as_tiles(R0, R4);
+    draw_value_as_tiles(R0);
     RETURN_TO_CALLER();
 }
 
@@ -16386,17 +16206,7 @@ call_getEntryPtr_2036120_1D0_802E070_battle_processSelectedChip(u32 r0) {
         G(Rec_commit_network_chip_entry, R0)};
 }
 
-EntryProbeResult probe_entry(u32 selector, u32 entry_r7);
-typedef struct {
-    u32 value;
-    u32 value2;
-} call_sub_802E558_result;
-/* generated wrapper: battle_getValidChipIdAtR7_802E558 calls its typed function probe_entry directly (C values, no guest registers) */
-static inline call_sub_802E558_result call_sub_802E558(u32 selector, u32 r7) {
-    EntryProbeResult result = probe_entry(selector, r7);
-    return (call_sub_802E558_result){result.r0, result.r1};
-}
-
+EntryProbeResult probe_entry(u32 side);
 BattlePauseQuery query_battle_paused(void);
 /* generated wrapper: battle_isPaused calls its typed function query_battle_paused directly (C values, no guest registers) */
 static inline u32 call_battle_isPaused(void) {
@@ -16662,11 +16472,14 @@ static void select_standard_chip(u32 side, Rec_commit_network_chip_entry *entry,
  * skips the rest of the update; the caller stores the last selection afterwards.
  * unmet_cost: see select_standard_chip. */
 static void select_chip(u32 side, Rec_commit_network_chip_entry *entry, u32 *unmet_cost) {
-    call_sub_802E558_result sel = call_sub_802E558(side, (uintptr_t)entry);
-    u32 chip = sel.value & 0x1FF;
+    EntryProbeResult sel = probe_entry(side);
+    if (sel.chip_id_limit != 0) {
+        *unmet_cost = sel.chip_id_limit;
+    }
+    u32 chip = sel.chip_id & 0x1FF;
     /* Second result of battle_getValidChipIdAtR7_802E558, kept in a stack slot in the original.
      * Nonzero means the selection is already reserved, so the checks are skipped. */
-    u32 reserved = sel.value2;
+    u32 reserved = sel.byte_offset;
     entry->unk_24 = chip;
 
     if (call_battle_isPaused() != 0) {
@@ -17301,75 +17114,38 @@ Next zeroFill_802E544(void) {
 }
 
 /* ── battle_getValidChipIdAtR7_802E558 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
-/* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
-static inline void call_getEntryPtr_2036120_1D0_802E070_sub_802E558(u32 index) {
-    entry_slot_address(index, (u8 *)&unk_2036120);
-}
+u32 zero_if_above_threshold(u32 value);
 
-typedef struct {
-    u32 r0, r2;
-} call_sub_802E1B4_result;
-/* register form: generated wrapper: sub_zeroIfAbove0x139_802E1B4 has no typed C interface yet */
-static inline call_sub_802E1B4_result call_sub_802E1B4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_zeroIfAbove0x139_802E1B4);
-    return (call_sub_802E1B4_result){R0, R2};
-}
+enum {
+    NO_CHIP_ID = 0xFFFF,        /* the entry holds no chip */
+    HIGHEST_CHIP_ID = 0x139,    /* limit used by the chip ID check */
+    FALLBACK_BYTE_OFFSET = 0x4C /* entry offset handed back when there is no valid chip */
+};
 
-/* battle_getValidChipIdAtR7_802E558: r0 = selector. Looks up the entry at r7 and returns 0, or the
- * non-zero result of sub_zeroIfAbove0x139_802E1B4 when the entry's word at +0x2C is not 0xFFFF
- * and that call succeeds. Returns r1 = 0x4C on the fall-through path, else 0.
- * The original restores r6 and r7 on return, so the adapter puts r7 back. */
+/* Return the chip ID of a battle side's entry if it is a valid one. */
+EntryProbeResult probe_entry(u32 side) {
+    /* the entry, laid out as this function uses it */
+    const Rec_probe_entry_entry *entry =
+        (const Rec_probe_entry_entry *)entry_slot_address(side, (u8 *)&unk_2036120).sum;
+    EntryProbeResult result = {0, FALLBACK_BYTE_OFFSET, 0};
 
-/* register form: getEntryPtr_2036120_1D0_802E070 leaves its entry pointer in r7
- * rather than returning it as a C value, and the code below reads the entry's
- * fields through that pointer, so R7 is read right after the wrapper call. */
-static Rec_probe_entry_entry *get_entry_pointer(u32 selector) {
-    call_getEntryPtr_2036120_1D0_802E070_sub_802E558(selector);
-    return G(Rec_probe_entry_entry, R7);
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static EntryProbeResult probe_entry_inner(u32 selector, u32 entry_r7) {
-    EntryProbeResult res;
-    Rec_probe_entry_entry *entry = get_entry_pointer(selector);
-    u32 word = entry->unk_2C;
-
-    /* 0xFFFF marks an unused entry; otherwise ask sub_zeroIfAbove0x139_802E1B4 about it. */
-    if (word != 0xFFFF) {
-        call_sub_802E1B4_result check = call_sub_802E1B4(word);
-        if (check.r0 != 0) {
-            res.r0 = check.r0;
-            res.r1 = 0;
-            return res;
+    if (entry->unk_2C != NO_CHIP_ID) {
+        result.chip_id = zero_if_above_threshold(entry->unk_2C);
+        result.chip_id_limit = HIGHEST_CHIP_ID;
+        if (result.chip_id != 0) {
+            result.byte_offset = 0;
         }
     }
 
-    /* Fall-through path: the original's byte load at +0x4C only sets flags
-     * that are then discarded, so it is omitted. */
-    res.r0 = 0;
-    res.r1 = 0x4C;
-    return res;
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-EntryProbeResult probe_entry(u32 selector, u32 entry_r7) {
-    u32 kept_r7 = R7;
-    /* the guest calls below take these registers from here */
-    R7 = entry_r7;
-    EntryProbeResult closed_result = probe_entry_inner(selector, entry_r7);
-    R7 = kept_r7;
-    return closed_result;
+    return result;
 }
 
 Next battle_getValidChipIdAtR7_802E558(void) {
-    u32 caller_r7 = R7;
-    EntryProbeResult res = probe_entry(R0, R7);
-    R0 = res.r0;
-    R1 = res.r1;
-    R7 = caller_r7;
+    EntryProbeResult result = probe_entry(R0);
+    R0 = result.chip_id;
+    R1 = result.byte_offset;
+    R2 = set_or_kept(result.chip_id_limit != 0, result.chip_id_limit, R2);
     RETURN_TO_CALLER();
 }
 
@@ -17811,92 +17587,43 @@ Next battle_getChipUseDelay_802E69C(void) {
 }
 
 /* ── battle_shuffleRecordHwordList_802E6EC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 *battle_recordAddress(u32 index);
-/* generated wrapper: battle_lookupRecordByIndex_802E490 calls its typed function battle_recordAddress directly (C values, no guest registers) */
-static inline u32 call_battle_lookupRecordByIndex_802E490_sub_802E6EC(u32 index) {
-    return (u32)(uintptr_t)battle_recordAddress(index);
-}
-
-u32 fill_halfwords_HalfwordFill(u32 dest, u32 halfword_count, u32 fill_value);
-/* generated wrapper: HalfwordFill calls its typed function fill_halfwords_HalfwordFill directly (C values, no guest registers) */
-static inline void call_HalfwordFill(u32 dest, u32 halfword_count, u32 fill_value) {
-    fill_halfwords_HalfwordFill(dest, halfword_count, fill_value);
-}
-
 void shuffle_hword_pair(u16 *base, u32 divisor, u32 count);
-/* generated wrapper: ShuffleHwordList_PrimaryRNG calls its typed function shuffle_hword_pair directly (C values, no guest registers) */
-static inline void call_ShuffleHwordList_PrimaryRNG(u16 *base, u32 divisor, u32 count) {
-    shuffle_hword_pair(base, divisor, count);
-}
 
-#define HWORD_EMPTY 0xFFFF /* empty record slot, and the end marker of the list */
+enum {
+    HWORD_EMPTY = 0xFFFF, /* empty record slot, and the end marker of the list */
+    FIXED_SLOT_COUNT = 3,
+    MAX_RECORD_HWORDS = 30
+};
 
-/* Gathers the live halfwords of record[index] (three fixed slots at +0/+2/+4, then a
- * list at +6 that ends at 0xFFFF), shuffles them, and writes them back in the same slots.
- * Returns the leftover count r3: 0 if nothing was live, otherwise -1 (the tail loop
- * always ends by counting below zero). */
+/* Shuffle the live halfwords of a record (three fixed slots, then a list up to an end
+ * marker). Empty fixed slots stay empty. Returns 0 if nothing was live, else -1. */
 u32 rebuild_record(u32 index) {
-    /* register form: the scratch list lives in this stack frame and its guest address is
-     * passed to the fill/shuffle routines, so SP is lowered around the calls. */
-    SP -= 0x4C;
-    u32 scratch = SP;
-
-    u32 record = call_battle_lookupRecordByIndex_802E490_sub_802E6EC(index);
-    call_HalfwordFill(scratch, 0x3C, HWORD_EMPTY);
-
-    /* Gather the live entries into the scratch list. */
+    u16 *record = (u16 *)battle_recordAddress(index);
+    u16 live[MAX_RECORD_HWORDS];
     u32 count = 0;
-    for (u32 offset = 0; offset < 6; offset += 2) {
-        u16 value = LD16(record + offset);
-        if (value != HWORD_EMPTY) {
-            ST16(scratch + count * 2, value);
-            count++;
+
+    for (u32 i = 0; i < FIXED_SLOT_COUNT || record[i] != HWORD_EMPTY; i++) {
+        if (record[i] != HWORD_EMPTY) {
+            live[count++] = record[i];
         }
     }
-    for (u32 addr = record + 6; LD16(addr) != HWORD_EMPTY; addr += 2) {
-        ST16(scratch + count * 2, LD16(addr));
-        count++;
+    if (count == 0) {
+        return 0;
     }
 
-    u32 left = count;
+    shuffle_hword_pair(live, count, count);
 
-    if (count != 0) {
-        /* The shuffle works in place on the scratch list; the record pointer is still
-         * the one looked up above. */
-        call_ShuffleHwordList_PrimaryRNG(G(u16, scratch), count, count);
-
-        /* Write the shuffled values back into the fixed slots that were occupied. */
-        u32 cursor = scratch;
-        for (u32 offset = 0; offset < 6; offset += 2) {
-            if (LD16(record + offset) != HWORD_EMPTY) {
-                ST16(record + offset, LD16(cursor));
-                cursor += 2;
-                left--;
-            }
-        }
-
-        /* Write the remaining values into the list tail. The loop exits when the
-         * count goes below zero, which leaves the count at -1. */
-        u32 dest = record + 6;
-        while (true) {
-            u16 value = LD16(cursor);
-            left--;
-            if ((s32)left < 0) {
-                break;
-            }
-            ST16(dest, value);
-            dest += 2;
-            cursor += 2;
+    u32 used = 0;
+    for (u32 i = 0; used < count; i++) {
+        if (i >= FIXED_SLOT_COUNT || record[i] != HWORD_EMPTY) {
+            record[i] = live[used++];
         }
     }
-
-    SP += 0x4C;
-    return left;
+    return -1;
 }
 
-/* battle_shuffleRecordHwordList_802E6EC(r0 = record index) -> r3 (leftover count).
- * The original pops r6 on return, so r6 is left exactly as the caller set it and is not written. */
+/* battle_shuffleRecordHwordList_802E6EC(r0 = record index) -> r3 */
 Next battle_shuffleRecordHwordList_802E6EC(void) {
     R3 = rebuild_record(R0);
     RETURN_TO_CALLER();
@@ -18008,37 +17735,15 @@ Next battle_tickRecordListShuffle_802E790(void) {
 }
 
 /* ── battle_enter802E834WithR7Zero_802E82A ── */
-/* register form: the original pushes {r4-r7,lr} and branches into loc_802E834,
- * which works on that stack frame and pops it. The frame must be on the guest
- * stack, and r0, r1, r4, r5 and r6 pass through to the loop unchanged.
- * The body of loc_802E834 was not provided, so its behaviour is left entirely to it. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void run_loop_from_zero(u32 entry_r0, u32 entry_r1, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
-    /* the guest calls below take these registers from here */
-    R0 = entry_r0;
-    R1 = entry_r1;
-    R4 = entry_r4;
-    R5 = entry_r5;
-    R6 = entry_r6;
-    R7 = entry_r7;
-    u32 return_address = LR;
+ChipCountResult_getRemainingChipCount count_remaining_chips(u32 entry_index, u32 chip_index, bool commit_increment);
 
-    SP -= 20;
-    ST32(SP, R4);
-    ST32(SP + 4, R5);
-    ST32(SP + 8, R6);
-    ST32(SP + 12, R7);
-    ST32(SP + 16, return_address);
-
-    R7 = 0;                  /* starting value for the loop at loc_802E834 */
-    GUEST_CALL(loc_802E834); /* leaves r0, r2, r6, r7 and releases the frame */
-
-    LR = return_address;
-}
-
-/* battle_enter802E834WithR7Zero_802E82A(r0, r1, r4, r5, r6, r7) -> r0, r2, r6, r7 (all left by loc_802E834) */
+/* battle_enter802E834WithR7Zero_802E82A(r0 = entry, r1 = chip) -> r0 = copies left, r2 = count; commits nothing */
 Next battle_enter802E834WithR7Zero_802E82A(void) {
-    run_loop_from_zero(R0, R1, R4, R5, R6, R7);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    ChipCountResult_getRemainingChipCount chips = count_remaining_chips(R0, R1, false);
+    R0 = chips.remaining;
+    R2 = chips.count;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -21211,7 +20916,9 @@ Next battle_getPanelBehindSideObject_802EEC4(void) {
 /* ── battle_dispatchDestroyEvents_802EF5C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 is_battle_flag_0x40_set(void);
-enum { CHECKED_BATTLE_FLAG = 0x40 };
+FrontSearchResult pick_front_object_for_side(u32 side, u32 carried, BattleObject *self);
+
+enum { CHECKED_BATTLE_FLAG = 0x40, FIRST_DESTROY_EVENT = 0, SECOND_DESTROY_EVENT = 1 };
 
 /* generated wrapper: battle_testFlag0x40_800A8F8 calls its typed function is_battle_flag_0x40_set directly (C values, no guest registers) */
 static inline u32 call_battle_testFlag0x40_800A8F8(u32 *checked_battle_flag) {
@@ -21219,66 +20926,42 @@ static inline u32 call_battle_testFlag0x40_800A8F8(u32 *checked_battle_flag) {
     return is_battle_flag_0x40_set();
 }
 
-typedef struct {
-    u32 result;
-    u32 aux1;
-    u32 aux2;
-    u32 aux4;
-    u32 object_state;
-    u32 aux6;
-    u32 aux7;
-    bool z, n, c, v;
-} call_sub_802EF74_result;
-/* register form: generated wrapper: battle_repickFrontObjectForEntry_802EF74 has no typed C interface yet */
-static inline call_sub_802EF74_result call_sub_802EF74(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_repickFrontObjectForEntry_802EF74);
-    return (call_sub_802EF74_result){
-        R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
 /* battle_dispatchDestroyEvents_802EF5C: 0802EF5C-0802EF74 THUMB
- * If battle_testFlag0x40_800A8F8 reports the flag set, runs battle_repickFrontObjectForEntry_802EF74 for
- * destroy event 0 and then event 1. The second call receives the object state
- * the first call left.
- *
- * Flags: from the compare of the test's result with 0 when it is not set, else as the last
- * battle_repickFrontObjectForEntry_802EF74 call left them. */
+ * If battle flag 0x40 is set, repicks the front object for destroy event 0 and
+ * then for destroy event 1, on behalf of the object being destroyed. */
 
-/* checked_battle_flag is set from the last is_battle_flag_0x40_set call. */
-DispatchDestroyResult dispatch_destroy_events_with_checked_battle_flag(BattleObject *dispatch_state_ptr,
-                                                                       u32 *checked_battle_flag) {
-    u32 dispatch_state = (u32)(uintptr_t)dispatch_state_ptr;
+/* search_detail ends as the tested flag bit when the flag is clear, else as the
+ * secondary value of the second front object search. */
+DispatchDestroyResult dispatch_destroy_events_with_checked_battle_flag(BattleObject *object, u32 *search_detail) {
     DispatchDestroyResult res;
-    u32 flag = call_battle_testFlag0x40_800A8F8(checked_battle_flag);
+    u32 flag = call_battle_testFlag0x40_800A8F8(search_detail);
 
-    if (flag == 0u) {
-        /* Nothing queued: the result stays 0 and the flags come from a compare with 0. */
+    if (flag == 0) {
+        /* Flag clear: nothing to do, the result stays 0. */
         res.result = flag;
-        res.cmp_lhs = flag; /* equals 0 on this path */
-        res.cmp_rhs = 0u;
-        SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs); /* register form: the other path keeps the callee's flags */
+        res.cmp_lhs = flag;
+        res.cmp_rhs = 0;
         return res;
     }
 
-    /* Flag set: run destroy event 0, then destroy event 1. */
-    call_sub_802EF74_result first = call_sub_802EF74(0u, dispatch_state);
-    call_sub_802EF74_result second = call_sub_802EF74(1u, first.object_state);
+    /* The carried comparison value is not used by this function's callers. */
+    pick_front_object_for_side(FIRST_DESTROY_EVENT, 0, object);
+    FrontSearchResult second = pick_front_object_for_side(SECOND_DESTROY_EVENT, 0, object);
 
-    res.result = second.result;
-    res.cmp_lhs = second.result; /* not used: the flags are the callee's */
-    res.cmp_rhs = 0u;
+    *search_detail = second.secondary;
+    res.result = second.value;
+    res.cmp_lhs = second.value;
+    res.cmp_rhs = 0;
     return res;
 }
 
-/* The same for callers that do not need checked_battle_flag. */
-DispatchDestroyResult dispatch_destroy_events(BattleObject *dispatch_state) {
-    u32 checked_battle_flag = 0;
-    return dispatch_destroy_events_with_checked_battle_flag(dispatch_state, &checked_battle_flag);
+/* The same for callers that do not need the search detail. */
+DispatchDestroyResult dispatch_destroy_events(BattleObject *object) {
+    u32 search_detail = 0;
+    return dispatch_destroy_events_with_checked_battle_flag(object, &search_detail);
 }
 
-/* battle_dispatchDestroyEvents_802EF5C(r5, r10, lr) -> r0, nz, c, v */
+/* battle_dispatchDestroyEvents_802EF5C(r5, r10, lr) -> r0, r1 */
 Next battle_dispatchDestroyEvents_802EF5C(void) {
     DispatchDestroyResult res = dispatch_destroy_events_with_checked_battle_flag(G(BattleObject, R5), &R1);
     R0 = res.result;

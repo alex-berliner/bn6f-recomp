@@ -34,7 +34,7 @@ Next sub_80950B8(void) {
 }
 
 /* ── cutscene_copyRow2To2001130_80950C8 ── */
-void copy_oam_template(u32 index);
+u8 copy_oam_template(u32 index);
 
 enum {
     CUTSCENE_OAM_TEMPLATE_ROW = 2, /* template table row that this cutscene step loads */
@@ -56,7 +56,7 @@ Next cutscene_copyRow2To2001130_80950C8(void) {
 
 /* ── copyOamEntryToHeader ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void copy_oam_template(u32 index);
+u8 copy_oam_template(u32 index);
 /* generated wrapper: copyOamEntry_80AA004 calls its typed function copy_oam_template directly (C values, no guest registers) */
 static inline void call_copyOamEntry_80AA004(u32 index) {
     copy_oam_template(index);
@@ -79,7 +79,7 @@ Next copyOamEntryToHeader(void) {
 
 /* ── copy_setHeaderTemplateRow1 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void copy_oam_template(u32 index);
+u8 copy_oam_template(u32 index);
 /* generated wrapper: copyOamEntry_80AA004 calls its typed function copy_oam_template directly (C values, no guest registers) */
 static inline void call_copyOamEntry_80AA004_copy_setHeaderTemplateRow1(u32 index) {
     copy_oam_template(index);

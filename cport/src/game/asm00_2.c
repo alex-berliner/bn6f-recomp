@@ -338,105 +338,57 @@ Next battle_applyEnemyChipDeduction(void) {
 }
 
 /* ── battle_getChipUseParams_800EF02 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index);
-/* generated wrapper: unpackVerActorTyAndAIIdx_800F29C calls its typed function unpack_ver_actor_type_and_ai_index directly (C values, no guest registers) */
-static inline u32 call_unpackVerActorTyAndAIIdx_800F29C_sub_800EF02(u32 enemy_index) {
-    return unpack_ver_actor_type_and_ai_index(enemy_index).actor_type;
-}
-
 ChipBonus_battle_chipElementWeaknessBonus_800EF34 chip_element_weakness_bonus(u32 chip, u32 style_arg,
                                                                               BattleObject *battle_object);
-typedef struct {
-    u32 damage;
-    u32 kind;
-} call_battle_chipElementWeaknessBonus_800EF34_result_sub_800EF02;
-/* generated wrapper: battle_chipElementWeaknessBonus_800EF34 calls its typed function chip_element_weakness_bonus directly (C values, no guest registers) */
-static inline call_battle_chipElementWeaknessBonus_800EF34_result_sub_800EF02
-call_battle_chipElementWeaknessBonus_800EF34_sub_800EF02(u32 chip, u32 style_arg, BattleObject *battle_object) {
-    ChipBonus_battle_chipElementWeaknessBonus_800EF34 result =
-        chip_element_weakness_bonus(chip, style_arg, battle_object);
-    return (call_battle_chipElementWeaknessBonus_800EF34_result_sub_800EF02){result.damage, result.kind};
-}
+ChipEffectResult dispatch_chip_effect(u32 which_chip, u32 alliance, u32 leftover);
 
-typedef struct {
-    u32 r0, r4, r6, r8, r9, r10, r11, r12;
-} call_battle_chipEffectDispatcher_80109A4_result_sub_800EF02;
-/* register form: generated wrapper: battle_chipEffectDispatcher_80109A4 has no typed C interface yet */
-static inline call_battle_chipEffectDispatcher_80109A4_result_sub_800EF02
-call_battle_chipEffectDispatcher_80109A4_sub_800EF02(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_chipEffectDispatcher_80109A4);
-    return (call_battle_chipEffectDispatcher_80109A4_result_sub_800EF02){R0, R4, R6, R8, R9, R10, R11, R12};
-}
+enum { ACTOR_TYPE_WITH_CHIP_EFFECTS = 2, NO_STYLE_ARGUMENT = 0, UNUSED_EFFECT_LEFTOVER = 0 };
 
-/* The four result registers, plus what is needed to rebuild the flags:
- * C/V come from comparing cmpLeft with cmpRight, N/Z from nzValue. */
-
-enum { ACTOR_TYPE_WITH_CHIP_EFFECTS = 2 };
-
-/* Apply the element weakness bonus to a chip, then run its chip effects. */
-/* register form: the original holds the chip ID in r6 across both calls and uses whatever r6
- * the callees leave behind (as the dispatcher's argument and as the result); r5-r7 are then
- * restored, as by the original's pop */
+/* Apply the element weakness bonus to a chip, then run its chip effects.
+ * Reports the chip ID, the chip's value, and the bonus damage and element. */
 static ActorChipInfo evaluate_actor_chip(u32 chipId, BattleObject *object) {
-    ActorChipInfo info;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
+    ChipBonus_battle_chipElementWeaknessBonus_800EF34 bonus =
+        chip_element_weakness_bonus(chipId, NO_STYLE_ARGUMENT, object);
+    /* the dispatcher's leftover scratch value is not part of this function's result */
+    ChipEffectResult effect = dispatch_chip_effect(chipId, object->Alliance, UNUSED_EFFECT_LEFTOVER);
+    ActorChipInfo info = {chipId, effect.value, bonus.damage, bonus.kind};
 
-    R6 = chipId;
-    call_battle_chipElementWeaknessBonus_800EF34_result_sub_800EF02 bonus =
-        call_battle_chipElementWeaknessBonus_800EF34_sub_800EF02(chipId, 0, object);
-    call_battle_chipEffectDispatcher_80109A4_result_sub_800EF02 effect =
-        call_battle_chipEffectDispatcher_80109A4_sub_800EF02(R6, LD8((u32)(uintptr_t)object + oBattleObject_Alliance));
-
-    info.r0 = effect.r6;
-    info.r1 = effect.r0;
-    info.r2 = bonus.damage;
-    info.r3 = bonus.kind;
-    /* C and V clear (0 - 1 borrows without overflow); N/Z follow r0 */
+    /* carry and overflow end up clear (0 compared with 1); negative/zero follow the chip ID */
     info.cmpLeft = 0;
     info.cmpRight = 1;
-    info.nzValue = info.r0;
-
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+    info.nzValue = chipId;
     return info;
 }
 
 /* Get the chip data for a battle object.
  * Actors of type 2 evaluate the requested chip; all others just report the chip they are holding. */
 ActorChipInfo get_actor_chip_info(u32 chipId, BattleObject *object) {
-    ActorChipInfo info;
-    u32 actorType = call_unpackVerActorTyAndAIIdx_800F29C_sub_800EF02(object->NameID);
+    u32 actorType = unpack_ver_actor_type_and_ai_index(object->NameID).actor_type;
 
     if (actorType == ACTOR_TYPE_WITH_CHIP_EFFECTS) {
-        info = evaluate_actor_chip(chipId, object);
-    } else {
-        info.r0 = object->Chip;
-        info.r1 = 0;
-        info.r2 = 0;
-        info.r3 = object->ChipsHeld;
-        /* C and V from the actor type check; Z set by the last "mov #0" */
-        info.cmpLeft = actorType;
-        info.cmpRight = ACTOR_TYPE_WITH_CHIP_EFFECTS;
-        info.nzValue = 0;
+        return evaluate_actor_chip(chipId, object);
     }
+
+    /* held chip, no chip value, no bonus damage, number of chips held */
+    ActorChipInfo info = {object->Chip, 0, 0, object->ChipsHeld};
+
+    /* carry and overflow come from the actor type check; the zero flag is set */
+    info.cmpLeft = actorType;
+    info.cmpRight = ACTOR_TYPE_WITH_CHIP_EFFECTS;
+    info.nzValue = 0;
     return info;
 }
 
-/* battle_getChipUseParams_800EF02(r0 = chip ID, r5 = battle object) -> r0, r1, r2, r3, flags */
+/* battle_getChipUseParams_800EF02(r0 = chip ID, r5 = battle object) -> r0, r1, r2 */
 Next battle_getChipUseParams_800EF02(void) {
-    ActorChipInfo info = get_actor_chip_info(R0, G(BattleObject, R5));
+    u32 object = R5, saved_r6 = R6;
+    ActorChipInfo info = get_actor_chip_info(R0, G(BattleObject, object));
     R0 = info.r0;
     R1 = info.r1;
     R2 = info.r2;
-    R3 = info.r3;
-    SET_FLAGS_CMP(info.cmpLeft, info.cmpRight);
-    SET_FLAGS_NZ(info.nzValue);
+    R5 = object;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -1698,7 +1650,7 @@ Next battle_getAllianceList(void) {
 }
 
 /* ── battle_spendAllianceBugfrags_800F4B2 ── */
-u32 take_bugfrags(u32 amount);
+BugfragTaking take_bugfrags(u32 amount);
 InvertResult battle_network_invert(u32 value);
 
 /* Deduct `amount` from the battle object's alliance total. If that alliance is the one
@@ -1717,7 +1669,11 @@ static SpendBugfragsResult spend_and_check_side(u32 amount, BattleObject *object
     *playerSide = side.player_side;
 
     if (side.result == 0) {
-        take_bugfrags(amount);
+        BugfragTaking taking = take_bugfrags(amount);
+        if (taking.intact) {
+            *battleStateAddress = taking.left;
+            *playerSide = (uintptr_t)taking.gameState;
+        }
     }
 
     /* the new alliance total, then two addends whose sum sets carry and leaves overflow clear */
@@ -1982,78 +1938,41 @@ Next ai_checkPanelForDirection(void) {
 }
 
 /* ── battle_getHitSlideDelta ── */
-
 #define HIT_SLIDE_ANY_FLAGS      0xF3000000 /* hit types that cause a slide */
 #define HIT_SLIDE_FORWARD_FLAGS  0xA2000000 /* slide with direction +1 */
 #define HIT_SLIDE_BACKWARD_FLAGS 0x51000000 /* slide with direction -1 */
 
-#define HIT_SLIDE_MODIFIER_COUNT 4
-#define HIT_SLIDE_ENTRY_SIZE     3
-
-/* Choose addition operands that produce the given carry and overflow flags. */
-static void set_flag_operands(HitSlide *slide, bool carry, bool overflow) {
-    if (carry && overflow) {
-        slide->flag_lhs = 0x80000000;
-        slide->flag_rhs = 0x80000000;
-    } else if (carry) {
-        slide->flag_lhs = 0xFFFFFFFF;
-        slide->flag_rhs = 1;
-    } else if (overflow) {
-        slide->flag_lhs = 0x7FFFFFFF;
-        slide->flag_rhs = 1;
-    } else {
-        slide->flag_lhs = 0;
-        slide->flag_rhs = 0;
-    }
-}
+enum { HIT_SLIDE_MODIFIER_COUNT = 4, FIRST_HIT_SLIDE_MODIFIER = 2 /* the lowest modifier bit that names a slide */ };
 
 /* How a battle object slides after being hit, based on its collision flags and the hit modifier. */
-HitSlide get_hit_slide_delta(BattleObject *object, bool carry, bool overflow) {
-    HitSlide slide;
-    CollisionData *collision = object->CollisionDataPtr;
+HitSlide get_hit_slide_delta(BattleObject *object) {
+    const CollisionData *collision = object->CollisionDataPtr;
     u32 flags = collision->FlagsFromCollision | collision->CollisionFlagsAccumulator;
     bool forward = (flags & HIT_SLIDE_FORWARD_FLAGS) != 0;
     bool backward = (flags & HIT_SLIDE_BACKWARD_FLAGS) != 0;
-    u32 modifiers, index;
-    Rec_byte_800F604 *entry;
 
     /* No slide: no slide-causing hit, or hits from both directions. */
     if ((flags & HIT_SLIDE_ANY_FLAGS) == 0 || (forward && backward)) {
-        slide.dx = 0;
-        slide.dy = 0;
-        slide.param = 0;
-        slide.direction = 0;
-        set_flag_operands(&slide, carry, overflow);
-        return slide;
+        return (HitSlide){0};
     }
-    slide.direction = forward ? 1 : (u32)-1;
 
-    /* Find the lowest set modifier bit, starting at bit 2. */
-    modifiers = collision->HitModifierFinal >> 2;
-    for (index = 0; index < HIT_SLIDE_MODIFIER_COUNT; index++) {
-        if ((modifiers >> index) & 1) {
-            break;
+    /* The lowest set modifier bit names the slide. */
+    u32 direction = forward ? 1 : -1;
+    for (u32 i = 0; i < HIT_SLIDE_MODIFIER_COUNT; i++) {
+        if (collision->HitModifierFinal & (1u << (FIRST_HIT_SLIDE_MODIFIER + i))) {
+            const Rec_byte_800F604 *slide = &byte_800F604 + i;
+            return (HitSlide){direction * slide->unk_00, slide->unk_01, slide->unk_02, direction};
         }
     }
 
-    if (index < HIT_SLIDE_MODIFIER_COUNT) {
-        entry = G(Rec_byte_800F604, A_byte_800F604 + index * HIT_SLIDE_ENTRY_SIZE);
-        set_flag_operands(&slide, false, false);
-    } else {
-        /* The original uses the loop counter (4) as the entry address here. */
-        entry = G(Rec_byte_800F604, index);
-        set_flag_operands(&slide, true, false);
-    }
-
-    slide.dx = slide.direction * (u32)entry->unk_00;
-    slide.dy = (u32)entry->unk_01;
-    slide.param = entry->unk_02;
-    return slide;
+    /* Without one the object stays where it is. (The original reads its entry from address 4,
+     * in the BIOS: docs/ORIGINAL_BUGS.md.) */
+    return (HitSlide){0, 0, 0, direction};
 }
 
 /* battle_getHitSlideDelta(r5 = battle object) -> r0, r1, r2, r3 */
 Next battle_getHitSlideDelta(void) {
-    HitSlide slide = get_hit_slide_delta(G(BattleObject, R5), CARRY_FLAG(), OVERFLOW_FLAG());
+    HitSlide slide = get_hit_slide_delta(G(BattleObject, R5));
     R0 = slide.dx;
     R1 = slide.dy;
     R2 = slide.param;
@@ -3182,93 +3101,38 @@ Next battleObject_tryGetNextPanelInFacingDirection_800F964(void) {
 }
 
 /* ── battle_findFirstValidAdjacentPanel_800F998 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 object_read_flags(BattleObject *object);
-/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_sub_800F998(BattleObject *object) {
-    return object_read_flags(object);
-}
-
 DirOffset direction_lookup(u32 index, u32 src_dir);
-typedef struct {
-    u32 dy;
-    u32 dx;
-} call_dirOffsetFromAlliance_800F9DE_result_sub_800F998;
-/* generated wrapper: dirOffsetFromAlliance_800F9DE calls its typed function direction_lookup directly (C values, no guest registers) */
-static inline call_dirOffsetFromAlliance_800F9DE_result_sub_800F998 call_dirOffsetFromAlliance_800F9DE_sub_800F998(
-    u32 index, u32 src_dir) {
-    DirOffset result = direction_lookup(index, src_dir);
-    return (call_dirOffsetFromAlliance_800F9DE_result_sub_800F998){result.dy, result.dx};
-}
+PanelMoveCheck player_object_moving_to_panel_check_with_checked_index(u32 column, u32 row, BattleObject *obj,
+                                                                      u32 *checked_index);
 
-typedef struct {
-    u32 r2, r3, r4, r6, r7;
-    bool z, n;
-} call_playerObjectMovingToPanelValidityRelated_800E618_result_sub_800F998;
-/* register form: generated wrapper: playerObjectMovingToPanelValidityRelated_800E618 has no typed C interface yet */
-static inline call_playerObjectMovingToPanelValidityRelated_800E618_result_sub_800F998
-call_playerObjectMovingToPanelValidityRelated_800E618_sub_800F998(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(playerObjectMovingToPanelValidityRelated_800E618);
-    return (call_playerObjectMovingToPanelValidityRelated_800E618_result_sub_800F998){
-        R2, R3, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+#define OBJECT_FLAG_SKIP_PANEL_SEARCH (1u << 12)
 
-/* Results of the panel search, in the registers the original leaves them in. */
+enum { PANEL_STEP_COUNT = 4 };
 
-#define OBJECT_FLAG_SKIP_PANEL_SEARCH (1u << 12) /* object flag: the search is skipped */
-#define PANEL_STEP_COUNT              4
-
-/* Tries up to four steps of a direction pattern from (x, y) and returns the first
- * step whose panel is valid for the object. On success r0/r1 hold the new position.
- * If no step is valid, r0 = 0 and r1 = the last y tried. If the object carries the
- * skip flag, r0 = 0 and r1 = the flag bit. r2/r3 are those left by the last call
- * made, or the pattern and table address on the flag path. */
+/* Try the four steps of a direction pattern from (x, y) and return the first panel that the
+ * object can move to; its column is 0 if there is none. An object with the skip flag does not
+ * search. */
 PanelSearchResult_sub_800F998 find_reachable_panel(u32 x, u32 y, u32 pattern_index, BattleObject *object) {
-    PanelSearchResult_sub_800F998 out;
-    u32 pattern = LD32(A_byte_800FA00 + (pattern_index << 2)); /* 4 direction bytes */
+    const u32 *pattern = &((const u32 *)(uintptr_t)A_byte_800FA00)[pattern_index];
+    const u8 *directions = (const u8 *)pattern;
+    PanelSearchResult_sub_800F998 found = {0, OBJECT_FLAG_SKIP_PANEL_SEARCH, *pattern, A_byte_800FA00};
 
-    /* register form: the panel-check wrapper passes r2/r3 through to its results when the
-     * panel is not valid, and the wrappers take no r2/r3 arguments, so the guest r2/r3 must
-     * already hold the pattern and table address the original sets before the first call. */
-    R2 = pattern;
-    R3 = A_byte_800FA00;
-
-    u32 object_flags = call_object_getFlag_sub_800F998(object);
-    if (object_flags & OBJECT_FLAG_SKIP_PANEL_SEARCH) {
-        out.panel_x = 0;
-        out.panel_y_or_skip_flag = OBJECT_FLAG_SKIP_PANEL_SEARCH;
-        out.pattern_or_check_value = pattern;
-        out.table_or_check_value = A_byte_800FA00;
-        return out;
+    if (object_read_flags(object) & OBJECT_FLAG_SKIP_PANEL_SEARCH) {
+        return found;
     }
-
-    u32 px = x, py = y;
     for (u32 step = 0; step < PANEL_STEP_COUNT; step++) {
-        u32 direction = (pattern >> (step * 8)) & 0xFF; /* byte 'step' of the pattern */
-        u32 alliance = LD8((u32)(uintptr_t)object + oBattleObject_Alliance);
-
-        call_dirOffsetFromAlliance_800F9DE_result_sub_800F998 offset =
-            call_dirOffsetFromAlliance_800F9DE_sub_800F998(direction, alliance);
-        px = x + offset.dy;
-        py = y + offset.dx;
-
-        call_playerObjectMovingToPanelValidityRelated_800E618_result_sub_800F998 check =
-            call_playerObjectMovingToPanelValidityRelated_800E618_sub_800F998(px, py, (u32)(uintptr_t)object);
-        out.pattern_or_check_value = check.r2;
-        out.table_or_check_value = check.r3;
-        if (!check.z) { /* panel is valid: this step succeeds */
-            out.panel_x = px;
-            out.panel_y_or_skip_flag = py;
-            return out;
+        DirOffset offset = direction_lookup(directions[step], object->Alliance);
+        u32 column = x + offset.dy;
+        found.panel_y_or_skip_flag = y + offset.dx;
+        if (player_object_moving_to_panel_check_with_checked_index(column, found.panel_y_or_skip_flag, object,
+                                                                   &found.table_or_check_value)
+                .verdict != 0) {
+            found.panel_x = column;
+            break;
         }
     }
-
-    out.panel_x = 0; /* no valid step found */
-    out.panel_y_or_skip_flag = py;
-    return out;
+    return found;
 }
 
 /* battle_findFirstValidAdjacentPanel_800F998(r0 = x, r1 = y, r2 = pattern index, r5 = object) -> r0 r1 r2 r3 */
@@ -7355,7 +7219,7 @@ QueueResult queue_effect_with_head(u32 effect_id, u32 kind, u32 payload, u32 aux
 static inline u32 call_battle_queueEffectRequest_battle_applyInvisibleClear_80106C0(u32 effect_id, u32 kind,
                                                                                     u32 payload, u32 unused_r4,
                                                                                     u32 aux) {
-    return queue_effect_with_head(effect_id, kind, payload, aux).r3;
+    return queue_effect_with_head(effect_id, kind, payload, aux).displaced_object;
 }
 
 enum { INVISIBLE_CLEAR_CHIP_ID = 0x17A }; /* chip ID the clear effect carries */
@@ -8875,18 +8739,18 @@ BattleObject *spawn_paired_objects(u32 spawn_x, u32 parent_tag, u32 spawn_z, Bat
 BattleObject *spawn_object56_with_rom_param(u32 x, u32 variant, u32 z, BattleObject *owner);
 BattleObject *spawn_object56_as_related2(u32 x, u32 kind, u32 z, BattleObject *owner);
 BattleObject *spawn_object56_at_y_offset(u32 x, u32 y_offset, u32 z, BattleObject *owner);
-void battle_spawnObj56Variant104(u32 spawn_param, u32 high_arg, u32 extra_param, BattleObject *owner);
-void spawn_obj56_variant_108(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner);
-void spawn_obj56_from_10a(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner);
-void spawn_related_object56(u32 param1, u32 param2, u32 param3, BattleObject *owner);
-void spawn_related_object2_sub_8011308(u32 spawn_arg1, u32 high_arg, u32 spawn_arg3, BattleObject *owner);
+Object56Spawn battle_spawnObj56Variant104(u32 spawn_param, u32 high_arg, u32 extra_param, BattleObject *owner);
+Object56Spawn spawn_obj56_variant_108(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner);
+Object56Spawn spawn_obj56_from_10a(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner);
+Object56Spawn spawn_related_object56(u32 param1, u32 param2, u32 param3, BattleObject *owner);
+Object56Spawn spawn_related_object2_sub_8011308(u32 spawn_arg1, u32 high_arg, u32 spawn_arg3, BattleObject *owner);
 void spawn_obj56_with_param(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner);
 void spawn_related_object_fwd(u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, BattleObject *owner);
 void spawn_obj56_variant_109(u32 spawner_arg, u32 spawner_high_arg, u32 spawner_last_arg, BattleObject *parent_object);
 void spawn_related_object_10d(u32 x, u32 y, u32 z, BattleObject *owner);
 void spawn_obj56_112(u32 x, u32 y, u32 z, BattleObject *owner);
 ChildSpawn spawn_related_object2_battle_spawnRelatedObject2(u32 x, u32 params_high, u32 variant, BattleObject *object);
-ChildSpawn spawn_related_object2_battle_spawnRelatedObject2Variant2(u32 x, u32 params_high, BattleObject *object);
+ChildSpawn spawn_related_object2_variant2(u32 x, u32 params_high, BattleObject *object);
 ChildSpawn spawn_related_object2(u32 spawnArg, u32 param, BattleObject *parent);
 ChildSpawn spawn_related_object2_variant6(u32 spawnArg, u32 param, BattleObject *object);
 ChildSpawn spawn_related_object2_variant8(BattleObject *object, u32 spawner_arg, u32 halfword_param);
@@ -9004,7 +8868,7 @@ SpawnHelperRest run_spawn_helper(u32 group, u32 kind, u32 spawn_arg, BattleObjec
     case HELPER_KIND_GENERIC_48:
         return rest_of_generic(spawn_related_object2_battle_spawnRelatedObject2(x, spawn_arg, 0, owner));
     case HELPER_KIND_GENERIC_VARIANT_2:
-        return rest_of_generic(spawn_related_object2_battle_spawnRelatedObject2Variant2(x, spawn_arg, owner));
+        return rest_of_generic(spawn_related_object2_variant2(x, spawn_arg, owner));
     case HELPER_KIND_GENERIC_VARIANT_4:
         return rest_of_generic(spawn_related_object2(x, spawn_arg, owner));
     case HELPER_KIND_GENERIC_VARIANT_6:
@@ -9625,7 +9489,7 @@ Next dispatchMode_8011268(void) {
 }
 
 /* ── battle_spawnObj56Variant104_80112E0 ── */
-void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
+Object56Spawn store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
 
 enum {
     OBJ56_VARIANT_SPAWN_ARG = 0x104 /* fixed low spawn argument of this type 0x56 variant */
@@ -9633,20 +9497,22 @@ enum {
 
 /* Spawn the fixed variant of battle object type 0x56 for the owner; the shared
  * helper stores the new object in the owner's RelatedObject2Ptr. */
-void battle_spawnObj56Variant104(u32 spawn_param, u32 high_arg, u32 extra_param, BattleObject *owner) {
-    store_related_object2(OBJ56_VARIANT_SPAWN_ARG, spawn_param, high_arg, extra_param, owner);
+Object56Spawn battle_spawnObj56Variant104(u32 spawn_param, u32 high_arg, u32 extra_param, BattleObject *owner) {
+    return store_related_object2(OBJ56_VARIANT_SPAWN_ARG, spawn_param, high_arg, extra_param, owner);
 }
 
 /* Entry point: the three spawn arguments and the owner are passed through. */
 Next battle_spawnObj56Variant104_80112E0(void) {
     u32 saved_r4 = R4;
-    battle_spawnObj56Variant104(R1, R2, R3, G(BattleObject, R5));
-    R4 = saved_r4;
+    Object56Spawn spawn = battle_spawnObj56Variant104(R1, R2, R3, G(BattleObject, R5));
+    R0 = (u32)(uintptr_t)spawn.linked.spawned, R1 = spawn.linked.header_flags, R2 = spawn.linked.flag_mask;
+    R3 = spawn.z_or_pool_end, R4 = saved_r4;
+    SET_FLAGS_ADD(spawn.linked.nz_value, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_spawnObj56Variant108_80112EA ── */
-void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
+Object56Spawn store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
 
 enum {
     SPAWN_PACKED_VARIANT = 0x108 /* fixed first argument of the type 0x56 spawner for this variant */
@@ -9654,21 +9520,23 @@ enum {
 
 /* Spawn a type 0x56 battle object with the variant 0x108 parameter; the shared spawner stores
  * the new object in the owner's related object slot. The other arguments are forwarded as given. */
-void spawn_obj56_variant_108(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner) {
-    store_related_object2(SPAWN_PACKED_VARIANT, second_arg, high_arg, fourth_arg, owner);
+Object56Spawn spawn_obj56_variant_108(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner) {
+    return store_related_object2(SPAWN_PACKED_VARIANT, second_arg, high_arg, fourth_arg, owner);
 }
 
 /* battle_spawnObj56Variant108_80112EA(r1, r2, r3, r5)
  * Result registers and flags are whatever the spawner leaves. */
 Next battle_spawnObj56Variant108_80112EA(void) {
     u32 saved_r4 = R4;
-    spawn_obj56_variant_108(R1, R2, R3, G(BattleObject, R5));
-    R4 = saved_r4;
+    Object56Spawn spawn = spawn_obj56_variant_108(R1, R2, R3, G(BattleObject, R5));
+    R0 = (u32)(uintptr_t)spawn.linked.spawned, R1 = spawn.linked.header_flags, R2 = spawn.linked.flag_mask;
+    R3 = spawn.z_or_pool_end, R4 = saved_r4;
+    SET_FLAGS_ADD(spawn.linked.nz_value, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_spawnObj56From10a ── */
-void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
+Object56Spawn store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
 
 enum {
     RELATED_OBJECT_LOW_ARG = 0x10A /* low argument this caller gives the object 0x56 spawner */
@@ -9676,20 +9544,22 @@ enum {
 
 /* Spawn battle object type 0x56 linked to the owner, which keeps it in
  * RelatedObject2Ptr. */
-void spawn_obj56_from_10a(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner) {
-    store_related_object2(RELATED_OBJECT_LOW_ARG, second_arg, high_arg, fourth_arg, owner);
+Object56Spawn spawn_obj56_from_10a(u32 second_arg, u32 high_arg, u32 fourth_arg, BattleObject *owner) {
+    return store_related_object2(RELATED_OBJECT_LOW_ARG, second_arg, high_arg, fourth_arg, owner);
 }
 
 /* battle_spawnObj56From10a(r1, r2, r3, r5, lr) -> the spawner's outputs */
 Next battle_spawnObj56From10a(void) {
     u32 saved_r4 = R4;
-    spawn_obj56_from_10a(R1, R2, R3, G(BattleObject, R5));
-    R4 = saved_r4;
+    Object56Spawn spawn = spawn_obj56_from_10a(R1, R2, R3, G(BattleObject, R5));
+    R0 = (u32)(uintptr_t)spawn.linked.spawned, R1 = spawn.linked.header_flags, R2 = spawn.linked.flag_mask;
+    R3 = spawn.z_or_pool_end, R4 = saved_r4;
+    SET_FLAGS_ADD(spawn.linked.nz_value, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_spawnObj56WithArg10C_80112FE ── */
-void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
+Object56Spawn store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
 
 enum {
     OBJECT56_SPAWN_ARG = 0x10C /* first spawn argument this caller passes for the type 0x56 object */
@@ -9697,20 +9567,22 @@ enum {
 
 /* Spawn a type 0x56 battle object linked to the owner, which keeps the new object
  * as its second related object. The other spawn parameters are passed through. */
-void spawn_related_object56(u32 param1, u32 param2, u32 param3, BattleObject *owner) {
-    store_related_object2(OBJECT56_SPAWN_ARG, param1, param2, param3, owner);
+Object56Spawn spawn_related_object56(u32 param1, u32 param2, u32 param3, BattleObject *owner) {
+    return store_related_object2(OBJECT56_SPAWN_ARG, param1, param2, param3, owner);
 }
 
 /* battle_spawnObj56WithArg10C_80112FE(r1, r2, r3, r5): r0-r3 and flags are as the spawn leaves them */
 Next battle_spawnObj56WithArg10C_80112FE(void) {
     u32 saved_r4 = R4;
-    spawn_related_object56(R1, R2, R3, G(BattleObject, R5));
-    R4 = saved_r4;
+    Object56Spawn spawn = spawn_related_object56(R1, R2, R3, G(BattleObject, R5));
+    R0 = (u32)(uintptr_t)spawn.linked.spawned, R1 = spawn.linked.header_flags, R2 = spawn.linked.flag_mask;
+    R3 = spawn.z_or_pool_end, R4 = saved_r4;
+    SET_FLAGS_ADD(spawn.linked.nz_value, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_spawnObj56Param111_8011308 ── */
-void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
+Object56Spawn store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
 
 enum {
     RELATED_OBJECT2_SPAWN_ARG = 0x111, /* first spawn argument this caller uses for the type 0x56 object */
@@ -9719,21 +9591,23 @@ enum {
 /* Spawn a type 0x56 battle object linked to the owner and store it in the
  * owner's RelatedObject2Ptr. The other spawn arguments are passed through
  * unchanged from the caller. */
-void spawn_related_object2_sub_8011308(u32 spawn_arg1, u32 high_arg, u32 spawn_arg3, BattleObject *owner) {
-    store_related_object2(RELATED_OBJECT2_SPAWN_ARG, spawn_arg1, high_arg, spawn_arg3, owner);
+Object56Spawn spawn_related_object2_sub_8011308(u32 spawn_arg1, u32 high_arg, u32 spawn_arg3, BattleObject *owner) {
+    return store_related_object2(RELATED_OBJECT2_SPAWN_ARG, spawn_arg1, high_arg, spawn_arg3, owner);
 }
 
 /* battle_spawnObj56Param111_8011308(r1, r2, r3 = spawn arguments, r5 = owner): whatever the spawn
  * leaves in the other registers and flags is the result. */
 Next battle_spawnObj56Param111_8011308(void) {
     u32 saved_r4 = R4;
-    spawn_related_object2_sub_8011308(R1, R2, R3, G(BattleObject, R5));
-    R4 = saved_r4;
+    Object56Spawn spawn = spawn_related_object2_sub_8011308(R1, R2, R3, G(BattleObject, R5));
+    R0 = (u32)(uintptr_t)spawn.linked.spawned, R1 = spawn.linked.header_flags, R2 = spawn.linked.flag_mask;
+    R3 = spawn.z_or_pool_end, R4 = saved_r4;
+    SET_FLAGS_ADD(spawn.linked.nz_value, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_spawnObj56Param105_8011312 ── */
-void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
+Object56Spawn store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
 
 /* Spawn parameter that object-56 spawns take as their first argument. Its game-side
  * meaning is not known yet, so it is named by its role in the call only. */
@@ -9754,7 +9628,7 @@ Next battle_spawnObj56Param105_8011312(void) {
 }
 
 /* ── battle_spawnObj56Variant109_801131C ── */
-void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
+Object56Spawn store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
 
 enum {
     SPAWN_OBJ56_VARIANT_109 = 0x109 /* low argument of the object 0x56 spawner for this variant */
@@ -9775,7 +9649,7 @@ Next battle_spawnObj56Variant109_801131C(void) {
 }
 
 /* ── battle_spawnObj56Param10D_8011326 ── */
-void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
+Object56Spawn store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
 
 /* Spawn parameter word this function always passes to the object spawner. */
 #define RELATED_OBJECT_SPAWN_PARAM 0x10D
@@ -9795,7 +9669,7 @@ Next battle_spawnObj56Param10D_8011326(void) {
 }
 
 /* ── battle_spawnRelatedObject_10E_8011330 ── */
-void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
+Object56Spawn store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
 
 /* Object id of the related object that this stub spawns. */
 static const u32 SPAWN_RELATED_OBJECT_ID = 0x10E;
@@ -9816,7 +9690,7 @@ Next battle_spawnRelatedObject_10E_8011330(void) {
 }
 
 /* ── battle_spawnObj56Param112_801133A ── */
-void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
+Object56Spawn store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner);
 
 /* First argument of the type-56 spawn used here. */
 #define SPAWN_OBJ56_PARAM_sub_801133A 0x112
@@ -9836,69 +9710,60 @@ Next battle_spawnObj56Param112_801133A(void) {
 }
 
 /* ── battle_spawnObj56StoreRelatedObject2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3;
-    BattleObject *r5;
-    u32 r6, r7;
-    bool z, n, c, v;
-} call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObj56StoreRelatedObject2;
-/* register form: generated wrapper: battle_spawnObject56LinkedToOwner_80C44A8 has no typed C interface yet */
-static inline call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObj56StoreRelatedObject2
-call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObj56StoreRelatedObject2(u32 r1, u32 r2, u32 r3, u32 r4,
-                                                                                    BattleObject *r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_spawnObject56LinkedToOwner_80C44A8);
-    return (call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObj56StoreRelatedObject2){
-        R0, R1, R2, R3, G(BattleObject, R5), R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+Object56Spawn spawn_and_link_object56(BattleObject *owner, u32 x, u32 y, u32 z, u32 params);
 
-/* Typed body of battle_spawnObj56StoreRelatedObject2: calls the spawn routine with
- * the packed argument (high half-word from r2, low from r0), then stores the object
- * it returns into the owner's RelatedObject2 slot. The owner is taken from the
- * r5 the callee left behind, as the original does. */
-void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObject *owner) {
-    u32 packed_arg = (high_arg << 16) + low_arg;
-    call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObj56StoreRelatedObject2 spawn =
-        call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObj56StoreRelatedObject2(r1, high_arg, r3,
-                                                                                            packed_arg, owner);
-    ST32((uintptr_t)spawn.r5 + oBattleObject_RelatedObject2Ptr, spawn.r0);
+/* Spawns battle object type 0x56 linked to the owner and remembers it as the
+ * owner's second related object. The spawn parameters are packed with y in the
+ * high half-word on top of the low argument. */
+Object56Spawn store_related_object2(u32 low_arg, u32 x, u32 y, u32 z, BattleObject *owner) {
+    u32 packed_params = (y << 16) + low_arg;
+    Object56Spawn spawn = spawn_and_link_object56(owner, x, y, z, packed_params);
+    spawn.owner->RelatedObject2Ptr = spawn.linked.spawned;
+    return spawn;
 }
 
 /* battle_spawnObj56StoreRelatedObject2: 08011344-08011352 THUMB, bn6f asm00_2.s:5646
  * inputs:  r0 r1 r2 r3 r5 lr
- * outputs: nz c v r0 r1 r2 r3 r4 r5 r6 r7 lr
+ * outputs: c r0 r1 r2 r3 r4 r5 r6 r7 lr
  * preserved: r4 r5 r6 r7 */
 Next battle_spawnObj56StoreRelatedObject2(void) {
-    u32 saved_r4 = R4;
-    store_related_object2(R0, R1, R2, R3, G(BattleObject, R5));
-    R4 = saved_r4; /* original pops r4 back to its entry value */
+    Object56Spawn result = store_related_object2(R0, R1, R2, R3, G(BattleObject, R5));
+    R0 = (u32)(uintptr_t)result.linked.spawned;
+    R1 = result.linked.header_flags;
+    R2 = result.linked.flag_mask;
+    R3 = result.z_or_pool_end;
+    SET_FLAGS_ADD(result.linked.nz_value, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_spawnRelatedObject2Variant2 ── */
-/* Variant number each entry point passes to the shared spawn routine. */
-enum { RELATED_OBJECT2_VARIANT2 = 2 };
+enum {
+    RELATED_VARIANT_2 = 2,           /* entry-point variant; only variant 0 also sets an object flag */
+    RELATED_2_SPAWN_PARAMS = 0x0A0C, /* low halfword of the spawn parameter word */
+};
 
-ChildSpawn spawn_related_object2_battle_spawnRelatedObject2(u32 x, u32 params_high, u32 variant, BattleObject *object);
+ChildSpawn spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(u32 x, u32 y, u32 z, u32 params,
+                                                                    BattleObject *parent);
 
-/* Spawn variant 2 of the related object of a battle object and keep it as RelatedObject2Ptr. */
-ChildSpawn spawn_related_object2_battle_spawnRelatedObject2Variant2(u32 x, u32 params_high, BattleObject *object) {
-    return spawn_related_object2_battle_spawnRelatedObject2(x, params_high, RELATED_OBJECT2_VARIANT2, object);
+/* Spawn a t1 battle object (kind 0x47) carrying the caller's halfword parameter and
+ * remember it as the battle object's second related object. Returns the spawn result. */
+ChildSpawn spawn_related_object2_variant2(u32 spawnArg, u32 param, BattleObject *object) {
+    u32 params = RELATED_2_SPAWN_PARAMS | (param << 16);
+    ChildSpawn spawn =
+        spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(spawnArg, 1, RELATED_VARIANT_2, params, object);
+
+    object->RelatedObject2Ptr = spawn.object;
+    return spawn;
 }
 
-/* battle_spawnRelatedObject2Variant2(r1 = x, r2 = halfword param, r5 = battle object) -> r0 to r3, flags */
+/* battle_spawnRelatedObject2Variant2(r1 = spawner arg, r2 = halfword param, r5 = battle object) -> r0 = spawned object */
 Next battle_spawnRelatedObject2Variant2(void) {
-    ChildSpawn spawn = spawn_related_object2_battle_spawnRelatedObject2Variant2(R1, R2, G(BattleObject, R5));
-    SET_FLAGS_CMP(RELATED_OBJECT2_VARIANT2, 0u);
+    u32 savedR4 = R4, object = R5; /* the spawn code can leave both changed */
+    ChildSpawn spawn = spawn_related_object2_variant2(R1, R2, G(BattleObject, object));
     R0 = (u32)(uintptr_t)spawn.object;
-    R1 = spawn.flagsOrListHead;
-    R2 = spawn.flagBitOrFirstVar;
-    R3 = spawn.extra_var1;
+    R1 = spawn.flagsOrListHead, R2 = spawn.flagBitOrFirstVar, R3 = spawn.extra_var1;
+    R4 = savedR4, R5 = object;
+    SET_FLAGS_CMP(RELATED_VARIANT_2, 0); /* the original ends on "cmp variant, #0" */
     RETURN_TO_CALLER();
 }
 
@@ -21695,7 +21560,7 @@ call_callPossiblyGetBattleEmotion_8015B54_battle_aiClassifyChipCategory_8012A38(
                                                                                                     result.mood};
 }
 
-bool pwr_atk_chip_ready(u32 battle_object, u32 force_armed, BattleObject *owner_object);
+bool pwr_atk_chip_ready(u32 chip_id, u32 force_armed, BattleObject *object);
 ChipFullRestoreAiResult chip_matches_hp_full_restore_ai_branch(u32 chip_id, u32 skip_ai_state_check,
                                                                BattleObject *battle_object, u32 entry_flag_mask,
                                                                u32 passthrough);
@@ -21845,88 +21710,55 @@ Next battle_isChipSpecialDarkInvisQualifying_8012ABC(void) {
 }
 
 /* ── battle_isPowerAttackChipArmed_8012AFA ── */
-/* BattleNaviStats bytes read below.  Note the original feeds the byte read with
- * NAVI_STAT_NAVI back in as the handle of the NAVI_STAT_FORM lookup (r0 is never
- * reloaded between the two calls), so the port does the same. */
-#define NAVI_STAT_NAVI 0x29
-#define NAVI_STAT_FORM 0x2C
+AllianceNaviStat read_alliance_navi_stat(BattleObject *battleObject, u32 statOffset);
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 
-/* register form: calls GetBattleNaviStatsByte_AllianceFromBattleObject outside this file, which has no typed C interface yet */
-static u32 navi_stats_byte(u32 battle_object, u32 stat) {
-    R0 = battle_object;
-    R1 = stat;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return R0;
-}
+enum {
+    POWER_NAVI_STAT = 0x29, /* offsets in the navi stats */
+    POWER_FORM_STAT = 0x2C,
+    POWER_NAVI_OR_FORM = 7,
+    POWER_OTHER_FORM = 0x13,
+    POWER_CHIP_KIND = 4,
+    POWER_CHIP_TRAIT = 2,     /* this chip flag must be set */
+    POWER_CHIP_EXCLUDED = 1,  /* and this one clear */
+    POWER_ATTACK_CHARGED = 2, /* state of the AI's power attack */
+    POWER_ATTACK_BUTTON_HELD = 1
+};
 
-/* register form: calls getChip8021DA8 outside this file, which has no typed C interface yet */
-static u32 get_chip_data(u32 which_chip) {
-    R0 = which_chip;
-    GUEST_CALL(getChip8021DA8);
-    return R0;
-}
+/* The chip record's kind byte; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[4];
+    u8 Kind;
+} ChipKindRecord;
 
-/* register form: the original runs its chip-trait tests as "tst r1,r2" and the
- * callers read r2 back afterwards, so the masks have to go into the real
- * register; on paths that never reach the tests r2 keeps the previous guest
- * call's leftover value, which no plain C return value can reproduce */
-static void tst_mask_in_r2(void) {
-}
-
-/* Is the navi's current chip a qualifying "power attack" chip with its trigger
- * armed?  Qualifies only for the special navi ids (7 / 0x13), a chip whose trait
- * byte (chip+9) has bit 0x02 set and bit 0x01 clear and whose kind (chip+4) is 4,
- * and - unless force_armed skips the check - an AI power attack that is in
- * mid-state (2) with its button held (1).  The trait-test masks (2, then 1)
- * stay behind in r2 exactly as in the original. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static bool pwr_atk_chip_ready_inner(u32 battle_object, u32 force_armed, BattleObject *owner_object) {
-    u32 navi = navi_stats_byte(battle_object, NAVI_STAT_NAVI);
-    if (navi != 7) {
-        u32 form = navi_stats_byte(navi, NAVI_STAT_FORM); /* fed the first byte, like the original */
-        if (form != 7 && form != 0x13) {                  /* the two qualifying navi/form ids */
-            return false;
-        }
-    }
-
-    u32 chip = get_chip_data(battle_object);
-    u8 traits = LD8(chip + 9); /* trait bits of the chip */
-    tst_mask_in_r2();
-    if (!(traits & 0x02)) { /* trait bit 1 must be set ... */
-        return false;
-    }
-    tst_mask_in_r2();
-    if (traits & 0x01) { /* ... and trait bit 0 must be clear */
-        return false;
-    }
-    if (LD8(chip + 4) != 4) { /* only chip kind 4 qualifies */
-        return false;
-    }
-
-    if (force_armed != 0) {
+/* Whether the object's navi, or its form, is one that can use the chips of this check. */
+static bool has_power_navi(BattleObject *object) {
+    if (read_alliance_navi_stat(object, POWER_NAVI_STAT).value == POWER_NAVI_OR_FORM) {
         return true;
     }
+    u32 form = read_alliance_navi_stat(object, POWER_FORM_STAT).value;
+    return form == POWER_NAVI_OR_FORM || form == POWER_OTHER_FORM;
+}
 
-    /* otherwise the power attack has to be armed on the owner's AI data */
-    AIData *ai_data = owner_object->AIDataPtr;
-    if (ai_data->PwrAtkState != 2) {
+/* Is the chip one for a power attack of the object's navi, and is that attack ready?
+ * force_armed skips the second question. */
+bool pwr_atk_chip_ready(u32 chip_id, u32 force_armed, BattleObject *object) {
+    if (!has_power_navi(object)) {
         return false;
     }
-    return ai_data->PwrAtkButton == 1;
+
+    const ChipRecord *chip = chip_data_ptr_getChip8021DA8(chip_id).addr;
+    if ((chip->Flags & POWER_CHIP_TRAIT) == 0 || (chip->Flags & POWER_CHIP_EXCLUDED) != 0 ||
+        ((const ChipKindRecord *)chip)->Kind != POWER_CHIP_KIND) {
+        return false;
+    }
+
+    const AIData *ai_data = object->AIDataPtr;
+    return force_armed != 0 ||
+           (ai_data->PwrAtkState == POWER_ATTACK_CHARGED && ai_data->PwrAtkButton == POWER_ATTACK_BUTTON_HELD);
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-bool pwr_atk_chip_ready(u32 battle_object, u32 force_armed, BattleObject *owner_object) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)owner_object;
-    bool closed_result = pwr_atk_chip_ready_inner(battle_object, force_armed, owner_object);
-    R5 = kept_r5;
-    return closed_result;
-}
-
-/* battle_isPowerAttackChipArmed_8012AFA(r0 = battle object, r1 = force-armed flag, r5 = object owning the AI data) -> r0
- * (r2's trait-test mask is written inside via tst_mask_in_r2; r6/r7 are left alone) */
+/* battle_isPowerAttackChipArmed_8012AFA(r0 = chip, r1 = force armed, r5 = battle object) -> r0 */
 Next battle_isPowerAttackChipArmed_8012AFA(void) {
     R0 = pwr_atk_chip_ready(R0, R1, G(BattleObject, R5));
     RETURN_TO_CALLER();

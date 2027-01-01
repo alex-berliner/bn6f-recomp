@@ -298,7 +298,7 @@ void dispatch_pet_menu_scene(void) {
  * saved values are handed back unchanged. */
 Next dispatch_80339CC(void) {
     u32 callerR4 = R4, callerR5 = R5, callerR6 = R6, callerR7 = R7;
-    R8 = run_pet_menu_scene(R6, R8).r8;
+    R8 = run_pet_menu_scene(R6, R8).digit_printed;
     R4 = callerR4, R5 = callerR5, R6 = callerR6, R7 = callerR7;
     RETURN_TO_CALLER();
 }
@@ -515,7 +515,7 @@ Next ow_drawInternetHud(void) {
     u32 object = R5;
     hp_draw_regs hpDigits = draw_internet_hud(G(S2011E30, R5), R6);
     R5 = object;
-    R8 = hpDigits.r8;
+    R8 = hpDigits.digit_printed;
     RETURN_TO_CALLER();
 }
 
@@ -540,7 +540,7 @@ Next onUpdateInInternet_8033B1E(void) {
     u32 entry_self = R5;
     hp_draw_regs digits = update_in_internet(G(S2011E30, R5), R6);
     R5 = entry_self;
-    R8 = digits.r8;
+    R8 = digits.digit_printed;
     RETURN_TO_CALLER();
 }
 
@@ -574,7 +574,7 @@ Next internet_updateOverworldHud(void) {
     u32 hud_address = R5;
     hp_draw_regs out = update_overworld_hud(G(S2011E30, R5), R6);
     R5 = hud_address;
-    R8 = out.r8;
+    R8 = out.digit_printed;
     RETURN_TO_CALLER();
 }
 
@@ -609,7 +609,7 @@ Next internet_redrawOverworldUi(void) {
     u32 ui_state_address = R5;
     hp_draw_regs hp_digits = redraw_overworld_ui(G(S2011E30, R5), R6);
     R5 = ui_state_address;
-    R8 = hp_digits.r8;
+    R8 = hp_digits.digit_printed;
     RETURN_TO_CALLER();
 }
 
@@ -638,7 +638,7 @@ Next ow_drawHudOverlays(void) {
     u32 object = R5;
     hp_draw_regs out = draw_hud_overlays(G(S2011E30, object), R6);
     R5 = object;
-    R8 = out.r8;
+    R8 = out.digit_printed;
     RETURN_TO_CALLER();
 }
 
@@ -670,7 +670,7 @@ Next ow_drawOverworldHud(void) {
     u32 hud_address = R5;
     hp_draw_regs out = draw_overworld_hud(G(S2011E30, R5), R6);
     R5 = hud_address;
-    R8 = out.r8;
+    R8 = out.digit_printed;
     RETURN_TO_CALLER();
 }
 
@@ -1069,10 +1069,10 @@ hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 incomingEaseDir) {
 Next internet_drawHpDigits_8033E0C(void) {
     hp_draw_regs out = draw_hp_digits(G(S2011E30, R5), R6);
     R2 = HP_SPRITE_LAYER; /* left over from the last sprite call */
-    R5 = out.r5;
-    R6 = out.r6;
-    R7 = out.r7;
-    R8 = out.r8;
+    R5 = out.hud_object;
+    R6 = out.ease_direction;
+    R7 = out.last_digit_shift;
+    R8 = out.digit_printed;
     RETURN_TO_CALLER();
 }
 
@@ -1582,12 +1582,11 @@ void run_object_state_tick(Rec_run_object_state_tick_obj *obj);
 void setup_enter_map_after_warp(u32 r4, u32 r6);
 void set_jack_in_step_phase(u8 *step_phase);
 void store_byte_eight_sub_80342E4(S20364C0 *addr);
-MapEnterRegs beginEnterMapOnWarpStep4(Toolkit *toolkit, u32 r4, u32 r6);
+void beginEnterMapOnWarpStep4(void);
 
 /* Run the handler for the current jack-in step and return the caller's kept
- * values. Only the internet map entry step updates mapEnterState. */
-static JackInCallerValues run_jack_in_step(u32 callerFirst, u32 callerSecond, u32 callerThird, u32 callerFourth,
-                                           MapEnterRegs *mapEnterState) {
+ * values. */
+static JackInCallerValues run_jack_in_step(u32 callerFirst, u32 callerSecond, u32 callerThird, u32 callerFourth) {
     JackInCallerValues kept = {callerFirst, callerSecond, callerThird, callerFourth};
     GameState *gameState = eToolkit.GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
@@ -1603,7 +1602,7 @@ static JackInCallerValues run_jack_in_step(u32 callerFirst, u32 callerSecond, u3
             store_byte_eight_sub_80342E4((S20364C0 *)&byte_2011A40);
             break;
         case STEP_ENTER_MAP:
-            *mapEnterState = beginEnterMapOnWarpStep4(&eToolkit, callerFirst, callerThird);
+            beginEnterMapOnWarpStep4();
             break;
         default: /* no such step in the table */
             break;
@@ -1629,13 +1628,13 @@ static JackInCallerValues run_jack_in_step(u32 callerFirst, u32 callerSecond, u3
 }
 
 Next ho_jackIn_80341B6(void) {
-    u32 caller_r9 = R9, caller_r11 = R11;
-    JackInCallerValues kept = run_jack_in_step(R4, R5, R6, R7, (MapEnterRegs *)&R8);
+    u32 kept_r9 = R9, kept_r11 = R11;
+    JackInCallerValues kept = run_jack_in_step(R4, R5, R6, R7);
     R4 = kept.firstKept;
     R5 = kept.secondKept;
     R6 = kept.thirdKept;
     R7 = kept.fourthKept;
-    R9 = caller_r9, R11 = caller_r11;
+    R9 = kept_r9, R11 = kept_r11;
     RETURN_TO_CALLER();
 }
 
@@ -2004,88 +2003,31 @@ Next jackIn_setR5ByteTo8_80342E4(void) {
 }
 
 /* ── map_beginEnterMapOnWarpStep4_80342EC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void zero_fill_vram_zeroFillVRAM(void);
-/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
-static inline void call_zeroFillVRAM_map_beginEnterMapOnWarpStep4_80342EC(void) {
-    zero_fill_vram_zeroFillVRAM();
-}
-
 void zero_fill_bg_tile_id_blocks(void);
-/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
-static inline void call_ZeroFillGFX30025c0_map_beginEnterMapOnWarpStep4_80342EC(void) {
+EnterMapOnWarpResult trigger_enter_map_on_warp(void);
+void navi_80340F6_impl(void);
+
+enum { MAIN_JUMPTABLE_ENTER_MAP = 4, WARP_FADE_TYPE = 0, WARP_FADE_TIME = 0x10 };
+
+/* Last step of the jack-in: clear the screen, then enter the new map and set up its Navi. */
+void beginEnterMapOnWarpStep4(void) {
+    *eToolkit.MainJumptableIndexPtr = MAIN_JUMPTABLE_ENTER_MAP;
+    zero_fill_vram_zeroFillVRAM();
     zero_fill_bg_tile_id_blocks();
+
+    GameState *game_state = eToolkit.GameStatePtr;
+    game_state->EnterMapFadeType = WARP_FADE_TYPE;
+    game_state->EnterMapFadeParam2 = WARP_FADE_TIME;
+    trigger_enter_map_on_warp();
+    navi_80340F6_impl();
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_map_triggerEnterMapOnWarp_8005C04_result;
-/* register form: generated wrapper: map_triggerEnterMapOnWarp_8005C04 has no typed C interface yet */
-static inline call_map_triggerEnterMapOnWarp_8005C04_result call_map_triggerEnterMapOnWarp_8005C04(u32 r4, u32 r6,
-                                                                                                   u32 r7) {
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(map_triggerEnterMapOnWarp_8005C04);
-    return (call_map_triggerEnterMapOnWarp_8005C04_result){R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r8, r9, r10, r11, r12;
-} call_endOfSection_NaviSetup_80340F6_result;
-/* register form: generated wrapper: endOfSection_NaviSetup_80340F6 has no typed C interface yet */
-static inline call_endOfSection_NaviSetup_80340F6_result call_endOfSection_NaviSetup_80340F6(u32 r4, u32 r5, u32 r6,
-                                                                                             u32 r7, u32 r8, u32 r9,
-                                                                                             u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(endOfSection_NaviSetup_80340F6);
-    return (call_endOfSection_NaviSetup_80340F6_result){R1, R2, R3, R8, R9, R10, R11, R12};
-}
-
-/* Mega Man Battle Network 6: begin the enter-map warp, step 4.
- * Resets the jumptable step to 4, clears VRAM and GFX state, sets the
- * enter-map fade parameters, then triggers the warp and runs the section
- * setup for Navi. */
-
-MapEnterRegs beginEnterMapOnWarpStep4(Toolkit *toolkit, u32 r4, u32 r6) {
-    /* Advance the main jumptable to step 4 */
-    u8 *jumptableIndexPtr = toolkit->MainJumptableIndexPtr;
-    *jumptableIndexPtr = 4;
-
-    /* Clear VRAM and the GFX buffers */
-    call_zeroFillVRAM_map_beginEnterMapOnWarpStep4_80342EC();
-    call_ZeroFillGFX30025c0_map_beginEnterMapOnWarpStep4_80342EC();
-
-    /* Set the enter-map fade parameters */
-    GameState *gameState = toolkit->GameStatePtr;
-    gameState->EnterMapFadeType = 0;
-    gameState->EnterMapFadeParam2 = 0x10;
-
-    /* Trigger the warp, then run the section setup with its results */
-    call_map_triggerEnterMapOnWarp_8005C04_result warp =
-        call_map_triggerEnterMapOnWarp_8005C04(r4, r6, (uintptr_t)toolkit);
-    call_endOfSection_NaviSetup_80340F6_result navi =
-        call_endOfSection_NaviSetup_80340F6(warp.r4, warp.r5, warp.r6, warp.r7, warp.r8, warp.r9, warp.r11, warp.r12);
-
-    MapEnterRegs out = {navi.r8, navi.r9, navi.r10, navi.r11, navi.r12};
-    return out;
-}
-
-/* Thin adapter: r10 holds the toolkit pointer, r4 and r6 are the warp arguments. */
+/* map_beginEnterMapOnWarpStep4_80342EC() */
 Next map_beginEnterMapOnWarpStep4_80342EC(void) {
-    MapEnterRegs regs = beginEnterMapOnWarpStep4(G(Toolkit, R10), R4, R6);
-    R8 = regs.r8;
-    R9 = regs.r9;
-    R10 = regs.r10;
-    R11 = regs.r11;
-    R12 = regs.r12;
+    u32 kept_r6 = R6;
+    beginEnterMapOnWarpStep4();
+    R6 = kept_r6;
     RETURN_TO_CALLER();
 }
 
@@ -2301,7 +2243,7 @@ static inline void call_sub_803537C(void) {
     apply_autoinc_event_28();
 }
 
-u32 ow_load_event_gfx_anims_if_flagged(void);
+bool ow_load_event_gfx_anims_if_flagged(void);
 /* generated wrapper: ow_loadEventGfxAnims calls its typed function ow_load_event_gfx_anims_if_flagged directly (C values, no guest registers) */
 static inline void call_sub_80353DA(void) {
     ow_load_event_gfx_anims_if_flagged();
@@ -2651,77 +2593,77 @@ Next cutscene_8034BB8(void) {
 }
 
 /* ── check_playerCanAdvanceForward_8034C36 ── */
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static bool screen_fade_active_sub_8034C36(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return !ZERO_FLAG(); /* Z set when fade is NOT active */
-}
-
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool event_flag_set_sub_8034C36(u32 group, u32 flag) {
-    R0 = group;
-    R1 = flag;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG(); /* Z set when flag is NOT set */
-}
-
-/* register form: calls owPlayer_isBusyOrCutsceneActive_809E462 outside this file, which has no typed C interface yet */
-static bool func_809E462_nonzero(void) {
-    GUEST_CALL(owPlayer_isBusyOrCutsceneActive_809E462);
-    return !ZERO_FLAG(); /* Z set when result is 0 */
-}
-
-/* register form: calls chatbox_mask_eFlags2009F38 outside this file, which has no typed C interface yet */
-/* register form: relies on chatbox_mask_eFlags2009F38 leaving r0: its Z is r0 == 0 (and r0, r1), so testing
- * r0 is the original's branch on Z */
-s32 chatbox_mask_flag(s32 flag) {
-    R0 = (u32)flag;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (s32)R0;
-}
-
-/* register form: calls IsCutsceneScriptNonNull outside this file, which has no typed C interface yet */
-static bool cutscene_script_nonnull(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return !ZERO_FLAG(); /* Z set when script IS null */
-}
+u32 screen_fade_active_flag(void);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+OwBusyQuery owPlayer_queryBusy(void);
+u32 chatbox_mask_eFlags(u32 flag_mask);
+u32 cutscene_script_position(void);
 
 /* Event flags tested by the gate (group and flag number) and the chatbox mask bit. */
 enum {
+    SCREEN_FADE_RUNNING = 1,
     EVENT_GROUP_PLAYER_MOVEMENT = 0x17,
     EVENT_FLAG_PLAYER_ADVANCE_FORWARD = 0x17,
     EVENT_FLAG_IN_SLIPRUN_STATE = 0x3D,
     CHATBOX_MASK_BLOCKS_ADVANCE = 0x80
 };
 
-/* Gate check for player movement: returns true only when the screen is fading,
- * neither the advance-forward nor sliprun event flags are set, owPlayer_isBusyOrCutsceneActive_809E462
- * returns zero, the chatbox mask bit is clear, and no cutscene script is loaded. */
-bool player_advance_allowed(void) {
-    if (!screen_fade_active_sub_8034C36()) {
-        return false;
+s32 chatbox_mask_flag(s32 flag) {
+    return chatbox_mask_eFlags(flag);
+}
+
+/* Gate check for player movement: passes only when the first screen fade slot is not
+ * reporting 1, neither the advance-forward nor sliprun event flags are set, the overworld
+ * player is not busy, the chatbox mask bit is clear, and no cutscene script is loaded. */
+PlayerAdvanceCheck check_player_advance(void) {
+    PlayerAdvanceCheck check = {false, SCREEN_FADE_RUNNING, 0};
+
+    if (screen_fade_active_flag() == SCREEN_FADE_RUNNING) {
+        return check;
     }
-    if (event_flag_set_sub_8034C36(EVENT_GROUP_PLAYER_MOVEMENT, EVENT_FLAG_PLAYER_ADVANCE_FORWARD)) {
-        return false;
+
+    EventFlagByte advance_flag =
+        story_flag_test_from_immediate(EVENT_GROUP_PLAYER_MOVEMENT, EVENT_FLAG_PLAYER_ADVANCE_FORWARD);
+    check.compared_with = advance_flag.mask;
+    check.flag_address = advance_flag.address;
+    if ((advance_flag.value & advance_flag.mask) != 0) {
+        return check;
     }
-    if (event_flag_set_sub_8034C36(EVENT_GROUP_PLAYER_MOVEMENT, EVENT_FLAG_IN_SLIPRUN_STATE)) {
-        return false;
+
+    EventFlagByte sliprun_flag =
+        story_flag_test_from_immediate(EVENT_GROUP_PLAYER_MOVEMENT, EVENT_FLAG_IN_SLIPRUN_STATE);
+    check.compared_with = sliprun_flag.mask;
+    check.flag_address = sliprun_flag.address;
+    if ((sliprun_flag.value & sliprun_flag.mask) != 0) {
+        return check;
     }
-    if (func_809E462_nonzero()) {
-        return false;
+
+    OwBusyQuery query = owPlayer_queryBusy();
+    check.compared_with = (uintptr_t)query.game_state;
+    if (query.busy != 0) {
+        return check;
     }
     if (chatbox_mask_flag(CHATBOX_MASK_BLOCKS_ADVANCE) != 0) {
-        return false;
+        return check;
     }
-    if (cutscene_script_nonnull()) {
-        return false;
+    if (cutscene_script_position() != 0) {
+        return check;
     }
-    return true;
+
+    check.allowed = true;
+    return check;
+}
+
+bool player_advance_allowed(void) {
+    return check_player_advance().allowed;
 }
 
 /* check_playerCanAdvanceForward_8034C36() -> r0 (0 or 1), flags from final MOV */
 Next check_playerCanAdvanceForward_8034C36(void) {
-    R0 = (u32)player_advance_allowed();
+    PlayerAdvanceCheck check = check_player_advance();
+    R0 = check.allowed;
+    R1 = check.compared_with;
+    R3 = check.flag_address;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4487,19 +4429,25 @@ u32 load_event_gfx_anims(void) {
     return 0;
 }
 
-/* Load the event GFX animations only when EVENT_28 is set. Returns 0 on both paths. */
-u32 ow_load_event_gfx_anims_if_flagged(void) {
+/* Load the event GFX animations only when EVENT_28 is set. Returns whether it is. */
+bool ow_load_event_gfx_anims_if_flagged(void) {
     EventFlagByte flag = story_flag_test_from_immediate(0, OW_EVENT_FLAG_28);
 
     if ((flag.value & flag.mask) != 0) {
-        return load_event_gfx_anims();
+        load_event_gfx_anims();
+        return true;
     }
-    return 0;
+    return false;
 }
 
 /* ow_loadEventGfxAnims(r10, lr) -> r0 = 0 */
 Next ow_loadEventGfxAnims(void) {
-    R0 = ow_load_event_gfx_anims_if_flagged();
+    bool loaded = ow_load_event_gfx_anims_if_flagged();
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = set_or_kept(loaded, R8, R1);
+    R2 = set_or_kept(loaded, R9, R2);
+    R3 = set_or_kept(loaded, R12, R3);
+    R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4508,6 +4456,7 @@ Next ow_loadEventGfxAnims(void) {
  * on return. No frame exists beforehand, so the plain return is correct. */
 Next loc_80353EA(void) {
     R0 = load_event_gfx_anims();
+    R1 = R8, R2 = R9, R3 = R12;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4754,8 +4703,8 @@ u32 load_gfx_anim_list(u32 *gfxAnimList);
  * entry's event flag is set, load the GFX anims from off_8035688.
  * *lastMapIdOrMask gets the map id last compared against an entry, then the
  * flag's bit mask if a flag was tested. *flagByteAddress gets the address of
- * the tested flag's byte. Neither is written if the table is empty. */
-static void load_gfx_anims_for_map(u32 *lastMapIdOrMask, u32 *flagByteAddress) {
+ * the tested flag's byte. Neither is written if the table is empty. Returns whether it loaded the animations. */
+static bool load_gfx_anims_for_map(u32 *lastMapIdOrMask, u32 *flagByteAddress) {
     GameState *state = eToolkit.GameStatePtr;
     const Rec_byte_8035670 *entry = byte_8035670;
     u16 key = entry->unk_00;
@@ -4769,7 +4718,7 @@ static void load_gfx_anims_for_map(u32 *lastMapIdOrMask, u32 *flagByteAddress) {
         key = entry->unk_00;
     }
     if (key == 0) {
-        return;
+        return false;
     }
 
     EventFlagByte flag = story_flag_test(entry->unk_02);
@@ -4778,12 +4727,17 @@ static void load_gfx_anims_for_map(u32 *lastMapIdOrMask, u32 *flagByteAddress) {
 
     if ((flag.value & flag.mask) != 0) {
         load_gfx_anim_list(off_8035688);
+        return true;
     }
+    return false;
 }
 
 /* object_loadGfxAnimsIfEventFlagSet_8035640() -> r1, r3 = what the map search and flag test leave */
 Next object_loadGfxAnimsIfEventFlagSet_8035640(void) {
-    load_gfx_anims_for_map(&R1, &R3);
+    bool loaded = load_gfx_anims_for_map(&R1, &R3);
+    R1 = set_or_kept(loaded, R8, R1);
+    R2 = set_or_kept(loaded, R9, R2);
+    R3 = set_or_kept(loaded, R12, R3);
     RETURN_TO_CALLER();
 }
 

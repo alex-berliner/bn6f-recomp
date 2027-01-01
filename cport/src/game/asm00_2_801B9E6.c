@@ -4119,64 +4119,51 @@ Next ow_drawTilePatchByState(void) {
 }
 
 /* ── background_drawTileStrips_801CA80 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_background_drawTileStrips_801CA80(u32 r0, u32 r1, u32 r2, u16 *r3, u32 r4,
-                                                                              u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = (u32)(uintptr_t)r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
 
 #define NAME_ROWS_END    8 /* screen row after the last label (4 labels, 2 rows each) */
 #define LABEL_WIDTH      9 /* tiles per label row */
 #define LABEL_HEIGHT     2
-#define LABEL_LIST       0x28 /* object offset: one u16 width/offset per label */
 #define LABEL_LIST_END   0xFF
 #define LABEL_FIRST_TILE 0xD1DA /* tilemap entry of the first label's top-left tile */
 #define SCREEN_COLUMNS   0x1E
 
+/* The object that owns the labels; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x28];
+    u16 ColumnsFromRight[NAME_ROWS_END / LABEL_HEIGHT]; /* one per label */
+} LabelStripObject;
+
 /* Draw up to four 9x2-tile labels, stacked from the top of the background. Each
  * list entry says how many columns from the right screen edge its label starts;
- * 0xFF ends the list.
- * register form: the tile map is built in a guest stack buffer whose address is
- * passed to CopyBackgroundTiles. */
-static void draw_right_aligned_labels(u32 object) {
-    u32 entry = object + LABEL_LIST;
+ * 0xFF ends the list. tile_pointer receives what each tile copy leaves. */
+static void draw_right_aligned_labels(const LabelStripObject *object, u32 *tile_pointer) {
+    u16 tile_ids[LABEL_HEIGHT][LABEL_WIDTH];
 
-    SP -= 0x3C;
-    u16 *tile_ids = G(u16, SP + 4);
-
-    for (u32 row = 0; row != NAME_ROWS_END; row += LABEL_HEIGHT, entry += 2) {
-        u32 columns_from_right = LD16(entry);
+    for (u32 row = 0; row != NAME_ROWS_END; row += LABEL_HEIGHT) {
+        u32 columns_from_right = object->ColumnsFromRight[row / LABEL_HEIGHT];
         if (columns_from_right == LABEL_LIST_END) {
             break;
         }
 
         /* each label's tiles are stored column by column: top, then bottom */
-        u32 first_tile = LABEL_FIRST_TILE + LABEL_WIDTH * row;
+        u32 tile = LABEL_FIRST_TILE + LABEL_WIDTH * row;
         for (u32 x = 0; x != LABEL_WIDTH; x++) {
-            ST16((u32)(uintptr_t)tile_ids + x * 2, first_tile + x * 2);
-        }
-        for (u32 x = 0; x != LABEL_WIDTH; x++) {
-            ST16((u32)(uintptr_t)tile_ids + (LABEL_WIDTH + x) * 2, first_tile + 1 + x * 2);
+            tile_ids[0][x] = tile++;
+            tile_ids[1][x] = tile++;
         }
 
-        call_CopyBackgroundTiles_background_drawTileStrips_801CA80(SCREEN_COLUMNS - columns_from_right, row, 0,
-                                                                   tile_ids, LABEL_WIDTH, LABEL_HEIGHT);
+        *tile_pointer = copy_background_tile_block(SCREEN_COLUMNS - columns_from_right, row, 0, &tile_ids[0][0],
+                                                   LABEL_WIDTH, LABEL_HEIGHT)
+                            .tile_ptr;
     }
-
-    SP += 0x3C;
 }
 
 /* background_drawTileStrips_801CA80(r5 = object); r4-r6 are preserved, r3 is left as the last tile copy left it */
 Next background_drawTileStrips_801CA80(void) {
     u32 saved_r4 = R4, object = R5, saved_r6 = R6;
-    draw_right_aligned_labels(object);
+    draw_right_aligned_labels(G(LabelStripObject, object), &R3);
     R4 = saved_r4;
     R5 = object;
     R6 = saved_r6;
@@ -5243,58 +5230,31 @@ Next eBgCounterBuildHexTileIds(void) {
 }
 
 /* ── req_countdownDispatch ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask);
-/* generated wrapper: flags_clearBits_eStruct2035280_801BED6 calls its typed function flags_clear_bits_eStruct2035280 directly (C values, no guest registers) */
-static inline void call_flags_clearBits_eStruct2035280_801BED6_req_countdownDispatch(u32 mask) {
-    flags_clear_bits_eStruct2035280(mask);
-}
-
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
-/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
-static inline u32 call_dispatch_801DACC_req_countdownDispatch(u32 requested) {
-    return run_update_handlers_dispatch_801DACC(requested, false).last_value;
-}
-
-/* req_countdownDispatch: 0801D1D8-0801D1F6 THUMB, bn6f asm00_2.s:31062.
- * Decrements the countdown byte at byte_2036857. When it reaches zero, it clears
- * the event bit (1 << 16) and dispatches with that bit set.
- * r0 is the decremented count while the countdown runs, otherwise dispatch's r0.
- * N/Z/C/V are the decrement's while the countdown runs, otherwise whatever
- * dispatch_801DACC leaves. */
 
 #define COUNTDOWN_EVENT_BIT (1u << 16)
 
-typedef struct {
-    u32 r0; /* value for r0 */
-} CountdownStep;
+/* Decrement the countdown byte at byte_2036857. When it reaches zero, clear its event bit and
+ * dispatch with that bit set. Returns the frames that were left; dispatched receives the
+ * dispatcher's last value. */
+static u32 countdown_tick_and_dispatch(u32 *dispatched) {
+    u32 remaining = --byte_2036857;
 
-/* register form: the decrement's flags must be set before the calls, so that
- * they remain while the countdown runs and the callee's flags replace them when
- * it dispatches */
-static CountdownStep countdown_tick_and_dispatch(void) {
-    CountdownStep step;
-    u32 before = byte_2036857;
-    u32 remaining = before - 1;
-    byte_2036857 = remaining;
-    SET_FLAGS_CMP(before, 1);
-    if (remaining != 0) {
-        step.r0 = remaining;
-        return step;
+    if (remaining == 0) {
+        flags_clear_bits_eStruct2035280(COUNTDOWN_EVENT_BIT);
+        *dispatched = run_update_handlers_dispatch_801DACC(COUNTDOWN_EVENT_BIT, false).last_value;
     }
-    /* Countdown finished: clear the event bit, then dispatch with it set. */
-    call_flags_clearBits_eStruct2035280_801BED6_req_countdownDispatch(COUNTDOWN_EVENT_BIT);
-    step.r0 = call_dispatch_801DACC_req_countdownDispatch(COUNTDOWN_EVENT_BIT);
-    return step;
+    return remaining;
 }
 
+/* req_countdownDispatch() -> r0 = frames left, or the dispatcher's last value, with the flags of the count */
 Next req_countdownDispatch(void) {
-    /* The original loads the countdown block pointer into r3 first. On the
-     * still-running path r3 keeps this value; on the dispatch path the wrappers
-     * overwrite it with the callee's end state. */
+    u32 value = 0;
+    u32 remaining = countdown_tick_and_dispatch(&value);
     R3 = A_unk_2036850;
-    CountdownStep step = countdown_tick_and_dispatch();
-    R0 = step.r0;
+    SET_FLAGS_CMP(remaining + 1, 1);
+    R0 = remaining + value;
     RETURN_TO_CALLER();
 }
 
@@ -7258,103 +7218,52 @@ Next battle_stepOpponentHpReadout_801D71A(void) {
 }
 
 /* ── ui_drawNumericCounter_801D792 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
-/* generated wrapper: memory_bcdConvert calls its typed function bcd_convert_memory_bcdConvert directly (C values, no guest registers) */
-static inline u32 call_memory_bcdConvert_sub_801D792(u32 value) {
-    return bcd_convert_memory_bcdConvert(value, 0, 0).packed_digits;
-}
-
 u32 count_hex_digits_countHexDigits_8000C5C(u32 value);
-/* generated wrapper: countHexDigits_8000C5C calls its typed function count_hex_digits_countHexDigits_8000C5C directly (C values, no guest registers) */
-static inline u32 call_countHexDigits_8000C5C_sub_801D792(u32 value) {
-    return count_hex_digits_countHexDigits_8000C5C(value);
-}
-
-typedef struct {
-    u32 r6, r7;
-} call_CopyBackgroundTiles_result_sub_801D792;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_sub_801D792 call_CopyBackgroundTiles_sub_801D792(u32 r0, u32 r1, u32 r2,
-                                                                                               u16 *r3, u32 r4,
-                                                                                               u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = (u32)(uintptr_t)r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_sub_801D792){R6, R7};
-}
-
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
-/* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
-static inline void call_QueueEightWordAlignedGFXTransfer_sub_801D792(u32 src, u32 dest, u32 size) {
-    queue_eight_word_transfer(src, dest, size);
-}
 
 enum {
-    COUNTER_VALUE_OFFSET = 0x50, /* u16: number to display */
-    COUNTER_GFX_OFFSET = 0x52,   /* u8: which 0x20-byte graphic to load */
-
     COUNTER_DIGITS = 4,
-    COUNTER_DIGIT_TILE = 0xC1A0,   /* top tile of digit 0; each digit is a top/bottom pair */
-    COUNTER_BLANK_DIGITS = 0xAAAA, /* digit 0xA in every position */
-    COUNTER_TILE_X = 0x19,
-    COUNTER_TILE_Y = 0,
-    COUNTER_TILE_BLOCK = 3
+    COUNTER_DIGIT_BITS = 4,
+    COUNTER_DIGIT_MASK = 0xF,
+    COUNTER_ROWS = 2,
+    COUNTER_DIGIT_TILE = 0xC1A0,   /* upper tile of the digit 0; the lower one comes next */
+    COUNTER_BLANK_DIGITS = 0xAAAA, /* the blank digit in every position */
+    COUNTER_COLUMN = 0x19,
+    COUNTER_LAYER = 3,
+    COUNTER_ICON_BYTES = 0x20
 };
 
-/* Draw the structure's number as 8x16 digits on the background and queue its graphic. */
-/* register form: the digit tilemap is built in a guest stack buffer whose address is
- * passed to CopyBackgroundTiles */
-static void draw_counter(u32 counter) {
-    u32 digits, shift;
-    u16 *tiles;
-    u16 *bottom_row;
-    u32 gfx_src;
-    s32 column;
+/* The object that shows the counter; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[80];
+    u16 Value;
+    u8 Icon;
+} NumericCounterObject;
 
-    SP -= 0x20; /* saved-register area + 0x10-byte tile buffer */
-    tiles = G(u16, SP);
-    bottom_row = G(u16, (u32)(uintptr_t)tiles + COUNTER_DIGITS * 2);
+/* Draw the object's number in the corner of the screen and load the icon next to it. */
+static void draw_counter(const NumericCounterObject *counter) {
+    u16 tiles[COUNTER_ROWS * COUNTER_DIGITS];
+    u16 *upper = tiles;
+    u16 *lower = tiles + COUNTER_DIGITS;
+    u32 digits = bcd_convert_memory_bcdConvert(counter->Value, 0, 0).packed_digits;
+    digits |= COUNTER_BLANK_DIGITS << (count_hex_digits_countHexDigits_8000C5C(digits) * COUNTER_DIGIT_BITS);
 
-    /* BCD digits of the value, with every unused leading position set to blank */
-    digits = call_memory_bcdConvert_sub_801D792(LD16(counter + COUNTER_VALUE_OFFSET));
-    shift = (call_countHexDigits_8000C5C_sub_801D792(digits) << 2) & 0xFF;
-    if (shift < 32) {
-        digits |= (u32)COUNTER_BLANK_DIGITS << shift;
+    for (s32 column = COUNTER_DIGITS - 1; column >= 0; column--) {
+        u32 tile = COUNTER_DIGIT_TILE + (digits & COUNTER_DIGIT_MASK) * COUNTER_ROWS;
+        upper[column] = tile;
+        lower[column] = tile + 1;
+        digits >>= COUNTER_DIGIT_BITS;
     }
-
-    /* fill the 4x2 tilemap from the rightmost digit leftwards */
-    for (column = COUNTER_DIGITS - 1; column >= 0; column--) {
-        u32 tile = COUNTER_DIGIT_TILE + (digits & 0xF) * 2;
-        ST16((u32)(uintptr_t)tiles + column * 2, tile);
-        ST16((u32)(uintptr_t)bottom_row + column * 2, tile + 1);
-        digits >>= 4;
-    }
-
-    SP -= 4;
-    ST32(SP, counter);
-    call_CopyBackgroundTiles_sub_801D792(COUNTER_TILE_X, COUNTER_TILE_Y, COUNTER_TILE_BLOCK, tiles, COUNTER_DIGITS, 2);
-    R5 = LD32(SP); /* the transfer routine runs with r5 = the structure again */
-    SP += 4;
-
-    gfx_src = (LD8(counter + COUNTER_GFX_OFFSET) << 5) + LD32(A_off_801D800);
-    call_QueueEightWordAlignedGFXTransfer_sub_801D792(gfx_src, LD32(A_off_801D804), LD32(A_dword_801D808));
-
-    SP += 0x20;
+    copy_background_tile_block(COUNTER_COLUMN, 0, COUNTER_LAYER, tiles, COUNTER_DIGITS, COUNTER_ROWS);
+    queue_eight_word_transfer(A_dword_86E1C78 + counter->Icon * COUNTER_ICON_BYTES, A_unk_3001AE0, COUNTER_ICON_BYTES);
 }
 
-/* ui_drawNumericCounter_801D792(r5 = structure holding the counter) */
+/* ui_drawNumericCounter_801D792(r5 = object that shows the counter) */
 Next ui_drawNumericCounter_801D792(void) {
-    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
-    draw_counter(r5);
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
+    draw_counter(G(NumericCounterObject, R5));
     RETURN_TO_CALLER();
 }
 

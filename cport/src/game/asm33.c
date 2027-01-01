@@ -1760,83 +1760,61 @@ Next chipFolder_initVramAndState_81237E0(void) {
 
 /* ── chipFolder_initGfx_812386C ── */
 KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
-/* generated wrapper: getKeyedTableEntry_811FB84 calls its typed function find_key_entry directly (C values, no guest registers) */
-static inline u32 call_resolve_decomp_pointer(u32 source, u32 size) {
-    return find_key_entry(source, size, 0, 0, 0, 0).value;
-}
-
 CopyListResult process_copy_list(const CopyListEntry *entry);
-/* generated wrapper: decompAndCopyData calls its typed function process_copy_list directly (C values, no guest registers) */
-static inline void call_decompress_copy_data(u32 *table) {
-    process_copy_list((CopyListEntry *)table);
-}
-
 void decompress_navi_graphic(u32 *bank_table, u8 *dest_buf, u32 *out_buf);
-/* generated wrapper: battle_loadTileGridByNavi_8123300 calls its typed function decompress_navi_graphic directly (C values, no guest registers) */
-static inline void call_load_text_script_block(u32 *table, u8 *dest, u32 *buffer) {
-    decompress_navi_graphic(table, dest, buffer);
-}
-
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
                                            u32 height);
-/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
-static inline void call_copy_background_tiles(u32 j, u32 i, u32 block, u16 *tile_ids, u32 j_size, u32 i_size) {
-    copy_background_tile_block(j, i, block, tile_ids, j_size, i_size);
-}
 
-/* Initialize the chip-folder PET screen: build a decompression descriptor table from a
- * ROM source table, decompress tile/sprite/palette graphics, load folder-page text
- * scripts, and copy background grid tiles into tile block 1. */
-static void chipFolder_initGfx(void) {
-    /* register form: save/restore caller registers preserved across GUEST_CALLs (original's push/pop of r4-r7) */
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+enum {
+    FOLDER_GFX_COUNT = 4,
+    FOLDER_TILE_BLOCK = 1,
+    FOLDER_SCREEN_COLUMNS = 30,
+    FOLDER_SCREEN_ROWS = 20,
+    FOLDER_GRID_COLUMN = 9,
+    FOLDER_GRID_ROW = 6,
+    FOLDER_GRID_WIDTH = 20,
+    FOLDER_GRID_HEIGHT = 13
+};
 
-    u32 out_base = A_eDecompInitRefsBuffer; /* scratch RAM for the descriptor table */
-    u32 tbl = A_off_812391C;                /* ROM source table: {src, size, arg1, arg2} rows */
-    u32 out_off = 0;
-    u32 in_off = 0;
+/* One graphic of the chip folder screen: how to look it up, and where it goes. */
+typedef struct {
+    u32 Key;
+    u32 TableIndex;
+    u32 Dest;
+    u32 Buffer;
+} FolderGfxEntry;
 
-    /* Resolve each compressed pointer and copy the two trailing args into a flat
-     * {resolved_ptr, arg1, arg2} triple per row (4 rows × 16 bytes = 0x40). */
-    for (int row = 0; row < 4; row++) {
-        u32 src = LD32(tbl + in_off);
-        in_off += 4;
-        u32 sz = LD32(tbl + in_off);
-        in_off += 4;
+/* One entry of the copy list built here; the list ends at a source of 0. */
+typedef struct {
+    u32 Source;
+    u32 Dest;
+    u32 Buffer;
+} FolderCopyEntry;
 
-        ST32(out_base + out_off, call_resolve_decomp_pointer(src, sz));
-        out_off += 4;
+/* Load the graphics of the chip folder screen: look up and copy the four of the table, then
+ * the fixed ones and the text graphics, and draw the screen's tile map with the grid on it. */
+static void chip_folder_load_gfx(void) {
+    const FolderGfxEntry *graphics = (const FolderGfxEntry *)(uintptr_t)A_off_812391C;
+    FolderCopyEntry *copies = (FolderCopyEntry *)eDecompInitRefsBuffer;
 
-        ST32(out_base + out_off, LD32(tbl + in_off));
-        out_off += 4;
-        in_off += 4;
-        ST32(out_base + out_off, LD32(tbl + in_off));
-        out_off += 4;
-        in_off += 4;
+    for (u32 i = 0; i < FOLDER_GFX_COUNT; i++) {
+        copies[i].Source = find_key_entry(graphics[i].Key, graphics[i].TableIndex, 0, 0, 0, 0).value;
+        copies[i].Dest = graphics[i].Dest;
+        copies[i].Buffer = graphics[i].Buffer;
     }
-    ST32(out_base + out_off, 0); /* null terminator for the descriptor list */
+    copies[FOLDER_GFX_COUNT].Source = 0;
 
-    /* Decompress chip-folder GFX using the built table and a second static table */
-    call_decompress_copy_data(G(u32, out_base));
-    call_decompress_copy_data(G(u32, A_dword_8123964));
+    process_copy_list((CopyListEntry *)copies);
+    process_copy_list((const CopyListEntry *)dword_8123964);
+    decompress_navi_graphic((u32 *)(uintptr_t)A_off_81238E4, eTextScript201C220, (u32 *)eDecompBuffer2013A00);
 
-    /* Load compressed text scripts for the folder page labels */
-    call_load_text_script_block(G(u32, A_off_81238E4), G(u8, A_eTextScript201C220), G(u32, A_eDecompBuffer2013A00));
-
-    /* Copy background tile data for the folder grid (two regions in tile block 1) */
-    call_copy_background_tiles(0, 0, 1, G(u16, A_eTextScript201BA20), 0x1E, 0x14);
-    call_copy_background_tiles(9, 6, 1, G(u16, A_eTextScript201BF20), 0x14, 0xD);
-
-    /* register form: restore preserved caller registers (original's pop {r4-r7,pc}) */
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    copy_background_tile_block(0, 0, FOLDER_TILE_BLOCK, eTextScript201BA20, FOLDER_SCREEN_COLUMNS, FOLDER_SCREEN_ROWS);
+    copy_background_tile_block(FOLDER_GRID_COLUMN, FOLDER_GRID_ROW, FOLDER_TILE_BLOCK, (u16 *)eTextScript201BF20,
+                               FOLDER_GRID_WIDTH, FOLDER_GRID_HEIGHT);
 }
 
-/* chipFolder_initGfx_812386C -> r2/r3 from last CopyBackgroundTiles, r4-r7 preserved */
 Next chipFolder_initGfx_812386C(void) {
-    chipFolder_initGfx();
+    chip_folder_load_gfx();
     RETURN_TO_CALLER();
 }
 
@@ -2151,11 +2129,11 @@ static inline void call_battle_aiCheckPanelRangeAndDoAttack_8134930(u32 cellPosO
     ai_checkPanelRangeAndAttack(cellPosOffset, targetX, targetY, index, maxRange, obj, attackParam);
 }
 
-void battle_align_check(u32 obj, u32 row_off, u32 cur_x, u32 cur_y, u32 flag_obj, u32 threshold);
+u32 battle_align_check(SubMenu *menu, u32 row_off, u32 cur_x, u32 cur_y, u32 flag_obj, u32 threshold);
 /* generated wrapper: battle_alignRowCheck_81348DC calls its typed function battle_align_check directly (C values, no guest registers) */
 static inline void call_battle_alignRowCheck_81348DC(u32 row_off, u32 cur_x, u32 cur_y, u32 flag_obj, u32 threshold,
                                                      u32 obj) {
-    battle_align_check(obj, row_off, cur_x, cur_y, flag_obj, threshold);
+    battle_align_check((SubMenu *)(uintptr_t)obj, row_off, cur_x, cur_y, flag_obj, threshold);
 }
 
 enum {
@@ -4982,7 +4960,7 @@ BattleTransitionResult run_battle_transition_battle_runTransition_8125444(SubMen
                                                                           u32 last_object);
 queue_fixed_oam_result queue_fixed_animated_oam(u32 element_buffer, u32 extra_arg);
 SetHalfwordsResult fill_halfword_pairs(u32 value_a, u32 value_b, u32 first, u32 *last_offset);
-OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+OamQueueRegs queue_status_oam_entries(u32 tile_end_col, u32 menu, u32 reveal_word, u32 last_object);
 BattleOamResult queue_battle_oam_entry(SubMenu *menu, u32 passthrough);
 
 enum {
@@ -5113,79 +5091,55 @@ Next sub_8124CE8(void) {
 }
 
 /* ── battle_objTickTimerAndRefreshSpritePairs_8124D30 ── */
-/* battle_objTickTimerAndRefreshSpritePairs_8124D30 — per-object update step.
- *
- * The object/work pointer arrives in r5; the function body itself only ever
- * reads r5, so every other register is pure pass-through: its exit value is
- * whatever the final guest callee leaves behind, which the guest calls below
- * reproduce exactly. The same holds for the condition flags, whose exit state
- * comes from inside the callees, not from this function's own code.
- */
+u32 init_chip_sprite_slot_buffer(u32 target, SubMenu *battle_object, u32 unread_value);
+BattleTransitionResult run_battle_transition_battle_runTransition_8125444(SubMenu *entity, u32 tile_end_col,
+                                                                          u32 last_object);
+void draw_cust_folder_slots(SubMenu *folder, u32 *icon_vram);
+u32 redraw_folder_screen(SubMenu *menu, u32 *icon_vram, u32 unchanged);
+SetHalfwordsResult fill_halfword_pairs(u32 value_a, u32 value_b, u32 first, u32 *last_offset);
 
-/* register form: calls battleObject_initChipSpriteSlotBuffer_8126818 outside this file, which has no typed C interface yet */
-static void call_sub_8126818_with_zero(void) {
-    R0 = 0;
-    GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
-}
+#define FOLDER_SLOT_ICONS_VRAM 0x06006C00u
+#define FOLDER_LIST_ICONS_VRAM 0x06007000u
 
-/* register form: calls battle_runTransition_8125444 outside this file, which has no typed C interface yet */
-static void call_sub_8125444_sub_8124D30(void) {
-    GUEST_CALL(battle_runTransition_8125444);
-}
+enum {
+    TIMER_STEP_battle_objTickTimerAndRefreshSpritePairs_8124D30 = 2,
+    TIMER_END_battle_objTickTimerAndRefreshSpritePairs_8124D30 = 160,
+    NO_CURSOR_MOVE = 0xFF,
+    FIRST_SPRITE_PAIR_GROUP = 4,
+    SECOND_SPRITE_PAIR_GROUP = 7,
+    OPERATION_SHOWS_SAVED_INDEX = 0x27
+};
 
-/* register form: calls battle_drawCustFolderSlots_8125D10 outside this file, which has no typed C interface yet */
-static void call_sub_8125D10(void) {
-    GUEST_CALL(battle_drawCustFolderSlots_8125D10);
-}
+/* One frame of the folder screen: count its timer up to the end, redraw the screen and set the
+ * values of its two groups of sprites. */
+static BattleTransitionResult update_object_timer_and_sprite_pairs(SubMenu *obj, u32 tile_end_col, u32 last_object) {
+    u32 last_offset;
 
-/* register form: calls submenu_redrawFolderScreen outside this file, which has no typed C interface yet */
-static void call_sub_8125D94(void) {
-    GUEST_CALL(submenu_redrawFolderScreen);
-}
-
-/* register form: calls sprite_setStructHalfwordPairOnThree_8117084 outside this file, which has no typed C interface yet */
-static void set_sprite_halfword_pair(u32 ptr, u32 value, u32 slot) {
-    R0 = ptr;
-    R1 = value;
-    R2 = slot;
-    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
-}
-
-/* Tick the object's timer at +0x74 by two; once it reaches 160, clamp it there
- * and clear the state byte at +2. Then store 0xFF into the counter at +0x70,
- * run the three per-object update routines, and rewrite sprite halfword pairs
- * 4 and 7. Pair 7 carries the halfword at +0x1C when the value at +0x5C is
- * 0x27, and 0 otherwise. */
-static void update_object_timer_and_sprite_pairs(SubMenu *obj) {
-    call_sub_8126818_with_zero();
-
-    u32 timer = obj->FrameTimer + 2;
-    obj->FrameTimer = timer;
-    if ((s32)timer >= 0xA0) {
-        obj->FrameTimer = 0xA0;
+    init_chip_sprite_slot_buffer(0, obj, 0);
+    obj->FrameTimer += TIMER_STEP_battle_objTickTimerAndRefreshSpritePairs_8124D30;
+    if ((s32)obj->FrameTimer >= TIMER_END_battle_objTickTimerAndRefreshSpritePairs_8124D30) {
+        obj->FrameTimer = TIMER_END_battle_objTickTimerAndRefreshSpritePairs_8124D30;
         obj->JumpOffset02 = 0;
     }
 
-    obj->CursorMoved = 0xFF;
+    obj->CursorMoved = NO_CURSOR_MOVE;
+    BattleTransitionResult transition =
+        run_battle_transition_battle_runTransition_8125444(obj, tile_end_col, last_object);
+    draw_cust_folder_slots(obj, (u32 *)(uintptr_t)FOLDER_SLOT_ICONS_VRAM);
+    redraw_folder_screen(obj, (u32 *)(uintptr_t)FOLDER_LIST_ICONS_VRAM, 0);
 
-    call_sub_8125444_sub_8124D30();
-    call_sub_8125D10();
-    call_sub_8125D94();
-
-    set_sprite_halfword_pair(obj->SpriteSource, obj->TileAttr12, 4);
-
-    u32 second = obj->PendingOperation;
-    u32 pair7_value = 0;
-    if (second == 0x27) {
-        pair7_value = obj->SavedIndex;
-    }
-    set_sprite_halfword_pair(second, pair7_value, 7);
+    fill_halfword_pairs(obj->SpriteSource, obj->TileAttr12, FIRST_SPRITE_PAIR_GROUP, &last_offset);
+    fill_halfword_pairs(obj->PendingOperation,
+                        obj->PendingOperation == OPERATION_SHOWS_SAVED_INDEX ? obj->SavedIndex : 0,
+                        SECOND_SPRITE_PAIR_GROUP, &last_offset);
+    return transition;
 }
 
-/* battle_objTickTimerAndRefreshSpritePairs_8124D30: object pointer in r5; r0-r3, the flags and every other
- * register are left exactly as the last guest callee leaves them. */
+/* battle_objTickTimerAndRefreshSpritePairs_8124D30(r4, r5 = folder screen, r7) -> r4, r7: what the sprite queue left */
 Next battle_objTickTimerAndRefreshSpritePairs_8124D30(void) {
-    update_object_timer_and_sprite_pairs(G(SubMenu, R5));
+    BattleTransitionResult left = update_object_timer_and_sprite_pairs(G(SubMenu, R5), R4, R7);
+    R4 = left.tile_end_col;
+    R7 = left.last_object;
     RETURN_TO_CALLER();
 }
 
@@ -5290,124 +5244,64 @@ Next sprite_initForBattleEntry_8124D78(void) {
 }
 
 /* ── sprite_shieldUpdate_8124DCC ── */
-/* sprite_shieldUpdate_8124DCC: shield/sprite update for a boss or boss component.
- * Reads/writes fields on the struct whose address is passed in R5, refreshes
- * a few sprite halfword slots, and calls the related update routines. */
+u32 init_chip_sprite_slot_buffer(u32 target, SubMenu *battle_object, u32 unread_value);
+BattleTransitionResult run_battle_transition_battle_runTransition_8125444(SubMenu *entity, u32 tile_end_col,
+                                                                          u32 last_object);
+u32 redraw_folder_screen(SubMenu *menu, u32 *icon_vram, u32 unchanged);
+void draw_arena_tiles(SubMenu *arena, u32 *iconVram);
+SetHalfwordsResult fill_halfword_pairs(u32 value_a, u32 value_b, u32 first, u32 *last_offset);
 
-#define kShotSprite_HP          0x74
-#define kShotSprite_State       0x02
-#define kShotSprite_DrawFlag    0x70
-#define kShotSprite_PtrA        0x58
-#define kShotSprite_Halfword_12 0x12
-#define kShotSprite_Ptr60       0x60
-#define kShotSprite_Halfword_26 0x26
-#define kShotSprite_Ptr5C       0x5C
-#define kShotSprite_Halfword_1C 0x1C
+#define SLIDE_LIST_ICONS_VRAM  0x06007000u
+#define SLIDE_ARENA_ICONS_VRAM 0x06007400u
 
-#define SHIELD_MIN_HP     0x7C
-#define SHIELD_LOCK_HP    0x86
-#define SHIELD_LOCK_STATE 0x18
-#define SHIELD_DRAW_ON    0xFF
+enum {
+    SLIDE_STEP = 2,
+    SLIDE_END = 0x7C,
+    SLIDE_HALFWAY = 0x86, /* from here on the other list's values show */
+    SLIDE_DONE_STATE = 0x18,
+    SLIDE_CURSOR_MOVED = 0xFF,
+    SLIDE_FIRST_GROUP = 4, /* first sprites of the two groups */
+    SLIDE_SECOND_GROUP = 7,
+    SLIDE_OTHER_LIST_SOURCE = 5,
+    SLIDE_SAVED_INDEX_SOURCE = 0x27
+};
 
-#define SPECIAL_HP  5
-#define SPECIAL_PTR 0x27
+/* One frame of the folder screen's slide: count its timer down to the end, redraw the screen and
+ * set the values of its two groups of sprites. */
+static BattleTransitionResult run_shield_sprite_update(SubMenu *menu, u32 tile_end_col, u32 last_object) {
+    u32 last_offset;
 
-#define SLOT_HP_FRAME    4
-#define SLOT_STATE_FRAME 7
-
-/* register form: calls battleObject_initChipSpriteSlotBuffer_8126818 outside this file, which has no typed C interface yet */
-static void call_sub_8126818_sub_8124DCC(u32 arg) {
-    R0 = arg;
-    GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
-}
-
-/* register form: calls battle_runTransition_8125444 outside this file, which has no typed C interface yet */
-static void call_sub_8125444_sub_8124DCC(void) {
-    GUEST_CALL(battle_runTransition_8125444);
-}
-
-/* register form: calls submenu_redrawFolderScreen outside this file, which has no typed C interface yet */
-static void call_sub_8125D94_sub_8124DCC(void) {
-    GUEST_CALL(submenu_redrawFolderScreen);
-}
-
-/* register form: calls bg_drawArenaTiles_8125E78 outside this file, which has no typed C interface yet */
-static void call_sub_8125E78(void) {
-    GUEST_CALL(bg_drawArenaTiles_8125E78);
-}
-
-/* register form: calls sprite_setStructHalfwordPairOnThree_8117084 outside this file,
- * which has no typed C interface yet */
-static void set_sprite_halfword_pair_sub_8124DCC(u32 ptr, u16 hw, u32 slot) {
-    R0 = ptr;
-    R1 = hw;
-    R2 = slot;
-    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
-}
-
-/* Shield sprite update. Operates on the struct whose guest address is in R5.
- * Logic mirrors the original: take 2 from the HP field, clamp it to the minimum
- * (with the lock-state side effect), force the draw flag on, run the three
- * update routines, then refresh the halfword slots on the sprite.
- *
- * Note: the original treats R5 as a register form across the whole function,
- * but the field offsets and the call setup make it cleaner to pass the struct
- * pointer as a typed parameter and read it back into R5 around the outside
- * calls -- the only place that *needs* R5 is the GUEST_CALL helpers below. */
-static void run_shield_sprite_update(SubMenu *struct_ptr) {
-    /* register form: stack buffer whose guest address is held in R5 across
-     * the outside calls below; we keep R5 in sync with our typed pointer. */
-    R5 = (u32)(uintptr_t)struct_ptr;
-
-    call_sub_8126818_sub_8124DCC(0);
-
-    R5 = (u32)(uintptr_t)struct_ptr;
-    u32 hp = LD32(R5 + kShotSprite_HP) - 2;
-    ST32(R5 + kShotSprite_HP, hp);
-    if ((s32)hp <= (s32)SHIELD_MIN_HP) {
-        ST32(R5 + kShotSprite_HP, SHIELD_MIN_HP);
-        ST8(R5 + kShotSprite_State, SHIELD_LOCK_STATE);
+    init_chip_sprite_slot_buffer(0, menu, 0);
+    menu->FrameTimer -= SLIDE_STEP;
+    if ((s32)menu->FrameTimer <= SLIDE_END) {
+        menu->FrameTimer = SLIDE_END;
+        menu->JumpOffset02 = SLIDE_DONE_STATE;
     }
 
-    R5 = (u32)(uintptr_t)struct_ptr;
-    ST32(R5 + kShotSprite_DrawFlag, SHIELD_DRAW_ON);
+    menu->CursorMoved = SLIDE_CURSOR_MOVED;
+    BattleTransitionResult transition =
+        run_battle_transition_battle_runTransition_8125444(menu, tile_end_col, last_object);
+    redraw_folder_screen(menu, (u32 *)(uintptr_t)SLIDE_LIST_ICONS_VRAM, 0);
+    draw_arena_tiles(menu, (u32 *)(uintptr_t)SLIDE_ARENA_ICONS_VRAM);
 
-    R5 = (u32)(uintptr_t)struct_ptr;
-    call_sub_8125444_sub_8124DCC();
-    R5 = (u32)(uintptr_t)struct_ptr;
-    call_sub_8125D94_sub_8124DCC();
-    R5 = (u32)(uintptr_t)struct_ptr;
-    call_sub_8125E78();
-
-    /* Slot 4: pointer + halfword. If HP is at or below the lock threshold the
-     * defaults kick in (pointer from +0x60, halfword cleared to 0); only when
-     * the pointer is the expected sentinel does the alternate halfword get
-     * substituted in. */
-    R5 = (u32)(uintptr_t)struct_ptr;
-    u32 ptr_a = LD32(R5 + kShotSprite_PtrA);
-    u16 hw_a = LD16(R5 + kShotSprite_Halfword_12);
-    u32 hp_now = LD32(R5 + kShotSprite_HP);
-    if ((s32)hp_now <= (s32)SHIELD_LOCK_HP) {
-        hw_a = 0;
-        ptr_a = LD32(R5 + kShotSprite_Ptr60);
-        if (ptr_a == SPECIAL_HP) {
-            hw_a = LD16(R5 + kShotSprite_Halfword_26);
-        }
+    u32 source = menu->SpriteSource;
+    u32 value = menu->TileAttr12;
+    if ((s32)menu->FrameTimer <= SLIDE_HALFWAY) {
+        source = menu->HistoryCursor;
+        value = source == SLIDE_OTHER_LIST_SOURCE ? menu->CursorBPrev : 0;
     }
-    set_sprite_halfword_pair_sub_8124DCC(ptr_a, hw_a, SLOT_HP_FRAME);
-
-    /* Slot 7: same pattern with the state pointer. */
-    R5 = (u32)(uintptr_t)struct_ptr;
-    u32 ptr_b = LD32(R5 + kShotSprite_Ptr5C);
-    u16 hw_b = 0;
-    if (ptr_b == SPECIAL_PTR) {
-        hw_b = LD16(R5 + kShotSprite_Halfword_1C);
-    }
-    set_sprite_halfword_pair_sub_8124DCC(ptr_b, hw_b, SLOT_STATE_FRAME);
+    fill_halfword_pairs(source, value, SLIDE_FIRST_GROUP, &last_offset);
+    fill_halfword_pairs(menu->PendingOperation,
+                        menu->PendingOperation == SLIDE_SAVED_INDEX_SOURCE ? menu->SavedIndex : 0, SLIDE_SECOND_GROUP,
+                        &last_offset);
+    return transition;
 }
 
+/* sprite_shieldUpdate_8124DCC(r4, r5 = folder screen, r7) -> r4, r7: what the sprite queue left */
 Next sprite_shieldUpdate_8124DCC(void) {
-    run_shield_sprite_update(G(SubMenu, R5));
+    BattleTransitionResult left = run_shield_sprite_update(G(SubMenu, R5), R4, R7);
+    R4 = left.tile_end_col;
+    R7 = left.last_object;
     RETURN_TO_CALLER();
 }
 
@@ -5517,7 +5411,7 @@ BattleTransitionResult run_battle_transition_battle_runTransition_8125444(SubMen
                                                                           u32 last_object);
 AnimOamResult queue_fixed_anim_entry(u32 anim_buffer);
 SetHalfwordsResult fill_halfword_pairs(u32 value_a, u32 value_b, u32 first, u32 *last_offset);
-OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+OamQueueRegs queue_status_oam_entries(u32 tile_end_col, u32 menu, u32 reveal_word, u32 last_object);
 BattleOamResult queue_battle_oam_entry(SubMenu *menu, u32 passthrough);
 
 enum {
@@ -5590,7 +5484,7 @@ Next sprite_stage2InitBattleState_8124E7C(void) {
     Stage2InitResult result = init_stage2_battle_state(G(SubMenu, R5), R4, R6, R7, (ListCursorReport){R9, R12});
     R8 = result.submenu_param;
     R9 = result.cursor.index, R12 = result.cursor.wrap_flag;
-    R7 = result.status.r7;
+    R7 = result.status.last_object;
     R5 = object, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
@@ -5807,7 +5701,7 @@ static inline void call_battle_runTransition_8125444_sub_8124F8C(SubMenu *entity
 void redraw_chip_select_scroll_column(SubMenu *scroll);
 u32 queue_transition_anim_oam(SubMenu *caller_r5);
 SetHalfwordsResult set_halfwords_on_three(u32 value_a, u32 value_b, u32 first);
-OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+OamQueueRegs queue_status_oam_entries(u32 tile_end_col, u32 menu, u32 reveal_word, u32 last_object);
 BattleOamResult queue_battle_oam_entry(SubMenu *object, u32 r3_in);
 
 enum {
@@ -6077,7 +5971,7 @@ BattleTransitionResult run_battle_transition_battle_runTransition_8125444(SubMen
 void draw_chip_slot_strips_alt_tick(SubMenu *slot);
 u32 draw_chip_slot_strips(SubMenu *slot, u32 unchanged_result);
 void queue_battle_animated_oam(SubMenu *anim_element);
-OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+OamQueueRegs queue_status_oam_entries(u32 tile_end_col, u32 menu, u32 reveal_word, u32 last_object);
 BattleOamResult queue_battle_oam_entry(SubMenu *menu, u32 passthrough);
 void queue_fixed_overlay_oam(BattleObject *obj, u32 object_addr, u16 *anim_state);
 
@@ -6122,13 +6016,13 @@ Next battle_runIntro_812508C_812509C(void) {
     u32 object = R5, saved_value = R6;
     BattleIntroResult res = do_battle_intro(G(SubMenu, R5), R2, R4, R6, R7, R9, R12, G(u16, A_byte_8124A98));
     R5 = object, R6 = saved_value;
-    R7 = res.status_oam.r7;
+    R7 = res.status_oam.last_object;
     R8 = res.input.r8, R9 = res.input.r9, R12 = res.input.r12;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_runUpdatesAndCheckFade_81250E0 ── */
-OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+OamQueueRegs queue_status_oam_entries(u32 tile_end_col, u32 menu, u32 reveal_word, u32 last_object);
 BattleOamResult queue_battle_oam_entry(SubMenu *menu, u32 passthrough);
 BattleTransitionResult run_battle_transition_battle_runTransition_8125444(SubMenu *entity, u32 tile_end_col,
                                                                           u32 last_object);
@@ -6348,7 +6242,7 @@ Next battle_drawIntroScene(void) {
 }
 
 /* ── battle_transitionAnimUpdate ── */
-OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+OamQueueRegs queue_status_oam_entries(u32 tile_end_col, u32 menu, u32 reveal_word, u32 last_object);
 BattleOamResult queue_battle_oam_entry(SubMenu *object, u32 r3_in);
 u32 battle_runTransition(SubMenu *entity);
 void redraw_chip_select_scroll_column(SubMenu *scroll);
@@ -6392,7 +6286,7 @@ Next battle_transitionAnimUpdate(void) {
 }
 
 /* ── battle_transitionTick_8125170 ── */
-OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+OamQueueRegs queue_status_oam_entries(u32 tile_end_col, u32 menu, u32 reveal_word, u32 last_object);
 BattleOamResult queue_battle_oam_entry(SubMenu *menu, u32 passthrough);
 BattleTransitionResult run_battle_transition_battle_runTransition_8125444(SubMenu *entity, u32 tile_end_col,
                                                                           u32 last_object);
@@ -6738,51 +6632,38 @@ Next initRefs_buildAndDecompressTable_8125280(void) {
 }
 
 /* ── scene_loadBackgrounds_81252C0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
-/* generated wrapper: call_sub_3005EBA calls its typed function fill_background_rect directly (C values, no guest registers) */
-static inline void call_call_sub_3005EBA(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height) {
-    fill_background_rect(x, y, background, tile, width, height);
-}
-
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
                                            u32 height);
-/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
-static inline void call_CopyBackgroundTiles_sub_81252C0(u32 start_col, u32 start_row, u32 block_index,
-                                                        u16 *tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+
+enum {
+    SCENE_TOP_ROW = 2, /* the two rows above it belong to the fixed map */
+    SCENE_COLUMNS = 30,
+    SCENE_ROWS = 17,
+    SCREEN_ROWS = 20,
+    OVERLAY_ROWS = 2,
+    FIXED_MAP_BLOCK = 1,
+    SCENE_MAP_BLOCK = 2,
+    OVERLAY_BLOCK = 3,
+    SCENE_MAP_WIDTH = 91,
+    SCENE_MAP_ORIGIN = 0x95 /* the scene's scroll position at which its map starts in column 0 */
+};
+
+/* Blank the scene's two tile blocks, then copy the fixed tilemap and the scene's own,
+ * the latter at the column that the scene's scroll position gives. */
+void load_scene_backgrounds(Rec_load_scene_backgrounds_scene_ptr *scene) {
+    fill_background_rect(0, SCENE_TOP_ROW, SCENE_MAP_BLOCK, 0, SCENE_COLUMNS, SCENE_ROWS);
+    fill_background_rect(0, SCENE_TOP_ROW, OVERLAY_BLOCK, 0, SCENE_COLUMNS, OVERLAY_ROWS);
+    copy_background_tile_block(0, 0, FIXED_MAP_BLOCK, eTextScript201BA20, SCENE_COLUMNS, SCREEN_ROWS);
+    copy_background_tile_block(scene->unk_74 - SCENE_MAP_ORIGIN, SCENE_TOP_ROW, SCENE_MAP_BLOCK,
+                               (u16 *)eTextScript201BF20, SCENE_MAP_WIDTH, SCENE_ROWS);
 }
 
-/* Loads background tile graphics and the static + scene-specific tilemaps into VRAM.
- * scene_ptr is the per-scene state pointer (r5 on entry); the tileset index for the
- * scene-specific map lives at [scene_ptr + 0x74]. */
-void load_scene_backgrounds(Rec_load_scene_backgrounds_scene_ptr *scene_ptr) {
-    /* register form: the original's "push {r4-r7, lr}" / "pop {r4-r7, pc}" means R4-R7
-       must be preserved across the wrapper calls, which run the real callees and let them
-       write those registers on the live guest state. Snapshot them and put them back. */
-    u32 save_r4 = R4, save_r5 = R5, save_r6 = R6, save_r7 = R7;
-
-    /* Blank two 32x32 tile-block slots (2 and 3) so the upcoming tilemap copies
-       overwrite only the parts we want to keep. */
-    call_call_sub_3005EBA(0, 2, 2, 0, 0x1E, 0x11);
-    call_call_sub_3005EBA(0, 2, 3, 0, 0x1E, 2);
-
-    /* Copy the fixed (scripted) background tilemap into VRAM. */
-    call_CopyBackgroundTiles_sub_81252C0(0, 0, 1, G(u16, A_eTextScript201BA20), 0x1E, 0x14);
-
-    /* Copy the scene-specific tilemap; the tileset id source is (scene->0x74) - 0x95. */
-    u32 tilemap = LD32((u32)(uintptr_t)scene_ptr + 0x74) - 0x95;
-    call_CopyBackgroundTiles_sub_81252C0(tilemap, 2, 2, G(u16, A_eTextScript201BF20), 0x5B, 0x11);
-
-    R4 = save_r4;
-    R5 = save_r5;
-    R6 = save_r6;
-    R7 = save_r7;
-}
-
-/* scene_loadBackgrounds_81252C0(r5 = scene ptr, r10, lr) -> r5, r6 preserved across the whole call */
+/* scene_loadBackgrounds_81252C0(r5 = scene); r4-r7 are preserved */
 Next scene_loadBackgrounds_81252C0(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     load_scene_backgrounds(G(Rec_load_scene_backgrounds_scene_ptr, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

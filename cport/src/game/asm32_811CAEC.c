@@ -602,60 +602,59 @@ Next object_runStateHandler(void) {
 }
 
 /* ── object_blinkThenSetState8_811CD60 ── */
-/* Fields of the object in r5 used by this blink-out step */
-#define BLINK_OBJ_FLAGS    0x00
-#define BLINK_OBJ_STATE    0x08
-#define BLINK_OBJ_ACTION   0x09
-#define BLINK_OBJ_DURATION 0x0C /* requested blink length in frames; 0 = none yet */
-#define BLINK_OBJ_TIMER    0x12
+/* An object that flickers out; layout as this function uses it. */
+typedef struct {
+    u8 Flags;
+    u8 pad_01[7];
+    u8 State;
+    u8 Action;
+    u8 pad_0A[2];
+    u8 Duration; /* requested blink length in frames; 0 = none yet */
+    u8 pad_0D[5];
+    u8 Timer;
+} BlinkOutObject;
 
 #define BLINK_VISIBLE_BIT 0x02 /* toggled in the object's flags to flicker it */
 #define BLINK_TIMER_PHASE 0x02 /* flicker only while this timer bit is clear */
 #define BLINK_DONE_STATE  8
 
 /* Flicker an object for a set number of frames, then move it to its next state.
- * r1 and r2 are passed through unchanged while the blink has not started. */
-/* register form: C and V come from the timer decrement, but must keep the caller's
- * values on the paths that never decrement, which the adapter cannot do without branching */
-BlinkResult update_blink_out_object_blinkThenSetState8_811CD60(S2008450 *object, u32 r1, u32 r2) {
-    BlinkResult result = {0, r1, r2};
+ * `entry` is handed back unchanged, except for the value, while the blink has not started. */
+static BlinkResult update_blink_out_object_blinkThenSetState8_811CD60(BlinkOutObject *object, BlinkResult entry) {
+    BlinkResult result = entry;
 
-    if (LD8((u32)(uintptr_t)object + BLINK_OBJ_ACTION) == 0) {
+    result.value = 0;
+    if (object->Action == 0) {
         /* Not blinking yet: start once a duration has been set. */
-        u32 duration = LD8((u32)(uintptr_t)object + BLINK_OBJ_DURATION);
-        if (duration != 0) {
-            ST8((u32)(uintptr_t)object + BLINK_OBJ_TIMER, duration);
-            ST8((u32)(uintptr_t)object + BLINK_OBJ_ACTION, 1);
-            result.r0 = 1;
+        if (object->Duration != 0) {
+            object->Timer = object->Duration;
+            result.value = 1;
+            object->Action = result.value;
         }
         return result;
     }
 
-    u32 timer = LD8((u32)(uintptr_t)object + BLINK_OBJ_TIMER);
-    u32 toggle = (timer & BLINK_TIMER_PHASE) ? 0 : BLINK_VISIBLE_BIT;
-    u32 flags = LD8((u32)(uintptr_t)object + BLINK_OBJ_FLAGS) ^ toggle;
-    ST8((u32)(uintptr_t)object + BLINK_OBJ_FLAGS, flags);
+    result.ticked = true;
+    result.timer = object->Timer;
+    result.toggle = (result.timer & BLINK_TIMER_PHASE) ? 0 : BLINK_VISIBLE_BIT;
+    result.flags = object->Flags ^ result.toggle;
+    object->Flags = result.flags;
 
-    u32 remaining = timer - 1;
-    SET_FLAGS_CMP(timer, 1);
-    ST8((u32)(uintptr_t)object + BLINK_OBJ_TIMER, remaining);
-    if (remaining == 0) {
-        remaining = BLINK_DONE_STATE;
-        ST8((u32)(uintptr_t)object + BLINK_OBJ_STATE, remaining);
+    result.value = result.timer - 1;
+    object->Timer = result.value;
+    if (result.value == 0) {
+        result.value = BLINK_DONE_STATE;
+        object->State = result.value;
     }
-
-    result.r0 = remaining;
-    result.r1 = flags;
-    result.r2 = toggle;
     return result;
 }
 
-/* object_blinkThenSetState8_811CD60(r5 = object) -> r0, r1, r2, flags */
+/* object_blinkThenSetState8_811CD60(r5 = object) -> r0, r1, r2, flags: C and V only change when the timer ticks */
 Next object_blinkThenSetState8_811CD60(void) {
-    BlinkResult result = update_blink_out_object_blinkThenSetState8_811CD60(G(S2008450, R5), R1, R2);
-    R0 = result.r0;
-    R1 = result.r1;
-    R2 = result.r2;
+    BlinkResult blink = {.flags = R1, .toggle = R2};
+    blink = update_blink_out_object_blinkThenSetState8_811CD60(G(BlinkOutObject, R5), blink);
+    R0 = blink.value, R1 = blink.flags, R2 = blink.toggle;
+    SET_FLAGS_CMP_IF(blink.ticked, blink.timer, 1);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -679,7 +678,7 @@ enum {
 u32 countdown_step(S2008450 *obj, u32 object_address, u32 sound_param, u32 unchanged);
 void timer_sfx_tick(Rec_timer_sfx_tick_obj *obj, BattleObject *objectRef, u32 soundParam);
 bool update_emotion_with_early_exit_value(S2008450 *state, u32 *early_exit_value, u32 *sprite_block);
-void timer_beep_tick(S2008450 *object, u32 sound_r2);
+BeepTick timer_beep_tick(S2008450 *object, u32 sound_r2);
 CycleAnimationLeftovers cycle_animation_timer(S2008450 *obj, u32 palette_table, u32 sprite_block);
 AnimSoundResult tick_anim_sound(ObjectHeader *object, u32 r1, u32 r2);
 void countdown_tick_sub_811CF44(Rec_countdown_tick_obj *obj);
@@ -709,9 +708,14 @@ SubStateLeftovers run_sub_state_handler_object_runSubStateHandler_811CD94(S20084
         leftovers.sound_param_mask = WRITE_BACK;
         leftovers.sprite_block_mask = WRITE_BACK;
         break;
-    case SUB_STATE_TIMER_BEEP:
-        timer_beep_tick(object, sound_param);
+    case SUB_STATE_TIMER_BEEP: {
+        BeepTick beep = timer_beep_tick(object, sound_param);
+        if (beep.remaining == 0) {
+            leftovers.sprite_block = beep.sprite_address;
+            leftovers.sprite_block_mask = WRITE_BACK;
+        }
         break;
+    }
     case SUB_STATE_CYCLE_ANIMATION: {
         CycleAnimationLeftovers animation = cycle_animation_timer(object, sound_param, sprite_block);
         leftovers.sound_param = animation.palette_table;
@@ -869,8 +873,7 @@ bool update_emotion_with_early_exit_value(S2008450 *state, u32 *early_exit_value
 
     if (state->Param1 != EMOTION_KIND_RECORD) {
         state->CurAction = EMOTION_STEP_DEFAULT;
-        GuiSpriteRegisters sprite_registers =
-            set_up_gui_sprite(state, (u32)(uintptr_t)state, *sprite_block, false, false);
+        GuiSpriteRegisters sprite_registers = set_up_gui_sprite(state, (uintptr_t)state, *sprite_block, false, false);
         *sprite_block = sprite_registers.sprite_block;
         *early_exit_value = sprite_registers.table_or_offset;
         GuiSpriteSetup sprite_setup = (GuiSpriteSetup){sprite_registers.early_exit, sprite_registers.nz_value};
@@ -903,55 +906,42 @@ Next battle_emotionUpdate(void) {
 }
 
 /* ── object_timerBeepTick ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-} call_sprite_zeroColorShader_result;
-/* register form: generated wrapper: sprite_zeroColorShader has no typed C interface yet */
-static inline call_sprite_zeroColorShader_result call_sprite_zeroColorShader(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_zeroColorShader);
-    return (call_sprite_zeroColorShader_result){R3};
-}
-
+ShaderSlot zero_color_shader_slot(ObjectHeader *header, u32 object_address);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_object_timerBeepTick(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
 
-/* object fields, relative to the object in r5 */
-#define BEEP_OBJ_ACTION 0x9
-#define BEEP_OBJ_TIMER  0xC
+enum { BEEP_EXPIRED_ACTION = 0x10, BEEP_TIMER_FRAMES = 20, BEEP_SOUND = 0x100 };
 
-#define BEEP_EXPIRED_ACTION 0x10
-#define BEEP_TIMER_FRAMES   0x14
-#define BEEP_SOUND          0x100
+/* An object that beeps; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[9];
+    u8 Action;
+    u8 pad_0A[2];
+    u8 BeepTimer;
+} BeepObject;
 
-/* register form: on expiry r0 and N/Z/C/V must stay exactly as PlaySoundEffect leaves them,
- * while on the other path they come from the timer decrement; the adapter cannot branch. */
-/* Count down the object's beep timer. When it reaches zero, move the object to action 0x10,
- * clear its sprite colour shader, restart the timer and play the beep. */
-void timer_beep_tick(S2008450 *object, u32 sound_r2) {
-    u32 timer = LD8((u32)(uintptr_t)object + BEEP_OBJ_TIMER);
-    u32 remaining = timer - 1;
+/* Count down the object's beep timer. When it reaches zero, move the object to its next
+ * action, clear its sprite colour shader, restart the timer and play the beep.
+ * */
+BeepTick timer_beep_tick(S2008450 *object, u32 sound_param) {
+    BeepObject *beeper = (BeepObject *)object;
+    BeepTick tick = {beeper->BeepTimer - 1, 0};
 
-    ST8((u32)(uintptr_t)object + BEEP_OBJ_TIMER, remaining);
-    if (remaining != 0) {
-        R0 = remaining;
-        SET_FLAGS_CMP(timer, 1);
-        return;
+    beeper->BeepTimer = tick.remaining;
+    if (tick.remaining == 0) {
+        beeper->Action = BEEP_EXPIRED_ACTION;
+        tick.sprite_address = zero_color_shader_slot((ObjectHeader *)object, (uintptr_t)object).sum;
+        beeper->BeepTimer = BEEP_TIMER_FRAMES;
+        play_sound_effect(BEEP_SOUND, sound_param);
     }
-
-    ST8((u32)(uintptr_t)object + BEEP_OBJ_ACTION, BEEP_EXPIRED_ACTION);
-    call_sprite_zeroColorShader((u32)(uintptr_t)object);
-    ST8((u32)(uintptr_t)object + BEEP_OBJ_TIMER, BEEP_TIMER_FRAMES);
-    call_PlaySoundEffect_object_timerBeepTick(BEEP_SOUND, sound_r2);
+    return tick;
 }
 
-/* object_timerBeepTick(r5 = object, r2 = passed through to PlaySoundEffect) */
+/* object_timerBeepTick(r5 = object, r2 = handed on to the sound effect) -> r0 = frames left, r3 */
 Next object_timerBeepTick(void) {
-    timer_beep_tick(G(S2008450, R5), R2);
+    BeepTick tick = timer_beep_tick(G(S2008450, R5), R2);
+    R0 = tick.remaining;
+    R3 = set_or_kept(tick.remaining == 0, tick.sprite_address, R3);
+    SET_FLAGS_CMP(R0 + 1, 1);
     RETURN_TO_CALLER();
 }
 
@@ -4407,39 +4397,42 @@ Next sprite_playAltAnimationOnce(void) {
 }
 
 /* ── battle_dispatchObjectState_811E024 ── */
-void beast_out_init_sprite(u32 gui_arg, ObjectHeader *obj, Struct2001010 *aux);
-void update_sprite_flag_and_place(ObjectHeader *sprite, BattleObject *owner);
+SpriteUpdateResult beast_out_init_sprite(u32 gui_arg, ObjectHeader *obj, Struct2001010 *aux);
+SpriteUpdateResult update_sprite_flag_and_place(ObjectHeader *sprite, BattleObject *owner);
 void battle_object_clear_scale_unscalable_with_offset_or_mask(ObjectHeader *object_r5, u32 *offset_or_mask);
 
 /* The object's state byte is a byte offset into the handler table. */
 enum { STATE_INIT_SPRITE = 0, STATE_UPDATE_SPRITE = 4, STATE_CLEAR_SCALE = 8 };
 
 /* Runs the Beast-out sprite handler for the object's current state:
- * initialise the sprite, update it each frame, or clear its scaling.
- * offset_or_mask is set from the last battle_object_clear_scale_unscalable call; it stays as it is when there is none. */
-static void dispatch_object_state(Rec_dispatch_object_state_object *object, u32 *offset_or_mask) {
+ * initialise the sprite, update it each frame, or clear its scaling. The two sprite states
+ * hand back the palette record address and last sub-frame of their sprite update. */
+static void dispatch_object_state(Rec_dispatch_object_state_object *object, u32 *palette_record, u32 *last_value) {
     u32 state = object->unk_08;
+    SpriteUpdateResult update;
 
     switch (state) {
     case STATE_INIT_SPRITE:
-        beast_out_init_sprite(state, (ObjectHeader *)object, &eStruct2001010);
+        update = beast_out_init_sprite(state, (ObjectHeader *)object, &eStruct2001010);
         break;
     case STATE_UPDATE_SPRITE:
-        update_sprite_flag_and_place((ObjectHeader *)object, (BattleObject *)&eStruct2001010);
+        update = update_sprite_flag_and_place((ObjectHeader *)object, (BattleObject *)&eStruct2001010);
         break;
     case STATE_CLEAR_SCALE:
-        battle_object_clear_scale_unscalable_with_offset_or_mask((ObjectHeader *)object, offset_or_mask);
-        break;
-    default:
-        break; /* past the three-entry table: out of domain */
+        battle_object_clear_scale_unscalable_with_offset_or_mask((ObjectHeader *)object, last_value);
+        return;
+    default: /* past the three-entry table: out of domain */
+        return;
     }
+    *palette_record = update.palette_record;
+    *last_value = update.last_sub_frame;
 }
 
 /* battle_dispatchObjectState_811E024: r5 = object -> runs its state handler. */
 Next battle_dispatchObjectState_811E024(void) {
     u32 caller_lr = LR;
     R6 = A_eStruct2001010; /* code below the handlers still finds the shared struct here */
-    dispatch_object_state(G(Rec_dispatch_object_state_object, R5), &R3);
+    dispatch_object_state(G(Rec_dispatch_object_state_object, R5), &R2, &R3);
     LR = caller_lr;
     RETURN_TO_CALLER();
 }
@@ -4455,7 +4448,7 @@ void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *object, u8 value);
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
-void update_sprite_flag_and_place(ObjectHeader *sprite, BattleObject *owner);
+SpriteUpdateResult update_sprite_flag_and_place(ObjectHeader *sprite, BattleObject *owner);
 
 enum {
     BEAST_OUT_GUI_SPRITE_ID = 0x31,    /* entry of the GUI sprite table */
@@ -4467,7 +4460,7 @@ enum {
 
 /* Sets up the beast-out sprite on an object: animation 0, palette bank 0xB, OAM priority 1,
  * palette 0 and no shadow, then updates and places the sprite. */
-void beast_out_init_sprite(u32 gui_arg, ObjectHeader *object, Struct2001010 *aux) {
+SpriteUpdateResult beast_out_init_sprite(u32 gui_arg, ObjectHeader *object, Struct2001010 *aux) {
     object->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
     init_gui_sprite_initGuiSprite_8002770(BEAST_OUT_GUI_SPRITE_ID, gui_arg, (uintptr_t)object,
                                           BEAST_OUT_GUI_SPRITE_BYTE3);
@@ -4485,58 +4478,48 @@ void beast_out_init_sprite(u32 gui_arg, ObjectHeader *object, Struct2001010 *aux
     set_sprite_palette(0, object);
 
     ((BattleObject *)object)->CurState = BEAST_OUT_OBJECT_STATE;
-    update_sprite_flag_and_place(object, (BattleObject *)aux);
+    return update_sprite_flag_and_place(object, (BattleObject *)aux);
 }
 
 /* battle_beastOutInitSprite_811E048: r1 = gui arg, r5 = battle object, r6 = aux */
 Next battle_beastOutInitSprite_811E048(void) {
     u32 object = R5;
-    beast_out_init_sprite(R1, G(ObjectHeader, object), G(Struct2001010, R6));
+    SpriteUpdateResult update = beast_out_init_sprite(R1, G(ObjectHeader, object), G(Struct2001010, R6));
+    R2 = update.palette_record;
+    R3 = update.last_sub_frame;
     R5 = object;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_beastOutUpdateSprite_811E090 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline void call_sprite_setCoordinates_sub_811E090(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-}
-
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline void call_sprite_update_sub_811E090(ObjectHeader *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-}
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
 /* Beast-out sprite position on the battle field. */
 enum { BEAST_OUT_SPRITE_X = 0xBC, BEAST_OUT_SPRITE_Y = 0x0A };
 
-/* Set the facing bit in the sprite's flags when the owner's element is zero,
- * clear it otherwise. Then place the sprite at the beast-out position and update it. */
-void update_sprite_flag_and_place(ObjectHeader *sprite, BattleObject *owner) {
-    const u8 facing_bit = 0x02;
+/* Show the sprite when the owner's element is zero, hide it otherwise. Then place
+ * it at the beast-out position and update it, returning the sprite update's result. */
+SpriteUpdateResult update_sprite_flag_and_place(ObjectHeader *sprite, BattleObject *owner) {
     u8 flags = sprite->Flags;
-    u32 sprite_addr = (uintptr_t)sprite;
 
     if (owner->Element == 0) {
-        flags = flags | facing_bit;
+        flags |= OBJECT_FLAG_VISIBLE;
     } else {
-        flags = flags & ~facing_bit;
+        flags &= ~OBJECT_FLAG_VISIBLE;
     }
 
     sprite->Flags = flags;
-    call_sprite_setCoordinates_sub_811E090(BEAST_OUT_SPRITE_X, BEAST_OUT_SPRITE_Y, sprite_addr);
-    call_sprite_update_sub_811E090(G(ObjectHeader, sprite_addr));
+    set_sprite_coordinates(BEAST_OUT_SPRITE_X, BEAST_OUT_SPRITE_Y, (BattleObject *)sprite);
+    return sprite_update_frame(sprite);
 }
 
-/* battle_beastOutUpdateSprite_811E090: the object in the sprite slot and its owner are passed in; the result
- * is whatever sprite_update leaves behind. */
+/* battle_beastOutUpdateSprite_811E090: the object in the sprite slot and its owner are passed in; the palette
+ * record and last sub-frame index from the sprite update are handed back. */
 Next battle_beastOutUpdateSprite_811E090(void) {
-    update_sprite_flag_and_place(G(ObjectHeader, R5), G(BattleObject, R6));
+    SpriteUpdateResult update = update_sprite_flag_and_place(G(ObjectHeader, R5), G(BattleObject, R6));
+    R2 = update.palette_record;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -5411,42 +5394,37 @@ Next sprite_clearScenarioEffectScale(void) {
  * object, used directly as a byte offset into a table of three handlers
  * (off_811E42C). */
 
-void init_sprite_obj_a1(u32 r1, BattleObject *object);
-void update_sprite_obj_a1(ObjectHeader *obj);
+SpriteUpdateResult init_sprite_obj_a1(u32 r1, BattleObject *object);
+SpriteUpdateResult update_sprite_obj_a1(ObjectHeader *obj);
 SpriteUpdateResult step_color_fade_in_and_update(ObjectHeader *object);
 
 /* Byte offsets into the handler table. */
 enum { MODE_INIT = 0, MODE_UPDATE = 4, MODE_FADE_IN = 8 };
 
-/* Run the handler for the object's mode on the same object. Only the fade-in
- * handler hands values back; they are stored through the three pointers. */
-static void run_object_mode_handler(BattleObject *object, u32 *frame_offset, u32 *palette_record, u32 *last_value) {
+/* Run the handler for the object's mode on the same object and hand back what its sprite update reports. */
+static SpriteUpdateResult run_object_mode_handler(BattleObject *object, SpriteUpdateResult kept) {
     u32 mode = object->CurState;
 
     switch (mode) {
     case MODE_INIT:
-        init_sprite_obj_a1(mode, object);
-        break;
+        return init_sprite_obj_a1(mode, object);
     case MODE_UPDATE:
-        update_sprite_obj_a1((ObjectHeader *)object);
-        break;
-    case MODE_FADE_IN: {
-        SpriteUpdateResult fade;
-        fade = step_color_fade_in_and_update((ObjectHeader *)object);
-        *frame_offset = fade.sub_frame_offset;
-        *palette_record = fade.palette_record;
-        *last_value = fade.last_sub_frame;
-        break;
-    }
+        return update_sprite_obj_a1((ObjectHeader *)object);
+    case MODE_FADE_IN:
+        return step_color_fade_in_and_update((ObjectHeader *)object);
     default: /* past the table: out of domain */
-        break;
+        return kept;
     }
 }
 
 Next object_dispatchModeHandler(void) {
     /* The original pushes LR and pops it as the return address, so keep the entry LR. */
     u32 return_addr = LR;
-    run_object_mode_handler(G(BattleObject, R5), &R0, &R2, &R3);
+    SpriteUpdateResult kept = {.sub_frame_offset = R0, .palette_record = R2, .last_sub_frame = R3};
+    SpriteUpdateResult update = run_object_mode_handler(G(BattleObject, R5), kept);
+    R0 = update.sub_frame_offset;
+    R2 = update.palette_record;
+    R3 = update.last_sub_frame;
     LR = return_addr;
     RETURN_TO_CALLER();
 }
@@ -5495,12 +5473,7 @@ static inline void call_object_setRandomStateByte(BattleObject *object) {
     object_setRandomStateByte_typed(object);
 }
 
-void update_sprite_obj_a1(ObjectHeader *obj);
-/* generated wrapper: object_updateSpriteObjA1 calls its typed function update_sprite_obj_a1 directly (C values, no guest registers) */
-static inline void call_object_updateSpriteObjA1(ObjectHeader *obj) {
-    update_sprite_obj_a1(obj);
-}
-
+SpriteUpdateResult update_sprite_obj_a1(ObjectHeader *obj);
 enum {
     SPRITE_OBJ_A1_GUI_SPRITE = 0xA1,
     SPRITE_OBJ_A1_GUI_SPRITE_BYTE3 = 0x80,
@@ -5512,7 +5485,7 @@ enum {
 /* Set up a sprite object A1: write its flags, configure its sprite
  * (animation, shadow, palette, priority), randomise its lane and state,
  * set its state and action, then refresh the sprite. */
-void init_sprite_obj_a1(u32 fallbackSprite, BattleObject *object) {
+SpriteUpdateResult init_sprite_obj_a1(u32 fallbackSprite, BattleObject *object) {
     object->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
     init_gui_sprite_initGuiSprite_8002770(SPRITE_OBJ_A1_GUI_SPRITE, fallbackSprite, (uintptr_t)object,
                                           SPRITE_OBJ_A1_GUI_SPRITE_BYTE3);
@@ -5529,134 +5502,112 @@ void init_sprite_obj_a1(u32 fallbackSprite, BattleObject *object) {
     call_object_setRandomStateByte(object);
     object->CurState = CUR_STATE_UPDATE;
     object->CurAction = 1;
-    call_object_updateSpriteObjA1((ObjectHeader *)object);
+    return update_sprite_obj_a1((ObjectHeader *)object);
 }
 
 /* object_initSpriteObjA1: r1 = fallback sprite pointer, r5 = object pointer */
 Next object_initSpriteObjA1(void) {
     u32 object = R5;
-    init_sprite_obj_a1(R1, G(BattleObject, R5));
+    SpriteUpdateResult update = init_sprite_obj_a1(R1, G(BattleObject, R5));
+    R2 = update.palette_record;
+    R3 = update.last_sub_frame;
     R5 = object;
     RETURN_TO_CALLER();
 }
 
 /* ── object_updateSpriteObjA1 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void object_step_color_fade_in(ObjectHeader *object);
-/* generated wrapper: object_stepColorFadeIn calls its typed function object_step_color_fade_in directly (C values, no guest registers) */
-static inline void call_object_stepColorFadeIn_object_updateSpriteObjA1(ObjectHeader *object) {
-    object_step_color_fade_in(object);
-}
-
 void randomize_lane_spawn_pos(BattleObject *object);
-/* generated wrapper: object_randomizeLaneSpawnPos calls its typed function randomize_lane_spawn_pos directly (C values, no guest registers) */
-static inline void call_object_randomizeLaneSpawnPos_object_updateSpriteObjA1(u32 object) {
-    randomize_lane_spawn_pos(G(BattleObject, object));
-}
-
 void object_setRandomStateByte_typed(BattleObject *object);
-/* generated wrapper: object_setRandomStateByte calls its typed function object_setRandomStateByte_typed directly (C values, no guest registers) */
-static inline void call_object_setRandomStateByte_object_updateSpriteObjA1(u32 object) {
-    object_setRandomStateByte_typed(G(BattleObject, object));
-}
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline void call_sprite_setCoordinates_object_updateSpriteObjA1(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-}
+/* object_updateSpriteObjA1 (0811E490): per-frame update for a sprite object that
+ * accelerates leftwards across its lane. */
 
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline void call_sprite_update_object_updateSpriteObjA1(ObjectHeader *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-}
+/* Sprite object 0xA1, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x7];
+    u8 CountdownFrames; /* 0x07 */
+    u8 State;           /* 0x08 */
+    u8 Mode;            /* 0x09 */
+    u8 pad_0A[0x2];
+    union {
+        u32 XFixed; /* 0x0C: 16.16 fixed point */
+        struct {
+            u8 pad_0C[0x2];
+            u16 X; /* 0x0E: screen X, the whole part of XFixed */
+        };
+    };
+    u8 pad_10[0x2];
+    u16 Y;     /* 0x12: screen Y */
+    u32 Speed; /* 0x14: 16.16 fixed point, leftwards */
+    u8 pad_18[0x4];
+    u16 FadeTimer; /* 0x1C */
+} LaneSpriteObject_object_updateSpriteObjA1;
 
-/* object_updateSpriteObjA1 (0811E490): per-frame update for a falling sprite object.
- * Object fields used (offsets from the object pointer):
- *   +0x07 u8  countdown frames (mode 1)
- *   +0x08 u8  set to 8 when a fading object reaches the floor
- *   +0x09 u8  mode: 1 = countdown, 2 = fading out, otherwise falling
- *   +0x0C s32 16.16 height, decreased by the fall speed each frame
- *   +0x0E u16 screen X
- *   +0x12 u16 screen Y
- *   +0x14 s32 16.16 fall speed, increased by 0x8000 each frame
- *   +0x1C u16 fade timer, cleared when fade-out starts
- */
-#define SPRITE_A1_COUNTDOWN    0x07
-#define SPRITE_A1_LANDED_STATE 0x08
-#define SPRITE_A1_MODE         0x09
-#define SPRITE_A1_FALL_HEIGHT  0x0C
-#define SPRITE_A1_X            0x0E
-#define SPRITE_A1_Y            0x12
-#define SPRITE_A1_FALL_SPEED   0x14
-#define SPRITE_A1_FADE_TIMER   0x1C
+enum {
+    MODE_MOVING = 0,
+    MODE_COUNTDOWN = 1,
+    MODE_FADE_OUT = 2,
+    STATE_LEFT_SCREEN = 8,
+    FADE_OUT_FRAME_THRESHOLD = 0x10, /* global byte_2011E42 must reach this */
+    SPEED_STEP = 0x8000,             /* 16.16 fixed point, +0.5 px per frame */
+    OFFSCREEN_LEFT_X = -168          /* the object has left the screen below this X */
+};
 
-#define SPRITE_A1_MODE_COUNTDOWN 1
-#define SPRITE_A1_MODE_FADE_OUT  2
-
-#define FADE_OUT_FRAME_THRESHOLD 0x10   /* global byte_2011E42 must reach this */
-#define FALL_SPEED_STEP          0x8000 /* 16.16 fixed point, +0.5 px per frame */
-/* The literal at byte_811E504 is bytes 58 FF FF FF, i.e. the s32 value -168,
- * not +0x58. The height is compared against this signed value. */
-#define FALL_FLOOR_HEIGHT ((s32)0xFFFFFF58)
-
-void update_sprite_obj_a1(ObjectHeader *obj) {
+SpriteUpdateResult update_sprite_obj_a1(ObjectHeader *obj) {
+    LaneSpriteObject_object_updateSpriteObjA1 *sprite = (LaneSpriteObject_object_updateSpriteObjA1 *)obj;
     bool update_coords = true;
 
     /* Late in the stage, start fading this object out. */
-    if ((u32)byte_2011E42 >= FADE_OUT_FRAME_THRESHOLD) {
-        if (LD8((u32)(uintptr_t)obj + SPRITE_A1_MODE) != SPRITE_A1_MODE_FADE_OUT) {
-            ST8((u32)(uintptr_t)obj + SPRITE_A1_MODE, SPRITE_A1_MODE_FADE_OUT);
-            ST16((u32)(uintptr_t)obj + SPRITE_A1_FADE_TIMER, 0);
+    if (byte_2011E42 >= FADE_OUT_FRAME_THRESHOLD) {
+        if (sprite->Mode != MODE_FADE_OUT) {
+            sprite->Mode = MODE_FADE_OUT;
+            sprite->FadeTimer = 0;
         }
-        call_object_stepColorFadeIn_object_updateSpriteObjA1(obj);
+        object_step_color_fade_in(obj);
     }
 
-    if (LD8((u32)(uintptr_t)obj + SPRITE_A1_MODE) == SPRITE_A1_MODE_COUNTDOWN) {
-        /* Countdown mode: tick the timer; when it runs out, go back to idle. */
-        u8 remaining = (u8)(LD8((u32)(uintptr_t)obj + SPRITE_A1_COUNTDOWN) - 1);
-        ST8((u32)(uintptr_t)obj + SPRITE_A1_COUNTDOWN, remaining);
-        if (remaining == 0) {
-            ST8((u32)(uintptr_t)obj + SPRITE_A1_MODE, 0);
+    if (sprite->Mode == MODE_COUNTDOWN) {
+        /* Tick the timer; when it runs out, start moving. */
+        if (--sprite->CountdownFrames == 0) {
+            sprite->Mode = MODE_MOVING;
         }
     } else {
-        /* Falling: accelerate, then move the height down by the speed. */
-        u32 speed = LD32((u32)(uintptr_t)obj + SPRITE_A1_FALL_SPEED) + FALL_SPEED_STEP;
-        ST32((u32)(uintptr_t)obj + SPRITE_A1_FALL_SPEED, speed);
+        /* Accelerate, then move left by the speed. */
+        u32 speed = sprite->Speed + SPEED_STEP;
+        sprite->Speed = speed;
 
-        u32 height = LD32((u32)(uintptr_t)obj + SPRITE_A1_FALL_HEIGHT) - speed;
-        ST32((u32)(uintptr_t)obj + SPRITE_A1_FALL_HEIGHT, height);
+        u32 x_fixed = sprite->XFixed - speed;
+        sprite->XFixed = x_fixed;
 
-        if (((s32)height >> 16) < FALL_FLOOR_HEIGHT) {
-            if (LD8((u32)(uintptr_t)obj + SPRITE_A1_MODE) == SPRITE_A1_MODE_FADE_OUT) {
-                /* A fading object that lands is marked and skips the position update. */
-                ST8((u32)(uintptr_t)obj + SPRITE_A1_LANDED_STATE, 8);
+        if (((s32)x_fixed >> 16) < OFFSCREEN_LEFT_X) {
+            if (sprite->Mode == MODE_FADE_OUT) {
+                /* A fading object that leaves is marked and skips the position update. */
+                sprite->State = STATE_LEFT_SCREEN;
                 update_coords = false;
             } else {
-                /* Otherwise pick a new lane position and advance the state. */
-                call_object_randomizeLaneSpawnPos_object_updateSpriteObjA1((u32)(uintptr_t)obj);
-                call_object_setRandomStateByte_object_updateSpriteObjA1((u32)(uintptr_t)obj);
-                ST8((u32)(uintptr_t)obj + SPRITE_A1_MODE, (u8)(LD8((u32)(uintptr_t)obj + SPRITE_A1_MODE) + 1));
+                /* Otherwise pick a new lane position and a new countdown. */
+                randomize_lane_spawn_pos((BattleObject *)obj);
+                object_setRandomStateByte_typed((BattleObject *)obj);
+                sprite->Mode++;
             }
         }
     }
 
     if (update_coords) {
-        call_sprite_setCoordinates_object_updateSpriteObjA1(
-            LD16((u32)(uintptr_t)obj + SPRITE_A1_X), LD16((u32)(uintptr_t)obj + SPRITE_A1_Y), (u32)(uintptr_t)obj);
+        set_sprite_coordinates(sprite->X, sprite->Y, (BattleObject *)obj);
     }
 
-    /* sprite_update is the last flag-setting call, so N/Z/C/V and r0-r4 come from it,
-     * as in the original. */
-    call_sprite_update_object_updateSpriteObjA1(obj);
+    return sprite_update_frame(obj);
 }
 
-/* object_updateSpriteObjA1: r5 = object -> (no results; flags and r0-r4 from sprite_update) */
+/* object_updateSpriteObjA1: r5 = object -> r2, r3 from the sprite update */
 Next object_updateSpriteObjA1(void) {
-    update_sprite_obj_a1(G(ObjectHeader, R5));
+    SpriteUpdateResult update = update_sprite_obj_a1(G(ObjectHeader, R5));
+    R2 = update.palette_record;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -9556,47 +9507,17 @@ Next getKeyedTableEntry_811FB84(void) {
 }
 
 /* ── battle_buildChipPackFromFolderEntriesAltEntry ── */
-/* register form: the arguments and saved registers form a guest stack frame that the shared
- * body at loc_811FCD0 (inside battle_buildChipPackFromFolderEntries) reads and then pops. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void build_chip_pack_alt_entry(u32 *arg0, Rec_register_counter_hit_source *folderEntries, u32 arg2, u32 arg3,
-                               u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
-    /* the guest calls below take these registers from here */
-    R4 = entry_r4;
-    R5 = entry_r5;
-    R6 = entry_r6;
-    R7 = entry_r7;
-    u32 returnAddress = LR;
+u32 build_pack_from_folder(ChipIconListEntry *pack_base, ChipIconListEntry *pack_cursor, u16 *folder_cursor,
+                           u16 *folder_start, u32 take_skip, Rec_unk_20343E0 *hit_list);
 
-    /* 5 saved words above 0x18 bytes of locals */
-    SP -= 0x2C;
-    ST32(SP + 0x18, R4);
-    ST32(SP + 0x1C, R5);
-    ST32(SP + 0x20, R6);
-    ST32(SP + 0x24, R7);
-    ST32(SP + 0x28, returnAddress);
-
-    ST32(SP + 0x10, arg2);
-    ST32(SP + 0xC, (u32)(uintptr_t)folderEntries);
-    ST32(SP + 0x14, arg3);
-    ST32(SP + 0x8, (u32)(uintptr_t)arg0);
-
-    /* the shared body also expects these two in r5 and r7 */
-    R0 = (u32)(uintptr_t)arg0;
-    R1 = (u32)(uintptr_t)folderEntries;
-    R2 = arg2;
-    R3 = arg3;
-    R5 = (u32)(uintptr_t)folderEntries;
-    R7 = (u32)(uintptr_t)arg0;
-
-    /* the shared body frees the frame and sets the output registers and flags */
-    GUEST_CALL(loc_811FCD0);
-    LR = returnAddress;
-}
-
-/* battle_buildChipPackFromFolderEntriesAltEntry(r0, r1 = folder entries, r2, r3) */
+/* battle_buildChipPackFromFolderEntriesAltEntry(r0 = folder entries, r1 = pack, r2 = keep the chips in the pool,
+ * r3 = hit list) -> r0 = 0, or 1 if a chip has no such code */
 Next battle_buildChipPackFromFolderEntriesAltEntry(void) {
-    build_chip_pack_alt_entry(G(u32, R0), G(Rec_register_counter_hit_source, R1), R2, R3, R4, R5, R6, R7);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    ChipIconListEntry *pack = G(ChipIconListEntry, R1);
+    R0 = build_pack_from_folder(pack, pack, G(u16, R0), G(u16, R0), R2, G(Rec_unk_20343E0, R3));
+    SET_FLAGS_NZ(R0);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -9657,8 +9578,8 @@ static bool chip_has_code(const PackChipData *chip, u32 code) {
 
 /* Builds the chip pack from one folder slot. Returns 1 when a folder entry is rejected
  * early (chip 0, or no matching chip code), otherwise 0. */
-static u32 build_pack_from_folder(ChipIconListEntry *pack_base, ChipIconListEntry *pack_cursor, u16 *folder_cursor,
-                                  u16 *folder_start, u32 take_skip, Rec_unk_20343E0 *hit_list) {
+u32 build_pack_from_folder(ChipIconListEntry *pack_base, ChipIconListEntry *pack_cursor, u16 *folder_cursor,
+                           u16 *folder_start, u32 take_skip, Rec_unk_20343E0 *hit_list) {
     u16 *folder_end = folder_start + FOLDER_SLOT_ENTRIES;
 
     battle_clear_buffer((uintptr_t)pack_cursor);
@@ -9911,127 +9832,111 @@ Next registerHitCounter_811FE48(void) {
 }
 
 /* ── buildChipSearchTable_811FE7C ── */
-/* Register-form helpers for external game functions */
+/* u16 table, layout as load_u16_from_table_entry reads it: the entries start 4 bytes in. */
+typedef struct {
+    u8 pad_00[4];
+    u16 entries[];
+} U16TableRecord;
 
-/* register form: calls zeroFill_0xA000Words_811FF6C outside this file, which has no typed C interface yet */
-static void zero_fill_chip_table(u32 address) {
-    R0 = address;
-    GUEST_CALL(zeroFill_0xA000Words_811FF6C);
-}
+void zero_fill_0xA000_words(u32 dst);
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+ChipCodeLookup lookup_chip_code_entry(u32 chip_id, u32 search_code);
+u32 load_u16_from_table_entry(U16TableRecord *table, u32 index);
+u32 pack_entry_slot_from_search_result(u32 search_result);
+u32 chip_code_for(u32 which_chip);
 
-/* register form: calls getChip8021DA8 outside this file, which has no typed C interface yet */
-static u32 get_chip_data_sub_811FE7C(s32 chip_idx) {
-    R0 = chip_idx;
-    GUEST_CALL(getChip8021DA8);
-    return R0;
-}
+enum {
+    SEARCH_FIRST_CHIP_ID = 1,
+    SEARCH_LAST_CHIP_ID = 0x13A,
+    SEARCH_FILTERED_CHIP_ID = 0x137,    /* left out of a filtered table */
+    SEARCH_FILTERED_CHIP_CLASS = 2,     /* left out of a filtered table */
+    SEARCH_FILTERED_EFFECT_FLAG = 0x20, /* left out of a filtered table */
+    SEARCH_UNUSABLE_FLAG = 0x20,        /* never listed */
+    SEARCH_CODE_SLOTS = 4,
+    SEARCH_NO_CODE = 0xFF
+};
 
-/* register form: calls getOffsetToQuantityOfChipCodeMaybe_8021c7c outside this file.
-   Callee reads R0=chip_idx, R1=search_item, R4=off, R7=chip_idx; returns ptr in R0, table_index in R3. */
-static u32 get_qty_offset(u32 chip_idx, u32 search_item, u32 *out_index) {
-    R0 = chip_idx;
-    R1 = search_item;
-    GUEST_CALL(getOffsetToQuantityOfChipCodeMaybe_8021c7c);
-    *out_index = R3;
-    return R0;
-}
+/* Chip data record, layout as this function uses it. */
+typedef struct {
+    u8 codes[SEARCH_CODE_SLOTS];
+    u8 pad_04[2];
+    u8 element;
+    u8 chip_class;
+    u8 mb;
+    u8 effect_flags;
+    u8 pad_0A[12];
+    u8 search_flags;
+    u8 pad_17[1];
+    u16 unk_18;
+    u8 pad_1A[2];
+    u16 sort_number;
+} SearchChipFields;
 
-/* register form: calls loadU16FromTableEntry_81376CC outside this file, which has no typed C interface yet */
-static u32 load_u16_from_table(u32 quantity_address, u32 index) {
-    R0 = quantity_address;
-    R1 = index;
-    GUEST_CALL(loadU16FromTableEntry_81376CC);
-    return R0;
-}
+/* Build the chip-search table: one entry for each listed chip code that is in the pack.
+ * A non-zero filtered mode leaves out some more chips. Returns the number of entries written. */
+u32 build_chip_search_table(ChipSearchEntry *table, u32 filtered) {
+    ChipSearchEntry *entry = table;
 
-/* register form: calls battle_synthesizePackEntryFromChipSearchResult_811FF54 outside this file, which has no typed C interface yet */
-static u32 map_chip_element(u8 value) {
-    R0 = value;
-    GUEST_CALL(battle_synthesizePackEntryFromChipSearchResult_811FF54);
-    return R0;
-}
+    zero_fill_0xA000_words((uintptr_t)table);
 
-/* register form: calls classifyChipElement_811FF80 outside this file. Callee reads R0=chip_idx, R3=composite_key. */
-static u32 map_chip_index(u32 chip_idx, u32 key) {
-    R0 = chip_idx;
-    R3 = key;
-    GUEST_CALL(classifyChipElement_811FF80);
-    return R0;
-}
+    for (s32 chip_id = SEARCH_FIRST_CHIP_ID; chip_id <= SEARCH_LAST_CHIP_ID; chip_id++) {
+        const SearchChipFields *chip = (const SearchChipFields *)chip_data_ptr_getChip8021DA8(chip_id).addr;
 
-/* Build the chip-search table: scan chips 1..0x13A, write valid 0x20-byte entries
-   into the zeroed buffer at dest.  mode (r1) controls extra filtering.
-   Returns the number of entries written (= bytes / 0x20, matching SWI 6 divide). */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-u32 build_chip_search_table(u32 dest, u32 mode) {
-    u32 cur = dest;
-
-    zero_fill_chip_table(dest);
-
-    for (s32 idx = 1; idx <= 0x13A; idx++) {
-        u32 chip = get_chip_data_sub_811FE7C(idx);
-
-        /* Extra filters when mode is non-zero: skip chip 0x137, type-2 chips,
-           and chips with flag bit 0x20 at offset 9. */
-        if (mode != 0) {
-            if (idx == 0x137) {
+        if (filtered != 0) {
+            if (chip_id == SEARCH_FILTERED_CHIP_ID) {
                 continue;
             }
-            if (LD8(chip + 7) == 2) {
+            if (chip->chip_class == SEARCH_FILTERED_CHIP_CLASS) {
                 continue;
             }
-            if (LD8(chip + 9) & 0x20) {
+            if (chip->effect_flags & SEARCH_FILTERED_EFFECT_FLAG) {
                 continue;
             }
         }
 
-        /* Always skip chips flagged unusable (bit 0x20 at offset 0x16). */
-        if (LD8(chip + 0x16) & 0x20) {
+        if (chip->search_flags & SEARCH_UNUSABLE_FLAG) {
             continue;
         }
 
-        for (u32 off = 0; off <= 3; off++) {
-            u32 search_item = LD8(chip + off);
-            if (search_item == 0xFF) {
+        for (u32 slot = 0; slot < SEARCH_CODE_SLOTS; slot++) {
+            u32 code = chip->codes[slot];
+            if (code == SEARCH_NO_CODE) {
                 continue;
             }
 
-            u32 table_index;
-            u32 qty_ptr = get_qty_offset(idx, search_item, &table_index);
-
-            u32 quantity = LD8(qty_ptr);
+            ChipCodeLookup pack = lookup_chip_code_entry(chip_id, code);
+            u32 quantity = *pack.entry_address;
             if (quantity == 0) {
                 continue;
             }
 
-            u32 table_val = load_u16_from_table(qty_ptr, table_index);
+            /* the halfword table is addressed from the quantity byte */
+            u32 pack_value = load_u16_from_table_entry((U16TableRecord *)pack.entry_address, pack.code_index);
 
-            /* first_key uses the chip index; key uses the chip's 16-bit field at +0x1C. */
-            u32 first_key = (idx << 7) | search_item;
-            u32 key = (LD16(chip + 0x1C) << 7) | search_item;
+            /* the last word's key holds the chip id, all others the chip's sort number */
+            u32 id_key = (chip_id << 7) | code;
+            u32 key = (chip->sort_number << 7) | code;
 
-            /* Write the 0x20-byte lookup entry: (payload << 16) | composite_key per dword. */
-            ST32(cur + 0x1C, (table_val << 16) | first_key);
-            ST32(cur + 0x00, (LD16(chip + 0x1C) << 16) | key);
-            ST32(cur + 0x08, (search_item << 16) | key);
-            ST32(cur + 0x04, (LD16(chip + 0x18) << 16) | key);
-            ST32(cur + 0x10, (map_chip_element(LD8(chip + 6)) << 16) | key);
-            ST32(cur + 0x18, (LD8(chip + 8) << 16) | key);
-            ST32(cur + 0x14, (quantity << 16) | key);
-            ST32(cur + 0x0C, (map_chip_index(idx, key) << 16) | key);
+            entry->by_pack_value = (pack_value << 16) | id_key;
+            entry->by_number = (chip->sort_number << 16) | key;
+            entry->by_code = (code << 16) | key;
+            entry->by_unk_18 = (chip->unk_18 << 16) | key;
+            entry->by_element = (pack_entry_slot_from_search_result(chip->element) << 16) | key;
+            entry->by_mb = (chip->mb << 16) | key;
+            entry->by_quantity = (quantity << 16) | key;
+            entry->by_category = (chip_code_for(chip_id) << 16) | key;
 
-            cur += 0x20;
+            entry++;
         }
     }
 
-    /* Original does: r0 = cur - dest; r1 = 0x20; SWI 6 (divide).  Exact integer result: */
-    return (cur - dest) / 0x20;
+    return entry - table;
 }
 
 /* buildChipSearchTable_811FE7C(r0 = dest buffer, r1 = mode) -> r0 = entry count */
 Next buildChipSearchTable_811FE7C(void) {
     u32 s4 = R4, s5 = R5, s6 = R6, s7 = R7;
-    R0 = build_chip_search_table(R0, R1);
+    R0 = build_chip_search_table(G(ChipSearchEntry, R0), R1);
     R4 = s4;
     R5 = s5;
     R6 = s6;
@@ -11753,122 +11658,89 @@ Next packRecordFieldsToHalfwords_81207C4(void) {
 }
 
 /* ── countEventFlagChips_81207F8 ── */
-/* Register layout for the event-flag table (per iteration):
- *   [0] base flag 1, [2] base flag 2, [4] base flag 3, [6] entry count */
-#define TABLE_FLAG1 0
-#define TABLE_FLAG2 2
-#define TABLE_FLAG3 4
-#define TABLE_COUNT 6
+EventFlagByte story_flag_test(u32 flag);
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 
-/* Support-type table offset added to index (320 decimal) */
-#define SUPPORT_TABLE_OFFSET 0x140
+/* Categories below 4 are values of the chip's class. */
+enum {
+    CHIP_CATEGORY_NAVI = 4, /* the chips from 320 on, with event flags of their own */
+    CHIP_CATEGORY_SECRET = 5,
+    CHIP_CATEGORY_ALL = 6
+};
 
-/* ChipData field offsets used for filtering */
-#define CHIP_ATTR_FLAGS   9
-#define CHIP_ATTR_SPECIAL 0x16
-#define CHIP_ATTR_ELEMENT 7
+enum { FIRST_NAVI_CHIP = 320 };
 
-/* Chip filter bit masks */
-#define CHIP_FLAG_SUPPORT 0x40
-#define CHIP_FLAG_MEGAMAN 0x20
-#define CHIP_FLAG_ELEMENT 1
+enum {
+    CHIP_FLAG_ANY_CLASS = 0x20, /* counts in each category but the secret one */
+    CHIP_FLAG_IN_LIBRARY = 0x40,
+    CHIP_FLAG_SECRET = 1
+};
 
-/* register form: calls TestEventFlag outside this file, which has no typed C interface yet.
- * Preserves R4-R7 per SYNC_SNAP; clobbers R1-R3 which callers read as outputs. */
-static bool event_flag_set_sub_81207F8(u16 flag) {
-    R0 = flag;
-    GUEST_CALL(TestEventFlag);
-    return !ZERO_FLAG(); /* Z set → flag clear */
+/* A chip's record; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[7];
+    u8 Class;
+    u8 pad_08;
+    u8 Flags;
+    u8 pad_0A[12];
+    u8 SecretFlags;
+} ChipCategoryRecord;
+
+static bool tally_flag_is_set(u32 flag, ChipTally *tally) {
+    EventFlagByte at = story_flag_test(flag);
+    tally->flag_address = at.address;
+    return (at.value & at.mask) != 0;
 }
 
-/* register form: calls getChip8021DA8 outside this file, which has no typed C interface yet.
- * Preserves R4-R7 per SYNC_SNAP; clobbers R1-R3 which callers read as outputs. */
-static u32 get_chip_data_sub_81207F8(s32 which_chip) {
-    R0 = (u32)which_chip;
-    GUEST_CALL(getChip8021DA8);
-    return R0;
+static bool chip_in_category(const ChipCategoryRecord *chip, u32 category, ChipTally *tally) {
+    tally->chip_flag = CHIP_FLAG_IN_LIBRARY;
+    if (category != CHIP_CATEGORY_ALL && (chip->Flags & CHIP_FLAG_IN_LIBRARY) == 0) {
+        return false;
+    }
+    tally->chip_flag = CHIP_FLAG_SECRET;
+    if (category == CHIP_CATEGORY_SECRET) {
+        return (chip->SecretFlags & CHIP_FLAG_SECRET) != 0;
+    }
+    if (chip->Flags & CHIP_FLAG_ANY_CLASS) {
+        tally->chip_flag = CHIP_FLAG_ANY_CLASS;
+        return true;
+    }
+    return (chip->SecretFlags & CHIP_FLAG_SECRET) == 0 && chip->Class == category;
 }
 
-/* Returns the number of event-flagged chips whose type/attributes match category.
- *   4 = support category (uses alt table + SUPPORT_TABLE_OFFSET index),
- *   5 = element-gated chips (requires CHIP_FLAG_ELEMENT on chip),
- *   6 = Mega Man category (requires CHIP_FLAG_MEGAMAN on chip),
- *   0-3 = general chips (fall through to MEGAMAN/element checks).
- *
- * R1 and R2 are written at the same points as the original's ldrb/mov before TST
- * (register form: these are observable output registers with no typed C equivalent).
- * R3 is never written in the function body — callees leave their value in it. */
-u32 count_event_chips(s32 chip_type) {
-    Rec_word_8120888 *table = (chip_type == 4) ? &word_8120890 : &word_8120888;
-    u32 limit = LD16((u32)(uintptr_t)table + TABLE_COUNT);
-    u32 count = 0;
-
-    for (u32 idx = 0; (s32)idx <= (s32)limit; idx++) {
-        /* At least one of three per-entry event flags must be set.
-         * Short-circuit matches the original's bne/beq chain. */
-        if (!(event_flag_set_sub_81207F8(LD16((u32)(uintptr_t)table + TABLE_FLAG1) + idx) ||
-              event_flag_set_sub_81207F8(LD16((u32)(uintptr_t)table + TABLE_FLAG2) + idx) ||
-              event_flag_set_sub_81207F8(LD16((u32)(uintptr_t)table + TABLE_FLAG3) + idx))) {
-            continue;
-        }
-
-        /* Fetch chip data — support type shifts into the support table region */
-        s32 chip_idx = (chip_type == 4) ? (s32)(idx + SUPPORT_TABLE_OFFSET) : (s32)idx;
-        u32 chip = get_chip_data_sub_81207F8(chip_idx);
-
-        /* Chip attribute filter.
-         * register form: R1/R2 hold the last ldrb/mov pair before the TST that
-         * determines the branch; they are output registers visible to callers. */
-        bool qualifies;
-
-        if (chip_type != 6) {
-            /* Non-Mega Man: must have CHIP_FLAG_SUPPORT bit */
-            R1 = LD8(chip + CHIP_ATTR_FLAGS);
-            R2 = CHIP_FLAG_SUPPORT;
-            qualifies = (R1 & R2) != 0;
-        } else {
-            qualifies = true; /* type 6 jumps straight to loc_8120856 */
-        }
-
-        if (qualifies) {
-            if (chip_type == 5) {
-                /* Element-gated: require special attribute bit */
-                R1 = LD8(chip + CHIP_ATTR_SPECIAL);
-                R2 = CHIP_FLAG_ELEMENT;
-                qualifies = (R1 & R2) != 0;
-            } else {
-                /* General or Mega Man path (loc_8120856): */
-                R1 = LD8(chip + CHIP_ATTR_FLAGS);
-                R2 = CHIP_FLAG_MEGAMAN;
-                if (R1 & R2) {
-                    qualifies = true;
-                } else {
-                    R1 = LD8(chip + CHIP_ATTR_SPECIAL);
-                    R2 = CHIP_FLAG_ELEMENT;
-                    if (R1 & R2) {
-                        qualifies = false;
-                    } else {
-                        u32 elem = LD8(chip + CHIP_ATTR_ELEMENT);
-                        qualifies = (s32)elem == chip_type;
-                    }
-                }
-            }
-        }
-
-        if (qualifies) {
-            count++;
-        }
+/* Count the chips of a category for which one of three event flags is set. */
+ChipTally tally_event_chips(u32 category) {
+    const Rec_word_8120888 *flags = &word_8120888; /* three first flags and the last index */
+    u32 first_chip = 0;
+    ChipTally tally = {0, 0, 0};
+    if (category == CHIP_CATEGORY_NAVI) {
+        flags = &word_8120890;
+        first_chip = FIRST_NAVI_CHIP;
     }
 
-    return count;
+    for (u32 i = 0; i <= flags->unk_06; i++) {
+        if (!tally_flag_is_set(flags->unk_00 + i, &tally) && !tally_flag_is_set(flags->unk_02 + i, &tally) &&
+            !tally_flag_is_set(flags->unk_04 + i, &tally)) {
+            continue;
+        }
+        if (chip_in_category((const ChipCategoryRecord *)chip_data_ptr_getChip8021DA8(first_chip + i).addr, category,
+                             &tally)) {
+            tally.count++;
+        }
+    }
+    return tally;
 }
 
-/* countEventFlagChips_81207F8(r0 = chip_type) -> r0 = qualifying chip count; r1/r2/r3 = callee scratch.
- * r4-r7 and lr are preserved via the function-level push/pop in the original;
- * the GUEST_CALLs' callees also preserve them per SYNC_SNAP.
- * r1/r2/r3 are clobbered by the last external call or TST, matching the original. */
+u32 count_event_chips(s32 chip_type) {
+    return tally_event_chips(chip_type).count;
+}
+
+/* countEventFlagChips_81207F8(r0 = category) -> r0 = number of chips, r2, r3 */
 Next countEventFlagChips_81207F8(void) {
-    R0 = count_event_chips((s32)R0);
+    ChipTally tally = tally_event_chips(R0);
+    R0 = tally.count;
+    R3 = tally.flag_address;
+    R2 = set_or_kept(tally.chip_flag != 0, tally.chip_flag, R2);
     RETURN_TO_CALLER();
 }
 
@@ -12827,7 +12699,7 @@ NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
 CurPETNaviInfo read_cur_pet_navi(void);
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
-void init_navi_by_side(u32 side, u32 arg, u32 entry_r4, u32 entry_r6, u32 entry_r7);
+void init_navi_by_side(u32 side, u32 navi_index);
 NaviStatsEntryAddr set_cur_pet_navi_stats_hword(u32 navi, u32 field_offset, u32 value);
 u32 find_progress_stage_flag_index(void);
 u32 reload_cur_navi_effects(void);
@@ -12918,7 +12790,7 @@ ReloadOutcome reload_cur_navi_base_stats_reloadCurNaviBaseStats_8120df0(void) {
 
     /* Re-init the stats of the active navi. */
     u32 stats_index = call_GetNaviStatsIndexGivenCurPETNavi(navi);
-    init_navi_by_side(stats_index, navi, (uintptr_t)saved_stats, count * sizeof(saved_stats[0]), navi);
+    init_navi_by_side(stats_index, navi);
 
     /* Pass 2: write the saved stats back. */
     for (u32 i = 0;; i++) {

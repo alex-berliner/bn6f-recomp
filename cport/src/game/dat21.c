@@ -417,17 +417,12 @@ static inline void call_reqBBS_setFlag_e17b0f7_8140A00_sub_8083DC4(void) {
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 
-void start_chatbox_dispatch_entry(void);
-/* generated wrapper: chatbox_startDispatchEntry calls its typed function start_chatbox_dispatch_entry directly (C values, no guest registers) */
-static inline void call_chatbox_startDispatchEntry(void) {
-    start_chatbox_dispatch_entry();
-}
-
+InitEStructResult start_chatbox_dispatch_entry(void);
 /* Set event 4FB, load the first scenario state block and set the request BBS flag.
  * If event 4FE is set, also start the chatbox dispatch entry.
  * The bit mask and byte address looked up for event 4FE are handed out before
- * the chatbox starts, so whatever the chatbox start leaves there wins. */
-static void apply_scenario_state_8083dc4(u32 *flag_mask_out, u32 *flag_address_out) {
+ * the chatbox starts; the chatbox start replaces the mask and hands back a word of its state. */
+static void apply_scenario_state_8083dc4(u32 *flag_mask_out, u32 *struct_word_out, u32 *flag_address_out) {
     story_flag_set_from_immediate(EVENT_4FB >> 8, EVENT_4FB & 0xFF);
 
     u32 scenario_state_block = (uintptr_t)scenarioStateBlockPtr_8083C38;
@@ -439,7 +434,9 @@ static void apply_scenario_state_8083dc4(u32 *flag_mask_out, u32 *flag_address_o
     *flag_address_out = chatbox_flag.address;
 
     if ((chatbox_flag.value & chatbox_flag.mask) != 0) {
-        call_chatbox_startDispatchEntry();
+        InitEStructResult started = start_chatbox_dispatch_entry();
+        *flag_mask_out = started.r1;
+        *struct_word_out = started.struct_word_0C;
     }
 }
 
@@ -447,7 +444,7 @@ static void apply_scenario_state_8083dc4(u32 *flag_mask_out, u32 *flag_address_o
  * pointer passed in the caller's last register is restored afterwards. */
 Next sub_8083DC4(void) {
     u32 saved_caller_arg = R5;
-    apply_scenario_state_8083dc4(&R1, &R3);
+    apply_scenario_state_8083dc4(&R1, &R2, &R3);
     R5 = saved_caller_arg;
     RETURN_TO_CALLER();
 }
@@ -465,7 +462,7 @@ static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
     set_event_flag_e17_b0_f7();
 }
 
-void step_staged_gfx_anim_with_divided_value(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj, u32 *divided_value);
+bool step_staged_gfx_anim_with_divided_value(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj, u32 *divided_value);
 
 void step_gfx_anim_load_gfx_anim_8083FFC(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *state);
 /* generated wrapper: load_gfx_anim_8083FFC calls its typed function step_gfx_anim_load_gfx_anim_8083FFC directly (C values, no guest registers) */
@@ -548,7 +545,7 @@ static bool is_intro_blocked(u32 *work_value, u32 *script_check) {
 /* Run one frame of the intro's steps. Steps fall through into the next one as soon
  * as they finish. Returns false once the intro should be torn down. */
 static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32 callback_arg, u32 *work_value,
-                       u32 *script_check, u32 *flag_location) {
+                       u32 *script_check, u32 *flag_location, bool *animation_loaded) {
     EventFlagByte end_flag;
     u32 state;
 
@@ -577,7 +574,7 @@ static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32
         }
 
         if (--scene->unk_16 != 0) {
-            step_staged_gfx_anim_with_divided_value(scene, flag_location);
+            *animation_loaded = step_staged_gfx_anim_with_divided_value(scene, flag_location);
             return true;
         }
         scene->unk_00 = ++state;
@@ -644,7 +641,8 @@ static void end_intro(Rec_end_intro_scene *scene, u32 *work_value, u32 *flag_loc
 }
 
 /* Per-frame update of the intro cutscene. Returns 1 while it is still going, 0 when done. */
-static u32 run_intro_state_machine(u32 callback_arg, u32 *work_value, u32 *script_check, u32 *flag_location) {
+static u32 run_intro_state_machine(u32 callback_arg, u32 *work_value, u32 *script_check, u32 *flag_location,
+                                   bool *animation_loaded) {
     Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene =
         (Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *)scenarioStateBlockPtr_8083C38;
     EventFlagByte busy_flag;
@@ -659,7 +657,7 @@ static u32 run_intro_state_machine(u32 callback_arg, u32 *work_value, u32 *scrip
     }
     story_flag_clear_from_immediate(FLAG_GROUP_04, INTRO_FLAG_4FD);
 
-    if (step_intro(scene, callback_arg, work_value, script_check, flag_location)) {
+    if (step_intro(scene, callback_arg, work_value, script_check, flag_location, animation_loaded)) {
         *work_value = copy_record_to_staging((BattleObject *)scene);
         return 1;
     }
@@ -671,7 +669,10 @@ static u32 run_intro_state_machine(u32 callback_arg, u32 *work_value, u32 *scrip
 /* cutscene_runIntroStateMachine_8083DF0(r7) -> nz: Z set once the intro has ended */
 Next cutscene_runIntroStateMachine_8083DF0(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = run_intro_state_machine(saved_r7, &R1, &R2, &R3);
+    bool animation_loaded = false;
+    R0 = run_intro_state_machine(saved_r7, &R1, &R2, &R3, &animation_loaded);
+    /* an animation load leaves r9 and r12 there */
+    R2 = set_or_kept(animation_loaded, R9, R2), R3 = set_or_kept(animation_loaded, R12, R3);
     R2 ^= (R2 ^ R9) & -(u32)(R0 == 0); /* unloading the animations puts r9 back through r2 */
     SET_FLAGS_NZ(R0);
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
@@ -782,47 +783,27 @@ Next chatbox_tickRunnerSetupAndCallback_8083F80(void) {
 }
 
 /* ── chatbox_startDispatchEntry ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: Initialize_eStruct200a6a0 has no typed C interface yet */
-static inline void call_Initialize_eStruct200a6a0_chatbox_startDispatchEntry(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(Initialize_eStruct200a6a0);
-}
+InitEStructResult init_eStruct200a6a0(u32 first_word, u32 second_word, u32 third_word);
 
 /* Set up the eStruct200a6a0 state that starts the chatbox, using the chatbox
- * dispatch table and its companion routine. The third argument is 0.
- * The r1-r3 results that callers read are the ones the initializer leaves behind. */
-void start_chatbox_dispatch_entry(void) {
+ * dispatch table and its companion routine. The third word is 0.
+ * Returns what the initializer hands back. */
+InitEStructResult start_chatbox_dispatch_entry(void) {
     /* both literals carry the +1 (Thumb bit), as in the original's literal pool */
-    call_Initialize_eStruct200a6a0_chatbox_startDispatchEntry(A_chatbox_dispatchTable_804C058 + 1,
-                                                              A_chatbox_clearEventAndRenderFlag_804C074 + 1, 0);
+    return init_eStruct200a6a0(A_chatbox_dispatchTable_804C058 + 1, A_chatbox_clearEventAndRenderFlag_804C074 + 1, 0);
 }
 
-/* chatbox_startDispatchEntry() -> r1, r2, r3 (as left by Initialize_eStruct200a6a0) */
+/* chatbox_startDispatchEntry() -> r1, r2 (as left by Initialize_eStruct200a6a0) */
 Next chatbox_startDispatchEntry(void) {
-    start_chatbox_dispatch_entry();
+    InitEStructResult result = start_chatbox_dispatch_entry();
+    R1 = result.r1;
+    R2 = result.struct_word_0C;
     RETURN_TO_CALLER();
 }
 
 /* ── load_gfx_anim_8083FC0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 divide_source_value(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object);
-/* generated wrapper: uses_svc_8084308 calls its typed function store_value_div5 directly (C values, no guest registers) */
-static inline void call_uses_svc_8084308(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object, u32 *divided_value) {
-    *divided_value = divide_source_value(object);
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_LoadGFXAnim_result;
-/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
-static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnim);
-    return (call_LoadGFXAnim_result){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 
 /* Object fields used by this animation routine (byte offsets into the object at r5). */
 #define ANIM_LAST_STAGE 5
@@ -831,28 +812,28 @@ static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
  * On the first call (init flag clear) it runs the one-time setup in uses_svc_8084308.
  * Each frame it counts the timer down. When the timer reaches zero it loads the current
  * stage's two GFX animations, clears the init flag, and advances the stage up to 5.
- * divided_value is set from the last store_value_div5 call; it stays as it is when there is none. */
-void step_staged_gfx_anim_with_divided_value(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj, u32 *divided_value) {
+ * divided_value is set from the last store_value_div5 call; it stays as it is when there is none.
+ * Returns whether it loaded the animations. */
+bool step_staged_gfx_anim_with_divided_value(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj, u32 *divided_value) {
     u8 initDone = obj->unk_02;
     if (initDone == 0) {
-        call_uses_svc_8084308(obj, divided_value);
+        *divided_value = divide_source_value(obj);
         obj->unk_02 = initDone + 1;
     }
 
-    u8 timer = (u32)obj->unk_10 - 1;
-    obj->unk_10 = timer;
-    if (timer != 0) {
-        return;
+    if (--obj->unk_10 != 0) {
+        return false;
     }
 
     u32 stage = obj->unk_07;
-    call_LoadGFXAnim((u32)(uintptr_t)gfxAnimStagePtrsA_8084040[stage]);
-    call_LoadGFXAnim((u32)(uintptr_t)gfxAnimStagePtrsB_8084054[stage]);
+    load_gfx_anim(gfxAnimStagePtrsA_8084040[stage]);
+    load_gfx_anim(gfxAnimStagePtrsB_8084054[stage]);
     obj->unk_02 = 0;
 
     if (stage < ANIM_LAST_STAGE) {
         obj->unk_07 = stage + 1;
     }
+    return true;
 }
 
 /* The same for callers that do not need divided_value. */
@@ -861,9 +842,11 @@ void step_staged_gfx_anim(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj) {
     step_staged_gfx_anim_with_divided_value(obj, &divided_value);
 }
 
-/* load_gfx_anim_8083FC0(r5 = object); r2/r3/r8-r12 are whatever the callees left */
+/* load_gfx_anim_8083FC0(r5 = object); r2 and r3 are what the callees leave */
 Next load_gfx_anim_8083FC0(void) {
-    step_staged_gfx_anim_with_divided_value(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, R5), &R3);
+    bool loaded = step_staged_gfx_anim_with_divided_value(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, R5), &R3);
+    R2 = set_or_kept(loaded, R9, R2); /* an animation load leaves these two there */
+    R3 = set_or_kept(loaded, R12, R3);
     RETURN_TO_CALLER();
 }
 

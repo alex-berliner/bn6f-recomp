@@ -1338,31 +1338,14 @@ Next screenFade_80062C8(void) {
 }
 
 /* ── screenFade_enterSub80062DAWithZero_80062D0 ── */
-/* register form: screenFade_enterSub80062DAWithZero_80062D0 is only an entry stub. It pushes {r5, lr} and
- * branches into the body at loc_80062DA, which pops that frame itself, so the
- * guest stack frame has to be built here. No generated wrapper covers the body.
- * Untested assumption: GUEST_CALL returns correctly when the body pops the
- * caller's lr from this frame. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-u32 run_shared_body_with_mode(u32 mode, u32 entry_r5) {
-    /* the guest calls below take these registers from here */
-    R5 = entry_r5;
-    u32 return_address = LR;
+void clear_screen_fade_block(u32 offset);
 
-    SP -= 8;
-    ST32(SP, R5);
-    ST32(SP + 4, return_address);
+enum { FIRST_FADE_BLOCK_OFFSET = 0 /* where the first screen-fade slot starts in eScreenFade */ };
 
-    R0 = mode;
-    GUEST_CALL(loc_80062DA); /* restores r5 and releases the frame */
-
-    LR = return_address;
-    return R5;
-}
-
-/* screenFade_enterSub80062DAWithZero_80062D0(r5): run the shared routine at loc_80062DA with mode 0 */
+/* screenFade_enterSub80062DAWithZero_80062D0: stops and clears the first screen-fade slot */
 Next screenFade_enterSub80062DAWithZero_80062D0(void) {
-    R5 = run_shared_body_with_mode(0, R5);
+    clear_screen_fade_block(FIRST_FADE_BLOCK_OFFSET);
+    R0 = FIRST_FADE_BLOCK_OFFSET;
     RETURN_TO_CALLER();
 }
 
@@ -1399,13 +1382,6 @@ Next loc_80062DA(void) {
 }
 
 /* ── screenFade_resetSecondSlot_80062EC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 run_shared_body_with_mode(u32 mode, u32 entry_r5);
-/* generated wrapper: screenFade_enterSub80062DAWithZero_80062D0 calls its typed function run_shared_body_with_mode directly (C values, no guest registers) */
-static inline u32 call_sub_80062D0(u32 r5) {
-    return run_shared_body_with_mode(0, r5);
-}
-
 void clear_screen_fade_block(u32 offset);
 
 enum {
@@ -1419,7 +1395,7 @@ enum {
 sub_80062EC_result run_sub_80062EC(u32 slot) {
     sub_80062EC_result out;
 
-    slot = call_sub_80062D0(slot);
+    clear_screen_fade_block(0);
     clear_screen_fade_block(SECOND_FADE_SLOT_OFFSET);
     out.reset_status = 0;
     out.slot = slot;
@@ -3101,38 +3077,21 @@ Next encryption_save_memSetFlags_8006E0E(void) {
 }
 
 /* ── rollRngSeedIntoExtraToolkitPtrs_8006e26 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-    Rec_GetRNG_result_r7 *r7;
-} call_GetRNG_result;
-/* register form: generated wrapper: GetRNG has no typed C interface yet */
-static inline call_GetRNG_result call_GetRNG(void) {
-    GUEST_CALL(GetRNG);
-    return (call_GetRNG_result){R0, G(Rec_GetRNG_result_r7, R7)};
-}
+RngStep advance_rng_GetRNG(void);
 
-/* Keep calling GetRNG until it returns something other than 0xFFFFFFFF, then store
- * the bitwise NOT of that value at (r7 + 4), where r7 is the value GetRNG left behind.
- * GetRNG takes r7 as input, so the adapter sets it before the first call. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void roll_rng_into_extra_toolkit_ptrs(void) {
-    u32 kept_r7 = R7;
-    /* the guest calls below take these registers from here */
-    R7 = A_eUnusedExtraToolkitPtrsOffset;
-    call_GetRNG_result rng;
+/* Draw from the primary RNG until the bitwise NOT of the draw is non-zero, then
+ * store that inverted value as a random seed in the extra toolkit pointer slot. */
+static void roll_rng_into_extra_toolkit_ptrs(void) {
+    u32 seed;
     do {
-        rng = call_GetRNG();
-    } while (rng.r0 == 0xFFFFFFFFu);
-    rng.r7->unk_04 = ~rng.r0;
-    R7 = kept_r7;
+        seed = ~advance_rng_GetRNG().result;
+    } while (seed == 0);
+    eUnusedExtraToolkitPtrsOffset.unk_04 = seed;
 }
 
 /* rollRngSeedIntoExtraToolkitPtrs_8006e26: 08006E26-08006E3C THUMB, bn6f asm00_1.s:8324 */
 Next rollRngSeedIntoExtraToolkitPtrs_8006e26(void) {
-    u32 saved_r7 = R7; /* r7 is callee-saved: restore it on exit */
     roll_rng_into_extra_toolkit_ptrs();
-    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -4710,8 +4669,7 @@ Next spawnMegaMan_80073CC(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_effects_GetBattleEffects(void);
 u32 adjust_enemy_index(u32 enemy_idx);
-void spawn_enemy_battle_object(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5,
-                               u32 entry_r6, u32 entry_r7);
+void spawn_enemy_battle_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance, BattleObject *bubbleSource);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects(void) {
     return get_battle_effects_GetBattleEffects();
@@ -4726,10 +4684,8 @@ enum {
 /* Spawn the enemy described by an EnemySetup entry:
  *   byte 0, bit 0:      alliance
  *   byte 1:             panel X (bits 0-2), panel Y (bits 4-7)
- *   byte 2 and byte 3:  12-bit enemy index (viruses, and navis above 0xFF)
- * The two passthrough values are not used here, only handed on to the object spawner. */
-static void spawn_enemy_from_setup(u32 passthrough_first, Rec_spawn_enemy_from_setup_setup *setup,
-                                   u32 passthrough_second) {
+ *   byte 2 and byte 3:  12-bit enemy index (viruses, and navis above 0xFF) */
+static void spawn_enemy_from_setup(const Rec_spawn_enemy_from_setup_setup *setup) {
     u32 position = setup->unk_01;
     u32 panel_x = position & SETUP_PANEL_X_MASK;
     u32 panel_y = position >> 4;
@@ -4741,16 +4697,15 @@ static void spawn_enemy_from_setup(u32 passthrough_first, Rec_spawn_enemy_from_s
         enemy_idx = adjust_enemy_index(enemy_idx);
     }
 
-    /* the spawner's fifth-register argument is always 0 here; it also receives the setup entry's address */
-    spawn_enemy_battle_object(enemy_idx, panel_x, panel_y, alliance, passthrough_first, 0, (uintptr_t)setup,
-                              passthrough_second);
+    spawn_enemy_battle_object(enemy_idx, panel_x, panel_y, alliance, NULL);
 }
 
-/* spawnEnemy_80073E2(r6 = EnemySetup*, r4, r7) -> r4, r6, r7 as the spawner leaves them; r5 is preserved */
+/* spawnEnemy_80073E2(r6 = EnemySetup*) -> r4 = 0; r5 to r7 are preserved */
 Next spawnEnemy_80073E2(void) {
-    u32 caller_r5 = R5;
-    spawn_enemy_from_setup(R4, G(Rec_spawn_enemy_from_setup_setup, R6), R7);
-    R5 = caller_r5;
+    u32 caller_r5 = R5, setup = R6, caller_r7 = R7;
+    spawn_enemy_from_setup(G(Rec_spawn_enemy_from_setup_setup, setup));
+    R4 = 0; /* the spawned enemy has no bubble source */
+    R5 = caller_r5, R6 = setup, R7 = caller_r7;
     RETURN_TO_CALLER();
 }
 
@@ -5563,55 +5518,23 @@ Next battle_initDisplayTables_8007628(void) {
 }
 
 /* ── battle_spawnEnemyObject_800768C ── */
-/* Spawn an enemy battle object (r0 = enemy index, r1 = panel X, r2 = panel Y, r3 = alliance).
- * This entry point only builds the frame and selects the default for the local at sp+0x10;
- * the spawning itself is the shared body at loc_80076A8. */
+EnemyObjectSpawnOutcome spawn_enemy_object_outcome(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
+                                                   BattleObject *bubbleSource, u32 counterDisabled);
 
-/* register form: the shared body reads its arguments from the registers and its locals from
- * this guest stack frame, and it pops the frame (saved r4-r7, lr) itself. No C form exists:
- * the body is reached only as a guest routine with no typed wrapper, and it depends on the
- * frame being laid out on the guest stack, so this function stays as it is. */
-static void spawn_enemy_object_default(void) {
-    u32 return_address = LR;
-
-    /* push {r4-r7, lr} */
-    SP -= 20;
-    ST32(SP, R4);
-    ST32(SP + 4, R5);
-    ST32(SP + 8, R6);
-    ST32(SP + 12, R7);
-    ST32(SP + 16, return_address);
-
-    /* locals: enemy index, panel X, panel Y, alliance, and the extra word cleared here */
-    SP -= 0x14;
-    R4 = 0;
-    ST32(SP + 0x10, R4);
-
-    GUEST_CALL(loc_80076A8);
-    LR = return_address;
+/* Spawn an enemy's battle object that counts for its alliance. */
+void spawn_enemy_battle_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance, BattleObject *bubbleSource) {
+    spawn_enemy_object_outcome(enemyIndex, panelX, panelY, alliance, bubbleSource, 0);
 }
 
-/* Spawn an enemy battle object on its panel for its alliance, with the extra spawn word
- * left at its default of zero. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void spawn_enemy_battle_object(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5,
-                               u32 entry_r6, u32 entry_r7) {
-    /* the guest calls below take these registers from here */
-    R0 = entry_r0;
-    R1 = entry_r1;
-    R2 = entry_r2;
-    R3 = entry_r3;
-    R4 = entry_r4;
-    R5 = entry_r5;
-    R6 = entry_r6;
-    R7 = entry_r7;
-    spawn_enemy_object_default();
-}
-
-/* battle_spawnEnemyObject_800768C(r0 = enemy index, r1 = panel X, r2 = panel Y,
- *                                 r3 = alliance, r5) -> r4, r6, r7 (left by the shared body) */
+/* battle_spawnEnemyObject_800768C(r0 = enemy index, r1 = panel x, r2 = panel y, r3 = alliance,
+ * r5 = bubble source object) -> r4 = bubble source object */
 Next battle_spawnEnemyObject_800768C(void) {
-    spawn_enemy_battle_object(R0, R1, R2, R3, R4, R5, R6, R7);
+    u32 bubble_source = R5, saved_r6 = R6, saved_r7 = R7;
+    EnemyObjectSpawnOutcome spawn = spawn_enemy_object_outcome(R0, R1, R2, R3, G(BattleObject, bubble_source), 0);
+    R0 = spawn.object;
+    R3 = spawn.record_size_or_entry;
+    R4 = R5 = bubble_source;
+    R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

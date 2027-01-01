@@ -418,6 +418,7 @@ battle_bpwrAtkCall80126EAWith77_80123C8	nothing	1	dead code (north_star.dead_cod
 battle_bpwrSetupAiAttackVarsStep_801263A	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_bpwrStepInitAttackVars_8012632	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_busterSpreadPhase	nothing	1	dead code (north_star.dead_code()), no call of it exists
+battle_callAIDispatch_8046818	filled	1	only the carry flag that the handler of the slot before left; the next handler (object_dispatchModeHandler) does not use it
 battle_callAlignRowCheckFixedArgs_8123CFC	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_callBPwrAtk80126EAWith2B_80120CC	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_callPanelRangeAttackFixedArgs_8123D10	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -481,6 +482,7 @@ battle_findRecordWordIndex	nothing	1	dead code (north_star.dead_code()), no call
 battle_findTargetPanelDistances	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_forEachShapePanel	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_getChipClassFromBattleObject	nothing	1	dead code (north_star.dead_code()), no call of it exists
+battle_getHitSlideDelta	filled	3	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 50
 battle_getMaxOpposingHandEntryCount	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_getNaviStat29TableByte_802EE40	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_getNaviStat29TableValue_800FD44	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -570,6 +572,7 @@ battle_pickRandomFilteredPanelAvoidingEnemyRow	nothing	1	dead code (north_star.d
 battle_pickRandomFilteredPanelByObjByte16_80129F4	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_pickRandomPanelInRows1And3_80E698E	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_pickRandomPanelWithFallback_800F6C6	nothing	1	dead code (north_star.dead_code()), no call of it exists
+battle_pickRandomRewardId_80AAA3C	filled	1	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 52
 battle_playerAtOrPastColumn	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_postRecoverSetAnim	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_queueCounterDigitGfx	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -584,6 +587,7 @@ battle_repeatPanelAttackUntilTimerEnds_80E9CD6	nothing	1	dead code (north_star.d
 battle_repeatTimerState	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_resetAIAttackState	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_returnZero_802EB5C	nothing	1	dead code (north_star.dead_code()), no call of it exists
+battle_rollChargeShotOutcome_8013D5E	filled	2	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 51
 battle_rollStatTableJitter_802E0A6	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_runAllianceHook	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_runDigiBeastHpGaugePhase_80E44E0	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -713,6 +717,7 @@ bg_getParam1	nothing	1	dead code (north_star.dead_code()), no call of it exists
 bg_setTileIdInBlock2_8030646	nothing	1	dead code (north_star.dead_code()), no call of it exists
 bgmap_drawTilesFromStream	nothing	1	dead code (north_star.dead_code()), no call of it exists
 bubbleSpreadBPwrAtk_init_80123AA	nothing	1	dead code (north_star.dead_code()), no call of it exists
+chatbox_EA_flag	filled	1	synthetic command 0xFF, past the 11 entries of off_8041184: the original jumps through the code behind the table
 chatbox_processGlyphQueue	nothing	1	dead code (north_star.dead_code()), no call of it exists
 chatbox_setBgTile	nothing	1	dead code (north_star.dead_code()), no call of it exists
 checkAllEntriesZero	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -737,6 +742,7 @@ dead_811019C	nothing	1	dead code (north_star.dead_code()), no call of it exists
 dead_8128A38	nothing	1	dead code (north_star.dead_code()), no call of it exists
 dead_813D658	nothing	1	dead code (north_star.dead_code()), no call of it exists
 dispatchBattleObjectBehavior_802BF4C	filled	2	synthetic calls with a tile number of 42 or more in the shuffled list of 0 to 41: the original copies a word of its stack behind its row buffer
+dispatch_803C702	filled	4	synthetic states 0x5A and 0x5B, past the two entries of off_803C718: the original jumps through the code behind the table
 eStruct200A008_getUnk00	nothing	1	dead code (north_star.dead_code()), no call of it exists
 eStruct200A008_getUnk02	nothing	1	dead code (north_star.dead_code()), no call of it exists
 eStruct200A008_getUnk03	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -753,6 +759,7 @@ getBattleSideCounter	nothing	1	dead code (north_star.dead_code()), no call of it
 getEntry0PtrAndPackByte11Half14_813D714	nothing	1	dead code (north_star.dead_code()), no call of it exists
 getEntry0PtrAndPackBytes0C0E_813D6DC	nothing	1	dead code (north_star.dead_code()), no call of it exists
 getEntry2036120Byte4C_802E860	nothing	1	dead code (north_star.dead_code()), no call of it exists
+getMysteryDataRewards	filled	5	synthetic calls with a reward list at address 0: the original reads the BIOS there
 getPointerFromTable802E260_802E252	nothing	1	dead code (north_star.dead_code()), no call of it exists
 getT3Entry	nothing	1	dead code (north_star.dead_code()), no call of it exists
 getWord44ViaR5Ptr58_800FFF8	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -800,8 +807,8 @@ loc_810C7F4	captured	3	entry inside a function, its contract names every registe
 loc_810C7F4	filled	1	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_8126FC4	captured	12	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_8126FC4	filled	2	entry inside a function, its contract names every register: only r0-r3 or a flag differs
-loc_812BA1C	captured	1	entry inside a function, its contract names every register: only r0-r3 or a flag differs
-loc_812BA1C	filled	6	entry inside a function, its contract names every register: only r0-r3 or a flag differs
+loc_812BA1C	captured	5	entry inside a function, its contract names every register: only r0-r3 or a flag differs
+loc_812BA1C	filled	21	entry inside a function, its contract names every register: only r0-r3 or a flag differs; its one caller is a handler table that reads none of them
 loc_812D922	captured	2	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_812EDEA	captured	12	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_812EE38	captured	12	entry inside a function, its contract names every register: only r0-r3 or a flag differs
@@ -815,6 +822,7 @@ loc_8131728	captured	9	entry inside a function, its contract names every registe
 loc_8142BFE	captured	1	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 loc_8142BFE	filled	7	entry inside a function, its contract names every register: only r0-r3 or a flag differs
 main_awaitFrame	nothing	1	no call compared: the original takes none of its calls (all out of domain)
+mysteryData_registerNpcVisit	filled	2	synthetic map groups 9 and 0x8F, past the ends of the two map group tables: the original follows the words behind them
 naviAi_dashToPanel	nothing	1	dead code (north_star.dead_code()), no call of it exists
 noOpStub	nothing	1	dead code (north_star.dead_code()), no call of it exists
 npc_runScript41OncePerCooldown	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -1086,6 +1094,7 @@ sprite_updateIfFlag02_811C52C	nothing	1	dead code (north_star.dead_code()), no c
 sprite_updateTableDrivenScreenMover_811C654	nothing	1	dead code (north_star.dead_code()), no call of it exists
 start_screen_resetSpritePoolFromTable1_802FDB4	nothing	1	no call of it exists
 start_writeChipParamsA2	nothing	1	dead code (north_star.dead_code()), no call of it exists
+startscreen_802F60C	filled	8	synthetic state byte 0x40, past the single entry of off_802F620: the original jumps through the code behind the table
 storeByteToArray2000070_802D658	nothing	1	dead code (north_star.dead_code()), no call of it exists
 struct2008450_flagEntries7To9ByIndex_8123E24	nothing	1	dead code (north_star.dead_code()), no call of it exists
 stub_810AC96	nothing	1	dead code (north_star.dead_code()), no call of it exists

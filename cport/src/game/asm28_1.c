@@ -185,66 +185,48 @@ Next mysteryData_processMapGroups_809F9DC(void) {
 }
 
 /* ── mysteryData_rollPlacementAndContents_809FA68 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 weighted_pick pick_weighted_index(u8 *table, s32 count);
-/* generated wrapper: pickWeightedIndex_8000E3A calls its typed function pick_weighted_index directly (C values, no guest registers) */
-static inline u32 call_pickWeightedIndex_8000E3A(u8 *table, u32 r1) {
-    return pick_weighted_index(table, (s32)r1).index;
+
+enum { MAX_WEIGHTED_ENTRIES = 0x20, EXCLUDE_LIST_END = 0xFF };
+
+/* One entry of a mystery data table; an id of 0 ends the table. Layout as this function uses it. */
+typedef struct {
+    u8 Id;
+    u8 Weight;
+    u8 pad_02[6];
+} WeightedTableEntry;
+
+static bool is_excluded(const u8 *exclude_list, u32 index) {
+    for (; *exclude_list != EXCLUDE_LIST_END; exclude_list++) {
+        if (*exclude_list == index) {
+            return true;
+        }
+    }
+    return false;
 }
 
-/* Result pair: first and second weighted picks. */
-
-/* Pick one entry from each of two 8-byte-stride tables (byte 0 = id, 0 ends the
- * list; byte 1 = weight).
- *  - The first table (may be NULL) is used with its weights as they are. If it is
- *    NULL, the first result stays 0 (the original r0).
- *  - The second table's weight for entry n is 0 if n appears in the 0xFF-terminated
- *    exclusion list, otherwise its own weight.
- * The weights are built in a 0x20-byte scratch buffer on the stack. */
+/* Pick one entry from each of two tables, by their weights. The entries of the second table
+ * that the exclusion list names get no weight. Without a first table its pick is 0.
+ * The callers hold the three addresses as plain words. */
 WeightedPickPair pick_two_weighted(u32 firstTable, u32 secondTable, u32 excludeList) {
-    WeightedPickPair result;
-    u8 *buf;
-    u32 count;
-    u32 entry;
-    u32 first = firstTable;
+    const WeightedTableEntry *placements = (const WeightedTableEntry *)(uintptr_t)firstTable;
+    const WeightedTableEntry *contents = (const WeightedTableEntry *)(uintptr_t)secondTable;
+    const u8 *exclude_list = (const u8 *)(uintptr_t)excludeList;
+    u8 weights[MAX_WEIGHTED_ENTRIES];
+    WeightedPickPair result = {0};
+    s32 count = 0;
 
-    /* register form: the guest address of a stack buffer is passed to the callee */
-    SP -= 0x20;
-    buf = G(u8, SP);
-
-    if (firstTable != 0) {
-        count = 0;
-        for (entry = firstTable; LD8(entry) != 0; entry += 8) {
-            ST8((u32)(uintptr_t)buf + count, LD8(entry + 1));
-            count++;
+    if (placements != NULL) {
+        for (; placements[count].Id != 0; count++) {
+            weights[count] = placements[count].Weight;
         }
-        first = call_pickWeightedIndex_8000E3A(buf, count);
+        result.first = pick_weighted_index(weights, count).index;
     }
 
-    count = 0;
-    for (entry = secondTable; LD8(entry) != 0; entry += 8) {
-        u32 weight;
-        u32 p = excludeList;
-        for (;;) {
-            u32 excluded = LD8(p);
-            if (excluded == 0xFF) { /* not excluded: keep weight */
-                weight = LD8(entry + 1);
-                break;
-            }
-            if (excluded == count) { /* excluded: weight 0 */
-                weight = 0;
-                break;
-            }
-            p++;
-        }
-        ST8((u32)(uintptr_t)buf + count, weight);
-        count++;
+    for (count = 0; contents[count].Id != 0; count++) {
+        weights[count] = is_excluded(exclude_list, count) ? 0 : contents[count].Weight;
     }
-
-    result.first = first;
-    result.second = call_pickWeightedIndex_8000E3A(buf, count);
-
-    SP += 0x20;
+    result.second = pick_weighted_index(weights, count).index;
     return result;
 }
 
@@ -340,8 +322,8 @@ static inline void call_sub_809FB4C(u32 kind, u32 placements, u32 contents, u16 
                                     u32 *placementR) {
     MysteryDataRewards result = get_mystery_data_rewards(kind, G(MysteryDataRewardEntry, placements),
                                                          G(MysteryDataRewardEntry, contents), eventFlag);
-    *kindR = result.r0;
-    *placementR = result.r1;
+    *kindR = result.first;
+    *placementR = result.second;
 }
 
 void set_record_byte_pair(u32 key, u32 first, u32 second);
@@ -403,81 +385,47 @@ Next clearMysteryDataEventFlags_809FB04(void) {
 }
 
 /* ── getMysteryDataRewards ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 EventFlagByte story_flag_test(u32 flag);
-/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
-static inline bool call_TestEventFlag_getMysteryDataRewards(u32 flag) {
-    EventFlagByte result = story_flag_test(flag);
-    return (result.value & result.mask) == 0;
-}
-
 Rec_set_record_byte_pair_record *table_entry_address(u32 index);
-/* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
-static inline Rec_set_record_byte_pair_record *call_sub_809FADE(u32 index) {
-    return table_entry_address(index);
-}
 
-/* Count entries in a reward list (8 bytes each, terminated by a zero first byte). */
-static s32 count_reward_entries(u32 list) {
+/* Count the entries of a reward list; an entry that starts with 0 ends it. */
+static s32 count_reward_entries(const MysteryDataRewardEntry *list) {
     s32 count = 0;
-    while (LD8(list) != 0) {
+    while (list[count].unk_00 != 0) {
         count++;
-        list += 8;
     }
     return count;
 }
 
-/* Pick a reward index: the configured maximum if it is below the entry count,
- * otherwise the last entry (count - 1). */
-static u32 clamp_to_list(s32 limit, s32 count) {
-    if (limit < count) {
-        return limit;
-    }
-    return count - 1;
+/* The wanted index, or the last entry's if the list is shorter (-1 if it is empty). */
+static u32 clamp_to_list(s32 wanted, const MysteryDataRewardEntry *list) {
+    s32 count = count_reward_entries(list);
+    return wanted < count ? wanted : count - 1;
 }
 
-/* Returns the two reward indices (list 1 in .r0, list 2 in .r1) for a Mystery Data.
- * If the event flag is set, the stored values from mysteryData_getFlagEntryAddr_809FADE are used directly. */
-
+/* Choose one reward from each of the two lists of a Mystery Data. Types 2 and 4 always use
+ * the first ones. For the others the stored pair of the event flag says which were used last:
+ * the next ones are chosen, or the same again if the flag is clear. */
 MysteryDataRewards get_mystery_data_rewards(u32 type, MysteryDataRewardEntry *list1, MysteryDataRewardEntry *list2,
                                             u32 flag) {
-    MysteryDataRewards out;
-    s32 count;
-    Rec_set_record_byte_pair_record *data;
-
     if (type == UNK_MYSTERY_DATA_2 || type == UNK_MYSTERY_DATA_4) {
-        /* Fixed variants: always pick the first entry (or -1 if the list is empty) */
-        count = count_reward_entries((u32)(uintptr_t)list1);
-        out.r0 = clamp_to_list(0, count);
-        count = count_reward_entries((u32)(uintptr_t)list2);
-        out.r1 = clamp_to_list(0, count);
-        return out;
+        return (MysteryDataRewards){clamp_to_list(0, list1), clamp_to_list(0, list2)};
     }
 
-    /* Blue/Purple (and any other type): depends on the event flag */
-    if (call_TestEventFlag_getMysteryDataRewards(flag)) {
-        data = call_sub_809FADE(flag);
-        out.r1 = data->unk_01;
-        out.r0 = data->unk_00;
-        return out;
+    EventFlagByte test = story_flag_test(flag);
+    const Rec_set_record_byte_pair_record *last = table_entry_address(flag);
+    if ((test.value & test.mask) == 0) {
+        return (MysteryDataRewards){last->unk_00, last->unk_01};
     }
-
-    count = count_reward_entries((u32)(uintptr_t)list1);
-    data = call_sub_809FADE(flag);
-    out.r0 = clamp_to_list((u32)data->unk_00 + 1, count);
-
-    count = count_reward_entries((u32)(uintptr_t)list2);
-    data = call_sub_809FADE(flag);
-    out.r1 = clamp_to_list((u32)data->unk_01 + 1, count);
-    return out;
+    return (MysteryDataRewards){clamp_to_list(last->unk_00 + 1, list1), clamp_to_list(last->unk_01 + 1, list2)};
 }
 
 /* getMysteryDataRewards(r0 = type, r1 = list1, r2 = list2, r3 = event flag) -> r0, r1 */
 Next getMysteryDataRewards(void) {
     MysteryDataRewards rewards =
         get_mystery_data_rewards(R0, G(MysteryDataRewardEntry, R1), G(MysteryDataRewardEntry, R2), R3);
-    R0 = rewards.r0;
-    R1 = rewards.r1;
+    R0 = rewards.first;
+    R1 = rewards.second;
     RETURN_TO_CALLER();
 }
 
@@ -505,89 +453,64 @@ Next mysteryData_resolveMapGroupEntry_809FBF2(void) {
 }
 
 /* ── mysteryData_registerNpcVisit ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 Rec_set_record_byte_pair_record *table_entry_address(u32 index);
-/* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
-static inline Rec_set_record_byte_pair_record *call_sub_809FADE_mysteryData_registerNpcVisit(u32 index) {
-    return table_entry_address(index);
-}
-
 u32 resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry);
-/* generated wrapper: mysteryData_resolveMapGroupEntry_809FBF2 calls its typed function resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2 directly (C values, no guest registers) */
-static inline void call_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id,
-                                                                 Rec_extract_gold_output_entry_addr *entry) {
-    resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(group_id, (u32)(uintptr_t)entry);
-}
-
 u32 bump_if_matches_slot(u32 count, u32 id);
-/* generated wrapper: bumpCounterIfMatchesWord2000210_6_809FE36 calls its typed function bump_if_matches_slot directly (C values, no guest registers) */
-static inline u32 call_sub_809FE36(u32 count, u32 id) {
-    return bump_if_matches_slot(count, id);
+
+enum { NO_MYSTERY_DATA = 0xFF };
+
+/* One mystery data of a map; a kind of 0 ends the map's list. Layout as this function uses it. */
+typedef struct {
+    u8 Kind;
+    u8 Variant;
+    u16 Id;
+    u32 Places; /* address of its MysteryDataPlace list */
+    u32 Contents;
+} MapMysteryData;
+
+typedef struct {
+    u8 Id;
+    u8 Weight;
+    MysteryDataSpawnPosition Position;
+} MysteryDataPlace;
+
+/* The mystery data list of the player's map. */
+static const MapMysteryData *current_map_mystery_data(const GameState *game_state) {
+    const Rec_RealWorldMysteryDataMapGroupEntries *groups = RealWorldMysteryDataMapGroupEntries;
+    u32 group = game_state->MapGroup;
+
+    if (group >= MAP_GROUP_REAL_WORLD_START) { /* the internet maps have their own table */
+        group -= MAP_GROUP_REAL_WORLD_START;
+        groups = (const Rec_RealWorldMysteryDataMapGroupEntries *)(uintptr_t)A_InternetMysteryDataMapGroupEntries;
+    }
+    const u32 *maps = (const u32 *)(uintptr_t)groups[group].unk_04;
+    return (const MapMysteryData *)(uintptr_t)maps[game_state->MapNumber];
 }
 
-/* Result of registering an NPC visit: r0 from the visit handler, plus the
- * entry's second byte and the resolved data pointer left in r1/r2. */
-
-#define MYSTERY_ENTRY_SIZE 0xC
-
-/* Look up the mystery data entry for npcId on the current map and, if there
- * is one, hand it to the visit registration routine. */
+/* Look up the mystery data with this id on the player's map, and count the visit. Returns what
+ * the count gives (0 = already collected), its variant and its place. */
 NpcVisitResult register_npc_visit(u32 npcId) {
-    NpcVisitResult res;
-    GameState *gameState = eToolkit.GameStatePtr;
-    u32 mapGroup = gameState->MapGroup;
-    u32 mapNumber = gameState->MapNumber;
-    Rec_RealWorldMysteryDataMapGroupEntries *groupTable;
-
-    /* Internet maps are numbered from 0x80 and use their own table */
-    if (mapGroup >= MAP_GROUP_REAL_WORLD_START) {
-        mapGroup -= MAP_GROUP_REAL_WORLD_START;
-        groupTable = G(Rec_RealWorldMysteryDataMapGroupEntries, A_InternetMysteryDataMapGroupEntries);
-    } else {
-        groupTable = RealWorldMysteryDataMapGroupEntries;
+    const MapMysteryData *entry = current_map_mystery_data(eToolkit.GameStatePtr);
+    while (entry->Kind != 0 && entry->Id != npcId) {
+        entry++;
+    }
+    if (entry->Kind == 0) {
+        /* the caller stops at the result 0; the original has the same value for all it did not find */
+        return (NpcVisitResult){0, NO_MYSTERY_DATA, (MysteryDataSpawnPosition *)(uintptr_t)NO_MYSTERY_DATA};
     }
 
-    u32 *mapTable = G(u32, groupTable[mapGroup].unk_04);
-    u32 entry = mapTable[mapNumber];
-
-    /* Scan the map's entry list (terminated by a zero first byte) for this NPC */
-    for (;;) {
-        if (LD8(entry) == 0) {
-            res.result = 0;
-            res.entryByte1 = 0xFF;
-            res.dataPtr = G(MysteryDataSpawnPosition, 0xFF);
-            return res;
-        }
-        if (LD16(entry + 2) == npcId) {
-            break;
-        }
-        entry += MYSTERY_ENTRY_SIZE;
-    }
-
-    u32 entryKind = LD8(entry);
-    u32 entryByte1 = LD8(entry + 1);
-
-    Rec_set_record_byte_pair_record *visitInfo = call_sub_809FADE_mysteryData_registerNpcVisit(npcId);
-    u32 dataPtr = LD32(entry + 4) + visitInfo->unk_00 * 8 + 2;
-
-    /* Resolve the map group entry (its result pointer is indexed but unused) */
-    call_mysteryData_resolveMapGroupEntry_809FBF2(entryKind, G(Rec_extract_gold_output_entry_addr, LD32(entry + 8)));
-
-    res.result = call_sub_809FE36(entryKind, npcId);
-    res.entryByte1 = entryByte1;
-    res.dataPtr = G(MysteryDataSpawnPosition, dataPtr);
-    return res;
+    MysteryDataPlace *places = (MysteryDataPlace *)(uintptr_t)entry->Places;
+    MysteryDataPlace *place = &places[table_entry_address(npcId)->unk_00];
+    resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(entry->Kind, entry->Contents);
+    return (NpcVisitResult){bump_if_matches_slot(entry->Kind, npcId), entry->Variant, &place->Position};
 }
 
-/* mysteryData_registerNpcVisit(r0 = npc id) -> r0, r1, r2 */
+/* mysteryData_registerNpcVisit(r0 = mystery data id) -> r0, r1, r2 */
 Next mysteryData_registerNpcVisit(void) {
-    u32 savedR4 =
-        R4; /* the original pushes/pops r4; bumpCounterIfMatchesWord2000210_6_809FE36 takes it as an argument */
-    NpcVisitResult res = register_npc_visit(R0);
-    R4 = savedR4;
-    R0 = res.result;
-    R1 = res.entryByte1;
-    R2 = (u32)(uintptr_t)res.dataPtr;
+    NpcVisitResult visit = register_npc_visit(R0);
+    R0 = visit.result;
+    R1 = visit.entryByte1;
+    R2 = (u32)(uintptr_t)visit.dataPtr;
     RETURN_TO_CALLER();
 }
 
@@ -761,76 +684,41 @@ Next mysteryData_lookupForNavi_809FC96(void) {
 }
 
 /* ── mysteryData_rollGoldMysteryData_809FD70 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 weighted_pick pick_weighted_index(u8 *table, s32 count);
-/* generated wrapper: pickWeightedIndex_8000E3A calls its typed function pick_weighted_index directly (C values, no guest registers) */
-static inline u32 call_pickWeightedIndex_8000E3A_sub_809FD70(u8 *table, u32 r1) {
-    return pick_weighted_index(table, (s32)r1).index;
-}
-
-void fill_bytes_down(u8 *buffer, u32 count, u8 value);
-/* generated wrapper: ByteFill calls its typed function fill_bytes_down directly (C values, no guest registers) */
-static inline void call_ByteFill(u8 *buffer, u32 count, u32 value) {
-    fill_bytes_down(buffer, count, (u8)value);
-}
-
 WeightedPickPair pick_two_weighted(u32 firstTable, u32 secondTable, u32 excludeList);
-/* generated wrapper: mysteryData_rollPlacementAndContents_809FA68 calls its typed function pick_two_weighted directly (C values, no guest registers) */
-static inline u32 call_sub_809FA68_sub_809FD70(u32 firstTable, u32 secondTable, u32 excludeList) {
-    return pick_two_weighted(firstTable, secondTable, excludeList).second;
-}
 
-#define MYSTERY_STATE_BASE             byte_2000210
-#define MYSTERY_ENTRY_SIZE_sub_809FD70 0xC
-#define MYSTERY_WEIGHT_BUF_SIZE        0x20
-#define MYSTERY_OUT_BUF_SIZE           0x10
+/* One entry of GoldMysteryDataEntries; an id of 0 ends the table. Layout as this function uses it. */
+typedef struct {
+    u32 Id;
+    u32 ContentsTable; /* address of a weighted table */
+    u32 Weight;
+} GoldMysteryEntry;
 
-/* Pick a random Gold Mystery Data entry (weighted) and resolve it.
- * Stores the chosen index at +3, the entry's ID at +4 and the resolved value at +2.
- * register form: both stack buffers' guest addresses are passed to callees (SP -= N; ... SP += N;) */
+enum { MAX_GOLD_ENTRIES = 0x20, NOTHING_EXCLUDED = 0xFF /* ends a list of excluded entries */ };
+
+/* Pick a gold Mystery Data by the entries' weights, and its contents by the weights of the
+ * picked entry's table. Stores both picks and the entry's id in the mystery data state. */
 void pick_gold_mystery_data(void) {
-    S2000210 *state = &MYSTERY_STATE_BASE;
-    u32 entry = A_GoldMysteryDataEntries;
+    S2000210 *state = &byte_2000210;
+    const GoldMysteryEntry *entries = (const GoldMysteryEntry *)(uintptr_t)A_GoldMysteryDataEntries;
+    u8 weights[MAX_GOLD_ENTRIES];
+    u8 excluded = NOTHING_EXCLUDED;
     u32 count = 0;
-    u8 *weights;
-    u8 *outBuf;
-    u32 index;
-    u32 chosen;
-    u32 param;
-    u32 result;
 
-    ST8((u32)(uintptr_t)state + 2, 0);
-    ST16((u32)(uintptr_t)state + 6, 0);
-    ST16((u32)(uintptr_t)state + 4, 0);
+    state->Unk_02 = 0;
+    state->PickedSpotId = 0;
+    state->MapId = 0;
 
-    /* Build the weight table on the stack, one byte per entry, until the terminator */
-    SP -= MYSTERY_WEIGHT_BUF_SIZE;
-    weights = G(u8, SP);
-    while (LD32(entry) != 0) {
-        ST8((u32)(uintptr_t)weights + count, LD32(entry + 8));
-        entry += MYSTERY_ENTRY_SIZE_sub_809FD70;
-        count++;
+    for (; entries[count].Id != 0; count++) {
+        weights[count] = entries[count].Weight;
     }
 
-    index = call_pickWeightedIndex_8000E3A_sub_809FD70(weights, count);
-
-    SP -= MYSTERY_OUT_BUF_SIZE;
-    outBuf = G(u8, SP);
-    ST8((u32)(uintptr_t)state + 3, index);
-
-    chosen = A_GoldMysteryDataEntries + index * MYSTERY_ENTRY_SIZE_sub_809FD70;
-    ST16((u32)(uintptr_t)state + 4, LD32(chosen));
-    param = LD32(chosen + 4);
-
-    call_ByteFill(outBuf, MYSTERY_OUT_BUF_SIZE, 0xFF);
-    result = call_sub_809FA68_sub_809FD70(0, param, (u32)(uintptr_t)outBuf);
-    ST8((u32)(uintptr_t)state + 2, result);
-
-    SP += MYSTERY_OUT_BUF_SIZE;
-    SP += MYSTERY_WEIGHT_BUF_SIZE;
+    u32 index = pick_weighted_index(weights, count).index;
+    state->Unk_03 = index;
+    state->MapId = entries[index].Id;
+    state->Unk_02 = pick_two_weighted(0, entries[index].ContentsTable, (uintptr_t)&excluded).second;
 }
 
-/* mysteryData_rollGoldMysteryData_809FD70: no register arguments (r10 untouched) */
 Next mysteryData_rollGoldMysteryData_809FD70(void) {
     pick_gold_mystery_data();
     RETURN_TO_CALLER();

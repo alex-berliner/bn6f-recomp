@@ -16,7 +16,7 @@ static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
     set_event_flag_e17_b0_f7();
 }
 
-void tail_call_loc_808FA90(void);
+void load_player_frame_data(u32 table_select);
 
 u32 disablePlayerWallCollision(void);
 /* generated wrapper: owPlayer_disableWallCollision_809e254 calls its typed function disablePlayerWallCollision directly (C values, no guest registers) */
@@ -112,7 +112,7 @@ static u32 weatherComp_putPlayerBack(WeatherCompState_weatherComp_putPlayerBack_
     /* Mark the sequence, load the placement, release wall collision, advance. */
     if (phase == PHASE_BEGIN) {
         state->Marker = SEQUENCE_STARTED_MARKER;
-        tail_call_loc_808FA90();
+        load_player_frame_data(0);
         call_owPlayer_disableWallCollision_809e254_weatherComp_putPlayerBack_808F810();
         state->Phase = ++phase;
     }
@@ -222,7 +222,7 @@ Next weatherComp_spawnPlayerAfterReset_808F8AC(void) {
 
 /* ── busStation_runBusMoveSequence_controller_808F900 ── */
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
-u32 run_shared_body(u32 variant, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+void load_player_frame_data(u32 table_select);
 u32 owPlayer_clearWallCollision(void);
 u32 ow_player_step_toward_target(void);
 u32 zero_ow_player_navi_palette_index(void);
@@ -275,7 +275,7 @@ static u32 run_bus_ride_sequence(u32 caller_value, u32 caller_address) {
         bus->RideStarted = RIDE_STARTED_MARK;
         story_flag_clear_from_immediate(EVENT_FLAG_BANK_BUS_RIDE, EVENT_BE4_INDEX);
         story_flag_clear_from_immediate(EVENT_FLAG_BANK_BUS_RIDE, EVENT_BE5_INDEX);
-        state = run_shared_body(PLACEMENT_SET_DEPARTURE, state, (uintptr_t)bus, caller_value, caller_address);
+        load_player_frame_data(PLACEMENT_SET_DEPARTURE);
         owPlayer_clearWallCollision();
         state++;
         bus->State = state;
@@ -293,7 +293,7 @@ static u32 run_bus_ride_sequence(u32 caller_value, u32 caller_address) {
     /* The bus has pulled in: reset the player's navi palette, spawn the
      * bus map object and seat the player inside it. */
     if (state <= STEP_BOARD) {
-        state = run_shared_body(PLACEMENT_SET_BOARDING, state, (uintptr_t)bus, caller_value, caller_address);
+        load_player_frame_data(PLACEMENT_SET_BOARDING);
         zero_ow_player_navi_palette_index();
         spawn_map_object_1b((Rec_read_map_entry_objPtr *)bus, 0, 0);
         seat_player_for_bus_ride(0);
@@ -557,75 +557,24 @@ Next owPlayer_turnTowardTarget_808FA38(void) {
 }
 
 /* ── thunk_tailLoc808FA90_r0eq0_808FA7C ── */
-/*
- * thunk_tailLoc808FA90_r0eq0_808FA7C is a pure thunk: it saves the caller's
- * preserved values and return address in a stack frame, then branches to the
- * routine at 0x0808FA90 with an argument of zero. That routine unwinds the
- * frame and returns straight to the thunk's caller, so the preserved values
- * come back unchanged. The frame has to be written to the real guest stack,
- * exactly as the original push does.
- */
+void load_player_frame_data(u32 table_select);
 
-/* register form: no C form exists. The caller's r4-r7 and return address are
- * not available as C values, yet they must be written to the real guest stack
- * because the tail callee pops them with pop {r4-r7,pc}; the transfer also goes
- * through the guest code address 0x0808FA90, for which no wrapper is
- * generated. */
-static void enter_loc_808FA90_with_frame(void) {
-    /* push {r4-r7,lr} */
-    SP -= 20;
-    ST32(SP, R4);
-    ST32(SP + 4, R5);
-    ST32(SP + 8, R6);
-    ST32(SP + 12, R7);
-    ST32(SP + 16, LR);
-
-    /* mov r0, #0 — the single argument of the tail call */
-    R0 = 0;
-
-    /* b loc_808FA90. The callee's pop {r4-r7,pc} loads the saved return
-     * address into PC, so control goes straight back to the thunk's caller
-     * with r4-r7 restored. */
-    GUEST_CALL(loc_808FA90);
-}
-
-/* Run the routine at 0x0808FA90 in its "argument zero" mode, as a tail call. */
-void tail_call_loc_808FA90(void) {
-    enter_loc_808FA90_with_frame();
-}
-
-/* thunk_tailLoc808FA90_r0eq0_808FA7C(r4, r5, r6, r7, r10, lr) -> r4 r5 r6 r7 (restored by the callee) */
+/* thunk_tailLoc808FA90_r0eq0_808FA7C(): loads the player's placement frame from table 0; r4-r7 are preserved. */
 Next thunk_tailLoc808FA90_r0eq0_808FA7C(void) {
-    tail_call_loc_808FA90();
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    load_player_frame_data(0);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── ow_player_loadPlacementFromTable1_808FA84 ── */
-/* register form: loc_808FA90 is the shared body of this routine. It takes this function's live
- * r4-r7 and ends by popping the {r4-r7,lr} frame built here, so the frame has to be on the guest
- * stack and the registers have to pass straight through. r4 and r5 results are left by the body.
- * Assumes GUEST_CALL returns correctly when the body pops the caller's lr from that frame. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-u32 run_shared_body(u32 variant, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
-    /* the guest calls below take these registers from here */
-    R4 = entry_r4;
-    R5 = entry_r5;
-    R6 = entry_r6;
-    R7 = entry_r7;
-    SP -= 20;
-    ST32(SP, R4);
-    ST32(SP + 4, R5);
-    ST32(SP + 8, R6);
-    ST32(SP + 12, R7);
-    ST32(SP + 16, LR);
-    R0 = variant;
-    GUEST_CALL(loc_808FA90);
-    return R4;
-}
+void load_player_frame_data(u32 table_select);
 
-/* Entry point that runs the shared routine at loc_808FA90 with variant 1. */
+/* ow_player_loadPlacementFromTable1_808FA84(): loads the player's placement frame from table 1; r4-r7 are preserved. */
 Next ow_player_loadPlacementFromTable1_808FA84(void) {
-    R4 = run_shared_body(1, R4, R5, R6, R7);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    load_player_frame_data(1);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -1438,103 +1387,45 @@ Next clearWorkArea_808FE64(void) {
 }
 
 /* ── cutsceneWeather_update_808FE74 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 fade_slot_active, fade_slot_arg1, fade_slot_arg2;
-    bool z, n, c, v;
-} call_IsScreenFadeActive_result;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result){R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
+u32 screen_fade_active_flag(void);
 u32 check_ring_capture(RingCaptureRecord *weather_comp_ptr);
-typedef struct {
-    Rec_spawn_object_near_player_weather *weather_component;
-    bool z;
-} call_weatherComp_checkRingCapture_809019C_result;
-/* generated wrapper: weatherComp_checkRingCapture_809019C calls its typed function check_ring_capture directly (C values, no guest registers) */
-static inline call_weatherComp_checkRingCapture_809019C_result call_weatherComp_checkRingCapture_809019C(
-    Rec_spawn_object_near_player_weather *weather_comp_ptr) {
-    u32 result = check_ring_capture((RingCaptureRecord *)weather_comp_ptr);
-    return (call_weatherComp_checkRingCapture_809019C_result){weather_comp_ptr, result == 0};
-}
-
 u32 orb_trail_logic(BattleObject *battle_ptr);
-/* generated wrapper: weatherComp_layOrbTrail_809005C calls its typed function orb_trail_logic directly (C values, no guest registers) */
-static inline bool call_weatherComp_layOrbTrail_809005C(u32 battle_ptr) {
-    u32 result = orb_trail_logic(G(BattleObject, battle_ptr));
-    return result == 0;
-}
-
 void spawn_object_near_player(Rec_spawn_object_near_player_weather *weather);
-/* generated wrapper: weatherComp_spawnObject1DNearPlayer_80900C8 calls its typed function spawn_object_near_player directly (C values, no guest registers) */
-static inline Rec_spawn_object_near_player_weather *call_weatherComp_spawnObject1DNearPlayer_80900C8(
-    Rec_spawn_object_near_player_weather *weather) {
-    spawn_object_near_player(weather);
-    return weather;
-}
+u32 pick_weather_script(WeatherComponent *component, u32 *mask_or_palette, u32 *flag_address);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 
+/* The cutscene that the weather asks for. */
 typedef struct {
-    u32 script_id, script_param, script_extra_a, script_extra_b, state_a, state_b, state_c, state_d, state_e;
-} call_weatherComp_pickScript_8090104_result;
-/* register form: generated wrapper: weatherComp_pickScript_8090104 has no typed C interface yet */
-static inline call_weatherComp_pickScript_8090104_result call_weatherComp_pickScript_8090104(
-    Rec_spawn_object_near_player_weather *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(weatherComp_pickScript_8090104);
-    return (call_weatherComp_pickScript_8090104_result){R0, R1, R2, R3, R8, R9, R10, R11, R12};
+    u32 script;       /* 0 for none */
+    u32 param;        /* the original has 1 here before a choice is made */
+    u32 flag_address; /* of the last event flag that the choice looked at */
+} WeatherScript;
+
+/* One frame of the cutscene weather, while no screen fade runs: unless the player is caught in a
+ * ring, lay the trail of orbs and spawn the next object near the player. Then start the cutscene
+ * that the weather asks for, if any. */
+static WeatherScript update_cutscene_weather(void) {
+    void *weather = *off_808FDB8; /* each function looks at the record with its own layout */
+    WeatherScript script = {0, 1, 0};
+
+    if (screen_fade_active_flag() == true) {
+        return script;
+    }
+    if (check_ring_capture(weather) == 0 && orb_trail_logic(weather) != 0) {
+        spawn_object_near_player(weather);
+    }
+    script.script = pick_weather_script(weather, &script.param, &script.flag_address);
+    if (script.script != 0) {
+        start_cutscene_StartCutscene(script.script, script.param);
+    }
+    return script;
 }
 
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline void call_StartCutscene(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-}
-
-/* Per-frame update of the cutscene weather controller.
- * Once the screen fade has finished, it checks whether a ring was captured.
- * If none was, it lays the orb trail and, when the trail asks for it, spawns
- * object 0x1D near the player. Then it picks a cutscene script and starts it
- * if one was chosen. */
-static void update_cutscene_weather(void) {
-    Rec_spawn_object_near_player_weather *weather_component =
-        G(Rec_spawn_object_near_player_weather, off_808FDB8[0]); /* weather component state */
-
-    /* IsScreenFadeActive: Z set while the fade is still running */
-    if (call_IsScreenFadeActive().z) {
-        return;
-    }
-
-    call_weatherComp_checkRingCapture_809019C_result capture =
-        call_weatherComp_checkRingCapture_809019C(weather_component);
-    weather_component = capture.weather_component;
-
-    if (capture.z) {
-        /* No ring captured: lay the trail, then maybe spawn the object */
-        if (!call_weatherComp_layOrbTrail_809005C((uintptr_t)weather_component)) {
-            weather_component = call_weatherComp_spawnObject1DNearPlayer_80900C8(weather_component);
-        }
-    }
-
-    call_weatherComp_pickScript_8090104_result pick = call_weatherComp_pickScript_8090104(weather_component);
-    if (pick.script_id != 0) {
-        call_StartCutscene(pick.script_id, pick.script_param);
-    }
-}
-
-/* cutsceneWeather_update_808FE74(toolkit) -> (callee results left in the
- * output registers)
- * The original saves and restores its callee-saved registers, so the two
- * values changed by the callees' wrappers are restored before returning. */
+/* cutsceneWeather_update_808FE74() -> r1, r3 */
 Next cutsceneWeather_update_808FE74(void) {
-    u32 saved_preserved_a = R4;
-    u32 saved_preserved_b = R5;
-    update_cutscene_weather();
-    R4 = saved_preserved_a;
-    R5 = saved_preserved_b;
+    WeatherScript script = update_cutscene_weather();
+    R1 = script.param;
+    R3 = script.flag_address;
     RETURN_TO_CALLER();
 }
 
@@ -1747,64 +1638,20 @@ Next battleObject_togglePlayerAllyLockout_808FF44(void) {
 }
 
 /* ── spawnSevenOverworldMapObjects ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
-typedef struct {
-    u32 y;
-    u32 objectId;
-} call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects;
-/* generated wrapper: SpawnOverworldMapObject calls its typed function spawn_overworld_map_object directly (C values, no guest registers) */
-static inline call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects
-call_SpawnOverworldMapObject_spawnSevenOverworldMapObjects(u32 index, u32 x, u32 y, u32 z, u32 objectId) {
-    spawn_overworld_map_object(index, x, y, z, objectId, false);
-    return (call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects){y, objectId};
-}
 
-/* Spawn seven overworld map objects of type 0x1C, all at position (0, 0, 0).
- *
- * The loop counter lives in guest r4, which is also the fifth argument to
- * SpawnOverworldMapObject; whatever that call leaves in r4 is what the
- * original's "add r4, #1" increments, so the next count is taken from the
- * call's r4 result. SpawnOverworldMapObject trashes r5, which is why the
- * original wraps every call in push/pop {r5}, and the whole routine saves
- * r4 (and its return address) with push {r4,lr}. Both saves go through the
- * guest stack so the caller's r4/r5 survive and the memory writes match. */
+enum { SEVEN_OBJECTS_TYPE = 0x1C, SEVEN_OBJECTS_COUNT = 7 };
+
+/* Spawn seven overworld map objects of one type at the map's origin. Returns 0, the y
+ * coordinate of the last one. */
 u32 spawn_seven_overworld_map_objects(void) {
-    /* register form: guest r4/r5 must keep their caller's values across
-     * call_SpawnOverworldMapObject_spawnSevenOverworldMapObjects, whose callee leaves its own r4/r5 behind;
-     * the original keeps them on the guest stack (push {r4,lr}, push {r5}),
-     * so the saves and restores have to touch the guest registers/SP directly. */
-    SP -= 8;
-    ST32(SP, R4);
-    ST32(SP + 4, LR);
-
-    u32 lastSpawnR2 = 0;
-    u32 count = 0;
-
-    do {
-        SP -= 4;
-        ST32(SP, R5);
-
-        call_SpawnOverworldMapObject_result_spawnSevenOverworldMapObjects spawn =
-            call_SpawnOverworldMapObject_spawnSevenOverworldMapObjects(0x1C, 0, 0, 0, count);
-
-        R5 = LD32(SP); /* pop {r5} */
-        SP += 4;
-
-        lastSpawnR2 = spawn.y;
-        count = spawn.objectId + 1; /* add r4, #1 on the r4 the callee left */
-    } while ((s32)count < 7); /* cmp r4, #7; blt */
-
-    R4 = LD32(SP); /* pop {r4} (the return address is not
-                                     * needed: lr is a clobber and the
-                                     * framework returns to the caller
-                                     * itself) */
-    SP += 8;
-
-    return lastSpawnR2;
+    for (u32 i = 0; i < SEVEN_OBJECTS_COUNT; i++) {
+        spawn_overworld_map_object(SEVEN_OBJECTS_TYPE, 0, 0, 0, i, false);
+    }
+    return 0;
 }
 
-/* spawnSevenOverworldMapObjects: inputs lr, outputs r2; r4/r5/r6 preserved. */
+/* spawnSevenOverworldMapObjects() -> r2 */
 Next spawnSevenOverworldMapObjects(void) {
     R2 = spawn_seven_overworld_map_objects();
     RETURN_TO_CALLER();
@@ -2225,18 +2072,6 @@ EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 u32 store_ow_player_navi_palette_index(u8 palette_index);
 find_ring_capture_result find_ring_capture(Rec_find_ring_capture_state *state, u32 unchanged_input);
 
-/* Mr. Weather component, layout as this function uses it. */
-typedef struct {
-    u8 pad_00[0x0B];
-    u8 RingScriptMark; /* 0x0B: set once the last ring script has been picked */
-    u8 pad_0C[2];
-    u8 State; /* 0x0E */
-    u8 pad_0F[7];
-    u8 TornadoTimer; /* 0x16: counts down while the tornado-hit flag is set */
-    u8 pad_17[5];
-    u8 PaletteIndex; /* 0x1C: navi palette chosen from the timer */
-} WeatherComponent;
-
 enum { WEATHER_STATE_INITIAL = 0, TORNADO_TIMER_START = 3, RING_SCRIPT_PICKED = 0xFF };
 
 /* Test a story flag, keeping the flag's bit mask and byte address. */
@@ -2249,7 +2084,7 @@ static bool test_story_flag(u32 event, u32 *flag_mask, u32 *flag_address) {
 
 /* Choose the weather component's cutscene script. Returns the script address, or 0 for none.
  * The mask/address outputs keep what the last flag test or palette store produced. */
-static u32 pick_script(WeatherComponent *component, u32 *mask_or_palette, u32 *flag_address) {
+u32 pick_weather_script(WeatherComponent *component, u32 *mask_or_palette, u32 *flag_address) {
     /* a 0x7x request comes first */
     if (weatherComp_checkTrigger70((Rec_weatherComp_checkTrigger70_weatherObj *)component)) {
         return A_byte_808F668;
@@ -2313,7 +2148,7 @@ Next weatherComp_pickScript_8090104(void) {
     u32 saved_r4 = R4;
     u32 object = R5;
     R4 = 0;
-    R0 = pick_script(G(WeatherComponent, object), &R1, &R3);
+    R0 = pick_weather_script(G(WeatherComponent, object), &R1, &R3);
     R4 = saved_r4;
     R5 = object;
     RETURN_TO_CALLER();

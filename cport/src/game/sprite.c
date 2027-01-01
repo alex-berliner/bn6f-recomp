@@ -27,26 +27,20 @@ Next sprite_loadAnimationData(void) {
 }
 
 /* ── sprite_loadAnimationData_spritePtrProvidedDirectly ── */
-/* Calls sprite_loadAnimationData through its code address (thumb bit set),
- * the same way the original's `mov lr, pc; bx r4` does. Clobbers lr and r4
- * as the original's call does; the caller's lr is saved by the adapter. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void call_sprite_loadAnimationData_by_address(ObjectHeader *object) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)object;
-    /* register form: call through a code address, so no wrapper exists */
-    GUEST_CALL(_sprite_loadAnimationData);
-    R5 = kept_r5;
+AnimLoadResult load_animation_frame(ObjectSprite *sprite);
+
+/* Load the current animation frame of a sprite whose record is given directly. */
+AnimLoadResult call_sprite_loadAnimationData_by_address(ObjectSprite *sprite) {
+    return load_animation_frame(sprite);
 }
 
-/* Forwards to sprite_loadAnimationData. Results (r2, r3, r4) are left in the
- * registers by the callee, and the caller's return address is restored before
- * returning. */
+/* sprite_loadAnimationData_spritePtrProvidedDirectly(r5 = sprite record) -> r0-r3 as the loader leaves them */
 Next sprite_loadAnimationData_spritePtrProvidedDirectly(void) {
-    u32 return_address = LR;
-    call_sprite_loadAnimationData_by_address(G(ObjectHeader, R5));
-    LR = return_address;
+    AnimLoadResult frame = call_sprite_loadAnimationData_by_address(G(ObjectSprite, R5));
+    R0 = frame.palette_offset;
+    R1 = frame.palette_row;
+    R2 = frame.sum;
+    R3 = frame.subframe;
     RETURN_TO_CALLER();
 }
 
@@ -200,39 +194,33 @@ Next spriteLoadMugshot_800275A(void) {
 }
 
 /* ── initGuiSprite_8002770 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_initialize has no typed C interface yet */
-static inline void call_sprite_initialize_initGuiSprite_8002770(u32 r0, u32 r5) {
-    u32 kept_r5 = R5;
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_initialize);
-    R5 = kept_r5;
-}
+void init_sprite_fields(u8 *resource_base, ObjectSprite *sprite);
 
-/* Set up the GUI sprite embedded at +0x20 in `object`, using entry `spriteId` of
- * guiSpritePtrs. A table entry with the top bit clear means "use `fallbackSprite`"
- * is not needed; an entry with the top bit set is used as is, otherwise the
- * fallback replaces it. `spriteByte3` is stored at byte 3 of the sprite after
- * initialization. */
+enum {
+    GUI_SPRITE_OFFSET = 0x20, /* where the sprite sits in its object */
+    GUI_SPRITE_FLAGS = 0x80   /* SpriteFlags2 and start frame of a GUI sprite */
+};
+
+/* Set up the GUI sprite embedded in `object`, using entry `spriteId` of guiSpritePtrs,
+ * or `fallbackSprite` when that entry has its top bit set. `spriteByte3` becomes the
+ * sprite's SpriteFlags2. */
 void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3) {
-    ObjectSprite *sprite = G(ObjectSprite, object + 0x20);
+    ObjectSprite *sprite = (ObjectSprite *)(uintptr_t)(object + GUI_SPRITE_OFFSET);
     u32 spriteData = guiSpritePtrs[spriteId];
 
-    /* negative entries (ROM/RAM pointers with bit 31 set) fall back */
     if ((s32)spriteData < 0) {
         spriteData = fallbackSprite;
     }
 
-    call_sprite_initialize_initGuiSprite_8002770(spriteData, (uintptr_t)sprite);
+    init_sprite_fields((u8 *)(uintptr_t)spriteData, sprite);
     sprite->SpriteFlags2 = spriteByte3;
-    sprite->CurFrame = 0x80;
+    sprite->CurFrame = GUI_SPRITE_FLAGS;
 }
 
 /* initGuiSprite_8002770(r0 = sprite id, r1 = fallback sprite, r5 = object) */
 Next initGuiSprite_8002770(void) {
     u32 object = R5;
-    init_gui_sprite_initGuiSprite_8002770(R0, R1, object, 0x80);
+    init_gui_sprite_initGuiSprite_8002770(R0, R1, object, GUI_SPRITE_FLAGS);
     R5 = object; /* the call pointed r5 at the embedded sprite */
     RETURN_TO_CALLER();
 }
@@ -379,43 +367,51 @@ Next sprite_initPlacementSettings(void) {
 
 void tint_colors(u32 color, bool subtract, u16 *colors, s32 byte_count);
 
+enum {
+    TINT_COLOUR_MASK = 0x7FFF, /* the RGB15 colour of a colour shader */
+    TINT_SUBTRACT_SHIFT = 15   /* its top bit: subtract the colour instead of adding it */
+};
+
+/* One 16-colour palette, as the words it is copied in. */
+typedef struct {
+    u32 words[PALETTE_SIZE / sizeof(u32)];
+} SpritePaletteBlock;
+
+/* Start of an animation frame record; layout as this function uses it. */
+typedef struct {
+    u32 pad_00;
+    u32 PaletteOffset; /* from the sprite resource, to the size word in front of its palettes */
+} SpriteFramePaletteRef;
+
 /* Load a sprite's 16-colour palette into its slot of the sprite palette buffer,
  * then apply the sprite's optional colour tint.  Returns the palette slot's
  * address (or what the tint routine leaves in its place). */
-u32 load_sprite_palette(u32 sprite) {
-    /* Use the override data if set, else locate it in the sprite sheet. */
-    u32 source = LD32(sprite + 0x34);
-    if (source == 0) {
-        u32 sheet = LD32(sprite + 0x1C);
-        source = LD32(sheet + 4) + 4 + LD32(sprite + 0x18);
+u32 load_sprite_palette(ObjectSprite *sprite) {
+    /* Use the override palettes if set (a plain address there), else locate them in the sprite resource. */
+    const SpritePaletteBlock *palettes = (const SpritePaletteBlock *)(uintptr_t)sprite->ScratchByte;
+    if (palettes == NULL) {
+        const SpriteFramePaletteRef *frame = (const SpriteFramePaletteRef *)sprite->AnimationSubFramePtr;
+        palettes = (const SpritePaletteBlock *)(sprite->AnimationResourcePtr + frame->PaletteOffset + sizeof(u32));
     }
 
-    /* Skip (byte 4 + byte 5) entries of 0x20 bytes to reach the palette. */
-    u32 skipCount = LD8(sprite + 4) + LD8(sprite + 5);
-    source += skipCount * 0x20;
+    /* The palette slot is the high nibble of the palette and priority byte. */
+    SpritePaletteBlock *slots = (SpritePaletteBlock *)(uintptr_t)A_byte_3001550;
+    SpritePaletteBlock *slot = &slots[sprite->OamPalettePriority >> 4];
 
-    /* The palette slot is the high nibble of byte 0x15. */
-    u32 slot = LD8(sprite + 0x15) >> 4;
-    u32 dest = A_byte_3001550 + slot * PALETTE_SIZE;
+    *slot = palettes[sprite->PaletteIndex + sprite->PaletteRowIndex];
 
-    for (u32 offset = 0; offset < PALETTE_SIZE; offset += 4) {
-        ST32(dest + offset, LD32(source + offset));
-    }
-
-    /* Tint halfword: bit 15 selects subtraction, bits 0-14 are an RGB15 colour. */
-    u32 tint = LD16(sprite + 6);
+    u32 tint = sprite->ColorShader;
     if (tint == 0) {
-        return dest;
+        return (uintptr_t)slot;
     }
 
-    u32 color = tint & 0x7FFF;
-    tint_colors(color, tint >> 15, G(u16, dest), PALETTE_SIZE);
+    tint_colors(tint & TINT_COLOUR_MASK, tint >> TINT_SUBTRACT_SHIFT, (u16 *)slot, PALETTE_SIZE);
     return CARRY_BITS_LEFT_BY_TINT;
 }
 
 /* sprite_loadPalette_8002818(r5 = sprite) -> r3 = palette slot */
 Next sprite_loadPalette_8002818(void) {
-    R3 = load_sprite_palette(R5);
+    R3 = load_sprite_palette(G(ObjectSprite, R5));
     RETURN_TO_CALLER();
 }
 
@@ -556,60 +552,54 @@ Next initUncompSpriteState_80028d4(void) {
 }
 
 /* ── uncompSprite_8002906 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* Queue-table layout at the base of A_byte_200DCA0 (the sprite load queue). */
-#define SPRITE_VRAM_LIMIT    0x2040000u /* a load may not end at or past this address */
-#define LOAD_QUEUE_MAX       12         /* the queue holds at most 12 loads */
-#define LOAD_QUEUE_COUNT     0x00       /* byte: number of queued loads */
-#define LOAD_QUEUE_KEYS      0x04       /* halfword per entry: (type << 8) | index */
-#define LOAD_QUEUE_DESTS     0x1C       /* word per entry: destination + 4 */
-#define LOAD_QUEUE_NEXT_DEST 0x4C       /* word: next free destination in VRAM */
+#define SPRITE_VRAM_LIMIT                      0x2040000 /* a load may not end at or past this address */
+#define LOAD_QUEUE_MAX                         12        /* the queue holds at most 12 loads */
+#define SPRITE_LIST_END                        0xFF
+#define SPRITE_COMPRESSED_uncompSprite_8002906 0x80000000 /* bit of a sprite's table word */
+#define LZ77_SIZE_SHIFT                        8          /* the decompressed size in the LZ77 header */
+#define SPRITE_KEY_TYPE_SHIFT                  8
 
-/* Decompresses every sprite in the list into VRAM and records it in the load queue.
+/* One entry of a sprite list. */
+typedef struct {
+    u8 TypeOffset; /* byte offset of the sprite type in SpritePointersList */
+    u8 Index;
+} SpriteLoadEntry;
+
+/* The sprite load queue at byte_200DCA0. */
+typedef struct {
+    u8 Count;
+    u8 pad_01[3];
+    u16 Keys[LOAD_QUEUE_MAX];  /* (type << 8) | index */
+    u32 Dests[LOAD_QUEUE_MAX]; /* where the sprite starts, behind its size word */
+    u32 NextDest;              /* next free destination */
+} SpriteLoadQueue;
+
+/* Decompresses every sprite in the list and records it in the load queue.
  * Stops at the 0xFF terminator (returns TRUE), or returns FALSE without decompressing
- * the entry that would overflow VRAM or the queue. */
+ * the entry that would overflow the memory or the queue. */
 u32 uncomp_sprite_list(u32 sprite_load) {
-    u32 queue = A_byte_200DCA0;
-    u32 sprite_table = A_SpritePointersList;
-    u32 dest = LD32(queue + LOAD_QUEUE_NEXT_DEST);
-    u32 p = sprite_load;
+    SpriteLoadQueue *queue = (SpriteLoadQueue *)byte_200DCA0;
+    /* the callers hold a list's address as a plain word */
+    const SpriteLoadEntry *entry = (const SpriteLoadEntry *)(uintptr_t)sprite_load;
 
-    for (;;) {
-        u32 type = LD8(p + oSpriteLoadData_SpriteTypeOffset);
-        if (type == 0xFF) {
-            return TRUE;
-        }
+    for (; entry->TypeOffset != SPRITE_LIST_END; entry++) {
+        const u32 *sprites = SpritePointersList[entry->TypeOffset / sizeof(u32)];
+        const u32 *compressed =
+            (const u32 *)(uintptr_t)(sprites[entry->Index] & ~SPRITE_COMPRESSED_uncompSprite_8002906);
+        u32 size = *compressed >> LZ77_SIZE_SHIFT;
 
-        u32 index = LD8(p + oSpriteLoadData_SpriteIndex);
-
-        /* Look up the compressed sprite and clear its SPRITE_IS_COMPRESSED flag. */
-        u32 src = LD32(LD32(sprite_table + type) + index * 4);
-        src &= 0x7FFFFFFF;
-
-        /* The LZ77 header holds the decompressed size in its upper 24 bits. */
-        u32 size = LD32(src) >> 8;
-        u32 key = (type << 8) | index;
-
-        if ((s32)(dest + size) >= (s32)SPRITE_VRAM_LIMIT) {
-            return FALSE;
-        }
-        if (LD8(queue + LOAD_QUEUE_COUNT) >= LOAD_QUEUE_MAX) {
+        if ((s32)(queue->NextDest + size) >= SPRITE_VRAM_LIMIT || queue->Count >= LOAD_QUEUE_MAX) {
             return FALSE;
         }
 
-        /* Record the load in the queue. */
-        u32 count = LD8(queue + LOAD_QUEUE_COUNT);
-        ST16(queue + LOAD_QUEUE_KEYS + count * 2, key);
-        ST32(queue + LOAD_QUEUE_DESTS + count * 4, dest + 4);
-        ST8(queue + LOAD_QUEUE_COUNT, count + 1);
+        queue->Keys[queue->Count] = (entry->TypeOffset << SPRITE_KEY_TYPE_SHIFT) | entry->Index;
+        queue->Dests[queue->Count] = queue->NextDest + sizeof(u32);
+        queue->Count++;
 
-        /* Decompress the sprite into VRAM and advance the destination. */
-        bios_lz77_unpack((const void *)(uintptr_t)src, dest);
-        dest += size;
-        ST32(queue + LOAD_QUEUE_NEXT_DEST, dest);
-
-        p += oSpriteLoadData_Size;
+        bios_lz77_unpack(compressed, queue->NextDest);
+        queue->NextDest += size;
     }
+    return TRUE;
 }
 
 Next uncompSprite_8002906(void) {
@@ -1284,35 +1274,22 @@ Next sprite_projectAndCullLongcall(void) {
 }
 
 /* ── sprite_makeScalable ── */
-/* register form: calls loc_8002D22 outside this file, which has no typed C interface yet.
-   The original push {r5,lr} must be replicated because loc_8002D22's pop {r5,lr}
-   restores the caller's r5 and return address. */
-static void tail_cont_scalable(ObjectSprite *scaled_ptr, u32 rounded_offset) {
-    SP -= 8;
-    ST32(SP, R5);
-    ST32(SP + 4, LR);
-    R5 = (u32)(uintptr_t)scaled_ptr;
-    R3 = rounded_offset;
-    GUEST_CALL(loc_8002D22);
-    /* loc_8002D22 pops {r5,lr} and returns to sprite_makeScalable's caller. */
+ActorSlotResult assign_actor_slot(ObjectSprite *sprite, u32 r2);
+
+#define SCALABLE_OFFSET_MASK 0xFFFFFFF0u /* the low bits of the sprite offset are not part of it */
+
+/* Give the object's sprite a battle actor slot, which lets it be scaled. entry_word comes
+ * back if the sprite already has a slot. */
+ActorSlotResult sprite_make_scalable(ObjectHeader *object, u32 entry_word) {
+    u32 sprite_offset = object->SpriteOffset & SCALABLE_OFFSET_MASK;
+    return assign_actor_slot((ObjectSprite *)((u8 *)object + sprite_offset), entry_word);
 }
 
-/* Round the sprite offset in an object header down to a 16-byte boundary
- * and add it to the object's address, yielding the scalable sprite data pointer.
- * Then tail-jump into the continuation routine at loc_8002D22. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void sprite_make_scalable(ObjectHeader *obj, u32 obj_addr) {
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)obj;
-    u32 raw_off = obj->SpriteOffset;
-    u32 rounded = (raw_off >> 4) << 4;
-    u32 scaled = obj_addr + rounded;
-    tail_cont_scalable(G(ObjectSprite, scaled), rounded);
-}
-
-/* sprite_makeScalable(r5 = object ptr) → tail-calls loc_8002D22 */
+/* sprite_makeScalable(r5 = object) -> r0 = 1 if a slot was assigned, r1, r2, r3 = sprite offset */
 Next sprite_makeScalable(void) {
-    sprite_make_scalable(G(ObjectHeader, R5), R5);
+    R3 = G(ObjectHeader, R5)->SpriteOffset & SCALABLE_OFFSET_MASK;
+    ActorSlotResult slot = sprite_make_scalable(G(ObjectHeader, R5), R2);
+    R0 = slot.assigned, R1 = slot.second_left, R2 = slot.third_left;
     RETURN_TO_CALLER();
 }
 
@@ -1333,25 +1310,19 @@ enum {
     NO_ACTOR_SLOT = 0xFF
 };
 
-typedef struct {
-    u32 assigned; /* 1 if a slot was given to the sprite, else 0 */
-    u32 r1;
-    u32 r2;
-} ActorSlotResult;
-
 /* Give the sprite a battle actor slot, unless it already has one or none is free.
  *
  * register form: the flags are set here because C and V must stay untouched when the
  * sprite already has a slot, but change when a slot is requested, and the adapters
  * cannot branch. */
-static ActorSlotResult assign_actor_slot(ObjectSprite *sprite, u32 r2) {
+ActorSlotResult assign_actor_slot(ObjectSprite *sprite, u32 r2) {
     ActorSlotResult result;
     u32 sprite_flags = LD8((u32)(uintptr_t)sprite + oObjectSprite_OamModeFlags);
 
     if (sprite_flags & SPRITE_ACTOR_SLOT_ASSIGNED) {
         result.assigned = 0;
-        result.r1 = SPRITE_ACTOR_SLOT_ASSIGNED;
-        result.r2 = r2;
+        result.second_left = SPRITE_ACTOR_SLOT_ASSIGNED;
+        result.third_left = r2;
         SET_FLAGS_NZ(result.assigned);
         return result;
     }
@@ -1359,8 +1330,8 @@ static ActorSlotResult assign_actor_slot(ObjectSprite *sprite, u32 r2) {
     call_battle_allocateActorIndex_802FE48_result slot = call_battle_allocateActorIndex_802FE48();
     if (slot.r0 == NO_ACTOR_SLOT) {
         result.assigned = 0;
-        result.r1 = slot.r1;
-        result.r2 = slot.r2;
+        result.second_left = slot.r1;
+        result.third_left = slot.r2;
         SET_FLAGS_CMP(slot.r0, NO_ACTOR_SLOT);
         SET_FLAGS_NZ(result.assigned);
         return result;
@@ -1374,8 +1345,8 @@ static ActorSlotResult assign_actor_slot(ObjectSprite *sprite, u32 r2) {
     ST8((u32)(uintptr_t)sprite + oObjectSprite_OamFlipAffine, flags3);
 
     result.assigned = 1;
-    result.r1 = SPRITE_ACTOR_SLOT_MASK;
-    result.r2 = new_flags;
+    result.second_left = SPRITE_ACTOR_SLOT_MASK;
+    result.third_left = new_flags;
     /* slot numbers are small, so the compare and shift leave C and V clear */
     SET_FLAGS_CMP(0, 1);
     SET_FLAGS_NZ(result.assigned);
@@ -1386,8 +1357,8 @@ static ActorSlotResult assign_actor_slot(ObjectSprite *sprite, u32 r2) {
 Next battle_assignActorSlotToSprite(void) {
     ActorSlotResult result = assign_actor_slot(G(ObjectSprite, R5), R2);
     R0 = result.assigned;
-    R1 = result.r1;
-    R2 = result.r2;
+    R1 = result.second_left;
+    R2 = result.third_left;
     RETURN_TO_CALLER();
 }
 
@@ -1395,8 +1366,8 @@ Next battle_assignActorSlotToSprite(void) {
 Next loc_8002D22(void) {
     ActorSlotResult result = assign_actor_slot(G(ObjectSprite, R5), R2);
     R0 = result.assigned;
-    R1 = result.r1;
-    R2 = result.r2;
+    R1 = result.second_left;
+    R2 = result.third_left;
     RETURN_POP_FRAME(1u << 5);
 }
 

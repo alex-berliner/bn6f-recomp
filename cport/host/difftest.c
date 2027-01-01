@@ -705,8 +705,10 @@ static int handovers_differ(const Result *ra, const Result *rb, char *text, size
  * memory, so the call does not show it (the collision record of 2027-01-01: half of a cleared block was not cleared, every recorded
  * call had zeros there, and 71 routes failed). The original's run notes for each byte whether its first access was a load or a store
  * (the hooks below, which the compiler calls for every access of the game's code, the callees' C included). A silent byte that is
- * stored first has no influence on the original, so the C is run once more with other values in these bytes, and must store them. */
-enum { ACCESS_LOAD = 1, ACCESS_STORE = 2 };
+ * stored first has no influence on the original, so the C is run once more with other values in these bytes, and must store them.
+ * The other way round, a byte that the C stores first and the original never touches is a store too many (a halfword written where
+ * the original writes a byte): it shows in the same run of the C, by the notes alone. */
+enum { ACCESS_LOAD = 1, ACCESS_STORE = 2 };     /* a byte's first access */
 static u32 g_missing_at;
 static void note_access(u32 a, u32 len, u8 kind) {
     u8 *seen = g_access;
@@ -735,6 +737,21 @@ void *memcpy(void *to, const void *from, size_t len) {
     void *at = to;
     __asm__ volatile("rep movsb" : "+D"(at), "+S"(from), "+c"(len) : : "memory");
     return to;
+}
+
+/* Whether the C stores a byte that the original does not touch (to g_missing_at), from the notes of both runs. */
+static int extra_store(const Cfg *c, const u8 *seen_a, u8 *seen_b, size_t lo, size_t hi) {
+    size_t ram = g_regions[0].size + g_regions[1].size;
+    for (int k = 0; k < c->nignore; k++) {
+        size_t off = snap_offset(c->ignore_addr[k]);
+        if (off != (size_t)-1) memset(seen_b + off, 0, c->ignore_len[k]);
+    }
+    for (size_t i = 0; i < ram; i++)
+        if (seen_b[i] == ACCESS_STORE && !seen_a[i] && (i < lo || i >= hi)) {
+            g_missing_at = i < g_regions[0].size ? g_regions[0].base + i : g_regions[1].base + (i - g_regions[0].size);
+            return 1;
+        }
+    return 0;
 }
 
 /* Whether the C leaves out a store of the original (to g_missing_at). LO to HI is the dead stack (offsets in the snapshot). */
@@ -787,15 +804,20 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
         bool filled = label && strstr(label, "/snap_fill_");
         g_code_only = label && !filled ? 0 : in.r[14] & ~1u;     /* cpu.c jump_to() */
         COV_LIFTED(1);
-        static u8 *accesses;
-        if (label && !accesses) accesses = mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
-        if (label) memset(accesses, 0, n), g_access = accesses;
+        static u8 *accesses, *accesses_c;
+        if (label && !accesses) {
+            accesses = mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+            accesses_c = mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+        }
+        if (label) memset(accesses, 0, n), memset(accesses_c, 0, n), g_access = accesses;
         run_child(p->lifted, &in, mem_in, ra, out_a, LIFTED_US);
         g_access = NULL;
         COV_LIFTED(0);
         if (filled)
             g_code_only = 0;     /* a lifted callee may return to a C caller through a register: no ROM code there */
+        g_access = label ? accesses_c : NULL;
         run_child(p->hand, &in, mem_in, rb, out_b, HAND_US);
+        g_access = NULL;
         if (ra->status) { (*pcrashes)++; return; }   /* original faults: input out of domain */
         /* An original that never unwinds coming back elsewhere: the input overwrote its own stack
          * frame (e.g. a fill over its pushed LR), so it is out of domain too. */
@@ -845,6 +867,7 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
             g_access = accesses;
             if (missing_store(p, c, &in, mem_in, n, out_a, lo, hi)) why = "a store of the original is missing";
             g_access = NULL;
+            if (!why && extra_store(c, accesses, accesses_c, lo, hi)) why = "the C stores what the original does not touch";
         }
         /* A random input on which the original made a misaligned halfword or word load (the ARM7
          * rotates the value; typed C reads the type it declares) is out of the port's domain when the
@@ -873,7 +896,7 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
                                 g_regions[k].base + off, out_a[i], out_b[i]);
                         break;
                     }
-                if (strstr(why, "is missing")) fprintf(stderr, "    at %#x, which holds that value already in this call\n", g_missing_at);
+                if (strstr(why, "is missing") || strstr(why, "does not touch")) fprintf(stderr, "    at %#x, which holds that value already in this call\n", g_missing_at);
                 if (handed[0]) fprintf(stderr, "    %s\n", handed);
                 for (int r = 0; r < 13 && !strcmp(why, "register differs"); r++)
                     if ((c->compare_mask >> r & 1) && ra->cpu.r[r] != rb->cpu.r[r])

@@ -555,7 +555,7 @@ static void sio_start_and_latch(void) {
 }
 
 /* Link-cable SIO control tick, driven by the timer-armed flag and the link mode. */
-static void poll_sio_control(void) {
+void poll_sio_control(void) {
     SioTimerStatus *status = (SioTimerStatus *)&eTimerEnable200F460;
     u8 timerEnabled = eTimerEnable200F460.unk_00;
     u8 mode = eTimerEnable200F460.unk_01;

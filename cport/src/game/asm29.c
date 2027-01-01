@@ -623,10 +623,10 @@ Next ow_freeOverworldMapObject_80A4C5C(void) {
 /* ── npc_stateDispatchStep_80A51C4 ── */
 /* the handlers of off_80A51E0 (typed functions, called directly) */
 void update_entry(OverworldMapObject *object, Rec_update_entry_entry_addr *entry);
-void sub_80A5268_impl(Rec_sub_80A5268_impl_r7 *r7, OverworldMapObject *r5, u32 entry_r2);
+void sub_80A5268_impl(Rec_sub_80A5268_impl_r7 *entry, OverworldMapObject *npc, u32 sound_param);
 SpriteUpdateResult update_sprite_frame(OverworldMapObject *sprite, Rec_update_sprite_frame_record *record);
 SpriteUpdateResult beast_roar_cutscene_tick(OverworldMapObject *obj, Rec_beast_roar_cutscene_tick_params *params);
-void call_FreeOverworldMapObject_overworld_freeMapObjectWrapper_80A5350(OverworldMapObject *object);
+UnscalableResult call_FreeOverworldMapObject_overworld_freeMapObjectWrapper_80A5350(OverworldMapObject *object);
 enum {
     /* size of one NPC kind's entry in the table at byte_80A4C64 */
     NPC_KIND_ENTRY_SIZE = 0x10,
@@ -690,8 +690,8 @@ SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
 EventFlagByte story_flag_clear(u32 flag);
 EventFlagByte story_flag_set(u32 flag);
-void sub_80A5268_impl(Rec_sub_80A5268_impl_r7 *r7, OverworldMapObject *r5, u32 entry_r2);
-void call_FreeOverworldMapObject_overworld_freeMapObjectWrapper_80A5350(OverworldMapObject *object);
+void sub_80A5268_impl(Rec_sub_80A5268_impl_r7 *entry, OverworldMapObject *npc, u32 sound_param);
+UnscalableResult call_FreeOverworldMapObject_overworld_freeMapObjectWrapper_80A5350(OverworldMapObject *object);
 
 enum {
     /* states of this map object (the shared CUR_STATE_UPDATE belongs to battle objects) */
@@ -747,122 +747,65 @@ Next mapEntry_update_80A51F8(void) {
 }
 
 /* ── mapEntry_onUpdate_80A5268 ── */
-/* Sub-object struct accessed via r7:
- *   +0x0: u16 flag_a
- *   +0x2: u16 flag_b
- *   +0x4: u16 flag_c
- *   +0x7: u8  state
- *   +0x8: u8  anim_a
- *   +0x9: u8  anim_b
- *   +0xE: u16 sound_id
- *
- * Parent struct (r5) fields written:
- *   +0x08: u8  next_sub_state
- *   +0x24: u32 zero
- */
+EventFlagByte story_flag_test(u32 flag);
+EventFlagByte story_flag_set(u32 flag);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+ScreenFadeBytes read_screen_fade_bytes(void);
 
-/* register form: calls TestEventFlag outside this file, which has no typed C interface yet */
-static bool test_event_flag_sub_80A5268(u16 flag) {
-    R0 = flag;
-    GUEST_CALL(TestEventFlag);
-    return !ZERO_FLAG(); /* Z set => flag clear */
+enum {
+    MAP_ENTRY_SCREEN_FADED = 1 << 2, /* bit of the fade mode */
+    MAP_ENTRY_KIND_TIMED = 1,
+    MAP_ENTRY_NO_SOUND = 0xFFFF,
+    MAP_ENTRY_STATE_ANIMATING = 8,
+    MAP_ENTRY_STATE_TIMED = 12,
+    MAP_ENTRY_STATE_DONE = 16
+};
+
+static void start_entry_animation(OverworldMapObject *npc, u32 animation) {
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)npc, animation);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)npc);
 }
 
-/* register form: calls SetEventFlag outside this file, which has no typed C interface yet */
-static void set_event_flag(u16 flag) {
-    R0 = flag;
-    GUEST_CALL(SetEventFlag);
-}
-
-/* register form: calls PlaySoundEffect outside this file, which has no typed C interface yet */
-static void play_sound_effect_sub_80A5268(u16 sound_id) {
-    R0 = sound_id;
-    GUEST_CALL(PlaySoundEffect);
-}
-
-/* register form: calls sprite_setAnimation outside this file, which has no typed C interface yet */
-static void sprite_set_anim(u8 anim) {
-    R0 = anim;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-/* register form: calls sprite_loadAnimationData outside this file, which has no typed C interface yet */
-static void sprite_load_animation_data(void) {
-    GUEST_CALL(sprite_loadAnimationData);
-}
-
-/* register form: calls sprite_update outside this file, which has no typed C interface yet */
-static void sprite_update_fn(void) {
-    GUEST_CALL(sprite_update);
-}
-
-/* register form: calls screenFade_80062C8 outside this file, which has no typed C interface yet */
-static u32 screen_fade_80062C8(void) {
-    GUEST_CALL(screenFade_80062C8);
-    return R0;
-}
-
-/* Sub-object step dispatch. r7 is the sub-object, r5 the parent; reads sub-state to
- * drive animation/sound updates and writes the next sub-state to the parent. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void sub_80A5268_impl(Rec_sub_80A5268_impl_r7 *r7, OverworldMapObject *r5, u32 entry_r2) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R2 = entry_r2;
-    R5 = (u32)(uintptr_t)r5;
-    u16 flag_a = r7->unk_00;
-    if (test_event_flag_sub_80A5268(flag_a)) {
-        goto done;
-    }
-
-    /* Common fade tick: if bit 1 of the fade result is clear, fall into the
-     * state-driven branches below. */
-    {
-        u32 fade = screen_fade_80062C8();
-        if (!((fade >> 2) & 1)) {
-            u8 sub_state = r7->unk_07;
-            if (sub_state == 1) {
-                u8 anim_a = r7->unk_08;
-                u8 anim_b = r7->unk_09;
-                sprite_set_anim(anim_b);
-                sprite_load_animation_data();
-                set_event_flag(r7->unk_04);
-                r5->Timer = 0;
-                r5->CurState = 0x0C;
-                goto done;
-            } else {
-                u16 sound = r7->unk_0E;
-                if (sound != 0xFFFF) {
-                    play_sound_effect_sub_80A5268(sound);
-                }
-            }
+/* Once the entry's first event flag is set: play the sound, show the animation of the entry and
+ * go to the state that waits for its end. The second flag says that the animation has started. */
+static void trigger_map_entry(const Rec_sub_80A5268_impl_r7 *entry, OverworldMapObject *npc, u32 sound_param) {
+    if ((read_screen_fade_bytes().fade_mode & MAP_ENTRY_SCREEN_FADED) == 0) {
+        if (entry->unk_07 == MAP_ENTRY_KIND_TIMED) {
+            start_entry_animation(npc, entry->unk_09);
+            story_flag_set(entry->unk_04);
+            npc->Timer = 0;
+            npc->CurState = MAP_ENTRY_STATE_TIMED;
+            return;
+        }
+        if (entry->unk_0E != MAP_ENTRY_NO_SOUND) {
+            play_sound_effect(entry->unk_0E, sound_param);
         }
     }
 
-    /* Shared tail: set flag_c, then branch on anim_b vs anim_a. */
-    set_event_flag(r7->unk_04);
-    {
-        u8 anim_a = r7->unk_08;
-        u8 anim_b = r7->unk_09;
-        if (anim_b == anim_a) {
-            set_event_flag(r7->unk_02);
-            r5->CurState = 0x10;
-        } else {
-            sprite_set_anim(anim_b);
-            sprite_load_animation_data();
-            r5->CurState = 0x08;
-        }
+    story_flag_set(entry->unk_04);
+    if (entry->unk_09 == entry->unk_08) { /* the same animation: nothing to wait for */
+        story_flag_set(entry->unk_02);
+        npc->CurState = MAP_ENTRY_STATE_DONE;
+    } else {
+        start_entry_animation(npc, entry->unk_09);
+        npc->CurState = MAP_ENTRY_STATE_ANIMATING;
     }
-
-done:
-    sprite_update_fn();
-    R5 = kept_r5;
 }
 
-/* mapEntry_onUpdate_80A5268(r2, r4, r5=parent, r6, r7=sub, r10, lr) -> preserved */
+/* One frame of a map object that waits for an event. sound_param goes on to the sound queue. */
+void sub_80A5268_impl(Rec_sub_80A5268_impl_r7 *entry, OverworldMapObject *npc, u32 sound_param) {
+    EventFlagByte flag = story_flag_test(entry->unk_00);
+    if ((flag.value & flag.mask) == 0) {
+        trigger_map_entry(entry, npc, sound_param);
+    }
+    sprite_update_frame((ObjectHeader *)npc);
+}
+
+/* mapEntry_onUpdate_80A5268(r5 = map object, r7 = its entry) */
 Next mapEntry_onUpdate_80A5268(void) {
-    /* r7/r5 are inputs the typed function consumes; lr is left as-is by the original
-     * (`pop {pc}` returns via the saved lr). No other output is computed here. */
     sub_80A5268_impl(G(Rec_sub_80A5268_impl_r7, R7), G(OverworldMapObject, R5), R2);
     RETURN_TO_CALLER();
 }
@@ -964,27 +907,18 @@ Next object_beastRoarCutsceneTick(void) {
 }
 
 /* ── overworld_freeMapObjectWrapper_80A5350 ── */
-/* overworld_freeMapObjectWrapper_80A5350: thin wrapper that calls FreeOverworldMapObject and pops PC.
- * Register contract:
- *   inputs:  r5 lr
- *   outputs: nz c v r0 r1 r2 r3 r5 lr
- *   clobbers: -
- *   preserved: r5
- *
- * The original just tail-calls FreeOverworldMapObject (passing lr through) and
- * returns via `pop {pc}`. Since lr is the caller-supplied return address, the
- * typed function can simply invoke the outer helper with no arguments and let
- * the GUEST_CALL sequence leave whatever FreeOverworldMapObject leaves in the
- * registers/flags. */
+UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *object);
 
-/* register form: calls FreeOverworldMapObject outside this file, which has no typed C interface yet */
-void call_FreeOverworldMapObject_overworld_freeMapObjectWrapper_80A5350(OverworldMapObject *object) {
-    R5 = (u32)(uintptr_t)object;
-    GUEST_CALL(FreeOverworldMapObject);
+/* Free an overworld map object; hands back what clearing its sprite scale leaves. */
+UnscalableResult call_FreeOverworldMapObject_overworld_freeMapObjectWrapper_80A5350(OverworldMapObject *object) {
+    return free_overworld_map_object_FreeOverworldMapObject((ObjectHeader *)object);
 }
 
 Next overworld_freeMapObjectWrapper_80A5350(void) {
-    call_FreeOverworldMapObject_overworld_freeMapObjectWrapper_80A5350(G(OverworldMapObject, R5));
+    UnscalableResult freed =
+        call_FreeOverworldMapObject_overworld_freeMapObjectWrapper_80A5350(G(OverworldMapObject, R5));
+    R2 = freed.flag_word;
+    R3 = freed.offset_or_mask;
     RETURN_TO_CALLER();
 }
 
@@ -1475,7 +1409,7 @@ struct sub_80A5690_result test_camera_in_map_regions(OverworldMapObject *camera,
 /* generated wrapper: ow_testCameraInMapRegions_80A5690 calls its typed function test_camera_in_map_regions directly (C values, no guest registers) */
 static inline call_sub_80A5690_result call_sub_80A5690(OverworldMapObject *cam, GameState *bbs) {
     struct sub_80A5690_result result = test_camera_in_map_regions(cam, bbs);
-    return (call_sub_80A5690_result){result.r0, result.r2, ((u32)(uintptr_t)cam), bbs};
+    return (call_sub_80A5690_result){result.inside, result.half_width, ((u32)(uintptr_t)cam), bbs};
 }
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
@@ -1583,94 +1517,55 @@ Next reqBBS_updateBobbingCameraAndPlayChime_80A55D4(void) {
 }
 
 /* ── ow_testCameraInMapRegions_80A5690 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 HotspotBoundary get_hotspot_boundary_for_map_group(GameState *game_state);
+
+enum {
+    SPECIAL_REGION_MAP_GROUP = 0x85, /* this map group has a region list of its own */
+    SPECIAL_REGION_LIST = 2,
+    REGION_CENTER_OFFSET = 8, /* the centres lie this far left of and below the listed points */
+    FIXED_POINT_SHIFT = 16
+};
+
+/* The bobbing object keeps the number of regions in this byte; layout as this function uses it. */
 typedef struct {
-    u32 first;
-    u32 second;
-} call_sub_80A5724_result;
-/* generated wrapper: owMap_getHotspotBoundaryForMapGroup_80A5724 calls its typed function get_hotspot_boundary_for_map_group directly (C values, no guest registers) */
-static inline call_sub_80A5724_result call_sub_80A5724(GameState *game_state) {
-    HotspotBoundary result = get_hotspot_boundary_for_map_group(game_state);
-    return (call_sub_80A5724_result){result.first, result.second};
+    u8 pad_00[6];
+    u8 RegionCount;
+} RegionTestObject;
+
+static u32 axis_distance(s32 a, s32 b) {
+    return a >= b ? a - b : b - a;
 }
 
-/* ow_testCameraInMapRegions_80A5690: Test whether the camera position (stored at r5+0xC, r5+0x10)
- * falls within any rectangular region associated with the current map group.
- * Region tables are indexed by a per-map-group selector. For each region
- * entry, the center (x-8, y+8) is scaled to 16.16 fixed-point, the axis
- * distances to the camera are computed, and owMap_getHotspotBoundaryForMapGroup_80A5724 provides a per-axis
- * radius threshold (also scaled to 16.16). The camera is "inside" that
- * region if both distances are at most the corresponding thresholds.
- *
- * Returns r0 = 1 (inside) or 0 (outside); r2 = the last X threshold
- * computed (leftover from the region loop). */
-
+/* Test whether the object is inside one of the map's regions. param_r6 holds the map number
+ * that picks the regions' size. */
 struct sub_80A5690_result test_camera_in_map_regions(OverworldMapObject *camera, GameState *param_r6) {
-    /* Determine which region table to use for this map. */
-    GameState *gameState = G(GameState, LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr));
-    u32 regionIndex;
-    if (LD8((u32)(uintptr_t)gameState + oGameState_MapGroup) == 0x85) {
-        regionIndex = 2;
-    } else {
-        regionIndex = LD8((u32)(uintptr_t)gameState + 5);
-    }
+    const GameState *game_state = eToolkit.GameStatePtr;
+    u32 list = game_state->MapGroup == SPECIAL_REGION_MAP_GROUP ? SPECIAL_REGION_LIST : game_state->MapNumber;
+    const Rec_test_camera_in_map_regions_regionTable *regions =
+        ((const Rec_test_camera_in_map_regions_regionTable *const *)(uintptr_t)A_off_80A5714)[list];
+    s32 region_count = ((const u8 *)(uintptr_t)A_dword_80A5720)[list];
+    struct sub_80A5690_result result = {0};
+    s32 region = 0;
 
-    /* Load the region coordinate table and its entry count. */
-    Rec_test_camera_in_map_regions_regionTable *regionTable =
-        G(Rec_test_camera_in_map_regions_regionTable, LD32(A_off_80A5714 + regionIndex * 4));
-    u32 entryCount = LD8(A_dword_80A5720 + regionIndex);
-    ST8((u32)(uintptr_t)camera + 6, entryCount);
+    ((RegionTestObject *)camera)->RegionCount = region_count;
+    do {
+        s32 center_x = (regions[region].unk_00 - REGION_CENTER_OFFSET) << FIXED_POINT_SHIFT;
+        s32 center_y = (regions[region].unk_02 + REGION_CENTER_OFFSET) << FIXED_POINT_SHIFT;
+        HotspotBoundary half_size = get_hotspot_boundary_for_map_group(param_r6);
 
-    /* Camera position in 16.16 fixed-point. */
-    s32 camX = (s32)LD32((u32)(uintptr_t)camera + 0xC);
-    s32 camY = (s32)LD32((u32)(uintptr_t)camera + 0x10);
-
-    u32 lastThresholdX = 0;
-
-    /* Do-while loop: always executes the body at least once. */
-    for (u32 i = 0;; i++) {
-        /* Region center scaled to 16.16, with -8/+8 offset baked in. */
-        s32 boxX = ((s32)(s16)LDS16((u32)(uintptr_t)regionTable + i * 4) - 8) << 16;
-        s32 boxY = ((s32)(s16)LDS16((u32)(uintptr_t)regionTable + i * 4 + 2) + 8) << 16;
-
-        /* Absolute axis distance from region center to camera. */
-        s32 dx = (boxX >= camX) ? boxX - camX : camX - boxX;
-        s32 dy = (boxY >= camY) ? boxY - camY : camY - boxY;
-
-        /* register form: owMap_getHotspotBoundaryForMapGroup_80A5724 reads its distance parameters from
-         * the guest stack at [SP] and [SP+4]; C has no equivalent way to
-         * place arguments below the frame pointer for a stack-padded callee. */
-        u32 savedSP = SP;
-        SP = savedSP - 8;
-        ST32(SP, (u32)dx);
-        ST32(SP + 4, (u32)dy);
-        call_sub_80A5724_result thresh = call_sub_80A5724(param_r6);
-        dx = (s32)LD32(SP);
-        dy = (s32)LD32(SP + 4);
-        SP = savedSP;
-
-        /* Scale thresholds to 16.16 and test containment. */
-        u32 scaledX = (thresh.first) << 16;
-        u32 scaledY = (thresh.second) << 16;
-        lastThresholdX = scaledX;
-
-        if ((s32)dx <= (s32)scaledX && (s32)dy <= (s32)scaledY) {
-            return (struct sub_80A5690_result){1, lastThresholdX};
-        }
-
-        /* Advance loop counter; exit when all entries checked. */
-        if (i + 1 >= (s32)entryCount) {
-            return (struct sub_80A5690_result){0, lastThresholdX};
-        }
-    }
+        result.half_width = half_size.first << FIXED_POINT_SHIFT;
+        result.inside = (s32)axis_distance(center_x, camera->X) <= (s32)result.half_width &&
+                        (s32)axis_distance(center_y, camera->Y) <= (s32)(half_size.second << FIXED_POINT_SHIFT);
+        region++;
+    } while (!result.inside && region < region_count);
+    return result;
 }
 
-/* ow_testCameraInMapRegions_80A5690(r5 = camera, r6, r10 = toolkit, lr) -> r0, r2; preserves r5, r6 */
+/* ow_testCameraInMapRegions_80A5690(r5 = object, r6 = game state) -> r0 = inside, r2 */
 Next ow_testCameraInMapRegions_80A5690(void) {
-    struct sub_80A5690_result res = test_camera_in_map_regions(G(OverworldMapObject, R5), G(GameState, R6));
-    R0 = res.r0;
-    R2 = res.r2;
+    struct sub_80A5690_result result = test_camera_in_map_regions(G(OverworldMapObject, R5), G(GameState, R6));
+    R0 = result.inside;
+    R2 = result.half_width;
     RETURN_TO_CALLER();
 }
 
@@ -2252,48 +2147,19 @@ Next owPlayer_copyPositionOffset(void) {
 }
 
 /* ── owPlayer_setDirectionAnimThunk ── */
+void direction_anim_from_offset(OverworldMapObject *obj, u32 x, u32 y);
 
-/* register form: loc_80A597A is the middle of another routine. It expects the
- * {r4, lr} frame this thunk pushes and pops it itself (pop {r4,pc}), so that
- * frame has to be built on the guest stack, as the original does, before
- * jumping into the shared code. r4 comes back through that pop. r5..r12 are
- * saved here and written back after the call so they end as the original
- * leaves them. */
-static void run_set_direction_anim_body(u32 direction, u32 animation) {
-    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8;
-    u32 saved_r9 = R9, saved_r10 = R10, saved_r11 = R11, saved_r12 = R12;
-
-    SP -= 8;
-    ST32(SP, R4);
-    ST32(SP + 4, LR);
-    R0 = direction;
-    R1 = animation;
-    GUEST_CALL(loc_80A597A);
-
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    R8 = saved_r8;
-    R9 = saved_r9;
-    R10 = saved_r10;
-    R11 = saved_r11;
-    R12 = saved_r12;
-}
-
-/* Re-apply the overworld player's current facing direction and animation
- * through the shared set-direction-animation code.
- * The header names these two fields oOWPlayerObject_Z and oOWPlayerObject_NextX,
- * which do not match a facing direction and an animation. The names are kept
- * as the header has them; check them against the game before relying on them. */
+/* Turn the overworld player's animation by the offset stored in two of its fields
+ * (the header calls them Z and NextX). */
 static void owplayer_reapply_direction_anim(OWPlayerObject *player) {
-    u32 direction = player->Z;
-    u32 animation = player->NextX;
-    run_set_direction_anim_body(direction, animation);
+    direction_anim_from_offset((OverworldMapObject *)player, player->Z, player->NextX);
 }
 
 /* owPlayer_setDirectionAnimThunk(r5 = overworld player object) */
 Next owPlayer_setDirectionAnimThunk(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     owplayer_reapply_direction_anim(G(OWPlayerObject, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2326,7 +2192,7 @@ void direction_anim_from_octant(OverworldMapObject *obj, u32 octant) {
 }
 
 /* Shared body (entry 0x080A597A): octant of the offset from the object; octant 0 is a no-op. */
-static void direction_anim_from_offset(OverworldMapObject *obj, u32 x, u32 y) {
+void direction_anim_from_offset(OverworldMapObject *obj, u32 x, u32 y) {
     u32 dx = x - obj->X;
     u32 dy = y - obj->Y;
     u32 octant = angle_octant(dx, dy);
@@ -3227,7 +3093,7 @@ Next sprite_initFromObject(void) {
 /* ── sprite_stepXYTowardTarget_80A5D80 ── */
 void copy_anim_target_from_object(Rec_copy_anim_target_from_object_sprite *sprite,
                                   Rec_copy_anim_target_from_object_object *object);
-void update_anim_toward_target(Rec_update_anim_toward_target_object *object, u32 animContext);
+void update_anim_toward_target(OverworldMapObject *object);
 s32 check_z_coord_modifiers(SourceCoords *object);
 
 enum {
@@ -3263,7 +3129,7 @@ u32 sync_object_angles(u32 animContext, OverworldMapObject *obj, Rec_copy_anim_t
     bool moved;
 
     copy_anim_target_from_object((Rec_copy_anim_target_from_object_sprite *)obj, animSource);
-    update_anim_toward_target((Rec_update_anim_toward_target_object *)obj, animContext);
+    update_anim_toward_target(obj);
 
     /* X, with its target in the first extra word */
     u32 x = step_toward_target(obj->X, obj->ExtraWord28, &moved);
@@ -3317,34 +3183,18 @@ Next sprite_setAnimTargetFromObject(void) {
 }
 
 /* ── sprite_updateAnimTowardTarget ── */
-/* register form: this function only pushes {r4, lr} and loads two words before branching
- * into loc_80A5E0A, which pops that frame itself, so the guest stack and LR must be set up
- * by hand for the shared body; C locals cannot stand in for the frame. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void update_anim_toward_target(Rec_update_anim_toward_target_object *object, u32 entry_r4) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R4 = entry_r4;
-    R5 = (u32)(uintptr_t)object;
-    u32 first_word = LD32((u32)(uintptr_t)object + 0x28);
-    u32 second_word = LD32((u32)(uintptr_t)object + 0x2C);
-    u32 return_address = LR;
+void update_anim_by_angle_to_target(u32 targetX, u32 targetY, OverworldMapObject *sprite);
 
-    SP -= 8;
-    ST32(SP, R4);
-    ST32(SP + 4, return_address);
-
-    R0 = first_word;
-    R1 = second_word;
-    GUEST_CALL(loc_80A5E0A); /* shared animation update; releases the frame */
-
-    LR = return_address;
-    R5 = kept_r5;
+/* Turn a map object's animation toward the target stored in its extra words. */
+void update_anim_toward_target(OverworldMapObject *object) {
+    update_anim_by_angle_to_target(object->ExtraWord28, object->ExtraWord2c, object);
 }
 
-/* sprite_updateAnimTowardTarget(r5 = object) -> r5 (as left by the shared body) */
+/* sprite_updateAnimTowardTarget(r5 = object); r4 and r5 are preserved */
 Next sprite_updateAnimTowardTarget(void) {
-    update_anim_toward_target(G(Rec_update_anim_toward_target_object, R5), R4);
+    u32 saved_r4 = R4, saved_r5 = R5;
+    update_anim_toward_target(G(OverworldMapObject, R5));
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -4580,7 +4430,7 @@ static inline void call_addToWordAt_80A6E70_sprite_setupScalableObjectScale(u32 
     add_to_word(G(u32, r5 + r6), addend);
 }
 
-void sprite_make_scalable(ObjectHeader *obj, u32 obj_addr);
+ActorSlotResult sprite_make_scalable(ObjectHeader *object, u32 entry_word);
 ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, ObjectHeader *object);
 
 enum {
@@ -4592,7 +4442,7 @@ enum {
  * list-pair entry, then step the list-pair word past that entry.
  * Always returns 1, which the callers test through the flags. */
 static u32 setup_scalable_object_scale(ObjectHeader *object, OverworldMapObject *object_addr, u32 pair_offset) {
-    sprite_make_scalable(object, (uintptr_t)object_addr);
+    sprite_make_scalable(object, 0);
 
     BattleObject *scale_entry =
         call_battleObject_getFromListPair_80A6E78_sprite_setupScalableObjectScale(object_addr, pair_offset);
@@ -16650,19 +16500,22 @@ Next ow_stateFreeMapObject_80A9FFC(void) {
 }
 
 /* ── copyOamEntry_80AA004 ── */
-/* Copy 16 bytes from the indexed entry in the oam-related table at byte_80AA01C
- * into the chip/pet header buffer at byte_2001130. Index is the low nybble of r0;
- * each entry is 16 bytes. */
-void copy_oam_template(u32 index) {
-    /* register form: calls CopyBytes outside this file, which has no typed C interface yet */
-    R0 = A_byte_80AA01C + (index << 4);
-    R1 = A_byte_2001130;
-    R2 = 0x10;
-    GUEST_CALL(CopyBytes);
+u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
+
+enum { OAM_TEMPLATE_BYTES = 0x10 };
+
+/* Copy 16 bytes from the indexed entry of the OAM templates at byte_80AA01C into the
+ * chip/pet header buffer at byte_2001130. Returns the last byte copied. */
+u8 copy_oam_template(u32 index) {
+    const u8 *templates = (const u8 *)(uintptr_t)A_byte_80AA01C;
+    return copy_bytes_backward(&templates[index * OAM_TEMPLATE_BYTES], (u8 *)(uintptr_t)A_byte_2001130,
+                               OAM_TEMPLATE_BYTES);
 }
 
 Next copyOamEntry_80AA004(void) {
-    copy_oam_template(R0);
+    R3 = copy_oam_template(R0);
+    R1 = A_byte_2001130;
+    R2 = 0;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -18943,7 +18796,7 @@ enum {
 
 /* Returns a mask with bit N set if any entry of the selected reward table row
  * has rarity N (0-3). */
-static u32 collect_reward_rarity_mask(u32 rowSelector) {
+u32 collect_reward_rarity_mask(u32 rowSelector) {
     /* the row lookup returns the address of the row's halfword entries as a number */
     const u16 *entries = call_battle_getRewardTableRow_80AAE98(rowSelector);
     u32 mask = 0;
@@ -18962,100 +18815,47 @@ Next battle_collectRewardRarityMask(void) {
 }
 
 /* ── battle_pickRandomRewardId_80AAA3C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r3;
-} call_GetPositiveSignedRNG_result_sub_80AAA3C;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_sub_80AAA3C call_GetPositiveSignedRNG_sub_80AAA3C(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_sub_80AAA3C){R0, R2, R3};
+PositiveRngResult step_positive_rng(void);
+u32 collect_reward_rarity_mask(u32 rowSelector);
+
+enum { REWARD_RARITY_WANTED = 1 << 0 };
+
+static u32 random_below(u32 count) {
+    return bios_divide(step_positive_rng().value, count).remainder;
 }
 
-typedef struct {
-    u32 r0;
-    u16 *r4;
-} call_battle_collectRewardRarityMask_result;
-/* register form: generated wrapper: battle_collectRewardRarityMask has no typed C interface yet */
-static inline call_battle_collectRewardRarityMask_result call_battle_collectRewardRarityMask(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_collectRewardRarityMask);
-    return (call_battle_collectRewardRarityMask_result){R0, G(u16, R4)};
+static bool is_wanted(u32 reward) {
+    return (collect_reward_rarity_mask(reward) & REWARD_RARITY_WANTED) != 0;
 }
 
-/* Guest stack frame: 0xC bytes of locals with the saved registers right above them. */
-#define REWARD_FRAME_SIZE 0x20
-#define FRAME_CANDIDATES  0x00 /* u16 list of eligible rewards; long lists run past the locals */
-#define FRAME_CURRENT     0x04 /* reward being tested (overlaps candidates[2..3]) */
-#define FRAME_NUM_FOUND   0x08 /* number of candidates (overlaps candidates[4..5]) */
-#define FRAME_SAVED_R4    0x0C /* overlaps candidates[6..7] */
-#define FRAME_SAVED_R5    0x10
-#define FRAME_SAVED_R6    0x14
-#define FRAME_SAVED_R7    0x18
-#define FRAME_SAVED_LR    0x1C
-
-/* Pick a random reward from a list of `count` u16 entries.
- * With `filtered` set, only entries whose rarity mask has bit 0 are eligible;
- * returns 0 if none is. */
-/* register form: the candidate list lives in a guest stack frame and can overflow into the
- * saved r4-r7, which the original then restores with the overwritten values. The list
- * pointer is also carried in r4 through battle_collectRewardRarityMask. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+/* Pick a random reward of the list. With `filtered` only the rewards of the wanted rarity
+ * count, and the result is 0 if there is none. The original gathers those in a list of four
+ * halfwords that its own variables overlap, docs/ORIGINAL_BUGS.md. */
 u32 pick_random_reward(u16 *list, s32 count, u32 filtered) {
-    u32 reward = 0;
-
-    SP -= REWARD_FRAME_SIZE;
-    ST32(SP + FRAME_SAVED_R4, R4);
-    ST32(SP + FRAME_SAVED_R5, R5);
-    ST32(SP + FRAME_SAVED_R6, R6);
-    ST32(SP + FRAME_SAVED_R7, R7);
-    ST32(SP + FRAME_SAVED_LR, LR);
-
     if (!filtered) {
-        u32 index = (u32)bios_divide(call_GetPositiveSignedRNG_sub_80AAA3C().r0, (u32)count).remainder;
-        reward = LD16((u32)(uintptr_t)list + index * 2);
-    } else {
-        ST32(SP + FRAME_NUM_FOUND, 0);
-
-        /* collect the eligible rewards */
-        s32 i = 0;
-        do {
-            u32 entry = LD16((u32)(uintptr_t)list + (u32)i * 2);
-            ST32(SP + FRAME_CURRENT, entry);
-
-            R4 = (u32)(uintptr_t)list;
-            call_battle_collectRewardRarityMask_result rarity = call_battle_collectRewardRarityMask(entry);
-            list = rarity.r4;
-
-            if (rarity.r0 & 1) {
-                u32 current = LD32(SP + FRAME_CURRENT);
-                u32 found = LD32(SP + FRAME_NUM_FOUND);
-                ST16(SP + FRAME_CANDIDATES + found * 2, current);
-                ST32(SP + FRAME_NUM_FOUND, found + 1);
-            }
-            i++;
-        } while (i < count);
-
-        /* choose one of them at random */
-        if (LD32(SP + FRAME_NUM_FOUND) != 0) {
-            u32 random = call_GetPositiveSignedRNG_sub_80AAA3C().r0;
-            u32 index = (u32)bios_divide(random, LD32(SP + FRAME_NUM_FOUND)).remainder;
-            reward = LD16(SP + FRAME_CANDIDATES + index * 2);
-        }
+        return list[random_below(count)];
     }
 
-    /* reload from the frame: the candidate list may have overwritten these */
-    R4 = LD32(SP + FRAME_SAVED_R4);
-    R5 = LD32(SP + FRAME_SAVED_R5);
-    R6 = LD32(SP + FRAME_SAVED_R6);
-    R7 = LD32(SP + FRAME_SAVED_R7);
-    SP += REWARD_FRAME_SIZE;
-    return reward;
+    u32 wanted = 0;
+    for (s32 i = 0; i < count; i++) {
+        wanted += is_wanted(list[i]);
+    }
+    if (wanted == 0) {
+        return 0;
+    }
+
+    u32 skip = random_below(wanted);
+    for (s32 i = 0; i < count; i++) {
+        if (is_wanted(list[i]) && skip-- == 0) {
+            return list[i];
+        }
+    }
+    return 0; /* not reached: skip is below the number of wanted rewards */
 }
 
 /* battle_pickRandomRewardId_80AAA3C(r0 = reward list, r1 = entry count, r2 = filter by rarity) -> r0 = reward */
 Next battle_pickRandomRewardId_80AAA3C(void) {
-    R0 = pick_random_reward(G(u16, R0), (s32)R1, R2);
+    R0 = pick_random_reward(G(u16, R0), R1, R2);
     RETURN_TO_CALLER();
 }
 

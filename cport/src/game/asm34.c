@@ -62,7 +62,7 @@ static inline void call_removeFolderChipsFromPack(void) {
     remove_folder_chips_from_pack();
 }
 
-u32 build_chip_search_table(u32 dest, u32 mode);
+u32 build_chip_search_table(ChipSearchEntry *table, u32 filtered);
 FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8);
 
 enum { SEARCH_BUFFER_BYTES = 0x20, CHIP_LIST_WIDTH = 5, CHIP_LIST_HEIGHT = 4 };
@@ -85,7 +85,7 @@ u32 init_battle_chip_search_list(T4BattleObject *record, u32 fieldLockArg) {
 
     /* Build the search table and keep its entry count in the search record
      * (the halfword the object struct calls NameID). */
-    u32 entryCount = build_chip_search_table(A_battleChipSearchList, 1) + 1;
+    u32 entryCount = build_chip_search_table((ChipSearchEntry *)A_battleChipSearchList, 1) + 1;
     record->NameID = entryCount;
 
     FieldLockResult lock =
@@ -256,41 +256,20 @@ Next submenu_drawScreenElement(void) {
 }
 
 /* ── enterLoc812D532WithR2C6_812D528 ── */
-/* UNVERIFIED: the body at loc_812D532 and the definition of GUEST_CALL were not
- * provided, so this has not been checked against the original.
- *
- * enterLoc812D532WithR2C6_812D528 is only an alternate entry into the routine continuing at
- * loc_812D532: it saves r4-r7 and lr, sets r2 = 0xC6 and branches there.
- * The shared body pops that frame itself.
- *
- * Assumption to check: GUEST_CALL(loc_812D532) must get control back when the
- * body returns by popping the saved lr into pc. If GUEST_CALL only recognises a
- * return address that it puts in LR itself, this conversion will not work, and
- * enterLoc812D532WithR2C6_812D528 should be converted together with loc_812D532. */
+void spawn_slot0_group_if_free(EmotionRecord *record_table, u32 x, u32 leader);
 
-#define SHARED_BODY_R2 0xC6 /* the value this entry point passes to the shared body */
+enum { CHIP_PACK_GROUP_X = 0xC6 };
 
-/* register form: the callee pops the 20-byte frame that this entry pushes */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-SubMenu *enter_shared_body_enterLoc812D532WithR2C6_812D528(u32 r4, u32 r5, u32 r6, u32 r7, u32 lr) {
-    /* the guest calls below take these registers from here */
-    R7 = r7;
-    SP -= 20;
-    ST32(SP, r4);
-    ST32(SP + 4, r5);
-    ST32(SP + 8, r6);
-    ST32(SP + 12, r7);
-    ST32(SP + 16, lr);
-
-    R2 = SHARED_BODY_R2;
-    GUEST_CALL(loc_812D532);
-
-    LR = lr; /* keep our own return address for RETURN_TO_CALLER */
-    return G(SubMenu, R5);
+/* Spawn the slot 0 group at the x position the chip pack screens use. */
+void spawn_chip_pack_slot0_group(u32 leader) {
+    spawn_slot0_group_if_free((EmotionRecord *)(uintptr_t)A_byte_812C258, CHIP_PACK_GROUP_X, leader);
 }
 
+/* enterLoc812D532WithR2C6_812D528(r7 = leader): spawn the slot 0 group at its fixed x position */
 Next enterLoc812D532WithR2C6_812D528(void) {
-    R5 = (u32)(uintptr_t)enter_shared_body_enterLoc812D532WithR2C6_812D528(R4, R5, R6, R7, LR);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    spawn_chip_pack_slot0_group(R7);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -878,41 +857,12 @@ Next submenu_toggle(void) {
 /* ── submenu_updateCursorAndTiles ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 Rec_unk_2037780 *submenu_work_address(void);
-/* generated wrapper: submenu_getWork calls its typed function submenu_work_address directly (C values, no guest registers) */
-static inline u32 call_submenu_getWork_submenu_updateCursorAndTiles(void) {
-    return (u32)(uintptr_t)submenu_work_address();
-}
 
 u32 submenu_toggle_nz(u32 aux, SubMenu *menu);
-typedef struct {
-    u32 aux;
-    u32 menu;
-    bool z;
-} call_submenu_toggle_result;
-/* generated wrapper: submenu_toggle calls its typed function submenu_toggle_nz directly (C values, no guest registers) */
-static inline call_submenu_toggle_result call_submenu_toggle_submenu_updateCursorAndTiles(u32 aux, SubMenu *menu) {
-    u32 result = submenu_toggle_nz(aux, menu);
-    return (call_submenu_toggle_result){aux, (u32)(uintptr_t)menu, result == 0};
-}
 
-typedef struct {
-    u32 r4, r5, r6, r7, r9, r10, r11, r12;
-    bool z, n;
-} call_battle_confirmSelectionEntry_result;
-/* register form: generated wrapper: battle_confirmSelectionEntry has no typed C interface yet */
-static inline call_battle_confirmSelectionEntry_result call_battle_confirmSelectionEntry(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(battle_confirmSelectionEntry);
-    return (call_battle_confirmSelectionEntry_result){R4, R5, R6, R7, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+u32 confirm_selection_entry(u32 soundParam, u32 fieldLockParam);
 
 CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
-/* generated wrapper: menu_moveCursorUpDown_811FA22 calls its typed function move_cursor_up_down directly (C values, no guest registers) */
-static inline u32 call_menu_moveCursorUpDown_811FA22(u32 keys, u32 count, u32 options, u32 index, u32 unused_r4,
-                                                     u32 unused_r5, u32 unused_r6, u32 unused_r7) {
-    return move_cursor_up_down(keys, count, options, index).index;
-}
 
 void copy_bg_tiles_to_block0(void);
 /* generated wrapper: copyBgTilesToBlock0 calls its typed function copy_bg_tiles_to_block0 directly (C values, no guest registers) */
@@ -926,42 +876,40 @@ static inline void call_sub_812D668_submenu_updateCursorAndTiles(void) {
     draw_submenu_sprite();
 }
 
+enum {
+    MENU_CURSOR_LIMIT = 7 /* entry limit of the 8-entry menu, as given to the cursor mover */
+};
+
 /* submenu_updateCursorAndTiles: 0812D748-0812D778 THUMB, bn6f asm34.s:585
  * Per-frame update of the submenu. If submenu_toggle reports Z clear, nothing
  * else happens. Otherwise, when no selection was confirmed, the held D-pad moves
- * the cursor stored at work+0x34. The background tiles are refreshed unless the
- * toggle returned early. */
-void update_submenu_cursor_and_tiles(u32 toggleArg2, SubMenu *toggleArg5) {
-    u32 work = call_submenu_getWork_submenu_updateCursorAndTiles();
+ * the cursor row of the submenu work struct. The background tiles are refreshed
+ * unless the toggle returned early. */
+static void update_submenu_cursor_and_tiles(u32 toggleAux, SubMenu *menu, u32 confirmContext) {
+    SubMenu *work = (SubMenu *)submenu_work_address();
 
-    call_submenu_toggle_result toggle = call_submenu_toggle_submenu_updateCursorAndTiles(toggleArg2, toggleArg5);
-    if (!toggle.z) {
+    if (submenu_toggle_nz(toggleAux, menu) != 0) {
         return;
     }
 
-    call_battle_confirmSelectionEntry_result confirm = call_battle_confirmSelectionEntry(toggle.aux, toggle.menu);
+    u32 confirm = confirm_selection_entry(toggleAux, confirmContext);
 
-    if (confirm.z) {
+    if (confirm == 0) {
         /* No selection confirmed: move the cursor up or down from the held D-pad. */
-        u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
-        u32 heldDpad = LD16(joypad + oJoypad_LowSensitivityHeld);
-        u32 cursorPos = LD16(work + 0x34);
-
-        u32 moved =
-            call_menu_moveCursorUpDown_811FA22(heldDpad, 7, 1, cursorPos, confirm.r4, confirm.r5, confirm.r6, work);
-        ST16(work + 0x34, moved);
+        work->CursorRow =
+            move_cursor_up_down(eToolkit.JoypadPtr->LowSensitivityHeld, MENU_CURSOR_LIMIT, 1, work->CursorRow).index;
     }
 
     call_copyBgTilesToBlock0_submenu_updateCursorAndTiles();
     call_sub_812D668_submenu_updateCursorAndTiles();
 }
 
-/* submenu_updateCursorAndTiles(r2, r5, r8) -> no results (r8..r12 are left by the callees).
+/* submenu_updateCursorAndTiles(r2, r4, r5, r6, r8) -> no results (r8..r12 are left by the callees).
  * The original pushes and pops r7, so the adapter restores it after the typed call. */
 Next submenu_updateCursorAndTiles(void) {
-    u32 savedR7 = R7;
-    update_submenu_cursor_and_tiles(R2, G(SubMenu, R5));
-    R7 = savedR7;
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
+    update_submenu_cursor_and_tiles(R2, G(SubMenu, R5), R8);
+    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7;
     RETURN_TO_CALLER();
 }
 

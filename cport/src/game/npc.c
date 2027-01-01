@@ -999,104 +999,44 @@ Next npc_waitCutsceneVar_809ea82(void) {
 }
 
 /* ── npc_waitMysteryDataTaken_809eaa0 ── */
-/* register form: calls TestEventFlag outside this file, which has no typed C interface yet */
-static bool event_flag_set_npc_waitMysteryDataTaken_809eaa0(u32 flag) {
-    R0 = flag;
-    GUEST_CALL(TestEventFlag);
-    return !ZERO_FLAG(); /* TestEventFlag: Z set if the flag is clear */
-}
+EventFlagByte story_flag_test(u32 flag);
+u32 enable_npc_script_0x19(OverworldNPCObject *npc);
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+UnscalableResult free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object);
+void npc_terminate_script_19(OverworldNPCObject *npc);
+void run_npc_secondary_script(u32 npc);
 
-/* register form: calls npc_enableScript0x19_809f516 outside this file, which has no typed C interface yet */
-static void npc_enable_script19(void) {
-    GUEST_CALL(npc_enableScript0x19_809f516);
-}
-
-/* register form: calls sprite_load outside this file, which has no typed C interface yet */
-void call_sprite_load(u32 tileset, u32 attr, u32 anim) {
-    R0 = tileset;
-    R1 = attr;
-    R2 = anim;
-    GUEST_CALL(sprite_load);
-}
-
-/* register form: calls sprite_loadAnimationData outside this file, which has no typed C interface yet */
-static void call_sprite_load_anim(void) {
-    GUEST_CALL(sprite_loadAnimationData);
-}
-
-/* register form: calls FreeOverworldNPCObject outside this file, which has no typed C interface yet */
-static void call_free_overworld_npc(void) {
-    GUEST_CALL(FreeOverworldNPCObject);
-}
-
-/* register form: calls npc_disableScript0x19_809f51e outside this file, which has no typed C interface yet */
-static void npc_disable_script19(void) {
-    GUEST_CALL(npc_disableScript0x19_809f51e);
-}
-
-/* Holds the outputs of npc_runSecondaryScriptMaybe_809ebf8: the NPC object pointer
- * it leaves behind, and the return address. Its other leftovers are not read by
- * any caller of npc_waitMysteryDataTaken_809eaa0. */
-typedef struct {
-    u32 npc_ptr;
-    u32 return_address;
-} ScriptResult;
-
-/* register form: calls npc_runSecondaryScriptMaybe_809ebf8 outside this file, which has no typed C interface yet */
-static ScriptResult run_secondary_script_maybe(void) {
-    ScriptResult res;
-    GUEST_CALL(npc_runSecondaryScriptMaybe_809ebf8);
-    res.npc_ptr = R5;
-    res.return_address = LR;
-    return res;
-}
-
-/* Replacement sprite loaded once the NPC's mystery data is taken. */
+/* The sprite that the NPC gets once its mystery data is taken. */
 enum {
-    REPLACEMENT_SPRITE_TILESET = 0x80,
-    REPLACEMENT_SPRITE_ATTR = 0x1C,
-    REPLACEMENT_SPRITE_ANIM = 0xA0,
+    TAKEN_SPRITE_FLAGS = 0x80,
+    TAKEN_SPRITE_CATEGORY = 0x1C,
+    TAKEN_SPRITE_INDEX = 0xA0,
 };
 
-/* Overworld NPC handler: if the MysteryData event flag is taken, disable the NPC
- * interaction, swap its sprite, free it, and toggle its script. Then always
- * run the secondary script pass. The final register/flag state comes from
- * npc_runSecondaryScriptMaybe. */
-static ScriptResult mystery_data_taken_logic(OverworldNPCObject *npc) {
-    u32 mystery_id = npc->MysteryDataId;
+/* Overworld NPC action: once the mystery data's event flag is set, retire the NPC. Its second
+ * script runs in any case. */
+static void wait_mystery_data_taken(OverworldNPCObject *npc) {
+    EventFlagByte taken = story_flag_test(npc->MysteryDataId);
 
-    if (event_flag_set_npc_waitMysteryDataTaken_809eaa0(mystery_id)) {
-        /* Mystery data collected – retire this NPC from the overworld. */
-        npc_enable_script19();
-
-        /* Mark interaction as disabled. */
+    if ((taken.value & taken.mask) != 0) {
+        enable_npc_script_0x19(npc);
         npc->UnkFlags_60 |= OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION;
-
-        /* Flag the object as active (needed for the sprite swap/free sequence). */
         npc->Flags = OBJECT_FLAG_ACTIVE;
-
-        /* Load the replacement sprite, then free the NPC's object slot. */
-        call_sprite_load(REPLACEMENT_SPRITE_TILESET, REPLACEMENT_SPRITE_ATTR, REPLACEMENT_SPRITE_ANIM);
-        call_sprite_load_anim();
-        call_free_overworld_npc();
-
-        npc_disable_script19();
+        load_object_sprite_sprite_load(TAKEN_SPRITE_FLAGS, TAKEN_SPRITE_CATEGORY, TAKEN_SPRITE_INDEX,
+                                       (ObjectHeader *)npc);
+        load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)npc);
+        free_overworld_npc_object_FreeOverworldNPCObject(npc);
+        npc_terminate_script_19(npc);
     }
-
-    /* Both paths end with the secondary-script check. */
-    return run_secondary_script_maybe();
+    run_npc_secondary_script((uintptr_t)npc);
 }
 
-/* npc_waitMysteryDataTaken_809eaa0(r5 = NPC object ptr) -> r5; r4/r7 end as they
- * started (the original pushes and pops them; npc_runSecondaryScriptMaybe_809ebf8
- * enters each script command's handler with it in r7) */
+/* npc_waitMysteryDataTaken_809eaa0(r5 = NPC) */
 Next npc_waitMysteryDataTaken_809eaa0(void) {
-    u32 saved_r4 = R4, saved_r7 = R7; /* register form: original's push {r4,r7,lr} */
-    ScriptResult res = mystery_data_taken_logic(G(OverworldNPCObject, R5));
-    R5 = res.npc_ptr;
-    LR = res.return_address;
-    R4 = saved_r4; /* register form: original's pop {r4,r7,pc} */
-    R7 = saved_r7;
+    u32 kept_r4 = R4, kept_r7 = R7;
+    wait_mystery_data_taken(G(OverworldNPCObject, R5));
+    R4 = kept_r4, R7 = kept_r7;
     RETURN_TO_CALLER();
 }
 
@@ -1475,7 +1415,7 @@ Next NPCCommand_jump(void) {
 /* ── NPCCommand_free_and_end ── */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-void free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object);
+UnscalableResult free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object);
 void npc_terminate_script_19(OverworldNPCObject *npc);
 
 /* Sprite load parameters for the NPC placeholder. */
@@ -2456,7 +2396,7 @@ u32 read_npc_script_halfword_ReadNPCScriptHalfword(Rec_read_npc_script_halfword_
 NpcVisitResult register_npc_visit(u32 npcId);
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-void free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object);
+UnscalableResult free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object);
 void npc_terminate_script_19(OverworldNPCObject *npc);
 
 enum {
@@ -2676,7 +2616,7 @@ Next NPCCommand_set_animation_force_update(void) {
 
 /* ── NPCCommand_set_transform ── */
 UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through);
-void sprite_make_scalable(ObjectHeader *obj, u32 obj_addr);
+ActorSlotResult sprite_make_scalable(ObjectHeader *object, u32 entry_word);
 ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, ObjectHeader *object);
 
 /* Layout of the "set transform" script command: the opcode, then three scale bytes. */
@@ -2688,7 +2628,7 @@ enum { COMMAND_AFFINE_TAG = 1, COMMAND_SCALE_X = 2, COMMAND_SCALE_Y = 3, COMMAND
  * scale_y_out receives the Y value left by applying the scale. */
 static u32 npc_command_set_transform(ObjectHeader *object, u32 object_addr, const u8 *command, u32 *scale_y_out) {
     sprite_makeUnscalable_body(object, 0);
-    sprite_make_scalable(object, object_addr);
+    sprite_make_scalable(object, 0);
 
     /* The arguments are read after the two transform calls. */
     u8 affine_tag = command[COMMAND_AFFINE_TAG];
@@ -3824,7 +3764,7 @@ groundman_grid_lookup_result groundman_prog_grid_lookup(u32 position);
 MapCoords convert_groundman_grid_to_map(u32 packed_cell);
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-void free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object);
+UnscalableResult free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object);
 void npc_terminate_script_19(OverworldNPCObject *npc);
 
 enum {
@@ -4246,18 +4186,23 @@ Next ReadNPCScriptHalfword(void) {
 }
 
 /* ── ReadNPCScriptWord ── */
+/* The four bytes of a script word; the script pointer may be unaligned. */
+typedef struct {
+    u8 byte0, byte1, byte2, byte3;
+} ScriptWordBytes;
 
-/* Read a 32-bit little-endian word from the NPC script stream.
- * It is read byte by byte because the script pointer may be unaligned. */
+/* Read a 32-bit little-endian word from the NPC script stream, byte by byte.
+ * Script positions travel as plain addresses, and the word is one too in most uses. */
 struct NPCScriptWord read_npc_script_word_ReadNPCScriptWord(u32 script) {
+    const ScriptWordBytes *bytes = (const ScriptWordBytes *)(uintptr_t)script;
     struct NPCScriptWord word;
 
-    word.byte0 = LD8(script);
-    word.byte1 = LD8(script + 1) << 8;
-    word.byte2 = LD8(script + 2) << 16;
-    u32 byte3 = LD8(script + 3) << 24;
+    word.byte0 = bytes->byte0;
+    word.byte1 = bytes->byte1 << 8;
+    word.byte2 = bytes->byte2 << 16;
+    u32 byte3 = bytes->byte3;
 
-    word.value = G(u16, byte3 | word.byte0 | word.byte1 | word.byte2);
+    word.value = (u16 *)(uintptr_t)(byte3 << 24 | word.byte0 | word.byte1 | word.byte2);
     return word;
 }
 

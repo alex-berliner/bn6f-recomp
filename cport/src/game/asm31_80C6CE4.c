@@ -55,7 +55,7 @@ Next battle_spawnBasicObjectKind0x16_80C6CE4(void) {
 /* ── battle_objectDispatchPanelChange_80C6CFC ── */
 CrackPanelResult crack_panel_object_crackPanel(u32 x, u32 y);
 void break_panel_object_breakPanel_dup1(u32 object, u32 panelKey);
-void set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
+u32 set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
 
 /* Panel change kinds requested by a battle object; any other value is the panel type to set. */
 enum PanelChangeKind {
@@ -116,11 +116,12 @@ enum {
     CHECK_KINDS_PER_SIDE = 8,
 };
 
-/* Checks panel (x, y) with the given kind for the object. The kind is noted as the
- * row code before the check. Returns nonzero if the panel qualifies. */
+/* Checks panel (x, y) with the given kind for the object. The row code becomes the
+ * number of panels that qualify. Returns nonzero if there is one. */
 static u32 check_panel(u32 x, u32 y, u32 kind, const u32 *param_table, BattleObject *obj, u32 *row_code) {
-    *row_code = kind;
-    return pick_random_panel_for_object_pickRandomPanelByAlliance_8109708(x, y, kind, param_table, obj).panel_x;
+    RandomPanelPick pick = pick_random_panel_for_object_pickRandomPanelByAlliance_8109708(x, y, kind, param_table, obj);
+    *row_code = pick.match_count;
+    return pick.panel_x;
 }
 
 /* Column of the panel directly in front of the object. */
@@ -13902,7 +13903,7 @@ static inline u32 call_sub_80CA234(BattleObject *object) {
     return lookup_value_for_object_panel(object);
 }
 
-void set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
+u32 set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
 
 call_object_isValidPanel_result_object_isCurrentPanelValid check_current_panel(BattleObject *battleObject);
 /* generated wrapper: object_isCurrentPanelValid calls its typed function check_current_panel directly (C values, no guest registers) */
@@ -14448,7 +14449,7 @@ static void update_type3_object(BattleObject *object) {
     update_object_sprite_frame(object, 0, 0, 0);
 }
 
-/* t3_0x32_80CA2A8(r5 = object) -> r5 r8 r9 r10 r11 r12 (r8-r12 as the state routine leaves them) */
+/* t3_0x32_80CA2A8(r5 = object) -> r5 */
 Next t3_0x32_80CA2A8(void) {
     u32 object = R5, saved_r4 = R4, saved_r6 = R6;
     u32 return_addr = LR;
@@ -14999,7 +15000,7 @@ Next battle_playSideVariantAnim(void) {
 
 /* ── object_breakEnemyCrackedPanel ── */
 PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
-void set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
+u32 set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
 
 /* Bits of the panel parameter flags. */
 #define PANEL_PARAM_CRACKED  0x10 /* tested bit; meaning taken from the function's name */
@@ -24510,7 +24511,8 @@ static void panel_highlight_update(BattleObject *obj, u32 *result) {
     obj->Timer2 = tick;
 
     if ((tick & HIGHLIGHT_SKIP_TICK_BIT) == 0) {
-        highlight_panel_region(obj->PanelX, obj->PanelY, HIGHLIGHT_SHAPE, obj->AllianceAndDirectionFlip);
+        *result = highlight_panel_region(obj->PanelX, obj->PanelY, HIGHLIGHT_SHAPE, obj->AllianceAndDirectionFlip)
+                      .highlighted;
     }
 
     s32 time_left = obj->Timer - 1;
@@ -33619,7 +33621,7 @@ Next battle_objDestroyWithPanelEffect(void) {
 }
 
 /* ── battle_setPanelTypeShape ── */
-void set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
+u32 set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
 
 /* Marks the end of a panel offset list (in the dx position). */
 #define PANEL_OFFSET_LIST_END 0x7F
@@ -37472,7 +37474,7 @@ static inline u32 call_GetPositiveSignedRNG_sub_80CF554(void) {
 }
 
 CrackPanelResult crack_panel_object_crackPanel(u32 x, u32 y);
-u32 break_panel_object_breakPanel_dup2(u32 panel_x, u32 panel_y);
+PanelChange break_panel_object_breakPanel_dup2(u32 panel_x, u32 panel_y);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
 
 /* The panel effect in the object's extra vars: what happens to its panel when it is destroyed.
@@ -51976,9 +51978,8 @@ void crack_panel_attack_phase(BattleObject *obj, u32 *handedBack) {
     if (!(blinkTimer & HIGHLIGHT_BLINK_OFF_BIT_battle_crackPanelAttackPhase)) {
         u32 panelX = obj->Param3;
         u32 panelY = obj->Param4;
-        /* stored before the call: the highlight code may replace it */
-        *handedBack = panelY;
-        highlight_panel_region(panelX, panelY, TARGET_HIGHLIGHT_SHAPE, obj->AllianceAndDirectionFlip);
+        *handedBack =
+            highlight_panel_region(panelX, panelY, TARGET_HIGHLIGHT_SHAPE, obj->AllianceAndDirectionFlip).highlighted;
     }
 
     s32 timer = obj->Timer - 1;
@@ -61412,8 +61413,8 @@ enum {
  * and link it to the source object, whose alliance and facing it inherits.
  * The spawn position is made of the panel row, the element and `spawnZ`.
  * Does nothing more if no object slot was free. */
-static void spawnObj79FromSource(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, u32 damage,
-                                 u32 extraWord, BattleObject *sourceObj) {
+void spawnObj79FromSource(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, u32 damage, u32 extraWord,
+                          BattleObject *sourceObj) {
     SpawnedBattleObject spawn = spawn_type3(SOURCE_LINKED_OBJECT_INDEX, panelY, element, spawnZ, spawnParams);
 
     if (spawn.object == NULL) {
@@ -61783,7 +61784,7 @@ u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 regi
 u32 check_current_panel_solid(BattleObject *obj);
 void set_coordinates_from_panels(BattleObject *battleObject);
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
-void set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
+u32 set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 ObjectPanelUpdate update_object_panels(BattleObject *obj);
 
@@ -63224,7 +63225,7 @@ QueueResult queue_effect_with_head(u32 effect_id, u32 kind, u32 payload, u32 aux
 /* generated wrapper: battle_queueEffectRequest calls its typed function queue_effect_with_head directly (C values, no guest registers) */
 static inline u32 call_battle_queueEffectRequest_object_runVanishPhase(u32 effect_id, u32 kind, u32 payload,
                                                                        u32 unused_r4, u32 aux) {
-    return queue_effect_with_head(effect_id, kind, payload, aux).r1;
+    return queue_effect_with_head(effect_id, kind, payload, aux).queued;
 }
 
 BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
@@ -71074,7 +71075,7 @@ static inline void call_object_setCollisionRegion_object_timedPanelTypeTick(u32 
     set_collision_region_object_setCollisionRegion(object, (u8)region);
 }
 
-void set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
+u32 set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
 
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
 /* generated wrapper: object_clearCollisionRegion calls its typed function clear_collision_region_object_clearCollisionRegion directly (C values, no guest registers) */
@@ -71091,7 +71092,7 @@ static inline u32 call_object_clearCollisionRegion_object_timedPanelTypeTick(Bat
  * Later ticks: drop the collision region once something has hit it, count the timer down
  * and destroy the object when it runs out.
  * On later ticks, *collision_ref_out receives the collision data address, or 0 once the
- * region has been cleared. The first tick does not write it. */
+ * region has been cleared, and on the first tick what the panel lookup leaves. */
 void timed_panel_type_tick(BattleObject *obj, u32 *collision_ref_out) {
     if (obj->CurPhase == 0) {
         obj->CurPhase = TIMED_PANEL_PHASE_ACTIVE;
@@ -71099,7 +71100,7 @@ void timed_panel_type_tick(BattleObject *obj, u32 *collision_ref_out) {
 
         u32 panel_x = obj->PanelX;
         u32 panel_y = obj->PanelY;
-        set_panel_type_object_setPanelType(panel_x, panel_y, TIMED_PANEL_TYPE);
+        *collision_ref_out = set_panel_type_object_setPanelType(panel_x, panel_y, TIMED_PANEL_TYPE);
 
         obj->Timer = obj->Param2;
         return;
@@ -71503,7 +71504,7 @@ Next battleObject_playSoundAndWaitThenAdvance_80D6FDC(void) {
 }
 
 /* ── ai_setPanelTypeThenDestroy ── */
-void set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
+u32 set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
 
 /* Panel type that the one-shot attack effect sets under the object. */
@@ -71513,13 +71514,13 @@ enum { PANEL_TYPE_ATTACK_EFFECT = 6 };
  * First frame: start the animation, set the object's panel to the attack
  * effect's panel type and load the lifetime from Param2. Later frames: count
  * the lifetime down, then drop the collision region and move the object to
- * its destroy state. collisionLeftover is written only on that last frame:
- * it receives the zero that clearing the collision region leaves behind. */
-void set_panel_type_then_destroy(BattleObject *obj, u32 *collisionLeftover) {
+ * its destroy state. lookupLeftover receives what the panel lookup leaves, or the
+ * zero that clearing the collision region leaves; the frames between do not write it. */
+void set_panel_type_then_destroy(BattleObject *obj, u32 *lookupLeftover) {
     if (obj->CurPhase == 0) {
         obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
         obj->CurAnim = CUR_ANIM_DASH;
-        set_panel_type_object_setPanelType(obj->PanelX, obj->PanelY, PANEL_TYPE_ATTACK_EFFECT);
+        *lookupLeftover = set_panel_type_object_setPanelType(obj->PanelX, obj->PanelY, PANEL_TYPE_ATTACK_EFFECT);
         obj->Timer = obj->Param2;
         return;
     }
@@ -71531,7 +71532,7 @@ void set_panel_type_then_destroy(BattleObject *obj, u32 *collisionLeftover) {
     }
 
     clear_collision_region_object_clearCollisionRegion(obj);
-    *collisionLeftover = 0;
+    *lookupLeftover = 0;
     obj->CurState = CUR_STATE_DESTROY;
 }
 
@@ -96970,7 +96971,7 @@ Next battle_breakPanelExpireTick(void) {
 
 /* ── battle_breakPanelExpireUpdate ── */
 void spawn_break_panel_region(BattleObject *object, BattleObject *object_addr);
-u32 break_panel_object_breakPanel_dup2(u32 panel_x, u32 panel_y);
+PanelChange break_panel_object_breakPanel_dup2(u32 panel_x, u32 panel_y);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* Bit patterns of the signed 32-bit limits and of all-ones, used as subtraction operands. */
@@ -106676,7 +106677,7 @@ Next object_updateOccupiedPanel(void) {
 
 /* ── object_changeSolidPanelType ── */
 u32 object_panelSolidBits(u32 object, u32 position);
-void set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
+u32 set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
 
 enum { FIELD_LAST_COLUMN_object_changeSolidPanelType = 6, FIELD_LAST_ROW = 3, NO_PANEL_CHANGE = 0xFF };
 
@@ -113888,7 +113889,7 @@ void set_panel_type_from_collision(BattleObject *obj);
 u32 battle_time_stop_flag(void);
 u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
-void update_collision_side_and_flags(BattleObject *object);
+u32 update_collision_side_and_flags(BattleObject *object);
 void toggle_ignore_collision_flag(BattleObject *battleObject);
 void clear_object_state_object_clearState(BattleObject *battle_object);
 
@@ -113978,7 +113979,7 @@ static void set_side_collision_region(BattleObject *object, u32 sideFlag) {
 
 /* Move the object in front of its related object, apply the requested collision
  * change with fresh side bits, then highlight the panels it now covers. */
-void update_collision_side_and_flags(BattleObject *object) {
+u32 update_collision_side_and_flags(BattleObject *object) {
     object->CollisionDataPtr->SelfCollisionTypeFlags &= ~SELF_COLLISION_SIDE_MASK;
     place_in_front_of_related(object);
 
@@ -113995,12 +113996,12 @@ void update_collision_side_and_flags(BattleObject *object) {
     }
 
     /* what this call leaves behind is also this function's second output */
-    highlight_collision_region(object);
+    return highlight_collision_region(object).highlighted;
 }
 
 /* object_updateCollisionSideAndFlags(r5 = battle object) -> r1 (left by the highlight call) */
 Next object_updateCollisionSideAndFlags(void) {
-    update_collision_side_and_flags(G(BattleObject, R5));
+    R1 = update_collision_side_and_flags(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -24825,6 +24825,8 @@ static ThrowStepResult start_throw_ai_objectThrowStep(BattleObject *obj, Rec_lan
     obj->YVelocity = speed.y;
     obj->ZVelocity = speed.z;
 
+    *checked_index = speed.rise_magnitude;
+
     vars->StepTimer = THROW_FRAMES;
     return (ThrowStepResult){THROW_FRAMES, speed.y, false};
 }
@@ -62618,7 +62620,7 @@ static inline void call_object_setCollisionRegion_ai_attackLungeBreakPanels(u32 
 
 AddStatusResult status_list_add(u32 param0, u32 param1, BattleObject *object);
 
-u32 break_panel_object_breakPanel_dup2(u32 panel_x, u32 panel_y);
+PanelChange break_panel_object_breakPanel_dup2(u32 panel_x, u32 panel_y);
 /* generated wrapper: object_breakPanel_dup2 calls its typed function break_panel_object_breakPanel_dup2 directly (C values, no guest registers) */
 static inline void call_object_breakPanel_dup2(u32 panel_x, u32 panel_y) {
     break_panel_object_breakPanel_dup2(panel_x, panel_y);
@@ -94540,7 +94542,7 @@ typedef struct {
 static inline call_battle_queueEffectRequest_result_sub_81036F0 call_battle_queueEffectRequest_sub_81036F0(
     u32 effect_id, u32 kind, u32 payload, u32 unused_r4, u32 aux) {
     QueueResult result = queue_effect_with_head(effect_id, kind, payload, aux);
-    return (call_battle_queueEffectRequest_result_sub_81036F0){result.r1, result.r3};
+    return (call_battle_queueEffectRequest_result_sub_81036F0){result.queued, result.displaced_object};
 }
 
 enum {
@@ -125405,8 +125407,9 @@ RandomPanelPick pick_random_panel_for_object_pickRandomPanelByAlliance_8109708(u
 Next pickRandomPanelByAlliance_8109708(void) {
     u32 caller_r4 = R4;
     u32 caller_r6 = R6;
-    pick_random_panel_for_object_pickRandomPanelByAlliance_8109708(R0, R1, R2, G(u32, A_off_8109784),
-                                                                   G(BattleObject, R5));
+    RandomPanelPick pick = pick_random_panel_for_object_pickRandomPanelByAlliance_8109708(
+        R0, R1, R2, G(u32, A_off_8109784), G(BattleObject, R5));
+    R0 = pick.panel_x, R1 = pick.panel_y, R2 = pick.match_count, R3 = pick.check_word;
     R4 = caller_r4;
     R6 = caller_r6;
     RETURN_TO_CALLER();
@@ -127374,22 +127377,16 @@ Next aiAttack_countdownToGuardStep_8109E98(void) {
 }
 
 /* ── battleObject_beastOutOnTurn_8109EC4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 is_current_turn_battle_object(u32 object_handle, u32 turn_id);
-/* generated wrapper: battleObject_isCurrentTurnBattleObject_800AA06 calls its typed function is_current_turn_battle_object directly (C values, no guest registers) */
-static inline u32 call_battleObject_isCurrentTurnBattleObject_800AA06_battleObject_beastOutOnTurn_8109EC4(
-    u32 object_handle, u32 turn_id) {
-    return is_current_turn_battle_object(object_handle, turn_id);
-}
-
+CurrentTurnCheck check_current_turn(u32 entry_index, u32 object_address);
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 
 /* Start the Beast Out animation when the battle object's turn arrives.
- * When it does, also reports the object's collision data; otherwise the output is not written. */
+ * The output is the object's collision data then, else the base of the turn table. */
 static void beast_out_on_turn(BattleObject *battleObject, AIAttackVars *attackVars, u32 *collisionDataOut) {
     u32 turnObject = battleObject->ExtraWord64;
-    if (!call_battleObject_isCurrentTurnBattleObject_800AA06_battleObject_beastOutOnTurn_8109EC4(
-            turnObject, (uintptr_t)battleObject)) {
+    CurrentTurnCheck turn = check_current_turn(turnObject, (uintptr_t)battleObject);
+    *collisionDataOut = turn.table_base;
+    if (!turn.is_current) {
         return;
     }
 
@@ -127702,7 +127699,7 @@ Next battle_aiDispatchByState_8109FD6(void) {
 }
 
 /* ── aiAttack_mettaurTurnAttackStepTick_810A004 ── */
-u32 is_current_turn_battle_object(u32 object_handle, u32 turn_id);
+CurrentTurnCheck check_current_turn(u32 entry_index, u32 object_address);
 u32 set_attack_zero(u32 attack, u32 object);
 u32 object_read_flags(BattleObject *object_addr);
 ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self);
@@ -127730,7 +127727,9 @@ void enemy_turn_attack_step(AIData *ai_data, BattleObject *battle_object, AIStat
     u32 is_current_turn, flags, target_row;
     ClosestEnemy closest;
 
-    is_current_turn = is_current_turn_battle_object(battle_object->ExtraWord64, (uintptr_t)battle_object);
+    CurrentTurnCheck turn = check_current_turn(battle_object->ExtraWord64, (uintptr_t)battle_object);
+    is_current_turn = turn.is_current;
+    *step_value = turn.table_base;
 
     if (is_current_turn == 0) {
         /* Not this Mettaur's turn: only AI versions above 0 change action. */
@@ -130873,14 +130872,14 @@ enum {
 /* Pick a random panel relative to the effect object's panel, filtered by the
  * panel flags that the parameter table gives for the object's alliance. The
  * alliance also sets the direction of the offset list. */
-static void pick_random_panel_from_effect_param(BattleObject *effect, const u32 *param_table) {
+static RandomPanelPick pick_random_panel_from_effect_param(BattleObject *effect, const u32 *param_table) {
     u32 panel_x = effect->PanelX;
     u32 panel_y = effect->PanelY;
 
     PanelParamPair panel_flags = get_alliance_dependent_panel_param_args(param_table, effect);
 
-    pick_random_panel_from_offset_list(panel_x, panel_y, panel_flags.param, panel_flags.args, PANEL_OFFSET_LIST_INDEX,
-                                       effect->Alliance);
+    return pick_random_panel_from_offset_list(panel_x, panel_y, panel_flags.param, panel_flags.args,
+                                              PANEL_OFFSET_LIST_INDEX, effect->Alliance);
 }
 
 /* battle_pickRandomPanelFromEffectParam(r5 = effect object) -> r0-r3 from the panel picker */
@@ -130888,7 +130887,8 @@ Next battle_pickRandomPanelFromEffectParam(void) {
     /* the picker's inner code may use r4 and r6, which this function must hand back unchanged */
     u32 savedR4 = R4;
     u32 savedR6 = R6;
-    pick_random_panel_from_effect_param(G(BattleObject, R5), G(u32, A_byte_810AE08));
+    RandomPanelPick pick = pick_random_panel_from_effect_param(G(BattleObject, R5), G(u32, A_byte_810AE08));
+    R0 = pick.panel_x, R1 = pick.panel_y, R2 = pick.match_count, R3 = pick.check_word;
     R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();
@@ -130941,7 +130941,7 @@ static AheadPanelPick panel_three_ahead_of_enemy(BattleObject *self, BattleObjec
     u32 self_alliance = self->Alliance;
     RandomPanelPick picked =
         pick_random_panel_from_offset_list(anchor_x, anchor_y, filters.param, filters.args, offset_list, self_alliance);
-    return (AheadPanelPick){picked.panel_x, picked.panel_y};
+    return (AheadPanelPick){picked.panel_x, picked.panel_y, picked.check_word, true};
 }
 
 /* Pick a panel three ahead of the closest enemy. Tries the first offset list, then the
@@ -130951,7 +130951,7 @@ AheadPanelPick pick_panel_three_ahead_of_closest_enemy(BattleObject *self, const
     ClosestEnemy search = find_closest_enemy(enemy_alliance, self);
     BattleObject *enemy = search.object;
     if (enemy == 0) {
-        return (AheadPanelPick){0, search.indexOrDistance};
+        return (AheadPanelPick){0, search.indexOrDistance, 0, false};
     }
 
     AheadPanelPick pick = panel_three_ahead_of_enemy(self, enemy, param_table, FIRST_PANEL_OFFSET_LIST);
@@ -130966,11 +130966,8 @@ AheadPanelPick pick_panel_three_ahead_of_closest_enemy(BattleObject *self, const
 Next ai_pickPanelThreeAheadOfClosestEnemy(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     AheadPanelPick pick = pick_panel_three_ahead_of_closest_enemy(G(BattleObject, R5), G(u32, A_byte_810AE08));
-    R0 = pick.panel;
-    R1 = pick.second_value;
-    R4 = saved_r4;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    R0 = pick.panel, R1 = pick.second_value, R3 = set_or_kept(pick.searched, pick.check_word, R3), R4 = saved_r4;
+    R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

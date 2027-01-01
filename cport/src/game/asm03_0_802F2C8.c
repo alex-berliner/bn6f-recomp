@@ -212,23 +212,24 @@ Next startScreen_initGfx_802F574(void) {
 }
 
 /* ── startscreen_802F60C ── */
-static void call_start_screen_handler_startscreen_802F60C(
-    u32 address, u32 offset, u32 self) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = address;
-    R1 = offset;
-    R5 = self;
-    GUEST_CALL_ADDR(address);
+void trigger_start_screen_render(StartScreenStateRecord *start_screen);
+
+enum { START_SCREEN_STEP_RENDER = 0 };
+
+/* Run the start screen's current step. Its step table off_802F620 has a single entry. */
+static void run_start_screen_step(StartScreenStateRecord *start_screen) {
+    switch (start_screen->Substate) {
+    case START_SCREEN_STEP_RENDER:
+        trigger_start_screen_render(start_screen);
+        break;
+    default: /* past the table: never stored */
+        break;
+    }
 }
 
-static void dispatch_start_screen(u32 self) {
-    /* The only valid entry triggers start screen rendering. */
-    u8 offset = LD8(self + oStartScreen_JumpTableOff_01);
-    u32 handler = LD32(A_off_802F620 + offset);
-    call_start_screen_handler_startscreen_802F60C(handler, offset, self);
-}
-
+/* startscreen_802F60C(r5 = start screen) */
 Next startscreen_802F60C(void) {
-    dispatch_start_screen(R5);
+    run_start_screen_step(G(StartScreenStateRecord, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5442,91 +5443,37 @@ Next battle_scrollTickStepOrStop_80313FC(void) {
 }
 
 /* ── camera_edgeScrollTwoPass_8031420 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 *applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner);
-/* generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 calls its typed function applyShakeOffsetAndProject directly (C values, no guest registers) */
-static inline u32 call_sub_8031136(u32 coords, u32 owner) {
-    return (u32)(uintptr_t)applyShakeOffsetAndProject(G(ShakeCoords, coords), G(SpriteViewOwner, owner));
-}
-
 SegmentHit segment_line_hit(SegmentRefPoints *points, u32 x1, u32 y1, u32 x2, u32 y2, u32 mode, u32 carried_value);
-/* generated wrapper: battleObject_segmentHitTestOffset_8030E14 calls its typed function segment_line_hit directly (C values, no guest registers) */
-static inline u32 call_sub_8030E14(u32 points, u32 x1, u32 x2, u32 y1, u32 y2, u32 mode) {
-    return segment_line_hit(G(SegmentRefPoints, points), x1, y1, x2, y2, mode, 0).x;
-}
-
-CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in);
-/* generated wrapper: camera_moveByDelta_80310B0 calls its typed function camera_move_by_delta directly (C values, no guest registers) */
-static inline u32 call_camera_moveByDelta_80310B0(u32 dx_raw, u32 dy_raw) {
-    return camera_move_by_delta(dx_raw, dy_raw, 0, 0).moved;
-}
-
 TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x,
                                                   u32 end_y, u32 mode, u32 previous_offset_x);
-/* generated wrapper: battle_runTextboxUpdateAndSetStateBit1_8030F04 calls its typed function textbox_projectRaysAcrossSegment directly (C values, no guest registers) */
-static inline u32 call_sub_8030F04(u32 *box, u32 end_y, u32 start_y, u32 start_x, u32 end_x, u32 mode) {
-    return textbox_projectRaysAcrossSegment(box, start_x, start_y, end_x, end_y, mode, 0).offset_y;
-}
+CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in);
 
-/* Camera edge-scroll driver (camera_edgeScrollTwoPass_8031420).
- *
- * Scrolls the camera off the edge of one map and into the next, in two passes.
- * Each pass re-anchors the camera with battleObject_applyShakeOffsetAndProject_8031136, asks for a scroll delta
- * (battleObject_segmentHitTestOffset_8030E14 for the first pass, battle_runTextboxUpdateAndSetStateBit1_8030F04 for the second), applies it
- * with camera_moveByDelta_80310B0, and folds the move's status flag (r3) into
- * the caller's r12 accumulator: bit 0 from the first pass, bit 1 from the
- * second. If the first move reports status 1 the routine returns immediately
- * and skips the second pass.
- *
- * r0/r1/r2/r5 are preserved across the whole routine (the original saves and
- * pops them); r3 ends up holding the last move's status flag. r4/r6 and the
- * condition flags are scratch.
- */
+enum { SCROLL_EDGE_LENGTH = 0x20, SECOND_PASS_STATUS_SHIFT = 1 };
 
-EdgeScrollResult camera_edge_scroll(u32 r0, u32 r1, u32 r2, u32 r5, u32 r12) {
-    EdgeScrollResult out;
-
-    /* Pass 1: re-anchor, then request a scroll with extents
-     * (x = -1, y = -1, width 0x20, height 0, layer 0) and apply it. */
-    u32 anchor = call_sub_8031136(r0, r5);
-    u32 delta0 = call_sub_8030E14(anchor, -1, -1, 0x20, 0, 0);
-    u32 move0 = call_camera_moveByDelta_80310B0(delta0, 0);
-
-    r12 |= move0;
-
-    out.r0 = r0;
-    out.r1 = r1;
-    out.r2 = r2;
-    out.r5 = r5;
-    out.r3 = move0;
-    out.r12 = r12;
-
-    /* Status 1 after the first move: the scroll is complete, stop here. */
-    if (move0 == 1) {
-        return out;
+/* Keep the camera inside the edges of the map, in two passes: one along x and, if that did not
+ * move the camera, one along y. Each pass projects the owner again and measures how far it is
+ * past the edge. `status` comes in from the caller and gets the passes' bits added. */
+EdgeScrollResult camera_edge_scroll(ShakeCoords *coords, SpriteViewOwner *owner, u32 status) {
+    u32 *points = applyShakeOffsetAndProject(coords, owner);
+    u32 past_edge_x = segment_line_hit((SegmentRefPoints *)points, -1, SCROLL_EDGE_LENGTH, -1, 0, 0, 0).x;
+    u32 moved = camera_move_by_delta(past_edge_x, 0, 0, 0).moved;
+    status |= moved;
+    if (moved == true) {
+        return (EdgeScrollResult){moved, status};
     }
 
-    /* Pass 2: re-anchor again, then request the opposite scroll
-     * (x = 0x20, y = 0, width -1, height -1, layer 0) and apply it. */
-    anchor = call_sub_8031136(r0, r5);
-    u32 delta1 = call_sub_8030F04(G(u32, anchor), 0x20, 0, -1, -1, 0);
-    u32 move1 = call_camera_moveByDelta_80310B0(0, delta1);
-
-    out.r3 = move1;
-    out.r12 = r12 | (move1 << 1);
-    return out;
+    points = applyShakeOffsetAndProject(coords, owner);
+    u32 past_edge_y = textbox_projectRaysAcrossSegment(points, -1, 0, -1, SCROLL_EDGE_LENGTH, 0, 0).offset_y;
+    moved = camera_move_by_delta(0, past_edge_y, 0, 0).moved;
+    return (EdgeScrollResult){moved, status | (moved << SECOND_PASS_STATUS_SHIFT)};
 }
 
-/* camera_edgeScrollTwoPass_8031420(r0, r5 = camera anchor, r12 = status accumulator)
- *   -> r0 r1 r2 r5 unchanged, r3 = last move status, r12 = accumulated bits */
+/* camera_edgeScrollTwoPass_8031420(r0 = coordinates, r5 = owner, r12 = status) -> r3, r12 */
 Next camera_edgeScrollTwoPass_8031420(void) {
-    EdgeScrollResult out = camera_edge_scroll(R0, R1, R2, R5, R12);
-    R0 = out.r0;
-    R1 = out.r1;
-    R2 = out.r2;
-    R3 = out.r3;
-    R5 = out.r5;
-    R12 = out.r12;
+    EdgeScrollResult result = camera_edge_scroll(G(ShakeCoords, R0), G(SpriteViewOwner, R5), R12);
+    R3 = result.last_moved;
+    R12 = result.status;
     RETURN_TO_CALLER();
 }
 

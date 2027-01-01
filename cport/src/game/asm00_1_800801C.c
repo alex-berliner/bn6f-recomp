@@ -6130,7 +6130,7 @@ Next battleObject_mergeHitPoints_8009720(void) {
 }
 
 /* ── battle_runStatePhaseHandler_8009734 ── */
-EventWaitRegs state4_event_wait(BattleState *battleState, u32 r1);
+EventWaitResult state4_event_wait(BattleState *battleState, u32 r1);
 void wait_link_ready(BattleState *battle_state, u32 effect_a, u32 effect_b);
 PhaseWaitResult wait_then_set_phase8(BattleState *battleState, bool carry, bool overflow);
 
@@ -6168,53 +6168,54 @@ Next battle_runStatePhaseHandler_8009734(void) {
 }
 
 /* ── battle_state4EventWaitHandler ── */
-/* r0 and r1 as the handler leaves them */
+enum {
+    EVENT_WAIT_FRAMES = 10,
+    EVENT_WAIT_ARMED = 4,      /* SubPhaseInitFlag once the countdown runs */
+    EVENT_WAIT_NEXT_PHASE = 4, /* state phase after the countdown */
+    NO_EVENT_PHASE_INDEX = 8   /* battle state taken at once when no event is pending */
+};
 
-/* register form: C and V keep the caller's values on the paths that only test bytes, but are replaced
- * by the countdown subtraction on the waiting path, so the flags have to be set on each path. */
 /* Battle state 4: if events are pending, hold for a short countdown before advancing the state
  * phase; with no events, leave this state right away. */
-EventWaitRegs state4_event_wait(BattleState *battleState, u32 r1) {
-    EventWaitRegs out;
-    out.r1 = r1;
+EventWaitResult state4_event_wait(BattleState *battleState, u32 entry_count) {
+    EventWaitResult result = {.event_count = entry_count};
 
-    if (LD8((u32)(uintptr_t)battleState + oBattleState_SubPhaseInitFlag) != 0) {
-        /* Countdown running */
-        u32 timer = LD16((u32)(uintptr_t)battleState + oBattleState_CountdownTimer);
-        out.r0 = timer - 1;
-        ST16((u32)(uintptr_t)battleState + oBattleState_CountdownTimer, out.r0);
-        SET_FLAGS_CMP(timer, 1);
+    if (battleState->SubPhaseInitFlag != 0) {
+        result.ticked = true;
+        result.timer = battleState->CountdownTimer;
+        result.value = result.timer - 1;
+        battleState->CountdownTimer = result.value;
 
-        if (timer == 0) {
-            /* Expired: move on to state phase 4 (this also clears its init flag) */
-            out.r0 = 4;
-            ST16((u32)(uintptr_t)battleState + oBattleState_StatePhaseAndInitFlag, out.r0);
-            SET_FLAGS_NZ(out.r0);
+        if (result.timer == 0) {
+            /* Expired: move on (this also clears the phase's init flag) */
+            result.value = EVENT_WAIT_NEXT_PHASE;
+            battleState->StatePhaseAndInitFlag = result.value;
         }
-        return out;
+        return result;
     }
 
-    out.r1 = LD8((u32)(uintptr_t)battleState + oBattleState_State4EventCount);
-    if (out.r1 != 0) {
+    result.event_count = battleState->State4EventCount;
+    if (result.event_count != 0) {
         /* Events pending: start the countdown */
-        ST16((u32)(uintptr_t)battleState + oBattleState_CountdownTimer, 10);
-        out.r0 = 4;
-        ST8((u32)(uintptr_t)battleState + oBattleState_SubPhaseInitFlag, out.r0);
+        battleState->CountdownTimer = EVENT_WAIT_FRAMES;
+        result.value = EVENT_WAIT_ARMED;
+        battleState->SubPhaseInitFlag = result.value;
     } else {
-        /* Nothing to wait for: switch to battle state index 8 and restart its phases */
-        ST8((u32)(uintptr_t)battleState + oBattleState_PhaseIndex, 8);
-        out.r0 = 0;
-        ST16((u32)(uintptr_t)battleState + oBattleState_StatePhaseAndInitFlag, out.r0);
+        /* Nothing to wait for: switch to the next battle state and restart its phases */
+        battleState->PhaseIndex = NO_EVENT_PHASE_INDEX;
+        result.value = 0;
+        battleState->StatePhaseAndInitFlag = result.value;
     }
-    SET_FLAGS_NZ(out.r0);
-    return out;
+    return result;
 }
 
-/* battle_state4EventWaitHandler(r5 = battle state) -> r0, r1, flags */
+/* battle_state4EventWaitHandler(r5 = battle state) -> r0, r1, flags: C and V only change when the countdown ticks */
 Next battle_state4EventWaitHandler(void) {
-    EventWaitRegs out = state4_event_wait(G(BattleState, R5), R1);
-    R0 = out.r0;
-    R1 = out.r1;
+    EventWaitResult wait = state4_event_wait(G(BattleState, R5), R1);
+    R0 = wait.value;
+    R1 = wait.event_count;
+    SET_FLAGS_CMP_IF(wait.ticked, wait.timer, 1);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -7136,6 +7137,9 @@ static void battle_state_dispatch_step(u32 intro_first, u32 intro_second, Battle
 }
 
 Next battle_stateDispatchStep_8009A88(void) {
+    bool starts_intro =
+        G(BattleState, R5)->StatePhase == PHASE_CROSS_NET_INTRO && G(BattleState, R5)->SubPhaseInitFlag == 0;
+    R4 = set_or_kept(starts_intro, R3, R4); /* the effect dispatch of the intro hands its last argument back there */
     battle_state_dispatch_step(R2, R3, G(BattleState, R5));
     RETURN_TO_CALLER();
 }
@@ -7181,48 +7185,37 @@ Next battleState4EventWaitOrSkip(void) {
 }
 
 /* ── battle_stateCrossNetBattleIntroStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
-static inline void call_battle_dispatchKindEffect_801E792_battle_stateCrossNetBattleIntroStep(u32 r0, u32 r1, u32 r2,
-                                                                                              u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
-}
-
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
 CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
-/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
-static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_stateCrossNetBattleIntroStep(void) {
-    return check_cross_net_battle_ready(false).status;
-}
+enum { CROSS_NET_PHASE_READY = 8 };
 
 /* battle_stateCrossNetBattleIntroStep (0x08009AD8): intro step of a cross-net battle. If the sub-phase
  * init flag is clear, run the intro event dispatch and set the flag to 4. Otherwise wait for the
  * cross-net link to be ready; once it is, advance the state to 8. */
-void cross_net_battle_intro_step(u32 r2, u32 r3, BattleState *battle_state) {
+void cross_net_battle_intro_step(u32 effect_arg2, u32 effect_arg3, BattleState *battle_state) {
     u8 sub_phase_init = battle_state->SubPhaseInitFlag;
 
     if (sub_phase_init == 0) {
         /* First pass: dispatch the intro events, then mark the sub-phase as started. */
         u8 event_count = battle_state->State4EventCount;
-        call_battle_dispatchKindEffect_801E792_battle_stateCrossNetBattleIntroStep(0, event_count, r2, r3);
-        battle_state->SubPhaseInitFlag = 4;
+        dispatch_kind_effect(0, event_count, effect_arg2, effect_arg3, false);
+        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return;
     }
 
     /* Later passes: keep waiting while the cross-net link is not ready. */
-    u32 link_ready = call_comm_checkCrossNetBattleReady_801E754_battle_stateCrossNetBattleIntroStep();
+    u32 link_ready = check_cross_net_battle_ready(false).status;
     if (link_ready != 0) {
         return;
     }
 
     /* Link is ready: move the battle state on to phase 8. */
-    battle_state->StatePhaseAndInitFlag = 8;
+    battle_state->StatePhaseAndInitFlag = CROSS_NET_PHASE_READY;
 }
 
 Next battle_stateCrossNetBattleIntroStep(void) {
+    /* the effect dispatch hands its last argument back in r4 */
+    R4 = set_or_kept(G(BattleState, R5)->SubPhaseInitFlag == 0, R3, R4);
     cross_net_battle_intro_step(R2, R3, G(BattleState, R5));
     RETURN_TO_CALLER();
 }
@@ -7847,7 +7840,7 @@ enum {
 void update_state4_wait(BattleState *battle_state);
 SubPhaseStepResult battle_sub_phase_step_sub_8009DC8(BattleState *battleState, u32 dispatchArg2, u32 dispatchArg3,
                                                      u32 carriedValue, bool entryOverflow);
-u32 battle_wait_then_advance(BattleState *battle_state);
+EventWaitResult battle_wait_then_advance(BattleState *battle_state);
 
 /* Run the handler for the battle state's current phase. Only the dispatch-then-wait phase
  * replaces the step result; the other phases leave it as it was passed in. */
@@ -7970,40 +7963,37 @@ enum {
     NEXT_STATE_INDEX_sub_8009DEC = 0xC
 };
 
-/* Battle sub-phase: wait for a short countdown, then switch to the next battle state.
- * Returns the value the original leaves in r0.
- *
- * register form: the condition flags are an output, and C/V must stay as the caller had them
- * on the arming path but come from the timer decrement on the others, which the branch-free
- * adapter cannot express. */
-u32 battle_wait_then_advance(BattleState *battle_state) {
-    u32 timer;
+/* Battle sub-phase: wait for a short countdown, then switch to the next battle state. */
+EventWaitResult battle_wait_then_advance(BattleState *battle_state) {
+    EventWaitResult result = {0};
 
-    if (LD8((u32)(uintptr_t)battle_state + oBattleState_SubPhaseInitFlag) == 0) {
+    if (battle_state->SubPhaseInitFlag == 0) {
         /* first frame: arm the timer */
-        ST16((u32)(uintptr_t)battle_state + oBattleState_CountdownTimer, WAIT_FRAMES_sub_8009DEC);
-        ST8((u32)(uintptr_t)battle_state + oBattleState_SubPhaseInitFlag, TIMER_ARMED);
-        SET_FLAGS_NZ(TIMER_ARMED); /* C and V untouched */
-        return TIMER_ARMED;
+        battle_state->CountdownTimer = WAIT_FRAMES_sub_8009DEC;
+        result.value = TIMER_ARMED;
+        battle_state->SubPhaseInitFlag = result.value;
+        return result;
     }
 
-    timer = LD16((u32)(uintptr_t)battle_state + oBattleState_CountdownTimer);
-    ST16((u32)(uintptr_t)battle_state + oBattleState_CountdownTimer, timer - 1);
-    SET_FLAGS_CMP(timer, 1);
-    if (timer != 0) {
-        return timer - 1; /* still counting */
+    result.ticked = true;
+    result.timer = battle_state->CountdownTimer;
+    result.value = result.timer - 1;
+    battle_state->CountdownTimer = result.value;
+    if (result.timer == 0) {
+        /* timer ran out: move on and restart the phase bookkeeping */
+        battle_state->PhaseIndex = NEXT_STATE_INDEX_sub_8009DEC;
+        result.value = 0;
+        battle_state->StatePhaseAndInitFlag = result.value;
     }
-
-    /* timer ran out: move on and restart the phase bookkeeping */
-    ST8((u32)(uintptr_t)battle_state + oBattleState_PhaseIndex, NEXT_STATE_INDEX_sub_8009DEC);
-    ST16((u32)(uintptr_t)battle_state + oBattleState_StatePhaseAndInitFlag, 0);
-    SET_FLAGS_NZ(0); /* C and V stay from the decrement */
-    return 0;
+    return result;
 }
 
-/* battle_countdown10ThenSetIndex0C_8009DEC(r5 = battle state) -> r0, nz, c, v */
+/* battle_countdown10ThenSetIndex0C_8009DEC(r5 = battle state) -> r0, flags: C and V only change when the timer ticks */
 Next battle_countdown10ThenSetIndex0C_8009DEC(void) {
-    R0 = battle_wait_then_advance(G(BattleState, R5));
+    EventWaitResult wait = battle_wait_then_advance(G(BattleState, R5));
+    R0 = wait.value;
+    SET_FLAGS_CMP_IF(wait.ticked, wait.timer, 1);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -8430,61 +8420,39 @@ Next battle_showNaviTextScriptThenAdvance_8009F8A(void) {
 }
 
 /* ── battle_queueAllOamEntries_8009FCC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
-/* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
-static inline void call_sprite_queueOamEntryThunk_802FE28(u32 attr01, u32 attr2, u32 layer, u32 order) {
-    queue_sprite_oam_entry(attr01, attr2, layer, order);
-}
+
+/* One requested sprite of the table at dword_3002180. */
+typedef struct {
+    u32 attr01;
+    u32 attr2;
+    u32 layer;
+    u32 order;
+} OamRequest;
 
 /* Queue every OAM request in the table at dword_3002180 (count in byte_3000EA8).
- * Each 16-byte record holds four words, passed to the thunk as r0..r3.
  * Returns the address of the last record processed, or the table start if none. */
-/* register form: the thunk and its handler run below the original's stack frames,
- * with the remaining count in r6 and the record pointer in r7 */
 u32 queue_all_oam_records(void) {
-    u32 remaining = LD32(A_byte_3000EA8);
-    u32 record = A_dword_3002180;
-    u32 last_record = record;
+    const OamRequest *first = (const OamRequest *)dword_3002180;
+    const OamRequest *last = first;
+    u32 count = byte_3000EA8;
 
-    SP -= 16;
-    ST32(SP, R5);
-    ST32(SP + 4, R6);
-    ST32(SP + 8, R7);
-    ST32(SP + 12, LR);
-
-    while (remaining != 0) {
-        remaining--;
-        R6 = remaining;
-        R7 = record;
-        SP -= 8;
-        ST32(SP, remaining);
-        ST32(SP + 4, record);
-        call_sprite_queueOamEntryThunk_802FE28(LD32(record), LD32(record + 4), LD32(record + 8), LD32(record + 0xC));
-        remaining = LD32(SP);
-        record = LD32(SP + 4);
-        SP += 8;
-        last_record = record;
-        record += 0x10;
+    for (u32 i = 0; i < count; i++) {
+        last = &first[i];
+        queue_sprite_oam_entry(last->attr01, last->attr2, last->layer, last->order);
     }
-
-    LR = LD32(SP + 12);
-    SP += 16;
-    return last_record;
+    return (uintptr_t)last;
 }
 
-/* The original pushes r5-r7 on entry and pops them on exit, so r5, r6 and r7 always
- * leave with their entry values, whatever the thunk did to them. Its final
- * "add r7, #0x10" sets C and V from (last record + 0x10). N and Z are not outputs.
- * Limitation: with an empty table the original keeps the caller's C and V, which
- * this adapter cannot read. In that case the flags come from the table start instead. */
+/* battle_queueAllOamEntries_8009FCC(): the step past the last record sets C and V. With an empty
+ * table the original keeps the caller's, and here they come from the table start instead. */
 Next battle_queueAllOamEntries_8009FCC(void) {
     u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     u32 last_record = queue_all_oam_records();
     R5 = saved_r5;
     R6 = saved_r6;
     R7 = saved_r7;
-    SET_FLAGS_ADD(last_record, 0x10);
+    SET_FLAGS_ADD(last_record, sizeof(OamRequest));
     RETURN_TO_CALLER();
 }
 
@@ -11690,34 +11658,41 @@ Next battle_clearEnemyFadeinList(void) {
 }
 
 /* ── battleObject_isCurrentTurnBattleObject_800AA06 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+NextEntryAddress next_entry_address(u32 entry_index);
+
+/* Entry of the Next array, layout as this function uses it: the first word is
+ * the address of a battle object. */
 typedef struct {
-    u32 r0, r1;
-} call_getNextEntryAddress_800AAAE_result;
-/* register form: generated wrapper: getNextEntryAddress_800AAAE has no typed C interface yet */
-static inline call_getNextEntryAddress_800AAAE_result call_getNextEntryAddress_800AAAE(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getNextEntryAddress_800AAAE);
-    return (call_getNextEntryAddress_800AAAE_result){R0, R1};
+    u32 object_address;
+} TurnEntry;
+
+/* Checks whether the Next entry at entry_index holds the given battle object.
+ * Also hands back the base of the Next array from the lookup. */
+CurrentTurnCheck check_current_turn(u32 entry_index, u32 object_address) {
+    NextEntryAddress lookup = next_entry_address(entry_index);
+    const TurnEntry *entry = (const TurnEntry *)lookup.entry_address;
+    CurrentTurnCheck check;
+
+    check.is_current = 0;
+    if (entry->object_address == object_address) {
+        check.is_current = 1;
+    }
+    check.table_base = lookup.table_base;
+    return check;
 }
 
 /* Returns 1 if the battle object at the given handle has an entry ID equal to
  * turn_id (the object whose turn it is), else 0. */
 u32 is_current_turn_battle_object(u32 object_handle, u32 turn_id) {
-    u32 entry_addr = call_getNextEntryAddress_800AAAE(object_handle).r0;
-    u32 entry_id = LD32(entry_addr);
-    if (entry_id == turn_id) {
-        return 1;
-    }
-    return 0;
+    return check_current_turn(object_handle, turn_id).is_current;
 }
 
-/* battleObject_isCurrentTurnBattleObject_800AA06(r0 = object handle, r5 = turn id) -> r0, r2 = 0/1.
- * r1 is left as the lookup call returned it. */
+/* battleObject_isCurrentTurnBattleObject_800AA06(r0 = entry index, r5 = battle object)
+ * -> r0 = 0/1, r1 = Next array base. */
 Next battleObject_isCurrentTurnBattleObject_800AA06(void) {
-    u32 is_current = is_current_turn_battle_object(R0, R5);
-    R0 = is_current;
-    R2 = is_current;
+    CurrentTurnCheck check = check_current_turn(R0, R5);
+    R0 = check.is_current;
+    R1 = check.table_base;
     RETURN_TO_CALLER();
 }
 

@@ -1020,21 +1020,30 @@ Next memory_80009CC(void) {
 }
 
 /* ── memory_80009FC ── */
-/* Each DMA channel's control registers are 0xC bytes apart, starting at DMA0WordCount. */
-#define DMA_CHANNEL_STRIDE 0xC
+enum {
+    DMA_CHANNEL_COUNT = 4,
+    DMA_ENABLE_BIT = 31 /* in the 32-bit control word; set while the channel is busy */
+};
 
 /* Wait until every DMA channel selected by the low four bits of channel_mask has finished.
- * A channel is busy while bit 31 of its control word (the enable bit) is set. */
+ * A channel is busy while the enable bit of its control word is set. */
 void wait_for_selected_dma_channels(u32 channel_mask) {
+    /* The 32-bit control register of each channel: word count (low half) and control bits (high half). */
+    volatile u32 *const dma_channel_controls[DMA_CHANNEL_COUNT] = {
+        (volatile u32 *)&REG_DMA0CNT_L,
+        (volatile u32 *)&REG_DMA1CNT_L,
+        (volatile u32 *)&REG_DMA2CNT_L,
+        (volatile u32 *)&REG_DMA3CNT_L,
+    };
     u32 busy;
     do {
         busy = 0;
-        for (u32 channel = 0; channel < 4; channel++) {
+        for (u32 channel = 0; channel < DMA_CHANNEL_COUNT; channel++) {
             if (channel_mask & (1u << channel)) {
-                busy |= LD32(A_DMA0WordCount + channel * DMA_CHANNEL_STRIDE);
+                busy |= *dma_channel_controls[channel];
             }
         }
-    } while (busy & 0x80000000);
+    } while (busy & (1u << DMA_ENABLE_BIT));
 }
 
 /* memory_80009FC: 080009FC-08000A3C THUMB, bn6f asm00_0.s:894
@@ -3237,45 +3246,8 @@ Next math_calcStepToPointAndArcTerms_80012C6(void) {
 }
 
 /* ── math_getThrowSpeeds ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0;
-} call_calcAngle_800117C_result_math_getThrowSpeeds;
-/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
-static inline call_calcAngle_800117C_result_math_getThrowSpeeds call_calcAngle_800117C_math_getThrowSpeeds(u32 r0,
-                                                                                                           u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calcAngle_800117C);
-    return (call_calcAngle_800117C_result_math_getThrowSpeeds){R0};
-}
-
-typedef struct {
-    u32 r0, r1, r2;
-} call_math_getPolarVector_result;
-/* register form: generated wrapper: math_getPolarVector has no typed C interface yet */
-static inline call_math_getPolarVector_result call_math_getPolarVector(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(math_getPolarVector);
-    return (call_math_getPolarVector_result){R0, R1, R2};
-}
-
-/* BIOS Div: signed num / den. It also leaves |quotient| in r3, which callers of
- * math_getThrowSpeeds see from the last division. */
-static s32 bios_div_math_getThrowSpeeds(s32 num, s32 den) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = (u32)num;
-    R1 = (u32)den;
-    swi_call(6);
-    return (s32)R0;
-}
-
-/* BIOS Sqrt: integer square root. */
-static u32 bios_sqrt(u32 value) { /* register form: a BIOS call (svc 8) (noted by the tool) */
-    R0 = value;
-    swi_call(8);
-    return R0;
-}
+AngleResult calc_angle(u32 first, u32 second);
+PolarVector polar_vector(u32 angleIndex, u32 scale);
 
 /* Launch speeds that carry a thrown object from the position at start_ptr
  * (three words: x, y, z) to the target in `duration` frames under `gravity`. */
@@ -3288,31 +3260,31 @@ ThrowSpeeds get_throw_speeds(Rec_get_throw_speeds_start_ptr *start_ptr, u32 targ
     u32 dy = target_y - start_y;
 
     /* Heading and distance on the ground plane */
-    u32 angle = call_calcAngle_800117C_math_getThrowSpeeds(dy, dx).r0;
-    s32 dx_whole = (s32)dx >> 8;
-    s32 dy_whole = (s32)dy >> 8;
-    u32 distance = bios_sqrt(dy_whole * (u32)dy_whole + dx_whole * (u32)dx_whole) << 8;
+    u32 angle = calc_angle(dy, dx).angle;
+    u32 dx_whole = (s32)dx >> 8;
+    u32 dy_whole = (s32)dy >> 8;
+    u32 distance = bios_square_root(dy_whole * dy_whole + dx_whole * dx_whole) << 8;
 
     /* Cover that distance evenly over the flight */
-    u32 ground_speed = bios_div_math_getThrowSpeeds(distance, duration);
-    call_math_getPolarVector_result ground = call_math_getPolarVector(angle, ground_speed);
+    u32 ground_speed = bios_divide(distance, duration).quotient;
+    PolarVector ground = polar_vector(angle, ground_speed);
 
     /* Vertical launch speed: (height change - gravity * t^2 / 2) / t */
     s32 gravity_drop = (s32)(duration * duration * gravity) >> 1;
     u32 height_change = target_z - start_z;
-    u32 rise_speed = bios_div_math_getThrowSpeeds(height_change - gravity_drop, duration);
+    BiosDivision rise = bios_divide(height_change - gravity_drop, duration);
 
-    ThrowSpeeds speeds = {ground.r0, ground.r1, rise_speed};
-    return speeds;
+    return (ThrowSpeeds){ground.cosOut, ground.negSinOut, rise.quotient, rise.magnitude};
 }
 
 /* math_getThrowSpeeds(r0 = start position, r1/r2/r3 = target x/y/z,
- * r4 = duration, r6 = gravity) -> r0/r1/r2 = x/y/z speeds */
+ * r4 = duration, r6 = gravity) -> r0/r1/r2 = x/y/z speeds, r3 = z speed without its sign */
 Next math_getThrowSpeeds(void) {
     ThrowSpeeds speeds = get_throw_speeds(G(Rec_get_throw_speeds_start_ptr, R0), R1, R2, R3, R4, R6);
     R0 = speeds.x;
     R1 = speeds.y;
     R2 = speeds.z;
+    R3 = speeds.rise_magnitude;
     SET_FLAGS_ADD(R2, 0);
     RETURN_TO_CALLER();
 }
@@ -5505,35 +5477,27 @@ Next sprite_setOrClearEventFlag(void) {
 }
 
 /* ── LoadGFXAnims ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 scratch1, scratch2, scratch3, scratch4, scratch5, scratch6, scratch7, scratch8, scratch9, scratch10, scratch11,
-        scratch12;
-} call_LoadGFXAnim_result;
-/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
-static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnim);
-    return (call_LoadGFXAnim_result){R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+void load_gfx_anim(const Rec_load_gfx_anim_script *script);
 
 /* LoadGFXAnims: walks a list of GFXAnimScript pointers, loading each one, until it reaches a negative
- * (terminator) entry. */
+ * (terminator) entry. Returns the terminator. */
 u32 load_gfx_anim_list(u32 *gfxAnimList) {
-    u32 index = 0;
-    u32 animScript = gfxAnimList[index];
+    u32 *entry = gfxAnimList;
 
-    while ((s32)animScript >= 0) {
-        call_LoadGFXAnim(animScript);
-        index++;
-        animScript = gfxAnimList[index];
+    /* an entry is a script's address or the terminator */
+    for (; (s32)*entry >= 0; entry++) {
+        load_gfx_anim((const Rec_load_gfx_anim_script *)(uintptr_t)*entry);
     }
-    return animScript;
+    return *entry;
 }
 
-/* LoadGFXAnims(r0 = gfx_anim_data_arr) */
+/* LoadGFXAnims(r0 = gfx_anim_data_arr). Every list has an entry, and loading one leaves the
+ * caller's r8, r9 and r12 in r1 to r3. */
 Next LoadGFXAnims(void) {
     load_gfx_anim_list(G(u32, R0));
+    R1 = R8;
+    R2 = R9;
+    R3 = R12;
     RETURN_TO_CALLER();
 }
 
@@ -5995,6 +5959,12 @@ Next bg_scrollToProjectedPos(void) {
     R6 = saved6, R7 = saved7;
     R8 = saved8, R9 = saved9;
     RETURN_TO_CALLER();
+}
+
+/* The same for the other layer. */
+u32 scroll_first_layer_to_projected_pos(Rec_project_object_to_screen_sub_8003694_obj_ptr *object, u16 *tile_ids,
+                                        u32 width, u32 height) {
+    return scroll_to_projected_pos(object, tile_ids, width, height, FIRST_LAYER_RECORD);
 }
 
 Next loc_80024D8(void) {

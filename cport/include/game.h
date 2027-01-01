@@ -63,6 +63,9 @@ static inline ObjectSprite *object_sprite(ObjectHeader *object) {
     cpu.c = a_ >= b_; cpu.v = ((a_ ^ b_) & (a_ ^ r_)) >> 31; } while (0)
 #define SET_FLAGS_ADD(a, b) do { u32 a_ = (a), b_ = (b), r_ = a_ + b_; cpu.nz = r_; \
     cpu.c = r_ < a_; cpu.v = (~(a_ ^ b_) & (a_ ^ r_)) >> 31; } while (0)
+/* For an adapter: the flags of an operation that the call does on one path only. */
+#define SET_FLAGS_CMP_IF(done, a, b) do { if (done) { SET_FLAGS_CMP(a, b); } } while (0)
+#define SET_FLAGS_ADD_IF(done, a, b) do { if (done) { SET_FLAGS_ADD(a, b); } } while (0)
 
 /* The condition flags a callee left, for code that branches on them right
  * after a GUEST_CALL as the original does (`bl f; beq ...` is

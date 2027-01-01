@@ -2499,6 +2499,8 @@ Next MapScriptCutsceneCmd_load_gfx_anims(void) {
     LoadGfxAnimsStep step = cutscene_load_gfx_anims_step(R7);
     R4 = step.animListAddress;
     R7 = step.nextCursor;
+    /* loading an animation leaves the caller's r8, r9 and r12 here */
+    R1 = R8, R2 = R9, R3 = R12;
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -2537,74 +2539,35 @@ Next MapScriptCutsceneCmd_load_map_gfx_anims_bg_anim(void) {
 }
 
 /* ── MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 read_map_script_byte(u8 *base, u32 offset);
-typedef struct {
-    u32 result;
-    u32 base;
-} call_ReadMapScriptByte_result_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims;
-/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
-static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims
-call_ReadMapScriptByte_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims(u32 offset, u8 *base) {
-    u32 result = read_map_script_byte(base, offset);
-    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims){result,
-                                                                                               (u32)(uintptr_t)base};
-}
+call_Terminate_ePalette20097a0_Transform_result_TerminateGFXAnim terminate_gfx_anim(u32 anim_index);
 
-typedef struct {
-    u32 r1, r2, r4, r5, r6, r7;
-} call_TerminateGFXAnim_result;
-/* register form: generated wrapper: TerminateGFXAnim has no typed C interface yet */
-static inline call_TerminateGFXAnim_result call_TerminateGFXAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TerminateGFXAnim);
-    return (call_TerminateGFXAnim_result){R1, R2, R4, R5, R6, R7};
-}
+enum { ALL_GFX_ANIMS = 0xFF, TERMINATE_ANIM_COMMAND_SIZE = 2 };
 
-/* MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims: 08035F6A-08035F98 THUMB
- * Reads a target byte from the map script. 0xFF terminates every GFX animation
- * slot; any other value terminates only that slot. Advances the script
- * position past the 2-byte command. */
-typedef struct {
-    u32 r4; /* last animation index (or the one terminated) */
-    u32 r7; /* script position after the command */
-} GfxAnimCmdResult_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims;
+/* End the GFX animation that the map script command names, or all of them. anim_left
+ * receives the animation index after the last one, or the one named. Returns what the
+ * last one's slot was. */
+static call_Terminate_ePalette20097a0_Transform_result_TerminateGFXAnim terminate_gfx_anims_cmd(u8 *script,
+                                                                                                u32 *anim_left) {
+    call_Terminate_ePalette20097a0_Transform_result_TerminateGFXAnim last;
+    u32 wanted = read_map_script_byte(script, 1);
 
-static GfxAnimCmdResult_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims terminate_gfx_anims_cmd(u8 *script_pos) {
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims read =
-        call_ReadMapScriptByte_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims(1, script_pos);
-    GfxAnimCmdResult_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims out;
-    out.r4 = read.result;
-    out.r7 = read.base;
-
-    if (read.result == 0xFF) {
-        /* Terminate every GFX animation slot, in order. */
-        u32 slot = 0;
-        do {
-            /* register form: TerminateGFXAnim carries the caller's guest r4 through, so it must hold the slot index */
-            R4 = slot;
-            call_TerminateGFXAnim_result t = call_TerminateGFXAnim(slot);
-            slot = t.r4 + 1;
-            out.r7 = t.r7;
-        } while ((s32)slot < NUM_GFX_ANIMS);
-        out.r4 = slot;
-    } else {
-        /* Terminate just the one slot named by the script. */
-        /* register form: TerminateGFXAnim carries the caller's guest r4 through, so it must hold the script byte */
-        R4 = read.result;
-        call_TerminateGFXAnim_result t = call_TerminateGFXAnim(read.result);
-        out.r4 = t.r4;
-        out.r7 = t.r7;
+    *anim_left = wanted;
+    if (wanted != ALL_GFX_ANIMS) {
+        return terminate_gfx_anim(wanted);
     }
-
-    out.r7 += 2; /* skip the command's 2 bytes */
-    return out;
+    for (u32 anim = 0; anim < NUM_GFX_ANIMS; anim++) {
+        last = terminate_gfx_anim(anim);
+    }
+    *anim_left = NUM_GFX_ANIMS;
+    return last;
 }
 
+/* MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims(r7 = script) -> r0 = 1, r1, r2, r4, r7 = next command */
 Next MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims(void) {
-    GfxAnimCmdResult_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims result = terminate_gfx_anims_cmd(G(u8, R7));
-    R4 = result.r4;
-    R7 = result.r7;
+    call_Terminate_ePalette20097a0_Transform_result_TerminateGFXAnim last = terminate_gfx_anims_cmd(G(u8, R7), &R4);
+    R1 = last.r1, R2 = last.r2;
+    R7 += TERMINATE_ANIM_COMMAND_SIZE;
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -3782,86 +3745,56 @@ Next CutsceneCamera_GetAutoScrollDeltaForCoord(void) {
 }
 
 /* ── CutsceneCameraCmd_smooth_auto_scroll_to_pos ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3;
-} call_ReadCutsceneCameraScriptSignedHalfword_result_CutsceneCameraCmd_smooth_auto_scroll_to_pos;
-/* register form: generated wrapper: ReadCutsceneCameraScriptSignedHalfword has no typed C interface yet */
-static inline call_ReadCutsceneCameraScriptSignedHalfword_result_CutsceneCameraCmd_smooth_auto_scroll_to_pos
-call_ReadCutsceneCameraScriptSignedHalfword_CutsceneCameraCmd_smooth_auto_scroll_to_pos(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ReadCutsceneCameraScriptSignedHalfword);
-    return (call_ReadCutsceneCameraScriptSignedHalfword_result_CutsceneCameraCmd_smooth_auto_scroll_to_pos){R0, R1, R2,
-                                                                                                            R3};
-}
-
-typedef struct {
-    u32 r0, r2, r3;
-} call_ReadCutsceneCameraScriptHalfword_result;
-/* register form: generated wrapper: ReadCutsceneCameraScriptHalfword has no typed C interface yet */
-static inline call_ReadCutsceneCameraScriptHalfword_result call_ReadCutsceneCameraScriptHalfword(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ReadCutsceneCameraScriptHalfword);
-    return (call_ReadCutsceneCameraScriptHalfword_result){R0, R2, R3};
-}
-
-typedef struct {
-    u32 r0, r1, r2;
-} call_GetCameraXYZ_result;
-/* register form: generated wrapper: GetCameraXYZ has no typed C interface yet */
-static inline call_GetCameraXYZ_result call_GetCameraXYZ(void) {
-    GUEST_CALL(GetCameraXYZ);
-    return (call_GetCameraXYZ_result){R0, R1, R2};
-}
-
-/* register form: generated wrapper: SetCameraXYZ has no typed C interface yet */
-static inline void call_SetCameraXYZ(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCameraXYZ);
-}
+u32 read_cutscene_camera_script_s16(u32 script_base, u32 offset);
+u32 read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword(const u8 *bytes);
+void get_camera_xyz(u32 *out_x, u32 *out_y, u32 *out_z);
+u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z);
 
 /* Camera script command: glide the camera to a target position over a number of frames,
- * easing along a quarter sine wave. r5 points to the cutscene camera info. */
+ * easing along a quarter sine wave. */
+
+enum {
+    TARGET_X_OFFSET = 1, /* command arguments, as byte offsets in the script */
+    TARGET_Y_OFFSET = 3,
+    TARGET_Z_OFFSET = 5,
+    DURATION_OFFSET = 7,
+    COMMAND_SIZE_CutsceneCameraCmd_smooth_auto_scroll_to_pos = 9,
+    MAX_SCROLL_TIME = 0x4000,  /* the timer's full range */
+    SINE_QUARTER_STEPS = 0x40, /* sine table index of a quarter wave */
+    COMMAND_HANDLED = 1
+};
 
 typedef struct {
-    u32 r0, r1, r2, r3; /* the caller's registers as the command leaves them */
-    u32 r4;             /* sine factor, or the (non-positive) time left when finished */
+    u32 status;
+    u32 script_address; /* moved past this command once the glide is finished */
+    u32 command_initialized;
+    u32 step_value;     /* sine factor, or the (non-positive) time left when finished */
     u32 addLhs, addRhs; /* operands of the last addition (C and V flags) */
     u32 nzValue;        /* value the N and Z flags describe */
 } ScrollResult;
 
-/* BIOS Div: returns the quotient and stores the remainder */
-static u32 quotient_of(u32 numerator, u32 denominator, u32 *remainder) {
-    BiosDivision division = bios_divide(numerator, denominator);
-    *remainder = division.remainder;
-    return division.quotient;
-}
-
 /* Snap the camera to the target and end the command. */
-static ScrollResult finish_scroll(Rec_finish_scroll_camera *camera, u32 r1, u32 r3) {
+static ScrollResult finish_scroll(Rec_finish_scroll_camera *camera, u32 script_address) {
     ScrollResult result;
 
-    call_SetCameraXYZ(camera->NewX, camera->NewY, camera->NewZ);
+    set_camera_xyz(camera->NewX, camera->NewY, camera->NewZ);
     camera->CommandInitialized = FALSE;
     camera->Timer = 0;
 
-    result.r0 = 1;
-    result.r1 = r1 + 9; /* skip past this command in the script */
-    result.r2 = FALSE;
-    result.r3 = r3;
-    result.r4 = 0;
-    result.addLhs = r1;
-    result.addRhs = 9;
-    result.nzValue = r1 + 9;
+    result.status = COMMAND_HANDLED;
+    result.script_address =
+        script_address +
+        COMMAND_SIZE_CutsceneCameraCmd_smooth_auto_scroll_to_pos; /* skip past this command in the script */
+    result.command_initialized = FALSE;
+    result.step_value = 0;
+    result.addLhs = script_address;
+    result.addRhs = COMMAND_SIZE_CutsceneCameraCmd_smooth_auto_scroll_to_pos;
+    result.nzValue = script_address + COMMAND_SIZE_CutsceneCameraCmd_smooth_auto_scroll_to_pos;
     return result;
 }
 
 /* One frame of the glide. */
-static ScrollResult update_scroll(Rec_finish_scroll_camera *camera, u32 r1, u32 r2, u32 r3) {
+static ScrollResult update_scroll(Rec_finish_scroll_camera *camera, u32 script_address, u32 command_initialized) {
     ScrollResult result;
     u32 timer = camera->Timer;
     u32 delta = camera->SmoothAutoScrollDelta;
@@ -3869,132 +3802,125 @@ static ScrollResult update_scroll(Rec_finish_scroll_camera *camera, u32 r1, u32 
     u32 sine, oldX, offsetX, offsetY, offsetZ;
 
     if ((s32)timer <= (s32)delta) {
-        result = finish_scroll(camera, r1, r3);
-        result.r4 = timeLeft;
+        result = finish_scroll(camera, script_address);
+        result.step_value = timeLeft;
         return result;
     }
     camera->Timer = timeLeft;
 
-    /* the timer counts down, so read the sine table from 0x40 minus its high part */
-    sine = (s16)math_sinTable[(0x40 - (timeLeft >> 8))];
+    /* the timer counts down, so read the sine table backwards from its end using the timer's high part */
+    sine = (s16)math_sinTable[SINE_QUARTER_STEPS - (timeLeft >> 8)];
 
     oldX = camera->OldX;
     offsetX = ((s32)(camera->NewX - oldX) >> 8) * sine;
     offsetY = ((s32)(camera->NewY - camera->OldY) >> 8) * sine;
     offsetZ = ((s32)(camera->NewZ - camera->OldZ) >> 8) * sine;
 
-    call_SetCameraXYZ(offsetX + oldX, offsetY + camera->OldY, offsetZ + camera->OldZ);
+    set_camera_xyz(offsetX + oldX, offsetY + camera->OldY, offsetZ + camera->OldZ);
 
-    result.r0 = 1;
-    result.r1 = r1;
-    result.r2 = r2;
-    result.r3 = r3;
-    result.r4 = sine;
+    result.status = COMMAND_HANDLED;
+    result.script_address = script_address;
+    result.command_initialized = command_initialized;
+    result.step_value = sine;
     result.addLhs = offsetX;
     result.addRhs = oldX;
-    result.nzValue = 1;
+    result.nzValue = COMMAND_HANDLED;
     return result;
 }
 
 /* Read the duration and remember where the camera starts from. */
-static void initialize_scroll(Rec_finish_scroll_camera *camera, u32 scriptArg) {
-    u32 duration = call_ReadCutsceneCameraScriptHalfword(7, scriptArg).r0;
-    u32 remainder;
-    call_GetCameraXYZ_result position;
+static void initialize_scroll(Rec_finish_scroll_camera *camera, const u8 *script) {
+    u32 duration = read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword(script + DURATION_OFFSET);
+    BiosDivision division;
+    u32 startX, startY, startZ;
 
     camera->Timer = duration;
-    camera->SmoothAutoScrollDelta = quotient_of(0x4000, duration, &remainder);
-    /* round the timer down to a multiple of the duration */
-    camera->Timer = 0x4000 - remainder;
+    division = bios_divide(MAX_SCROLL_TIME, duration);
+    camera->SmoothAutoScrollDelta = division.quotient;
+    /* round the timer down so that the delta divides it */
+    camera->Timer = MAX_SCROLL_TIME - division.remainder;
 
-    position = call_GetCameraXYZ();
-    camera->OldX = position.r0;
-    camera->OldY = position.r1;
-    camera->OldZ = position.r2;
+    get_camera_xyz(&startX, &startY, &startZ);
+    camera->OldX = startX;
+    camera->OldY = startY;
+    camera->OldZ = startZ;
 }
 
-static ScrollResult smooth_auto_scroll(Rec_finish_scroll_camera *camera, u32 r1, u32 r3) {
+static ScrollResult smooth_auto_scroll(Rec_finish_scroll_camera *camera, const u8 *script) {
     u32 initialized = camera->CommandInitialized;
-    call_ReadCutsceneCameraScriptSignedHalfword_result_CutsceneCameraCmd_smooth_auto_scroll_to_pos read;
+    u32 script_address = (uintptr_t)script;
 
     if (initialized != FALSE) {
-        return update_scroll(camera, r1, initialized, r3);
+        return update_scroll(camera, script_address, initialized);
     }
 
     camera->CommandInitialized = TRUE;
 
     /* target position, as 16.16 fixed point */
-    read = call_ReadCutsceneCameraScriptSignedHalfword_CutsceneCameraCmd_smooth_auto_scroll_to_pos(1, r1);
-    camera->NewX = read.r0 << 16;
-    read = call_ReadCutsceneCameraScriptSignedHalfword_CutsceneCameraCmd_smooth_auto_scroll_to_pos(3, read.r1);
-    camera->NewY = read.r0 << 16;
-    read = call_ReadCutsceneCameraScriptSignedHalfword_CutsceneCameraCmd_smooth_auto_scroll_to_pos(5, read.r1);
-    camera->NewZ = read.r0 << 16;
+    camera->NewX = read_cutscene_camera_script_s16(script_address, TARGET_X_OFFSET) << 16;
+    camera->NewY = read_cutscene_camera_script_s16(script_address, TARGET_Y_OFFSET) << 16;
+    camera->NewZ = read_cutscene_camera_script_s16(script_address, TARGET_Z_OFFSET) << 16;
 
-    initialize_scroll(camera, read.r1);
-    return update_scroll(camera, r1, initialized, r3);
+    initialize_scroll(camera, script);
+    return update_scroll(camera, script_address, initialized);
 }
 
-/* register form: the function that jumps here left r0-r3 pushed on the guest stack;
- * the final values are written into those slots so that the frame pop loads them */
-static ScrollResult initialize_from_pushed_frame(Rec_finish_scroll_camera *camera, u32 scriptArg) {
-    Rec_initialize_from_pushed_frame_frame *frame = G(Rec_initialize_from_pushed_frame_frame, SP);
-    u32 r0 = LD32((u32)(uintptr_t)frame);
-    u32 r1 = LD32((u32)(uintptr_t)frame + 4);
-    u32 r2 = LD32((u32)(uintptr_t)frame + 8);
-    u32 r3 = LD32((u32)(uintptr_t)frame + 12);
+/* Entry after the target has been read: the saved values of the interrupted command are in `frame`,
+ * and the results are written back there for the frame pop to load. */
+static ScrollResult initialize_from_pushed_frame(Rec_finish_scroll_camera *camera, const u8 *script,
+                                                 Rec_initialize_from_pushed_frame_frame *frame) {
     ScrollResult result;
 
-    initialize_scroll(camera, scriptArg);
-    result = update_scroll(camera, r1, r2, r3);
+    initialize_scroll(camera, script);
+    result = update_scroll(camera, frame->unk_04, frame->unk_08);
 
-    ST32((u32)(uintptr_t)frame, result.r0);
-    ST32((u32)(uintptr_t)frame + 4, result.r1);
-    ST32((u32)(uintptr_t)frame + 8, result.r2);
-    ST32((u32)(uintptr_t)frame + 12, result.r3);
+    frame->unk_00 = result.status;
+    frame->unk_04 = result.script_address;
+    frame->unk_08 = result.command_initialized;
     return result;
 }
 
-/* register form: same pushed r0-r3 frame as above */
-static ScrollResult finish_from_pushed_frame(Rec_finish_scroll_camera *camera) {
-    Rec_finish_from_pushed_frame_frame *frame = G(Rec_finish_from_pushed_frame_frame, SP);
-    ScrollResult result = finish_scroll(camera, LD32((u32)(uintptr_t)frame + 4), LD32((u32)(uintptr_t)frame + 12));
+/* Entry for the last frame, with the same saved frame as above. */
+static ScrollResult finish_from_pushed_frame(Rec_finish_scroll_camera *camera,
+                                             Rec_finish_from_pushed_frame_frame *frame) {
+    ScrollResult result = finish_scroll(camera, frame->unk_04);
 
-    ST32((u32)(uintptr_t)frame, result.r0);
-    ST32((u32)(uintptr_t)frame + 4, result.r1);
-    ST32((u32)(uintptr_t)frame + 8, result.r2);
-    ST32((u32)(uintptr_t)frame + 12, result.r3);
+    frame->unk_00 = result.status;
+    frame->unk_04 = result.script_address;
+    frame->unk_08 = result.command_initialized;
     return result;
 }
 
 Next CutsceneCameraCmd_smooth_auto_scroll_to_pos(void) {
-    ScrollResult result = smooth_auto_scroll(G(Rec_finish_scroll_camera, R5), R1, R3);
-    R0 = result.r0, R1 = result.r1, R2 = result.r2, R3 = result.r3;
-    R4 = result.r4, R7 = A_math_sinTable;
+    ScrollResult result = smooth_auto_scroll(G(Rec_finish_scroll_camera, R5), G(u8, R1));
+    R0 = result.status, R1 = result.script_address, R2 = result.command_initialized;
+    R4 = result.step_value, R7 = A_math_sinTable;
     SET_FLAGS_ADD(result.addLhs, result.addRhs);
     SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();
 }
 
 Next CutsceneCamera_InitializeSmoothAutoScroll(void) {
-    ScrollResult result = initialize_from_pushed_frame(G(Rec_finish_scroll_camera, R5), R1);
-    R4 = result.r4, R7 = A_math_sinTable;
+    ScrollResult result = initialize_from_pushed_frame(G(Rec_finish_scroll_camera, R5), G(u8, R1),
+                                                       G(Rec_initialize_from_pushed_frame_frame, SP));
+    R4 = result.step_value, R7 = A_math_sinTable;
     SET_FLAGS_ADD(result.addLhs, result.addRhs);
     SET_FLAGS_NZ(result.nzValue);
     RETURN_POP_FRAME(1u << 0 | 1u << 1 | 1u << 2 | 1u << 3);
 }
 
 Next CutsceneCamera_UpdateSmoothAutoScroll(void) {
-    ScrollResult result = update_scroll(G(Rec_finish_scroll_camera, R5), R1, R2, R3);
-    R0 = result.r0, R1 = result.r1, R2 = result.r2, R3 = result.r3;
-    R4 = result.r4, R7 = A_math_sinTable;
+    ScrollResult result = update_scroll(G(Rec_finish_scroll_camera, R5), R1, R2);
+    R0 = result.status, R1 = result.script_address, R2 = result.command_initialized;
+    R4 = result.step_value, R7 = A_math_sinTable;
     SET_FLAGS_ADD(result.addLhs, result.addRhs);
     SET_FLAGS_NZ(result.nzValue);
     RETURN_POP_FRAME(0);
 }
 
 Next CutsceneCamera_DoneSmoothAutoScroll(void) {
-    ScrollResult result = finish_from_pushed_frame(G(Rec_finish_scroll_camera, R5));
+    ScrollResult result =
+        finish_from_pushed_frame(G(Rec_finish_scroll_camera, R5), G(Rec_finish_from_pushed_frame_frame, SP));
     SET_FLAGS_ADD(result.addLhs, result.addRhs);
     SET_FLAGS_NZ(result.nzValue);
     RETURN_POP_FRAME(1u << 0 | 1u << 1 | 1u << 2 | 1u << 3);
@@ -4363,36 +4289,28 @@ Next CutsceneCameraCmd_run_text_script(void) {
 }
 
 /* ── CutsceneCameraCmd_wait_chatbox ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_CutsceneCameraCmd_wait_chatbox(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
+
+enum { CAMERA_WAIT_CHATBOX_FLAG = 0x80 /* set while the chatbox is up */ };
 
 /* Cutscene camera script command: hold the script here while the chatbox is up.
  * Once the chatbox is gone, step past this one-byte command.
- * Returns the new script position.
- *
- * register form: the flags callers see depend on the path taken. While waiting,
- * only N/Z change (from the result 1) and C/V stay as the chatbox check left
- * them. When advancing, all four come from the pointer increment. The adapter
- * cannot choose between these without branching, so they are set here. */
+ * Returns the new script position. */
 static u32 cutscene_camera_wait_chatbox(u32 script) {
-    if (!call_chatbox_mask_eFlags2009F38_CutsceneCameraCmd_wait_chatbox(0x80)) {
-        SET_FLAGS_NZ(1);
+    if (chatbox_mask_eFlags(CAMERA_WAIT_CHATBOX_FLAG) != 0) {
         return script;
     }
-
-    SET_FLAGS_ADD(script, 1);
     return script + 1;
 }
 
-/* CutsceneCameraCmd_wait_chatbox(r1 = script position) -> r0 = 1, r1 = new position, flags */
+/* CutsceneCameraCmd_wait_chatbox(r1 = script position) -> r0 = 1, r1 = new position. The flags
+ * are those of the step past the command, or while waiting only N and Z of the result 1. */
 Next CutsceneCameraCmd_wait_chatbox(void) {
-    R1 = cutscene_camera_wait_chatbox(R1);
+    u32 script = R1;
+    R1 = cutscene_camera_wait_chatbox(script);
     R0 = 1;
+    SET_FLAGS_NZ(R0);
+    SET_FLAGS_ADD_IF(R1 != script, script, 1);
     RETURN_TO_CALLER();
 }
 
@@ -5215,58 +5133,26 @@ Next CutsceneCmd_nop_80377d0(void) {
 }
 
 /* ── CutsceneCmd_wait_screen_fade ── */
-struct FadeWaitResult {
-    u32 r0;
-    u32 r7;
-    u32 add_a;
-    u32 add_b;
-};
+u32 screen_fade_active_flag(void);
 
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static struct FadeWaitResult query_screen_fade(u32 r7_in) {
-    struct FadeWaitResult res;
-    GUEST_CALL(IsScreenFadeActive);
-
-    if (!ZERO_FLAG()) {
-        /* Fade still running: advance the script pointer, signal "not done" */
-        res.r0 = 1;
-        res.r7 = r7_in + 1;
-        res.add_a = r7_in;
-        res.add_b = 1;
-    } else {
-        /* Fade finished: leave script pointer, signal "done" */
-        res.r0 = 0;
-        res.r7 = r7_in;
-        /* C and V from IsScreenFadeActive are preserved; encode them
-         * as ADDS operands so SET_FLAGS_ADD reproduces them exactly. */
-        u32 c = cpu.c;
-        u32 v = cpu.v;
-        if (!c && !v) {
-            res.add_a = 0;
-            res.add_b = 0;
-        } else if (!c && v) {
-            res.add_a = 0x40000000;
-            res.add_b = 0x40000000;
-        } else if (c && !v) {
-            res.add_a = 0xFFFFFFFF;
-            res.add_b = 1;
-        } else {
-            res.add_a = 0x80000000;
-            res.add_b = 0x80000000;
-        }
+/* Cutscene command: step past it unless a screen fade is running. While one is, the
+ * script stays here and the command runs again. Returns the script position. */
+static u32 wait_screen_fade(u32 script) {
+    if (screen_fade_active_flag() == TRUE) {
+        return script;
     }
-    return res;
+    return script + 1;
 }
 
-/* CutsceneCmd_wait_screen_fade: blocks the script while a screen fade is active.
- * While the fade runs, the script counter (r7) advances each frame and the
- * command reports "continue" (r0 = 1).  Once the fade completes, the counter
- * stays put and the command reports "done" (r0 = 0). */
+/* CutsceneCmd_wait_screen_fade(r7 = script position) -> r0 = 1 if it goes on, r7. C and V are those
+ * of the step past the command, or while waiting those of the fade check's compare, which is equal. */
 Next CutsceneCmd_wait_screen_fade(void) {
-    struct FadeWaitResult res = query_screen_fade(R7);
-    R0 = res.r0;
-    R7 = res.r7;
-    SET_FLAGS_ADD(res.add_a, res.add_b);
+    u32 script = R7;
+    R7 = wait_screen_fade(script);
+    R0 = R7 - script;
+    R1 = 1, R3 = 0;
+    SET_FLAGS_CMP(R1, 1);
+    SET_FLAGS_ADD_IF(R0 != 0, script, 1);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -5600,35 +5486,24 @@ Next CutsceneCmd_wait_if_flag_set(void) {
 }
 
 /* ── CutsceneCmd_wait_if_scenario_effect_state_initialized ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 scenario_effect_initialized_flag(void);
-/* generated wrapper: Is_eScenarioEffectState2000780_Initialized calls its typed function scenario_effect_initialized_flag directly (C values, no guest registers) */
-static inline bool call_Is_eScenarioEffectState2000780_Initialized(void) {
-    u32 result = scenario_effect_initialized_flag();
-    return result == 0;
-}
 
-/* Cutscene command: advance to the next script byte once the scenario effect state is
- * not yet initialized. Returns 1 when the script pointer advanced, 0 while it is
- * initialized (the command stays current and is run again). */
-static u32 wait_if_scenario_effect_state_initialized(u32 *script_ptr) {
-    /* Z clear: the effect state is still initialized */
-    if (!call_Is_eScenarioEffectState2000780_Initialized()) {
-        return 0;
+/* Cutscene command: step past it once the scenario effect state is not initialized.
+ * While it is, the script stays here and the command runs again. Returns the script position. */
+static u32 wait_if_scenario_effect_state_initialized(u32 script) {
+    if (scenario_effect_initialized_flag() != 0) {
+        return script;
     }
-
-    /* register form: C and V come from this pointer increment on this path only and must
-     * stay untouched on the waiting path, which the branch-free adapter cannot express. */
-    SET_FLAGS_ADD(*script_ptr, 1);
-    *script_ptr += 1;
-    return 1;
+    return script + 1;
 }
 
-/* CutsceneCmd_wait_if_scenario_effect_state_initialized(r7 = script pointer) -> r0, r7, nzcv */
+/* CutsceneCmd_wait_if_scenario_effect_state_initialized(r7 = script position) -> r0 = 1 if it goes on, r7.
+ * The step past the command sets C and V; waiting leaves them as they were. */
 Next CutsceneCmd_wait_if_scenario_effect_state_initialized(void) {
-    u32 script_ptr = R7;
-    R0 = wait_if_scenario_effect_state_initialized(&script_ptr);
-    R7 = script_ptr;
+    u32 script = R7;
+    R7 = wait_if_scenario_effect_state_initialized(script);
+    R0 = R7 - script;
+    SET_FLAGS_ADD_IF(R0 != 0, script, 1);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -9370,7 +9245,7 @@ Next CutsceneCmd_give_or_take_zenny(void) {
 }
 
 /* ── CutsceneCmd_give_or_take_bugfrags ── */
-u32 take_bugfrags(u32 amount);
+BugfragTaking take_bugfrags(u32 amount);
 
 u32 give_bugfrags(u32 amount);
 MapScriptHalfword read_map_script_halfword(const u8 *operand);

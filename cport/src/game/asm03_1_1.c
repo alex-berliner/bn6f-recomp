@@ -1946,11 +1946,6 @@ Next cb_80395A4(void) {
 
 /* ── init_textScene ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: save_validateInfoBlockFromSram_803FA42 has no typed C interface yet */
-static inline void call_save_validateInfoBlockFromSram_803FA42(void) {
-    GUEST_CALL(save_validateInfoBlockFromSram_803FA42);
-}
-
 u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_init_textScene(void) {
@@ -1993,35 +1988,10 @@ static inline void call_copyData_803B216_init_textScene(void) {
     load_initial_graphics();
 }
 
-typedef struct {
-    u32 r5;
-} call_chatbox_buildTextRecordTable_803BEC0_result_init_textScene;
-/* register form: generated wrapper: chatbox_buildTextRecordTable_803BEC0 has no typed C interface yet */
-static inline call_chatbox_buildTextRecordTable_803BEC0_result_init_textScene
-call_chatbox_buildTextRecordTable_803BEC0_init_textScene(void) {
-    GUEST_CALL(chatbox_buildTextRecordTable_803BEC0);
-    return (call_chatbox_buildTextRecordTable_803BEC0_result_init_textScene){R5};
-}
-
 ListRefreshResult load_two_lists(ListRecord *address);
 /* generated wrapper: list_loadTwoListsAndCounts_803BA28 calls its typed function load_two_lists directly (C values, no guest registers) */
 static inline u32 call_sub_803BA28_init_textScene(ListRecord *address) {
     return load_two_lists(address).bytes_left;
-}
-
-typedef struct {
-    u32 r1, r2, r3;
-    Rec_init_text_scene_storeBase *r5;
-    u32 r10;
-    bool c, v;
-} call_music_80005F2_result_init_textScene;
-/* register form: generated wrapper: music_80005F2 has no typed C interface yet */
-static inline call_music_80005F2_result_init_textScene call_music_80005F2_init_textScene(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(music_80005F2);
-    return (call_music_80005F2_result_init_textScene){
-        R1, R2, R3, G(Rec_init_text_scene_storeBase, R5), R10, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
 u32 read_status_byte(void);
@@ -2036,50 +2006,55 @@ call_submenu_readResultFlagByte_803C3E0_init_textScene(void) {
     return (call_submenu_readResultFlagByte_803C3E0_result_init_textScene){result == 0, (s32)result < 0};
 }
 
-/* init_textScene: 080395E4-08039630 THUMB, bn6f asm03_1_1.s:1463. Brings up the text scene: runs the
- * setup calls, then writes a two-byte mode record to the pointer left in r5 by the music call. */
-u32 init_text_scene(void) {
-    call_save_validateInfoBlockFromSram_803FA42();
+u32 load_and_check_save_info(u32 kept_second, u32 kept_third, u32 caller_return);
+void build_text_records(void);
+SoundQueueFlags set_bg_music(u32 indicator, u32 request_arg);
+
+enum {
+    TEXT_SCENE_LCD_CONTROL = 0x40,     /* LCD control value for the text scene */
+    TEXT_SCENE_OVERLAY_PALETTE = 0x11, /* overlay palette table entry */
+    TEXT_SCENE_BG_MUSIC = 0x22,        /* background music track */
+    SCENE_MODE_RESULT_SET = 8,         /* mode byte when the menu result byte is nonzero */
+    SCENE_MODE_RESULT_CLEAR = 0x10     /* mode byte when the menu result byte is zero */
+};
+
+/* init_textScene: 080395E4-08039630 THUMB, bn6f asm03_1_1.s:1463. Brings up the text scene: checks
+ * the save info, resets the display, loads the text records and lists, starts the music, then
+ * writes the two-byte mode record at the start of the scene's list record. */
+static void init_text_scene(ListRecord *record, u32 record_address, u32 return_address) {
+    /* The save check only sets its second kept value aside, so zero serves. */
+    load_and_check_save_info(record_address, 0, return_address);
     call_chatbox_8040818_init_textScene();
 
-    call_SetRenderInfoLCDControl_init_textScene(0x40);
+    call_SetRenderInfoLCDControl_init_textScene(TEXT_SCENE_LCD_CONTROL);
     call_renderInfo_8001788_init_textScene();
     call_renderInfo_80017A0_init_textScene();
 
-    call_toolkit_applyOverlayPalette_80015FC_init_textScene(0x11);
+    call_toolkit_applyOverlayPalette_80015FC_init_textScene(TEXT_SCENE_OVERLAY_PALETTE);
     call_resetAllGraphicsState_8005F40_init_textScene();
     call_copyData_803B216_init_textScene();
 
-    /* The text record table's r5 is the input to list_loadTwoListsAndCounts_803BA28. */
-    u32 recordTable = call_chatbox_buildTextRecordTable_803BEC0_init_textScene().r5;
-    u32 sceneR2 = call_sub_803BA28_init_textScene(G(ListRecord, recordTable));
+    build_text_records();
+    u32 bytes_left = call_sub_803BA28_init_textScene(record);
 
-    /* The music call leaves its r5 result as the store base. */
-    Rec_init_text_scene_storeBase *storeBase = call_music_80005F2_init_textScene(0x22, sceneR2).r5;
+    set_bg_music(TEXT_SCENE_BG_MUSIC, bytes_left);
 
-    /* Menu result selects the mode byte: 8 normally, 0x10 when Z is set. */
-    call_submenu_readResultFlagByte_803C3E0_result_init_textScene submenu =
-        call_submenu_readResultFlagByte_803C3E0_init_textScene();
-    u32 modeByte = 8;
-    if (submenu.z) {
-        modeByte = 0x10;
+    /* The menu result byte selects the scene's mode. */
+    u32 mode = SCENE_MODE_RESULT_SET;
+    if (call_submenu_readResultFlagByte_803C3E0_init_textScene().z) {
+        mode = SCENE_MODE_RESULT_CLEAR;
     }
 
-    storeBase->unk_00 = modeByte;
-    storeBase->unk_01 = 0;
-
-    /* Flags the adapter must reproduce:
-     * taken branch (Z clear): Z=0, N from the submenu result;
-     * fall-through (Z set): Z=1, N=0, from mov r7,#0. */
-    if (submenu.z) {
-        return 0;
-    }
-    return submenu.n ? 0x80000000u : 1u;
+    Rec_init_text_scene_storeBase *mode_record = (Rec_init_text_scene_storeBase *)record;
+    mode_record->unk_00 = mode;
+    mode_record->unk_01 = 0;
 }
 
-/* init_textScene(void): r7 r8 r9 r11 r12 in; nz set from the flag value. */
+/* init_textScene(void): brings up the text scene for the list record in r5. */
 Next init_textScene(void) {
-    u32 flagValue = init_text_scene();
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    init_text_scene(G(ListRecord, R5), R5, LR);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -3203,7 +3178,8 @@ Rec_copy_init_data_obj *copy_init_data_copyData_803B2E4(Rec_copy_init_data_obj *
 u32 hide_chatbox_visible(void);
 void queue_sprite_frames_and_gfx(u32 table_index);
 void cache_random_halfword(void);
-u32 call_pair_803C1BC(u32 r0, u32 r1, u32 r2, u32 r3, Rec_pair_803C1BC_entry_r5 *entry_r5);
+u32 convert_two_code_lists(CharIndexWords *first_indices, CharCode *first_codes, CharIndexWords *second_indices,
+                           CharCode *second_codes, const CodeListLengths *lengths);
 u32 clear_state_fields_s200A290(void);
 void clear_struct_buffer_pair(SubMenu *base);
 
@@ -3250,9 +3226,9 @@ static BattleInitSceneResult init_battle_scene(BattleSceneBlock *scene, EmotionR
     call_battle_spawnEStructRecordsFromTable_80465A0(emotion_table);
     cache_random_halfword();
 
-    result.convert_result =
-        call_pair_803C1BC((uintptr_t)scene->FirstIndices, (uintptr_t)scene->FirstCodes, (uintptr_t)scene->SecondIndices,
-                          (uintptr_t)scene->SecondCodes, (Rec_pair_803C1BC_entry_r5 *)scene);
+    result.convert_result = convert_two_code_lists((CharIndexWords *)scene->FirstIndices, (CharCode *)scene->FirstCodes,
+                                                   (CharIndexWords *)scene->SecondIndices,
+                                                   (CharCode *)scene->SecondCodes, (const CodeListLengths *)scene);
     result.cleared_state = clear_state_fields_s200A290();
     clear_struct_buffer_pair((SubMenu *)scene);
 
@@ -4195,39 +4171,27 @@ Next battle_bumpCounterAndCall8039578_8039F24(void) {
 }
 
 /* ── battle_addCounters0ThenCall54_8039F38 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3;
-} call_sub_803C3B6_result_sub_8039F38;
-/* register form: generated wrapper: addToCappedCounterPair2006774_803C3B6 has no typed C interface yet */
-static inline call_sub_803C3B6_result_sub_8039F38 call_sub_803C3B6_sub_8039F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(addToCappedCounterPair2006774_803C3B6);
-    return (call_sub_803C3B6_result_sub_8039F38){R2, R3};
-}
+u32 advance_counters(u32 delta);
+ResetStateResult reset_state_and_set_mode(u8 reset_param, u8 from_alt_entry);
 
-/* register form: loc_8039578 has no typed wrapper, and r4-r7 must survive both calls
- * (the original saves them around the pair). r0-r3 are left as the callees set them. */
-static void run_sub_803C3B6_then_loc_8039578(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
+enum { UNCOUNTED_RESET_PARAM = 0x54, FROM_ALT_ENTRY = 1 };
 
-    call_sub_803C3B6_sub_8039F38(0);
-
-    R0 = 0x54;
-    GUEST_CALL(loc_8039578);
-
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+/* Refresh the capped counters without adding to them, then reset the state for parameter 0x54.
+ * second_counter is what the counter update reports. */
+static ResetStateResult refresh_counters_and_reset(u32 *second_counter) {
+    *second_counter = advance_counters(0);
+    return reset_state_and_set_mode(UNCOUNTED_RESET_PARAM, FROM_ALT_ENTRY);
 }
 
 /* battle_addCounters0ThenCall54_8039F38() -> r0-r3 as left by the callees */
 Next battle_addCounters0ThenCall54_8039F38(void) {
-    run_sub_803C3B6_then_loc_8039578();
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    ResetStateResult result = refresh_counters_and_reset(&R2);
+    R0 = result.r0;
+    R1 = result.r1;
+    R3 = A_word_2006770;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -5595,70 +5559,60 @@ Next drawSplitStripScroll(void) {
 }
 
 /* ── battle_stepScrollAndCopyTwoTileRects_803A470 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
+
+enum {
+    STRIP_SCROLL_STEP = 12,
+    STRIP_SCROLL_END = 0x78,
+    STRIP_SCROLL_START = 0x70, /* the strips' width: at scroll 0 they are off the screen */
+    STRIP_TILE_PIXELS = 8,
+    STRIP_TILE_WIDTH = 14,
+    STRIP_TILE_HEIGHT = 4,
+    LEFT_STRIP_ROW = 4,
+    LEFT_STRIP_BLOCK = 2,
+    RIGHT_STRIP_ROW = 12,
+    RIGHT_STRIP_BLOCK = 3,
+    RIGHT_STRIP_OFFSET = 0x90
+};
+
+/* The object that slides the strips; layout as this function uses it. */
 typedef struct {
-    u32 r6;
-    Rec_CopyBackgroundTiles_result_sub_803A470_r7 *r7;
-} call_CopyBackgroundTiles_result_sub_803A470;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_sub_803A470 call_CopyBackgroundTiles_sub_803A470(u32 r0, u32 r1, u32 r2,
-                                                                                               u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_sub_803A470){R6, G(Rec_CopyBackgroundTiles_result_sub_803A470_r7, R7)};
+    u8 pad_00[0x1B];
+    u8 Scroll;
+} SlidingStripsObject;
+
+/* The scroll register value that shows the part of a tile that pixel position x leaves over. */
+static u32 fine_strip_scroll(u32 x) {
+    return STRIP_TILE_PIXELS - x % STRIP_TILE_PIXELS;
 }
 
-/* Scrolls the background column counter at obj+0x1B by 12 (capped at 0x78) and
- * redraws the two tile strips of the scrolling background. Each strip gets a
- * fine X offset in RenderInfo and a coarse tile column derived from the counter.
- * Returns obj unchanged. */
+/* Slide the two tile strips further into the screen: the first from the left, the second from
+ * the right. Each gets a whole tile column and a fine scroll. Returns the object. */
 SubMenu *scroll_background_columns(SubMenu *obj) {
-    Rec_scroll_background_columns_render_info *render_info =
-        G(Rec_scroll_background_columns_render_info, LD32(A_eToolkit + oToolkit_RenderInfoPtr));
-
-    /* Advance the scroll counter, clamped to 0x78. */
-    u32 scroll = LD8((u32)(uintptr_t)obj + 0x1B) + 0xC;
-    if ((s32)scroll > 0x78) {
-        scroll = 0x78;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
+    SlidingStripsObject *strips = (SlidingStripsObject *)obj;
+    s32 scroll = strips->Scroll + STRIP_SCROLL_STEP;
+    if (scroll > STRIP_SCROLL_END) {
+        scroll = STRIP_SCROLL_END;
     }
-    ST8((u32)(uintptr_t)obj + 0x1B, scroll);
+    strips->Scroll = scroll;
 
-    /* Fine X offset of the first strip: 8 - (scroll & 7). */
-    ST16((u32)(uintptr_t)render_info + 0x14, 8 - (scroll & 7));
+    /* the strips' tile maps were built in the two buffers */
+    render_info->BG1ScrollXAlt = fine_strip_scroll(scroll);
+    copy_background_tile_block((scroll - STRIP_SCROLL_START) >> 3, LEFT_STRIP_ROW, LEFT_STRIP_BLOCK,
+                               (u16 *)(uintptr_t)A_reqBBS_requestInfo_textOffsets, STRIP_TILE_WIDTH, STRIP_TILE_HEIGHT);
 
-    /* register form: CopyBackgroundTiles reads the render-info pointer from r7 on entry,
-     * and the generated wrapper has no r7 argument, so r7 is set here as the original does. */
-    R7 = (u32)(uintptr_t)render_info;
-
-    /* Redraw the first strip, starting at column (scroll - 0x70) / 8 (arithmetic shift). */
-    call_CopyBackgroundTiles_result_sub_803A470 first = call_CopyBackgroundTiles_sub_803A470(
-        (u32)(((s32)scroll - 0x70) >> 3), 4, 2, A_reqBBS_requestInfo_textOffsets, 0xE, 4);
-
-    /* The original continues with the r7 the callee returned. */
-    /* The second strip runs the other way: phase = 0x70 - scroll + 0x90 = 0x100 - scroll.
-     * The original re-reads the counter from memory here. */
-    u32 phase = (0x70 - LD8((u32)(uintptr_t)obj + 0x1B)) + 0x90;
-    ST16((u32)(uintptr_t)first.r7 + 0x18, 8 - (phase & 7));
-
-    /* Redraw the second strip from its column. */
-    call_CopyBackgroundTiles_sub_803A470((u32)((s32)phase >> 3), 0xC, 3, A_unk_2029E04, 0xE, 4);
-
+    s32 right_x = STRIP_SCROLL_START - scroll + RIGHT_STRIP_OFFSET;
+    render_info->BG2ScrollX = fine_strip_scroll(right_x);
+    copy_background_tile_block(right_x >> 3, RIGHT_STRIP_ROW, RIGHT_STRIP_BLOCK, (u16 *)(uintptr_t)A_unk_2029E04,
+                               STRIP_TILE_WIDTH, STRIP_TILE_HEIGHT);
     return obj;
 }
 
-/* battle_stepScrollAndCopyTwoTileRects_803A470: scrolls the background columns of the object in r5. r5 is returned unchanged.
- * r4, r6 and r7 are restored to their entry values, as the original's pop does. */
+/* battle_stepScrollAndCopyTwoTileRects_803A470(r5 = object); r4 to r7 are kept */
 Next battle_stepScrollAndCopyTwoTileRects_803A470(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R5 = (u32)(uintptr_t)scroll_background_columns(G(SubMenu, R5));
-    R4 = saved_r4;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    scroll_background_columns(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6075,17 +6029,13 @@ static inline void call_copyData_803B3C8(void) {
     copy_init_data_copyData_803B3C8();
 }
 
-void call_entries_4_to_9(u32 arg1, u32 arg2, u32 arg3);
-/* generated wrapper: sub_803A740 calls its typed function call_entries_4_to_9 directly (C values, no guest registers) */
-static inline void call_sub_803A740(u32 arg1, u32 arg2, u32 arg3) {
-    call_entries_4_to_9(arg1, arg2, arg3);
-}
+TextDrawn call_entries_4_to_9(u32 param_0, u32 param_1, u32 param_2, u32 param_3);
 
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 void build_text_records(void);
 void refresh_record_lists(ListRecord *record);
 CallerRegs_sub_803A752 process_entries_4_to_15(CallerRegs_sub_803A752 saved);
-u32 call_each_slot(u32 saved_r5);
+CopyTilesResult load_background_tile_range(void);
 void queue_sprite_frames_and_gfx(u32 table_index);
 u32 hide_chatbox_visible(void);
 
@@ -6108,7 +6058,7 @@ typedef struct {
 /* Initialise the battle scene: reset the render and LCD state, load the overlay
  * palette and background tiles, clear the scene flags and start the sprite
  * animations. */
-static void battle_initSceneAndAssetsState(SubMenu *scene, u32 caller_value) {
+static void battle_initSceneAndAssetsState(SubMenu *scene, u32 caller_value, u32 text_param) {
     u32 scene_address = (uintptr_t)scene;
     CallerRegs_sub_803A752 tile_block_context = {caller_value, scene_address};
 
@@ -6131,11 +6081,11 @@ static void battle_initSceneAndAssetsState(SubMenu *scene, u32 caller_value) {
     build_text_records();
     refresh_record_lists((ListRecord *)scene);
     /* the scripts of slots 4 to 9 are plain glyphs and never read these three text parameters */
-    call_sub_803A740(0, 0, 0);
+    call_entries_4_to_9(0, 0, 0, text_param);
 
     /* Load background tiles and queue the two sprite animation passes. */
     process_entries_4_to_15(tile_block_context);
-    call_each_slot(scene_address);
+    load_background_tile_range();
     queue_sprite_frames_and_gfx(0);
     queue_sprite_frames_and_gfx(1);
 
@@ -6147,7 +6097,7 @@ static void battle_initSceneAndAssetsState(SubMenu *scene, u32 caller_value) {
 /* battle_initSceneAndAssetsState_803A6E4(r5 = scene state); r4 to r7 are kept as on entry */
 Next battle_initSceneAndAssetsState_803A6E4(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    battle_initSceneAndAssetsState(G(SubMenu, R5), R4);
+    battle_initSceneAndAssetsState(G(SubMenu, R5), R4, R8);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -6156,39 +6106,27 @@ Next battle_initSceneAndAssetsState_803A6E4(void) {
 }
 
 /* ── sub_803A740 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r8, r9, r10, r11, r12;
-} call_sub_803B522_result_sub_803A740;
-/* register form: generated wrapper: sub_803B522 has no typed C interface yet */
-static inline call_sub_803B522_result_sub_803A740 call_sub_803B522_sub_803A740(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sub_803B522);
-    return (call_sub_803B522_result_sub_803A740){R1, R2, R3, R4, R5, R8, R9, R10, R11, R12};
-}
+TextDrawn run_script_entry(u32 index, u32 param_0, u32 param_1, u32 param_2, u32 param_3);
 
-/* Calls sub_803B522 for entry indices 4 through 9, as the original loop does.
- * The counter is kept here rather than read back from the callee's r4: the
- * original only works because the callee leaves r4 as the loop counter, and
- * the counter is what the next call's r0 must be. The callee's r1-r3 results
- * feed the next call's arguments, as in the original. */
-void call_entries_4_to_9(u32 arg1, u32 arg2, u32 arg3) {
-    s32 entry;
-    for (entry = 4; entry <= 9; entry++) {
-        call_sub_803B522_result_sub_803A740 res = call_sub_803B522_sub_803A740((u32)entry, arg1, arg2, arg3);
-        arg1 = res.r1;
-        arg2 = res.r2;
-        arg3 = res.r3;
+enum { FIRST_DRAWN_TEXT = 4, LAST_DRAWN_TEXT = 9 };
+
+/* Draw the texts 4 to 9. The first gets the given parameters; each later one gets what the
+ * one before it left: the text state's address, its tile bytes and its queue word. */
+TextDrawn call_entries_4_to_9(u32 param_0, u32 param_1, u32 param_2, u32 param_3) {
+    TextDrawn drawn = run_script_entry(FIRST_DRAWN_TEXT, param_0, param_1, param_2, param_3);
+
+    for (u32 text = FIRST_DRAWN_TEXT + 1; text <= LAST_DRAWN_TEXT; text++) {
+        drawn = run_script_entry(text, A_byte_200A220, drawn.tile_bytes, drawn.queue_word, param_3);
     }
+    return drawn;
 }
 
-/* sub_803A740(r1, r2, r3, r10 implicit): calls sub_803B522 for entries 4..9.
- * r5 and r8-r12 are left as the last callee call set them. */
+/* sub_803A740(r1, r2, r3, r8 = parameters of the first text) -> r1 to r3 = what the last one leaves */
 Next sub_803A740(void) {
-    call_entries_4_to_9(R1, R2, R3);
+    TextDrawn drawn = call_entries_4_to_9(R1, R2, R3, R8);
+    R1 = A_byte_200A220;
+    R2 = drawn.tile_bytes;
+    R3 = drawn.queue_word;
     RETURN_TO_CALLER();
 }
 
@@ -6220,76 +6158,50 @@ Next sub_803A752(void) {
 }
 
 /* ── battle_loadBackgroundTileRange_803A764 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_loadBackgroundTileBlockByIndex_803B674 has no typed C interface yet */
-static inline void call_sub_803B674_sub_803A764(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_loadBackgroundTileBlockByIndex_803B674);
+CopyTilesResult build_and_copy_background_tile_block(u32 index);
+
+enum { FIRST_TILE_BLOCK = 0x1D, LAST_TILE_BLOCK = 0x20 };
+
+/* Load the background tile blocks 0x1D to 0x20. Hands back the last block's copy. */
+CopyTilesResult load_background_tile_range(void) {
+    CopyTilesResult copy;
+    u32 block = FIRST_TILE_BLOCK;
+
+    do {
+        copy = build_and_copy_background_tile_block(block++);
+    } while (block <= LAST_TILE_BLOCK);
+    return copy;
 }
 
-/* Calls battle_loadBackgroundTileBlockByIndex_803B674 once for each slot index 0x1D..0x20 (inclusive).
- * battle_loadBackgroundTileBlockByIndex_803B674 clobbers r5, and the original restores it from the stack,
- * so the entry value is passed in and returned unchanged. */
-u32 call_each_slot(u32 saved_r5) {
-    for (u32 slot = 0x1D; slot <= 0x20; slot++) {
-        call_sub_803B674_sub_803A764(slot);
-    }
-    return saved_r5;
-}
-
-/* battle_loadBackgroundTileRange_803A764(r5 preserved) -> r0 r1 r2 r3 from the last callee, flags from the loop's final cmp */
+/* battle_loadBackgroundTileRange_803A764(r5 preserved) -> r1 r2 r3 from the last callee */
 Next battle_loadBackgroundTileRange_803A764(void) {
-    R5 = call_each_slot(R5);
-    /* The original's last flag-setting instruction is "cmp r4, #0x20" after r4 was
-     * incremented to 0x21, so the flags come from comparing 0x21 with 0x20. */
+    u32 saved_r4 = R4, saved_r5 = R5;
+    CopyTilesResult copy = load_background_tile_range();
+    R1 = copy.row;
+    R2 = copy.offset;
+    R3 = copy.tile_ptr;
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_loadBackgroundTileBlockRange_803A776 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4, r5;
-} call_battle_loadBackgroundTileBlockByIndex_803B674_result;
-/* register form: generated wrapper: battle_loadBackgroundTileBlockByIndex_803B674 has no typed C interface yet */
-static inline call_battle_loadBackgroundTileBlockByIndex_803B674_result
-call_battle_loadBackgroundTileBlockByIndex_803B674(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_loadBackgroundTileBlockByIndex_803B674);
-    return (call_battle_loadBackgroundTileBlockByIndex_803B674_result){R4, R5};
-}
+CopyTilesResult build_and_copy_background_tile_block(u32 index);
 
-/* Battle tile-block range loader. Loads background tile blocks
- * FIRST_TILE_BLOCK_INDEX..LAST_TILE_BLOCK_INDEX (inclusive) by index.
- * The loop counter is the r4 value the callee leaves behind, plus one, as in the original. */
 #define FIRST_TILE_BLOCK_INDEX 0x10
 #define LAST_TILE_BLOCK_INDEX  0x1B
 
-/* Loads one tile block and returns the r4 the callee leaves behind.
- * register form: the callee reads the block index from r4 as well as r0, and the generated
- * wrapper only sets r0, so r4 is set here before the call. */
-static u32 load_tile_block_returning_r4(u32 index) {
-    R4 = index;
-    return call_battle_loadBackgroundTileBlockByIndex_803B674(index).r4;
-}
-
-/* register form: the callee overwrites r4 and r5, but the original restores both from the
- * stack on return, so their entry values are saved here and written back at the end. */
+/* Load the background tile blocks 0x10 to 0x1B. */
 void load_background_tile_block_range(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 index = FIRST_TILE_BLOCK_INDEX;
-
-    do {
-        index = load_tile_block_returning_r4(index) + 1;
-    } while ((s32)index <= LAST_TILE_BLOCK_INDEX);
-
-    R4 = saved_r4;
-    R5 = saved_r5;
+    for (u32 block = FIRST_TILE_BLOCK_INDEX; block <= LAST_TILE_BLOCK_INDEX; block++) {
+        build_and_copy_background_tile_block(block);
+    }
 }
 
 /* battle_loadBackgroundTileBlockRange_803A776(void): no arguments, no results. */
 Next battle_loadBackgroundTileBlockRange_803A776(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
     load_background_tile_block_range();
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -7142,7 +7054,7 @@ Next submenu_showNetworkResultText(void) {
 /* ── submenu_toggleMode ── */
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 CallerRegs_sub_803A752 process_entries_4_to_15(CallerRegs_sub_803A752 saved);
-u32 call_each_slot(u32 saved_r5);
+CopyTilesResult load_background_tile_range(void);
 void load_submenu_background_tile_blocks(void);
 
 void load_background_tile_block_range(void);
@@ -7162,7 +7074,7 @@ void toggle_submenu_mode(u32 soundArg, SubmenuState *submenuObj) {
 
     if (mode == 0) {
         process_entries_4_to_15((CallerRegs_sub_803A752){0, (uintptr_t)submenuObj});
-        call_each_slot((uintptr_t)submenuObj);
+        load_background_tile_range();
     } else {
         call_battle_loadBackgroundTileBlockRange_803A776_submenu_toggleMode();
         load_submenu_background_tile_blocks();
@@ -8079,7 +7991,7 @@ static inline void call_battle_loadBackgroundTileBlockRange_803A776(void) {
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 CallerRegs_sub_803A752 process_entries_4_to_15(CallerRegs_sub_803A752 saved);
-u32 call_each_slot(u32 saved_r5);
+CopyTilesResult load_background_tile_range(void);
 void load_submenu_background_tile_blocks(void);
 
 /* Play the move sound, flip bit 0 of the object's background page byte, and reload the matching
@@ -8092,7 +8004,7 @@ void toggle_background_page(Rec_toggle_background_page_obj *obj, u32 sound_param
 
     if (toggled == 0) {
         process_entries_4_to_15((CallerRegs_sub_803A752){saved_word, object_address});
-        call_each_slot(object_address);
+        load_background_tile_range();
     } else {
         call_battle_loadBackgroundTileBlockRange_803A776();
         load_submenu_background_tile_blocks();
@@ -9678,10 +9590,10 @@ sub_803BA64_result copy_chatbox_script_standard_frame(u8 *script) {
 /* chatbox_copyScriptExpandEndMarkersSet30_803BA64(r5 = r5) -> r1 r2 r3 r5 */
 Next chatbox_copyScriptExpandEndMarkersSet30_803BA64(void) {
     sub_803BA64_result res = copy_chatbox_script_standard_frame(G(u8, R5));
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    R5 = res.r5;
+    R1 = res.first_left;
+    R2 = res.second_left;
+    R3 = res.third_left;
+    R5 = res.object;
     RETURN_TO_CALLER();
 }
 
@@ -10467,25 +10379,31 @@ Next copy_tableEntryHalfword(void) {
 }
 
 /* ── list_moveE5MarkToSecondByte_803C040 ── */
-/* Walk a list of 2-byte entries whose count is a byte at base + countOffset.
- * Stop at a 0xE6 terminator or when the count runs out. Each 0xE5 entry is
- * rewritten to 00 E5. Returns the address where the walk stopped.
- * (Original: list_moveE5MarkToSecondByte_803C040 with r0 = countOffset, r1 = listOffset, r5 = base.) */
-u32 scan_entry_list(u8 *base, u32 countOffset, u32 listOffset) {
-    s32 limit = LD8((u32)(uintptr_t)base + countOffset) << 1; /* two bytes per entry */
-    u32 entry = (u32)(uintptr_t)base + listOffset;
+/* One 2-byte list entry; layout as this function uses it. */
+typedef struct {
+    u8 kind;
+    u8 mark;
+} MarkListEntry;
 
-    for (s32 done = 0; done < limit; done += 2, entry += 2) {
-        u8 kind = LD8(entry);
-        if (kind == 0xE6) { /* terminator: stop without advancing */
-            break;
-        }
-        if (kind == 0xE5) { /* marked entry: clear it and tag it */
-            ST8(entry, 0);
-            ST8(entry + 1, 0xE5);
+enum {
+    LIST_ENTRY_MARKED = 0xE5,
+    LIST_ENTRY_END = 0xE6 /* terminator */
+};
+
+/* Walk a list of 2-byte entries whose count is a byte at base + countOffset.
+ * Stop at the terminator or when the count runs out. Each marked entry gets its mark
+ * moved to the second byte. Returns the address where the walk stopped. */
+u32 scan_entry_list(u8 *base, u32 countOffset, u32 listOffset) {
+    u32 count = base[countOffset];
+    MarkListEntry *entry = (MarkListEntry *)&base[listOffset];
+
+    for (u32 i = 0; i < count && entry->kind != LIST_ENTRY_END; i++, entry++) {
+        if (entry->kind == LIST_ENTRY_MARKED) {
+            entry->kind = 0;
+            entry->mark = LIST_ENTRY_MARKED;
         }
     }
-    return entry;
+    return (uintptr_t)entry;
 }
 
 Next list_moveE5MarkToSecondByte_803C040(void) {
@@ -10785,39 +10703,21 @@ Next convertByteStringToCharCodes(void) {
 }
 
 /* ── text_convertTwoCodeListsToIndices_803C1A8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-    Rec_sub_803C1BC_result_r5 *r5;
-} call_sub_803C1BC_result;
-/* register form: generated wrapper: text_charCodesToTableIndices_803C1BC has no typed C interface yet */
-static inline call_sub_803C1BC_result call_sub_803C1BC(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(text_charCodesToTableIndices_803C1BC);
-    return (call_sub_803C1BC_result){R3, G(Rec_sub_803C1BC_result_r5, R5)};
+u32 write_char_indices(CharIndexWords *dst, CharCode *src, s32 count);
+
+/* Convert two lists of character codes to table indices; the text record holds the length
+ * limit of each. Returns the last character code read from the second list. */
+u32 convert_two_code_lists(CharIndexWords *first_indices, CharCode *first_codes, CharIndexWords *second_indices,
+                           CharCode *second_codes, const CodeListLengths *lengths) {
+    write_char_indices(first_indices, first_codes, lengths->First);
+    return write_char_indices(second_indices, second_codes, lengths->Second);
 }
 
-/* text_convertTwoCodeListsToIndices_803C1A8 calls text_charCodesToTableIndices_803C1BC twice:
- *   1st call: r0, r1 as passed in, r2 = halfword at [r5 + 0x24] (r5 as on entry).
- *   2nd call: r0, r1 = the entry r2, r3 (the original code saves them on the stack and pops
- *             them back), r2 = halfword at [r5 + 0x26], where r5 is whatever the 1st call returned.
- * Returns r3 from the 2nd call. */
-u32 call_pair_803C1BC(u32 r0, u32 r1, u32 r2, u32 r3, Rec_pair_803C1BC_entry_r5 *entry_r5) {
-    u16 first_halfword = LD16((u32)(uintptr_t)entry_r5 + 0x24);
-    call_sub_803C1BC_result first = call_sub_803C1BC(r0, r1, first_halfword);
-
-    u16 second_halfword = LD16((u32)(uintptr_t)first.r5 + 0x26);
-    call_sub_803C1BC_result second = call_sub_803C1BC(r2, r3, second_halfword);
-    return second.r3;
-}
-
-/* text_convertTwoCodeListsToIndices_803C1A8: r0 r1 r2 r3 r5 -> r3 r5. r5 is restored to its entry value on return. */
+/* text_convertTwoCodeListsToIndices_803C1A8(r0, r1 = first indices and codes, r2, r3 = second ones,
+ * r5 = record with their lengths) -> r3 = last code read; r5 is preserved */
 Next text_convertTwoCodeListsToIndices_803C1A8(void) {
-    u32 entry_r5 = R5;
-    R3 = call_pair_803C1BC(R0, R1, R2, R3, G(Rec_pair_803C1BC_entry_r5, entry_r5));
-    R5 = entry_r5;
+    R3 = convert_two_code_lists(G(CharIndexWords, R0), G(CharCode, R1), G(CharIndexWords, R2), G(CharCode, R3),
+                                G(CodeListLengths, R5));
     RETURN_TO_CALLER();
 }
 
@@ -12187,35 +12087,37 @@ Next rfu_setIdleLinkPhase(void) {
 }
 
 /* ── dispatch_803C702 ── */
+u32 initialize_state(S200BC50 *state);
+bool countdown_to_link_phase9(S200BC50 *link, u32 *previousCount);
 
-/* register form: calls a state handler through its code address.
- * The handler takes the object in r7, which is already in place. It is entered
- * with its own address in r0 and the table address in r1, as in the original.
- * C is clear on entry (the original's shift of the state byte clears it) and V
- * is unchanged; a handler that leaves them alone returns them that way.
- * r1-r3 and C/V are otherwise whatever the handler leaves. */
-static u32 call_state_handler_dispatch_803C702(u32 handler, u32 table) {
-    R0 = handler;
-    R1 = table;
-    if (OVERFLOW_FLAG()) {
-        SET_FLAGS_ADD(0x7FFFFFFF, 1); /* C = 0, V = 1 */
-    } else {
-        SET_FLAGS_ADD(0, 0); /* C = 0, V = 0 */
+/* Steps of the link start, entries of the handler table off_803C718. */
+enum { LINK_START_INIT = 0, LINK_START_COUNTDOWN = 1 };
+
+/* Run the handler of the link start's current step. Returns the handler's result; the
+ * countdown's is nonzero when it has run out. detail is the handlers' second result. */
+static u32 run_link_state(S200BC50 *self, u32 *detail) {
+    u32 previous_count;
+    u32 result = 0;
+
+    switch (((Rec_run_link_state_self *)self)->unk_02) {
+    case LINK_START_INIT:
+        result = initialize_state(self);
+        *detail = result;
+        break;
+    case LINK_START_COUNTDOWN:
+        result = countdown_to_link_phase9(self, &previous_count);
+        *detail = 0;
+        break;
+    default: /* past the table: never stored */
+        break;
     }
-    GUEST_CALL_ADDR(handler);
-    return R0;
-}
-
-static u32 run_link_state(Rec_run_link_state_self *self) {
-    u32 state = self->unk_02;
-    u32 handler = off_803C718[state];
-
-    return call_state_handler_dispatch_803C702(handler, A_off_803C718);
+    return result;
 }
 
 /* dispatch_803C702(r7 = self) -> r0 = handler result, Z set if it is zero */
 Next dispatch_803C702(void) {
-    R0 = run_link_state(G(Rec_run_link_state_self, R7));
+    R0 = run_link_state(G(S200BC50, R7), &R1);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -15064,27 +14966,16 @@ Next TakeZenny(void) {
 
 /* ── protectedZennyOrZero_803D06C ── */
 u32 check_zenny_encryption(void);
-/* generated wrapper: encryption_zenny_8006f78 calls its typed function check_zenny_encryption directly (C values, no guest registers) */
-static inline bool call_encrypted_zenny_check_failed(void) {
-    u32 result = check_zenny_encryption();
-    return !(result == 0);
-}
 
-/* Return the protected zenny (via toolkit → game state) when the encryption
- * check passes, or 0 when it fails.  Overwrites R1 with the game-state pointer
- * on the success path, matching the original's MOV/LDR sequence. */
+/* Return the protected zenny of the game state when the encryption check passes, or 0 when it fails. */
 u32 protected_zenny_or_zero(void) {
-    if (call_encrypted_zenny_check_failed()) {
+    if (check_zenny_encryption() != 0) {
         return 0;
     }
-    GameState *game_state = G(GameState, LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr));
-    /* register form: the original overwrites r1 with the game-state pointer
-       before using it to load the protected zenny */
-    R1 = (u32)(uintptr_t)game_state;
-    return LD32((u32)(uintptr_t)game_state + oGameState_ProtectedZenny);
+    return eToolkit.GameStatePtr->ProtectedZenny;
 }
 
-/* protectedZennyOrZero_803D06C(r0 = zenny, r1 = arg1, r10 = toolkit) -> r0 = protected zenny or 0 */
+/* protectedZennyOrZero_803D06C() -> r0 = protected zenny or 0 */
 Next protectedZennyOrZero_803D06C(void) {
     R0 = protected_zenny_or_zero();
     RETURN_TO_CALLER();
@@ -15188,22 +15079,8 @@ Next bugfrags_syncProtectedCounters(void) {
 }
 
 /* ── TakeBugfrags ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 BugfragCheck verify_protected_bugfrags(void);
-/* generated wrapper: encryption_bugfrags_8006fd0 calls its typed function verify_protected_bugfrags directly (C values, no guest registers) */
-static inline bool call_encryption_bugfrags_8006fd0_TakeBugfrags(void) {
-    BugfragCheck result = verify_protected_bugfrags();
-    return result.mismatch == 0;
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
-} call_encryption_bugfrags_8006fac_result;
-/* register form: generated wrapper: encryption_bugfrags_8006fac has no typed C interface yet */
-static inline call_encryption_bugfrags_8006fac_result call_encryption_bugfrags_8006fac_TakeBugfrags(void) {
-    GUEST_CALL(encryption_bugfrags_8006fac);
-    return (call_encryption_bugfrags_8006fac_result){R0, R1, R2, R3, R4, R5, R6, R7};
-}
+void encryption_bugfrags(void);
 
 enum {
     BUGFRAGS_TAKEN = 0,
@@ -15211,40 +15088,33 @@ enum {
     BUGFRAGS_FAILED = 2,
 };
 
-u32 take_bugfrags(u32 amount) {
-    bool check = call_encryption_bugfrags_8006fd0_TakeBugfrags();
-
-    if (!check) {
-        return BUGFRAGS_FAILED;
+/* Take `amount` bugfrags from the protected count, if the count passes its check and is large enough. */
+BugfragTaking take_bugfrags(u32 amount) {
+    if (verify_protected_bugfrags().mismatch != 0) {
+        return (BugfragTaking){BUGFRAGS_FAILED, false, 0, NULL};
     }
 
-    GameState *gameState = G(GameState, LD32(A_eToolkit + oToolkit_GameStatePtr));
-    u32 balance = LD32((u32)(uintptr_t)gameState + oGameState_ProtectedBugfrags);
-    u32 status;
+    GameState *game_state = eToolkit.GameStatePtr;
+    u32 status = BUGFRAGS_FAILED;
 
-    if (balance == 0) {
+    if (game_state->ProtectedBugfrags == 0) {
         status = BUGFRAGS_EMPTY;
-    } else if ((s32)balance >= (s32)amount) {
-        balance -= amount;
+    } else if ((s32)game_state->ProtectedBugfrags >= (s32)amount) {
+        game_state->ProtectedBugfrags -= amount;
         status = BUGFRAGS_TAKEN;
-    } else {
-        status = BUGFRAGS_FAILED;
     }
 
-    ST32((u32)(uintptr_t)gameState + oGameState_ProtectedBugfrags, balance);
-
-    /* register form: The encryption wrapper takes no explicit arguments,
-     * but must preserve the transaction results and the flags from MOV. */
-    R0 = status;
-    R1 = balance;
-    R2 = (u32)(uintptr_t)gameState;
-    R3 = status;
-    SET_FLAGS_ADD(status, 0);
-    return call_encryption_bugfrags_8006fac_TakeBugfrags().r0;
+    encryption_bugfrags();
+    return (BugfragTaking){status, true, game_state->ProtectedBugfrags, game_state};
 }
 
+/* TakeBugfrags(r0 = amount) -> r0 = status; if the check passed, r1 = bugfrags left, r2 = game state, r3 = status */
 Next TakeBugfrags(void) {
-    R0 = take_bugfrags(R0);
+    BugfragTaking taking = take_bugfrags(R0);
+    R0 = taking.status;
+    R1 = set_or_kept(taking.intact, taking.left, R1);
+    R2 = set_or_kept(taking.intact, (u32)(uintptr_t)taking.gameState, R2);
+    R3 = set_or_kept(taking.intact, taking.status, R3);
     RETURN_TO_CALLER();
 }
 
@@ -16260,22 +16130,22 @@ Next clearWord200A284_803DE68(void) {
 }
 
 /* ── battle_pollSIOLinkIfActive_803DE72 ── */
-/* register form: calls libSIOControlPoll_81445F8 outside this file, which has no typed C interface yet;
-   the game function reads r0 (handler pointer) and writes back r0–r3 plus condition flags. */
-static void check_and_call_handler(void) {
-    u32 handler = LD32(A_unk_200A284);
-    R0 = handler;
-    if (handler != 0) {
-        GUEST_CALL(libSIOControlPoll_81445F8);
-    } else {
-        SET_FLAGS_NZ(0); /* replicates tst r0,r0 with r0==0: Z set, N/C/V clear */
+void poll_sio_control(void);
+
+/* Poll the serial link when a link session has registered its state at unk_200A284.
+ * Returns that address, 0 without a session. */
+static u32 poll_link_if_active(void) {
+    u32 session = unk_200A284;
+
+    if (session != 0) {
+        poll_sio_control();
     }
+    return session;
 }
 
-/* battle_pollSIOLinkIfActive_803DE72: if the global handler at unk_200A284 is non-null, invoke libSIOControlPoll_81445F8
- * (which reads r0 = that handler); otherwise return with r0 = 0 and flags from tst. */
 Next battle_pollSIOLinkIfActive_803DE72(void) {
-    check_and_call_handler();
+    R0 = poll_link_if_active();
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -16427,7 +16297,7 @@ static inline call_sub_803E200_result call_sub_803E200(u32 r2, u32 r3, u32 r4, u
 
 /* Run one step of the link state machine during a battle and work out the
  * resulting link status (1 by default; 4, 8 or 0x20 for special outcomes). */
-LinkUpdateResult_battle_updateLinkState_803DEB4 update_link_state_battle_updateLinkState_803DEB4(u32 r4, u32 r5) {
+static LinkUpdateResult_battle_updateLinkState_803DEB4 run_link_step(u32 r4, u32 r5) {
     LinkUpdateResult_battle_updateLinkState_803DEB4 result;
     call_link_stateMachineRunStep_8144250_result step = call_link_stateMachineRunStep_8144250(
         G(u8, A_eLinkState + 6), A_byte_200DD10, unk_2009480, r4, r5, 1, A_eLinkState);
@@ -16512,6 +16382,14 @@ LinkUpdateResult_battle_updateLinkState_803DEB4 update_link_state_battle_updateL
     }
 
     result.status = status;
+    return result;
+}
+
+/* register form: the guest calls of the step change r4 to r7, which the original keeps */
+LinkUpdateResult_battle_updateLinkState_803DEB4 update_link_state_battle_updateLinkState_803DEB4(u32 r4, u32 r5) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7; /* the guest calls leave these different */
+    LinkUpdateResult_battle_updateLinkState_803DEB4 result = run_link_step(r4, r5);
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
     return result;
 }
 
@@ -17648,7 +17526,7 @@ void copy_and_checksum_bytes(u8 *dst_base, Rec_copy_and_checksum_bytes_checksum_
                              u32 dst_offset) {
     for (u32 i = 0; i < CHECKSUM_COPY_BYTES; i++) {
         u8 byte = src_base[i];
-        ST8((u32)(uintptr_t)dst_base + dst_offset + i, byte);
+        dst_base[dst_offset + i] = byte;
         checksum_ptr->unk_08 = checksum_ptr->unk_08 + byte;
     }
 }
@@ -19118,7 +18996,7 @@ Next link_clearBuffersAndSetByte1_803EAD0(void) {
  * returns what its handler gives. The callers compare the status with 1, 2 and 4. */
 
 /* the handlers of off_803EAF8 (typed functions, called directly) */
-LinkFrameResult update_link_state_and_dispatch(void);
+LinkFrameResult update_link_state_and_dispatch(u32 handler_value, u32 handler_record);
 LinkFrameResult tick_link_variant_a(Rec_link_tick_state *link);
 LinkFrameResult tick_link_variant_b(Rec_link_tick_state *link);
 
@@ -19134,7 +19012,7 @@ LinkFrameResult link_dispatch_mode_handler(void) {
 
     switch (eStruct200BC30.unk_00) {
     case RUN_LINK_UPDATE_STATE_AND_DISPATCH:
-        frame = update_link_state_and_dispatch();
+        frame = update_link_state_and_dispatch(0, 0);
         break;
     case RUN_LINK_TICK_RFU_AND_RUN_STEP_VARIANT_A:
         frame = tick_link_variant_a((Rec_link_tick_state *)&eStruct200BC30);
@@ -19158,35 +19036,29 @@ Next link_dispatchModeHandler_803EAE4(void) {
 }
 
 /* ── link_updateStateAndDispatch_803EB04 ── */
-/* register form: generated wrapper: battle_updateLinkState_803DEB4 has no typed C interface yet */
-static inline LinkFrameResult call_battle_updateLinkState_803DEB4(void) {
-    GUEST_CALL(battle_updateLinkState_803DEB4);
-    return (LinkFrameResult){R0, R2};
-}
-
-/* register form: generated wrapper: e_dispatchStateHandler has no typed C interface yet */
-static inline LinkFrameResult call_e_dispatchStateHandler(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(e_dispatchStateHandler);
-    return (LinkFrameResult){R0, R2};
-}
+LinkUpdateResult_battle_updateLinkState_803DEB4 update_link_state_battle_updateLinkState_803DEB4(u32 r4, u32 r5);
+DispatchResult_e_dispatchStateHandler dispatch_state_handler_e_dispatchStateHandler(u32 arg);
 
 /* The link status that means the state handler must also run. */
 enum { LINK_STATUS_NEEDS_DISPATCH = 2 };
 
 /* link_updateStateAndDispatch_803EB04: updates the link state and, when the status asks for it, runs the state handler,
- * which can replace the status. */
-LinkFrameResult update_link_state_and_dispatch(void) {
-    LinkFrameResult frame = call_battle_updateLinkState_803DEB4();
+ * which can replace the status. The two values go on to the handlers. */
+LinkFrameResult update_link_state_and_dispatch(u32 handler_value, u32 handler_record) {
+    LinkUpdateResult_battle_updateLinkState_803DEB4 update =
+        update_link_state_battle_updateLinkState_803DEB4(handler_value, handler_record);
+    LinkFrameResult frame = {update.status, update.sound_param};
 
     if (frame.status == LINK_STATUS_NEEDS_DISPATCH) {
-        frame = call_e_dispatchStateHandler(frame.status);
+        frame.status = dispatch_state_handler_e_dispatchStateHandler(frame.status).value;
     }
     return frame;
 }
 
 Next link_updateStateAndDispatch_803EB04(void) {
-    LinkFrameResult frame = update_link_state_and_dispatch();
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
+    LinkFrameResult frame = update_link_state_and_dispatch(R4, R5);
+    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7;
     R0 = frame.status;
     R2 = frame.sound_param;
     RETURN_TO_CALLER();
@@ -21590,7 +21462,7 @@ enum {
     LINK_RECORD_INDEX = 2,
     LINK_SETTING = 4,
     LINK_MODE = 4,
-    LINK_START_COUNTDOWN = 0x3C,
+    LINK_START_COUNTDOWN_FRAMES = 0x3C,
     FLAG_BANK_LINK_COUNTDOWN = EVENT_172F >> 8,
     FLAG_INDEX_LINK_COUNTDOWN = EVENT_172F & 0xFF
 };
@@ -21614,7 +21486,7 @@ u32 reset_state_for_new_battle(u32 battleType) {
     u32 tag_word = dword_803F734[battleType];
     init_record(0, 0, tag_word);
 
-    ((LinkStateCountdown *)&eLinkState)->Countdown = LINK_START_COUNTDOWN;
+    ((LinkStateCountdown *)&eLinkState)->Countdown = LINK_START_COUNTDOWN_FRAMES;
     story_flag_set_from_immediate(FLAG_BANK_LINK_COUNTDOWN, FLAG_INDEX_LINK_COUNTDOWN);
     return tag_word;
 }
@@ -22759,69 +22631,37 @@ Next battle_resetS200F348StateAndDispatch_803FB28(void) {
 }
 
 /* ── cb_dispatchS200F348State_803FB3C ── */
-/* cb_dispatchS200F348State_803FB3C: Dispatch the S200F348 game-state callback.
- * Reads the state index from the first byte of eS200F348, jumps to the
- * matching handler (index 0 = init, 4 = playGameOver, 8 = update), then
- * runs the common post-handler renderInfo_applyScrollDelta_803FC14.  r4-r7 are preserved (the
- * original uses push/pop). */
-
-/* register form: calls scene_gameOverSetup_803FB64 outside this file, which has no typed C interface yet */
-static void call_state_init(u32 self) {
-    R5 = self;
-    GUEST_CALL(scene_gameOverSetup_803FB64);
-}
-
+void game_over_setup(S200F348 *scene);
 void play_game_over(S200F348 *self, u32 music_context);
-/* generated wrapper: playGameOver_803FB9C calls its typed function play_game_over directly (C values, no guest registers) */
-static inline void call_play_game_over(S200F348 *self) {
-    play_game_over(self, 0);
-}
-
 void maybe_reset_start_screen(void);
-/* generated wrapper: maybeResetStartScreen_803FBC2 calls its typed function maybe_reset_start_screen directly (C values, no guest registers) */
-static inline void call_state_update(void) {
-    maybe_reset_start_screen();
-}
-
 void apply_vram_offset(void);
-/* generated wrapper: renderInfo_applyScrollDelta_803FC14 calls its typed function apply_vram_offset directly (C values, no guest registers) */
-static inline void call_post_dispatch(void) {
+
+/* States of the game over scene. */
+enum { GAME_OVER_SETUP = 0, GAME_OVER_PLAY = 4, GAME_OVER_UPDATE = 8 };
+
+/* Run the game over scene's current state, then apply the scroll offsets. */
+static void dispatch_s200f348(void) {
+    switch (eS200F348.State) {
+    case GAME_OVER_SETUP:
+        game_over_setup(&eS200F348);
+        break;
+    case GAME_OVER_PLAY:
+        play_game_over(&eS200F348, 0);
+        break;
+    case GAME_OVER_UPDATE:
+        maybe_reset_start_screen();
+        break;
+    default: /* past the table: never stored */
+        break;
+    }
     apply_vram_offset();
 }
 
-/* register form: GUEST_CALL callees modify preserved registers as side effects;
- * the original's push {r4-r7} / pop {r4-r7} guarantees restoration, which plain
- * C cannot express without reading/writing the register file directly. */
-static void dispatch_s200f348(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-
-    S200F348 *self = &eS200F348;
-    u8 index = LD8((u32)(uintptr_t)self + oS200F348_State);
-
-    switch (index) {
-    case 0:
-        call_state_init((u32)(uintptr_t)self);
-        break;
-    case 4:
-        call_play_game_over(self);
-        break;
-    case 8:
-        call_state_update();
-        break;
-    default:
-        break;
-    }
-
-    call_post_dispatch();
-
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-}
-
+/* cb_dispatchS200F348State_803FB3C(); r4-r7 are preserved */
 Next cb_dispatchS200F348State_803FB3C(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     dispatch_s200f348();
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -22847,7 +22687,7 @@ enum {
 
 /* Trigger the game-over sequence: hide the chatbox, reset rendering, fade to black, then mark the
  * scene as game-over and start the countdown timer. */
-static void game_over_setup(S200F348 *scene) {
+void game_over_setup(S200F348 *scene) {
     hide_chatbox_visible();
     apply_overlay_palette(GAME_OVER_PALETTE_SLOT);
     copy_tile_data();

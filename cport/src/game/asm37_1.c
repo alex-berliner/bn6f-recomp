@@ -1468,6 +1468,7 @@ enum {
 typedef struct {
     u32 last_flag_mask;
     u32 last_flag_address;
+    bool loaded_event_anims; /* the event animations were loaded in between */
 } SoulWeaponsApplyResult;
 
 /* Spawn the targets listed for the current map whose event flag is not yet set.
@@ -1505,7 +1506,7 @@ static SoulWeaponsApplyResult apply_soul_weapons(void) {
     u32 active_flag = soul_weapon_base_value();
     EventFlagByte flag = story_flag_test(active_flag);
     if ((flag.value & flag.mask) == 0) {
-        return (SoulWeaponsApplyResult){flag.mask, flag.address};
+        return (SoulWeaponsApplyResult){flag.mask, flag.address, false};
     }
 
     soul_weapons_map_param();
@@ -1523,9 +1524,11 @@ static SoulWeaponsApplyResult apply_soul_weapons(void) {
     set_event_flag_e17_b0_f7();
     set_map_music(SOUL_WEAPON_MUSIC);
 
+    bool loaded_event_anims = false;
     flag = story_flag_test_from_immediate(0, SKIP_EVENT_ANIMS_FLAG_INDEX); /* EVENT_28 */
     if ((flag.value & flag.mask) == 0 && (s32)get_soul_weapons_map_index() < FIRST_MAP_WITHOUT_EVENT_ANIMS) {
         load_event_gfx_anims();
+        loaded_event_anims = true;
     }
 
     /* Store the per-map text script index. */
@@ -1544,7 +1547,7 @@ static SoulWeaponsApplyResult apply_soul_weapons(void) {
     story_flag_clear_from_immediate(SOUL_WEAPONS_FLAG_GROUP, SESSION_FLAG_C_INDEX);        /* EVENT_746 */
     flag = story_flag_clear_from_immediate(SOUL_WEAPONS_FLAG_GROUP, SESSION_FLAG_D_INDEX); /* EVENT_747 */
 
-    return (SoulWeaponsApplyResult){flag.mask, flag.address};
+    return (SoulWeaponsApplyResult){flag.mask, flag.address, loaded_event_anims};
 }
 
 void soul_weapons_apply(void) {
@@ -1559,6 +1562,9 @@ Next soulWeapons_apply_8142510(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     R2 = 0;
     SoulWeaponsApplyResult result = apply_soul_weapons();
+    if (result.loaded_event_anims) {
+        R2 = R9; /* loading an animation leaves it */
+    }
     R1 = result.last_flag_mask;
     R3 = result.last_flag_address;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
@@ -2707,35 +2713,17 @@ Next battle_tickSoulWeaponCursorSlots_8142BB6(void) {
 }
 
 /* ── battle_enterLoc8142BFEWithR7Of20_8142BF4 ── */
-/* The value this entry point hands to the shared routine in r7. */
-#define SUB_8142BF4_R7 0x14
+void mark_adjacent_navicust_slots(u32 mark);
 
-/* register form: loc_8142BFE is entered by a branch and pops the {r4-r7, lr} frame of its entry
- * point, so that frame has to be on the guest stack, and it takes its value in r7. */
-static void run_loc_8142BFE(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 saved_r7, u32 saved_lr, u32 value) {
-    SP -= 20;
-    ST32(SP, saved_r4);
-    ST32(SP + 4, saved_r5);
-    ST32(SP + 8, saved_r6);
-    ST32(SP + 12, saved_r7);
-    ST32(SP + 16, saved_lr);
-    R7 = value;
-    GUEST_CALL(loc_8142BFE);
-}
+enum { ADJACENT_SLOT_MARK_20 = 20 };
 
-/* Entry into the shared routine at loc_8142BFE with its r7 value set to 0x14.
- * The shared routine leaves the output registers and flags for the caller. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void enter_loc_8142BFE_with_20(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 saved_r7, u32 saved_lr) {
-    /* the guest calls below take these registers from here */
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    run_loc_8142BFE(saved_r4, saved_r5, saved_r6, saved_r7, saved_lr, SUB_8142BF4_R7);
-}
-
+/* battle_enterLoc8142BFEWithR7Of20_8142BF4(): mark the adjacent NaviCust slots with 20.
+ * The flags are those of the slot loop's last compare, which is equal. */
 Next battle_enterLoc8142BFEWithR7Of20_8142BF4(void) {
-    enter_loc_8142BFE_with_20(R4, R5, R6, R7, LR);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    mark_adjacent_navicust_slots(ADJACENT_SLOT_MARK_20);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    SET_FLAGS_CMP(0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -2911,46 +2899,21 @@ Next init_queueBeastSpGfx(void) {
 }
 
 /* ── battle_resolveMapTileAddr_8142CB0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 calc_map_tile_offset(void);
-/* generated wrapper: ow_calcMapTileOffset_8142D58 calls its typed function calc_map_tile_offset directly (C values, no guest registers) */
-static inline u32 call_sub_8142D58(void) {
-    return calc_map_tile_offset();
-}
+u32 resolve_map_tile_addr(u32 base_addr, const MapTilesState200be70 *tiles_state,
+                          const Rec_resolve_map_tile_addr_tile_data_ptr *tile_data);
 
-typedef struct {
-    u32 r0;
-    Rec_resolve_map_tile_address_tiles_state *r5;
-} call_sub_8142DA0_result;
-/* register form: generated wrapper: map_resolveTileAddress_8142DA0 has no typed C interface yet */
-static inline call_sub_8142DA0_result call_sub_8142DA0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(map_resolveTileAddress_8142DA0);
-    return (call_sub_8142DA0_result){R0, G(Rec_resolve_map_tile_address_tiles_state, R5)};
-}
-
-/* Resolve a map-tile data pointer: combines the tile offset returned by
- * map_resolveTileAddress_8142DA0 with the tile-array base inside the MapTilesState (0x200BE70). */
+/* The address, in the tilemap's second layer, of the map tile that the camera position picks. */
 u16 *resolve_map_tile_address(void) {
-    /* register form: call_sub_8142D58's wrapper reads R5 for the MapTilesState pointer */
-    R5 = A_eMapTilesState200be70;
+    const TilemapHeader *tilemap = eMapTilesState200be70.TilemapPtr;
+    const u8 *second_layer = (const u8 *)tilemap + tilemap->SecondLayerOffset;
+    u32 tile_offset = resolve_map_tile_addr(calc_map_tile_offset(), &eMapTilesState200be70,
+                                            (const Rec_resolve_map_tile_addr_tile_data_ptr *)(uintptr_t)A_unk_2000B40);
 
-    u32 step1 = call_sub_8142D58();
-    call_sub_8142DA0_result step2 = call_sub_8142DA0(step1);
-
-    /* step2.r5 is the battle-relative tiles-state pointer (ow_calcMapTileOffset_8142D58's r5 output
-       carried into map_resolveTileAddress_8142DA0).  Offset 0xC holds the tile-table base; the field
-       at +8 gives the per-tile stride base.  The final address is the tile offset
-       from step2.r0 added to the tile array computed here. */
-    Rec_resolve_map_tile_address_tiles_state *tiles_state = step2.r5;
-    Rec_resolve_map_tile_address_tile_table *tile_table =
-        G(Rec_resolve_map_tile_address_tile_table, LD32((u32)(uintptr_t)tiles_state + 0xC)); /* dword_200BE7C */
-    u32 tile_array = LD32((u32)(uintptr_t)tile_table + 8) + (u32)(uintptr_t)tile_table;
-
-    return G(u16, step2.r0 + tile_array);
+    return (u16 *)(second_layer + tile_offset);
 }
 
-/* battle_resolveMapTileAddr_8142CB0(r10 = battle context) -> r0 (absolute tile address); r5-r7 preserved */
+/* battle_resolveMapTileAddr_8142CB0() -> r0 = tile address; r5-r7 preserved */
 Next battle_resolveMapTileAddr_8142CB0(void) {
     u32 saved_r5 = R5;
     R0 = (u32)(uintptr_t)resolve_map_tile_address();
@@ -3101,8 +3064,8 @@ enum { ROW_INDEX_CENTER = 0x80 };
  * index at or above it moves forward, one below it moves backward.
  *
  * offset = (delta * 2 * width + delta * 4) * 2 */
-static u32 resolve_map_tile_addr(u32 base_addr, const MapTilesState200be70 *tiles_state,
-                                 const Rec_resolve_map_tile_addr_tile_data_ptr *tile_data) {
+u32 resolve_map_tile_addr(u32 base_addr, const MapTilesState200be70 *tiles_state,
+                          const Rec_resolve_map_tile_addr_tile_data_ptr *tile_data) {
     u32 map_width = tiles_state->MapWidth;
     u32 row_index = tile_data->unk_09;
     u32 delta, offset;
@@ -3403,6 +3366,7 @@ static CrowLessonLeftovers crow_lesson_interaction(u32 *stride) {
 
     /* Unless every flag of the group is set, skip the area cutscene. */
     u32 last_flag_address;
+    bool loaded_event_anims; /* the event animations were loaded in between */
     FlagCount counts = count_flags_from_first_id(&last_flag_address);
     if (counts.set_count != counts.flag_total) {
         return (CrowLessonLeftovers){counts.flag_total, last_flag_address};
@@ -3654,6 +3618,7 @@ FlagCount count_flags_from_first_id(u32 *last_flag_address) {
  * r5 and r7 are restored by the original's pop, so they stay as on entry. */
 Next e_countSetEventFlags(void) {
     u32 last_flag_address;
+    bool loaded_event_anims; /* the event animations were loaded in between */
     FlagCount counts = count_flags_from_first_id(&last_flag_address);
     R0 = counts.set_count;
     R1 = counts.flag_total;

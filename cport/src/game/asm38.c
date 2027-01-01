@@ -302,7 +302,7 @@ static inline void call_sub_3005E18(void) {
 #define INTERRUPT_CALLBACK_COUNT 14
 #define INTERRUPT_ENABLE_MASK    0x2005
 
-static void setup_interrupt_callbacks(const u32 *default_callbacks) {
+void setup_interrupt_callbacks(const u32 *default_callbacks) {
     call_sub_3005E18();
 
     /* Disable interrupts while the callback table is rewritten. */

@@ -961,7 +961,7 @@ ModeCheckResult check_mode_or_link_state(void);
 u32 screen_fade_active_flag(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 void reset_entity_records(void);
-SubMenu *enter_shared_body_enterLoc812D532WithR2C6_812D528(u32 r4, u32 r5, u32 r6, u32 r7, u32 lr);
+void spawn_chip_pack_slot0_group(u32 leader);
 void load_background_tile_blocks(void);
 SavedRegs_battle_renderChipPackScreenTilemap render_chip_pack_screen(
     SavedRegs_battle_renderChipPackScreenTilemap saved);
@@ -1053,8 +1053,8 @@ static void wait_record_then_show_chip_pack(SubMenu *menu, u32 return_address) {
     set_screen_fade(FADE_KIND_link_waitRecordThenShowChipPack_812C7B4,
                     FADE_SPEED_link_waitRecordThenShowChipPack_812C7B4, 0);
     reset_entity_records();
-    SubMenu *screen = enter_shared_body_enterLoc812D532WithR2C6_812D528(
-        (uintptr_t)chosen, (uintptr_t)menu, (uintptr_t)link, (uintptr_t)second_record, return_address);
+    spawn_chip_pack_slot0_group((uintptr_t)second_record);
+    SubMenu *screen = menu;
     load_background_tile_blocks();
     SavedRegs_battle_renderChipPackScreenTilemap render_values = {(uintptr_t)chosen, (uintptr_t)screen, (uintptr_t)link,
                                                                   (uintptr_t)second_record};
@@ -1670,7 +1670,7 @@ u32 screen_fade_active_flag(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 ChipPackScrollResult scroll_chip_pack_screen(u32 region);
 void reset_entity_records(void);
-SubMenu *enter_shared_body_enterLoc812D532WithR2C6_812D528(u32 r4, u32 r5, u32 r6, u32 r7, u32 lr);
+void spawn_chip_pack_slot0_group(u32 leader);
 void load_background_tile_blocks(void);
 SavedRegs_battle_renderChipPackScreenTilemap render_chip_pack_screen(
     SavedRegs_battle_renderChipPackScreenTilemap saved);
@@ -1696,9 +1696,7 @@ enum {
 
     CHIP_PACK_FADE_TYPE = 8,
     CHIP_PACK_FADE_STEP = 0x10,
-    MENU_JUMP_CHIP_PACK = 4,
-
-    TILEMAP_SETUP_RETURN_ADDRESS = 0x0812CB39 /* code address just after the tilemap setup call */
+    MENU_JUMP_CHIP_PACK = 4
 };
 
 /* One player's link record, layout as this function uses it. */
@@ -1812,9 +1810,8 @@ ChipPackLinkResult update_chip_pack_link(u32 dispatchKey, u32 dispatchContext, S
     scroll_chip_pack_screen(0);
     scroll_chip_pack_screen(1);
     reset_entity_records();
-    SubMenu *menu = enter_shared_body_enterLoc812D532WithR2C6_812D528((uintptr_t)playerRecord, (uintptr_t)screen,
-                                                                      (uintptr_t)linkState, (uintptr_t)secondRecord,
-                                                                      TILEMAP_SETUP_RETURN_ADDRESS);
+    spawn_chip_pack_slot0_group((uintptr_t)secondRecord);
+    SubMenu *menu = screen;
     load_background_tile_blocks();
     render_chip_pack_screen((SavedRegs_battle_renderChipPackScreenTilemap){
         (uintptr_t)playerRecord, (uintptr_t)menu, (uintptr_t)linkState, (uintptr_t)secondRecord});
@@ -2508,7 +2505,7 @@ void init_battle_scene_sub_8129248(Rec_init_battle_scene_sub_8129248_state_r5 *s
 u32 load_entity_jump_offset00_gfx(SubMenu *entity);
 SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object);
 void zero_fill_by_word(u32 dest, u32 size);
-void screens3_load_background_tiles(void);
+u32 screens3_load_background_tiles(void);
 u32 spawn_emotion_records(u32 record);
 
 enum {

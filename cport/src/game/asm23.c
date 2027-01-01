@@ -1594,19 +1594,18 @@ Next battleObject_applyQueuedDamageAfterLockout_808999C(void) {
 /* ── sub_80899D8 ── */
 u32 screen_fade_active_flag(void);
 u32 tick_chip_lockout(CutsceneState *obj);
-void enter_loc_8142BFE_with_20(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 saved_r7, u32 saved_lr);
+void mark_adjacent_navicust_slots(u32 mark);
 
-enum { CUTSCENE_STATE_AFTER_LOCKOUT = 0x58 };
+enum { SLOT_MARK_AFTER_FADE = 20, CUTSCENE_STATE_AFTER_LOCKOUT = 0x58 };
 
 /* The handler state byte at the start of the cutscene state; layout as this function uses it. */
 typedef struct {
     u8 State;
 } CutsceneHandlerState;
 
-/* Once the screen fade has finished and the chip lockout is over, run the routine
- * entered with 20 and advance the handler state. */
-static void wait_fade_and_lockout(CutsceneState *cutscene, u32 saved_rom_data, u32 saved_cutscene, u32 saved_param,
-                                  u32 saved_work, u32 return_address) {
+/* Once the screen fade has finished and the chip lockout is over, mark the
+ * NaviCust slots and advance the handler state. */
+static void wait_fade_and_lockout(CutsceneState *cutscene) {
     /* a flag of 1 means the first fade slot is still running */
     if (screen_fade_active_flag() == 1) {
         return;
@@ -1617,7 +1616,7 @@ static void wait_fade_and_lockout(CutsceneState *cutscene, u32 saved_rom_data, u
         return;
     }
 
-    enter_loc_8142BFE_with_20(saved_rom_data, saved_cutscene, saved_param, saved_work, return_address);
+    mark_adjacent_navicust_slots(SLOT_MARK_AFTER_FADE);
     ((CutsceneHandlerState *)cutscene)->State = CUTSCENE_STATE_AFTER_LOCKOUT;
 }
 
@@ -1626,7 +1625,7 @@ Next sub_80899D8(void) {
     u32 saved_r7 = R7;
     cpu.c = true;
     cpu.v = false;
-    wait_fade_and_lockout(G(CutsceneState, R5), R4, R5, R6, R7, LR);
+    wait_fade_and_lockout(G(CutsceneState, R5));
     R0 = 1;
     R7 = saved_r7;
     RETURN_TO_CALLER();

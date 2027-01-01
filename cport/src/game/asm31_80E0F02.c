@@ -7735,7 +7735,7 @@ Next battleObject_initDelayedPanelChange_80E28C8(void) {
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 void set_panel_type_blink(u32 panelX, u32 panelY, u8 blinkParam, u8 secondaryPanelType);
-void set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
+u32 set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
 
 enum {
     /* a queued panel is one byte: column in the low bits, row in the high nibble */
