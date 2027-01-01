@@ -1,7 +1,7 @@
 # BN6 Falzar Recomp
 
 <!-- progress: written by tools/progress_map.py --readme -->
-![88.3% of 13,600 functions are idiomatic C](docs/progress.svg)
+![88.9% of 13,600 functions are idiomatic C](docs/progress.svg)
 
 **Idiomatic C** reads like hand-written code. **Typed C** still passes some values the way the assembly did.
 **Register form** works on CPU registers, and **lifted only** is the automatic translation. Wireless-adapter code and
