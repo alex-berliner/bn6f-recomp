@@ -2694,99 +2694,53 @@ Next sub_80303FC(void) {
 }
 
 /* ── decompAndCopyMapTiles_8030472 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline void call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-}
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+void redraw_window_cells(MapTilesState200be70 *map_state);
 
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline void call_CopyWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-}
+enum {
+    BG_VRAM_BASE = 0x06000000,
+    BG_TILESET_COUNT = 2,
+    MAP_PALETTE_HEADER_BYTES = 4,
+    MAP_PALETTE_BYTES = 13 << 5 /* 13 palettes of 16 colours */
+};
 
-/* Decompresses and installs the current overworld map's graphics:
- *   1. copies the BG palette (0x1A0 bytes past its 4-byte header) to work RAM,
- *   2. LZ77-decompresses both BG tilesets into the scratch buffer and copies
- *      them to their VRAM offsets,
- *   3. copies the BG tilemap header, then decompresses the tile entries
- *      behind it into the same buffer,
- * and finally dispatches the map state's post-load callback. */
+/* One of the two tilesets at the start of a map's tileset data */
+typedef struct {
+    u32 WordCount;
+    u32 CompressedDataOffset; /* from the start of the tileset data */
+    u32 VRAMOffset;
+} MapBGTileset;
 
-#define BG_VRAM_BASE     0x6000000u
-#define BG_TILESET_COUNT 2
-#define PALETTE_BYTES    (13u << 5) /* 0x1A0 */
+/* A map's tilemap: a header that stays as it is, and the compressed tile ids */
+typedef struct {
+    u8 Header[12];
+    u8 CompressedIds[];
+} MapBGTilemap;
 
-/* register form: the callback is dispatched with `mov lr, pc; bx r0` and takes
- * its arguments from registers plain C cannot reach: the map state pointer in
- * r5, the tileset list base in r6, its end in r7, and the leftovers of the
- * last LZ77 SWI in r1-r3 (the original even passes the callback its own
- * address in r0). Right after it returns, the original pops r4-r7 and
- * r8/r9/r12; restoring guest registers around an opaque call cannot be
- * expressed in typed C, so the helper saves and restores them itself. */
-static void run_map_load_callback(u32 callback, u32 state, u32 tileset_base, u32 tileset_end, u32 swi_r1, u32 swi_r2,
-                                  u32 swi_r3) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
-
-    R0 = callback; /* the original branches to r0 holding its own address */
-    R1 = swi_r1;
-    R2 = swi_r2;
-    R3 = swi_r3;
-    R5 = state;
-    R6 = tileset_base;
-    R7 = tileset_end;
-    GUEST_CALL_ADDR(callback);
-
-    /* the original's pop {r4-r7} / pop {r1-r3} into r8/r9/r12 */
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    R8 = saved_r8;
-    R9 = saved_r9;
-    R12 = saved_r12;
-}
-
+/* Decompresses and installs the current overworld map's graphics: the palette, both BG tilesets and the tilemap. Then
+ * draws the BG window. The original does that through MapLoadCallback, which is the same function for every map
+ * (realWorldMapCallbackTable, internetMapCallbackTable). */
 void decomp_and_copy_map_tiles(void) {
+    copy_by_eight_words_CopyByEightWords(eMapTilesState200be70.PalettePtr + MAP_PALETTE_HEADER_BYTES, A_palette_3001960,
+                                         MAP_PALETTE_BYTES, 0);
 
-    /* BG palette: skip the 4-byte header, copy 0x1A0 bytes to work RAM. */
-    u32 palette_src = eMapTilesState200be70.PalettePtr + 4;
-    call_CopyByEightWords(palette_src, A_palette_3001960, PALETTE_BYTES);
-
-    /* Two BG tilesets (BG1, BG2): LZ77-decompress each into the scratch
-     * buffer, then copy the uncompressed data to its VRAM offset. */
-    u32 tileset_base = eMapTilesState200be70.TilesetPtr;
-    u32 tileset = tileset_base;
+    u32 tileset_data = eMapTilesState200be70.TilesetPtr;
+    const MapBGTileset *tilesets = (const MapBGTileset *)(uintptr_t)tileset_data;
     for (u32 i = 0; i < BG_TILESET_COUNT; i++) {
-        u32 comp_src = LD32(tileset + oMapBGTilesetHeader_CompressedDataOffset) + tileset_base;
-        bios_lz77_unpack((const void *)(uintptr_t)comp_src, A_eDecompBuffer2013A00);
-
-        u32 vram_dest = LD32(tileset + oMapBGTilesetHeader_VRAMOffset) + BG_VRAM_BASE;
-        u32 copy_bytes = LD32(tileset + oMapBGTilesetHeader_WordCount) << 2;
-        call_CopyByEightWords(A_eDecompBuffer2013A00, vram_dest, copy_bytes);
-
-        tileset += oMapBGTilesetHeader_Size;
+        bios_lz77_unpack((const void *)(uintptr_t)(tileset_data + tilesets[i].CompressedDataOffset),
+                         A_eDecompBuffer2013A00);
+        copy_by_eight_words_CopyByEightWords(A_eDecompBuffer2013A00, BG_VRAM_BASE + tilesets[i].VRAMOffset,
+                                             tilesets[i].WordCount * sizeof(u32), 0);
     }
 
-    /* BG tilemap: copy the plain header with CopyWords, then LZ77-decompress
-     * the tile entries following it into the buffer behind that header. */
-    Rec_decomp_and_copy_map_tiles_bg_desc *bg_desc =
-        G(Rec_decomp_and_copy_map_tiles_bg_desc, eMapTilesState200be70.MapBGDescriptorPtr);
-    u32 tilemap = bg_desc->unk_08;
-    call_CopyWords(tilemap, A_eDecompBuffer2013A00, oMapBGTilemapHeader_Size);
-    u32 tilemap_end = bios_lz77_unpack((const void *)(uintptr_t)(tilemap + oMapBGTilemapHeader_Size),
-                                       A_eDecompBuffer2013A00 + oMapBGTilemapHeader_Size);
+    const Rec_decomp_and_copy_map_tiles_bg_desc *bg_desc =
+        (const Rec_decomp_and_copy_map_tiles_bg_desc *)(uintptr_t)eMapTilesState200be70.MapBGDescriptorPtr;
+    const MapBGTilemap *tilemap = (const MapBGTilemap *)(uintptr_t)bg_desc->unk_08;
+    copy_words_CopyWords((uintptr_t)tilemap, A_eDecompBuffer2013A00, sizeof(tilemap->Header));
+    bios_lz77_unpack(tilemap->CompressedIds, A_eDecompBuffer2013A00 + sizeof(tilemap->Header));
 
-    /* Hand control to the map's post-load callback. */
-    run_map_load_callback(eMapTilesState200be70.MapLoadCallback, A_eMapTilesState200be70, tileset_base, tileset,
-                          tilemap_end, oMapBGTilemapHeader_Size, 0);
+    redraw_window_cells(&eMapTilesState200be70);
 }
 
 Next decompAndCopyMapTiles_8030472(void) {
@@ -3093,14 +3047,6 @@ Next bg_decompressAndQueueTiles(void) {
 
 /* ── getMapCellTileIds_80305E4 ── */
 
-typedef struct {
-    u32 first;              /* first layer's tile id */
-    u32 second;             /* second layer's tile id */
-    TilemapHeader *tilemap; /* tilemap the ids were read from */
-    u32 row_offset;         /* byte offset of the cell's row within a layer */
-    u32 row_bytes;          /* size of one row of a layer */
-} CellTileIds;
-
 /* Read one tile id from a tilemap layer (rows of u16 ids). */
 static u32 layer_tile_id(const TilemapHeader *tilemap, u32 layer_offset, u32 x, u32 row_offset) {
     const u16 *ids = (const u16 *)((const u8 *)tilemap + layer_offset);
@@ -3109,7 +3055,7 @@ static u32 layer_tile_id(const TilemapHeader *tilemap, u32 layer_offset, u32 x, 
 
 /* The tile ids of both layers at map cell (x, y).
  * A position off the map reads cell (0, 0) instead. */
-static CellTileIds map_cell_tile_ids_at(const MapTilesState200be70 *map_state, s32 x, s32 y) {
+CellTileIds map_cell_tile_ids_at(const MapTilesState200be70 *map_state, s32 x, s32 y) {
     CellTileIds cell;
     const TilemapHeader *tilemap;
 
@@ -3371,73 +3317,47 @@ Next ow_redrawTilemapAtCamera(void) {
 }
 
 /* ── redrawBGTileIdsWindowCellByCell_8030808 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2;
-} call_getMapCellTileIds_80305E4_result;
-/* register form: generated wrapper: getMapCellTileIds_80305E4 has no typed C interface yet */
-static inline call_getMapCellTileIds_80305E4_result call_getMapCellTileIds_80305E4(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(getMapCellTileIds_80305E4);
-    return (call_getMapCellTileIds_80305E4_result){R0, R2};
-}
+CellTileIds map_cell_tile_ids_at(const MapTilesState200be70 *map_state, s32 x, s32 y);
+SetBGTileIdsResult set_bg_tile_ids_blocks_1_and_2(u32 tileId1, u32 tileId2, u32 col, u32 row);
 
 enum {
     WINDOW_TILES = 32,  /* the BG window is 32x32 cells */
     WINDOW_HALF_X = 15, /* cells from the camera cell to the window's left edge */
-    WINDOW_HALF_Y = 10  /* cells from the camera cell to the window's top edge */
+    WINDOW_HALF_Y = 10, /* cells from the camera cell to the window's top edge */
+    PIXELS_PER_TILE_SHIFT = 3
 };
 
-/* Hand one looked-up cell to the window's cell-drawing callback.
- * r0/r2 = tile ids, r3/r4 = position in the 32x32 BG map; r8/r9 carry the
- * unwrapped camera-relative cell, which is also left behind on return. */
-static void draw_window_cell(u32 tile_ids0, u32 tile_ids1, u32 bg_x, u32 bg_y, u32 cell_x, u32 cell_y,
-                             u32 callback) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = tile_ids0;
-    R2 = tile_ids1;
-    R3 = bg_x;
-    R4 = bg_y;
-    R6 = callback;
-    R8 = cell_x;
-    R9 = cell_y;
-    GUEST_CALL_ADDR(callback);
-}
+/* A camera position in pixels; signed */
+typedef struct {
+    u8 pad_00[4];
+    s16 X;
+    s16 Y;
+} CameraPixels;
 
-/* Redraw every cell of the BG window around the camera.
- * Returns the camera's cell x, where each row starts. */
-u32 redraw_window_cells(u32 map_state) {
-    u32 camera = LD32(A_eToolkit + oToolkit_CameraPtr);
-    /* camera position in pixels is signed: the division by 8 keeps the sign */
-    u32 camera_cell_x = (s32)LDS16(camera + 4) >> 3;
-    u32 camera_cell_y = (s32)LDS16(camera + 6) >> 3;
+/* Redraw every cell of the BG window around the camera: the load callback of every map.
+ * The original draws each cell through map_state->PutTileCallback, which is the same function for
+ * every map (realWorldMapCallbackTable, internetMapCallbackTable). */
+void redraw_window_cells(MapTilesState200be70 *map_state) {
+    const CameraPixels *camera = (const CameraPixels *)eToolkit.CameraPtr;
+    s32 camera_cell_x = camera->X >> PIXELS_PER_TILE_SHIFT;
+    s32 camera_cell_y = camera->Y >> PIXELS_PER_TILE_SHIFT;
 
-    ST16(map_state + 4, camera_cell_x);
-    ST16(map_state + 6, camera_cell_y);
+    map_state->CameraTileX = camera_cell_x;
+    map_state->CameraTileY = camera_cell_y;
 
-    for (u32 row = 0; row < WINDOW_TILES; row++) {
-        u32 cell_y = camera_cell_y + row;
-
-        for (u32 column = 0; column < WINDOW_TILES; column++) {
-            u32 cell_x = camera_cell_x + column;
-            /* bytes 0 and 1 of the map state are the map's width and height in cells */
-            u32 map_x = cell_x - WINDOW_HALF_X + (LD8(map_state) >> 1);
-            u32 map_y = cell_y - WINDOW_HALF_Y + (LD8(map_state + 1) >> 1);
-            call_getMapCellTileIds_80305E4_result tiles = call_getMapCellTileIds_80305E4(map_x, map_y, map_state);
-
-            draw_window_cell(tiles.r0, tiles.r2, cell_x & (WINDOW_TILES - 1), cell_y & (WINDOW_TILES - 1), cell_x,
-                             cell_y, LD32(map_state + 0x18));
+    for (s32 cell_y = camera_cell_y; cell_y < camera_cell_y + WINDOW_TILES; cell_y++) {
+        for (s32 cell_x = camera_cell_x; cell_x < camera_cell_x + WINDOW_TILES; cell_x++) {
+            CellTileIds cell = map_cell_tile_ids_at(map_state, cell_x - WINDOW_HALF_X + (map_state->MapWidth >> 1),
+                                                    cell_y - WINDOW_HALF_Y + (map_state->MapHeight >> 1));
+            set_bg_tile_ids_blocks_1_and_2(cell.first, cell.second, cell_x & (WINDOW_TILES - 1),
+                                           cell_y & (WINDOW_TILES - 1));
         }
     }
-    return camera_cell_x;
 }
 
 /* redrawBGTileIdsWindowCellByCell_8030808(r5 = map tiles state) */
 Next redrawBGTileIdsWindowCellByCell_8030808(void) {
-    R3 = redraw_window_cells(R5);
-    R1 = WINDOW_TILES;
-    SET_FLAGS_CMP(WINDOW_TILES, WINDOW_TILES);
+    redraw_window_cells(G(MapTilesState200be70, R5));
     RETURN_TO_CALLER();
 }
 

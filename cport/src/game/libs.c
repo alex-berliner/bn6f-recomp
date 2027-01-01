@@ -17943,31 +17943,56 @@ static inline void call_STWI_init_Callback_S(void) {
     stwi_clear_callback();
 }
 
-/* STWI_init_all(r0 = owner, r1 = link slot address, r2 = mode).
- * Points the SIO work area at the owner, resets its state, sets the SIO
- * mode registers, then enables the SIO bit in IE with the master switch
- * off. Returns nothing. */
+enum {
+    STWI_COPY_INTR_TO_RAM = 1,    /* mode: run the SIO32 interrupt handler from RAM */
+    STWI_TX_PACKET_OFFSET = 0x74, /* send packet, after the receive packet */
+    STWI_INTR_CODE_OFFSET = 0xE8, /* RAM copy of the handler, or the work area if not copied */
+    STWI_WORK_AFTER_CODE_OFFSET = 0xA48,
+    STWI_MS_MODE_MASTER = 1,
+    STWI_RCNT_SIO_MODE = 0x100,
+    STWI_SIOCNT_32BIT_IRQ = 0x5003, /* 32-bit transfer, fast clock, interrupt enabled */
+    STWI_IE_SERIAL_STWI_init_all = 0x80
+};
+
+/* DMA3 control: enable, copy 0x4B0 halfwords of handler code. */
+#define STWI_INTR_COPY_DMA_CONTROL 0x800004B0
+
+/* The DMA3 register block, as this function uses it. */
+typedef struct {
+    u32 source;
+    u32 destination;
+    u32 control;
+} StwiDmaRegisters;
+
+/* STWI_init_all: points the SIO work area into the owner's buffer, resets its
+ * state, sets the SIO mode registers, then enables the SIO bit in IE with the
+ * master switch off. Returns nothing. */
 void stwi_init(u32 owner, u32 *link_slot, u32 mode) {
     Rec_stwi_init_work *work;
+    u32 work_address;
 
-    if ((u8)mode == 1) {
-        /* Mode 1 also sets up DMA3 for the link buffer. */
-        u32 link_buffer = owner + 0xE8;
-        *link_slot = link_buffer;
-        REG_DMA3SAD = A_IntrSIO32;
-        REG_DMA3DAD = link_buffer;
-        ST32(A_DMA3WordCount, 0x800004B0);
-        work = G(Rec_stwi_init_work, owner + 0xA48);
+    if ((u8)mode == STWI_COPY_INTR_TO_RAM) {
+        /* Copy the SIO32 interrupt handler into the owner's buffer with DMA3. */
+        volatile StwiDmaRegisters *dma3 = (volatile StwiDmaRegisters *)&REG_DMA3SAD;
+        u32 intr_code = owner + STWI_INTR_CODE_OFFSET;
+        *link_slot = intr_code;
+        dma3->source = A_IntrSIO32;
+        dma3->destination = intr_code;
+        dma3->control = STWI_INTR_COPY_DMA_CONTROL;
+        (void)dma3->control;
+        work_address = owner + STWI_WORK_AFTER_CODE_OFFSET;
     } else {
         *link_slot = A_IntrSIO32;
-        work = G(Rec_stwi_init_work, owner + 0xE8);
+        work_address = owner + STWI_INTR_CODE_OFFSET;
     }
+    /* The caller hands the buffer over as a number. */
+    work = G(Rec_stwi_init_work, work_address);
     pSTWIWork = (STWIWork *)work;
 
-    /* Set the back-pointers and clear the work struct's state fields. */
+    /* Set the packet pointers and clear the work area's state fields. */
     work->unk_28 = owner;
-    work->unk_24 = owner + 0x74;
-    work->unk_14 = 1;
+    work->unk_24 = owner + STWI_TX_PACKET_OFFSET;
+    work->unk_14 = STWI_MS_MODE_MASTER;
     work->unk_00 = 0;
     work->unk_04 = 0;
     work->unk_05 = 0;
@@ -17980,9 +18005,9 @@ void stwi_init(u32 owner, u32 *link_slot, u32 mode) {
     work->unk_15 = 0;
     work->unk_2C = 0;
 
-    /* Set the SIO mode select registers. */
-    REG_RCNT = 0x100;
-    ST16(A_SIOModeSelect_GeneralPurposeData - 0xC, 0x5003);
+    /* Set the SIO mode registers. */
+    REG_RCNT = STWI_RCNT_SIO_MODE;
+    REG_SIOCNT = STWI_SIOCNT_32BIT_IRQ;
 
     call_STWI_init_Callback_M();
     call_STWI_init_Callback_S();
@@ -17990,14 +18015,15 @@ void stwi_init(u32 owner, u32 *link_slot, u32 mode) {
     /* Enable the SIO bit in IE with the master switch off, then restore it. */
     {
         u16 ime_saved = REG_IME;
-        u16 ie = REG_IE;
+        u16 ie;
         REG_IME = 0;
-        REG_IE = ie | 0x80;
+        ie = REG_IE;
+        REG_IE = ie | STWI_IE_SERIAL_STWI_init_all;
         REG_IME = ime_saved;
     }
 }
 
-/* r4 is not written: the original restores its entry value with pop {r4}. */
+/* The original restores its one saved value on exit, so there is no result. */
 Next STWI_init_all(void) {
     stwi_init(R0, G(u32, R1), R2);
     RETURN_TO_CALLER();

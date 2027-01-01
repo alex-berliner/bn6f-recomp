@@ -420,7 +420,7 @@ enum { COMM_SIO_INTERRUPT = 0x18, COMM_LINK_STATE_INTERRUPT = 0x1C };
  * Saves the interrupt master enable, turns all interrupts off, sets the comm
  * flag, installs the SIO and link-state interrupt callbacks, then restores
  * the master enable. */
-static void install_comm_interrupt_handlers(void) {
+void install_comm_interrupt_handlers(void) {
     u16 saved_ime = REG_IME;
     REG_IME = 0;
     dword_3001D60 = TRUE;
@@ -535,16 +535,9 @@ enum {
 /* Set in a coordinate that lies outside the 32x32 map. */
 #define OFF_MAP_BITS (~0x1Fu)
 
-typedef struct {
-    u32 y;     /* final row counter */
-    u32 cell;  /* last cell byte offset; OFF_MAP_BITS if the last cell was off-map */
-    u32 x_end; /* x0 + width */
-    u32 y_end; /* y0 + height */
-} FillRectResult;
-
 /* Writes `tile` into every cell of a width x height rectangle at (x0, y0) of
  * the 32x32 tilemap on `layer`. Cells outside the 32x32 map are skipped. */
-static FillRectResult fill_tilemap_rect(u32 x0, u32 y0, u32 layer, u32 tile, u32 width, u32 height) {
+FillRectResult fill_tilemap_rect(u32 x0, u32 y0, u32 layer, u32 tile, u32 width, u32 height) {
     FillRectResult out;
     u16 *tilemap = (u16 *)((u8 *)eToolkit.iBGTileIdBlocks_Ptr + layer * TILEMAP_LAYER_STRIDE);
     u16 *entries = tilemap;
@@ -1656,137 +1649,212 @@ Next sprite_shellSortRecordsByField_3006A5E(void) {
 }
 
 /* ── textGfx_renderScriptToBuffer_3006B94 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r4, r5, r6;
-} call_chatbox_addOffsetToRow_result_textGfx_renderScriptToBuffer_3006B94;
-/* register form: generated wrapper: chatbox_addOffsetToRow has no typed C interface yet */
-static inline call_chatbox_addOffsetToRow_result_textGfx_renderScriptToBuffer_3006B94
-call_chatbox_addOffsetToRow_textGfx_renderScriptToBuffer_3006B94(u32 r1, u32 r2, u32 r4, u32 r5, u32 r6) {
-    R1 = r1;
-    R2 = r2;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(chatbox_addOffsetToRow);
-    return (call_chatbox_addOffsetToRow_result_textGfx_renderScriptToBuffer_3006B94){R0, R2, R4, R5, R6};
-}
+u32 chatbox_add_offset_to_row(const u32 *srcRow, u32 *dstRow);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+u32 increment_value(u32 value);
+TakeOrPadResult chatbox_take_pending_or_pad_rows(u32 value, u32 *dstRow, u32 clearedWord, s32 row, const u32 *srcRow,
+                                                 u32 lastPixelWord, u32 rowCount);
+u32 skip_tile_descriptor2(u32 descriptor);
+TileStep lookup_tile_step(Rec_lookup_tile_step_record *record, const u8 *step_sizes);
+ChatboxSkipResult chatbox_skip_rows(u32 scriptCursor, const u32 *srcRow, u32 *dstRow, s32 rowIndex, u32 rowCounter,
+                                    u32 lastRowValue);
+EntryAdvance advance_entry(const u8 *entry, u32 old_counter);
+u32 skip_descriptor_header(u32 descriptor);
+EntryAddress resolve_entry_address(Rec_resolve_entry_address_entry *entry);
+VariantPtr variant_offset_ptr(Rec_variant_offset_ptr_entry *entry, const u8 *variant_offsets);
+ScriptNumberResult chatbox_print_number(Rec_chatbox_print_number_descriptor *descriptor, u32 dst, u32 cursor, u32 slot,
+                                        u32 glyphTable, u32 printed);
+TileDescriptorSkip skip_tile_descriptor_by_type(Rec_skip_tile_descriptor_by_type_descriptor *descriptor);
+u32 skip_three_descriptors(u32 descriptor);
+GlyphCommandResult run_glyph_command(const GlyphCommand *command, const u32 *digit_rows, u32 *dst, u32 glyph_number);
+u32 queue_anim_data(Rec_queue_anim_data_anim *anim);
 
-#define SCRIPT_CHAR_EXTENDED 0xE4 /* two-byte character: 0xE4, n -> glyph 0xE4 + n */
-#define SCRIPT_FIRST_COMMAND 0xE5 /* bytes from here up are script commands */
+/* Script bytes: a glyph number, or a command from SCRIPT_END up */
+enum {
+    SCRIPT_CHAR_EXTENDED = 0xE4, /* two-byte character: 0xE4, n -> glyph 0xE4 + n */
+    SCRIPT_SKIP_1 = 0xE5,
+    SCRIPT_END = 0xE6, /* end of an inserted text, or of the script: the rest of the area is padded */
+    SCRIPT_SKIP_2 = 0xE7,
+    SCRIPT_SKIP_BY_KIND = 0xE8,
+    SCRIPT_NEW_LINE = 0xE9,
+    SCRIPT_SKIP_BY_KIND_RESTART = 0xEA,
+    SCRIPT_MOVE_PIXELS = 0xEC,
+    SCRIPT_SKIP_4 = 0xEE,
+    SCRIPT_JUMP = 0xEF,
+    SCRIPT_SKIP_BY_VARIANT = 0xF1,
+    SCRIPT_NUMBER = 0xF2,
+    SCRIPT_SKIP_BY_TYPE = 0xF5,
+    SCRIPT_SKIP_3 = 0xF6,
+    SCRIPT_GLYPHS = 0xFA,       /* an inserted text from a table, or a number */
+    SCRIPT_INSERT_FRAME = 0xFF, /* an inserted text from an animation frame */
+    SCRIPT_CHAR_EXTENDED_BYTES = 2,
+    GLYPH_WORDS = 16 /* an 8x16 glyph of 4-bit pixels */
+};
 
-/* Interpreter state shared with the script command handlers. */
+/* Where the renderer is in the script and in the tile buffer */
 typedef struct {
-    u32 script;  /* r0: next script byte */
-    u32 tiles;   /* r2: tile buffer write position */
-    u32 running; /* r3: a command clears this to end the script */
-    u32 r4;      /* r4-r6: text position state, also used by chatbox_addOffsetToRow */
-    u32 r5;
-    u32 r6;
-    u32 fontOffset; /* r8 */
-    u32 charCount;  /* r9 */
+    u8 *script;
+    u32 *tiles;
+    u32 running; /* 0 ends the script */
+    u32 column;  /* glyphs drawn on this line */
+    u32 drawn;   /* glyphs drawn in the whole area */
+    u32 left;    /* what the last command leaves in r7 */
+    u32 charCount;
 } ScriptRender;
 
-/* register form: the command handlers take and update the interpreter state in registers.
- * They are entered with r7 = the command table (its ROM address), which stays in r7
- * unless the handler changes it. */
-static void run_script_command(ScriptRender *state, u32 handler) {
-    R0 = state->script;
-    R1 = handler;
-    R2 = state->tiles;
-    R3 = state->running;
-    R4 = state->r4;
-    R5 = state->r5;
-    R6 = state->r6;
-    R7 = IWRAM_ROM(A_off_3006B18);
-    R8 = state->fontOffset;
-    R9 = state->charCount;
-    GUEST_CALL_ADDR(handler);
-    state->script = R0;
-    state->tiles = R2;
-    state->running = R3;
-    state->r4 = R4;
-    state->r5 = R5;
-    state->r6 = R6;
-    state->fontOffset = R8;
-    state->charCount = R9;
-}
-
-/* register form: the exit flags and r1-r3 are the transfer routine's when it runs,
- * otherwise the flags are those of the destination test */
-static void queue_rendered_tiles(u32 src, u32 dest, u32 end) {
-    R1 = dest;
-    SET_FLAGS_CMP(dest, 0);
-    if (dest != 0) {
-        R0 = src;
-        R2 = end - src;
-        R3 = A_QueueEightWordAlignedGFXTransfer + 1;
-        GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    }
-}
-
-/* Draw one glyph and advance to the next tile position. */
-static void draw_script_char(ScriptRender *state, u32 glyph) {
-    call_chatbox_addOffsetToRow_result_textGfx_renderScriptToBuffer_3006B94 row =
-        call_chatbox_addOffsetToRow_textGfx_renderScriptToBuffer_3006B94(glyph, state->tiles, state->r4, state->r5,
-                                                                         state->r6);
-
-    state->tiles = row.r2;
-    state->r4 = row.r4;
-    state->r5 = row.r5;
-    state->r6 = row.r6;
+/* Draw one glyph and advance to the next place in the tile buffer. */
+static void draw_script_char(ScriptRender *state, const u32 *glyphTiles, u32 glyph) {
+    chatbox_add_offset_to_row(&glyphTiles[glyph * GLYPH_WORDS], state->tiles);
+    state->tiles += GLYPH_WORDS;
+    state->column++;
+    state->drawn++;
     state->charCount++;
 }
 
-/* Render a text script into a tile buffer, then queue the tiles for transfer to vramDest
- * (if it is not 0). Returns the number of characters drawn. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-u32 render_script_to_buffer_textGfx_renderScriptToBuffer_3006B94(u8 *script, u32 buffer, u32 vramDest, u32 width,
-                                                                 u32 height, u32 r6, u32 fontOffset) {
-    /* the guest calls below take these registers from here */
-    R0 = (u32)(uintptr_t)script;
+/* Run the command at the script position. */
+static void run_script_command(ScriptRender *state, const u32 *glyphTiles) {
+    u8 *command = state->script;
+    u32 position = (uintptr_t)command;
+
+    state->left = (uintptr_t)text_script_commands_rom;
+    switch (*command) {
+    case SCRIPT_SKIP_1:
+        position = increment_value(position);
+        break;
+    case SCRIPT_END: {
+        TakeOrPadResult end = chatbox_take_pending_or_pad_rows(position, state->tiles, state->running, state->drawn,
+                                                               glyphTiles, state->left, 0);
+        position = end.value;
+        state->tiles = end.dstRow;
+        state->running = end.clearedWord;
+        state->column = end.cursor;
+        state->drawn = end.row;
+        state->left = end.lastPixelWord;
+        break;
+    }
+    case SCRIPT_SKIP_2:
+        position = skip_tile_descriptor2(position);
+        break;
+    case SCRIPT_SKIP_BY_KIND:
+        position = lookup_tile_step((Rec_lookup_tile_step_record *)command, byte_3006F84_rom).next;
+        break;
+    case SCRIPT_NEW_LINE: {
+        ChatboxSkipResult line =
+            chatbox_skip_rows(position, glyphTiles, state->tiles, state->column, state->drawn, state->left);
+        position = line.scriptCursor;
+        state->tiles += line.dstAdvance / sizeof(u32);
+        state->column = line.rowIndex;
+        state->drawn = line.rowCounter;
+        break;
+    }
+    case SCRIPT_SKIP_BY_KIND_RESTART:
+        /* the original reads the step size through a wrong address (docs/ORIGINAL_BUGS.md) */
+        position += byte_3006C9C_rom[command[1]];
+        state->column = 1;
+        break;
+    case SCRIPT_MOVE_PIXELS: {
+        EntryAdvance moved = advance_entry(command, state->running);
+        position = (uintptr_t)moved.next_entry;
+        state->running = moved.old_counter; /* a move from pixel 0 ends the script */
+        state->column = 1;
+        break;
+    }
+    case SCRIPT_SKIP_4:
+        position = skip_descriptor_header(position);
+        break;
+    case SCRIPT_JUMP:
+        position = resolve_entry_address((Rec_resolve_entry_address_entry *)command).address;
+        break;
+    case SCRIPT_SKIP_BY_VARIANT: {
+        VariantPtr skipped = variant_offset_ptr((Rec_variant_offset_ptr_entry *)command, byte_3006F58_rom);
+        position = skipped.data;
+        state->left = skipped.variant;
+        break;
+    }
+    case SCRIPT_NUMBER: {
+        ScriptNumberResult number =
+            chatbox_print_number((Rec_chatbox_print_number_descriptor *)command, (uintptr_t)state->tiles, state->column,
+                                 state->drawn, (uintptr_t)glyphTiles, state->charCount);
+        position = number.nextScript;
+        state->tiles = (u32 *)(uintptr_t)number.dst;
+        state->column = number.cursor;
+        state->drawn = number.slot;
+        state->charCount = number.printed;
+        state->left = number.count_or_last_word;
+        break;
+    }
+    case SCRIPT_SKIP_BY_TYPE: {
+        TileDescriptorSkip skipped =
+            skip_tile_descriptor_by_type((Rec_skip_tile_descriptor_by_type_descriptor *)command);
+        position = skipped.next_address;
+        state->left = skipped.type_index;
+        break;
+    }
+    case SCRIPT_SKIP_3:
+        position = skip_three_descriptors(position);
+        break;
+    case SCRIPT_GLYPHS: {
+        GlyphCommandResult glyphs =
+            run_glyph_command((const GlyphCommand *)command, glyphTiles, state->tiles, state->charCount);
+        position = glyphs.next;
+        state->tiles += glyphs.glyphs_drawn * GLYPH_WORDS;
+        state->column += glyphs.glyphs_drawn;
+        state->drawn += glyphs.glyphs_drawn;
+        state->charCount = glyphs.glyph_number;
+        break;
+    }
+    case SCRIPT_INSERT_FRAME: /* both kinds of the original's table do the same */
+        position = queue_anim_data((Rec_queue_anim_data_anim *)command);
+        break;
+    default: /* no such command: the original jumps to address 0 (docs/ORIGINAL_BUGS.md) */
+        state->running = 0;
+        break;
+    }
+    state->script = (u8 *)(uintptr_t)position;
+}
+
+/* Render a text script into a tile buffer of width by height glyphs, then queue the tiles for transfer to vramDest
+ * (if it is not 0). */
+RenderedText render_script_to_buffer(u8 *script, u32 buffer, u32 vramDest, u32 width, u32 height, u32 glyphTiles,
+                                     u32 fontOffset) {
     S200A220 *render = eToolkit.Unk200a220_Ptr;
-    ScriptRender state;
+    const u32 *glyphs = (const u32 *)(uintptr_t)glyphTiles;
+    ScriptRender state = {.script = script, .tiles = (u32 *)(uintptr_t)buffer, .running = 1};
 
     render->Unk_00 = width;
     render->Unk_01 = width * height;
-    render->PixelColorBase = LD32(IWRAM_ROM(A_dword_3006B84) + fontOffset);
+    render->PixelColorBase = font_color_bases_rom[fontOffset / sizeof(u32)];
     render->TextSlotIndex = 0;
     render->InsertDepth = 0;
 
-    state.script = (uintptr_t)script;
-    state.tiles = buffer;
-    state.running = 1;
-    state.r4 = 0;
-    state.r5 = 0;
-    state.r6 = r6;
-    state.fontOffset = fontOffset;
-    state.charCount = 0;
-
     while (state.running != 0) {
-        u32 code = LD8(state.script);
+        u32 code = *state.script;
 
-        if (code >= SCRIPT_FIRST_COMMAND) {
-            u32 handler = LD32(IWRAM_ROM(A_off_3006B18) + (code - SCRIPT_FIRST_COMMAND) * 4);
-            run_script_command(&state, handler);
+        if (code > SCRIPT_CHAR_EXTENDED) {
+            run_script_command(&state, glyphs);
         } else if (code == SCRIPT_CHAR_EXTENDED) {
-            draw_script_char(&state, LD8(state.script + 1) + SCRIPT_CHAR_EXTENDED);
-            state.script += 2;
+            draw_script_char(&state, glyphs, state.script[1] + SCRIPT_CHAR_EXTENDED);
+            state.script += SCRIPT_CHAR_EXTENDED_BYTES;
         } else {
-            draw_script_char(&state, code);
-            state.script += 1;
+            draw_script_char(&state, glyphs, code);
+            state.script++;
         }
     }
 
-    /* The last step was a command, so r4-r9 are already as the original leaves them. */
-    queue_rendered_tiles(buffer, vramDest, state.tiles);
-    return state.charCount;
+    if (vramDest != 0) {
+        queue_eight_word_transfer(buffer, vramDest, (uintptr_t)state.tiles - buffer);
+    }
+    return (RenderedText){state.charCount, state.column, state.drawn, glyphTiles, state.left};
 }
 
 /* textGfx_renderScriptToBuffer(r0 = script, r2 = tile buffer, r3 = VRAM dest or 0,
- * r4 = width, r5 = height, r6, r7 = font table offset) -> r0 = characters drawn */
+ * r4 = width, r5 = height, r6 = glyph tiles, r7 = font table offset) -> r0 = characters drawn, r4, r5, r7 */
 Next textGfx_renderScriptToBuffer_3006B94(void) {
-    R0 = render_script_to_buffer_textGfx_renderScriptToBuffer_3006B94(G(u8, R0), R2, R3, R4, R5, R6, R7);
+    RenderedText rendered = render_script_to_buffer(G(u8, R0), R2, R3, R4, R5, R6, R7);
+    R0 = rendered.glyph_count;
+    R4 = rendered.left_r4;
+    R5 = rendered.left_r5;
+    R7 = rendered.left_r7;
     RETURN_TO_CALLER();
 }
 
@@ -1824,7 +1892,7 @@ Next chatbox_addOffsetToRow(void) {
 /* ── sub_3006C38 ── */
 /* sub_3006C38: adds 1 to its argument and returns the result.
  * The original's flags (nz, c, v) are clobbered and no caller reads them. */
-static u32 increment_value(u32 value) {
+u32 increment_value(u32 value) {
     return value + 1;
 }
 
@@ -1845,21 +1913,11 @@ typedef struct {
     u32 PendingValue;
 } ChatboxPendingValueRecord;
 
-typedef struct {
-    u32 value;
-    u32 *dstRow;
-    u32 clearedWord;
-    u32 cursor;
-    s32 row;
-    u32 lastPixelWord;
-    u32 rowCount;
-} TakeOrPadResult;
-
 /* If an insert is pending, leave one insert level, step the text slot back and return the saved value.
  * Otherwise pad with copies of the first source row until the row counter reaches the state's
  * row count (signed compare). Values a path does not produce are returned as passed in. */
-static TakeOrPadResult chatbox_take_pending_or_pad_rows(u32 value, u32 *dstRow, u32 clearedWord, s32 row,
-                                                        const u32 *srcRow, u32 lastPixelWord, u32 rowCount) {
+TakeOrPadResult chatbox_take_pending_or_pad_rows(u32 value, u32 *dstRow, u32 clearedWord, s32 row, const u32 *srcRow,
+                                                 u32 lastPixelWord, u32 rowCount) {
     S200A220 *state = eToolkit.Unk200a220_Ptr;
     u32 pendingInserts = state->InsertDepth;
     TakeOrPadResult out;
@@ -1910,17 +1968,8 @@ u32 chatbox_add_offset_to_row(const u32 *srcRow, u32 *dstRow);
 
 enum { CHATBOX_ROW_WORDS_chatbox_skipRows = 16, CHATBOX_ROW_BYTES = 0x40 };
 
-typedef struct {
-    u32 scriptCursor;
-    u32 dstAdvance; /* bytes the output pointer moves forward */
-    u32 rowIndex;
-    u32 rowCounter;
-    u32 lastRowValue; /* result for the last skipped row */
-    u32 rowCount;
-} ChatboxSkipResult;
-
-static ChatboxSkipResult chatbox_skip_rows(u32 scriptCursor, const u32 *srcRow, u32 *dstRow, s32 rowIndex,
-                                           u32 rowCounter, u32 lastRowValue) {
+ChatboxSkipResult chatbox_skip_rows(u32 scriptCursor, const u32 *srcRow, u32 *dstRow, s32 rowIndex, u32 rowCounter,
+                                    u32 lastRowValue) {
     u8 rowCount = eToolkit.Unk200a220_Ptr->Unk_00;
     u32 dstAdvance = 0;
 
@@ -1979,16 +2028,10 @@ enum {
     ENTRY_SIZE = 3
 };
 
-/* Result of consuming one command entry. */
-typedef struct {
-    const u8 *next_entry; /* the entry after this one */
-    u32 old_counter;      /* counter 1C before the update, else the incoming value */
-} EntryAdvance;
-
 /* Entries whose type byte is 1 add their step count to two counters in the
  * toolkit's 200A220 block: counter 3C gains the step count and counter 1C gains
  * four times the step count. The cursor moves past the entry either way. */
-static EntryAdvance advance_entry(const u8 *entry, u32 old_counter) {
+EntryAdvance advance_entry(const u8 *entry, u32 old_counter) {
     EntryAdvance result;
     S200A220 *state;
     u32 steps;
@@ -2065,10 +2108,6 @@ typedef struct {
     u32 printed;            /* characters printed so far */
 } PrintState;
 
-typedef struct {
-    u32 nextScript, dst, cursor, slot, count_or_last_word, digits, printed;
-} PrintNumberResult;
-
 BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
 /* generated wrapper: memory_bcdConvert calls its typed function bcd_convert_memory_bcdConvert directly (C values, no guest registers) */
 static inline u32 call_bcd_convert_guest(u32 value) {
@@ -2110,8 +2149,8 @@ static void print_counted_char(PrintState *st, u32 offset) {
     st->count_or_last_word = st->printed;
 }
 
-static PrintNumberResult chatbox_print_number(Rec_chatbox_print_number_descriptor *descriptor, u32 dst, u32 cursor,
-                                              u32 slot, u32 glyphTable, u32 printed) {
+ScriptNumberResult chatbox_print_number(Rec_chatbox_print_number_descriptor *descriptor, u32 dst, u32 cursor, u32 slot,
+                                        u32 glyphTable, u32 printed) {
     PrintState st = {.dst = dst,
                      .cursor = cursor,
                      .slot = slot,
@@ -2173,7 +2212,7 @@ static PrintNumberResult chatbox_print_number(Rec_chatbox_print_number_descripto
         }
     }
 
-    PrintNumberResult out = {
+    ScriptNumberResult out = {
         .nextScript = (uintptr_t)(descriptor + 1), /* past this script command */
         .dst = st.dst,
         .cursor = st.cursor,
@@ -2186,7 +2225,7 @@ static PrintNumberResult chatbox_print_number(Rec_chatbox_print_number_descripto
 }
 
 Next chatbox_printNumber(void) {
-    PrintNumberResult out = chatbox_print_number(G(Rec_chatbox_print_number_descriptor, R0), R2, R4, R5, R6, R9);
+    ScriptNumberResult out = chatbox_print_number(G(Rec_chatbox_print_number_descriptor, R0), R2, R4, R5, R6, R9);
     R0 = out.nextScript, R2 = out.dst, R4 = out.cursor, R5 = out.slot, R7 = out.count_or_last_word, R8 = out.digits,
     R9 = out.printed;
     RETURN_TO_CALLER();
@@ -2203,22 +2242,8 @@ enum {
     GLYPH_ROW_BYTES = 0x40
 };
 
-/* A command in the glyph stream: its kind picks what is drawn. */
-typedef struct {
-    u8 Opcode;
-    u8 Kind;
-} GlyphCommand;
-
-/* What the command stream goes on with. */
-typedef struct {
-    u32 next;
-    u32 glyphs_drawn;
-    u32 glyph_number;
-} GlyphCommandResult;
-
 /* Run a command that draws a block from a table, or one of the script's numbers. */
-static GlyphCommandResult run_glyph_command(const GlyphCommand *command, const u32 *digit_rows, u32 *dst,
-                                            u32 glyph_number) {
+GlyphCommandResult run_glyph_command(const GlyphCommand *command, const u32 *digit_rows, u32 *dst, u32 glyph_number) {
     if (command->Kind == GLYPH_COMMAND_COPY_BLOCK) {
         return (GlyphCommandResult){copy_table_block((Rec_copy_table_block_request *)command), 0, glyph_number};
     }
@@ -2364,41 +2389,17 @@ Next chatbox_applyRowOffsets(void) {
 }
 
 /* ── sprite_dispatchAnimHandler ── */
-/* sprite_dispatchAnimHandler: 03006E7C-03006E98 THUMB, bn6f asm38.s:2898
- *
- * Reads the animation type byte at sprite+1 and calls that type's handler
- * through the table at A_off_3006E90 (one code address per type). The handler
- * gets r0 = sprite. The handler's results and flags are left in the registers
- * as the callee returns them, including r1, which still holds the handler's
- * code address unless the callee changes it. r3 and r7 are restored to their
- * entry values, as the original's pop does. */
+u32 queue_anim_data(Rec_queue_anim_data_anim *anim);
 
-/* Call a guest handler through its code address with r0 = sprite.
- * The original leaves the handler address in r1 for its bx, so r1 is set
- * the same way here and the callee's final r1 is what remains.
- * Returns r0 from the handler. */
-/* register form: calls a code address (mov lr, pc; bx r1) and must leave r1 as the handler address and restore r3 and r7 afterwards */
-static u32 call_anim_handler(u32 handler, u32 sprite) {
-    u32 saved_r3 = R3;
-    u32 saved_r7 = R7;
-    R0 = sprite;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-    R3 = saved_r3;
-    R7 = saved_r7;
-    return R0;
+/* Run an animation record by its kind, byte 1: the original's table off_3006E90 has the same function for both kinds.
+ * Returns where the script goes on. */
+static u32 run_anim_record(Rec_queue_anim_data_anim *anim) {
+    return queue_anim_data(anim);
 }
 
-/* Look up the handler for this sprite's animation type and run it. */
-static u32 dispatch_sprite_anim(Rec_dispatch_sprite_anim_sprite *sprite) {
-    u32 anim_type = sprite->unk_01;
-    u32 handler = LD32(IWRAM_ROM(A_off_3006E90) + anim_type * 4);
-    return call_anim_handler(handler, (u32)(uintptr_t)sprite);
-}
-
-/* sprite_dispatchAnimHandler(r0 = sprite) -> r0 (flags and other registers as the handler leaves them) */
+/* sprite_dispatchAnimHandler(r0 = animation record) -> r0 = where the script goes on */
 Next sprite_dispatchAnimHandler(void) {
-    R0 = dispatch_sprite_anim(G(Rec_dispatch_sprite_anim_sprite, R0));
+    R0 = run_anim_record(G(Rec_queue_anim_data_anim, R0));
     RETURN_TO_CALLER();
 }
 
@@ -2432,7 +2433,7 @@ static inline void call_copy_bytes_helper(u32 src, u32 dst, u32 count) {
     copy_bytes_backward(G(u8, src), G(u8, dst), count);
 }
 
-static u32 queue_anim_data(Rec_queue_anim_data_anim *anim) {
+u32 queue_anim_data(Rec_queue_anim_data_anim *anim) {
     S200A220 *state = &byte_200A220;
     SpriteQueueSlots *queue = (SpriteQueueSlots *)state;
 
@@ -2474,7 +2475,7 @@ Next sprite_queueAnimData(void) {
 enum { DESCRIPTOR_HEADER_SIZE = 4 };
 
 /* Skip the descriptor header: returns the pointer to the data that follows it. */
-static u32 skip_descriptor_header(u32 descriptor) {
+u32 skip_descriptor_header(u32 descriptor) {
     return descriptor + DESCRIPTOR_HEADER_SIZE;
 }
 
@@ -2492,14 +2493,8 @@ enum {
     INLINE_DATA_OFFSET = 3 /* inline data starts just past the index byte */
 };
 
-typedef struct {
-    u32 address;
-    u32 lhs;
-    u32 rhs;
-} EntryAddress;
-
 /* Resolve an entry to the absolute address of its data. */
-static EntryAddress resolve_entry_address(Rec_resolve_entry_address_entry *entry) {
+EntryAddress resolve_entry_address(Rec_resolve_entry_address_entry *entry) {
     EntryAddress out;
     u32 index = entry->unk_02;
 
@@ -2534,7 +2529,7 @@ enum { TILE_DESCRIPTOR_BYTES = 2 };
 
 /* sprite_skipTileDescriptor2_3006F42: step a tile-descriptor pointer past one
  * 16-bit descriptor (2 bytes) and return the advanced pointer. */
-static u32 skip_tile_descriptor2(u32 descriptor) {
+u32 skip_tile_descriptor2(u32 descriptor) {
     return descriptor + TILE_DESCRIPTOR_BYTES;
 }
 
@@ -2544,16 +2539,8 @@ Next sprite_skipTileDescriptor2_3006F42(void) {
 }
 
 /* ── get_variantOffsetPtr ── */
-/* Bytes to skip past an entry's header, indexed by its variant number. */
-#define VARIANT_OFFSET_TABLE IWRAM_ROM(A_byte_3006F58)
-
-typedef struct {
-    u32 data;    /* entry address advanced by the variant's offset */
-    u32 variant; /* variant number read from the entry's second byte */
-} VariantPtr;
-
 /* Read the entry's variant number and step the pointer by that variant's offset. */
-static VariantPtr variant_offset_ptr(Rec_variant_offset_ptr_entry *entry, const u8 *variant_offsets) {
+VariantPtr variant_offset_ptr(Rec_variant_offset_ptr_entry *entry, const u8 *variant_offsets) {
     VariantPtr result;
 
     result.variant = entry->unk_01;
@@ -2563,7 +2550,7 @@ static VariantPtr variant_offset_ptr(Rec_variant_offset_ptr_entry *entry, const 
 
 /* get_variantOffsetPtr(r0 = entry) -> r0 = offset pointer, r7 = variant */
 Next get_variantOffsetPtr(void) {
-    VariantPtr result = variant_offset_ptr(G(Rec_variant_offset_ptr_entry, R0), G(u8, VARIANT_OFFSET_TABLE));
+    VariantPtr result = variant_offset_ptr(G(Rec_variant_offset_ptr_entry, R0), byte_3006F58_rom);
     R0 = result.data;
     R7 = result.variant;
     RETURN_TO_CALLER();
@@ -2576,12 +2563,7 @@ Next get_variantOffsetPtr(void) {
  * The headers have no typed declaration for the size table, so its address is
  * still cast to a pointer here. Declaring byte_3006F6C as a byte table in the
  * headers is needed to remove that cast. */
-typedef struct {
-    u32 next_address; /* descriptor address advanced past this entry */
-    u32 type_index;   /* descriptor type, byte 1 of the descriptor */
-} TileDescriptorSkip;
-
-static TileDescriptorSkip skip_tile_descriptor_by_type(Rec_skip_tile_descriptor_by_type_descriptor *descriptor) {
+TileDescriptorSkip skip_tile_descriptor_by_type(Rec_skip_tile_descriptor_by_type_descriptor *descriptor) {
     u32 type_index = descriptor->unk_01;
     const u8 *size_by_type = byte_3006F6C;
     u32 skip_size = size_by_type[type_index];
@@ -2604,7 +2586,7 @@ enum {
 };
 
 /* Skip one tile descriptor: returns the descriptor position advanced past it. */
-static u32 skip_three_descriptors(u32 descriptor) {
+u32 skip_three_descriptors(u32 descriptor) {
     return descriptor + TILE_DESCRIPTOR_BYTES_sprite_skipTileDescriptor3_3006F70;
 }
 
@@ -2615,14 +2597,9 @@ Next sprite_skipTileDescriptor3_3006F70(void) {
 }
 
 /* ── sprite_lookupTileStepOffset_3006F74 ── */
-typedef struct {
-    u32 next; /* address of the record advanced by the step for its kind */
-    u32 kind; /* byte 1 of the record; handed back to the caller */
-} TileStep;
-
 /* Step past a sprite record: the step size (2 or 4 for the known kinds) is
  * looked up in the step table using the record's second byte. */
-static TileStep lookup_tile_step(Rec_lookup_tile_step_record *record, const u8 *step_sizes) {
+TileStep lookup_tile_step(Rec_lookup_tile_step_record *record, const u8 *step_sizes) {
     TileStep step;
 
     step.kind = record->unk_01;
@@ -4034,7 +4011,7 @@ u32 update_panel_parameters__object_updatePanelParameters(u32 panelX, u32 panelY
 enum { FIRST_PANEL_COLUMN = 1, FIRST_PANEL_ROW = 1, LAST_PANEL_COLUMN = 7, LAST_PANEL_ROW = 4 };
 
 /* Recompute the parameters of every battle panel, from the last row and column down to the first. */
-static void update_all_panel_parameters(void) {
+void update_all_panel_parameters(void) {
     for (u32 row = LAST_PANEL_ROW; row >= FIRST_PANEL_ROW; row--) {
         for (u32 column = LAST_PANEL_COLUMN; column >= FIRST_PANEL_COLUMN; column--) {
             update_panel_parameters__object_updatePanelParameters(column, row);

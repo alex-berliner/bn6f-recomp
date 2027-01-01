@@ -15069,12 +15069,12 @@ SubMenu *reset_battle_link_and_load_scene(SubMenu *entity, u32 stop_mode_arg_a, 
 
 /* beastLinkGate_reinitScene_812B708(r5 = entity, r9, r11 = link-mode arguments) -> r5 = entity */
 Next beastLinkGate_reinitScene_812B708(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7, saved_r11 = R11;
     SubMenu *entity = reset_battle_link_and_load_scene(G(SubMenu, R5), R9, R11);
     R5 = (u32)(uintptr_t)entity;
     R4 = saved_r4;
     R6 = saved_r6;
-    R7 = saved_r7;
+    R7 = saved_r7, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 
@@ -16177,288 +16177,126 @@ Next loc_812BA1C(void) {
 }
 
 /* ── camera_checkLinkConnectionType ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7, r10;
-} call_link_dispatchModeHandler_803EAE4_result_camera_checkLinkConnectionType;
-/* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
-static inline call_link_dispatchModeHandler_803EAE4_result_camera_checkLinkConnectionType
-call_link_dispatchModeHandler_803EAE4_camera_checkLinkConnectionType(u32 r3, u32 r4, u32 r6) {
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(link_dispatchModeHandler_803EAE4);
-    return (call_link_dispatchModeHandler_803EAE4_result_camera_checkLinkConnectionType){R0, R1, R2, R3, R4,
-                                                                                         R5, R6, R7, R10};
-}
-
+LinkFrameResult link_dispatch_mode_handler(void);
 LinkSyncRecord *copy_link_state_to_end(void);
-typedef struct {
-    u32 result;
-    bool c;
-    bool v;
-} call_camera_copyLinkStateToEnd_result;
-/* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
-static inline call_camera_copyLinkStateToEnd_result call_camera_copyLinkStateToEnd_camera_checkLinkConnectionType(
-    void) {
-    u32 result = (u32)(uintptr_t)copy_link_state_to_end();
-    return (call_camera_copyLinkStateToEnd_result){result, false, false};
-}
-
 LinkState *eLinkState_address(void);
-/* generated wrapper: link_getELinkStateAddress_803E8F8 calls its typed function eLinkState_address directly (C values, no guest registers) */
-static inline u32 call_link_getELinkStateAddress_803E8F8_camera_checkLinkConnectionType(void) {
-    return (u32)(uintptr_t)eLinkState_address();
-}
-
 LinkSyncRecord *get_link_state_unk38(void);
-/* generated wrapper: get_eLinkStateUnk38 calls its typed function get_link_state_unk38 directly (C values, no guest registers) */
-static inline u32 call_get_eLinkStateUnk38_camera_checkLinkConnectionType(void) {
-    return (u32)(uintptr_t)get_link_state_unk38();
-}
-
-typedef struct {
-    u32 r0, r2, r3, r6, r7;
-} call_sub_81323B0_result_camera_checkLinkConnectionType;
-/* register form: generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 has no typed C interface yet */
-static inline call_sub_81323B0_result_camera_checkLinkConnectionType call_sub_81323B0_camera_checkLinkConnectionType(
-    u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(link_storeRecordsAndGetCounterSlot_81323B0);
-    return (call_sub_81323B0_result_camera_checkLinkConnectionType){R0, R2, R3, R6, R7};
-}
-
+LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
 ModeCheckResult check_mode_or_link_state(void);
-/* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
-static inline u32 call_sub_803DD60_camera_checkLinkConnectionType(void) {
-    return check_mode_or_link_state().is_set;
-}
-
 LinkConnectionTypes read_link_connection_type(const LinkSyncRecord *base);
-typedef struct {
-    u32 first;
-    u32 second;
-    u32 cursor;
-} call_camera_readLinkConnectionType_result_camera_checkLinkConnectionType;
-/* generated wrapper: camera_readLinkConnectionType calls its typed function read_link_connection_type directly (C values, no guest registers) */
-static inline call_camera_readLinkConnectionType_result_camera_checkLinkConnectionType
-call_camera_readLinkConnectionType_camera_checkLinkConnectionType(Rec_link_players_ready_records *base) {
-    LinkConnectionTypes result = read_link_connection_type((LinkSyncRecord *)base);
-    return (call_camera_readLinkConnectionType_result_camera_checkLinkConnectionType){result.first, result.second,
-                                                                                      result.cursor};
-}
-
 u32 set_link_state_fields(SubMenu *linkState);
-typedef struct {
-    u32 result;
-    bool z;
-    bool n;
-} call_link_setStateFields_result_camera_checkLinkConnectionType;
-/* generated wrapper: link_setStateFields calls its typed function set_link_state_fields directly (C values, no guest registers) */
-static inline call_link_setStateFields_result_camera_checkLinkConnectionType
-call_link_setStateFields_camera_checkLinkConnectionType(SubMenu *linkState) {
-    u32 result = set_link_state_fields(linkState);
-    return (call_link_setStateFields_result_camera_checkLinkConnectionType){result, result == 0, (s32)result < 0};
-}
 
-#define LINK_MODE_SKIP     1    /* dispatcher result: nothing to check */
-#define LINK_MODE_FINISH   4    /* dispatcher result: just update the state fields */
-#define LINK_MODE_KEEP_END 0x10 /* mode bit: don't refresh the end copy of the link state */
-#define LINK_MODE_NO_CHECK 8    /* mode bit: skip the record check */
-#define NO_LINK_RECORDS    0xFFFFFFFF
-#define LINK_RECORD_SIZE   0x10
+enum {
+    PLAYER_COUNT_camera_checkLinkConnectionType = 2,
+    MATCH_COUNTDOWN_START = 8, /* halved once per record, and once more per matching mode id */
+    ONE_MODE_ID_MATCHED = 1,   /* countdown left when only one record has our mode id */
+    SINGLE_MISMATCH_PARAM = 2,
+    STEP_CONNECTED = 0x10
+};
 
 #define CONNECTION_TYPE_A 0x10
 #define CONNECTION_TYPE_B 8
 #define CONNECTION_TYPE_C 0x20
+#define NO_LINK_RECORDS   0xFFFFFFFF
 
-/* Registers this function leaves behind, plus the values that reproduce its flags:
- * C and V are those of (cv_lhs - cv_rhs), N and Z those of nz_value_camera_checkLinkConnectionType. */
+/* The values this function hands on to its caller besides memory. */
 typedef struct {
-    u32 r0, r1, r2, r3, r4, r6, r7;
-    u32 cv_lhs, cv_rhs;
-    u32 nz_value_camera_checkLinkConnectionType;
+    u32 status_or_records;   /* the link frame status, later the address of the records */
+    u32 link_address;        /* address of our link state */
+    u32 last_record_address; /* address of the second record */
 } LinkCheckResult;
 
-/* All flags as left by comparing lhs with rhs. */
-static void set_compare_flags(LinkCheckResult *out, u32 lhs, u32 rhs) {
-    out->cv_lhs = lhs;
-    out->cv_rhs = rhs;
-    out->nz_value_camera_checkLinkConnectionType = lhs - rhs;
-}
-
-/* Pick compare operands that produce the given carry and overflow flags. */
-static void set_carry_overflow(LinkCheckResult *out, bool carry, bool overflow) {
-    if (carry) {
-        out->cv_lhs = overflow ? 0x80000000 : 0;
-        out->cv_rhs = overflow ? 1 : 0;
-    } else {
-        out->cv_lhs = overflow ? 0x7FFFFFFF : 0;
-        out->cv_rhs = overflow ? 0xFFFFFFFF : 1;
-    }
-}
-
-/* Update the link state fields; N and Z come from that call, C and V stay as they were. */
-static void finish_with_state_fields(LinkCheckResult *out, SubMenu *state) {
-    call_link_setStateFields_result_camera_checkLinkConnectionType fields =
-        call_link_setStateFields_camera_checkLinkConnectionType(state);
-
-    out->r0 = fields.result;
-    out->nz_value_camera_checkLinkConnectionType = fields.z ? 0 : (fields.n ? 0x80000000 : 1);
-}
-
-/* Compare one reported connection type; the flags are left from this comparison. */
-static bool type_is(LinkCheckResult *out, u32 type, u32 expected) {
-    set_compare_flags(out, type, expected);
-    return type == expected;
-}
-
 /* Do both sides report a pair of connection types that fits our own type? */
-static bool connection_types_match(LinkCheckResult *out, Rec_link_players_ready_records *records, u32 ownType) {
-    bool isFirstSide = false;
-    call_camera_readLinkConnectionType_result_camera_checkLinkConnectionType types;
+static bool connection_types_match(const LinkSyncRecord *records, u32 own_type) {
+    bool is_first_side = check_mode_or_link_state().is_set;
+    LinkConnectionTypes types = read_link_connection_type(records);
 
-    out->r0 = call_sub_803DD60_camera_checkLinkConnectionType();
-    isFirstSide = out->r0 != 0;
-
-    types = call_camera_readLinkConnectionType_camera_checkLinkConnectionType(records);
-    out->r0 = types.first;
-    out->r1 = types.second;
-    out->r2 = types.cursor;
-
-    if (ownType == CONNECTION_TYPE_A) {
-        if (isFirstSide) {
-            return type_is(out, types.second, CONNECTION_TYPE_A) &&
-                   (type_is(out, types.first, CONNECTION_TYPE_A) || type_is(out, types.first, CONNECTION_TYPE_B));
+    if (own_type == CONNECTION_TYPE_A) {
+        if (is_first_side) {
+            return types.second == CONNECTION_TYPE_A &&
+                   (types.first == CONNECTION_TYPE_A || types.first == CONNECTION_TYPE_B);
         }
-        return type_is(out, types.first, CONNECTION_TYPE_A) &&
-               (type_is(out, types.second, CONNECTION_TYPE_A) || type_is(out, types.second, CONNECTION_TYPE_B));
+        return types.first == CONNECTION_TYPE_A &&
+               (types.second == CONNECTION_TYPE_A || types.second == CONNECTION_TYPE_B);
     }
-    if (ownType == CONNECTION_TYPE_B) {
-        if (isFirstSide) {
-            return type_is(out, types.first, CONNECTION_TYPE_A) && type_is(out, types.second, CONNECTION_TYPE_B);
+    if (own_type == CONNECTION_TYPE_B) {
+        if (is_first_side) {
+            return types.first == CONNECTION_TYPE_A && types.second == CONNECTION_TYPE_B;
         }
-        return type_is(out, types.second, CONNECTION_TYPE_A) && type_is(out, types.first, CONNECTION_TYPE_B);
+        return types.second == CONNECTION_TYPE_A && types.first == CONNECTION_TYPE_B;
     }
-    return type_is(out, types.second, CONNECTION_TYPE_C) && type_is(out, types.first, CONNECTION_TYPE_C);
+    return types.second == CONNECTION_TYPE_C && types.first == CONNECTION_TYPE_C;
 }
 
 /* Run the link mode handler, then verify the two link records against our link state
  * and the connection types they report. */
-static LinkCheckResult check_link_connection_type(u32 r3, u32 r4, u32 r6) {
-    LinkCheckResult out;
-    call_link_dispatchModeHandler_803EAE4_result_camera_checkLinkConnectionType handler =
-        call_link_dispatchModeHandler_803EAE4_camera_checkLinkConnectionType(r3, r4, r6);
-    u32 state = handler.r5;
-    u32 mode = handler.r0;
-    u32 linkState, record, lastRecord, mismatchBits, ownType;
-    call_sub_81323B0_result_camera_checkLinkConnectionType records;
+static LinkCheckResult check_link_connection_type(SubMenu *menu, LinkCheckResult out) {
+    u32 status = link_dispatch_mode_handler().status;
 
-    out.r0 = handler.r0;
-    out.r1 = handler.r1;
-    out.r2 = handler.r2;
-    out.r3 = handler.r3;
-    out.r4 = handler.r4;
-    out.r6 = handler.r6;
-    out.r7 = handler.r7;
-
-    if (mode == LINK_MODE_FINISH) {
-        set_compare_flags(&out, mode, LINK_MODE_FINISH);
-        finish_with_state_fields(&out, G(SubMenu, state));
+    if (status == LINK_FRAME_FAILED) {
+        set_link_state_fields(menu);
         return out;
     }
-    if (mode == LINK_MODE_SKIP) {
-        set_compare_flags(&out, mode, LINK_MODE_SKIP);
+    if (status == LINK_FRAME_WAITING) {
         return out;
     }
 
-    out.r4 = mode;
-    set_carry_overflow(&out, false, false);
-    if (!(mode & LINK_MODE_KEEP_END)) {
-        call_camera_copyLinkStateToEnd_result copy = call_camera_copyLinkStateToEnd_camera_checkLinkConnectionType();
-
-        out.r0 = copy.result;
-        set_carry_overflow(&out, copy.c, copy.v);
-        ST16(copy.result + 8, LD16(state + 0x26));
+    out.status_or_records = status;
+    if (!(status & LINK_FRAME_SKIP_SEND)) {
+        LinkSyncRecord *outgoing = copy_link_state_to_end();
+        outgoing->State = menu->CursorBPrev;
     }
-
-    out.r1 = LINK_MODE_NO_CHECK;
-    out.nz_value_camera_checkLinkConnectionType = mode & LINK_MODE_NO_CHECK;
-    if (mode & LINK_MODE_NO_CHECK) {
+    if (status & LINK_FRAME_SKIP_CHECK) {
         return out;
     }
 
-    linkState = call_link_getELinkStateAddress_803E8F8_camera_checkLinkConnectionType();
-    records = call_sub_81323B0_camera_checkLinkConnectionType(call_get_eLinkStateUnk38_camera_checkLinkConnectionType(),
-                                                              state);
-    out.r0 = records.r0;
-    out.r1 = NO_LINK_RECORDS;
-    out.r2 = records.r2;
-    out.r3 = records.r3;
-    out.r4 = records.r0;
-    out.r6 = linkState;
-    set_compare_flags(&out, records.r0, NO_LINK_RECORDS);
-    if (records.r0 == NO_LINK_RECORDS) {
+    const LinkState *link = eLinkState_address();
+    u32 counter = 0;
+    const LinkSyncRecord *records = scan_with_counter(get_link_state_unk38(), menu, &counter);
+    out.link_address = (uintptr_t)link;
+    if (records == NULL) {
+        out.status_or_records = NO_LINK_RECORDS;
         return out;
     }
+    out.status_or_records = (uintptr_t)records;
+    out.last_record_address = (uintptr_t)&records[PLAYER_COUNT_camera_checkLinkConnectionType - 1];
 
-    /* Check both records. mismatchBits is halved once per record, and once more
-     * if the record's halfword also matches, so it reaches 0 only if both do. */
-    record = records.r0;
-    lastRecord = record + LINK_RECORD_SIZE;
-    mismatchBits = 8;
-    out.r7 = lastRecord;
-    do {
-        out.r0 = record;
-        out.r1 = LD32(record + 4);
-        out.r2 = LD32(linkState + 0x1C);
-        out.r3 = mismatchBits;
-        set_compare_flags(&out, out.r1, out.r2);
-        if (out.r1 != out.r2) {
+    /* The countdown reaches 0 only if both records also carry our mode id. */
+    u32 countdown = MATCH_COUNTDOWN_START;
+    for (u32 i = 0; i < PLAYER_COUNT_camera_checkLinkConnectionType; i++) {
+        if (records[i].unk_04 != link->Unk_1c) {
             return out;
         }
-
-        mismatchBits >>= 1;
-        out.r1 = LD16(record + 2);
-        out.r2 = LD16(linkState + 0xA);
-        if (out.r1 == out.r2) {
-            mismatchBits >>= 1;
+        countdown >>= 1;
+        if (records[i].LinkModeId == link->LinkModeId) {
+            countdown >>= 1;
         }
+    }
 
-        record += LINK_RECORD_SIZE;
-    } while ((s32)record <= (s32)lastRecord);
-    out.r0 = record;
-    out.r3 = mismatchBits;
-
-    if (mismatchBits != 0) {
-        set_compare_flags(&out, mismatchBits, 1);
-        if (mismatchBits > 1) {
+    if (countdown != 0) {
+        if (countdown > ONE_MODE_ID_MATCHED) {
             return out;
         }
-        ST8(state + 0x10, 2);
-        finish_with_state_fields(&out, G(SubMenu, state));
+        menu->TextParam = SINGLE_MISMATCH_PARAM;
+        set_link_state_fields(menu);
         return out;
     }
 
-    ownType = LD16(state + 0x26);
-    out.r1 = ownType;
-    if (connection_types_match(&out, G(Rec_link_players_ready_records, records.r0), ownType)) {
-        ST8(state + 2, 0x10);
-        ST8(state + 0xC, 0);
-        ST8(state + 3, 0);
-        out.r0 = 0;
-        set_compare_flags(&out, 0, 0);
+    if (connection_types_match(records, menu->CursorBPrev)) {
+        menu->JumpOffset02 = STEP_CONNECTED;
+        menu->SubStateOffset = 0;
+        menu->JumpOffset03 = 0;
     }
     return out;
 }
 
 Next camera_checkLinkConnectionType(void) {
-    LinkCheckResult out = check_link_connection_type(R3, R4, R6);
-    R0 = out.r0, R1 = out.r1, R2 = out.r2, R3 = out.r3;
-    R4 = out.r4, R6 = out.r6, R7 = out.r7;
-    SET_FLAGS_CMP(out.cv_lhs, out.cv_rhs);
-    SET_FLAGS_NZ(out.nz_value_camera_checkLinkConnectionType);
+    u32 saved_r5 = R5;
+    LinkCheckResult out = check_link_connection_type(G(SubMenu, R5), (LinkCheckResult){R4, R6, R7});
+    R4 = out.status_or_records;
+    R5 = saved_r5;
+    R6 = out.link_address;
+    R7 = out.last_record_address;
     RETURN_TO_CALLER();
 }
 

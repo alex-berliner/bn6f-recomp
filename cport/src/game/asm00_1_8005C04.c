@@ -2273,7 +2273,7 @@ Next screenFade_stepGrayTwoSlots_800647C(void) {
  */
 
 u32 set_palette_slot(Palette20097a0 *slot, u32 priority, u32 source, u32 color_count, u32 palette_ptr);
-u32 step_color_cycle(Rec_step_color_cycle_object *object);
+ColorCycleResult advance_color_cycle(Rec_step_color_cycle_object *object);
 u32 teardown_transform_effect(Rec_teardown_transform_effect_effect *effect);
 
 enum {
@@ -2286,7 +2286,8 @@ enum {
     SECOND_FADE_SLOT = 0x13
 };
 
-FadeTickResult fade_tick(Rec_fade_tick_state *state) {
+/* slot_result is set by the last of these calls: set_palette_slot, step_color_cycle. */
+FadeTickResult fade_tick_with_slot_result(Rec_fade_tick_state *state, u32 *slot_result) {
     FadeTickResult result = {0, 0, 0};
     u32 end = state->unk_0A;
     u32 pos = state->unk_06 + (u32)state->unk_04;
@@ -2308,10 +2309,13 @@ FadeTickResult fade_tick(Rec_fade_tick_state *state) {
                      state->unk_08, color, state->unk_18, state->unk_10);
     u32 second_fill = set_palette_slot((Palette20097a0 *)ePalette20097a0 + state->unk_0C + SECOND_FADE_SLOT,
                                        state->unk_08, color, state->unk_1C, state->unk_14);
+    *slot_result = second_fill;
 
     switch (handler) {
     case FADE_HANDLER_STEP:
-        result.handler_value = step_color_cycle((Rec_step_color_cycle_object *)state);
+        ColorCycleResult cycle_result = advance_color_cycle((Rec_step_color_cycle_object *)state);
+        *slot_result = cycle_result.slot_result;
+        result.handler_value = cycle_result.mosaic_high;
         result.slot_kept_mask = KEEP_ALL_BITS; /* the step repaints its own slots */
         break;
     case FADE_HANDLER_END:
@@ -2324,12 +2328,18 @@ FadeTickResult fade_tick(Rec_fade_tick_state *state) {
     return result;
 }
 
+/* The same for callers that do not need slot_result. */
+FadeTickResult fade_tick(Rec_fade_tick_state *state) {
+    u32 slot_result = 0;
+    return fade_tick_with_slot_result(state, &slot_result);
+}
+
 /* fade_tick_80064BE(r5 = fade state block) */
 Next fade_tick_80064BE(void) {
     /* The original body runs between push {r4-r7,lr} / pop {r4-r7,pc}, so the
      * caller's r4, r6 and r7 must survive the calls inside. */
     u32 r4 = R4, r6 = R6, r7 = R7;
-    FadeTickResult result = fade_tick(G(Rec_fade_tick_state, R5));
+    FadeTickResult result = fade_tick_with_slot_result(G(Rec_fade_tick_state, R5), &R3);
     R3 = (R3 & result.slot_kept_mask) | result.slot_value;
     R4 = r4;
     R6 = r6;
@@ -2338,71 +2348,72 @@ Next fade_tick_80064BE(void) {
 }
 
 /* ── e_stepColorCycle ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: palette_fillSoftwareSlot_8002378 has no typed C interface yet */
-static inline void call_sub_8002378_e_stepColorCycle(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(palette_fillSoftwareSlot_8002378);
-}
+u32 set_palette_slot(Palette20097a0 *slot, u32 priority, u32 source, u32 color_count, u32 palette_ptr);
 
-/* Number of steps in the color cycle; the step counter stops advancing at the last one. */
-#define COLOR_CYCLE_STEPS 0x10
-/* Render dirty bit that requests a palette refresh. */
-#define RENDER_DIRTY_PALETTE 0x40
-/* Bit set in each of the three render layer control words. */
-#define RENDER_LAYER_FLAG 0x40
+enum {
+    COLOR_CYCLE_STEPS = 0x10, /* the step counter stops advancing at the last step */
+    FIRST_CYCLE_SLOT = 0x14,  /* software palette slot filled from the first palette */
+    SECOND_CYCLE_SLOT = 0x15, /* software palette slot filled from the second palette */
+    CYCLE_SLOT_PRIORITY = 0,
+    CYCLE_COLOR_COUNT = 0x10,
+    RENDER_DIRTY_PALETTE = 0x40, /* render dirty bit that requests a palette refresh */
+    RENDER_LAYER_FLAG = 0x40     /* bit set in each of the three render layer control words */
+};
+
+/* layout as this function uses it: the two layer control words of RenderInfo before BG3Control */
+typedef struct {
+    u8 pad_00[6];
+    u16 BG1Control;
+    u16 BG2Control;
+} RenderInfoLayerControls;
 
 /* Advance one step of an object's palette color cycle.
- * Blends both palettes (object +0x10 and +0x14) toward the cycle's current
- * target color, marks the palettes dirty, and advances the step counter
- * (object +0xD) until the last step.
- * It also flags the three render layers and writes the blend coefficient
- * word built from object +6.
- * Returns the last shifted nibble value, which the original leaves in r2. */
-u32 step_color_cycle(Rec_step_color_cycle_object *object) {
-    /* Blend palette slot 0x14, then 0x15, at the current step's intensity */
-    u32 step = object->unk_0D;
-    u32 intensity = byte_80065BC[step];
-    call_sub_8002378_e_stepColorCycle(0, intensity, 0x10, 0x14, object->unk_10);
+ * Fills two software palette slots from the object's two palettes using the
+ * current step's table value, marks the palettes dirty, and advances the step
+ * counter until the last step.
+ * It also flags three render layers and sets the mosaic size from the object's
+ * halfword at unk_06. */
+ColorCycleResult advance_color_cycle(Rec_step_color_cycle_object *object) {
+    ColorCycleResult result;
 
-    step = object->unk_0D;
-    intensity = byte_80065BC[step];
-    call_sub_8002378_e_stepColorCycle(0, intensity, 0x10, 0x15, object->unk_14);
+    set_palette_slot((Palette20097a0 *)ePalette20097a0 + FIRST_CYCLE_SLOT, CYCLE_SLOT_PRIORITY,
+                     byte_80065BC[object->unk_0D], CYCLE_COLOR_COUNT, object->unk_10);
+    result.slot_result = set_palette_slot((Palette20097a0 *)ePalette20097a0 + SECOND_CYCLE_SLOT, CYCLE_SLOT_PRIORITY,
+                                          byte_80065BC[object->unk_0D], CYCLE_COLOR_COUNT, object->unk_14);
 
     eRenderDirtyFlags = RENDER_DIRTY_PALETTE;
 
     /* Advance the cycle, holding at the last step */
-    u32 next_step = (u32)object->unk_0D + 1;
+    u32 next_step = object->unk_0D + 1;
     if (next_step < COLOR_CYCLE_STEPS) {
         object->unk_0D = next_step;
     }
 
     /* Flag the three render layer controls */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    ST16((uintptr_t)render_info + 6, LD16((uintptr_t)render_info + 6) | RENDER_LAYER_FLAG);
-    ST16((uintptr_t)render_info + 8, LD16((uintptr_t)render_info + 8) | RENDER_LAYER_FLAG);
-    render_info->BG3Control = render_info->BG3Control | RENDER_LAYER_FLAG;
+    RenderInfoLayerControls *layer_controls = (RenderInfoLayerControls *)render_info;
+    layer_controls->BG1Control |= RENDER_LAYER_FLAG;
+    layer_controls->BG2Control |= RENDER_LAYER_FLAG;
+    render_info->BG3Control |= RENDER_LAYER_FLAG;
 
-    /* Replicate the object's nibble into a blend coefficient word */
+    /* Replicate the object's nibble into the mosaic size */
     u32 nibble = object->unk_06 >> 4;
-    u32 high = nibble << 12;
-    u32 coefficients = nibble | (nibble << 8) | high;
-    render_info->MosaicSize = coefficients;
+    result.mosaic_high = nibble << 12;
+    render_info->MosaicSize = nibble | (nibble << 8) | result.mosaic_high;
 
-    return high;
+    return result;
 }
 
-/* e_stepColorCycle(r5 = object, r10 = toolkit) -> r2 (r3 left by the blend call) */
+/* Step the color cycle and return the top nibble part of the mosaic size. */
+u32 step_color_cycle(Rec_step_color_cycle_object *object) {
+    return advance_color_cycle(object).mosaic_high;
+}
+
+/* e_stepColorCycle(r5 = object, r10 = toolkit) -> r3 (from the second palette fill) */
 Next e_stepColorCycle(void) {
-    /* register form: the blend call's wrapper passes its 5th argument in r4,
-     * which the original saves and restores around its body (push/pop r4) */
-    u32 saved_r4 = R4;
-    R2 = step_color_cycle(G(Rec_step_color_cycle_object, R5));
-    R4 = saved_r4;
+    ColorCycleResult result = advance_color_cycle(G(Rec_step_color_cycle_object, R5));
+    R2 = result.mosaic_high;
+    R3 = result.slot_result;
     RETURN_TO_CALLER();
 }
 
@@ -2641,7 +2652,7 @@ static inline void call_enqueue_task(u32 src, u32 dest, u32 count, u32 control) 
 
 /* Set up the chatbox window from a 10-word request, build its diagonal edge
  * table and queue the transfer of that table to the Window 0 horizontal bounds. */
-static void init_chatbox_window(const u32 *request) {
+void open_chatbox_window(const u32 *request) {
     u32 *window_params = &dword_20096B0; /* consecutive words of the window state */
 
     call_zero_fill_words(A_unk_20096A0, CHATBOX_WINDOW_STATE_SIZE);
@@ -2665,7 +2676,7 @@ static void init_chatbox_window(const u32 *request) {
 /* chatbox_initWindowReqAndEnqueue(r0 = window request) */
 Next chatbox_initWindowReqAndEnqueue(void) {
     u32 saved_r5 = R5; /* the edge table builder changes r5 */
-    init_chatbox_window(G(u32, R0));
+    open_chatbox_window(G(u32, R0));
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }
@@ -2706,14 +2717,6 @@ enum {
     MARKER_SHAPE_Y = 0x37                /* second fixed byte of the shape buffer */
 };
 
-typedef struct {
-    u32 finished;   /* 1 once the travel counter reaches the end */
-    u32 travel;     /* travel counter that was compared against the end */
-    u32 size_vel;   /* size velocity after acceleration (16.16) */
-    u32 size_accel; /* size acceleration */
-    u32 size_limit; /* upper bound of the size (16.16) */
-} MarkerProjResult;
-
 /* The registers the original saves on the stack around its calls */
 typedef struct {
     u32 r4, r5, r6, r7, r8, r9, r12;
@@ -2730,7 +2733,7 @@ static inline u32 call_project_marker(Rec_project_object_to_screen_sub_8003694_o
 }
 
 /* Advance the overworld marker projectile by one frame and set up its effect. */
-static MarkerProjResult update_marker_proj(Rec_project_object_to_screen_sub_8003694_obj_ptr *position) {
+MarkerProjResult update_marker_proj(Rec_project_object_to_screen_sub_8003694_obj_ptr *position) {
     MarkerProjResult result;
 
     S200F3A0 *effect = eToolkit.Unk200f3a0_Ptr;
@@ -2812,20 +2815,16 @@ Next ow_updateMarkerProj(void) {
 
 /* ── sys_setByte20081B0To80SavingRegs_8006A5C ── */
 u32 set_busy_flag_byte(u32 *flag_address);
-/* generated wrapper: sys_setByte20081B0To80_8006910 calls its typed function set_busy_flag_byte directly (C values, no guest registers) */
-static inline void call_8006910_preserving_r4_r7(void) {
+
+/* Set the busy flag byte, for callers in other parts of the ROM. */
+void set_busy_flag(void) {
     u32 address = 0;
     set_busy_flag_byte(&address);
 }
 
-/* Run sys_setByte20081B0To80_8006910 on behalf of callers that need r4-r7 to survive it. */
-static void run_8006910_saving_registers(void) {
-    call_8006910_preserving_r4_r7();
-}
-
 /* sys_setByte20081B0To80SavingRegs_8006A5C() */
 Next sys_setByte20081B0To80SavingRegs_8006A5C(void) {
-    run_8006910_saving_registers();
+    set_busy_flag();
     RETURN_TO_CALLER();
 }
 
@@ -4794,50 +4793,32 @@ Next loc_8007204(void) {
 
 /* ── camera_resetToOrigin_8007338 ── */
 void map_tiles_reset_dimensions_to_default(void);
-/* generated wrapper: mapTiles_ResetDimensionsToDefault_80303E8 calls its typed function map_tiles_reset_dimensions_to_default directly (C values, no guest registers) */
-static inline void call_mapTiles_ResetDimensionsToDefault_80303E8(void) {
-    map_tiles_reset_dimensions_to_default();
-}
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
 
-typedef struct {
-    u32 cameraField14;
-    u32 mapNumber;
-    u32 savedValueA;
-    u32 savedValueB;
-    u32 savedValueC;
-    u32 savedValueD;
-    u32 savedValueE;
-    u32 toolkit;
-    u32 updateResult;
-    u32 savedValueF;
-} call_camera_init_802FF4C_result;
-
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result call_camera_init_802FF4C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+/* register form: camera_init leaves the camera's position source in the second result register, and its typed
+ * result (CameraSavedRegisters) does not carry that value. */
+static inline u32 call_camera_init_802FF4C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
     GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result){R1, R4, R5, R6, R7, R8, R9, R10, R11, R12};
+    return R1;
 }
 
-Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
-/* generated wrapper: camera_writeUnk03_14_80301b2 calls its typed function set_camera_shake_and_source directly (C values, no guest registers) */
-static inline void call_camera_writeUnk03_14_80301b2(u32 shakeEffectIndex, u32 positionSrcPtr) {
-    set_camera_shake_and_source((u8)shakeEffectIndex, positionSrcPtr);
-}
-
-enum { CAMERA_RESET_MAP_GROUP = 0xF0 };
+enum {
+    CAMERA_RESET_MAP_GROUP = 0xF0,
+    CAMERA_NO_SHAKE = 0,
+};
 
 /* Restore the default tile grid and snap the camera to the origin. */
 void camera_reset_to_origin(void) {
-    call_mapTiles_ResetDimensionsToDefault_80303E8();
+    map_tiles_reset_dimensions_to_default();
 
-    call_camera_init_802FF4C_result init = call_camera_init_802FF4C(0, 0, 0, CAMERA_RESET_MAP_GROUP, 0);
+    u32 position_source = call_camera_init_802FF4C(0, 0, 0, CAMERA_RESET_MAP_GROUP, 0);
 
-    call_camera_writeUnk03_14_80301b2(0, init.cameraField14);
+    set_camera_shake_and_source(CAMERA_NO_SHAKE, position_source);
 }
 
 Next camera_resetToOrigin_8007338(void) {
@@ -7060,10 +7041,10 @@ static inline call_battleObject_projectAndQueueSprites_8003E18_result call_battl
 typedef struct {
     u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
 } call_battle_renderObjectSprites_8004218_result;
-u32 render_object_sprites(u32 r3);
+void render_object_sprites(void);
 /* register form: generated wrapper: battle_renderObjectSprites_8004218 runs its typed function render_object_sprites directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_renderObjectSprites_8004218_result call_battle_renderObjectSprites_8004218(void) {
-    R3 = render_object_sprites(R3);
+    render_object_sprites();
     return (call_battle_renderObjectSprites_8004218_result){R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
@@ -8272,7 +8253,7 @@ Next battle_state_tick_8007CA0(void) {
 void sprite_set_render_flush_state(void);
 void sprite_resetPaletteCount(void);
 void update_sprites(void);
-u32 render_object_sprites(u32 r3);
+void render_object_sprites(void);
 void update_battle_sprites(void);
 void update_panels(void);
 void run_flagged_callbacks(u32 entry_r4);
@@ -8323,7 +8304,7 @@ static u32 run_battle_frame(Rec_run_battle_frame_state *state, u32 state_address
     sprite_set_render_flush_state();
     sprite_resetPaletteCount();
     update_sprites();
-    render_object_sprites(fade_slot);
+    render_object_sprites();
     update_battle_sprites();
     update_panels();
     run_flagged_callbacks(callback_arg);
@@ -8543,7 +8524,7 @@ void battle_request_state_transition(BattleState *battleState);
 void sprite_set_render_flush_state(void);
 void sprite_resetPaletteCount(void);
 void update_sprites(void);
-u32 render_object_sprites(u32 r3);
+void render_object_sprites(void);
 void update_battle_sprites(void);
 void update_panels(void);
 void run_flagged_callbacks(u32 entry_r4);
@@ -8563,7 +8544,7 @@ enum {
 
 /* Run one frame of the battle state machine: reset the FIFO, run the handler for the
  * current state phase, then draw and queue all sprites and OAM entries. */
-static void run_battle_state_frame(BattleState *battleState, u32 renderArg, u32 callbackArg) {
+static void run_battle_state_frame(BattleState *battleState, u32 callbackArg) {
     fifo_clearWriteCounter();
 
     /* The phase is a byte offset into the handler table, not a scaled index. */
@@ -8581,7 +8562,7 @@ static void run_battle_state_frame(BattleState *battleState, u32 renderArg, u32 
     sprite_set_render_flush_state();
     sprite_resetPaletteCount();
     update_sprites();
-    render_object_sprites(renderArg);
+    render_object_sprites();
     update_battle_sprites();
     update_panels();
     run_flagged_callbacks(callbackArg);
@@ -8599,7 +8580,7 @@ Next battle_runPhaseHandlerAndDraw_8007F4E(void) {
     u32 state_address = R5;
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
-    run_battle_state_frame(G(BattleState, R5), R3, R4);
+    run_battle_state_frame(G(BattleState, R5), R4);
     R5 = state_address;
     R6 = saved_r6;
     R7 = saved_r7;

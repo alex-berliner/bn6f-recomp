@@ -80,15 +80,22 @@ typedef struct {
     s32 x, y, y_first;
 } ScreenPos;
 
+/* Floor height under the object. Rare, so it stays out of IWRAM; the modifier handlers it runs change r4-r9. */
+COLD_PATH static u32 floor_height(u32 pos) {
+    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7, r8 = R8, r9 = R9, r12 = R12;
+    R0 = pos;
+    GUEST_CALL(checkZCoordModifiers_8031612);
+    R4 = r4, R5 = r5, R6 = r6, R7 = r7, R8 = r8, R9 = r9, R12 = r12;
+    return R0;
+}
+
 /* Isometric camera (sprite_projectWorldToScreen_300631C): screen x from x+y, screen y from (y-x)/2
  * minus height. The first piece may use a separate height (e.g. a shadow on
  * the floor below a jumping object). */
 IWRAM_HELPER static ScreenPos project_iso(u32 pos, Rec_palette_slot_spr *spr) {
     u32 z_first;
     if (!(U8((u32)(uintptr_t)spr + SPR_FLAGS) & 4)) {
-        R0 = pos;
-        GUEST_CALL(checkZCoordModifiers_8031612); /* floor height under the object */
-        z_first = R0 << 16;
+        z_first = floor_height(pos) << 16;
     } else {
         z_first = U32(pos + POS_Z);
     }
@@ -140,9 +147,9 @@ static inline int on_screen(s32 x, s32 y, u32 scroll) {
     return x >= (s32)scroll - 0x40 && x < (s32)scroll + 0x131 && y >= -0x20 && y < 0xC1;
 }
 
-/* sprite_projectAndCull(r0 = position, r5 = object) */
-IWRAM_CODE Next sprite_projectAndCull(void) {
-    u32 obj = R5, pos = R0;
+/* Project the object's position to the screen and mark which pieces of its frame are on screen. */
+IWRAM_CODE void project_and_cull_sprite(const void *position, void *object) {
+    u32 obj = (u32)(uintptr_t)object, pos = (u32)(uintptr_t)position;
     u32 obj_flags = U8(obj + OBJ_FLAGS);
     u32 mirror = U8(CAMERA_SCROLL);
     Rec_palette_slot_spr *spr = sprite_of(G(OWPlayerObject, obj));
@@ -186,8 +193,15 @@ IWRAM_CODE Next sprite_projectAndCull(void) {
     }
     U8((u32)(uintptr_t)spr + SPR_FLAGS) = (u8)flags;
     U32((u32)(uintptr_t)spr + SPR_PIECE_MASK) = visible;
+}
+
+/* sprite_projectAndCull(r0 = position, r5 = object) */
+Next sprite_projectAndCull(void) {
+    project_and_cull_sprite(G(void, R0), G(void, R5));
     RETURN_TO_CALLER();
 }
+
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
 /* ── tiles ───────────────────────────────────────────────────────────── */
 
@@ -267,15 +281,15 @@ IWRAM_HELPER static u32 palette_slot(Rec_palette_slot_spr *spr) {
     return (u32)i;
 }
 
-/* sprite_ensureGfxResident(r0 = tile allocator index, r5 = object) */
-IWRAM_CODE Next sprite_ensureGfxResident(void) {
-    u32 obj = R5, which = R0;
+/* Make sure the tiles and the palette of the object's sprite are loaded; `which` is the sprite group's tile allocator. */
+IWRAM_CODE void ensure_sprite_gfx_resident(u32 which, void *object) {
+    u32 obj = (u32)(uintptr_t)object;
     Rec_palette_slot_spr *spr = sprite_of(G(OWPlayerObject, obj));
     u32 flags = U8((u32)(uintptr_t)spr + SPR_FLAGS) & ~0x10u;
     U8((u32)(uintptr_t)spr + SPR_FLAGS) = (u8)flags;
     if (!(flags & 2)) {
         U32((u32)(uintptr_t)spr + SPR_UPLOADED) = 0;
-        RETURN_TO_CALLER();
+        return;
     }
     /* every entry of the allocator table is dword_200F350 */
     u32 alloc = U32(IWRAM_ROM(TILE_ALLOCATORS) + which * 4);
@@ -294,22 +308,47 @@ IWRAM_CODE Next sprite_ensureGfxResident(void) {
         if ((s32)(next - FIRST_ALLOC_TILE + tiles) >= (s32)U16(SPRITE_LIMITS + 2)) {
             U8((u32)(uintptr_t)spr + SPR_FLAGS) |= 0x10; /* out of OBJ VRAM: skip this frame */
             U32((u32)(uintptr_t)spr + SPR_UPLOADED) = 0;
-            RETURN_TO_CALLER();
+            return;
         }
         tile_cache_add(gfx, next);
         U16((u32)(uintptr_t)spr + SPR_TILE) = (u16)next;
         U16(alloc) = (u16)(next + tiles);
         if (U32((u32)(uintptr_t)spr + SPR_UPLOADED) != gfx) {
             U32((u32)(uintptr_t)spr + SPR_UPLOADED) = gfx;
-            R0 = gfx + 4;
-            R1 = OBJ_VRAM + U16((u32)(uintptr_t)spr + SPR_TILE) * 32;
-            R2 = U32(gfx);
-            GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+            queue_eight_word_transfer(gfx + 4, OBJ_VRAM + U16((u32)(uintptr_t)spr + SPR_TILE) * 32, U32(gfx));
         }
     }
     if ((U8((u32)(uintptr_t)spr + SPR_ATTR2_HI) & 0xF0) < 0xF0 && !(U8((u32)(uintptr_t)spr + SPR_FLAGS) & 0x10)) {
         u32 slot = palette_slot(spr);
         U8((u32)(uintptr_t)spr + SPR_ATTR2_HI) = (u8)((U8((u32)(uintptr_t)spr + SPR_ATTR2_HI) & ~0xF0u) | slot << 4);
     }
+}
+
+/* sprite_ensureGfxResident(r0 = tile allocator index, r5 = object) */
+Next sprite_ensureGfxResident(void) {
+    ensure_sprite_gfx_resident(R0, G(void, R5));
     RETURN_TO_CALLER();
+}
+
+/* ── one object's sprite, per frame ──────────────────────────────────── */
+
+enum { OBJECT_ACTIVE = 1, OBJECT_VISIBLE = 2, OBJECT_LAYER = 2 };
+
+void queue_sprite_frame_pieces(u32 layer, u32 list_bias, ObjectSprite *sprite);
+
+/* What every object list does for each of its objects. A visible one is projected, has its graphics loaded and its
+ * pieces queued for OAM. An invisible one forgets its loaded graphics, and is still projected while it is active. */
+void draw_object_sprite(u8 *object, const void *position, ObjectSprite *sprite, u32 group, u32 list_bias) {
+    u32 flags = *object; /* the object's first byte */
+
+    if (flags & OBJECT_VISIBLE) {
+        project_and_cull_sprite(position, object);
+        ensure_sprite_gfx_resident(group, object);
+        queue_sprite_frame_pieces(OBJECT_LAYER, list_bias, sprite);
+    } else {
+        sprite->SpriteRenderDataPtr = 0;
+        if (flags & OBJECT_ACTIVE) {
+            project_and_cull_sprite(position, object);
+        }
+    }
 }

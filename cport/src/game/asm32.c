@@ -35768,8 +35768,8 @@ Next battleObject_tickStateAndRefreshAnim_8118FE4(void) {
 /* ── battle_dispatchEventScript_8119018 ── */
 u32 battle_getPlayerCurState(u32 playerIndex);
 u8 *lookup_table_entry(u32 index);
-u32 render_script_to_buffer_textGfx_renderScriptToBuffer_3006B94(u8 *script, u32 buffer, u32 vramDest, u32 width,
-                                                                 u32 height, u32 r6, u32 fontOffset);
+RenderedText render_script_to_buffer(u8 *script, u32 buffer, u32 vramDest, u32 width, u32 height, u32 glyphTiles,
+                                     u32 fontOffset);
 
 enum {
     OBJECT_STATE_EVENT_SCRIPT = 4, /* value the object takes while its event script is dispatched */
@@ -35792,8 +35792,8 @@ void do_battle_event_script(Rec_do_battle_event_script_object *object) {
     u32 playerState = battle_getPlayerCurState(slot);
     u8 *script = lookup_table_entry(playerState >> 4);
 
-    render_script_to_buffer_textGfx_renderScriptToBuffer_3006B94(
-        script, textBuffer, vramDest, SCRIPT_TEXT_WIDTH, SCRIPT_TEXT_HEIGHT, A_dword_86B7AE0, SCRIPT_FONT_OFFSET);
+    render_script_to_buffer(script, textBuffer, vramDest, SCRIPT_TEXT_WIDTH, SCRIPT_TEXT_HEIGHT, A_dword_86B7AE0,
+                            SCRIPT_FONT_OFFSET);
 }
 
 /* battle_dispatchEventScript_8119018(r5 = battle object ptr) */

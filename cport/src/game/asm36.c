@@ -3172,10 +3172,10 @@ static void init_scenario_scene(SubMenu *scene, u32 stop_mode_arg_a, u32 stop_mo
 /* Thin adapter: arguments come from the registers, results and flags are
  * left by the callees. */
 Next battle_initScenarioScene(void) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6,
-        kept_r7 = R7; /* the typed functions called below use them for their guest calls */
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7,
+        kept_r11 = R11; /* the typed functions called below use them for their guest calls */
     init_scenario_scene(G(SubMenu, R5), R9, R11, LR);
-    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7;
+    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7, R11 = kept_r11;
     RETURN_TO_CALLER();
 }
 
@@ -8144,7 +8144,7 @@ void save_menu_update_SaveMenuUpdate8132C68(SubMenu *menu_state) {
     call_saveMenuTextGfx_8132F4C_SaveMenuUpdate8132C68();
 }
 
-/* sub_8132C68(r5 = menu state, r10 = as on entry) -> r5 r8 r9 r10 r11 r12 (left by the callee) */
+/* SaveMenuUpdate8132C68(r5 = menu state) */
 Next SaveMenuUpdate8132C68(void) {
     save_menu_update_SaveMenuUpdate8132C68(G(SubMenu, R5));
     RETURN_TO_CALLER();
@@ -22762,7 +22762,7 @@ typedef struct {
     bool c, v;
 } call_chatbox_runScript_result;
 
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+/* register form: the result carries back registers that chatbox_runScript_impl does not return */
 static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
@@ -22771,15 +22771,8 @@ static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r
         R1, R2, R3, R4, G(OverworldNPCObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-/* RunTextScriptNaviCustDialog:
- * Runs the fixed NaviCust dialog script in the chatbox. The archive pointer is
- * the constant TextScriptNaviCustDialog. The chatbox context is the toolkit,
- * which chatbox_runScript uses directly.
- * Callers read back the tile base, dialog state, text cursor and transfer values
- * that chatbox_runScript leaves behind. */
-
-/* Load the NaviCust dialog archive and hand it to the chatbox script runner,
- * returning the callee's resulting chatbox values to the caller. */
+/* Run one script of the fixed NaviCust dialog archive in the chatbox, and hand
+ * the values the caller reads back afterwards on to it. */
 NaviCustDialogResult run_navicust_dialog(u32 script_idx) {
     call_chatbox_runScript_result res = call_chatbox_runScript(A_TextScriptNaviCustDialog, script_idx);
 
@@ -26515,10 +26508,7 @@ static inline void call_sprite_initPlacementSettings(void) {
     init_placement_settings();
 }
 
-/* register form: generated wrapper: copy_8002668 has no typed C interface yet */
-static inline void call_copy_8002668(void) {
-    GUEST_CALL(copy_8002668);
-}
+void copy_chatbox_blocks(void);
 
 void set_map_tiles_size_64(void);
 /* generated wrapper: t3_setMapTilesSize64 calls its typed function set_map_tiles_size_64 directly (C values, no guest registers) */
@@ -26526,29 +26516,22 @@ static inline void call_t3_setMapTilesSize64(void) {
     set_map_tiles_size_64();
 }
 
-typedef struct {
-    u32 r5, r6, r7, r8, r9, r12;
-} call_decompressCoordEventData_8030aa4_result;
-/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
-static inline call_decompressCoordEventData_8030aa4_result call_decompressCoordEventData_8030aa4(u32 r0, u32 r1) {
+/* register form: the typed loader takes the caller's saved register values, which this void(void) function has no C source for */
+static inline void call_decompressCoordEventData_8030aa4(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result){R5, R6, R7, R8, R9, R12};
 }
 
-typedef struct {
-    u32 r1, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_camera_init_802FF4C_result;
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result call_camera_init_802FF4C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+/* register form: the position source left behind by camera setup is not part of the typed camera_init result */
+static inline u32 call_camera_init_802FF4C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R4 = r4;
     GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result){R1, R5, R6, R7, R8, R9, R10, R11, R12};
+    return R1;
 }
 
 Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
@@ -26593,14 +26576,7 @@ static inline void call_eventFlags_ClearRangeAt2C8_802F0F4(void) {
     clear_event_flag_range_eventFlags_ClearRangeAt2C8_802F0F4();
 }
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7;
-} call_cutscene_forceEndCurrent_8036EFE_result;
-/* register form: generated wrapper: cutscene_forceEndCurrent_8036EFE has no typed C interface yet */
-static inline call_cutscene_forceEndCurrent_8036EFE_result call_cutscene_forceEndCurrent_8036EFE(void) {
-    GUEST_CALL(cutscene_forceEndCurrent_8036EFE);
-    return (call_cutscene_forceEndCurrent_8036EFE_result){R3, R4, R5, R6, R7};
-}
+EventFlagByte cutscene_force_end_current_cutscene_forceEndCurrent_8036EFE(void);
 
 CutsceneState *clear_cutscene_script_pos_if_magic(void);
 /* generated wrapper: clearCutsceneScriptPosIfMagicValue0x1_8036F24 calls its typed function clear_cutscene_script_pos_if_magic directly (C values, no guest registers) */
@@ -26614,15 +26590,16 @@ static inline void call_clearBattleStateIfEvent1708Pending_809F90C(void) {
     clear_battle_state_if_pending();
 }
 
-/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
-static inline void call_FreeAllObjectsOfSpecifiedTypes_ow_initCreditsOverworld(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-}
+u32 free_object_types(u32 type_mask);
+
+enum {
+    CREDITS_EVENT_MAP_GROUP = 0,
+    CREDITS_EVENT_MAP_NUMBER = 2,
+    CREDITS_CAMERA_MAP_GROUP = 0xD0,
+    CREDITS_CAMERA_MAP_NUMBER = 0,
+    CREDITS_CAMERA_SHAKE_NONE = 0,
+    CREDITS_FREED_OBJECT_TYPE_MASK = 0x25
+};
 
 /* Reset the overworld for the credits: clear the game-state pointer slot, reset the
  * scene, graphics, camera and event/cutscene state, then free the object pools. */
@@ -26634,15 +26611,14 @@ void init_credits_overworld(void) {
     call_resetAllGraphicsState_8005F40();
     call_runSetupStepAndClearWorkArea_8005F6C();
     call_sprite_initPlacementSettings();
-    call_copy_8002668();
+    copy_chatbox_blocks();
     call_t3_setMapTilesSize64();
 
-    /* movflag EVENT_2: map group 0, map number 2 */
-    call_decompressCoordEventData_8030aa4(0, 2);
+    call_decompressCoordEventData_8030aa4(CREDITS_EVENT_MAP_GROUP, CREDITS_EVENT_MAP_NUMBER);
 
-    /* Camera at the origin; r3 = 0xD0 and r4 = 0 are the map arguments. */
-    call_camera_init_802FF4C_result cam = call_camera_init_802FF4C(0, 0, 0, 0xD0, 0);
-    call_camera_writeUnk03_14_80301b2(0, cam.r1);
+    /* Camera at the origin; its position source comes from the camera setup. */
+    u32 position_source = call_camera_init_802FF4C(0, 0, 0, CREDITS_CAMERA_MAP_GROUP, CREDITS_CAMERA_MAP_NUMBER);
+    call_camera_writeUnk03_14_80301b2(CREDITS_CAMERA_SHAKE_NONE, position_source);
     call_SetCameraXYZ(0, 0, 0);
 
     call_zeroFill_80024A2();
@@ -26651,14 +26627,11 @@ void init_credits_overworld(void) {
     call_eventflags_ClearTwoHalfwordsAt2DE_802F0D8();
     call_eventFlags_ClearRangeAt2C8_802F0F4();
 
-    /* The free call takes r4-r7 as left by the cutscene call; the two
-     * script clears below leave them unchanged. */
-    call_cutscene_forceEndCurrent_8036EFE_result cutscene = call_cutscene_forceEndCurrent_8036EFE();
+    cutscene_force_end_current_cutscene_forceEndCurrent_8036EFE();
     call_clearCutsceneScriptPosIfMagicValue0x1_8036F24();
     call_clearBattleStateIfEvent1708Pending_809F90C();
 
-    call_FreeAllObjectsOfSpecifiedTypes_ow_initCreditsOverworld(0x25, cutscene.r4, cutscene.r5, cutscene.r6,
-                                                                cutscene.r7);
+    free_object_types(CREDITS_FREED_OBJECT_TYPE_MASK);
 }
 
 Next ow_initCreditsOverworld(void) {
@@ -26680,7 +26653,7 @@ void init_frame_palette_group_record(void);
 void draw_npc_sprites(void);
 void finalize_battle_sprite_group_queue(void);
 void finish_sprite_group(void);
-u32 queue_overworld_map_object_sprites(void);
+void queue_overworld_map_object_sprites(void);
 
 /* Per-frame overworld update: clear interaction areas, update every object,
  * check interactions, set up the camera and palettes, draw, then queue sprites.

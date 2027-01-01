@@ -12,10 +12,6 @@
   "battle_panels.c:draw_panel_strip": {"guest_call": 1, "regs": 6},
   "battle_panels.c:field_flipped": {"regs": 1},
   "battle_panels.c:panel_on_field": {"guest_call": 1, "regs": 3},
-  "bg_redraw.c:copy_tilemap_row": {"guest_call": 1, "regs": 6},
-  "bg_redraw.c:fill_window_row": {"guest_call": 1, "regs": 6},
-  "bg_redraw.c:put_tile_ids": {"guest_call": 1, "regs": 7},
-  "bg_redraw.c:set_row_callee_context": {"regs": 4},
   "bg_scroll.c:draw_edge": {"guest_call": 1, "regs": 3},
   "bg_scroll.c:put_tile_ids": {"guest_call": 1, "regs": 5},
   "event_flags.c:change_range": {"flags": 1, "regs": 5, "return": 1},
@@ -39,12 +35,10 @@
   "scrollBGTileMapToCamera_8030580": {"flags": 2, "regs": 18, "return": 1},
   "sound_lib_setup.c:sound_vsync_off": {"guest_call": 1, "regs": 6, "sp": 2},
   "sprite_buildOamShadow": {"guest_call": 1, "lr": 1, "regs": 9, "return": 1},
-  "sprite_ensureGfxResident": {"guest_call": 1, "regs": 5, "return": 3},
-  "sprite_gfx.c:project_iso": {"guest_call": 1, "regs": 3},
+  "sprite_gfx.c:floor_height": {"guest_call": 1, "regs": 16},
+  "sprite_gfx.c:project_iso": {"regs": 1},
   "sprite_gfx.c:project_side": {"regs": 1},
-  "sprite_gfx.c:tinted_palette": {"guest_call": 1, "regs": 4},
-  "sprite_projectAndCull": {"regs": 2, "return": 1},
-  "sprite_queueFramePieces": {"regs": 3, "return": 2},
+  "sprite_gfx.c:tinted_palette": {"guest_call": 1, "regs": 18},
   "sprite_queueOamEntry": {"flags": 4, "regs": 7, "return": 1}
  }
 }

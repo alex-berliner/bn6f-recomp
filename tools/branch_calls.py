@@ -13,7 +13,9 @@ snap_fill_3; OTHER/* takes the calls of the function OTHER, with the PC at NAME.
   every_slot_used()                                                                 the next spawn of a battle object fails
 Every name of bn6f is a number there: an address (eLinkState) or an offset (w[r5 + oBattleObject_AIDataPtr]).
 The original's code runs each edited state in the emulator, under the rules of `fill`: it has to return to its caller, without a misaligned
-or open-bus load. A state is kept only if the original then takes a block or a branch outcome that no stored call takes. It is stored beside the
+or open-bus load. A state is kept only if the original then takes a block or a branch outcome that no stored call takes. A handler called through a
+table is no branch outcome of the caller, so a WHY that starts with `table entry` keeps one state that returns (2027-01-01: a renderer without six
+of its handlers passed the function test, and 40 routes failed). It is stored beside the
 others as build-snapshots-fill/calls/NAME/snap_fill_N.bin, so tools/convert/farm.py, retest.py and tree.py need nothing new.
 """
 from __future__ import annotations
@@ -165,7 +167,7 @@ class Calls:
             f.write(json.dumps(r) + "\n")
         return r
 
-    def add(self, base: str, edits: str) -> tuple[list[str], list[str], str]:
+    def add(self, base: str, edits: str, table_entry: bool = False) -> tuple[list[str], list[str], str]:
         """(stored files, what they newly reach, what went wrong). The edited calls that add most are kept, until none adds anything."""
         if "/" in base:                                              # calls of a function that runs into this one, taken here
             other = Calls(base.split("/")[0])
@@ -201,6 +203,8 @@ class Calls:
             new += sorted(map(label, more))
             self.covered |= more
             self.runs[len(self.states) - 1] = got.pop(k)
+        if table_entry and not files and got:
+            return [self.store(states[min(got)])], ["a table entry"], ""
         why = ""
         if not files and self.runs_of_last:
             r = next(iter(self.runs_of_last.values()))
@@ -266,9 +270,10 @@ def cmd_add(a: argparse.Namespace) -> int:
         if a.names and name not in a.names or not why:
             continue
         c = calls.get(name) or calls.setdefault(name, Calls(name))
-        if not c.want - c.covered:
+        table_entry = why.startswith("table entry")
+        if not c.want - c.covered and not table_entry:
             continue
-        files, new, wrong = c.add(base, edits.replace("\\n", "\n"))
+        files, new, wrong = c.add(base, edits.replace("\\n", "\n"), table_entry)
         bad += not files
         print(name, f"{' '.join(files)}: {', '.join(new)}" if files else f"KEPT NOTHING ({wrong}): {edits}", flush=True)
     for c in calls.values():

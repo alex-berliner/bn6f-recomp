@@ -769,6 +769,8 @@ init_battleObject	nothing	1	dead code (north_star.dead_code()), no call of it ex
 init_chipParams051	nothing	1	dead code (north_star.dead_code()), no call of it exists
 init_chipParams30	nothing	1	dead code (north_star.dead_code()), no call of it exists
 init_chipParams4f	nothing	1	dead code (north_star.dead_code()), no call of it exists
+init_eventSceneState	captured	1	the r3 handed to object_runCurStateHandler_811C25C is a leftover of the text renderer; that handler only passes it on
+init_eventSceneState	filled	8	the r3 handed to object_runCurStateHandler_811C25C is a leftover of the text renderer; that handler only passes it on
 init_writeChipParams04e	nothing	1	dead code (north_star.dead_code()), no call of it exists
 init_writeChipParamsA4	nothing	1	dead code (north_star.dead_code()), no call of it exists
 init_zeroWorkBuffer	nothing	1	dead code (north_star.dead_code()), no call of it exists

@@ -2609,11 +2609,11 @@ Next battle_getPanelEntry_800C8C2(void) {
 }
 
 /* ── battle_initRefreshPanelParams_800C8F0 ── */
-void update_all_panel_parameters_via_address(void);
+void refresh_all_panel_parameters(void);
 
 /* Battle start step: recompute the parameters of every battle panel. */
 void init_refresh_panel_params(u32 entry_r6, u32 entry_r7) {
-    update_all_panel_parameters_via_address();
+    refresh_all_panel_parameters();
 }
 
 /* battle_initRefreshPanelParams_800C8F0(r6 = state pointer, r7 = argument, r10 = context) */
@@ -2666,36 +2666,11 @@ Next object_getPanelParameters(void) {
 }
 
 /* ── object_getPanelDataOffset ── */
-/* object_getPanelDataOffset: 0800C90A-0800C918 THUMB, bn6f object.s:2332
- *
- * The ROM entry of _object_getPanelDataOffset, which runs from IWRAM: it loads
- * that routine's Thumb address from off_800C914 into r2 and calls it. The
- * routine does not touch r2, so the address is still there on return. */
-
-/* register form: the original reaches the callee through its code address
- * (ldr r2, =target; mov lr, pc; bx r2), not through a named function, so
- * this helper must drive the guest call itself. r2 is loaded with the same
- * branch target the original puts there (the callee sees that value on
- * entry), and every register and flag the callee leaves behind is the
- * trampoline's result, so the helper touches nothing after the call. */
-static void tail_call_object_getPanelDataOffset(u32 arg0, u32 arg1) {
-    R0 = arg0;
-    R1 = arg1;
-    R2 = A__object_getPanelDataOffset + 1; /* Thumb entry word from off_800C914 */
-    GUEST_CALL_ADDR(A__object_getPanelDataOffset + 1);
-}
-
-/* Typed body: pass the caller's two arguments on to the real routine.
- * All outputs (r0-r3, C/V, lr) are produced by the callee's call itself and
- * stay in place, so there is nothing to return. */
-void object_getPanelDataOffset_body(u32 arg0, u32 arg1) {
-    tail_call_object_getPanelDataOffset(arg0, arg1);
-}
-
 PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY);
 
 /* Panel data of the battle panel at (panelX, panelY), or no panel when the
- * position is off the grid; the other members are what the lookup leaves. */
+ * position is off the grid; the other members are what the lookup leaves.
+ * The ROM entry of _object_getPanelDataOffset, which runs from IWRAM. */
 PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY) {
     return lookup_panel_data(panelX, panelY);
 }
@@ -2713,34 +2688,17 @@ Next object_getPanelDataOffset(void) {
 }
 
 /* ── battle_updateAllPanelParams_800C918 ── */
-/* battle_updateAllPanelParams_800C918: 0800C918-0800C928 THUMB, bn6f object.s:2318
- * Recomputes the parameters of every battle panel by calling
- * object_updateAllPanelParameters through a code-address literal
- * (Thumb entry, so +1), then returns to the caller.
- * No value is passed in or out.
- *
- * Register-free status: NOT fully achieved. The only operation is a call through
- * a guest code address, which C cannot make without a register-level call, so
- * update_all_panel_parameters_via_address keeps its register form note. The
- * address computation is split into a typed function so the part has a typed
- * function with real logic. */
+void update_all_panel_parameters(void);
 
-/* Thumb entry point of the panel-update routine (bit 0 set selects Thumb). */
-static u32 panel_update_thumb_entry(void) {
-    return A_object_updateAllPanelParameters + 1;
+/* Recompute the parameters of every battle panel. The ROM entry of object_updateAllPanelParameters, which runs from
+ * IWRAM. */
+void refresh_all_panel_parameters(void) {
+    update_all_panel_parameters();
 }
 
-/* register form: the panel update is reached only through a guest code address
- * (mov lr, pc; bx rN). C has no way to make that call without GUEST_CALL_ADDR,
- * so this function cannot be made register-free. */
-void update_all_panel_parameters_via_address(void) {
-    u32 target = panel_update_thumb_entry();
-    GUEST_CALL_ADDR(target);
-}
-
-/* battle_updateAllPanelParams_800C918() -> nothing. Clobbers: nz c v r0 r1 r2 r3 lr. */
+/* battle_updateAllPanelParams_800C918() */
 Next battle_updateAllPanelParams_800C918(void) {
-    update_all_panel_parameters_via_address();
+    refresh_all_panel_parameters();
     RETURN_TO_CALLER();
 }
 
@@ -3237,7 +3195,7 @@ Next object_breakPanel_dup3(void) {
 }
 
 /* ── object_breakPanelLoud ── */
-void object_getPanelDataOffset_body(u32 arg0, u32 arg1);
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* Object constants and panel flag bits for object_breakPanelLoud. */
@@ -3282,8 +3240,7 @@ static void break_panel_loud(PanelData *panel) {
 }
 
 Next object_breakPanelLoud(void) {
-    object_getPanelDataOffset_body(R0, R1); /* leaves the panel's data address, or 0 */
-    break_panel_loud(G(PanelData, R0));
+    break_panel_loud(panel_data_lookup(R0, R1).panelData);
     RETURN_TO_CALLER();
 }
 
@@ -4039,13 +3996,12 @@ static void show_object_panel(bool found, u8 *panel_visible) {
     *panel_visible = 1;
 }
 
-void object_getPanelDataOffset_body(u32 arg0, u32 arg1);
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
 /* object_showPanel(r0 = panel column, r1 = panel row) -> no results */
 Next object_showPanel(void) {
-    object_getPanelDataOffset_body(R0, R1);
-    /* the lookup leaves the panel data address, or 0, as its result */
-    show_object_panel(R0 != 0, G(u8, R0));
+    PanelData *panel = panel_data_lookup(R0, R1).panelData;
+    show_object_panel(panel != NULL, (u8 *)panel);
     RETURN_TO_CALLER();
 }
 

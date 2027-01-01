@@ -1303,18 +1303,16 @@ Next sprite_getRecordByte11Bit2_8002CF6(void) {
 }
 
 /* ── sprite_projectAndCullLongcall ── */
-/* Long call into sprite_projectAndCull, which is reached through its code address.
- * r5 (the caller's object) is restored afterwards, as the original's push/pop does. */
-static void longcall_project_and_cull(
-    u32 arg, u32 object) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = arg;
-    R5 = object;
-    GUEST_CALL(sprite_projectAndCull);
+void project_and_cull_sprite(const void *position, void *object);
+
+/* The long call into sprite_projectAndCull, which runs from IWRAM. */
+void place_object_sprite(const void *position, void *object) {
+    project_and_cull_sprite(position, object);
 }
 
-/* sprite_projectAndCullLongcall(r0 = argument passed through, r5 = object) */
+/* sprite_projectAndCullLongcall(r0 = position, r5 = object) */
 Next sprite_projectAndCullLongcall(void) {
-    longcall_project_and_cull(R0, R5);
+    place_object_sprite(G(void, R0), G(void, R5));
     RETURN_TO_CALLER();
 }
 

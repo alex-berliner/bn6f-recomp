@@ -165,12 +165,12 @@ IWRAM_CODE Next sprite_queueOamEntry(void) {
     RETURN_TO_CALLER();
 }
 
-/* sprite_queueFramePieces(r0 = layer, r1 = list position bias, r5 = sprite) */
-IWRAM_CODE Next sprite_queueFramePieces(void) {
-    u32 spr = R5, layer = R0, bias = R1;
+/* Queue the visible pieces of the sprite's current frame. */
+IWRAM_CODE void queue_sprite_frame_pieces(u32 layer, u32 bias, ObjectSprite *sprite) {
+    u32 spr = (u32)(uintptr_t)sprite;
     u32 flags = U8(spr + SPR_FLAGS);
     if ((flags & 0x10) || !(flags & 0x02)) {
-        RETURN_TO_CALLER();
+        return;
     }
 
     s32 palette = (s32)U32(spr + SPR_PALETTE) - 1;
@@ -228,5 +228,10 @@ IWRAM_CODE Next sprite_queueFramePieces(void) {
         queue_entries(ENTRY_BUFFER, count);
     }
     U32(spr + SPR_PIECE_MASK) = saved_mask;
+}
+
+/* sprite_queueFramePieces(r0 = layer, r1 = list position bias, r5 = sprite) */
+Next sprite_queueFramePieces(void) {
+    queue_sprite_frame_pieces(R0, R1, G(ObjectSprite, R5));
     RETURN_TO_CALLER();
 }

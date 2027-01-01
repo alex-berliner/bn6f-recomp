@@ -386,11 +386,6 @@ u32 camera_initShakeEffect(u16 magnitude, u16 duration);
 
 enum {
     ENEMY_LIST_SLOTS = 4,
-    PANEL_LIST_SLOTS = 4,
-    PANEL_LIST_OFFSET = 0x10, /* in the stack buffer: sorted panel coordinates, one byte each,
-                                        after the list of enemy pointers */
-    HIT_BUFFER_SIZE = 0x14,
-    SAVED_REGS_SIZE_battle_beastPwrAtkHitEnemies = 0x10, /* the original's saved registers sit above the buffer */
     FIRST_NAME_RANGE_MAX = 0xBA,
     SECOND_NAME_RANGE_MIN = 0x100,
     SECOND_NAME_RANGE_MAX = 0x1C3,
@@ -405,20 +400,16 @@ enum {
     SHAKE_DURATION = 0x14
 };
 
-/* Stack buffer of the attack, layout as this function uses it. */
-typedef struct {
-    BattleObject *enemies[ENEMY_LIST_SLOTS];
-    u8 panel_coords[PANEL_LIST_SLOTS];
-} HitBuffer;
-
 /* Beast-mode power attack: collect the opposing enemies, sort the panels they
  * stand on, spawn a hit on three of those panels and shake the camera.
- * `panel_list_addr` is the guest address of the buffer's panel list.
  * Returns the second search's count (no enemies) or the shake magnitude. */
-static u32 beast_power_attack_hit_enemies(HitBuffer *hits, u32 panel_list_addr, BattleObject *object) {
+u32 beast_power_attack_hit_enemies(BattleObject *object) {
+    BattleObject *enemies[ENEMY_LIST_SLOTS];
+    PanelCoordList panels;
+
     /* Gather enemies from two name ranges into one list. */
-    u32 first_count = collect_enemies_in_name_range(hits->enemies, 0, FIRST_NAME_RANGE_MAX, object->Alliance ^ 1);
-    u32 second_count = collect_enemies_in_name_range(&hits->enemies[first_count], SECOND_NAME_RANGE_MIN,
+    u32 first_count = collect_enemies_in_name_range(enemies, 0, FIRST_NAME_RANGE_MAX, object->Alliance ^ 1);
+    u32 second_count = collect_enemies_in_name_range(&enemies[first_count], SECOND_NAME_RANGE_MIN,
                                                      SECOND_NAME_RANGE_MAX, object->Alliance ^ 1);
 
     u32 enemy_count = first_count + second_count;
@@ -427,13 +418,12 @@ static u32 beast_power_attack_hit_enemies(HitBuffer *hits, u32 panel_list_addr, 
     }
 
     u32 checked_index = 0;
-    sort_panel_coords((PanelCoordList *)hits->panel_coords, panel_list_addr, enemy_count, (ObjectHeader *)object,
-                      hits->enemies, &checked_index);
+    sort_panel_coords(&panels, (uintptr_t)&panels, enemy_count, (ObjectHeader *)object, enemies, &checked_index);
 
     /* The first hit's height is what the sort left; later hits get the element value. */
     u32 spawn_z = checked_index;
     for (u32 i = 0; i < PANELS_TO_HIT; i++) {
-        u32 coords = hits->panel_coords[i];
+        u32 coords = panels.packed[i];
         u32 panel_x = coords & PANEL_X_MASK_battle_beastPwrAtkHitEnemies;
         u32 panel_y = coords >> 4;
 
@@ -452,12 +442,9 @@ static u32 beast_power_attack_hit_enemies(HitBuffer *hits, u32 panel_list_addr, 
 }
 
 /* battle_beastPwrAtkHitEnemies(r5 = attacking battle object) */
-/* register form: the enemy and panel lists live in a guest stack buffer passed to callees */
 Next battle_beastPwrAtkHitEnemies(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    SP -= SAVED_REGS_SIZE_battle_beastPwrAtkHitEnemies + HIT_BUFFER_SIZE;
-    R0 = beast_power_attack_hit_enemies(G(HitBuffer, SP), SP + PANEL_LIST_OFFSET, G(BattleObject, R5));
-    SP += SAVED_REGS_SIZE_battle_beastPwrAtkHitEnemies + HIT_BUFFER_SIZE;
+    R0 = beast_power_attack_hit_enemies(G(BattleObject, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -5621,35 +5608,13 @@ Next GetNaviStatsAddrGivenCurPETNavi(void) {
 }
 
 /* ── battle_playerHPRegenTick_8014040 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 FindPlayerResult find_player_actor(u32 alliance);
-/* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
-static inline u32 call_battle_findPlayer(u32 alliance) {
-    return (u32)(uintptr_t)find_player_actor(alliance).actor;
-}
-
 u32 get_battle_effects_GetBattleEffects(void);
-/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
-static inline u32 call_GetBattleEffects_battle_playerHPRegenTick_8014040(void) {
-    return get_battle_effects_GetBattleEffects();
-}
-
 u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 u32 navi_stats_hword_for_object(BattleObject *battle_object, u32 stat_offset);
-
 void object_add_hp(BattleObject *object, s32 amount);
-/* generated wrapper: object_addHP calls its typed function object_add_hp directly (C values, no guest registers) */
-static inline void call_object_addHP(u32 r0, BattleObject *object) {
-    object_add_hp(object, (s32)r0);
-}
-
 BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
-
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
 
 /* Battle-side constants used by the HP regeneration tick. */
 enum {
@@ -5661,45 +5626,32 @@ enum {
     HEAL_EFFECT_SPAWN_PARAM = 6,           /* spawn parameter for the heal effect */
 };
 
-/* battle_tryPlayerHPRegen: the player heals a little HP each tick unless the
- * no-regen effect bit is set or the navi's regen-enabled stat is not 1.
- * Heal amount = ceil(HP stat / 10). Then the heal effect and sound play.
- * The caller has already found the player object.
- * Returns the heal effect's Z position if the player healed, else
- * unchangedValue as it was passed in. */
-static u32 battle_tryPlayerHPRegen(BattleObject *player, u32 unchangedValue) {
-    if (call_GetBattleEffects_battle_playerHPRegenTick_8014040() & BATTLE_EFFECT_NO_HP_REGEN) {
+/* One regeneration tick for the player: unless the battle forbids it or the navi has no regeneration, the
+ * player gains a tenth of the navi's HP stat, rounded up, with the heal effect and its sound. Returns the heal effect's Z
+ * position if the player healed, else unchangedValue. */
+u32 regenerate_player_hp(BattleObject *player, u32 unchangedValue) {
+    if ((get_battle_effects_GetBattleEffects() & BATTLE_EFFECT_NO_HP_REGEN) != 0 ||
+        get_alliance_navi_stats_byte(player, NAVI_STAT_REGEN_ENABLED_OFFSET) != HP_REGEN_ENABLED) {
         return unchangedValue;
     }
 
-    if (get_alliance_navi_stats_byte(player, NAVI_STAT_REGEN_ENABLED_OFFSET) != HP_REGEN_ENABLED) {
-        return unchangedValue;
-    }
-
-    /* round up: (hp + divisor - 1) / divisor, signed as the BIOS Div does */
     u32 naviHp = navi_stats_hword_for_object(player, NAVI_STAT_HP_OFFSET);
-    s32 healAmount = (s32)(naviHp + HP_REGEN_DIVISOR - 1) / HP_REGEN_DIVISOR;
-    call_object_addHP(healAmount, player);
+    object_add_hp(player, (s32)(naviHp + HP_REGEN_DIVISOR - 1) / HP_REGEN_DIVISOR);
 
-    /* the heal effect spawns at the player's position (X, Y, Z words) */
-    u32 effectX = player->XCoord;
     u32 effectY = player->YCoord;
     u32 effectZ = player->ZCoord;
-    spawn_effect_object_0(effectX, effectY, effectZ, HEAL_EFFECT_SPAWN_PARAM);
-
-    /* the sound's parameter is the Y position used for the effect */
-    call_PlaySoundEffect(SOUND_UNK_8A, effectY);
+    spawn_effect_object_0(player->XCoord, effectY, effectZ, HEAL_EFFECT_SPAWN_PARAM);
+    play_sound_effect(SOUND_UNK_8A, effectY);
     return effectZ;
 }
 
-/* battle_playerHPRegenTick_8014040(alliance): finds the player object, then runs
- * the regen tick. Restores the saved registers as the original's pop does. */
+/* battle_playerHPRegenTick_8014040(r0 = alliance) -> r3 */
 Next battle_playerHPRegenTick_8014040(void) {
     u32 savedR4 = R4, savedR5 = R5;
-    R5 = call_battle_findPlayer(R0);
-    R3 = battle_tryPlayerHPRegen(G(BattleObject, R5), R3);
-    R4 = savedR4;
-    R5 = savedR5;
+    BattleObject *player = find_player_actor(R0).actor;
+    R5 = (uintptr_t)player; /* the effect spawner finds the player in r5, as in the original */
+    R3 = regenerate_player_hp(player, R3);
+    R4 = savedR4, R5 = savedR5;
     RETURN_TO_CALLER();
 }
 
@@ -14198,136 +14150,58 @@ Next GetRandomRelativePanelFiltered(void) {
 }
 
 /* ── _GetRandomRelativePanelFiltered ── */
-#define KEEP_ALL_BITS 0xFFFFFFFF
-
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 alliance_direction_offset(u32 alliance);
-/* generated wrapper: object_getAllianceDirection calls its typed function alliance_direction_offset directly (C values, no guest registers) */
-static inline u32 call_object_getAllianceDirection(u32 alliance) {
-    u32 result = alliance_direction_offset(alliance);
-    return 0u - result;
-}
-
 PanelTest test_panel_with_checked_index(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear, u32 *checked_index);
-
 PositiveRngResult step_positive_rng(void);
-/* generated wrapper: GetPositiveSignedRNG calls its typed function step_positive_rng directly (C values, no guest registers) */
-static inline u32 call_GetPositiveSignedRNG(u32 *seed_sign) {
-    PositiveRngResult rng_result = step_positive_rng();
-    *seed_sign = rng_result.seed_sign;
-    return rng_result.value;
-}
 
-/* Entries of the list are (dx, dy) signed byte pairs, ended by 0x7F. */
-#define RELATIVE_PANEL_LIST_END    0x7F
-#define RELATIVE_PANEL_ENTRY_BYTES 2
+enum {
+    RELATIVE_PANEL_LIST_END = 0x7F,
+    RELATIVE_PANEL_ENTRY_BYTES = 2, /* a list entry: dx and dy as signed bytes */
+    MATCH_SLOTS = 28,
+    PACKED_PANEL_X_MASK = 7, /* a matching panel: x in the low bits, y in the high nibble */
+    PACKED_PANEL_Y_SHIFT = 4,
+    KEEP_ALL_BITS = -1
+};
 
-/* A matching panel is packed into one byte: y in the high nibble, x in the low bits. */
-#define PACKED_PANEL_X_MASK  0x7
-#define PACKED_PANEL_Y_SHIFT 4
-
-/* Room for the list of matching panels at the base of the scratch frame. */
-#define MATCH_BUFFER_BYTES 0x1C
-
-/* Size of the frame, including the room for the values the original saves on entry. */
-#define FRAME_BYTES 0x44
-
-/* Scratch frame on the guest stack, layout as this function uses it. */
-typedef struct {
-    u8 matches[MATCH_BUFFER_BYTES]; /* packed matching panels */
-    u32 panel_x;
-    u32 panel_y;
-    u32 set_params;
-    u32 clear_params;
-    u32 direction;
-    u32 rel_panel_x;
-    u32 rel_panel_y;
-} RelativePanelFrame;
-
-/* What the picker leaves for its caller. The match count also sets the flags:
- * the original's last flag-setting instruction is a move of the count. */
-typedef struct {
-    u32 panel_x; /* picked panel x, or the count (zero) if nothing matched */
-    u32 panel_y; /* picked panel y, or what the last panel check left */
-    u32 match_count;
-    u32 last_check_mask; /* all ones if nothing matched: the last panel check's leftover stays */
-    u32 abs_quotient;    /* |RNG / count|, or zero if nothing matched */
-} RelativePanelResult;
-
-/* Check every panel in the list, mirrored to the alliance's facing direction,
+/* Check every panel in the list of offsets from (panel_x, panel_y), mirrored to the alliance's facing direction,
  * and pick one of the matching panels at random.
- * seed_sign is set by the last of these calls: check_panel_flags, step_positive_rng; it stays as it is when there is none. */
-static RelativePanelResult pick_random_relative_panel(u32 panel_x, u32 panel_y, u32 set_params, u32 clear_params,
-                                                      const s8 *offsets, u32 alliance, RelativePanelFrame *frame,
-                                                      u32 *seed_sign) {
+ * last_word is set by the last of these calls: test_panel_with_checked_index, step_positive_rng. */
+RelativePanelResult pick_random_relative_panel(u32 panel_x, u32 panel_y, u32 set_params, u32 clear_params,
+                                               const s8 *offsets, u32 alliance, u32 *last_word) {
+    u8 matches[MATCH_SLOTS];
     u32 match_count = 0;
-    /* The last panel check's second result, returned when nothing matched. */
-    u32 left_y = panel_y;
+    u32 left_y = panel_y; /* the last panel check's second result, returned when nothing matched */
+    u32 direction = 0u - alliance_direction_offset(alliance); /* +1 or -1 */
 
-    /* Scratch copies the original leaves on the guest stack. */
-    frame->panel_x = panel_x;
-    frame->panel_y = panel_y;
-    frame->set_params = set_params;
-    frame->clear_params = clear_params;
-
-    u32 direction = call_object_getAllianceDirection(alliance); /* +1 or -1 */
-    frame->direction = direction;
-
-    s32 dx = offsets[0];
-    while (dx != RELATIVE_PANEL_LIST_END) {
-        s32 dy = offsets[1];
-        u32 rel_x = panel_x + dx * direction;
-        u32 rel_y = panel_y + dy;
-        frame->rel_panel_x = rel_x;
-        frame->rel_panel_y = rel_y;
-
+    for (; offsets[0] != RELATIVE_PANEL_LIST_END; offsets += RELATIVE_PANEL_ENTRY_BYTES) {
+        u32 x = panel_x + offsets[0] * direction;
+        u32 y = panel_y + offsets[1];
         PanelCheckResult_object_checkPanelParameters check =
-            test_panel_with_checked_index(rel_x, rel_y, set_params, clear_params, seed_sign).check;
-        left_y = check.panel_aux;
+            test_panel_with_checked_index(x, y, set_params, clear_params, last_word).check;
 
+        left_y = check.panel_aux;
         if (check.result != 0) {
-            frame->matches[match_count] = (rel_y << PACKED_PANEL_Y_SHIFT) | rel_x;
+            matches[match_count] = (y << PACKED_PANEL_Y_SHIFT) | x;
             match_count++;
         }
-
-        offsets += RELATIVE_PANEL_ENTRY_BYTES;
-        dx = offsets[0];
     }
 
     if (match_count == 0) {
-        RelativePanelResult none;
-        none.panel_x = match_count;
-        none.panel_y = left_y;
-        none.match_count = match_count;
-        none.last_check_mask = KEEP_ALL_BITS;
-        none.abs_quotient = 0;
-        return none;
+        return (RelativePanelResult){0, left_y, 0, KEEP_ALL_BITS, 0};
     }
 
-    /* Pick one match: RNG divided by the count, as the BIOS Div does it
-     * (quotient and remainder truncate toward zero). */
-    s32 rng = call_GetPositiveSignedRNG(seed_sign);
-    s32 quotient = rng / (s32)match_count;
-    s32 remainder = rng % (s32)match_count;
-
-    u32 packed = frame->matches[remainder];
-
-    RelativePanelResult picked;
-    picked.panel_x = packed & PACKED_PANEL_X_MASK;
-    picked.panel_y = packed >> PACKED_PANEL_Y_SHIFT;
-    picked.match_count = match_count;
-    picked.last_check_mask = 0;
-    picked.abs_quotient = quotient < 0 ? -quotient : quotient;
-    return picked;
+    PositiveRngResult rng = step_positive_rng();
+    *last_word = rng.seed_sign;
+    s32 quotient = (s32)rng.value / (s32)match_count;
+    u32 packed = matches[(s32)rng.value % (s32)match_count];
+    return (RelativePanelResult){packed & PACKED_PANEL_X_MASK, packed >> PACKED_PANEL_Y_SHIFT, match_count, 0,
+                                 quotient < 0 ? -quotient : quotient};
 }
 
-/* sub_8015E58(r0 = panel x, r1 = panel y, r2 = set params, r3 = clear params, r4 = list, r6 = alliance) */
+/* _GetRandomRelativePanelFiltered(r0 = panel x, r1 = panel y, r2 = set params, r3 = clear params, r4 = list, r6 = alliance)
+ * -> r0 = panel x or 0, r1 = panel y, r2, r3, Z = nothing matched */
 Next _GetRandomRelativePanelFiltered(void) {
-    /* register form: the original keeps its scratch frame on the guest stack, so the
-     * frame is placed at SP - FRAME_BYTES during the call and SP is restored after it. */
-    RelativePanelResult res = pick_random_relative_panel(R0, R1, R2, R3, G(const s8, R4), R6,
-                                                         G(RelativePanelFrame, (SP -= FRAME_BYTES)), &R3);
-    SP += FRAME_BYTES;
+    RelativePanelResult res = pick_random_relative_panel(R0, R1, R2, R3, G(const s8, R4), R6, &R3);
     R0 = res.panel_x;
     R1 = res.panel_y;
     R2 = res.match_count;
@@ -14561,76 +14435,38 @@ Next ai_pickRandomPanelInNearestColumn(void) {
 }
 
 /* ── battle_pickRandomOpposingPanel_8016004 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 PanelList collect_object_panels(u32 list, u8 *out);
-typedef struct {
-    u32 count;
-    u32 slotsSeen;
-    u32 lastPanelY;
-} call_sub_801632C_result;
-/* generated wrapper: battle_listObjectPanels_801632C calls its typed function collect_object_panels directly (C values, no guest registers) */
-static inline call_sub_801632C_result call_sub_801632C(u32 list, u8 *out) {
-    PanelList result = collect_object_panels(list, out);
-    return (call_sub_801632C_result){result.count, result.slotsSeen, result.lastPanelY};
-}
-
 PositiveRngResult step_positive_rng(void);
-/* generated wrapper: GetPositiveSignedRNG calls its typed function step_positive_rng directly (C values, no guest registers) */
-static inline u32 call_GetPositiveSignedRNG_sub_8016004(void) {
-    return step_positive_rng().value;
-}
 
-#define PANEL_LIST_SIZE  0x18
-#define PANEL_FRAME_SIZE (PANEL_LIST_SIZE + 8) /* list + the original's pushed r7/lr */
+enum {
+    PANEL_LIST_SIZE = 24,
+    PANEL_COLUMN_MASK = 7, /* a packed panel: column in the low bits, row in the high nibble */
+    PANEL_ROW_SHIFT = 4
+};
 
-/* Packed panel byte: column in the low bits, row in the high nibble. */
-#define PANEL_COLUMN_MASK 0x7
-#define PANEL_ROW_SHIFT   4
+/* Pick a random panel among those that the other side's objects stand on. Without one, x is 0, y and side are what the list
+ * builder left behind, and notPast is notPastIn. */
+RandomPanel pick_random_opposing_panel(BattleObject *object, u32 notPastIn) {
+    u8 panels[PANEL_LIST_SIZE];
+    PanelList list = collect_object_panels(object->Alliance ^ 1, panels);
 
-typedef struct {
-    u32 x;       /* panel column, or 0 if the list was empty */
-    u32 y;       /* panel row */
-    u32 side;    /* opponent/own side value derived from the column */
-    u32 notPast; /* 1 if the object's column is >= the chosen column */
-} RandomPanel;
-
-/* Pick a random panel from the list battle_listObjectPanels_801632C builds for the opposing alliance.
- * Each list byte is a packed panel: column in bits 0-2, row in the high nibble.
- * With an empty list, x is 0 and y/side are whatever the list builder left behind.
- * Other files call this directly, so it is not static. */
-RandomPanel pick_random_panel(BattleObject *obj, u8 *listAddr, u32 notPastIn) {
-    RandomPanel result;
-    call_sub_801632C_result list = call_sub_801632C(obj->Alliance ^ 1, listAddr);
-    u32 count = list.count;
-
-    result.x = count;
-    result.y = list.slotsSeen;
-    result.side = list.lastPanelY;
-    result.notPast = notPastIn;
-    if (count == 0) {
-        return result;
+    if (list.count == 0) {
+        return (RandomPanel){0, list.slotsSeen, list.lastPanelY, notPastIn};
     }
 
-    u32 index = (s32)call_GetPositiveSignedRNG_sub_8016004() % (s32)count;
-    u32 panel = listAddr[index];
-    result.x = panel & PANEL_COLUMN_MASK;
-    result.y = panel >> PANEL_ROW_SHIFT;
-    result.notPast = obj->PanelX >= result.x;
-    result.side = obj->Alliance ^ result.notPast;
-    return result;
+    u32 panel = panels[(s32)step_positive_rng().value % (s32)list.count];
+    u32 x = panel & PANEL_COLUMN_MASK;
+    bool notPast = object->PanelX >= x;
+    return (RandomPanel){x, panel >> PANEL_ROW_SHIFT, object->Alliance ^ notPast, notPast};
 }
 
 /* battle_pickRandomOpposingPanel_8016004(r5 = battle object) -> r0 = panel x (0 if none), r1 = panel y, r2, r3 */
-/* register form: the panel list is a stack buffer whose guest address is passed to
- * battle_listObjectPanels_801632C, and r7 (used to pass it) must be restored. */
 Next battle_pickRandomOpposingPanel_8016004(void) {
-    AIAttackVars *savedR7 = G(AIAttackVars, R7);
-    u32 savedSp = SP;
-    SP -= PANEL_FRAME_SIZE;
-    RandomPanel panel = pick_random_panel(G(BattleObject, R5), G(u8, SP), R3);
-    SP = savedSp;
-    R0 = panel.x, R1 = panel.y, R2 = panel.side, R3 = panel.notPast;
-    R7 = (u32)(uintptr_t)savedR7;
+    RandomPanel panel = pick_random_opposing_panel(G(BattleObject, R5), R3);
+    R0 = panel.x;
+    R1 = panel.y;
+    R2 = panel.side;
+    R3 = panel.notPast;
     RETURN_TO_CALLER();
 }
 

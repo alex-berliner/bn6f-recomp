@@ -131,7 +131,8 @@ the original.
 - **Original:** to skip a command of the stream it loads the first word of its table of lengths (0x05040404) instead of the table's address, and
   takes the length from palette memory ("oops! forgot the pool label!", bn6f).
 - **Meant:** the length from the table `byte_3006C9C`, by the command's kind.
-- **C:** does. No recorded play runs it.
+- **C:** does, and keeps the tile position, which the load of the table overwrites too. `render_script_to_buffer` skips such a command itself.
+  No recorded play runs it.
 - **Show:** `grep -n -A14 '^sub_3006C8E:' bn6f/asm/asm38.s`
 
 ### 17. Return of an attack step: `ai_invalidateRelatedObjectAnimCopy`
@@ -143,6 +144,15 @@ the original.
 - **Seen:** nothing differs on the screen. Recorded play runs it (`scn_n_r4_ai18`), so its 2 calls are listed in
   `tools/retest_known.tsv` ("return target differs").
 - **Show:** `grep -n -A10 '^ai_invalidateRelatedObjectAnimCopy:' bn6f/asm/asm31.s`
+
+### 18. Text commands without a handler: `textGfx_renderScriptToBuffer_3006B94`
+- **Original:** the handler table has no routine for 0xEB, 0xED, 0xF0, 0xF3, 0xF4, 0xF7 to 0xF9 and 0xFB to 0xFE. Such a command jumps to
+  address 0.
+- **Meant:** no use of such a command is known; ending the script is our choice.
+- **C:** the script ends there.
+- **Seen:** no recorded call shows it: all of them end the same in the original and in the C
+  (`python3 tools/retest.py textGfx_renderScriptToBuffer_3006B94`).
+- **Show:** `grep -n -A60 '^textGfx_renderScriptToBuffer_3006B94:' bn6f/asm/asm38.s`
 
 ## Open
 Nothing at the moment.

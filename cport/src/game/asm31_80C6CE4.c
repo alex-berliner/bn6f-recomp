@@ -2532,44 +2532,24 @@ static inline u32 call_object_getFlag(BattleObject *object_addr) {
 }
 
 typedef struct {
-    u32 r0, r1, r2, r3, r4;
-    BattleObject *r5;
+    u32 column, row;
 } call_battle_aiPickWeightedPanelTarget_result;
-/* register form: generated wrapper: battle_aiPickWeightedPanelTarget has no typed C interface yet */
+/* register form: not finishable as direct C. The following spawn needs both the picked column
+ * and the picked row, but ai_pick_weighted_panel_target returns only the column. Its typed
+ * interface must also return the row before this GUEST_CALL can be removed. */
 static inline call_battle_aiPickWeightedPanelTarget_result call_battle_aiPickWeightedPanelTarget(u32 r2, u32 r3,
                                                                                                  u32 r5) {
     R2 = r2;
     R3 = r3;
     R5 = r5;
     GUEST_CALL(battle_aiPickWeightedPanelTarget);
-    return (call_battle_aiPickWeightedPanelTarget_result){R0, R1, R2, R3, R4, G(BattleObject, R5)};
+    return (call_battle_aiPickWeightedPanelTarget_result){R0, R1};
 }
 
-/* register form: generated wrapper: battle_spawnOnRandomPanelInRow_80C76B8 has no typed C interface yet */
-static inline void call_sub_80C76B8(u32 r0, u32 r1, u32 r2, u32 r3, BattleObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_spawnOnRandomPanelInRow_80C76B8);
-}
+void pick_random_panel_battle_spawnOnRandomPanelInRow_80C76B8(u32 excluded_column, u32 preferred_row,
+                                                              u32 required_flags, u32 forbidden_flags, u32 object);
 
-typedef struct {
-    u32 r0, r4;
-} call_object_getPanelsExceptCurrentFiltered_result;
-/* register form: generated wrapper: object_getPanelsExceptCurrentFiltered has no typed C interface yet */
-static inline call_object_getPanelsExceptCurrentFiltered_result call_object_getPanelsExceptCurrentFiltered(u32 r2,
-                                                                                                           u32 r3,
-                                                                                                           u32 r5,
-                                                                                                           u8 *r7) {
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(object_getPanelsExceptCurrentFiltered);
-    return (call_object_getPanelsExceptCurrentFiltered_result){R0, R4};
-}
+u32 get_other_panels_filtered(u32 required, u32 forbidden, BattleObject *object, u8 *panel_list);
 
 PositiveRngResult step_positive_rng(void);
 /* generated wrapper: GetPositiveSignedRNG calls its typed function step_positive_rng directly (C values, no guest registers) */
@@ -2577,76 +2557,65 @@ static inline u32 call_GetPositiveSignedRNG_battle_pickRandomPanelAndTarget(void
     return step_positive_rng().value;
 }
 
-/* register form: generated wrapper: battle_spawnPanelObjectFromSlot_80C761C has no typed C interface yet */
-static inline void call_sub_80C761C_battle_pickRandomPanelAndTarget(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(battle_spawnPanelObjectFromSlot_80C761C);
-}
+void run_for_object_slot(u32 panelX, u32 panelY, u32 slot, u32 spawnZ, BattleObject *parent);
 
-#define PICKER_FRAME_SIZE  0x2C   /* saved r6/r7/lr (12) + 0x20 bytes of locals */
-#define PANEL_LIST_OFFSET  8      /* panel list position within the locals */
-#define RELATED_FLAGS_MASK 0xA000 /* related object flags that switch to the random panel pick */
+enum {
+    RELATED_FLAGS_MASK = 0xA000, /* related object flags that switch to the random panel pick */
+    PANEL_LIST_SIZE_battle_pickRandomPanelAndTarget = 0x18, /* room for the candidate panel list */
+    PANEL_X_MASK_battle_pickRandomPanelAndTarget = 7,       /* a panel byte holds x in the low bits */
+    PANEL_Y_SHIFT_battle_pickRandomPanelAndTarget = 4       /* a panel byte holds y in the high nibble */
+};
 
-/* Use the AI's weighted choice of panel and target. Returns false if it found none. */
-static bool pick_weighted_panel_target(u32 object) {
+/* Use the AI's weighted choice of panel and target, then spawn on a second random panel,
+ * excluding the picked column and preferring the picked row. Returns false if the AI found none. */
+static bool pick_weighted_panel_target(BattleObject *object) {
     call_battle_aiPickWeightedPanelTarget_result pick =
-        call_battle_aiPickWeightedPanelTarget(dword_80C7600, dword_80C7604, object);
+        call_battle_aiPickWeightedPanelTarget(dword_80C7600, dword_80C7604, (uintptr_t)object);
 
-    if (pick.r0 == 0) {
+    if (pick.column == 0) {
         return false;
     }
 
-    call_sub_80C76B8(pick.r0, pick.r1, dword_80C7600, dword_80C7604, pick.r5);
+    pick_random_panel_battle_spawnOnRandomPanelInRow_80C76B8(pick.column, pick.row, dword_80C7600, dword_80C7604,
+                                                             (uintptr_t)object);
     return true;
 }
 
 /* Pick one panel at random from those matching the alliance's filter, skipping the
- * object's current panel. `panels` is a guest buffer that receives the candidates.
- * Returns false if no panel matches. */
-static bool pick_random_panel_target(BattleObject *object, u8 *panels) {
+ * object's current panel, and spawn there. Returns false if no panel matches. */
+static bool pick_random_panel_target(BattleObject *object) {
+    u8 panels[PANEL_LIST_SIZE_battle_pickRandomPanelAndTarget];
     const Rec_off_80C760C *filter = &off_80C760C[object->Alliance];
-    u32 count =
-        call_object_getPanelsExceptCurrentFiltered(filter->unk_00, filter->unk_04, (u32)(uintptr_t)object, panels).r0;
+    u32 count = get_other_panels_filtered(filter->unk_00, filter->unk_04, object, panels);
     if (count == 0) {
         return false;
     }
 
     u32 random = call_GetPositiveSignedRNG_battle_pickRandomPanelAndTarget();
-    u32 quotient = random / count; /* the BIOS division leaves this in r3 for the callee */
-    u32 panel = LD8((u32)(uintptr_t)panels + random % count);
+    u32 quotient = random / count; /* the division's quotient is passed on to the spawn */
+    u32 panel = panels[random % count];
 
-    /* a panel byte holds y in the high nibble and x in the low 3 bits */
-    call_sub_80C761C_battle_pickRandomPanelAndTarget(panel & 7, panel >> 4, 0, quotient, (u32)(uintptr_t)object);
+    run_for_object_slot(panel & PANEL_X_MASK_battle_pickRandomPanelAndTarget,
+                        panel >> PANEL_Y_SHIFT_battle_pickRandomPanelAndTarget, 0, quotient, object);
     return true;
 }
 
-/* register form: the candidate panel list is a guest stack buffer whose address is passed
- * to object_getPanelsExceptCurrentFiltered in r7, so SP is moved and r7 restored here. */
+/* Choose how to target a panel from the related object's flags. */
 bool pick_random_panel_and_target(BattleObject *object) {
-    u32 saved_r7 = R7;
-    bool found;
-
-    SP -= PICKER_FRAME_SIZE;
-
-    BattleObject *related = G(BattleObject, LD32((u32)(uintptr_t)object + oBattleObject_RelatedObject1Ptr));
-    if (call_object_getFlag(related) & RELATED_FLAGS_MASK) {
-        found = pick_random_panel_target(object, G(u8, SP + PANEL_LIST_OFFSET));
-    } else {
-        found = pick_weighted_panel_target((u32)(uintptr_t)object); /* also puts r5 back to the object */
+    if (call_object_getFlag(object->RelatedObject1Ptr) & RELATED_FLAGS_MASK) {
+        return pick_random_panel_target(object);
     }
 
-    SP += PICKER_FRAME_SIZE;
-    R7 = saved_r7;
-    return found;
+    return pick_weighted_panel_target(object);
 }
 
 /* battle_pickRandomPanelAndTarget(r5 = battle object) */
 Next battle_pickRandomPanelAndTarget(void) {
+    u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7; /* callees' register code may change these */
     R0 = pick_random_panel_and_target(G(BattleObject, R5));
+    R4 = kept_r4;
+    R6 = kept_r6;
+    R7 = kept_r7;
     RETURN_TO_CALLER();
 }
 
@@ -17716,38 +17685,36 @@ Next battle_spawnType3Obj35ThreePanelsAhead_80CAB44(void) {
 }
 
 /* ── t3_0x36_80CAB68 ── */
-/* Thumb dispatch table for battle-object state phases at 0x080CAB7C.
- * Entries are (function+1) indexed by the CurState byte (0, 4, 8). */
-#define BSTATE_TABLE_BASE 0x80CAB7C
+void set_battle_object_state_update_phase(BattleObject *obj);
+u32 battle_object_step(BattleObject *obj, u32 object_address);
+u32 destroy_object_unlink_related2(BattleObject *object);
 
-/* register form: original ldr r1,[tbl,r0]; bx r1 — load handler address (with
- * Thumb LSB set) into R1, then dispatch via address (no typed wrapper exists
- * for these three callees). */
-static void call_state_handler(u32 dispatch_addr) {
-    R1 = dispatch_addr;
-    GUEST_CALL_ADDR(dispatch_addr);
+/* One frame of the object: run the handler of its state. Returns the object's address, as the handlers do. */
+u32 update_type3_object_36(BattleObject *object) {
+    switch (object->CurState) {
+    case CUR_STATE_INITIALIZE:
+        set_battle_object_state_update_phase(object);
+        break;
+    case CUR_STATE_UPDATE:
+        return battle_object_step(object, (uintptr_t)object);
+    case CUR_STATE_DESTROY:
+        return destroy_object_unlink_related2(object);
+    default:
+        break;
+    }
+    return (uintptr_t)object;
 }
 
-/* Dispatch the per-frame update for a battle object based on its CurState byte.
- * Reads state from (object_addr + oBattleObject_CurState), looks up the
- * (Thumb) handler address in the dispatch table, and tail-calls it. */
-static void battle_object_update_state(BattleObject *object_addr) {
-    u32 state = object_addr->CurState;
-    u32 dispatch_addr = LD32(BSTATE_TABLE_BASE + state);
-
-    call_state_handler(dispatch_addr);
-}
-
-/* t3_0x36_80CAB68(r5 = battle object) — state-phase dispatcher. */
+/* t3_0x36_80CAB68(r5 = battle object) -> r5 */
 Next t3_0x36_80CAB68(void) {
-    battle_object_update_state(G(BattleObject, R5));
+    R5 = update_type3_object_36(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_object_SetStateUpdatePhase_80CAB88 ── */
 /* Set the battle object's current state to the update phase.
  * Stores CUR_STATE_UPDATE into the object's combined state/phase field. */
-static void set_battle_object_state_update_phase(BattleObject *obj) {
+void set_battle_object_state_update_phase(BattleObject *obj) {
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 }
 
@@ -17773,7 +17740,7 @@ enum { ACTION_WAIT_TIMER_battle_objectStepStateFrame_80CAB90 = 0, ACTION_RANDOM_
 
 /* Returns the object address left after the step: the random move handler
  * supplies its own, every other path keeps the one passed in. */
-static u32 battle_object_step(BattleObject *obj, u32 object_address) {
+u32 battle_object_step(BattleObject *obj, u32 object_address) {
     /* Battle-over check: switch the object to its destroy state and stop. */
     BattleOverResult battle_over = check_battle_over();
     if (battle_over.result != 0) {
@@ -17920,7 +17887,7 @@ static inline void call_object_genericDestroy_battle_objectDestroyWithRelated2Un
 
 /* If the related object's back-pointer (its first word) points at this object,
  * clear it, then destroy this object. Returns this object's address. */
-static u32 destroy_object_unlink_related2(BattleObject *object) {
+u32 destroy_object_unlink_related2(BattleObject *object) {
     BattleObject **back_pointer = (BattleObject **)object->RelatedObject2Ptr;
     if (*back_pointer == object) {
         *back_pointer = NULL;
@@ -30059,7 +30026,9 @@ static void run_object_state_handler_t3_0x4a_80CD4EC(BattleObject *battle_object
 
 /* t3_0x4a_80CD4EC(r5 = battle object) */
 Next t3_0x4a_80CD4EC(void) {
+    u32 kept_r9 = R9, kept_r11 = R11;
     run_object_state_handler_t3_0x4a_80CD4EC(G(BattleObject, R5), R4, R8, R9, R11, R12);
+    R9 = kept_r9, R11 = kept_r11;
     RETURN_TO_CALLER();
 }
 
@@ -30209,7 +30178,9 @@ void init_object_sub_80CD50C(BattleObject *obj, u32 context_a) {
 
 /* battle_t3x4aInit_80CD50C(r5 = object, r4, r8, r9, r11, r12) -> r5 */
 Next battle_t3x4aInit_80CD50C(void) {
+    u32 kept_r9 = R9, kept_r11 = R11;
     R5 = (u32)(uintptr_t)init_object_and_report(G(BattleObject, R5), R4, R8, R9, R11, R12);
+    R9 = kept_r9, R11 = kept_r11;
     RETURN_TO_CALLER();
 }
 
@@ -30255,11 +30226,13 @@ void battle_object_frame_update_battle_objectFrameUpdate(u32 update_value, Battl
 
 /* battle_objectFrameUpdate(r4, r5 = object, r8, r9, r11, r12) */
 Next battle_objectFrameUpdate(void) {
+    u32 kept_r9 = R9, kept_r11 = R11;
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
     battle_object_frame_update_battle_objectFrameUpdate(R4, G(BattleObject, R5), R8, R9, R11, R12);
     R4 = saved_r4;
     R6 = saved_r6;
+    R9 = kept_r9, R11 = kept_r11;
     RETURN_TO_CALLER();
 }
 
@@ -73197,7 +73170,9 @@ static u32 run_static_actor_state(BattleObject *object, u32 object_address, u32 
 
 /* t3_0x93_80D75FC(r5 = battle object) */
 Next t3_0x93_80D75FC(void) {
+    u32 kept_r9 = R9, kept_r11 = R11;
     R5 = run_static_actor_state(G(BattleObject, R5), R5, R4, R8, R9, R11, R12);
+    R9 = kept_r9, R11 = kept_r11;
     RETURN_TO_CALLER();
 }
 
@@ -73369,7 +73344,9 @@ void init_static_actor(BattleObject *obj, u32 context_a) {
 
 /* battleObject_initStaticActor_80D761C(r5 = object, r9, r11, r12) */
 Next battleObject_initStaticActor_80D761C(void) {
+    u32 kept_r9 = R9, kept_r11 = R11;
     init_and_update_static_actor(G(BattleObject, R5), R9, R11, R12);
+    R9 = kept_r9, R11 = kept_r11;
     RETURN_TO_CALLER();
 }
 
@@ -73420,13 +73397,9 @@ void update_static_actor(u32 update_value, ObjectHeader *header, u32 context_a, 
 
 /* battle_updateStaticActor(r4, r5 = object, r8, r9, r11, r12) */
 Next battle_updateStaticActor(void) {
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
-    u32 saved_lr = LR;
+    u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7, kept_r9 = R9, kept_r11 = R11, kept_lr = LR;
     update_static_actor(R4, G(ObjectHeader, R5), R8, R9, R11, R12);
-    R6 = saved_r6;
-    R7 = saved_r7;
-    LR = saved_lr;
+    R4 = kept_r4, R6 = kept_r6, R7 = kept_r7, R9 = kept_r9, R11 = kept_r11, LR = kept_lr;
     RETURN_TO_CALLER();
 }
 
@@ -92404,10 +92377,12 @@ static void update_t3_0xad(BattleObject *object, u32 collision_context, u32 acti
 }
 
 Next t3_0xad_80DB0E4(void) {
+    u32 kept_r9 = R9, kept_r11 = R11;
     u32 object = R5, saved_r4 = R4;
     update_t3_0xad(G(BattleObject, R5), R4, R8, R9, R11, R12);
     R5 = object;
     R4 = saved_r4;
+    R9 = kept_r9, R11 = kept_r11;
     RETURN_TO_CALLER();
 }
 
@@ -92466,9 +92441,11 @@ void init_battle_object_sub_80DB108(BattleObject *object, u32 action_arg_b, u32 
 
 /* battle_initT3Object0xADState_80DB108(r5 = battle object) */
 Next battle_initT3Object0xADState_80DB108(void) {
+    u32 kept_r9 = R9, kept_r11 = R11;
     u32 collision_context = R4;
     R5 = init_and_update_object(G(BattleObject, R5), R4, R9, R11, R12);
     R4 = collision_context;
+    R9 = kept_r9, R11 = kept_r11;
     RETURN_TO_CALLER();
 }
 

@@ -3516,12 +3516,12 @@ SubMenu *choice_state_reset(SubMenu *menu, u32 link_ram_addr, u32 link_extra) {
 }
 
 Next battle_initSceneAfterFadeCheck_812FDC0(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7, saved_r11 = R11;
     SubMenu *menu = choice_state_reset(G(SubMenu, R5), R9, R11);
     R4 = saved_r4;
     R5 = (u32)(uintptr_t)menu;
     R6 = saved_r6;
-    R7 = saved_r7;
+    R7 = saved_r7, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 

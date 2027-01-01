@@ -1923,17 +1923,9 @@ Next battle_loadChipPreviewGfxDefault_801BFF8(void) {
 
 /* ── battle_loadChipPreviewGfxFromHandTable_801C002 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r5, r7;
-} call_battle_getSelectedChipForUse_800ED90_result_battle_loadChipPreviewGfxFromHandTable_801C002;
-/* register form: generated wrapper: battle_getSelectedChipForUse_800ED90 has no typed C interface yet */
-static inline call_battle_getSelectedChipForUse_800ED90_result_battle_loadChipPreviewGfxFromHandTable_801C002
-call_battle_getSelectedChipForUse_800ED90_battle_loadChipPreviewGfxFromHandTable_801C002(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_getSelectedChipForUse_800ED90);
-    return (call_battle_getSelectedChipForUse_800ED90_result_battle_loadChipPreviewGfxFromHandTable_801C002){
-        R0, R1, R2, R3, R5, R7};
-}
+ChipSelection_battle_getSelectedChipForUse_800ED90 select_chip_for_use(BattleObject *object, u32 saved_value,
+                                                                       Struct2035280 *saved_state, u32 saved_context,
+                                                                       u32 saved_address);
 
 u32 get_battle_mode(void);
 /* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
@@ -1962,45 +1954,58 @@ static inline void call_QueueEightWordAlignedGFXTransfer_battle_loadChipPreviewG
     queue_eight_word_transfer(src, dest, size);
 }
 
+enum {
+    HAND_TABLE_ENTRIES = 6,
+    PREVIEW_GFX_VRAM = 0x06016A00,
+    PREVIEW_GFX_SIZE = 0x80,
+    OPPOSING_ALLIANCE = 1,
+    BATTLE_MODE_ALWAYS_SHOWS_PREVIEW = 1,
+    BATTLE_EFFECT_HIDES_OPPOSING_PREVIEW = 8,
+    SELECTED_CHIP_NONE = 0xFFFF,
+    SELECTED_CHIP_ID_MASK = 0x1FF
+};
+
 /* Each hand slot has its own preview graphics area in VRAM. */
 void load_chip_preview_gfx_from_hand_table(u32 alliance) {
     Rec_dword_20352E0 *entry = dword_20352E0;
-    u32 dest = 0x06016A00;
+    u32 dest = PREVIEW_GFX_VRAM;
 
-    for (u32 remaining = 6; remaining != 0; --remaining, entry += 1, dest += 0x80) {
+    for (u32 remaining = HAND_TABLE_ENTRIES; remaining != 0; --remaining, entry += 1, dest += PREVIEW_GFX_SIZE) {
         if (!entry->unk_00_u8 || entry->unk_03 != alliance) {
             continue;
         }
 
-        call_battle_getSelectedChipForUse_800ED90_result_battle_loadChipPreviewGfxFromHandTable_801C002 selected =
-            call_battle_getSelectedChipForUse_800ED90_battle_loadChipPreviewGfxFromHandTable_801C002(
-                (u32)(uintptr_t)entry->unk_04);
-        if (!selected.r3) {
+        /* no window state is handed to the chip selection */
+        ChipSelection_battle_getSelectedChipForUse_800ED90 selected =
+            select_chip_for_use(entry->unk_04, (uintptr_t)entry, NULL, remaining, dest);
+        if (!selected.chips_held) {
             continue;
         }
 
         u32 gfx;
-        if (alliance == 1 && call_GetBattleMode_battle_loadChipPreviewGfxFromHandTable_801C002() != 1 &&
-            (call_GetBattleEffects_battle_loadChipPreviewGfxFromHandTable_801C002() & 8)) {
+        if (alliance == OPPOSING_ALLIANCE &&
+            call_GetBattleMode_battle_loadChipPreviewGfxFromHandTable_801C002() != BATTLE_MODE_ALWAYS_SHOWS_PREVIEW &&
+            (call_GetBattleEffects_battle_loadChipPreviewGfxFromHandTable_801C002() &
+             BATTLE_EFFECT_HIDES_OPPOSING_PREVIEW)) {
             /* Hide the opposing side's chip preview. */
             gfx = A_dword_872CE94;
         } else {
-            u32 chipId = selected.r0 == 0xFFFF ? 0 : selected.r0 & 0x1FF;
+            u32 chipId = selected.chip == SELECTED_CHIP_NONE ? 0 : selected.chip & SELECTED_CHIP_ID_MASK;
             Rec_load_chip_preview_gfx_from_hand_table_chipData *chipData =
                 call_getChip8021DA8_battle_loadChipPreviewGfxFromHandTable_801C002(chipId);
             gfx = chipData->unk_20;
         }
 
-        call_QueueEightWordAlignedGFXTransfer_battle_loadChipPreviewGfxFromHandTable_801C002(gfx, dest, 0x80);
+        call_QueueEightWordAlignedGFXTransfer_battle_loadChipPreviewGfxFromHandTable_801C002(gfx, dest,
+                                                                                             PREVIEW_GFX_SIZE);
     }
 }
 
 Next battle_loadChipPreviewGfxFromHandTable_801C002(void) {
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     load_chip_preview_gfx_from_hand_table(R0);
     R4 = savedR4;
+    R5 = savedR5;
     R6 = savedR6;
     R7 = savedR7;
     RETURN_TO_CALLER();

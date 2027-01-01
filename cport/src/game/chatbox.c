@@ -3301,28 +3301,23 @@ Next chatbox_80411C8(void) {
 }
 
 /* ── chatbox_80411D4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r6, r7;
-} call_addMail_802f238_result;
-/* register form: generated wrapper: addMail_802f238 has no typed C interface yet */
-static inline call_addMail_802f238_result call_addMail_802f238(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(addMail_802f238);
-    return (call_addMail_802f238_result){R0, R1, R2, R3, R4, R6, R7};
+AddMailResult add_mail_entry(u32 raw_id);
+
+enum { ADD_MAIL_COMMAND_SIZE = 4 };
+
+/* Script command: put a received mail in the inbox. Returns the cursor behind the command. */
+static u32 chatbox_add_mail(u32 mail_id, u32 cursor, AddMailResult *list) {
+    *list = add_mail_entry(mail_id);
+    return cursor + ADD_MAIL_COMMAND_SIZE;
 }
 
-/* Queue the mail through addMail_802f238 and return the r4 it leaves behind (the pointer
- * that chatbox_80411D4 advances). */
-static u32 chatbox_mail_slot_after_add(u32 mail_r0) {
-    return call_addMail_802f238(mail_r0).r4;
-}
-
-/* chatbox_80411D4: call addMail_802f238(r0), then advance r4 by 4. The return address comes back
- * through lr. */
+/* chatbox_80411D4(r0 = mail id, r4 = cursor) -> r4 = advanced cursor; r1 to r3 as adding the mail leaves them */
 Next chatbox_80411D4(void) {
-    u32 mail_slot = chatbox_mail_slot_after_add(R0);
-    R4 = mail_slot + 4;
+    AddMailResult list;
+    R4 = chatbox_add_mail(R0, R4, &list);
+    R1 = list.shift_index;
+    R2 = A_byte_2006530;
+    R3 = list.last_value;
     RETURN_TO_CALLER();
 }
 

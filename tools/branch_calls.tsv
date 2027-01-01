@@ -137,3 +137,20 @@ handleRenderBlindForSpecificObjectsMaybe_80169BE	*	s = w[r10 + oToolkit_BattleSt
 handleRenderBlindForSpecificObjectsMaybe_80169BE	*	s = w[r10 + oToolkit_BattleStatePtr]; o = w[s + oBattleState_AliveBattleActors]; a = w[o + oBattleObject_AIDataPtr]; c = w[o + oBattleObject_CollisionDataPtr]; w[r5 + oBattleObject_AIDataPtr] = a; w[r5 + oBattleObject_CollisionDataPtr] = c; b[r5 + oBattleObject_CurAction] = 1; b[r5 + oBattleObject_Alliance] = b[s + oBattleState_PlayerSide]; b[a + oAIData_ActorType] = 2; w[c + oCollisionData_ObjectFlags1] = 0x2000	the same while it is blinded
 battle_updateMainFlow_80080D2	*	e = w[r10 + oToolkit_BattleStatePtr]; d = 0x2030000\nfor k in range(4): w[d + 4 * k] = 0\nw[d + oBattleSettings_UnkOptSettings] = 8; w[e + oBattleState_BattleSettings] = d; h[unk_2036120 + 0x28] = 0; h[unk_2036120 + 0x1d0 + 0x28] = 0x2900; b[unk_2036120 + 0x50] = 0; b[unk_2036120 + 0x1d0 + 0x50] = 0; h[dword_2036820 + 12] = 0x300	only the second side has a full gauge and asks for its use
 reqBBS_static_draw_813E0F8	*	h[r5 + 0x1e] = 4; b[r5 + 5] = 0; t = w[r5 + 0x28]; f = w[t + 0xc]\nfor k in range(0x30): clear_flag(f + k)	there are requests, none of them has its flag set, and the menu was not opened from another one
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xE5] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry E5: skip 1
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xE7,0] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry E7: skip 2
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xE8,0] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry E8 0: skip by kind
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xE8,1] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry E8 1: skip by kind
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xE9] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry E9: new line
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xEC,4] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry EC: move pixels
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xEE,0,0,0] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry EE: skip 4
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xF1,0] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry F1 0: skip by variant
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xF2,0,0x85] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry F2: number, padded before
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xF2,0x80,5] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry F2 halfword: number, padded behind
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xF5,0] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry F5 0: skip by type
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xF5,2] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry F5 2: skip by type
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xF6,0,0] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry F6: skip 3
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xFA,2,0,0] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry FA 2: a number
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xFA,3,0,0] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry FA 3: a number
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xFF,0,0] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry FF 0: an animation frame
+textGfx_renderScriptToBuffer_3006B94	*	r0 = 0x2030000; p = [0xFF,1,1] + [1] * 9 + [0xE6] * 4\nfor k in range(len(p)): b[r0 + k] = p[k]	table entry FF 1: an animation frame, second bank

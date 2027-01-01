@@ -4298,21 +4298,10 @@ Next CopyBackgroundTiles(void) {
  * to the saved return address. */
 
 /* Fill a rectangle of a background's tilemap with one tile: WIDTH by HEIGHT tiles from (x, y), clipped to 32 by 32. */
-/* register form: the routine runs from IWRAM and is reached through its code address */
+FillRectResult fill_tilemap_rect(u32 x0, u32 y0, u32 layer, u32 tile, u32 width, u32 height);
+
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
-    R0 = x;
-    R1 = y;
-    R2 = background;
-    R3 = tile;
-    R4 = width;
-    R5 = height;
-    GUEST_CALL(bg_fillTilemapRect_3005EBA);
-    R4 = kept_r4;
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
-    return R2;
+    return fill_tilemap_rect(x, y, background, tile, width, height).cell;
 }
 
 /* call_sub_3005EBA(r0 = x, r1 = y, r2 = background, r3 = tile, r4 = width, r5 = height). r4 and r5 are left holding the far
@@ -4320,8 +4309,10 @@ u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 
 Next call_sub_3005EBA(void) {
     u32 right = R4 + R0, bottom = R5 + R1;
     R2 = fill_background_rect(R0, R1, R2, R3, R4, R5);
+    R1 = bottom;
     R4 = right;
     R5 = bottom;
+    SET_FLAGS_CMP(bottom, bottom);
     RETURN_TO_CALLER();
 }
 
@@ -6195,18 +6186,15 @@ Next call_8002676(void) {
 }
 
 /* ── sprite_queueFramePiecesViaSub_8002694 ── */
-/* Call sprite_queueFramePieces+1 (the Thumb entry, bit 0 set) through its code address.
- * Register form: the callee reads r0, r1 and r5 exactly as the caller left them. */
-static void call_sprite_queueFramePieces_thumb(void) {
-    GUEST_CALL(sprite_queueFramePieces);
+void queue_sprite_frame_pieces(u32 layer, u32 list_bias, ObjectSprite *sprite);
+
+/* The long call into sprite_queueFramePieces, which runs from IWRAM. */
+void queue_sprite_pieces(u32 layer, u32 list_bias, ObjectSprite *sprite) {
+    queue_sprite_frame_pieces(layer, list_bias, sprite);
 }
 
-/* sprite_queueFramePiecesViaSub_8002694: forward the current arguments to
- * sprite_queueFramePieces+1, then return to the saved return address.
- * The original's push {lr} / pop {pc} pair becomes a local copy of LR. */
+/* sprite_queueFramePiecesViaSub_8002694(r0 = layer, r1 = list position bias, r5 = sprite) */
 Next sprite_queueFramePiecesViaSub_8002694(void) {
-    u32 return_address = LR;
-    call_sprite_queueFramePieces_thumb();
-    LR = return_address;
+    queue_sprite_pieces(R0, R1, G(ObjectSprite, R5));
     RETURN_TO_CALLER();
 }

@@ -36375,8 +36375,7 @@ AttackSpawnResult_object_spawnAttackObject spawn_attack_object_object_spawnAttac
                                                                                         u32 damage);
 
 enum {
-    /* the original's saved registers (0x10) + its 0x18-byte panel list */
-    ATTACK_FRAME_SIZE = 0x28,
+    PANEL_LIST_SIZE_ai_attackRandomPanel = 24,
     /* a packed panel position: X in the low bits, Y from this bit up */
     PANEL_X_MASK_ai_attackRandomPanel = 7,
     PANEL_Y_SHIFT_ai_attackRandomPanel = 4,
@@ -36385,35 +36384,29 @@ enum {
 };
 
 /* Spawn the AI's attack object on a random panel, chosen among the panels (other than
- * the current one) that pass the filter for the attacker's alliance.
- * panelList is a 24-byte buffer for the candidate panels. */
-static void attack_random_panel(BattleObject *object, AIAttackVars *vars, u8 *panelList) {
+ * the current one) that pass the filter for the attacker's alliance. */
+void attack_random_panel(BattleObject *object, AIAttackVars *vars) {
+    u8 panels[PANEL_LIST_SIZE_ai_attackRandomPanel];
     const Rec_off_80F1EF0 *filter = &off_80F1EF0[object->Alliance];
-    u32 panelCount = get_other_panels_filtered(filter->unk_00, filter->unk_04, object, panelList);
+    u32 panelCount = get_other_panels_filtered(filter->unk_00, filter->unk_04, object, panels);
 
     /* No candidate panel: nothing is spawned. */
     if (panelCount == 0) {
         return;
     }
 
-    u32 index = bios_divide(step_positive_rng().value, panelCount).remainder;
-
-    u32 panel = panelList[index];
-    u32 panelX = panel & PANEL_X_MASK_ai_attackRandomPanel;
-    u32 panelY = panel >> PANEL_Y_SHIFT_ai_attackRandomPanel;
+    u32 panel = panels[bios_divide(step_positive_rng().value, panelCount).remainder];
 
     /* The damage is passed on as the whole word that starts at the Damage field. */
-    spawn_attack_object_object_spawnAttackObject(panelX, panelY, vars->HitElementFlags, 0, ATTACK_SPAWN_PARAMS, object,
-                                                 *(u32 *)&vars->Damage);
+    spawn_attack_object_object_spawnAttackObject(panel & PANEL_X_MASK_ai_attackRandomPanel,
+                                                 panel >> PANEL_Y_SHIFT_ai_attackRandomPanel, vars->HitElementFlags, 0,
+                                                 ATTACK_SPAWN_PARAMS, object, *(u32 *)&vars->Damage);
 }
 
-/* ai_attackRandomPanel(r5 = battle object, r7 = AI attack vars), r4-r7 are preserved
- * register form: the panel list is a stack buffer whose guest address is passed to a callee. */
+/* ai_attackRandomPanel(r5 = battle object, r7 = AI attack vars) */
 Next ai_attackRandomPanel(void) {
     u32 savedR4 = R4, object = R5, savedR6 = R6, vars = R7;
-    SP -= ATTACK_FRAME_SIZE;
-    attack_random_panel(G(BattleObject, object), G(AIAttackVars, vars), G(u8, SP));
-    SP += ATTACK_FRAME_SIZE;
+    attack_random_panel(G(BattleObject, object), G(AIAttackVars, vars));
     R4 = savedR4, R5 = object, R6 = savedR6, R7 = vars;
     RETURN_TO_CALLER();
 }
@@ -126844,84 +126837,36 @@ Next aiAttack_enterLoc81097E0Mode1_81097D6(void) {
 }
 
 /* ── aiAttack_tickAiAttackVarsTimer_81097DC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_exitAttackState_801171C has no typed C interface yet */
-static inline void call_object_exitAttackState_801171C_aiAttack_tickAiAttackVarsTimer_81097DC(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState_801171C);
-}
+AiPanelPosition choose_ai_target_panel_with(u32 argument, u32 target, u32 chooser, u32 requiredFlags, u32 excludedFlags,
+                                            BattleObject *object, AIAttackVars *vars);
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
+ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *object);
 
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline void call_object_exitAttackState_aiAttack_tickAiAttackVarsTimer_81097DC(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-}
-
-/* aiAttack_tickAiAttackVarsTimer_81097DC: 081097DC-08109804 THUMB, bn6f.
- *
- * Each tick, asks the attack's panel-choose callback for a result. If the
- * callback returns 0, counts down StepTimer; the attack stays in its current
- * state while the timer was still above zero. Otherwise, or once the timer
- * has run out, it leaves the attack state with object_exitAttackState, or with
- * object_exitAttackState_801171C when the caller's r6 is non-zero. */
-
-/* Calls the guest callback at `callback` the way `mov lr, pc; bx r1` does,
- * with r0 = target and r6 = r6. Returns the callback's r0. */
-/* register form: the guest callback is reached through its address */
-static u32 call_panel_choose_callback_aiAttack_tickAiAttackVarsTimer_81097DC(u32 callback, u32 target, u32 r6) {
-    R0 = target;
-    R1 = callback;
-    R6 = r6;
-    GUEST_CALL_ADDR(callback);
-    return R0;
-}
-
-/* Shared body of the tick. Used by both entry points. */
-static void tick_panel_choose_and_exit(u32 r5, u32 r6, AIAttackVars *r7) {
-    BattleObject *target = r7->TargetObjectPtr;
-    u32 callback = r7->PanelChooseCallback;
-    u32 chosen =
-        call_panel_choose_callback_aiAttack_tickAiAttackVarsTimer_81097DC(callback, (u32)(uintptr_t)target, r6);
-
-    if (chosen == 0) {
-        /* Count the step timer down; keep the state while it was still running. */
-        u16 timer = r7->StepTimer;
-        r7->StepTimer = timer - 1;
-        if (timer != 0) {
-            return;
-        }
+/* Each tick, ask the attack's panel chooser for a panel. The attack goes on while there is none and StepTimer has not run
+ * out. Then it ends, with the animation reset when KEEP_ANIMATION is 0. */
+static ExitAttackResult tick_panel_choose_and_exit(BattleObject *object, AIAttackVars *vars, u32 keep_animation) {
+    AiPanelPosition panel = choose_ai_target_panel_with(keep_animation, (uintptr_t)vars->TargetObjectPtr,
+                                                        vars->PanelChooseCallback, 0, 0, object, vars);
+    if (panel.x == 0 && vars->StepTimer-- != 0) {
+        return ATTACK_GOES_ON;
     }
-
-    /* Leave the attack state. */
-    if (r6 == 0) {
-        call_object_exitAttackState_aiAttack_tickAiAttackVarsTimer_81097DC(r5, r6, (u32)(uintptr_t)r7);
-    } else {
-        call_object_exitAttackState_801171C_aiAttack_tickAiAttackVarsTimer_81097DC(r5, r6, (u32)(uintptr_t)r7);
+    if (keep_animation == 0) {
+        return exit_attack_state_object_exitAttackState(object);
     }
+    return exit_attack_state_object_exitAttackState_801171C(object);
 }
 
-/* Head of aiAttack_tickAiAttackVarsTimer_81097DC: its own work is `mov r6, #0`. */
-static void aiAttack_tickAiAttackVarsTimer_entry(u32 r5, AIAttackVars *r7) {
-    tick_panel_choose_and_exit(r5, 0, r7);
-}
-
+/* aiAttack_tickAiAttackVarsTimer_81097DC(r5 = object, r7 = attack vars) -> r1 */
 Next aiAttack_tickAiAttackVarsTimer_81097DC(void) {
-    /* The original's pop {r6,pc} restores the caller's r6 and return address. */
-    u32 caller_r6 = R6;
-    u32 caller_lr = LR;
-    aiAttack_tickAiAttackVarsTimer_entry(R5, G(AIAttackVars, R7));
-    R6 = caller_r6;
-    LR = caller_lr;
+    ExitAttackResult exit = tick_panel_choose_and_exit(G(BattleObject, R5), G(AIAttackVars, R7), 0);
+    R1 = (R1 & exit.goes_on) | exit.ai_or_collision_data;
     RETURN_TO_CALLER();
 }
 
 /* Entry at loc_81097E0: the jumping function already pushed {r6,lr}. */
 Next loc_81097E0(void) {
-    tick_panel_choose_and_exit(R5, R6, G(AIAttackVars, R7));
+    ExitAttackResult exit = tick_panel_choose_and_exit(G(BattleObject, R5), G(AIAttackVars, R7), R6);
+    R1 = (R1 & exit.goes_on) | exit.ai_or_collision_data;
     RETURN_POP_FRAME(1u << 6);
 }
 
@@ -127425,125 +127370,51 @@ Next ai_sweepAttackRunStep(void) {
 }
 
 /* ── ai_attackStepMoveToTargetPanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r4;
-    bool z, n, c, v;
-} call_object_canMove_result_ai_attackStepMoveToTargetPanel;
-/* register form: generated wrapper: object_canMove has no typed C interface yet */
-static inline call_object_canMove_result_ai_attackStepMoveToTargetPanel
-call_object_canMove_ai_attackStepMoveToTargetPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_canMove);
-    return (call_object_canMove_result_ai_attackStepMoveToTargetPanel){R4, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(),
-                                                                       OVERFLOW_FLAG()};
-}
+AiPanelPosition choose_ai_target_panel(u32 target, u32 chooser, u32 requiredFlags, u32 excludedFlags,
+                                       BattleObject *object, AIAttackVars *vars);
+bool object_can_move(BattleObject *object);
+ReservePanelAttempt reserve_panel_with_lookup(u32 panel_x, u32 panel_y, ObjectHeader *object);
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
 
-typedef struct {
-    u32 r3;
-    bool c, v;
-} call_object_reservePanel_result_ai_attackStepMoveToTargetPanel;
-/* register form: generated wrapper: object_reservePanel has no typed C interface yet */
-static inline call_object_reservePanel_result_ai_attackStepMoveToTargetPanel
-call_object_reservePanel_ai_attackStepMoveToTargetPanel(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_reservePanel);
-    return (call_object_reservePanel_result_ai_attackStepMoveToTargetPanel){R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2;
-} call_object_setFlag1_result_ai_attackStepMoveToTargetPanel;
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline call_object_setFlag1_result_ai_attackStepMoveToTargetPanel
-call_object_setFlag1_ai_attackStepMoveToTargetPanel(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-    return (call_object_setFlag1_result_ai_attackStepMoveToTargetPanel){R2};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c, v;
-} call_object_exitAttackState_result_ai_attackStepMoveToTargetPanel;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result_ai_attackStepMoveToTargetPanel
-call_object_exitAttackState_ai_attackStepMoveToTargetPanel(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result_ai_attackStepMoveToTargetPanel){
-        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 x;
-    u32 y;
-    BattleObject *object;
-    u32 attackState;
-    AIAttackVars *vars;
-} TargetPanelChoice;
-
+/* What the step leaves behind */
 typedef struct {
     u32 value;
-    u32 mask;
-    u32 flagValue;
-} TargetPanelMoveResult;
+    u32 panelIndexOrAiData;
+} MoveToPanelResult;
 
-/* register form: The panel callback returns both coordinates and may update
- * the object and attack context used by the rest of the step. */
-static TargetPanelChoice choose_target_panel_ai_attackStepMoveToTargetPanel(u32 callback, u32 target) {
-    R0 = target;
-    R1 = callback;
-    GUEST_CALL_ADDR(callback);
-    return (TargetPanelChoice){R0, R1, G(BattleObject, R5), R6, G(AIAttackVars, R7)};
-}
-
-static TargetPanelMoveResult move_to_target_panel(BattleObject *object, u32 attackState, AIAttackVars *vars) {
-    if (!call_object_canMove_ai_attackStepMoveToTargetPanel((uintptr_t)object).z) {
-        BattleObject *target = vars->TargetObjectPtr;
-        u32 callback = vars->PanelChooseCallback;
-        TargetPanelChoice panel = choose_target_panel_ai_attackStepMoveToTargetPanel(callback, (u32)(uintptr_t)target);
-
-        object = panel.object;
-        attackState = panel.attackState;
-        vars = panel.vars;
-
-        /* A zero X coordinate means no destination was found. */
+/* Attack step: let the attack's chooser pick a panel, reserve it and start the move to it. Without a panel, or when the
+ * object cannot move, the attack ends as not succeeded. */
+static MoveToPanelResult move_to_target_panel(BattleObject *object, AIAttackVars *vars) {
+    if (object_can_move(object)) {
+        AiPanelPosition panel =
+            choose_ai_target_panel((uintptr_t)vars->TargetObjectPtr, vars->PanelChooseCallback, 0, 0, object, vars);
         if (panel.x != 0) {
             object->FuturePanelX = panel.x;
             object->FuturePanelY = panel.y;
-            call_object_reservePanel_ai_attackStepMoveToTargetPanel(panel.x, panel.y, (uintptr_t)object);
-            call_object_setFlag1_ai_attackStepMoveToTargetPanel(OBJECT_FLAGS_CANNOT_SLIDE, (uintptr_t)object);
+            u32 panelIndex = reserve_panel_with_lookup(panel.x, panel.y, (ObjectHeader *)object).checkedIndex;
+            object_set_flag1(OBJECT_FLAGS_CANNOT_SLIDE, object);
 
-            /* Odd difficulty tiers select a movement animation. */
+            /* Odd variants show a movement animation. */
             if (vars->AttackVariant & 1) {
-                u8 animation = vars->SubStepIndex;
-                object->CurAnim = animation;
+                object->CurAnim = vars->SubStepIndex;
             }
-
             vars->StepTimer = vars->ScratchVarWord;
             vars->StepAndInitFlag = AI_ATTACK_STEP_START;
-            return (TargetPanelMoveResult){4, 1, 4};
+            return (MoveToPanelResult){1, panelIndex};
         }
     }
 
-    /* Cancel the attack if movement is blocked or no panel was chosen. */
     vars->AttackSucceeded = 0;
-    call_object_exitAttackState_result_ai_attackStepMoveToTargetPanel exitResult =
-        call_object_exitAttackState_ai_attackStepMoveToTargetPanel((uintptr_t)object, attackState, (uintptr_t)vars);
-    return (TargetPanelMoveResult){exitResult.r0, exitResult.r1, exitResult.z ? 0u : (exitResult.n ? 0x80000000u : 1u)};
+    ExitAttackResult exit = exit_attack_state_object_exitAttackState(object);
+    return (MoveToPanelResult){exit.ai_or_collision_data, exit.ai_data};
 }
 
+/* ai_attackStepMoveToTargetPanel(r5 = object, r7 = attack vars) -> r1, r3 as the last callees leave them */
 Next ai_attackStepMoveToTargetPanel(void) {
-    TargetPanelMoveResult result = move_to_target_panel(G(BattleObject, R5), R6, G(AIAttackVars, R7));
-    R0 = result.value;
-    R1 = result.mask;
-    SET_FLAGS_NZ(result.flagValue);
+    MoveToPanelResult result = move_to_target_panel(G(BattleObject, R5), G(AIAttackVars, R7));
+    R1 = result.value;
+    R3 = result.panelIndexOrAiData;
     RETURN_TO_CALLER();
 }
 

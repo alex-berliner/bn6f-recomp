@@ -4721,7 +4721,7 @@ static void draw_player_row(SubMenu *menu, u32 row) {
 
     /* Name glyphs (x 0x27) and code glyphs (x 0x7B). */
     call_sprite_drawGlyphString(0x27, 0x23 + ROW_HEIGHT * row, 6, slot.first, menu->CursorB);
-    call_sprite_drawGlyphString(0x7B, 0x23 + ROW_HEIGHT * row, 7, (u32)(uintptr_t)slot.second, menu->CursorBPrev);
+    call_sprite_drawGlyphString(0x7B, 0x23 + ROW_HEIGHT * row, 7, (uintptr_t)slot.second, menu->CursorBPrev);
 
     call_sub_803B9C0(0x21, 0x1A + ROW_HEIGHT * row, 4, call_sub_8146728(slot.second));
     call_submenu_setRowStyleFlag(row, 1);
@@ -12599,143 +12599,103 @@ Next rfu_advanceLinkState(void) {
 }
 
 /* ── rfu_maintainLink ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r3, r4;
-} call_rfu_getLinkState_result_rfu_maintainLink;
-/* register form: generated wrapper: rfu_getLinkState has no typed C interface yet */
-static inline call_rfu_getLinkState_result_rfu_maintainLink call_rfu_getLinkState_rfu_maintainLink(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(rfu_getLinkState);
-    return (call_rfu_getLinkState_result_rfu_maintainLink){R0, R1, R3, R4};
-}
-
-typedef struct {
-    u32 r0, r2, r3, r4, r5, r6, r7;
-} call_rfu_findMatchingPeerSlot_result;
-/* register form: generated wrapper: rfu_findMatchingPeerSlot has no typed C interface yet */
-static inline call_rfu_findMatchingPeerSlot_result call_rfu_findMatchingPeerSlot(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_findMatchingPeerSlot);
-    return (call_rfu_findMatchingPeerSlot_result){R0, R2, R3, R4, R5, R6, R7};
-}
-
-typedef struct {
-    u32 r1, r3;
-    bool z, n;
-} call_rfu_orFlags_result_rfu_maintainLink;
-/* register form: generated wrapper: rfu_orFlags has no typed C interface yet */
-static inline call_rfu_orFlags_result_rfu_maintainLink call_rfu_orFlags_rfu_maintainLink(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_orFlags);
-    return (call_rfu_orFlags_result_rfu_maintainLink){R1, R3, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r2;
-    bool c, v;
-} call_rfu_setStateEnded_result_rfu_maintainLink;
-/* register form: generated wrapper: rfu_setStateEnded has no typed C interface yet */
-static inline call_rfu_setStateEnded_result_rfu_maintainLink call_rfu_setStateEnded_rfu_maintainLink(void) {
-    GUEST_CALL(rfu_setStateEnded);
-    return (call_rfu_setStateEnded_result_rfu_maintainLink){R2, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r1, r2;
-    bool c, v;
-} call_sub_8146888_result;
-/* register form: generated wrapper: rfu_trySetByte20103E4_8146888 has no typed C interface yet */
-static inline call_sub_8146888_result call_sub_8146888(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_trySetByte20103E4_8146888);
-    return (call_sub_8146888_result){R0, R1, R2, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    bool c, v;
-} call_rfu_setLinkCommand_result_rfu_maintainLink;
-/* register form: generated wrapper: rfu_setLinkCommand has no typed C interface yet */
-static inline call_rfu_setLinkCommand_result_rfu_maintainLink call_rfu_setLinkCommand_rfu_maintainLink(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_setLinkCommand);
-    return (call_rfu_setLinkCommand_result_rfu_maintainLink){CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r3;
-} call_mem_fillZeroSharedStateBlock_8146CFC_result_rfu_maintainLink;
-/* register form: generated wrapper: mem_fillZeroSharedStateBlock_8146CFC has no typed C interface yet */
-static inline call_mem_fillZeroSharedStateBlock_8146CFC_result_rfu_maintainLink
-call_mem_fillZeroSharedStateBlock_8146CFC_rfu_maintainLink(void) {
-    GUEST_CALL(mem_fillZeroSharedStateBlock_8146CFC);
-    return (call_mem_fillZeroSharedStateBlock_8146CFC_result_rfu_maintainLink){R2, R3};
-}
-
+u32 get_rfu_link_state(Rec_advance_link_state_link *link, u32 *rfu_state);
+PeerSearchResult find_matching_peer_slot(u32 key_index);
+u32 rfu_or_flags(u32 mask);
+LinkCommandChange end_rfu_link_state(void);
+RfuModeRequestResult latch_mode_request(u8 request);
+LinkCommandChange set_link_command(u32 command);
+void zero_fill_shared_state_block(void);
 void clear_link_packet_queue(void);
+
+enum {
+    LINK_STATE_PEER_LOST = 0xFE,
+    LINK_STATE_INACTIVE = 0xFF,
+    NO_MATCHING_PEER_SLOT = 4,
+    RFU_FLAG_LINK_TIMED_OUT = 0x08,
+    RFU_FLAG_PEER_MISSING = 0x40,
+    RFU_FLAG_DISCONNECT = 0x80,
+    SHARED_STATE_HALFWORDS = 12,
+    SHARED_STATE_FILL_CONTROL = BIOS_FIXED_SOURCE | SHARED_STATE_HALFWORDS
+};
+
+#define COMPARISON_SIGN_BIT 0x80000000u
+
+/* Everything one link tick leaves for its caller. */
 typedef struct {
-    bool c;
-    bool v;
-} call_rfu_clearLinkPacketQueue_result;
-/* generated wrapper: rfu_clearLinkPacketQueue calls its typed function clear_link_packet_queue directly (C values, no guest registers) */
-static inline call_rfu_clearLinkPacketQueue_result call_rfu_clearLinkPacketQueue(void) {
-    clear_link_packet_queue();
-    return (call_rfu_clearLinkPacketQueue_result){false, false};
-}
+    LinkComparison comparison;
+    u32 length_or_command; /* peer compare length, ended link command or state block fill control */
+    u32 index_or_address;  /* link state code, peer compare index, link work address or BIOS result */
+} LinkMaintenance;
 
 /* Reproduce the carry and overflow left by a link operation. */
 static LinkComparison link_operation_flags(bool carry, bool overflow) {
     if (overflow) {
         if (carry) {
-            return (LinkComparison){0x80000000u, 1};
+            return (LinkComparison){COMPARISON_SIGN_BIT, 1};
         }
-        return (LinkComparison){0, 0x80000000u};
+        return (LinkComparison){0, COMPARISON_SIGN_BIT};
     }
     return (LinkComparison){carry ? 1u : 0u, 1};
 }
 
-LinkComparison maintain_link(Rec_advance_link_state_link *link) {
-    u32 state = call_rfu_getLinkState_rfu_maintainLink((u32)(uintptr_t)link).r0;
+/* One tick of the wireless link: keep it going, restart it, or time it out. */
+static LinkMaintenance maintain_link_tick(Rec_advance_link_state_link *link, u32 length_or_command) {
+    u32 index_or_address;
+    u32 state = get_rfu_link_state(link, &index_or_address);
 
-    if (state == 0xFF) {
-        return (LinkComparison){state, 0xFF};
+    if (state == LINK_STATE_INACTIVE) {
+        return (LinkMaintenance){{state, LINK_STATE_INACTIVE}, length_or_command, index_or_address};
     }
 
-    if (state != 0xFE) {
-        u32 slot = call_rfu_findMatchingPeerSlot(state).r0;
+    if (state != LINK_STATE_PEER_LOST) {
+        PeerSearchResult search = find_matching_peer_slot(state);
+        length_or_command = search.compare_length;
+        index_or_address = search.compare_index;
 
-        if (slot != 4) {
-            call_sub_8146888_result peer = call_sub_8146888(slot);
-            if (peer.r0 != 0) {
-                return link_operation_flags(peer.c, peer.v);
+        if (search.slot != NO_MATCHING_PEER_SLOT) {
+            RfuModeRequestResult latch = latch_mode_request(search.slot);
+            if (latch.status != 0) {
+                /* The request was refused: its mode range check leaves carry set. */
+                return (LinkMaintenance){link_operation_flags(true, false), latch.request, index_or_address};
             }
 
             /* Reset the link command and discard pending packets. */
-            call_rfu_setLinkCommand_rfu_maintainLink(0);
+            set_link_command(0);
             link->unk_03 = 0;
-            call_mem_fillZeroSharedStateBlock_8146CFC_rfu_maintainLink();
-            call_rfu_clearLinkPacketQueue_result cleared = call_rfu_clearLinkPacketQueue();
-            return link_operation_flags(cleared.c, cleared.v);
+            zero_fill_shared_state_block();
+            clear_link_packet_queue();
+            return (LinkMaintenance){link_operation_flags(false, false), SHARED_STATE_FILL_CONTROL,
+                                     BIOS_CPU_SET_RETURN};
         }
     }
 
     /* Count down the timeout while no matching peer is available. */
-    call_rfu_orFlags_rfu_maintainLink(0x40);
+    rfu_or_flags(RFU_FLAG_PEER_MISSING);
+    index_or_address = A_eS200BC50;
     u32 timeout = link->unk_0A;
     link->unk_0A = timeout - 1;
     if (timeout != 1) {
-        return (LinkComparison){timeout, 1};
+        return (LinkMaintenance){{timeout, 1}, length_or_command, index_or_address};
     }
 
     /* The peer timed out. End the link and signal the disconnect. */
-    call_rfu_setStateEnded_result_rfu_maintainLink ended = call_rfu_setStateEnded_rfu_maintainLink();
-    call_rfu_orFlags_rfu_maintainLink(8);
-    call_rfu_orFlags_rfu_maintainLink(0x80);
-    return link_operation_flags(ended.c, ended.v);
+    LinkCommandChange ended = end_rfu_link_state();
+    rfu_or_flags(RFU_FLAG_LINK_TIMED_OUT);
+    rfu_or_flags(RFU_FLAG_DISCONNECT);
+    /* Carry is set only if there was no link command to end. */
+    return (LinkMaintenance){link_operation_flags(ended.previous_command == 0, false), ended.previous_command,
+                             index_or_address};
+}
+
+LinkComparison maintain_link(Rec_advance_link_state_link *link) {
+    return maintain_link_tick(link, 0).comparison;
 }
 
 Next rfu_maintainLink(void) {
-    LinkComparison result = maintain_link(G(Rec_advance_link_state_link, R7));
+    LinkMaintenance result = maintain_link_tick(G(Rec_advance_link_state_link, R7), R2);
+    R2 = result.length_or_command;
+    R3 = result.index_or_address;
     RETURN_TO_CALLER();
 }
 

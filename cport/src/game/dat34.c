@@ -2284,11 +2284,11 @@ SubMenu *battle_initSceneAfterFade(SubMenu *scene, u32 stop_mode_arg_a, u32 stop
 
 /* battle_stateInitSceneAfterFade_812E6CC: thin adapter. */
 Next battle_stateInitSceneAfterFade_812E6CC(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7, saved_r11 = R11;
     R5 = (u32)(uintptr_t)battle_initSceneAfterFade(G(SubMenu, R5), R9, R11, LR);
     R4 = saved_r4;
     R6 = saved_r6;
-    R7 = saved_r7;
+    R7 = saved_r7, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 

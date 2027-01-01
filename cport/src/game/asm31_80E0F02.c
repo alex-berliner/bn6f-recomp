@@ -2790,32 +2790,39 @@ Next battle_baitSlotToByteOffset_80E199A(void) {
 }
 
 /* ── t4_0x11_80E19BC ── */
-#define TABLE_80E19CC 0x80E19CCu
+void set_timer_from_param1_table(BattleObject *obj);
+void dispatch_current_action(BattleObject *object);
+void battle_object_freeWithPhaseReset(BattleObject *object);
 
-/* register form: dispatch via raw code address (THUMB b-table target), called from outside */
-static void call_dispatch_target(u32 code_addr, u32 cur_state, u32 table_word, u32 r5) {
-    R5 = r5;
-    R0 = cur_state;
-    R1 = table_word;
-    GUEST_CALL_ADDR(code_addr);
+/* One frame of the object: run the handler of its state. */
+void update_type4_object_11(BattleObject *object) {
+    switch (object->CurState) {
+    case CUR_STATE_INITIALIZE:
+        set_timer_from_param1_table(object);
+        break;
+    case CUR_STATE_UPDATE:
+        dispatch_current_action(object);
+        break;
+    case CUR_STATE_DESTROY:
+        battle_object_freeWithPhaseReset(object);
+        break;
+    default:
+        break;
+    }
 }
 
-/* dispatch for CurState byte at R5+oBattleObject_CurState, three-entry table at 0x80E19CC */
-static void dispatch_battle_object_state(BattleObject *battle_obj) {
-    u32 cur_state = battle_obj->CurState;
-    u32 table_word = LD32(TABLE_80E19CC + cur_state);
-    call_dispatch_target(table_word, cur_state, table_word, (u32)(uintptr_t)battle_obj);
-}
-
+/* t4_0x11_80E19BC(r5 = battle object) */
 Next t4_0x11_80E19BC(void) {
-    dispatch_battle_object_state(G(BattleObject, R5));
+    u32 saved_r4 = R4;
+    update_type4_object_11(G(BattleObject, R5));
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_objectSetTimerFromParam1Table_80E19DC ── */
 /* Set the object's timer from a byte table indexed by Param1, then switch its
  * state to CUR_STATE_UPDATE. */
-static void set_timer_from_param1_table(BattleObject *obj) {
+void set_timer_from_param1_table(BattleObject *obj) {
     u32 param1 = obj->Param1;
     const u8 *table = dword_80E19F0;
     u16 timer = table[param1];
@@ -2837,7 +2844,7 @@ void periodic_effect_emitter_update(BattleObject *obj);
 enum { ACTION_EMIT_PERIODIC_EFFECT = 0 };
 
 /* Run the handler for the object's current action. */
-static void dispatch_current_action(BattleObject *object) {
+void dispatch_current_action(BattleObject *object) {
     switch (object->CurAction) {
     case ACTION_EMIT_PERIODIC_EFFECT:
         periodic_effect_emitter_update(object);
@@ -2943,7 +2950,7 @@ Next battle_periodicEffectEmitterState(void) {
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 
 /* Mark the battle object's phase as initialised, then free its memory. */
-static void battle_object_freeWithPhaseReset(BattleObject *object) {
+void battle_object_freeWithPhaseReset(BattleObject *object) {
     object->PhaseInitialized = 1;
     release_battle_object_memory(object);
 }

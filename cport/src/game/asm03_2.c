@@ -9,46 +9,18 @@
 #include "runtime.h"
 
 /* ── renderTextGfx_8045F8C ── */
-/* Calls the text renderer at textGfx_renderScriptToBuffer_3006B94 (Thumb) with r0 = entry pointer and returns r0.
- * The original preserves r8/r9 through its push/pop sequence and leaves r1 equal to the
- * entry value of r8, so the same is reproduced here. */
-static RenderedText call_text_renderer_raw(u32 text_base, u32 entry_offset, u32 work_buffer, u32 vram_dest, u32 width,
-                                           u32 lines, u32 glyph_tiles, u32 palette_offset) {
-    /* register form: calls through a code address; the renderer keeps none of r4-r9, which are put back here, and
-     * r1 is the entry r8 as the original's pop sequence leaves it; the renderer is entered with the flags of the
-     * addition that makes the entry's address */
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, saved_r8 = R8, saved_r9 = R9;
-    SET_FLAGS_ADD(text_base, entry_offset);
-    R0 = text_base + entry_offset;
-    R2 = work_buffer;
-    R3 = vram_dest;
-    R4 = width;
-    R5 = lines;
-    R6 = glyph_tiles;
-    R7 = palette_offset;
-    GUEST_CALL_ADDR(A_textGfx_renderScriptToBuffer_3006B94 + 1);
-    RenderedText rendered = {R0, R4, R5, R6, R7};
-    R4 = kept_r4;
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
-    R8 = saved_r8;
-    R9 = saved_r9;
-    R1 = saved_r8;
-    return rendered;
-}
+RenderedText render_script_to_buffer(u8 *script, u32 buffer, u32 vramDest, u32 width, u32 height, u32 glyphTiles,
+                                     u32 fontOffset);
 
 /* Points the toolkit's text buffer at 'text_base', then renders the entry at 'entry_index' of the halfword offset table
  * found at 'text_base' into 'work_buffer', 'width' tiles by 'lines', with the font 'glyph_tiles' in the palette at
  * 'palette_offset'. The tiles are queued for 'vram_dest' unless that is 0. */
 RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines,
                                u32 glyph_tiles, u32 palette_offset) {
-    S200A220 *text_buffer = eToolkit.Unk200a220_Ptr;
-    text_buffer->TextArchivePtr = text_base;
+    eToolkit.Unk200a220_Ptr->TextArchivePtr = text_base;
 
-    u32 entry_offset = text_base[entry_index];
-    return call_text_renderer_raw((uintptr_t)text_base, entry_offset, work_buffer, vram_dest, width, lines, glyph_tiles,
-                                  palette_offset);
+    u8 *script = (u8 *)text_base + text_base[entry_index];
+    return render_script_to_buffer(script, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset);
 }
 
 /* renderTextGfx_8045F8C(r0 = text base, r1 = entry index, r2 = work buffer, r3 = VRAM address or 0, r4 = width, r5 = lines,
@@ -8853,29 +8825,17 @@ static inline call_sub_803BA64_result_sub_8049F70 call_sub_803BA64_sub_8049F70(u
     return (call_sub_803BA64_result_sub_8049F70){result.r1, result.r2, result.r3};
 }
 
-typedef struct {
-    u32 r4, r5, r8, r9, r10, r11, r12;
-} call_sub_803B522_result_sub_8049F70;
-/* register form: generated wrapper: sub_803B522 has no typed C interface yet */
-static inline call_sub_803B522_result_sub_8049F70 call_sub_803B522_sub_8049F70(u32 r0, u32 r1, u32 r2, u32 r3) {
+/* register form: the script entry also stores the value r8 had on entry to this routine,
+ * which the pointer-only interface of setup_background_tile_block does not carry */
+static inline void call_sub_803B522_sub_8049F70(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     GUEST_CALL(sub_803B522);
-    return (call_sub_803B522_result_sub_8049F70){R4, R5, R8, R9, R10, R11, R12};
 }
 
-typedef struct {
-    u32 r4, r5;
-} call_battle_loadBackgroundTileBlockByIndex_803B674_result_sub_8049F70;
-/* register form: generated wrapper: battle_loadBackgroundTileBlockByIndex_803B674 has no typed C interface yet */
-static inline call_battle_loadBackgroundTileBlockByIndex_803B674_result_sub_8049F70
-call_battle_loadBackgroundTileBlockByIndex_803B674_sub_8049F70(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_loadBackgroundTileBlockByIndex_803B674);
-    return (call_battle_loadBackgroundTileBlockByIndex_803B674_result_sub_8049F70){R4, R5};
-}
+CopyTilesResult build_and_copy_background_tile_block(u32 index);
 
 u32 draw_object_tiles(u32 row_offset, Rec_draw_object_tiles_sub_803A8E2_obj *object);
 /* generated wrapper: battleObject_stepAndDrawTileBlockAtRow_803A8B4 calls its typed function draw_object_tiles directly (C values, no guest registers) */
@@ -8884,19 +8844,17 @@ static inline void call_battleObject_stepAndDrawTileBlockAtRow_803A8B4_sub_8049F
     draw_object_tiles(row_offset, object);
 }
 
-enum { SETUP_803B522_ARG = 0xA, SETUP_TILE_BLOCK_INDEX = 0x28, SETUP_TILE_BLOCK_ROW = 1 };
+enum { SETUP_SCRIPT_ENTRY_INDEX = 0xA, SETUP_TILE_BLOCK_INDEX = 0x28, SETUP_TILE_BLOCK_ROW = 1 };
 
-/* Set up a battle background: run the two preparation routines, load background
- * tile block 0x28, then step and draw it at row 1. */
-void setup_background_tile_block(u8 *r5) {
-    call_sub_803BA64_result_sub_8049F70 prepared = call_sub_803BA64_sub_8049F70(r5);
-    call_sub_803B522_sub_8049F70(SETUP_803B522_ARG, prepared.value, prepared.value2, prepared.value3);
+/* Set up a battle background: copy the chatbox script frame, run the setup script entry,
+ * load the background tile block, then step and draw it one row down. */
+void setup_background_tile_block(u8 *state) {
+    call_sub_803BA64_result_sub_8049F70 frame = call_sub_803BA64_sub_8049F70(state);
+    call_sub_803B522_sub_8049F70(SETUP_SCRIPT_ENTRY_INDEX, frame.value, frame.value2, frame.value3);
 
-    /* the loader hands back the r5 that the draw step works on */
-    call_battle_loadBackgroundTileBlockByIndex_803B674_result_sub_8049F70 loaded =
-        call_battle_loadBackgroundTileBlockByIndex_803B674_sub_8049F70(SETUP_TILE_BLOCK_INDEX);
-    call_battleObject_stepAndDrawTileBlockAtRow_803A8B4_sub_8049F70(
-        SETUP_TILE_BLOCK_ROW, G(Rec_draw_object_tiles_sub_803A8E2_obj, loaded.r5));
+    build_and_copy_background_tile_block(SETUP_TILE_BLOCK_INDEX);
+    call_battleObject_stepAndDrawTileBlockAtRow_803A8B4_sub_8049F70(SETUP_TILE_BLOCK_ROW,
+                                                                    (Rec_draw_object_tiles_sub_803A8E2_obj *)state);
 }
 
 /* sub_8049F70(r5) */
@@ -14696,183 +14654,104 @@ Next bgEffect_tickFullScreenBackground_804CA90(void) {
 }
 
 /* ── ow_loadCurrentMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: zeroFill_e2009740 has no typed C interface yet */
-static inline void call_zeroFill_e2009740_ow_loadCurrentMap(void) {
-    GUEST_CALL(zeroFill_e2009740);
-}
+u32 zero_fill_toolkit_buffer(void);
+void map_lookupMapIdByGroupAndNumber(u32 map_group, u32 map_number);
+void set_busy_flag(void);
 
-typedef struct {
-    u32 map_entry; /* the byte entry fetched for the map */
-    bool c, v;
-} call_map_lookupMapIdByGroupAndNumber_8001708_result;
-/* register form: generated wrapper: map_lookupMapIdByGroupAndNumber_8001708 has no typed C interface yet */
-static inline call_map_lookupMapIdByGroupAndNumber_8001708_result call_map_lookupMapIdByGroupAndNumber_8001708(
-    u32 map_group, u32 map_number) {
-    R0 = map_group;
-    R1 = map_number;
-    GUEST_CALL(map_lookupMapIdByGroupAndNumber_8001708);
-    return (call_map_lookupMapIdByGroupAndNumber_8001708_result){R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum { MAP_LOAD_LAYERS_OFF = 0x2800 }; /* DISPCNT: BG3 and window 0 */
 
-/* Bits of the DISPCNT shadow (first halfword of RenderInfo) turned off for a map load. */
-#define MAP_LOAD_DISPCNT_OFF 0x2800 /* BG3 and window 0 */
-
-/* Run the map setup routine (sys_setByte20081B0To80SavingRegs_8006A5C) through its code address, with the render info
- * and the cleared-bits mask as its arguments. Returns the routine's result. */
-static void call_map_load_routine(
-    u32 target, u32 render_info, u32 mask) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = target;
-    R1 = render_info;
-    R2 = mask;
-    GUEST_CALL_ADDR(target);
-}
-
-/* Load the overworld map named by the game state's map group and number. The mask stays as the routine
- * call left it, so the adapter does not write the second output. */
+/* Load the overworld map named by the game state's map group and number. */
 static void load_current_map(void) {
-    call_zeroFill_e2009740_ow_loadCurrentMap();
-
-    GameState *game_state = eToolkit.GameStatePtr;
-    u8 map_group = game_state->MapGroup;
-    u8 map_number = game_state->MapNumber;
-    call_map_lookupMapIdByGroupAndNumber_8001708(map_group, map_number);
-
-    /* Hide BG3 and window 0 before running the load routine */
-    RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    u16 dispcnt = render_info->LCDControl;
-    render_info->LCDControl = dispcnt & ~MAP_LOAD_DISPCNT_OFF;
-
-    call_map_load_routine(A_sys_setByte20081B0To80SavingRegs_8006A5C + 1, (uintptr_t)render_info, MAP_LOAD_DISPCNT_OFF);
+    zero_fill_toolkit_buffer();
+    map_lookupMapIdByGroupAndNumber(eToolkit.GameStatePtr->MapGroup, eToolkit.GameStatePtr->MapNumber);
+    eToolkit.RenderInfoPtr->LCDControl &= ~MAP_LOAD_LAYERS_OFF;
+    set_busy_flag();
 }
 
-/* ow_loadCurrentMap: load the overworld map of the current game state */
+/* ow_loadCurrentMap() -> r2, r3 as the last callees leave them */
 Next ow_loadCurrentMap(void) {
     load_current_map();
+    R2 = MAP_LOAD_LAYERS_OFF;
+    R3 = A_eToolkit;
     RETURN_TO_CALLER();
 }
 
 /* ── t3_setupFullScreenBattleBackground ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
-/* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
-static inline void call_QueueEightWordAlignedGFXTransfer_t3_setupFullScreenBattleBackground(u32 src, u32 dest,
-                                                                                            u32 size) {
-    queue_eight_word_transfer(src, dest, size);
-}
+void open_chatbox_window(const u32 *request);
+FullScreenBgResult show_full_screen_background(Rec_setup_full_screen_battle_background_state *object);
 
-typedef struct {
-    u32 r0, r1, r2, r3, r8, r9, r12;
-    bool z, n, c, v;
-} call_t3_showFullScreenBackground_result;
-/* register form: generated wrapper: t3_showFullScreenBackground has no typed C interface yet */
-static inline call_t3_showFullScreenBackground_result call_t3_showFullScreenBackground(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(t3_showFullScreenBackground);
-    return (call_t3_showFullScreenBackground_result){
-        R0, R1, R2, R3, R8, R9, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Call chatbox_initWindowReqAndEnqueue through its code address, as the original does. */
-static void init_chatbox_window(
-    u32 request) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = request;
-    R1 = A_chatbox_initWindowReqAndEnqueue + 1;
-    GUEST_CALL_ADDR(A_chatbox_initWindowReqAndEnqueue + 1);
-}
+enum {
+    FULL_SCREEN_BG_TILE_VRAM = 0x0600CFE0,
+    FULL_SCREEN_BG_TILE_BYTES = 0x20,
+    FULL_SCREEN_BG_PALETTE_BYTES = 0x20, /* one palette of 16 colours per background variant */
+    FULL_SCREEN_BG3_CONTROL = 0x1F09,
+    FULL_SCREEN_BG_STEP_SHOW = 4
+};
 
 /* Set up the full-screen battle background: load its tiles and palette, point a background
- * layer at it with no scroll, open the chatbox window and show the picture.
- *   state:       the screen's state block (+0xD palette number, +0x10 next step)
- *   chatbox_arg: passed on to the chatbox window request
- *   toolkit:     the game's toolkit pointer table */
-static void setup_full_screen_battle_background(Rec_setup_full_screen_battle_background_state *state, u32 chatbox_arg) {
-    call_QueueEightWordAlignedGFXTransfer_t3_setupFullScreenBattleBackground(A_gfxData_86A34C0, 0x600CFE0, 0x20);
-
-    /* one 32-byte palette per background variant */
-    u32 palette_index = state->unk_0D;
-    call_QueueEightWordAlignedGFXTransfer_t3_setupFullScreenBattleBackground(
-        A_fullScreenBattleBgPalette_86A3480 + (palette_index << 5), A_byte_3001B00, 0x20);
+ * layer at it with no scroll, open the window described by window_request and show the picture. */
+static FullScreenBgResult setup_full_screen_battle_background(Rec_setup_full_screen_battle_background_state *state,
+                                                              const u32 *window_request) {
+    queue_eight_word_transfer(A_gfxData_86A34C0, FULL_SCREEN_BG_TILE_VRAM, FULL_SCREEN_BG_TILE_BYTES);
+    queue_eight_word_transfer(A_fullScreenBattleBgPalette_86A3480 + state->unk_0D * FULL_SCREEN_BG_PALETTE_BYTES,
+                              A_byte_3001B00, FULL_SCREEN_BG_PALETTE_BYTES);
 
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    render_info->BG3Control = 0x1F09; /* background control value */
-    render_info->BG3ScrollY = 0;      /* reset the layer's scroll position */
+    render_info->BG3Control = FULL_SCREEN_BG3_CONTROL;
+    render_info->BG3ScrollY = 0;
     render_info->BG2ScrollX = 0;
 
-    init_chatbox_window(chatbox_arg);
+    open_chatbox_window(window_request);
 
-    state->unk_10 = 4; /* advance to step 4 */
-    call_t3_showFullScreenBackground((uintptr_t)state);
+    state->unk_10 = FULL_SCREEN_BG_STEP_SHOW;
+    return show_full_screen_background(state);
 }
 
-/* t3_setupFullScreenBattleBackground(r5 = state, r7 = chatbox argument, r10 = toolkit).
- * The output registers and flags are those left by t3_showFullScreenBackground. */
+/* t3_setupFullScreenBattleBackground(r5 = state, r7 = window request, r10 = toolkit) -> r0, flags */
 Next t3_setupFullScreenBattleBackground(void) {
-    setup_full_screen_battle_background(G(Rec_setup_full_screen_battle_background_state, R5), R7);
+    FullScreenBgResult result =
+        setup_full_screen_battle_background(G(Rec_setup_full_screen_battle_background_state, R5), G(u32, R7));
+    R0 = result.left_value;
+    SET_FLAGS_NZ(result.nz_value);
     RETURN_TO_CALLER();
 }
 
 /* ── t3_showFullScreenBackground ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_t3_showFullScreenBackground(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4,
-                                                                        u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
+MarkerProjResult update_marker_proj(Rec_project_object_to_screen_sub_8003694_obj_ptr *position);
 
-#define DISPCNT_SHOW_BG3_AND_WIN0 0x2800
-#define MARKER_ARRIVED_STATE      8
+enum {
+    DISPCNT_SHOW_BG3_AND_WIN0 = 0x2800,
+    FULL_SCREEN_BG_MAP_BLOCK = 3,
+    SCREEN_TILE_COLUMNS = 30,
+    SCREEN_TILE_ROWS = 20,
+    FULL_SCREEN_BG_STEP_DONE = 8
+};
 
-typedef struct {
-    u32 r0;
-    bool zero;
-} MarkerProjResult;
-
-/* ow_updateMarkerProj, called through its address with the object in r5. */
-static MarkerProjResult update_marker_projection(
-    u32 address, u32 object) { /* register form: calls through a guest code address (noted by the tool) */
-    MarkerProjResult result;
-
-    R0 = address;
-    R5 = object;
-    GUEST_CALL_ADDR(address);
-    result.r0 = R0;
-    result.zero = ZERO_FLAG();
-    return result;
-}
-
-/* Turn on the full-screen background layer and draw its 30x20 tilemap, then update the marker
- * projection. If that reports a non-zero result, advance the object to state 8. */
+/* Turn on the full-screen background layer and draw its tilemap, then update the circle that opens over it.
+ * Once the circle is fully open, advance the object to its last step. */
 FullScreenBgResult show_full_screen_background(Rec_setup_full_screen_battle_background_state *object) {
-    RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    render_info->LCDControl = render_info->LCDControl | DISPCNT_SHOW_BG3_AND_WIN0;
+    eToolkit.RenderInfoPtr->LCDControl |= DISPCNT_SHOW_BG3_AND_WIN0;
 
-    /* x 0, y 0, screen block 3, 30x20 tiles (one full screen) */
-    call_CopyBackgroundTiles_t3_showFullScreenBackground(0, 0, 3, A_FullScreenBackgroundTilemap, 30, 20);
+    copy_background_tile_block(0, 0, FULL_SCREEN_BG_MAP_BLOCK, (u16 *)(uintptr_t)A_FullScreenBackgroundTilemap,
+                               SCREEN_TILE_COLUMNS, SCREEN_TILE_ROWS);
 
-    MarkerProjResult marker = update_marker_projection(A_ow_updateMarkerProj + 1, (uintptr_t)object);
-    if (marker.zero) {
-        return (FullScreenBgResult){marker.r0, 0};
+    MarkerProjResult marker =
+        update_marker_proj((Rec_project_object_to_screen_sub_8003694_obj_ptr *)(uintptr_t)A_dword_20096C4);
+    if (marker.finished == 0) {
+        return (FullScreenBgResult){0, 0};
     }
 
-    object->unk_10 = MARKER_ARRIVED_STATE;
-    return (FullScreenBgResult){MARKER_ARRIVED_STATE, MARKER_ARRIVED_STATE};
+    object->unk_10 = FULL_SCREEN_BG_STEP_DONE;
+    return (FullScreenBgResult){FULL_SCREEN_BG_STEP_DONE, FULL_SCREEN_BG_STEP_DONE};
 }
 
 /* t3_showFullScreenBackground(r5 = object, r10 = toolkit) -> r0, flags */
 Next t3_showFullScreenBackground(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     FullScreenBgResult result = show_full_screen_background(G(Rec_setup_full_screen_battle_background_state, R5));
-    R0 = result.r0;
-    R4 = saved_r4;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    R0 = result.left_value;
     SET_FLAGS_NZ(result.nz_value);
     RETURN_TO_CALLER();
 }

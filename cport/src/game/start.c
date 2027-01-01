@@ -87,28 +87,18 @@ Next entryRomInit_800023C(void) {
 }
 
 /* ── SetInterruptCallback ── */
-/* SetInterruptCallback (0x0800024C): forwards (interrupt_idx, callback) to the
- * routine at _SetInterruptCallback. The original saves lr, makes the call, then
- * returns to the caller. Results in r2/r3 are whatever the routine leaves there. */
+void set_interrupt_callback__SetInterruptCallback(u32 interrupt_idx, u32 callback);
 
-#define SET_INTERRUPT_CALLBACK_ROUTINE (A__SetInterruptCallback + 1)
-
-/* register form: the routine has no wrapper, so it is reached through its code
- * address (mov lr, pc; bx rN). Arguments go in r0 and r1; returns the routine's r0. */
-static void call_set_interrupt_callback_routine(u32 interrupt_idx, u32 callback) {
-    R0 = interrupt_idx;
-    R1 = callback;
-    GUEST_CALL_ADDR(SET_INTERRUPT_CALLBACK_ROUTINE);
-}
-
-/* Register the callback for one interrupt index. */
+/* Register the callback for one interrupt index. The ROM entry of _SetInterruptCallback, which runs from IWRAM. */
 void set_interrupt_callback(u32 interrupt_idx, u32 callback) {
-    call_set_interrupt_callback_routine(interrupt_idx, callback);
+    set_interrupt_callback__SetInterruptCallback(interrupt_idx, callback);
 }
 
-/* SetInterruptCallback(r0 = interrupt_idx, r1 = callback) */
+/* SetInterruptCallback(r0 = interrupt_idx, r1 = callback) -> r2, r3 as the IWRAM routine leaves them */
 Next SetInterruptCallback(void) {
     set_interrupt_callback(R0, R1);
+    R2 = A_iInterruptCallbackTable;
+    R3 = A_InterruptMasterEnableRegister;
     RETURN_TO_CALLER();
 }
 
@@ -162,26 +152,16 @@ Next crt0_start_800027C(void) {
 }
 
 /* ── crt0_entry_trampoline_8000288 ── */
-/* crt0_entry_trampoline_8000288: 08000288-0800029C THUMB, bn6f start.s:245.
- * Calls init_installCommIntrHandlers through its code address, then returns to
- * the caller's return address. The original pushes lr, calls, pops it into r0
- * and branches there, so the saved return address is the entry lr. */
+void install_comm_interrupt_handlers(void);
 
-/* Call a guest function by code address (thumb bit included). */
-static void call_guest_init(u32 address) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(address);
+/* Install the link cable's interrupt handlers. The ROM entry of init_installCommIntrHandlers, which runs from IWRAM. */
+static void install_link_interrupts(void) {
+    install_comm_interrupt_handlers();
 }
 
-/* Run the interrupt-handler init, then hand back the return address that was
- * in lr on entry. Returns that address for the adapter to jump to. */
-static u32 crt0_trampoline_run_init(u32 return_address) {
-    call_guest_init(A_init_installCommIntrHandlers + 1);
-    return return_address;
-}
-
-/* crt0_entry_trampoline_8000288(lr) -> returns to lr; r4 is preserved. */
+/* crt0_entry_trampoline_8000288() */
 Next crt0_entry_trampoline_8000288(void) {
-    LR = crt0_trampoline_run_init(LR);
+    install_link_interrupts();
     RETURN_TO_CALLER();
 }
 

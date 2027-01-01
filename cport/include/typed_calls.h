@@ -2543,6 +2543,11 @@ typedef struct {
 #define byte_81331EC ((u16 *)(uintptr_t)A_byte_81331EC)   /* sprite table of the beast status effect (update_shield_effect) */
 #define unk_2000BE0 ((u8 *)(uintptr_t)A_unk_2000BE0)   /* records that ai_data_record_ptr indexes */
 #define chip_select_column_icons ((u32 *)(uintptr_t)0x06007800)   /* video memory of the chip icons (battle_redrawChipSelectScrollColumn) */
+#define font_color_bases_rom ((const u32 *)(uintptr_t)IWRAM_ROM(A_dword_3006B84))   /* ROM copy of dword_3006B84: pixel colour base of each text palette (render_script_to_buffer) */
+#define text_script_commands_rom ((const u32 *)(uintptr_t)IWRAM_ROM(A_off_3006B18))   /* ROM copy of off_3006B18: the script commands' handlers (render_script_to_buffer) */
+#define byte_3006F84_rom ((const u8 *)(uintptr_t)IWRAM_ROM(A_byte_3006F84))   /* ROM copy of byte_3006F84: size of a script entry by its kind (lookup_tile_step) */
+#define byte_3006C9C_rom ((const u8 *)(uintptr_t)IWRAM_ROM(0x03006C9Cu))   /* ROM copy of byte_3006C9C: size of a script entry by its kind (sub_3006C8E) */
+#define byte_3006F58_rom ((const u8 *)(uintptr_t)IWRAM_ROM(A_byte_3006F58))   /* ROM copy of byte_3006F58: size of a script entry by its variant (variant_offset_ptr) */
 #define byte_300670C_rom ((s8 *)(uintptr_t)IWRAM_ROM(A_byte_300670C))   /* ROM copy of byte_300670C: X origin correction of a flipped piece (sprite_transformPieceOffsets) */
 #define byte_3006718_rom ((s8 *)(uintptr_t)IWRAM_ROM(A_byte_3006718))   /* ROM copy of byte_3006718: Y origin correction of a flipped piece (sprite_transformPieceOffsets) */
 #define byte_30066F4_rom ((s8 *)(uintptr_t)IWRAM_ROM(A_byte_30066F4))   /* ROM copy of byte_30066F4: X center of a piece (sprite_transformPieceOffsets) */
@@ -16269,9 +16274,132 @@ typedef struct {
 
 /* t3_showFullScreenBackground */
 typedef struct {
-    u32 r0;       /* value left in r0 */
-    u32 nz_value; /* value the N/Z flags reflect on exit */
+    u32 left_value; /* value left in r0 */
+    u32 nz_value;   /* value the N/Z flags reflect on exit */
 } FullScreenBgResult;
+
+/* chatbox_takePendingValueOrPadRows_3006C3C */
+typedef struct {
+    u32 value;
+    u32 *dstRow;
+    u32 clearedWord;
+    u32 cursor;
+    s32 row;
+    u32 lastPixelWord;
+    u32 rowCount;
+} TakeOrPadResult;
+
+/* sprite_lookupTileStepOffset_3006F74 */
+typedef struct {
+    u32 next; /* address of the record advanced by the step for its kind */
+    u32 kind; /* byte 1 of the record; handed back to the caller */
+} TileStep;
+
+/* chatbox_skipRows */
+typedef struct {
+    u32 scriptCursor;
+    u32 dstAdvance; /* bytes the output pointer moves forward */
+    u32 rowIndex;
+    u32 rowCounter;
+    u32 lastRowValue; /* result for the last skipped row */
+    u32 rowCount;
+} ChatboxSkipResult;
+
+/* chatbox_printNumber */
+typedef struct {
+    u32 nextScript, dst, cursor, slot, count_or_last_word, digits, printed;
+} ScriptNumberResult;
+
+/* get_variantOffsetPtr */
+typedef struct {
+    u32 data;    /* entry address advanced by the variant's offset */
+    u32 variant; /* variant number read from the entry's second byte */
+} VariantPtr;
+
+/* sprite_skipTileDescriptorByType_3006F5C */
+typedef struct {
+    u32 next_address; /* descriptor address advanced past this entry */
+    u32 type_index;   /* descriptor type, byte 1 of the descriptor */
+} TileDescriptorSkip;
+
+/* chatbox_dispatchByEntryByte1_3006DA4 */
+/* A command in the glyph stream: its kind picks what is drawn. */
+typedef struct {
+    u8 Opcode;
+    u8 Kind;
+} GlyphCommand;
+
+/* chatbox_dispatchByEntryByte1_3006DA4 */
+/* What the command stream goes on with. */
+typedef struct {
+    u32 next;
+    u32 glyphs_drawn;
+    u32 glyph_number;
+} GlyphCommandResult;
+
+/* sub_3006CA8 */
+typedef struct {
+    const u8 *next_entry; /* the entry after this one */
+    u32 old_counter;      /* counter 1C before the update, else the incoming value */
+} EntryAdvance;
+
+/* getOffsetTableEntryOrInlinePtr_3006F24 */
+typedef struct {
+    u32 address;
+    u32 lhs;
+    u32 rhs;
+} EntryAddress;
+
+/* getMapCellTileIds_80305E4 */
+typedef struct {
+    u32 first;              /* first layer's tile id */
+    u32 second;             /* second layer's tile id */
+    TilemapHeader *tilemap; /* tilemap the ids were read from */
+    u32 row_offset;         /* byte offset of the cell's row within a layer */
+    u32 row_bytes;          /* size of one row of a layer */
+} CellTileIds;
+
+/* setBGTileIdsBlocks1And2_8030628 */
+typedef struct {
+    u32 endBlock;  /* block index after the last one written */
+    u32 rowOffset; /* byte offset of the written row within a block */
+} SetBGTileIdsResult;
+
+/* bg_fillTilemapRect_3005EBA */
+typedef struct {
+    u32 y;     /* final row counter */
+    u32 cell;  /* last cell byte offset; OFF_MAP_BITS if the last cell was off-map */
+    u32 x_end; /* x0 + width */
+    u32 y_end; /* y0 + height */
+} FillRectResult;
+
+/* _GetRandomRelativePanelFiltered */
+/* What the picker leaves for its caller. The match count also sets the flags:
+ * the original's last flag-setting instruction is a move of the count. */
+typedef struct {
+    u32 panel_x; /* picked panel x, or the count (zero) if nothing matched */
+    u32 panel_y; /* picked panel y, or what the last panel check left */
+    u32 match_count;
+    u32 last_check_mask; /* all ones if nothing matched: the last panel check's leftover stays */
+    u32 abs_quotient;    /* |RNG / count|, or zero if nothing matched */
+} RelativePanelResult;
+
+/* battle_pickRandomOpposingPanel_8016004 */
+typedef struct {
+    u32 x;       /* panel column, or 0 if there was no panel to pick */
+    u32 y;       /* panel row */
+    u32 side;    /* the object's alliance, flipped when the panel is not past the object */
+    u32 notPast; /* 1 if the object's column is at or past the chosen column */
+} RandomPanel;
+
+/* ow_updateMarkerProj */
+typedef struct {
+    u32 finished;   /* 1 once the travel counter reaches the end */
+    u32 travel;     /* travel counter that was compared against the end */
+    u32 size_vel;   /* size velocity after acceleration (16.16) */
+    u32 size_accel; /* size acceleration */
+    u32 size_limit; /* upper bound of the size (16.16) */
+} MarkerProjResult;
 
 /* aiAttack_moveToFuturePanelThenArmHit_80F4CB4 */
 typedef struct {
@@ -18860,12 +18988,6 @@ typedef struct {
     u32 sum;
 } TimerSum;
 
-/* setBGTileIdsBlocks1And2_8030628 */
-typedef struct {
-    u32 endBlock;  /* block index after the last one written */
-    u32 rowOffset; /* byte offset of the written row within a block */
-} SetBGTileIdsResult;
-
 /* Which edge of the BG window a camera move brings into view (bg_scroll.c). */
 typedef enum { SCROLL_EDGE_LEFT, SCROLL_EDGE_RIGHT, SCROLL_EDGE_TOP, SCROLL_EDGE_BOTTOM } ScrollEdge;
 
@@ -18899,5 +19021,21 @@ typedef struct {
     u32 table_end;      /* address of the terminator in table 2 */
     u16 value;          /* last value written to the second region */
 } InitTablesResult;
+
+/* _object_updatePanelParameters */
+/* What a panel refresh produces besides the writes to the panel. */
+typedef struct {
+    u32 entityFlags;      /* collision flags of the entities on the panel, 0 off the grid */
+    u32 nextEntryOrRow;   /* collision entry after the last one examined, or the lookup's value off the grid */
+    u32 remainingMask;    /* entity mask left over from the collision scan */
+    u32 lastFlagsOrIndex; /* last collision flags read, or the last index checked off the grid */
+    u32 panelFlags;       /* the flags stored in the panel, 0 off the grid */
+} PanelRefresh;
+
+/* e_stepColorCycle */
+typedef struct {
+    u32 slot_result; /* what filling the second palette slot returned */
+    u32 mosaic_high; /* top nibble part of the mosaic size */
+} ColorCycleResult;
 
 #endif

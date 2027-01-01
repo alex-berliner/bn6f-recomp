@@ -4333,7 +4333,7 @@ static void render_table_entry(u16 *script, u32 index, SubMenu *menu) {
     render_text_bank(script, entry, index);
 }
 
-/* submenu_call811A718WithTableByte_811A6DC(r1 = index, r7 = submenu) -> r10, r11 (as the text rendering leaves them) */
+/* submenu_call811A718WithTableByte_811A6DC(r1 = index, r7 = submenu) */
 Next submenu_call811A718WithTableByte_811A6DC(void) {
     u32 kept5 = R5, kept6 = R6, kept7 = R7;
     render_table_entry(G(u16, A_eTextScript201BA20), R1, G(SubMenu, R7));
@@ -4355,7 +4355,7 @@ static void show_chapter_blurb_entry(u16 *blurb_script, u32 chapter_index) {
     render_text_bank(blurb_script, blurb_id, chapter_index);
 }
 
-/* submenu_showChapterBlurbEntry(r1 = chapter index) -> r10, r11 as the text rendering leaves them */
+/* submenu_showChapterBlurbEntry(r1 = chapter index) */
 Next submenu_showChapterBlurbEntry(void) {
     u32 kept5 = R5, kept6 = R6, kept7 = R7;
     show_chapter_blurb_entry(G(u16, A_eTextScript201BA20), R1);
@@ -5516,8 +5516,8 @@ Next entity_tickStateHandlerAndSprite_811AA14(void) {
 /* ── battle_renderPlayerStateText_811AA4C ── */
 u32 battle_getPlayerCurState(u32 playerIndex);
 u8 *lookup_table_entry(u32 index);
-u32 render_script_to_buffer_textGfx_renderScriptToBuffer_3006B94(u8 *script, u32 buffer, u32 vramDest, u32 width,
-                                                                 u32 height, u32 r6, u32 fontOffset);
+RenderedText render_script_to_buffer(u8 *script, u32 buffer, u32 vramDest, u32 width, u32 height, u32 glyphTiles,
+                                     u32 fontOffset);
 
 enum {
     /* CurAction of the slot object once its text is being shown. CUR_ACTION_WAIT_ANIM
@@ -5551,8 +5551,7 @@ static void show_player_text(S2008450 *slotObj) {
     u32 scriptIndex = battle_getPlayerCurState(slot) >> 4;
     u8 *script = lookup_table_entry(scriptIndex);
 
-    render_script_to_buffer_textGfx_renderScriptToBuffer_3006B94(script, textBuffer, vramDest, STATE_TEXT_WIDTH,
-                                                                 STATE_TEXT_HEIGHT, A_dword_86B7AE0, 0);
+    render_script_to_buffer(script, textBuffer, vramDest, STATE_TEXT_WIDTH, STATE_TEXT_HEIGHT, A_dword_86B7AE0, 0);
 }
 
 /* Thin adapter: runs show_player_text on the slot object, then restores the
@@ -5692,12 +5691,12 @@ static void dispatch_sprite_resource(S2008450 *object, u32 init_value_a, u32 ini
 /* object_runSpriteResource8StateHandler_811AB5C: dispatches on the state of the object's
  * sprite resource. */
 Next object_runSpriteResource8StateHandler_811AB5C(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r11 = R11;
     dispatch_sprite_resource(G(S2008450, R5), R6, R7, R8, R9, R11, R12);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
-    R7 = saved_r7;
+    R7 = saved_r7, R11 = saved_r11;
     RETURN_TO_CALLER();
 }
 
@@ -5928,21 +5927,10 @@ call_chatbox_getTextScriptPointerByIndex_804A24C_submenu_renderFolderName(u32 r0
 
 #define ITEM_COUNT_MASK 0x7FFF
 
-/* Calls textGfx_renderScriptToBuffer. Its arguments are r0 = script, r2 and
- * r3 = the two row tables, r4 = 8 (width), r5 = 1, r6 = palette, r7 = 0.
- * Returns the callee's r0; r1-r3 and the flags are left as the callee sets them. */
-static u32 render_script_to_buffer(
-    u32 script, u32 row_a, u32 row_b) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = script;
-    R2 = row_a;
-    R3 = row_b;
-    R4 = 8;
-    R5 = 1;
-    R6 = A_dword_86B7AE0;
-    R7 = 0;
-    GUEST_CALL(textGfx_renderScriptToBuffer_3006B94);
-    return R0;
-}
+RenderedText render_script_to_buffer(u8 *script, u32 buffer, u32 vramDest, u32 width, u32 height, u32 glyphTiles,
+                                     u32 fontOffset);
+
+enum { FOLDER_NAME_WIDTH = 8, FOLDER_NAME_HEIGHT = 1 };
 
 /* menu = the menu object pointer (r5 on entry). Returns the render result (r0). */
 u32 render_folder_name(S2008450 *menu) {
@@ -5982,8 +5970,10 @@ u32 render_folder_name(S2008450 *menu) {
     /* Reread the folder index: the calls above may have changed it */
     folder = menu->ListIndex;
     offset = folder << 2;
-    return render_script_to_buffer(script, off_811AC6C[offset / sizeof(*off_811AC6C)],
-                                   byte_811AC7C[offset / sizeof(*byte_811AC7C)]);
+    return render_script_to_buffer((u8 *)(uintptr_t)script, off_811AC6C[offset / sizeof(*off_811AC6C)],
+                                   byte_811AC7C[offset / sizeof(*byte_811AC7C)], FOLDER_NAME_WIDTH, FOLDER_NAME_HEIGHT,
+                                   A_dword_86B7AE0, 0)
+        .glyph_count;
 }
 
 /* Thin adapter. The original pops r4-r7 on return, so restore them here. */

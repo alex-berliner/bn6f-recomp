@@ -4610,30 +4610,7 @@ Next battle_waitThirtyFramesThenSetState8_80090AC(void) {
 }
 
 /* ── battle_stepKindEffectWaitCrossNetReady ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r4;
-    Rec_winner_countdown_obj *r5;
-    u32 r6, r7, r8, r9, r10, r11, r12;
-    bool v;
-} call_battle_dispatchKindEffect_801E792_result_battle_stepKindEffectWaitCrossNetReady;
-/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
-static inline call_battle_dispatchKindEffect_801E792_result_battle_stepKindEffectWaitCrossNetReady
-call_battle_dispatchKindEffect_801E792_battle_stepKindEffectWaitCrossNetReady(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4,
-                                                                              Rec_winner_countdown_obj *r5, u32 r6,
-                                                                              u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
-    return (call_battle_dispatchKindEffect_801E792_result_battle_stepKindEffectWaitCrossNetReady){
-        R1, R2, R3, R4, G(Rec_winner_countdown_obj, R5), R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG()};
-}
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
 
 CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
 /* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
@@ -4641,41 +4618,59 @@ static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_stepKindEffe
     return check_cross_net_battle_ready(false).status;
 }
 
-/* Battle object fields used by this step. Names are inferred from how the step uses them. */
-#define OBJ_STATE_OFFSET        2    /* u16: battle step state, advanced once the link is ready */
-#define OBJ_SUBPHASE_OFFSET     3    /* u8: 0 until the kind effect has been started */
-#define OBJ_TIMER_OFFSET        8    /* u16: timer, cleared when the effect starts */
-#define KIND_EFFECT_WAIT        0x1C /* effect kind played while waiting for the link */
-#define SUBPHASE_EFFECT_RUNNING 4    /* sub-phase value once the effect has started */
-#define STATE_NET_READY         0xC  /* battle state entered when the link is ready */
+/* Battle step object, layout as this function uses it. The sub-phase byte is the high byte of the state halfword. */
+typedef struct {
+    u8 pad_00[2];
+    union {
+        u16 State;
+        struct {
+            u8 unk_02;
+            u8 SubPhase;
+        };
+    };
+    u8 pad_04[4];
+    u16 Timer;
+} WaitStepRecord;
 
-/* Kind-effect step that waits for the cross-network battle link. */
-void step_wait_cross_net_ready(u32 arg1, u32 arg2, u32 arg3, u32 arg4, BattleStepState *obj, u32 arg6, u32 arg7) {
-    u32 link_result;
+enum {
+    KIND_EFFECT_WAIT = 0x1C,     /* effect kind played while waiting for the link */
+    SUBPHASE_START = 0,          /* the kind effect has not been started yet */
+    SUBPHASE_EFFECT_RUNNING = 4, /* the kind effect has been started */
+    LINK_READY = 0,              /* link check status once the partner is ready */
+    STATE_NET_READY = 0xC        /* battle state entered when the link is ready */
+};
 
-    if (LD8((u32)(uintptr_t)obj + OBJ_SUBPHASE_OFFSET) == 0) {
-        /* First visit: start the kind effect, reset its timer, move to the running sub-phase. */
-        obj = G(BattleStepState,
-                (u32)(uintptr_t)call_battle_dispatchKindEffect_801E792_battle_stepKindEffectWaitCrossNetReady(
-                    KIND_EFFECT_WAIT, arg1, arg2, arg3, arg4, G(Rec_winner_countdown_obj, obj), arg6, arg7)
-                    .r5);
-        ST16((u32)(uintptr_t)obj + OBJ_TIMER_OFFSET, 0);
-        ST8((u32)(uintptr_t)obj + OBJ_SUBPHASE_OFFSET, SUBPHASE_EFFECT_RUNNING);
+/* Start the wait effect on the first visit, then advance the step once the cross-network link is ready.
+ * Returns the effect value: the one the kind effect leaves if it was started now, else the one passed in. */
+static u32 wait_for_cross_net_link(u32 effect_source, u32 effect_param, u32 effect_value, BattleStepState *obj) {
+    WaitStepRecord *step = (WaitStepRecord *)obj;
+
+    if (step->SubPhase == SUBPHASE_START) {
+        effect_value =
+            dispatch_kind_effect(KIND_EFFECT_WAIT, effect_source, effect_param, effect_value, false).effect_arg3;
+        step->Timer = 0;
+        step->SubPhase = SUBPHASE_EFFECT_RUNNING;
     }
 
-    /* Poll the cross-network battle link. */
-    link_result = call_comm_checkCrossNetBattleReady_801E754_battle_stepKindEffectWaitCrossNetReady();
-    if (link_result != 0) {
-        return;
+    if (call_comm_checkCrossNetBattleReady_801E754_battle_stepKindEffectWaitCrossNetReady() == LINK_READY) {
+        step->State = STATE_NET_READY;
     }
-
-    /* Link is ready: advance the battle step. */
-    ST16((u32)(uintptr_t)obj + OBJ_STATE_OFFSET, STATE_NET_READY);
+    return effect_value;
 }
 
-/* battle_stepKindEffectWaitCrossNetReady: r1-r4, r5 (object), r6, r7 in. */
+/* Kind-effect step that waits for the cross-network battle link. */
+void step_wait_cross_net_ready(u32 effect_source, u32 effect_param, u32 effect_value, u32 handler_data,
+                               BattleStepState *obj, u32 handler_mask, u32 handler_flag) {
+    wait_for_cross_net_link(effect_source, effect_param, effect_value, obj);
+}
+
+/* battle_stepKindEffectWaitCrossNetReady: r1-r3 (kind effect values), r5 (step object) in; r3 out; r5-r7 kept. */
 Next battle_stepKindEffectWaitCrossNetReady(void) {
-    step_wait_cross_net_ready(R1, R2, R3, R4, G(BattleStepState, R5), R6, R7);
+    u32 object = R5, saved_mask = R6, saved_flag = R7;
+    R3 = wait_for_cross_net_link(R1, R2, R3, G(BattleStepState, R5));
+    R5 = object;
+    R6 = saved_mask;
+    R7 = saved_flag;
     RETURN_TO_CALLER();
 }
 
