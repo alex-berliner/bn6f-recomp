@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/dustman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BBFE8(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -23,18 +23,18 @@ evidence:
     stores the count in +0x60 (Param1), and plays sound 0xAD only when the count is non-zero. At zero it writes
     action 8 and clears the phase.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/dustman_chip.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: The callee battle_collectStandardObjectIds is described as scanning the battle object list and returning
     how many standard objects it found, which fits the check at frame 10.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/dustman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_80BBF6E, which has no name yet, so the caller side adds little.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/dustman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BBFE8|battleObject_countdownCollectObjects_80BBFE8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -68,7 +68,7 @@ evidence:
   - when: calls(battle_collectStandardObjectIds) == 1
     then: (calls(PlaySoundEffect) >= 1) == (result(battle_collectStandardObjectIds, 0) != 0)
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/dustman_chip.c
 open_questions:
 - Why the check happens at frame 10 and what the next action 8 does are not shown in the context.
 sources:

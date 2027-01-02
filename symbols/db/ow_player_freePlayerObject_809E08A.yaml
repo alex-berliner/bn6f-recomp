@@ -31,13 +31,13 @@ evidence:
     no memory other than the stack. The callee entry says it releases the object, clears its slot in the
     active-player bitmask and resets its sprite.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly reads oToolkit_GameStatePtr from r10, then oGameState_OverworldPlayerObjectPtr
     into r5, and calls FreeOWPlayerObject between push {r4-r7,lr} and pop {r4-r7,pc}.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E08A' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/ow_player.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: FreeOWPlayerObject is confirmed as releasing an overworld player object. No callers are known,
     so the context does not show when this runs.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 open_questions:
 - No caller is shown, so when the player object is freed is unknown.
 sources:

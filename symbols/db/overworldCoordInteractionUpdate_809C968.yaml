@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261010-223922);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/story_event_steps.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 38' --file inbox_farm_38.c overworldCoordInteractionUpdate_809C968
 - method: difftest
   date: '2026-10-10'

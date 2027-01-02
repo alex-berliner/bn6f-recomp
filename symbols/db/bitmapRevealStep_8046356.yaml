@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261012-115808);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 93' --file inbox_farm_93.c
     sub_8046356
 - method: difftest
@@ -59,13 +59,13 @@ evidence:
     words spaced by a stride, then increments a step byte and rewrites the packed position as stride *
     14 * 8 * counter. That is a per-step reveal of a bitmap.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_804634C is a thin trampoline that calls this routine, so it is a step entry point reached
     from a wrapper rather than a one-off helper.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046356|bitmapRevealStep_8046356' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -86,7 +86,7 @@ changes:
   what: rename sub_8046356 -> bitmapRevealStep_8046356
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/text/text_graphics.c
 coverage:
 - battles2
 - maps

@@ -17,7 +17,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (2 attempt(s), run convert-20261008-212520); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/bg_redraw.c
+  - cport/src/game/overworld/bg_redraw.c
   reproduce: ./wf convert --subsystem 'BG tile-map full redraw' --file bg_redraw.c redrawBGTileIdsWindowCellByCell_8030808
     redrawBGTileMapWholeWindow_803086C copyTilemapLayerRowsToWindow_8030892
 - method: difftest
@@ -59,7 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 146ab789
   tool: tools/symdoc.py
-readable_c: cport/src/game/bg_redraw.c
+readable_c: cport/src/game/overworld/bg_redraw.c
 coverage:
 - battle
 - battlesweep

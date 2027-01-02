@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp f8202096; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
   reproduce: git log -1 --format=%h -S'Next sub_80E0654(' -- cport/src/game
   result: f8202096
 - method: assembly-reading
@@ -22,13 +22,13 @@ evidence:
   detail: It ORs bit 0x08 into the object header flags, writes CUR_STATE_UPDATE into the object's CurStateActionPhaseAndPhaseInitialized
     word, and then calls sub_80E0668, which dispatches by phase.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: t4_0x2_80E0638 dispatches a battle-object handler by its CurState byte, which fits this function being
     one of the state-specific entry points that sets the update state before handing off.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0654|battleObject_setUpdateStateAndDispatch_80E0654'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -52,7 +52,7 @@ evidence:
   - when: '1'
     then: calls(battle_object_dispatchPhase_80E0668) == 1
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/screen_and_arm_effects.c
 open_questions:
 - The exact meaning of bit 0x08 in the header flags and of the CUR_STATE_UPDATE value is not given in the context.
 sources:

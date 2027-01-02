@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
   reproduce: git log -1 --format=%h -S'Next sub_80BEC68(' -- cport/src/game
   result: 524760e34
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: battle_actionHandlerByCurAction calls this function in the same per-frame step as the five entry phase
     dispatcher, so it is a sibling dispatcher.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BEC68|battleObject_dispatchTwoPhaseHandler_80BEC68'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,32 +28,32 @@ evidence:
   detail: Its code matches sub_80BEA50 almost exactly, but its table holds only sub_80BEC84 and sub_80BECC6, and
     it returns whatever the handler leaves in r0.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The assembly loads CurPhase as a byte from oBattleObject_CurPhase, then loads the table entry with ldr
     r1, [r1, r0], which uses the phase as a byte offset into off_80BEC7C.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BEC68' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: It calls the handler through mov lr, pc and bx r1, then returns with pop {pc}.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The table off_80BEC7C has two Thumb code addresses, one for each of the two phase handlers. The C's division
     by sizeof(*off_80BEC7C) matches the 4 byte entry size.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller battle_actionHandlerByCurAction is probable and is described as dispatching through oBattleObject_CurPhase,
     which agrees with this dispatcher.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -74,7 +74,7 @@ evidence:
   - when: BattleObject(r5).CurPhase == 4
     then: calls(battleObject_waitThenStartFollowupAction_80BECC6) == 1
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/master_cross.c
 open_questions:
 - The purpose of sub_80BEC84 and sub_80BECC6 is not known from the context, so the name only describes the dispatch
   shape.

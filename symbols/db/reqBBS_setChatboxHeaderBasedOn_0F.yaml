@@ -26,13 +26,13 @@ evidence:
   detail: r1 is loaded with ldrb from eReqBBSGui+0xF, and r0 is loaded from [r5+0x28] and then dereferenced once
     more. r2=byte_201B200, r3=0x6008400, r4=0x17, r5=1, r6=textFontGlyphTiles_86A5D60, r7=0 before bl renderTextGfx_8045F8C.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r1 is loaded from eReqBBSGui+0xF and r0 is the word pointed to by [r5+0x28]. r3 is 0x06008400 and r6 is
     textFontGlyphTiles_86A5D60.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_setChatboxHeaderBasedOn_0F' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
@@ -41,7 +41,7 @@ evidence:
   detail: renderTextGfx_8045F8C renders the glyph chunk selected by an index, which matches the use of the byte
     as the entry index. The caller reqBBS_813FB24 is a BBS step that opens the chatbox panel.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - What the byte at +0x0F stands for and where this text appears on screen are not shown.
 sources:

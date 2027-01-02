@@ -34,12 +34,12 @@ evidence:
     and object_setFlag1(1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT), copies AttackDuration to StepTimer
     and stores 4 to AttackElement. loc_8103168 calls object_exitAttackState once the timer is 0 or less.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Both branches decrement StepTimer and return while the result is greater than 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810313C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,7 +47,7 @@ evidence:
   detail: The zero branch does the animation, flag, timer reload and AttackElement writes in that order.
     The nonzero branch only calls object_exitAttackState on expiry.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

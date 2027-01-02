@@ -35,7 +35,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c
     sub_80FD718
 - method: difftest
@@ -69,7 +69,7 @@ evidence:
   detail: sub_80FCFD2 calls this function, and the seven callees are all AI attack step handlers that
     share the AIAttackVars block, so this is the step router for that attack script.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD718|aiAttack_dispatchCurrentStep_80FD718'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -78,7 +78,7 @@ evidence:
   detail: It loads the byte at oAIAttackVars_HitElement, uses it as an index into a 7-entry table of Thumb
     handler addresses, and calls the selected entry with mov lr,pc and bx r1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -96,7 +96,7 @@ changes:
   what: rename sub_80FD718 -> aiAttack_dispatchCurrentStep_80FD718
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/blastman_ai.c
 coverage:
 - battlesweep
 - story7
@@ -129,13 +129,13 @@ signature:
   - 'contract (lifter, refined): may read r3 r5 r6 r7; result none'
   - 'liveness: r5 r7, but through a callee it could not narrow'
   - 'r3: captures: 40 calls, struct eCollisionData1'
-  - 'r3: readable: dispatch_attack_step(u32 arg_r3) in cport/src/game/asm31_80EBE00.c'
+  - 'r3: readable: dispatch_attack_step(u32 arg_r3) in cport/src/game/battle/enemies/blastman_ai.c'
   - 'r5: captures: 40 calls, struct eT1BattleObject1'
-  - 'r5: readable: dispatch_attack_step(u32 arg_r5) in cport/src/game/asm31_80EBE00.c'
+  - 'r5: readable: dispatch_attack_step(u32 arg_r5) in cport/src/game/battle/enemies/blastman_ai.c'
   - 'r6: captures: 40 calls, field eAIData1+0x80'
-  - 'r6: readable: dispatch_attack_step(u32 arg_r6) in cport/src/game/asm31_80EBE00.c'
+  - 'r6: readable: dispatch_attack_step(u32 arg_r6) in cport/src/game/battle/enemies/blastman_ai.c'
   - 'r7: captures: 40 calls, field eAIData1+0xa0'
-  - 'r7: readable: dispatch_attack_step(u32 vars) in cport/src/game/asm31_80EBE00.c'
+  - 'r7: readable: dispatch_attack_step(u32 vars) in cport/src/game/battle/enemies/blastman_ai.c'
   - 'model minimax/MiniMax-M3: Tail-calls via jump table using only r7; dropped r3,r5,r6 from upper bound
     since this function never reads them (they''re propagated from callers but irrelevant here).'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run

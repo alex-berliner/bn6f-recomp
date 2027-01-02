@@ -31,7 +31,7 @@ evidence:
     1 if either result is below 0 or not below the width or height, else 0. Both listed callers are camera routines
     (sub_808917C and camera_runScriptedMove).'
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_tiles.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'The words at [r5], [r5,#4] and [r5,#8] are combined with sub, add, asr and neg into r1 (column) and r6
@@ -39,7 +39,7 @@ evidence:
     Returns r0 = 0 only if 0 <= r1 < MapWidth and 0 <= r6 < MapHeight. Every other path reaches loc_8030468, which
     returns 1. It is called by camera_scrollWithDpadUntilLPress_808917C and camera_runScriptedMove.'
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_tiles.c
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

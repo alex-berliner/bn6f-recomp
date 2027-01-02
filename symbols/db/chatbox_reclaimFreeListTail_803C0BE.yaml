@@ -29,7 +29,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261012-001936);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 24' --file inbox_farm_old_24.c
     sub_803C0BE
 - method: difftest
@@ -63,7 +63,7 @@ evidence:
   detail: chatbox_stackPop pops an entry, frees it with 0x00 0xE5, and then calls this function to compact trailing
     free slots, which matches the reclaim behaviour.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C0BE|chatbox_reclaimFreeListTail_803C0BE' bn6f
     | grep -v '// symdb:'
   result: '12 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
@@ -72,19 +72,19 @@ evidence:
   detail: battle_initStateAndModule and battle_setupBegin call it while repairing list state before setup, so the
     function acts as a shared list cleanup step.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It scans a 2-byte entry list to the 0xE6 terminator, then walks backward writing 0xE5 0xE5 over 0x00 or
     0xE5 entries until it meets an occupied slot or the count limit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The C and the assembly match. The forward scan (loc_803C0CA) finds 0xE6 in steps of 2. The check cmp r4,
     r6 with blt matches the C loop condition while (i >= limit).
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C0BE' bn6f | grep -v '// symdb:'
   result: '12 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -92,13 +92,13 @@ evidence:
   detail: Inside the loop, 0xE6 is stepped over, 0x00 or 0xE5 is overwritten with 0xE5 0xE5 (strb to r1 and r1+1),
     and any other value breaks out. This matches the C branches exactly.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The callers fit the role. chatbox_stackPop frees an entry and compacts trailing free slots through this
     function. battle_initStateAndModule repairs a table's free slots with it before counting entries.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -168,7 +168,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/list_drawing.c
 coverage:
 - battles2
 - maps

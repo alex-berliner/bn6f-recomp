@@ -26,13 +26,13 @@ evidence:
     state at offset 0x80, indexes the table at off_810C748 with it, and calls the handler through mov
     lr, pc; bx r1 with the object in r5.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: off_810C6F0 is the battle state handler table that refers to this routine, so it sits in the
     battle AI dispatch chain. The table off_810C748 holds the per-script init handlers it indexes.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C72E|aiAttack_dispatchScriptInitHandler_810C72E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
@@ -42,7 +42,7 @@ evidence:
     data, reads its ScriptId byte, and calls the handler at table entry ScriptId. The C does the same
     through run_attack_script_init and call_attack_init_handler.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C72E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
@@ -51,7 +51,7 @@ evidence:
     to attack initialisation. The table is indexed by the raw script id byte, as the assembly does with
     ldr r1, [r1,r0]. The C matches this with LD32(table + script_id).
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 open_questions:
 - What sub_810C72E does; its entry would settle this label.
 sources:

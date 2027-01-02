@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
     sub_814E758
 - method: difftest
@@ -59,7 +59,7 @@ evidence:
   detail: The existing interface line already names it snd_dispatchChannelNote_814E758, and cgbSoundInit_814EB84
     is a sound driver init routine that refers to it.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E758|snd_dispatchChannelNote_814E758'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
@@ -68,7 +68,7 @@ evidence:
   detail: The body advances a stream pointer at chan+0x40, stores or reuses a pitch byte at chan+5, then
     walks the note list at chan+0x20 to set the played bit on a matching note.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/libs.c
@@ -86,7 +86,7 @@ changes:
   what: rename sub_814E758 -> snd_dispatchChannelNote_814E758
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/engine/sound_driver.c
 coverage:
 - battle
 - battles1

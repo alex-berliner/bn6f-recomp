@@ -27,7 +27,7 @@ evidence:
   detail: custMenuMainMaybe_8026A88 is a one-frame step of the custom-menu state machine that dispatches the current
     state handler and then runs the shared per-frame update, which matches this function's structure.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80271F8|customScreen_runShuffleFrameStep_80271F8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -36,7 +36,7 @@ evidence:
   detail: The function indexes a jump table by the state byte at [r5+2], calling either sub_802721C or customScreen_shuffleAnimationTick,
     then calls the chip select animation tick and the graphics streaming routine.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

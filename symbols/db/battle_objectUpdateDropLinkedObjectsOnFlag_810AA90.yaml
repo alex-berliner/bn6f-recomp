@@ -27,13 +27,13 @@ evidence:
     0, and battleObject_setStateIfPresent_80E0DC0 runs with r0 still the subordinate. loc_810AAC4 calls
     battle_objectUpdateDispatchPhase_80165C2 on every path.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heady_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Both the CurPhase test and the 0x40000000 flag test branch to loc_810AAC4, which calls battle_objectUpdateDispatchPhase_80165C2
     on every path.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heady_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810AA90' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: sub_80BC3AE gets ExtraVars+4, which is then set to 0. The subordinate's first byte is ORed with
     0x14 and the object is passed to battleObject_setStateIfPresent_80E0DC0, which writes 8 at +8.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heady_ai.c
 open_questions:
 - The context does not show what flag 0x40000000 means, what the object in ExtraVars+4 is, or what the
   value 8 at +8 does.

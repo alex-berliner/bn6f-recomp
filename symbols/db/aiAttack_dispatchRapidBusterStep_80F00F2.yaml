@@ -24,13 +24,13 @@ evidence:
     ai_attackRapidBuster and ai_attackCountdownExit. The selector sets HitElement to 4, which is the offset
     of the second entry.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at r7+0, reads a word at off_80F0104 plus that byte, and calls it
     with mov lr, pc and bx. It then returns.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F00F2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,12 +38,12 @@ evidence:
   detail: The table holds the three rapid buster steps in that order. The selector is described as setting
     the byte to 4, which is the offset of the fire step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C marks this as dead code. The nullsub_105 reference shows no real caller.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 open_questions:
 - The only listed referrer is nullsub_105, so no real caller is shown. The C header says it is marked
   unreachable.

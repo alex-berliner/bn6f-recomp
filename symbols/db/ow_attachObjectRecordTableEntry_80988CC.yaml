@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/dat27.c, installed by recomp f8202096; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_80988CC(' -- cport/src/game
   result: f8202096
 - method: assembly-reading
@@ -24,13 +24,13 @@ evidence:
   detail: The function multiplies the record index at object+4 by 0x14, adds it to overworldObjectRecordTable_80984C8,
     stores that address at object+0x34, and copies the byte at record+0x10 into object+5.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: CutsceneScriptJackIn_8098824 refers to this function, so it sets up the object's record during a cutscene
     jack in step. The callers do not show what the record table holds.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80988CC|ow_attachObjectRecordTableEntry_80988CC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
@@ -39,7 +39,7 @@ evidence:
   detail: 'The assembly loads the index from [r5, #4], multiplies it by 0x14, adds the table base, and stores the
     result at [r5, #0x34]. The C matches this step for step.'
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80988CC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
   detail: 'The assembly reads byte [record, #0x10] and stores it to [r5, #5]. This is the copied-byte step in the
     C, and r0 is set to 0 before returning.'
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only listed caller is CutsceneScriptJackIn_8098824, a probable jack-in cutscene. The context does
     not show more about how the record is used afterwards.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -77,7 +77,7 @@ evidence:
   - when: '1'
     then: after(u8(r5 + 4)) == u8(r5 + 4) and stores() <= 5
     round: 2
-readable_c: cport/src/game/dat27.c
+readable_c: cport/src/game/overworld/cutscene_graphics_steps.c
 open_questions:
 - The meaning of the record table entries and of the copied byte at +0x10 is not in the context.
 sources:

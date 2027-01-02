@@ -25,13 +25,13 @@ evidence:
     to +0x6B and str 0xc to oBattleObject_ExtraVars. ai_dispatchSubStateTick_8115E6C chooses among its
     handlers, including this one, by the byte at r5+0x60.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at +0x6B, adds 1, stores it and compares with 0x3C. Only on equality
     does it clear the counter and store 0xC at oBattleObject_ExtraVars.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115EDC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The caller ai_dispatchSubStateTick_8115E6C picks a handler by the byte at r5+0x60, and this
     function is one of those handlers. So writing 0xC changes which handler runs next.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

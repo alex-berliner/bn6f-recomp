@@ -18,13 +18,13 @@ evidence:
     with a search range of 6 or 1. If panels are found, it takes GetPositiveSignedRNG modulo the count,
     as the svc 6 divide does, and reads one entry from the list. Finally it calls object_removePanelReserve.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: caller-analysis
   date: '2026-12-16'
   detail: The existing summary and the caller sub_80FD158 both place it in the BlastMan AI step, where
     it is the fourth picker. This fits a function that selects a target panel for the enemy.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDBCC|battleObject_pickRandomColumnPanel_80FDBCC'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'

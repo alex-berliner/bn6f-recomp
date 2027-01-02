@@ -32,7 +32,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261011-224100);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 84' --file inbox_farm_84.c sub_812996C
 - method: difftest
   date: '2026-10-11'
@@ -66,18 +66,18 @@ evidence:
     exits early. Otherwise the second loop clears bit 31 from every slot, stores 8 at obj+3, and calls sub_812B3CC,
     then clears bit 0 of obj+0x1B.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: sub_812B3CC looks up a chatbox script from the battle object message id and runs it, so the call after
     the release step reads as showing a message once the slots are done.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8129918 is the text-box command dispatcher that routes by state byte to this handler.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812996C|battleObject_releaseChipSlotsIfReady_812996C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -102,7 +102,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu.c
 coverage:
 - menus3
 open_questions:

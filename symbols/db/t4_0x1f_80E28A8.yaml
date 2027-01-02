@@ -25,13 +25,13 @@ evidence:
     holds sub_80E28C8, battleObject_tickDelayedPanelChange_80E292C and sub_80E29E6. Their known meanings are init,
     countdown of a delayed panel change, and freeing the object.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at CurState, uses it unscaled as an offset into off_80E28BC, and calls the
     loaded address with bx.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x1f_80E28A8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The table holds sub_80E28C8, battleObject_tickDelayedPanelChange_80E292C and sub_80E29E6 in that order.
     Their probable meanings are init, countdown with warning, and clearing the related object's header then freeing.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

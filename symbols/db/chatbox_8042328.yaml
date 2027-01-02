@@ -10,19 +10,19 @@ evidence:
   detail: The function reads two bytes from the script at offsets 2 and 3, passes them to sound_dispatchCueHandler_800068A,
     writes 0x63 to the BG music indicator in the game state, then adds 4 to r4 and returns 1.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The readable C names this operation chatbox_play_bgm_cue, which describes the same sequence of cue dispatch
     and indicator write.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: chatbox_FD_sound passes the script pointer in r4 and expects a 4-byte command to be consumed, which matches
     the add of 4 at the end.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042328' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
@@ -30,7 +30,7 @@ evidence:
   detail: The callee sound_dispatchCueHandler_800068A looks up and dispatches a sound cue from a table, so the first
     part of the handler plays a cue.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -57,7 +57,7 @@ evidence:
   - when: '1'
     then: (arg(sound_dispatchCueHandler_800068A, 0) & 0xFF) == u8(r4 + 2)
     round: 2
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_actions.c
 open_questions:
 - The meaning of the 0x63 indicator value and which cue ids are used by the chatbox script are not shown in the
   context.

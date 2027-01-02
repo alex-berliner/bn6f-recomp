@@ -26,7 +26,7 @@ evidence:
   detail: When PhaseInitialized is 0, the assembly stores 0x78 (120) to Timer, calls battleObject_spawnChildAtPanel_80B8BA0
     with panel X, panel Y, element and the damage sum, then sets PhaseInitialized to 4.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_strikes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6FCC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,13 +35,13 @@ evidence:
     stores 0xC to CurAction and clears CurPhaseAndPhaseInitialized. So the timer expires on the 121st tick, not
     the 120th.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_strikes.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: sub_80E6FA8 calls this function as the third entry of its table, which is action 8. The dispatcher and
     the spawn callee are both marked probable or hypothesis, so this rests on the assembly.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_strikes.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

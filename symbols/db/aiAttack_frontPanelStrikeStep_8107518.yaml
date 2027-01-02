@@ -42,13 +42,13 @@ evidence:
     the result in SubStepIndex. When the timer is 0 or less, a nonzero SubStepIndex writes 0x14 to HitElement with
     strh, and zero writes 0x28.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai_strikes.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first pass is gated on AttackElement being 0, then sets it to 4, sets CurAnim 0xC, plays 0xC6+0xFF
     = 0x1C5, calls the effect spawner with 0 and sets StepTimer to 0x14.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai_strikes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107518' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -56,12 +56,12 @@ evidence:
   detail: At timer 0x11 it spawns the collision region and stores the target check result in SubStepIndex. At 0
     or below, that byte selects HitElement 0x14 or 0x28.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai_strikes.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller picks a handler from a jump table using HitElement, so the final write chooses the next step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai_strikes.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

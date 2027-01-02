@@ -23,13 +23,13 @@ evidence:
   detail: ldrh from VerticalCounter_LY_, ldr from dword_2009CC0, then add r0, r0, r1 and mov pc, lr. The callers
     and referrers list is empty.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly does ldrh from VerticalCounter_LY_, ldr from dword_2009CC0, adds them into r0 and returns.
     It has no store and clobbers only r0, r1 and flags.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unused_8000BEC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The readable C computes the sum but discards it with a (void) cast and never sets R0, so the r0 result
     rests on the assembly. The C name 'counter' for the RAM word is not shown by anything in the context.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

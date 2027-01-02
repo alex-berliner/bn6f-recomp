@@ -21,12 +21,12 @@ evidence:
   detail: '`mov r2, #2` then `bl sub_813CE6A`, between `push {lr}` and `pop {pc}`. pet_processPETNaviStatSlots_813CBCC
     refers to it. The caller''s entry describes a dispatch through the table byte_813CC18.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is mov r2, #2, then bl sub_813CE6A, then return.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE56' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
     to this function, but the context does not show its table slot, so calling 2 a bug count tier (as the readable
     C comment does) is not proven.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - The body of sub_813CE6A is not given, so it is not shown what r2 = 2 selects. Its current entry says it writes
   0x62 into a NaviStats byte. The table entries that point here are not shown. The readable C header marks this

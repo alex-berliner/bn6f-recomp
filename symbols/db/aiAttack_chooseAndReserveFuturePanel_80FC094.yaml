@@ -28,7 +28,7 @@ evidence:
   detail: The assembly calls object_canMove first and branches to loc_80FC0CE (clear HasMoved, call object_exitAttackState)
     when it returns 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC094' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,26 +36,26 @@ evidence:
   detail: The assembly calls the panel callback from AIAttackVars, passing the alliance's 8-byte table
     entry. A zero result in r0 branches to the exit path.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: On success it stores FuturePanelX and FuturePanelY, calls object_reservePanel, and sets the
     CANNOT_SLIDE flag through object_setFlag1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: It then sets CurAnim to 4, StepTimer to 3 and HitElement to 4, which select the next step. The
     'slide' wording is only loosely supported by the CANNOT_SLIDE flag and the step value, not by a named
     callee.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C helper choose_panel_sub_80FC094 returns false when the callback gives X == 0, which matches
     the branch in the assembly.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 open_questions:
 - The exact meaning of the callback's alliance-indexed table arguments is not known, and the step timer
   value of 3 is not explained.

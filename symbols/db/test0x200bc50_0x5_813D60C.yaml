@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
     10 more bn6f files)' --file leaves_farm_1.c test0x200bc50_0x5_813D60C
 - method: difftest
@@ -56,7 +56,7 @@ evidence:
   detail: The readable C and the assembly both load the byte at offset 5 of the eS200BC50 struct, set the flags
     from it with tst, and put the struct address in r1.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'test0x200bc50_0x5_813D60C' bn6f | grep -v '// symdb:'
   result: '25 lines in 8 files: bn6f/asm/asm00_1.s, bn6f/asm/asm01.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s,
     and 4 more'
@@ -65,13 +65,13 @@ evidence:
   detail: battleObject_checkTerminateFlagAndDispatch_8020140 acts only when the 0x200BC50.5 flag is set, and battle_requestStateTransition
     skips its transition when a flag in the same struct is set. Both show callers using this byte as a gate.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The entry's claim that callers reuse r1 for further accessors on the same struct is not shown by any caller
     in the context, so it should not be treated as confirmed. The exact meaning of the flag is also unknown.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -129,7 +129,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf0c22b
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm37_0.c
+readable_c: cport/src/game/net/link_callbacks.c
 coverage:
 - battle
 - battles1

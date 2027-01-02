@@ -22,13 +22,13 @@ evidence:
   detail: ldr r0, =byte_8106BB4; bl sub_800FE28; pop {pc}. byte_8106BB4 is .byte 0x50, 0x50, 0x50, 0x50.
     sub_800FE28 is known to return the table byte at the difficulty tier of r5.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the address of byte_8106BB4 into r0, calls sub_800FE28 and returns without
     changing the result. The table bytes are 0x50, 0x50, 0x50, 0x50.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106BA4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: sub_800FE28 (probable) is described as returning the table byte at the difficulty tier for r5.
     The context does not show what the caller uses the value for.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 open_questions:
 - The context does not show what the caller uses the value 80 for. The readable C marks this function
   as unreachable dead code.

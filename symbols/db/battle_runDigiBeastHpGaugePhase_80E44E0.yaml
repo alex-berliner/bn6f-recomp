@@ -28,7 +28,7 @@ evidence:
     is skipped when Timer < 0x14. Timer is decremented and stored each call. When the result is negative,
     it calls the drain function, writes CurAction = 0xC and writes CurPhaseAndPhaseInitialized = 0.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'If PhaseInitialized is 0, it stores 0x5A in Timer and 4 in PhaseInitialized. cmp r0, #0x14
@@ -36,13 +36,13 @@ evidence:
     and strh, bge returns. Otherwise it calls the drain function, writes 0xC to CurAction and writes halfword
     0 to CurPhaseAndPhaseInitialized.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When PhaseInitialized is 0, it stores 0x5A in Timer and 4 in PhaseInitialized. It calls battle_drawDigiBeastHpGauge
     unless Timer is below 0x14.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E44E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,13 +50,13 @@ evidence:
   detail: After the decrement, a negative result calls the drain function, stores 0x0C in CurAction and
     writes 0 to the phase halfword. sub_80E4450 dispatches to this as one of its phase handlers.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The readable C notes that this function is marked unreachable in the project's coverage list,
     so the reading rests on the code and not on a run.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 open_questions:
 - The readable C says this function is marked unreachable in symbols/coverage-exclude.tsv. The context
   does not show what action 0x0C does.

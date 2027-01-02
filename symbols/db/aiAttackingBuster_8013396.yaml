@@ -22,7 +22,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (5 attempt(s), run convert-20261011-000854);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/chip_use_decision.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 47' --file inbox_farm_47.c
     aiAttackingBuster_8013396
 - method: difftest
@@ -65,7 +65,7 @@ changes:
   what: rename sub_8013396 -> aiAttackingBuster_8013396
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/chip_use_decision.c
 coverage:
 - battle
 - battles1
@@ -106,7 +106,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eT1BattleObject0'
-  - 'r5: readable: ai_attacking_buster(u32 battle_object) in cport/src/game/asm00_2_8012BA2.c'
+  - 'r5: readable: ai_attacking_buster(u32 battle_object) in cport/src/game/battle/chip_use_decision.c'
   - 'result: captures at exit: r0 int 0x0, 0x1'
   - 'result: readable: ai_attacking_buster returns u32'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

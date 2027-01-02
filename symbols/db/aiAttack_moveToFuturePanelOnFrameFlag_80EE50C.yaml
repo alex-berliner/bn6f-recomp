@@ -25,13 +25,13 @@ evidence:
     then strh 0x10 to HitElement. The cport comment says coverage-exclude.tsv marks this as Gregar code
     that Falzar players do not run.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It tests bit 0x80 of the sprite_getFrameParameters result and branches to a return if the bit
     is clear.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE50C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
     This points to releasing the destination reservation, not the old panel as the earlier reading and
     the C comment say.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It ends by storing 0x10 in HitElement. The readable C notes that this is Gregar code that a
     Falzar player does not run.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 open_questions:
 - What frame flag 0x80 stands for in the animation data is not shown.
 sources:

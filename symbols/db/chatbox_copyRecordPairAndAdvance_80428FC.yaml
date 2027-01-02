@@ -25,7 +25,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-205830);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 16' --file inbox_farm_old_16.c
     sub_80428FC
 - method: difftest
@@ -59,13 +59,13 @@ evidence:
   detail: Reads bytes 2 and 3 of the record and stores each as a 32-bit value at offsets 0x84 and 0x88 of the target,
     then adds 4 to the record pointer and returns 1.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: chatbox_F7_move refers to this function, and it sits next to sub_80428EC, which has the same byte-copy-and-advance
     shape inside the chatbox code.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80428FC|chatbox_copyRecordPairAndAdvance_80428FC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
@@ -74,7 +74,7 @@ evidence:
   detail: The assembly loads [r4+2] and stores it to [r5+0x84], then loads [r4+3] and stores it to [r5+0x88]. It
     then adds 4 to r4 and sets r0 to 1. This is exactly the copy, advance and return described.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80428FC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -83,14 +83,14 @@ evidence:
     the target, then sets the cursor to record_addr + 4. Only bytes 2 and 3 are read, so the C comment about skipping
     ''the 4 bytes just consumed'' overstates it. Bytes 0 and 1 are skipped, not read.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The struct types (Chatbox for the source, CollisionData for the target) and the field names are labelled
     in the C as inferred and unconfirmed. The function's mechanics are supported; the destination's identity is
     not, so the meaning should not name it.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -150,7 +150,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_interfaces.c
 coverage:
 - maps
 - menus3

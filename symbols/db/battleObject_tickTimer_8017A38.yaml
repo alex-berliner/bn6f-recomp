@@ -22,7 +22,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205824);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 14' --file inbox_farm_old_14.c
     sub_8017A38
 - method: difftest
@@ -56,19 +56,19 @@ evidence:
   detail: It decrements the 16-bit oBattleObject_Timer and returns while the result is still non-negative.
     On expiry it tests flag bit 11 to choose between the short path (action 4) and the full path.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The full path clears several object and AI flags, resets AIType, CurAnim and CurAnimCopy, calls
     sub_8011450 and sets action 8. This is a reset-and-recover sequence.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is reached only through sub_80178B6's move substate table, so it is one of the per-substate
     handlers run each frame for a battle object.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8017A38|battleObject_tickTimer_8017A38'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -89,7 +89,7 @@ changes:
   what: rename sub_8017A38 -> battleObject_tickTimer_8017A38
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_2_801728E.c
+readable_c: cport/src/game/battle/player_states.c
 coverage:
 - story7
 open_questions:

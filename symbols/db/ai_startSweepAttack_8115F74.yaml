@@ -42,13 +42,13 @@ evidence:
     and ScratchVar and AiAttackParam to byte_8115E24[Version_16]. Calls object_setAttack0 with 0xB, then
     ai_sweepAttackRunStep, then strb 0 to oAIState_ScriptId.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It stores 4 to CurAnim, battle_pickMoveTarget+1 to PanelChooseCallback, and the result of the
     closest enemy search (alliance XOR 1) to TargetObjectPtr.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115F74' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -56,13 +56,13 @@ evidence:
   detail: AttackDuration is byte_8115E2C[Version], plus 0x3C when the object flags match 0xA000. It also
     sets tier 2, boost 0x14, timer 0x15, and ScratchVar and AiAttackParam from byte_8115E24[Version].
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It calls object_setAttack0 with 0xB, then ai_sweepAttackRunStep, then writes 0 to oAIState_ScriptId.
     The caller ai_dispatchScriptIdTick_8115E4C uses it as the attack start handler.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

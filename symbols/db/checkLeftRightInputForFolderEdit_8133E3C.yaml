@@ -17,7 +17,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c checkLeftRightInputForFolderEdit_8133E3C
 - method: difftest
   date: '2026-10-10'
@@ -54,7 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_menu.c
 coverage:
 - battles1
 - battles2
@@ -92,9 +92,9 @@ signature:
   - 'contract (lifter, refined): may read r0 r5; result flag:z'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r5'
   - 'r0: captures: 40 calls, int 0x3'
-  - 'r0: readable: check_folder_edit(u32 mode_offset) in cport/src/game/asm36.c'
+  - 'r0: readable: check_folder_edit(u32 mode_offset) in cport/src/game/menu/folder_edit_menu.c'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: check_folder_edit(u32 mode_base) in cport/src/game/asm36.c'
+  - 'r5: readable: check_folder_edit(u32 mode_base) in cport/src/game/menu/folder_edit_menu.c'
   - 'result: contract: callers test flag:z'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

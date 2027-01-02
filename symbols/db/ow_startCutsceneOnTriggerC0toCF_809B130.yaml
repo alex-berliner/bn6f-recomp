@@ -40,13 +40,13 @@ evidence:
     between the two StartCutscene calls. The byte_809AFC0 path passes 0 as param, and both paths end with mov r0,
     #0.'
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/story_event_steps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It passes the overworld player object plus 0x1C to checkCoordinateTrigger_8031a7a, then subtracts 0xC0
     and skips unless the result is 0 to 0xF.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/story_event_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809B130' bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm28_0.s, bn6f/maps/SeasideTown/data.s'
 - method: caller-analysis
@@ -54,12 +54,12 @@ evidence:
   detail: After testing EVENT_COPYBOT_ACTIVE, the set branch starts byte_809AFC0 with param 0. The clear branch
     starts CutsceneScriptEntranceInteract_8098384 with 0x08010002.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/story_event_steps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Every path ends with r0 = 0. The context shows no callers.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/story_event_steps.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

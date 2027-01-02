@@ -27,13 +27,13 @@ evidence:
   detail: If sprite_getFrameParameters returns a value with bit 0x80 set, the code writes 1 to the active
     byte, stores (GetRNG & 0x1F) + 8 at +0x24, and writes 0x0C to the state byte at +8, then calls sprite_update.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: sub_80AA1E0 dispatches one of four handlers by the state byte at +8, so this routine acts as
     one state step that starts a timed wait.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA282|object_armLandingWaitTimer_80AA282'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'

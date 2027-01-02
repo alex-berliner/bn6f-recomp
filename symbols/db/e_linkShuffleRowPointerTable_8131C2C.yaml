@@ -25,13 +25,13 @@ evidence:
     draws one GetRNGSecondary value, masks it to a slot from 0 to 15, and swaps that slot with the next
     one, wrapping at the end.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-20'
   detail: Its only listed caller is e_linkDispatchSubStateTick_8131C04, a sub-state dispatcher. The e_link
     prefix is taken from that caller.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131C2C|e_linkShuffleRowPointerTable_8131C2C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -39,7 +39,7 @@ evidence:
   date: '2026-12-20'
   detail: It ends by calling sub_8131E70, which reads the shuffled table and fills unk_20251A0.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 related:
 - sub_8131E70
 - eSecondaryRngSeed

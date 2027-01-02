@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-003940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 56' --file inbox_farm_56.c ShopControl
 - method: difftest
   date: '2026-10-11'
@@ -56,8 +56,8 @@ evidence:
     and ShopControl no longer copies r0 (the handler''s r0 stays where the handler left it, as in the original).
     The 8 leftover-unused notes went with it. Host object code differs only in register allocation.'
   refs:
-  - cport/src/game/asm03_2.c
-  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
+  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/menu/shop.c
 - method: difftest
   date: '2026-12-06'
   detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
@@ -81,7 +81,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/shop.c
 coverage:
 - battles1
 - battles2

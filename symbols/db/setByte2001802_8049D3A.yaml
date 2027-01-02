@@ -23,7 +23,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_8049D3A
 - method: difftest
@@ -57,13 +57,13 @@ evidence:
   detail: Stores the immediate 1 into the byte at offset 2 of word_2001800 and returns with r1 = 1. It is a one-shot
     flag write with no other logic.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is chatbox_closeFadeHandler_80499CE, a chatbox cleanup handler, so the flag belongs
     to the chatbox state block.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D3A|chatbox_setEnableFlagByte_8049D3A' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -71,18 +71,18 @@ evidence:
   date: '2026-12-22'
   detail: '`ldr r0, =word_2001800; mov r1, #1; strb r1, [r0,#0x2]; mov pc, lr`. The only listed caller is chatbox_closeFadeHandler_80499CE.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldr r0, =word_2001800; mov r1, #1; strb r1, [r0,#2]; mov pc, lr. The only listed caller is chatbox_closeFadeHandler_80499CE.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly loads word_2001800 into r0, moves 1 into r1, does strb r1, [r0, #2] and returns with mov
     pc, lr.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D3A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -90,7 +90,7 @@ evidence:
   detail: The only listed caller is chatbox_closeFadeHandler_80499CE. The context does not show what the byte controls,
     so the readable C's "enable flag" wording is not supported.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -158,7 +158,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/folder_name_scene.c
 coverage:
 - menus3
 open_questions:

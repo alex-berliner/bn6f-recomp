@@ -25,13 +25,13 @@ evidence:
     uses it as an index into the pointer table at off_810D268, and calls the handler through mov lr, pc
     and bx r1. The table entries are five handler routines, so the routine is a per-element dispatcher.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 - method: caller-analysis
   date: '2026-12-16'
   detail: off_810D26C is the five-entry handler table this routine reads, and off_810D554 is an AI handler
     table that refers to it, which places the dispatch inside the attack AI flow.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D258|aiAttack_dispatchHitElementHandler_810D258'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
@@ -40,7 +40,7 @@ evidence:
   detail: The assembly reads HitElement from the attack vars in r7, loads the handler from off_810D26C
     at the raw byte offset, and calls it with mov lr, pc; bx r1. This matches the name and the summary.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D258' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
     The assembly uses the raw byte as the offset, so the C picks a different entry unless the hit element
     is a multiple of 4. The meaning holds, but the C index should follow the assembly.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 open_questions:
 - What sub_810D258 does; its entry would settle this label.
 sources:

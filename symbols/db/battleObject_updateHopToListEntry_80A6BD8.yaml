@@ -19,7 +19,7 @@ evidence:
   detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
   reproduce: git log -1 --format=%h -S'Next sub_80A6BD8(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
@@ -28,20 +28,20 @@ evidence:
     and stores target x, y, a z acceleration, and a frame count. It then computes per-frame x and y velocities
     with a BIOS divide.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: Each later frame it subtracts a step from the countdown, adds the velocities to the position,
     and updates z. When the countdown runs out it snaps to the target, clears the state, and calls addToWordAt_80A6E70
     with 10, then returns 1 for landed.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is reached from battleObject_runActionSubroutineDispatch_80A6A62, the per-frame action dispatcher
     for battle object update state, so it is one of that dispatcher's sub-actions.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6BD8|battleObject_updateHopToListEntry_80A6BD8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -99,7 +99,7 @@ evidence:
   - when: u8(r5 + r4) != 0
     then: out(r0) == (u16(r5 + r7) <= OverworldMapObject(r5).ExtraWord38)
     round: 3
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_beast.c
 open_questions:
 - The exact game action (for example a jump or a move between panels) and what the list entries represent
   are not visible in this context.

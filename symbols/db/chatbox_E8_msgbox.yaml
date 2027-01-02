@@ -32,7 +32,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261011-224100);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 84' --file inbox_farm_84.c chatbox_E8_msgbox
 - method: difftest
   date: '2026-10-11'
@@ -70,7 +70,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_commands.c
 coverage:
 - battle
 - battles1
@@ -121,9 +121,9 @@ signature:
   - 'contract (lifter, refined): may read r4 r5; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r4 r5'
   - 'r4: captures: 40 calls, ram byte_201BA40+0x11, eTextScript201BF20+0xc8, unk_201C500+0x104, byte_201C780+0x6f'
-  - 'r4: readable: msgbox_run(u32 r4_in) in cport/src/game/chatbox.c'
+  - 'r4: readable: msgbox_run(u32 r4_in) in cport/src/game/text/chatbox_commands.c'
   - 'r5: captures: 40 calls, struct eChatbox'
-  - 'r5: readable: msgbox_run(u32 r5_in) in cport/src/game/chatbox.c'
+  - 'r5: readable: msgbox_run(u32 r5_in) in cport/src/game/text/chatbox_commands.c'
   - 'result: captures at exit: r0 rom byte_804102C'
   - 'result: readable: msgbox_run returns u32'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

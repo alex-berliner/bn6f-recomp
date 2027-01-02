@@ -23,13 +23,13 @@ evidence:
   date: '2026-12-23'
   detail: 'push {lr}; bl scene_resetAllStateForNewScene_8005D88; mov r0, #0; pop {pc}.'
   refs:
-  - cport/src/game/asm26.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The assembly is only push lr, bl scene_resetAllStateForNewScene_8005D88, mov r0, #0 and pop
     pc.'
   refs:
-  - cport/src/game/asm26.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80924D0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm26.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The callee has status probable and is described as resetting state for a new scene. No callers
     are known, so the context does not show when this wrapper is used.
   refs:
-  - cport/src/game/asm26.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
 open_questions:
 - No caller or referrer was found, so it is not shown when this runs or what the returned 0 is used for.
 sources:

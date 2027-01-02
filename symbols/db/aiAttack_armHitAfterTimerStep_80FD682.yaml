@@ -33,7 +33,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-115919);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 26' --file inbox_farm_old_26.c
     sub_80FD682
 - method: difftest
@@ -67,7 +67,7 @@ evidence:
   detail: sub_80FD5AE is the AI attack command dispatcher that selects among six attack handlers, so this function
     is one of those step handlers and its name should match the attack sequencing role.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD682|aiAttack_armHitAfterTimerStep_80FD682' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -77,7 +77,7 @@ evidence:
     the step timer is loaded with 0x1E. Later calls count the timer down and, when it expires, write 0x10 to the
     hit element field.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -99,7 +99,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/blastman_ai.c
 coverage:
 - battlesweep
 - story7

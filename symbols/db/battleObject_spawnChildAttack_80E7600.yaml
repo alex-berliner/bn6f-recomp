@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp 0ce4f9353; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_strikes.c
   reproduce: git log -1 --format=%h -S'Next sub_80E7600(' -- cport/src/game
   result: 0ce4f9353
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     element, a related-object pointer to the parent, the parent's alliance and direction halfword, the
     damage word and the chip ID into the new object. It returns the new object or 0.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_strikes.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only listed caller, battle_clearPhaseFlagByte4_802CCAE, is a battle-object routine, so the
     spawned object is a child attack tied to a parent battle object.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_strikes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7600|battleObject_spawnChildAttack_80E7600'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/chip_starts_strikes.c
 open_questions:
 - The meaning of object type 0x5E and the exact role of the child attack in the game are not shown in
   the context.

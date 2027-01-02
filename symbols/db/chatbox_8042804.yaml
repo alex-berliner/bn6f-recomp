@@ -13,13 +13,13 @@ evidence:
   detail: The code loads the byte at eReqBBSGui plus 0xF, calls reqBBS_81408B4 with it, adds 2 to r4, and sets r0
     to 1.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee reqBBS_81408B4 is described as marking a BBS request as read or completed by setting an event
     flag, which matches the call made with the request byte here.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042804' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: runtime
@@ -45,7 +45,7 @@ evidence:
   - when: '1'
     then: out(r0) == 1
     round: 2
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_interfaces.c
 open_questions:
 - Whether this step always runs after the request is shown, and what the returned r4 cursor points to in the chatbox
   script.

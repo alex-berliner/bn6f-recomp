@@ -26,7 +26,7 @@ evidence:
     object's PanelX and PanelY, then calls object_setCoordinatesFromPanels and object_updateCollisionPanels.
     This is the move onto the target panel.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F31EE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,20 +34,20 @@ evidence:
   detail: The first tick sets StepTimer to 0x1E (30 frames) and clears ChargeCycles. This is the 30 frame
     charge.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: On later ticks ChargeCycles is incremented and shifted right by 3. The carry is bit 2, so the
     highlight runs only when that bit is clear. That is 4 of every 8 frames, matching the C comment on
     the highlight.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: StepTimer is decremented each tick. When it is no longer greater than zero, HitElement is set
     to 0xC for the strike, as the summary says.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 open_questions:
 - The name of the strike that follows hit element 0xC is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

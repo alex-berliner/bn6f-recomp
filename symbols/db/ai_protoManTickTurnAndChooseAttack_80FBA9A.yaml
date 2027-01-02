@@ -23,7 +23,7 @@ evidence:
   detail: battle_aiDispatchScriptHandler calls this function each frame for the boss AI script, so it is the per-frame
     update for ProtoMan's behavior.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBA9A|ai_protoManTickTurnAndChooseAttack_80FBA9A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -33,19 +33,19 @@ evidence:
     with an RNG roll deciding the increment. It then handles oAIState_AttackCounter, rolls for a step change, and
     dispatches to one of several attack init routines.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: assembly-reading
   date: '2026-12-19'
   detail: At the end, it compares half of MaxHP with the current HP. If HP is lower, it sets oAIState_ScriptId to
     4 and resets the turn counter and sub state, which shows a phase change tied to health.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The callees are all ProtoMan attack init or panel-choose routines, which matches a function that picks
     the next attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

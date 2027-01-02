@@ -30,13 +30,13 @@ evidence:
     and add r6, #4. The callee''s current entry says it suspends the NPC''s primary script by setting TerminateScript_19
     to 1.'
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly stores the bytes at r6+1, r6+2 and r6+3 into the three NPC fields, writes CurAction and the
     halfword value 8, then adds 4 to r6.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_init_vertical_movement' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
@@ -45,7 +45,7 @@ evidence:
   detail: The confirmed callee npc_disableScript0x19_809f51e sets TerminateScript_19 to 1, which suspends the primary
     script while the action runs.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
 open_questions:
 - The vertical direction comes from the label and the assembly comment. This code does not show how the three bytes
   are used later, and the comment's reading of them (frames, direction, velocity) does not match the field names.

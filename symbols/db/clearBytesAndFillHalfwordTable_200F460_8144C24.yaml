@@ -36,12 +36,12 @@ evidence:
     0 to 7 and columns 0 to 29, with strh r4 at base+0x30+row*60+col*2. r4 is loaded from the literal
     at byte_8144C70. The tested C gives that word as 0xEFFF.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The assembly stores 0 with strb at offsets 0x211 and 0x210 (0x84 shifted left by 2).
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144C24' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -49,14 +49,14 @@ evidence:
   detail: The nested loops store halfwords at base+0x30 + row*60 + col*2, for row 0 to 7 and col 0 to
     29. The table ends at +0x210.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The readable C, which passed the route suite, gives the fill value as 0xEFFF. The assembly comment
     on byte_8144C70 shows only 0xff, apparently the first byte of the loaded word, and the word's other
     bytes are not shown here.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

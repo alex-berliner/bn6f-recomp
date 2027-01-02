@@ -16,7 +16,7 @@ evidence:
   detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks (captured
     calls + random inputs), then reviewed against the assembly and integrated by Claude.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on random inputs.
@@ -77,13 +77,13 @@ evidence:
   detail: The function only sets r0 = 1 and tail-calls chatbox_getCursorBlinkState_8031B7C, returning its results
     unchanged.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee returns the blink visibility byte from global chatbox state for mode 1 and 0 for other modes,
     so this wrapper is a query with a fixed mode.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031C5A|chatbox_queryCursorBlinkVisible_8031C5A'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -133,7 +133,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_triggers.c
 coverage:
 - battle
 - battles1

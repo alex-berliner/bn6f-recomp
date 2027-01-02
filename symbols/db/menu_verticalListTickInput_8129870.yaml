@@ -37,7 +37,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c sub_8129870
 - method: difftest
   date: '2026-10-12'
@@ -71,19 +71,19 @@ evidence:
     3 and step 1, and stores the new index at r5+0x12. It then checks JOYPAD_A and JOYPAD_B with IsButtonPressed,
     plays a select or exit sound, and writes a sub-state code to r5+3.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: When the cursor moves, the code saves the index and calls sub_812B39C to refresh the menu. This matches
     a list menu that redraws on cursor change.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only caller, sub_81297DC, is a battle-state dispatcher that reads a state byte and jumps through a
     table. That fits this function being one of the state handlers that runs each frame.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129870|menu_verticalListTickInput_8129870' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -108,7 +108,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu.c
 coverage:
 - menus3
 open_questions:
@@ -138,11 +138,11 @@ signature:
   - 'contract (lifter, refined): may read r5 r6 r7; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: menu_vpad_handler(u32 r5) in cport/src/game/asm33_81263D0.c'
+  - 'r5: readable: menu_vpad_handler(u32 r5) in cport/src/game/menu/comm_menu.c'
   - 'r6: captures: 40 calls, int 0xfc00'
-  - 'r6: readable: menu_vpad_handler(u32 r6) in cport/src/game/asm33_81263D0.c'
+  - 'r6: readable: menu_vpad_handler(u32 r6) in cport/src/game/menu/comm_menu.c'
   - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
-  - 'r7: readable: menu_vpad_handler(u32 r7) in cport/src/game/asm33_81263D0.c'
+  - 'r7: readable: menu_vpad_handler(u32 r7) in cport/src/game/menu/comm_menu.c'
   - 'model minimax/MiniMax-M3: Dropped r6 and r7 from upper bound: r10 is the toolkit (excluded), and the function''s
     own code plus callees only ever need r5 as the menu object.'
   - 'disagreement: drops r6, which it passes unchanged to menu_moveCursorUpDown_811FA22 (an argument there)'

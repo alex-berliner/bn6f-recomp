@@ -132,7 +132,7 @@ def tree_check(texts: Iterable[str] | None = None) -> tuple[int, list[str]]:
     nm = subprocess.run(["arm-none-eabi-nm", str(ROOT / "bn6f/bn6f.elf")], capture_output=True, text=True, check=True, timeout=60).stdout
     address = {x[2]: int(x[0], 16) for x in map(str.split, nm.splitlines()) if len(x) == 3}
     if texts is None:
-        texts = [f.read_text() for f in (ROOT / "cport/src/game").glob("*.c")]
+        texts = [f.read_text() for f in (ROOT / "cport/src/game").rglob("*.c")]
     parts = {name: text for cut in map(tree.PART.split, texts) for name, text in zip(cut[1::2], cut[2::2])}
     rom = (ROOT / "bn6f/bn6f.gba").read_bytes()
     good, wrong = check(parts, address, rom)

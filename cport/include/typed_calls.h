@@ -13,6 +13,23 @@ typedef struct {
     AIAttackVars AttackVars; /* 0xA0 */
 } AIDataBlocks;
 
+/* The steps of a power attack keep their state in the attack variables from this offset on (battle_runPwrAtkStep). */
+enum { PWR_ATK_MOVE_OFFSET = 0x1E };
+typedef struct {
+    u8 step; /* byte offset into off_80EADD0 */
+    u8 started;
+    u8 old_panel_x;
+    u8 old_panel_y;
+    u8 a_pressed;  /* A was pressed after the input lock: the next chip may follow */
+    u8 input_lock; /* frames until A counts */
+    u8 pad_06[2];
+    u16 windup; /* frames until the jump */
+} PwrAtkMove;
+
+static inline PwrAtkMove *pwr_atk_move(AIAttackVars *attack_vars) {
+    return (PwrAtkMove *)((u8 *)attack_vars + PWR_ATK_MOVE_OFFSET);
+}
+
 /* A world position followed, at +0xC, by the position it is compared against */
 typedef struct {
     s32 WorldX;
@@ -870,6 +887,13 @@ typedef struct {
     u32 paused;             /* BattlePaused byte of the game state: nonzero while paused */
     GameState *game_state;  /* current game state, handed back to the caller */
 } BattlePauseQuery;
+
+typedef struct {
+    u32 value;         /* shader color for a color-cycling form, else the palette index that was set */
+    u32 scratch_bits;  /* bits of the second value set by the color cycle or by the palette pick */
+    u32 scratch_kept;  /* bits of the second value that stay as the stats lookup left them */
+    u32 sprite_offset; /* offset of the sprite struct within the object */
+} NaviPaletteRefresh;
 
 /* battle_isTimeStopPauseOrBattleFlags0x20_800a0a4 */
 typedef struct {
@@ -7516,6 +7540,23 @@ typedef struct {
     u32 dySq;
 } SqDistResult;
 
+/* What the value list handler reports; kept as it was when the list is not run. */
+typedef struct {
+    u32 last_row;
+    u32 wrap;
+} ValueListState;
+
+typedef struct {
+    bool carry, overflow, ran_script;
+    ScreenFadeResult fade;
+} NaviDisplayStepResult;
+
+/* sprite_of_actor() (battle_initObjectFromRelatedObject): the sprite that shows an actor */
+typedef struct {
+    u32 category;
+    u32 index;
+} ActorSprite;
+
 /* battle_dispatchSpawnHelperByKind_8010DF6: what the spawn helper leaves besides the object it stores in its owner */
 typedef struct {
     u32 second; /* the spawner's second leftover value, or the spawn argument */
@@ -11981,12 +12022,6 @@ typedef struct {
     u32 flagRight;
 } CountdownResult_battle_countdownPhaseHandler;
 
-/* battle_deathAnimStateHandler */
-typedef struct {
-    u32 r0;
-    u32 r1;
-} DeathAnimRegs;
-
 /* battle_delayPhaseWait */
 typedef struct {
     u32 r0;
@@ -12449,11 +12484,6 @@ typedef struct {
     u32 cmp_b;
 } AnimWaitResult;
 
-/* battle_objectTimedSelfDestructUpdate */
-typedef struct {
-    u32 r0, r1;
-} SelfDestructRegs;
-
 /* battle_objectWaitTimer */
 typedef struct {
     u32 armed_phase;
@@ -12526,7 +12556,8 @@ typedef struct {
 
 /* battle_randFilteredPanelXY */
 typedef struct {
-    u32 r0, r1, r4; BattleObject *r5; AIState *r6; AIAttackVars *r7;
+    u32 x, y;         /* the panel; x is 0 when there is none */
+    u32 search_value; /* what the last search or the random pick leaves for the caller of a panel choice */
 } RandFilteredPanelResult;
 
 /* battle_recoverToPanelPhase */
@@ -20397,6 +20428,17 @@ typedef struct {
 /* Where the sprites of spriteDispatchState stand, by their kind (byte_811A810, byte_811A813) */
 #define slot_sprite_columns ((const u8 *)(uintptr_t)A_byte_811A810)
 #define slot_sprite_rows ((const u8 *)(uintptr_t)A_byte_811A813)
+#define status_screen_tile_table ((u8 *)(uintptr_t)A_dword_81268F8)   /* tile attributes that MegaMan's status screen starts with (pet_navi_scene_init) */
+#define status_screen_sprite_records ((EmotionRecord *)(uintptr_t)A_byte_8126B1C)   /* the sprites of MegaMan's status screen (pet_navi_scene_init) */
+#define status_screen_tile_map ((u16 *)(uintptr_t)A_unk_201D720)   /* where the status screen draws the navi's HP (update_pet_navi_display) */
+#define folder_slots_taken (eToolkit.S2001c04_Ptr->pad_05[0])   /* 0x02001C09: how many folder slots are in use (subMenu_fillFolderSlot26_812FC50) */
+#define anchored_attack_panels ((const u32 *)(uintptr_t)A_byte_8111740)   /* panel conditions, one pair per side (ai_beginAnchoredAttack) */
+#define highest_hp_panel_params ((const u32 *)(uintptr_t)A_byte_81125E0)   /* panel conditions, one pair per side (battle_getHighestHpPanelCoordsOnParamPanel) */
+#define enemy_name_ids ((u16 *)(uintptr_t)(A_eStruct2035280 + oStruct2035280_VirusNameIdxU16Arr))   /* name of each of the four enemies, 0xFF = none (RetrieveAndRenderEnemyVirusNamesInBattle_801E574) */
+#define off_802CD5C ((const u32 *)(uintptr_t)A_off_802CD5C)   /* spawn routine of each time-freeze chip, 29 entries (timefreezeObjectRunFunction_80E1880) */
+#define actor_ai_tables ((u32 *)(uintptr_t)A_off_800F3DC)   /* handlers by actor type, then by AI index (battle_dispatchActorAIHandlers) */
+#define actor_turn_tables ((u32 *)(uintptr_t)A_off_800F414)   /* handlers by actor type, then by AI index (battle_dispatchActorTurnByTypeAndAIIdx_800F404) */
+#define dword_8123A7C ((const u8 *)(uintptr_t)A_dword_8123A7C)   /* where the menu keeps the position of each of the three folder lists (queue_folder_scroll_marker) */
 /* The background tiles of the frame of the bar in battleObject_beastSpAdvanceAndDrawTiles_8119A48 */
 #define bar_frame_tiles ((u16 *)(uintptr_t)A_hword_8119904)
 /* The text archives with the descriptions of the chips, 0x100 chips each */
@@ -20458,6 +20500,73 @@ typedef struct {
     u16 Value;      /* 0x18 */
     u16 ShownValue; /* 0x1A */
 } PanelChipState;
+
+/* Results of the effect starters that aiAttack_runTierHandlerStep_80EC39C calls. */
+typedef struct {
+    PanelOnGrid last_check;
+    SpawnType3InitResult_battleObject_spawnType3AndInit_80CC0B2 last_spawn;
+    u32 spawn_mask;
+} SweepExit;
+
+typedef struct {
+    u32 panel_y;
+    u32 spawn_param;
+} BackColumnSpawnResult;
+
+typedef struct {
+    u32 panelXOrSpawnedFlag;   /* panel X if the spawn failed, else the flag bit that was set */
+    u32 elementOrAllianceFlip; /* element if the spawn failed, else the copied alliance/flip */
+} SpawnTypeEResult;
+
+typedef struct {
+    u32 value;                 /* cleared header flags, or what the spawn left when it failed */
+    SpawnedBattleObject spawn; /* everything the spawn returned */
+} SpawnType46Result;
+
+typedef struct {
+    BattleObject *object; /* the new object, or NULL if none could be spawned */
+    u32 element;
+    BattleObject *parent;
+} SpawnChildResult_sub_80E979C;
+
+/* One 0x1D0-byte record of the table at unk_2036120; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x0B];
+    u8 unk_0B;
+    u8 pad_0C[0x22];
+    u16 Timer;
+    u8 pad_30[0x1A0];
+} BattleEntrySlot;
+
+/* Link screens: words handed on to the screen drawing routines, which keep them while they draw. */
+typedef struct {
+    u32 progress;              /* the link status, then the address of the record in use */
+    u32 link_address;          /* our link state, once it has been looked up */
+    u32 second_record_address; /* the second player's record, once the records exist */
+} DrawContext;
+
+/* The three words that the link menu's handler leaves for its caller. */
+typedef struct {
+    u32 progress;    /* the link frame status, then the address of the record pair */
+    u32 link_state;  /* address of our link state once the records are checked */
+    u32 last_record; /* address of the second player's record */
+} LinkMenuWords;
+
+enum { HIGHEST_HP_ENEMIES = 4, HIGHEST_HP_PANELS = 12 };
+
+/* Work area of the search for the enemies with the highest HP. */
+typedef struct {
+    BattleObject *enemies[HIGHEST_HP_ENEMIES];
+    u8 panels[HIGHEST_HP_PANELS]; /* packed (y << 4 | x) of the winning panels */
+    s32 highestHp;
+    u32 panelCount;
+} HighestHpPanelWork;
+
+typedef struct {
+    u32 count;
+    u32 lastCandidateOrY;
+    u32 listEnd;
+} HighestHpPanelResult;
 
 #endif
 

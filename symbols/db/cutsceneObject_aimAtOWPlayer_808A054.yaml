@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_808A054(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: The jump table off_808A048 lists this routine as one of three handlers for a cutscene object,
     so it is a state handler for that object type.
   refs:
-  - cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808A054|cutsceneObject_aimAtOWPlayer_808A054'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s'
@@ -28,14 +28,14 @@ evidence:
     an angle and a distance, stores them in the state block at +0x01 and +0x18, plays effect 0x19C, and
     sets the state flag at +0x00 to 1.
   refs:
-  - cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The callees ReadOWPlayerObjectCoords, calcAngle_800117C and calc_hypotFixed12 are generic position
     and vector helpers, which fits an aim calculation.
   refs:
-  - cport/src/game/dat23.c
-readable_c: cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
+readable_c: cport/src/game/overworld/player_spin_steps.c
 open_questions:
 - The exact cutscene that uses this aim step is not identified in the context.
 sources:

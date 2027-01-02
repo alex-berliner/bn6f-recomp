@@ -16,7 +16,7 @@ evidence:
   detail: chatbox_FC_interface lists 80426A8 as the handler for table index 3, so this function is called from the
     0xFC dispatcher.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80426A8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
@@ -25,7 +25,7 @@ evidence:
     byte at cursor+3, calls the handler with r0 set to the argument and r4 set to the cursor, then adds 4 to the
     cursor and returns r0 = 1.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -52,7 +52,7 @@ evidence:
   - when: '1'
     then: u8(r4) == 0xFC and u8(r4 + 1) == 3
     round: 2
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_interfaces.c
 open_questions:
 - The handlers in jt_8043B00 are not listed in the context, so the actual sub-commands are unknown.
 sources:

@@ -26,7 +26,7 @@ evidence:
   detail: 'The assembly does mov r0, #0, then bl addToCappedCounterPair2006774_803C3B6, then mov r0, #0x54
     and bl loc_8039578, inside a push and pop of r4-r7.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F38' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -34,7 +34,7 @@ evidence:
   detail: The readable C note for loc_8039578 calls r0 a reset parameter of an alternate entry. Nothing
     shown says that 0x54 is a state event or that a battle object is involved.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 open_questions:
 - The context does not show what the two counters count or what loc_8039578 does with 0x54.
 sources:

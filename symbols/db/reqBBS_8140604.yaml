@@ -20,19 +20,19 @@ evidence:
   detail: Returns early if the request byte at 0x1E is zero. Otherwise computes slot as entry pointer minus reqBBS_eRequestEntriesIDs,
     calls TestEventFlag on flag base plus the owner's 0xC field, and returns if the flag is clear.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: When the flag is set, writes min(slot, 7) to 0x20 and slot minus 7 (or 0 if negative) to 0x24 and 0x26,
     using the branch labels loc_814062C and loc_814062E.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Called from reqBBS_813FE54, which passes the BBS menu state in r5, so this runs as part of the menu's
     request list update.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_8140604' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: runtime
@@ -60,7 +60,7 @@ evidence:
   - when: calls(TestEventFlag) == 1 and not event_flag(arg(TestEventFlag, 0))
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - The meaning of the header fields at 0x20, 0x24 and 0x26 (for example, visible row or scroll position) is not stated
   in the context.

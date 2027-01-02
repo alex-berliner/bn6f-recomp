@@ -18,7 +18,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
     sub_81170C0
 - method: difftest
@@ -52,7 +52,7 @@ evidence:
   detail: sprite_randVisibilityUpdate is a per-frame flicker updater that calls this function, so the
     routine produces the random visibility pattern used by that effect.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81170C0|sprite_setRandomMask_81170C0' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
@@ -61,7 +61,7 @@ evidence:
   detail: The routine makes two BIOS Random calls (svc 6), clears randomly chosen bits from the default
     mask 0x7FFFFE00, and passes the result with the sprite pointer to sprite_setUnk0x2c.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32.c
@@ -79,7 +79,7 @@ changes:
   what: rename sub_81170C0 -> sprite_setRandomMask_81170C0
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/list_cursor_sprites.c
 coverage:
 - maps
 - story2
@@ -110,10 +110,10 @@ signature:
   - 'contract (lifter, refined): may read r0 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r5'
   - 'r0: captures: 40 calls, int 0x0, 0xd, 0xc8'
-  - 'r0: readable: draw_sprite_random_mask(u32 first_seed) in cport/src/game/asm32.c'
+  - 'r0: readable: draw_sprite_random_mask(u32 first_seed) in cport/src/game/menu/list_cursor_sprites.c'
   - 'r5: captures: 40 calls, ram eStructArr2008450+0x1b8, eStructArr2008450+0x210, eStructArr2008450+0x2c0,
     eStructArr2008450+0x318 (stride 0x58)'
-  - 'r5: readable: draw_sprite_random_mask(u32 object) in cport/src/game/asm32.c'
+  - 'r5: readable: draw_sprite_random_mask(u32 object) in cport/src/game/menu/list_cursor_sprites.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

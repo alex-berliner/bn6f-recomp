@@ -38,13 +38,13 @@ evidence:
     the count. A zero count returns r0 = 0. GetPositiveSignedRNG modulo the count (svc 6) indexes the
     list. The chosen byte gives r0 = its low 3 bits and r1 = the byte shifted right by 4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 1, or to 6 when the r5 object's Alliance is nonzero. r1 is the byte +0x13 (PanelY)
     of the incoming object, and r2 and r3 pass through to the column query.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81038FE' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -52,7 +52,7 @@ evidence:
   detail: A nonzero count takes the RNG value modulo the count (svc 6 remainder), reads that packed byte
     and splits it into the low 3 bits (x) and the high nibble (y). A zero count returns r0 = 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

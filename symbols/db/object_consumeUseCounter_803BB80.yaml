@@ -38,7 +38,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223249);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c sub_803BB80
 - method: difftest
   date: '2026-10-11'
@@ -72,14 +72,14 @@ evidence:
     Otherwise it stores the decremented value and returns 0. It only decrements when the counter is positive, so
     it is a one-use gate.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_stepEventScript and object_chatboxStep both call it at the start of a per-frame step and gate the
     rest of the step on its result. object_netScriptTriggerStep documents that it consumes one use on each call.
     sub_80497EE branches on the non-zero result.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BB80|object_consumeUseCounter_803BB80' bn6f |
     grep -v '// symdb:'
   result: '9 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
@@ -104,7 +104,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/list_drawing.c
 coverage:
 - battles2
 - maps

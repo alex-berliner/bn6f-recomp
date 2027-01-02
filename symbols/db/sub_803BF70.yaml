@@ -30,7 +30,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-003240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 2' --file inbox_farm_old_2.c
     sub_803BF70
 - method: difftest
@@ -64,7 +64,7 @@ evidence:
   detail: Both callers are menu handlers (shop buy confirm and menu list select), which suggests the function queues
     entries into a menu or script list.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BF70|menu_appendScriptHalfwordEntry_803BF70' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
@@ -73,7 +73,7 @@ evidence:
   detail: It reads a halfword from a two-level pointer table, stores it at base plus dest offset indexed by a byte
     counter, then increments that counter.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on menus3 (first executed at game frame 10593; null deterministic): return:0: oam@10710
@@ -143,7 +143,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/list_drawing.c
 coverage:
 - battles2
 - maps

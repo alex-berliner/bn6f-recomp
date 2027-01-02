@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/form_change_burst.c
   reproduce: git log -1 --format=%h -S'Next sub_80C7F20(' -- cport/src/game
   result: 5b46f4fa0
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battle_beastPwrAtkHitEnemies is a Beast-Out power attack that hits enemies, and it is the only
     caller, which matches spawning an attack object on a panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/form_change_burst.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7F20|battleObject_spawnType3OnPanel_80C7F20'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
@@ -27,8 +27,8 @@ evidence:
   detail: The routine calls object_spawnType3 with index 0x1D, then copies panel X and Y, element, damage,
     and the parent's AllianceAndDirectionFlip into the new object and stores extra vars.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
-readable_c: cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/form_change_burst.c
+readable_c: cport/src/game/battle/objects/form_change_burst.c
 open_questions:
 - The meaning of object 0x1D as a hit effect is inferred from the caller, not confirmed by its own name.
 sources:

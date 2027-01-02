@@ -20,12 +20,12 @@ evidence:
   detail: ldr r0,[r10,#oToolkit_Unk2004334_Ptr]; ldrh r1,[r0]; add r1, 0x12C; strh r1,[r0]. applyNavicustPrograms_813C684
     refers to it as one of the handlers in navicust_jt_NCPs, which run for active programs.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads the toolkit pointer Unk2004334_Ptr, reads a halfword, adds 0x12C (300) and stores it back.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_HPPlus300' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -33,7 +33,7 @@ evidence:
   detail: applyNavicustPrograms_813C684 refers to it as a NaviCust program handler. The context does not show that
     the halfword is a max HP bonus, or the old note that this happens once per frame.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - The context does not show what later reads this halfword. The HP bonus reading rests on the program name and the
   C comment.

@@ -36,7 +36,7 @@ evidence:
     object. After pop {r5}, object_updateRelatedObject2Sprite is called on the original object. battle_updateRegionAttackObject
     refers to it in its state dispatch.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/suction_and_aim_marks.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: bl battleObject_fadeScreenWaitDestroy is followed with no branch by stores of Param1 and Param2
@@ -44,14 +44,14 @@ evidence:
     and object_updateSpriteTimestop run with r5 set to the related object. After pop {r5}, object_updateRelatedObject2Sprite
     follows this->RelatedObject1Ptr->RelatedObject2Ptr. It is referred to by battle_updateRegionAttackObject.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/suction_and_aim_marks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: After the fade call, r5 is switched to RelatedObject1. Param1 and Param2 are written to its
     PanelX and PanelY, its coordinates are recomputed, CurAnim is set to 0x0B and object_updateSpriteTimestop
     is called. None of this is conditional.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/suction_and_aim_marks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E566C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -59,7 +59,7 @@ evidence:
   detail: r5 is then restored to this object before object_updateRelatedObject2Sprite, which follows RelatedObject1
     to its RelatedObject2.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/suction_and_aim_marks.c
 open_questions:
 - The context does not show what the two related objects are, or what animation 0x0B looks like.
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2027-01-02): ''updates

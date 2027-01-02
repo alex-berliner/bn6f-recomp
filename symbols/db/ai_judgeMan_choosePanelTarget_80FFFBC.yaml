@@ -28,7 +28,7 @@ evidence:
   detail: ai_judgeMan_pickNextAttack_80FF904 is the JudgeMan AI step that rolls for an attack, and this
     function is the target picker it relies on. The name keeps the ai_judgeMan prefix from that caller.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFFBC|ai_judgeMan_choosePanelTarget_80FFFBC'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -39,7 +39,7 @@ evidence:
     It collects candidate panels with object_getPanelsExceptCurrentFiltered, then picks one index using
     GetPositiveSignedRNG and a modulo (svc 6). It returns the chosen panel code and an aux value.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

@@ -12,18 +12,18 @@ evidence:
   detail: The function loads iBGTileIdBlocks from the toolkit pointer in r10, adds 0x180, and passes that address
     with source byte_813F22C and size 0x80 to QueueEightWordAlignedGFXTransfer.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function only queues one transfer and saves and restores r4 to r7 and lr, so it has no other effect.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Three callers, reqBBS_813F65C, reqBBS_813FBC0 and reqBBS_813FC8C, use it, but none has a described purpose,
     so the screen or event that needs the tiles is unknown.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_8140588' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
@@ -31,20 +31,20 @@ evidence:
   detail: r0 = byte_813F22C is the source, r1 = oToolkit_iBGTileIdBlocks_Ptr + (6 << 6) is the destination, r2 =
     0x80 is the size. bl QueueEightWordAlignedGFXTransfer takes (queued_src, mut_queued_dest, queued_size).
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is byte_813F22C, r1 is 6 << 6 (0x180) plus the iBGTileIdBlocks pointer, and r2 is 0x80. These are the
     source, destination and size of QueueEightWordAlignedGFXTransfer.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_8140588' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: All three listed callers are Request BBS steps.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -64,7 +64,7 @@ evidence:
   - when: '1'
     then: arg(QueueEightWordAlignedGFXTransfer, 1) == Toolkit.iBGTileIdBlocks_Ptr + 0x180
     round: 1
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - The context does not show what the copied tile IDs draw on screen.
 sources:

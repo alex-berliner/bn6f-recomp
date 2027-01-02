@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp fa7f30c62; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
   reproduce: git log -1 --format=%h -S'Next sub_80DFE28(' -- cport/src/game
   result: fa7f30c62
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
     so the field written is part of an attack step state, but the caller description does not say what
     the field means.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DFE28|battleObject_setOwnerFieldTwoIfPresent_80DFE28'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,13 +28,13 @@ evidence:
   detail: The routine tests r0 for zero, skips the store if it is null, and otherwise stores 2 at offset
     0x60 of the object. It has no callees.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The assembly tests r0 for zero, branches past the store if it is zero, and otherwise stores
     the constant 2 to [r0,#0x60]. This matches the summary exactly.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DFE28' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,14 +42,14 @@ evidence:
   detail: 'The readable C has the same logic: if the object is non-zero, ST32(object + 0x60, 2). The C
     agrees with the assembly.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller aiAttack_elementStepWaitForFrame_80F2290 runs an element attack step. That fits a
     field being set during an attack, but the caller does not show that offset 0x60 is an owner field.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
-readable_c: cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
+readable_c: cport/src/game/battle/objects/enemy_shots.c
 open_questions:
 - The meaning of the field at offset 0x60 and the value 2 is not known from the context.
 sources:

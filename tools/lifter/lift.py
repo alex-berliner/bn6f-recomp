@@ -230,9 +230,8 @@ OVERRIDE_RE = re.compile(r"^(?:IWRAM_\w+\s+|ARM_CODE\s+)*Next\s+(\w+)\s*\(\s*voi
 def overridden_names(directory: str | None) -> set[str]:
     out: set[str] = set()
     if directory and os.path.isdir(directory):
-        for f in sorted(os.listdir(directory)):
-            if f.endswith(".c"):
-                out |= set(OVERRIDE_RE.findall(open(os.path.join(directory, f)).read()))
+        for f in sorted(glob.glob(os.path.join(directory, "**/*.c"), recursive=True)):
+            out |= set(OVERRIDE_RE.findall(open(f).read()))
     return out
 
 

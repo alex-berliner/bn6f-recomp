@@ -26,7 +26,7 @@ evidence:
   detail: The caller cutscene_stepPlayerSpinUntilTarget_8089F40 advances the player spin one frame at
     a time, so this routine is the per-frame step of that cutscene.
   refs:
-  - cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089F70|cutscene_spinPlayerAroundCenterStep_8089F70'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s'
@@ -35,14 +35,14 @@ evidence:
   detail: It reads the player position, steps the angle in spin state r5 by 4, computes x and y from sine
     and cosine tables around center r7, adds 0x8000 to Z, and sets the player coordinates and facing.
   refs:
-  - cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C and assembly read the player's Z, subtract 4 from the angle byte at spin+1, and compute
     x and y from the sine and cosine tables scaled by the radius at spin+0x18, then add the center point
     at r7.
   refs:
-  - cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089F70' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s'
 - method: caller-analysis
@@ -50,14 +50,14 @@ evidence:
   detail: The Z passed to owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4 is the original Z plus 0x8000,
     which is the rise of half a pixel per frame.
   refs:
-  - cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The facing direction is derived from the updated angle and sent to both the animation select
     and SetOWPlayerFacingDirection, so the player turns with the spin. The caller cutscene_stepPlayerSpinUntilTarget_8089F40
     is a spin cutscene step, which fits this per-frame role.
   refs:
-  - cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
 open_questions:
 - What sub_8089F70 does; its entry would settle this label.
 sources:

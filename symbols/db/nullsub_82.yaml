@@ -23,7 +23,7 @@ evidence:
   detail: The assembly is only `mov pc, lr`, so the routine returns immediately without doing any work. The C wrapper
     calls an empty function and returns.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_82' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SkyACDCArea/loader.s'
 - method: caller-analysis
@@ -31,7 +31,7 @@ evidence:
   detail: SkyACDCArea_UnkFunction_807aaac refers to this address as one of the entries in its three-entry per-map
     table. The context does not say which map number selects it.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

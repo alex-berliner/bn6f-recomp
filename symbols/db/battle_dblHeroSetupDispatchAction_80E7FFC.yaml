@@ -36,12 +36,12 @@ evidence:
     object_dimScreen, object_drawChipName, battle_dblHeroSpawnPhase and object_undimScreen. The only referrer is
     dblHeroSetupObject_t4_0x6a_80E7FDC.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads CurAction, reads a pointer from off_80E8010 at that byte offset and calls it.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7FFC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
   detail: The table holds object_dimScreen, object_drawChipName, battle_dblHeroSpawnPhase and object_undimScreen
     in that order. The referrer is dblHeroSetupObject_t4_0x6a_80E7FDC.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

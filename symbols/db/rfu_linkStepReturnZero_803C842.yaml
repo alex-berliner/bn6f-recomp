@@ -25,19 +25,19 @@ evidence:
   detail: The body is mov r0,#0 and mov r1,#0 between push {lr} and pop {pc}. dispatch_803C620, the wireless
     link state dispatcher, refers to it.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly only moves 0 into r0 and r1 between push and pop. It reads and writes no memory.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C842' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: dispatch_803C620 refers to it, and that dispatcher calls handlers picked by the link step index.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 open_questions:
 - The context does not show which link step index selects this handler.
 sources:

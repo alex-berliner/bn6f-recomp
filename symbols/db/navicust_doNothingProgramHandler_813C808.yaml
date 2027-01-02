@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm37_0.c, installed by recomp 12ebf9c43; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: git log -1 --format=%h -S'Next sub_813C808(' -- cport/src/game
   result: 12ebf9c43
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: The body is only push {lr} and pop {pc}, and the readable C has an empty helper, so the function
     has no effect.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: applyNavicustPrograms_813C684 runs the handler from navicust_jt_NCPs for each active program,
     and it refers to this function, so it is most likely a no-op slot for a program with no effect.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813C808|navicust_doNothingProgramHandler_813C808'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
@@ -32,7 +32,7 @@ evidence:
   date: '2026-12-15'
   detail: The assembly is only push {lr} and pop {pc}, so the function has no body and simply returns.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813C808' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -40,15 +40,15 @@ evidence:
   detail: The readable C calls an empty do_nothing_813C808 and then RETURN_TO_CALLER, which matches the
     assembly.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: applyNavicustPrograms_813C684 is confirmed to dispatch each active program through navicust_jt_NCPs,
     so this function is one of the table entries it can call. Whether it is a deliberate placeholder is
     not shown by the context.
   refs:
-  - cport/src/game/asm37_0.c
-readable_c: cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
+readable_c: cport/src/game/menu/navicust_programs.c
 open_questions:
 - Which program ID or table index uses this no-op handler, and whether it is a deliberate placeholder
   or a removed effect.

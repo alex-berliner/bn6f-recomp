@@ -36,7 +36,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205824);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/story_event_steps.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 14' --file inbox_farm_old_14.c
     sub_809AF7C
 - method: difftest
@@ -70,19 +70,19 @@ evidence:
   detail: The function indexes byte_809ADB4 by the form byte at player+0x12 using 0x3C-byte entries. It
     tests EVENT_COPYBOT_ACTIVE and adds 0x10 to pick the tutorial variant when the flag is clear.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/story_event_steps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It stores the chosen entry at out+0x34, then calls the coordinate setter, the facing setter,
     the fixed animation setter, and the Navi palette reset using fields from that entry.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/story_event_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The existing description for this function already names it owPlayer_prepareCopyBotScene, and
     the callees are all overworld player setters, which fits the name.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/story_event_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809AF7C|owPlayer_prepareCopyBotScene_809AF7C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
@@ -103,7 +103,7 @@ changes:
   what: rename sub_809AF7C -> owPlayer_prepareCopyBotScene_809AF7C
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm28_0.c
+readable_c: cport/src/game/overworld/story_event_steps.c
 coverage:
 - story5
 open_questions:

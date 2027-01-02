@@ -20,7 +20,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (3 attempt(s), run convert-20261011-013539);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 72' --file inbox_farm_72.c battle_aiAttackCountdownTick_80FE30C
 - method: difftest
   date: '2026-10-11'
@@ -65,7 +65,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/diveman_ai.c
 coverage:
 - battle
 - battlesweep
@@ -99,9 +99,9 @@ signature:
   - 'contract (lifter, refined): may read r5 r6 r7; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5 r7'
   - 'r5: captures: 40 calls, struct eT1BattleObject1'
-  - 'r5: readable: ai_attack_countdown_tick(u32 battle_object) in cport/src/game/asm31_80EBE00.c'
+  - 'r5: readable: ai_attack_countdown_tick(u32 battle_object) in cport/src/game/battle/enemies/diveman_ai.c'
   - 'r7: captures: 40 calls, field eAIData1+0xa0'
-  - 'r7: readable: ai_attack_countdown_tick(u32 ai_attack_vars) in cport/src/game/asm31_80EBE00.c'
+  - 'r7: readable: ai_attack_countdown_tick(u32 ai_attack_vars) in cport/src/game/battle/enemies/diveman_ai.c'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

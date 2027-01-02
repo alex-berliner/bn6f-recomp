@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/darkness.c
   reproduce: git log -1 --format=%h -S'Next sub_80BFAD8(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: Loads the byte at oBattleObject_CurPhase, indexes a three-entry pointer table, and calls the chosen handler
     through mov lr, pc and bx r1. The table holds sub_80BFAF8, battle_dimmingRegionAttackPhaseTick and battle_wait30FramesThenSetAction8.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/darkness.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_objectDispatchAction calls this function as one of its per-action handlers, so it is the phase
     dispatcher for one action of the object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/darkness.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BFAD8|battleObject_runDimmingRegionAttackPhase_80BFAD8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -55,7 +55,7 @@ evidence:
   - when: BattleObject(r5).CurPhase == 8
     then: calls(battle_wait30FramesThenSetAction8) == 1
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/darkness.c
 open_questions:
 - The phase-0 handler sub_80BFAF8 has no name yet, so the full set of phases is not confirmed.
 sources:

@@ -26,12 +26,12 @@ evidence:
   detail: ldr r2,=word_200DCF0, then ldrh r1,[r2,#2], add r1,r1,r0 and strh r1,[r2,#2]. It returns with mov pc,
     lr. battle_getCurNaviStatDelta_8121198 is listed as referring to it, not as calling it.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/navi_stat_refresh.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldr r2, =word_200DCF0; ldrh r1, [r2,#2]; add r1, r1, r0; strh r1, [r2,#2]; mov pc, lr.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/navi_stat_refresh.c
 open_questions:
 - What the halfword at word_200DCF0+2 counts is not shown. It is also not shown whether any caller uses r1 or r2
   after the return.

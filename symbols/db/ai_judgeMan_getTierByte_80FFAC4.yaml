@@ -35,7 +35,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-142756);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80FFAC4
 - method: difftest
   date: '2026-10-20'
@@ -68,14 +68,14 @@ evidence:
   detail: The function loads the address of a constant word 0x12181E24 (four bytes 0x12, 0x18, 0x1E, 0x24), passes
     it with r5 to sub_800FE28, and returns that result. It does no other work.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only caller, sub_80FF904, is a JudgeMan AI step that rolls random numbers and gates an attack branch
     on the result, which fits a difficulty value being read here. The callee sub_800FE28 is described as a lookup
     of one byte from the AI difficulty tier table, indexed by the caller's value.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFAC4|ai_judgeManReadDifficultyTier_80FFAC4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -85,20 +85,20 @@ evidence:
     is .word 0x12181E24, so the bytes in memory are 0x24, 0x1E, 0x18, 0x12. sub_800FE28 is described as looking
     up one byte from the AI difficulty tier table by index. The only caller is ai_judgeMan_pickNextAttack_80FF904.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r0 loads the address of dword_80FFAD4 (.word 0x12181E24, so bytes 24 1E 18 12 in memory), then bl
     sub_800FE28 and pop {pc}. The sub_800FE28 entry says it gets the AI difficulty tier for r5 and returns the table
     byte at that tier. The only listed caller is ai_judgeMan_pickNextAttack_80FF904.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the address of dword_80FFAD4 (0x12181E24, so bytes 0x24, 0x1E, 0x18, 0x12 in memory),
     calls sub_800FE28 and returns with r0 unchanged.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFAC4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -106,14 +106,14 @@ evidence:
   detail: The entry for sub_800FE28 says it returns the table byte at the difficulty tier of the object in r5. The
     only caller shown is the JudgeMan attack picker, which supports the ai_judgeMan prefix.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Nothing supports the older details about event flags or scenario step IDs, and they should be dropped.
     The C comment that calls r5 a tier index also disagrees with the callee entry, which treats r5 as the object.
     What the caller uses the byte for is not shown.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -187,7 +187,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/judgeman_ai.c
 coverage:
 - battlesweep
 - beastsp

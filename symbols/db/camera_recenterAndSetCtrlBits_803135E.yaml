@@ -35,7 +35,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053933);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file
     inbox_farm_old_4.c camera_recenterAndSetCtrlBits_803135E
 - method: difftest
@@ -77,7 +77,7 @@ changes:
   what: rename sub_803135E -> camera_recenterAndSetCtrlBits_803135E
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_triggers.c
 coverage:
 - story5
 open_questions:

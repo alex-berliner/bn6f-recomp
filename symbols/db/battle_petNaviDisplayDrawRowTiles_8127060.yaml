@@ -22,7 +22,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (3 attempt(s), run convert-20261012-121931);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file inbox_farm_97.c sub_8127060
 - method: difftest
   date: '2026-10-12'
@@ -55,7 +55,7 @@ evidence:
   detail: Both battle_petNaviDisplayInit_8126B6C and battle_petNaviDisplayUpdate_8126CC0 call this routine, so it
     is part of the PET Navi display scene.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127060|battle_petNaviDisplayDrawRowTiles_8127060'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
@@ -64,12 +64,12 @@ evidence:
   detail: 'The routine makes five CopyBackgroundTiles calls: one 30x20 banner at (0,0), then four icon strips whose
     x position adds the signed byte at offset 0xD of the row record.'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The routine only copies tiles into tile block 1 and does not change any state, which fits a draw helper.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -91,7 +91,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/megaman_status_menu.c
 coverage:
 - menus3
 - story2

@@ -9,22 +9,22 @@ evidence:
   detail: It shifts the map index in r1 left by 2, loads one entry from the off_804CF44 pointer table and passes
     it to LoadGFXAnims. The table has eight entries, one per map.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Every table entry points to a bare 0xFFFFFFFF word, so in this build each map passes an empty animation
     list to LoadGFXAnims, which stops at the terminator.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed referrer is copyTilemapLayerRowsToWindow_8030892, and its description says nothing about
     animation loading, so the trigger is unclear.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ACDCTown_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/ACDCTown/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_real_world.c
 open_questions:
 - The table is empty in this build, so it is unknown whether other builds or maps fill it. The map index in r1 is
   taken from the wrapper comment, not verified in the caller.

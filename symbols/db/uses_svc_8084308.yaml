@@ -31,27 +31,27 @@ evidence:
   detail: '`ldrb r0, [r5, #0xb]`, `mov r1, #5`, `svc 6`. SVC 6 is the GBA BIOS Div, which returns r0 / r1 in r0.
     `strb r0, [r5, #0x10]` and `strb r0, [r5, #0xd]` store the quotient. The only listed caller is load_gfx_anim_8083FC0.'
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldrb r0, [r5, #0xb]; mov r1, #5; svc 6. SVC 6 is the BIOS Div call and leaves the quotient in r0. strb
     r0, [r5, #0x10] is followed by strb r0, [r5, #0xd]. The byte at +0x0B is not written. The only listed caller
     is load_gfx_anim_8083FC0.'
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at r5+0x0B into r0, sets r1 to 5, issues svc 6 and stores r0 at offsets 0x10
     and 0x0D. The readable C does the same.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'uses_svc_8084308' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: load_gfx_anim_8083FC0 calls it, but the context does not show what these fields mean.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

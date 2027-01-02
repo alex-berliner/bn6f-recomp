@@ -26,7 +26,7 @@ evidence:
   detail: The C calls object_getFrontDirection and adds the result to the object's PanelX to get the target column.
     It keeps PanelY as the row.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101190' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,13 +35,13 @@ evidence:
     If the result is 0, it sets panel.x to 0. The assembly does the same with a tst and a branch that writes 0 to
     r0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The function returns x in r0 and y in r1. The summary mentions only the column, but the row is also returned,
     which is a minor detail.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

@@ -18,13 +18,13 @@ evidence:
   detail: 'mov r1, #1; str r1, [r0,#oBattleObject_ExtraVars+0x8]; mov pc, lr. The callers and referrers list is
     empty, and the C comment says symbols/coverage-exclude.tsv marks it unused.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: '`mov r1, #1` then `str r1, [r0,#oBattleObject_ExtraVars+0x8]` then `mov pc, lr`. There are no other instructions.
     No callers or referrers are listed, and the C comment says the function is marked unused.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

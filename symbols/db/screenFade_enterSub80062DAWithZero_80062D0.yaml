@@ -32,7 +32,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_80062D0
 - method: difftest
   date: '2026-10-08'
@@ -65,7 +65,7 @@ evidence:
   detail: The caller sub_80062EC is a tiny sequencer that runs this stub and sub_80062D6 back to back, and it is
     proposed as screenFade_resetSecondSlot_80062EC, so this stub is one fade step.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062D0|screenFade_runSharedStepZero_80062D0' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -74,19 +74,19 @@ evidence:
   detail: The stub pushes r5 and lr, sets r0 to 0, and branches into loc_80062DA, so it is an alternate entry into
     a shared body selected by a mode value.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The assembly is push {r5,lr}, mov r0, #0, b loc_80062DA. The listed caller is screenFade_resetSecondSlot_80062EC,
     which calls this and then sub_80062D6.'
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is exactly push {r5,lr}, mov r0, #0, b loc_80062DA. The C builds the same frame and passes
     mode 0.'
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062D0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -94,7 +94,7 @@ evidence:
   detail: The body at loc_80062DA is not shown, so what a zero in r0 does there is unknown. The screen fade link
     comes only from the caller's name (probable).
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -169,7 +169,7 @@ changes:
 - date: '2027-01-02'
   what: 'confirmed -> probable: new recorded calls contradict a prediction'
   tool: tools/func_claims.py
-readable_c: cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/engine/screen_fade.c
 coverage:
 - battle
 - battles1

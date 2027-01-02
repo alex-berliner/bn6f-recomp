@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: git log -1 --format=%h -S'Next sub_80C2A9C(' -- cport/src/game
   result: 86fb34c85
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
     so this function is one of the handlers it picks, and it sets the state to the update action at the
     end.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2A9C|battleObject_initSpriteAndPlaceOnPanel_80C2A9C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -29,13 +29,13 @@ evidence:
     object_setCoordinatesFromPanels, zeroes Z, sets the palette and colour shader, and sets the object
     flag bit 2. That is one-time initialisation of the object's visuals and position.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: It ends by tail-calling sub_80C2AF8, which runs the per-frame update, so this function is the
     setup step that hands off to the regular tick.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -67,7 +67,7 @@ evidence:
   - when: '1'
     then: after(BattleObject(r5).CurState) == 4
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/delta_ray.c
 open_questions:
 - The exact game meaning of the spawn data in r7 and the 0x80/8/0xB sprite ids is not shown in the context.
 sources:

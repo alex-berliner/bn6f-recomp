@@ -33,7 +33,7 @@ evidence:
     column at ExtraVars+BASS_CHIP_DESIRED_COLUMNS. After the loop it writes a 0 terminator and returns the first
     byte of the list. r1 still holds DirectionFlip.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The clamp branches go to the end test at .gotPanelX, and .loop adds object_getFrontDirection to r4 before
@@ -42,13 +42,13 @@ evidence:
     using the alliance-dependent pair (0x20,0) or (0,0x20). A nonzero count stores r4 through r6, then a 0 byte
     ends the list and the first byte is loaded into r0.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The start column is clamped by the value of Alliance^DirectionFlip. The loop adds object_getFrontDirection
     before each test and stops at the end column, which is 6 or 1.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'bassChipObject_findColumnsInFrontOfBassOr3x3WithOpposingAlliance_80C3C2C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -57,13 +57,13 @@ evidence:
   detail: A column is stored when object_getPanelsInColumnFiltered returns nonzero. Its filter words come from a
     table chosen by alliance that requires or excludes flag 0x20, and the table is labelled as enemy panel filtering.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A zero byte ends the list at ExtraVars+BASS_CHIP_DESIRED_COLUMNS, and the first byte is returned. The
     caller bassChipObject_80C3B54 picks a Bass attack target weighted toward enemy columns.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
 open_questions:
 - That panel flag 0x20 marks the panel's side rests on the table's enemy/ally labels and the callee names.
 sources:

@@ -14,7 +14,7 @@ evidence:
   detail: soundInit sets up the single m4a music player struct that this function works on, so ply_note runs as
     part of the player's sound update.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ply_note' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
@@ -24,7 +24,7 @@ evidence:
     and links the voice into the track's list at +0x20 with its owner at +0x2c. The readable C shows it finishes
     by calling play_note.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -51,7 +51,7 @@ evidence:
   - when: after(u32(r2 + 0x20)) != u32(r2 + 0x20)
     then: (after(u8(u32(r2 + 0x20))) & 0x80) != 0
     round: 1
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/engine/sound_driver.c
 open_questions:
 - The output is cut off, so the handling of the rest of the note and the exact meaning of the individual flag bits
   are not fully known.

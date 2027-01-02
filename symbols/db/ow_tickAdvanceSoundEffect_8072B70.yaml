@@ -31,13 +31,13 @@ evidence:
     a countdown at offset 0x3C. When the countdown runs out, it sets a new delay from GetRNG masked to
     0x1FF plus 0x258, indexes a sound table with the r0 argument, and calls PlaySoundEffect.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callees agree on the purpose. The gate check is about overworld auto-advance, and PlaySoundEffect
     plays a sound ID, so the function is a periodic overworld advance sound cue.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8072B70|ow_tickAdvanceSoundEffect_8072B70'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/maps/CentralArea/data.s'

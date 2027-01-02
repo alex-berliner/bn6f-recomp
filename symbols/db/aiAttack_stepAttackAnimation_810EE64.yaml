@@ -28,13 +28,13 @@ evidence:
     On later calls it reads the sprite frame parameters and returns early until bit 0x80 is set, then sets CurAnim
     from AttackBoost2 and calls object_exitAttackState_801171C.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/puffy_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_810EF40 is the Puffy AI step that chooses a branch with a random value, and this function is one of
     the attack steps it drives.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/puffy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810EE64|aiAttack_stepAttackAnimation_810EE64' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'

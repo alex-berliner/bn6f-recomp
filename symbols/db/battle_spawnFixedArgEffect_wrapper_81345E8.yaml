@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-005437);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 8' --file leaves_farm_8.c battle_spawnFixedArgEffect_wrapper_81345E8
 - method: difftest
   date: '2026-10-09'
@@ -70,7 +70,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 87c09f6c
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_chips.c
 coverage:
 - battles1
 - maps

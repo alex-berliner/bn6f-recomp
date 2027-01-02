@@ -22,7 +22,7 @@ evidence:
     0x1E1E242A stores the bytes 2A, 24, 1E, 1E in little-endian order, which matches the table in the comment. The
     result in r0 is returned unchanged.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4A1C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,7 +30,7 @@ evidence:
   detail: The function does nothing else. There is no flag test or added bonus, so the name's role as a plain table
     getter fits.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 open_questions:
 - Which AI parameter this table entry controls, and what sub_80F4AFE does with the value.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

@@ -23,13 +23,13 @@ evidence:
     loc_8104BD8 decrements StepTimer. When the result is not greater than 0 it stores 0x40 in CurAnim
     and calls object_exitAttackState_801171C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_strikes.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first-call path sets the flag byte to 4, stores 0x49 in CurAnim and copies AttackDuration
     to StepTimer.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_strikes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104BC2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: Later calls decrement StepTimer. When it is not above 0 they store 0x40 in CurAnim and call
     object_exitAttackState_801171C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_strikes.c
 open_questions:
 - What animations 0x49 and 0x40 show is not in the context.
 sources:

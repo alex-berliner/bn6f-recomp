@@ -29,13 +29,13 @@ evidence:
     It is referred to by game_dispatchSequenceOpcodes_813842C, which reads the script pointer at +0x18
     and calls a handler by opcode.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r0 to 8, loads r1 from [r3,#1], stores r3+2 to [r5,#0x18], calls SetScreenFade
     and then returns 0.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138598' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: The caller game_dispatchSequenceOpcodes_813842C reads opcodes through the script pointer at
     +0x18, which is the field this function updates.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

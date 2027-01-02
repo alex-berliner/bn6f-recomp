@@ -29,20 +29,20 @@ evidence:
     the state word. Otherwise it decrements Timer2 and, when not greater than 0, writes 0 to CurPhase. Its one caller
     is battleObject_tickTimedStateOrDestroy_80E9CBA. The C comment marks this code as Gregar only.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The CurPhase == 0 path writes 4, does `bl sub_80E9D2A`, stores r0 and r1 to FuturePanelX and Y and Param2
     to Timer2, then returns without touching Timer. `sub r0, #1; strh; ble` on Timer leads to storing CUR_STATE_DESTROY.
     The same on Timer2 with `bgt` falls through to clearing CurPhase.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly shows the CurPhase test, the call, the two panel stores, the Timer2 load from Param2, both
     countdowns and the CUR_STATE_DESTROY store.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9CD6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,7 +50,7 @@ evidence:
   detail: That sub_80E9D2A spawns an attack on a panel rests only on its hypothesis description. The readable C
     notes this is dead code in Falzar (marked gregar).
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 open_questions:
 - The readable C marks this as Gregar-only code that no Falzar player runs. That is not visible in the assembly.
 sources:

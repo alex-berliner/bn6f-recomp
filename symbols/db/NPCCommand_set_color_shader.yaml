@@ -11,19 +11,19 @@ evidence:
     the sprite to sprite_setColorShader. It finishes by adding 3 to r6, which matches a one-byte opcode plus a two-byte
     operand.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The header comment describes the operand as a 15-bit RGB value that mixes with the current palette. That
     agrees with the call to sprite_setColorShader.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only caller is npc_decrementSecondaryTimer_809ec1c, the secondary-script timer routine, so this command
     runs as part of NPC script execution.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_set_color_shader' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: runtime
@@ -49,7 +49,7 @@ evidence:
   - when: '1'
     then: 3 in [out(r0) - r0, out(r1) - r1, out(r2) - r2, out(r3) - r3, out(r4) - r4, out(r6) - r6, out(r7) - r7]
     round: 2
-readable_c: cport/src/game/npc.c
+readable_c: cport/src/game/overworld/npc_script_commands.c
 open_questions:
 - It is not shown which scripts use this command, or whether the shader value is ever animated or changed during
   play.

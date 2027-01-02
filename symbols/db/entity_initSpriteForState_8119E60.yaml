@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm32_8119438.c, installed by recomp 21a582d5; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
   reproduce: git log -1 --format=%h -S'Next sub_8119E60(' -- cport/src/game
   result: 21a582d5
 - method: caller-analysis
@@ -28,7 +28,7 @@ evidence:
   detail: entity_RunStateHandler_8119E40 dispatches an entity by its state byte at +8. This function is one of the
     state handlers it can reach, and it runs when state 0 is seen.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119E60|entity_initSpriteForState_8119E60' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -38,13 +38,13 @@ evidence:
     sprite_setAnimation, sprite_loadAnimationData, sprite_noShadow, sprite_setPalette and sprite_setPriority_8002E14,
     which together build the sprite.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: When the byte at +4 is zero it first calls sub_8119F88 to clear the object's VRAM tile blocks. At the
     end it writes 4 to the state byte at +8 and calls object_runTypeUpdateThenSpriteUpdate_811A0A4.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -81,7 +81,7 @@ evidence:
   - when: '1'
     then: calls(object_runTypeUpdateThenSpriteUpdate_811A0A4) == 1
     round: 2
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/status_and_library_sprites.c
 open_questions:
 - The concrete entity kind and the tables it indexes are not named in the context, so the name is generic.
 sources:

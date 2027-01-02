@@ -27,7 +27,7 @@ evidence:
   detail: The C and assembly both call object_removeCollisionData first, then clear the collision region when FlagsFromCollision
     is nonzero, matching the hit-handling step in the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFF62' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,14 +35,14 @@ evidence:
   detail: When battle_isBattleOver returns zero, the branch clears the collision region, stores CUR_STATE_DESTROY
     to CurState, and returns without running an action. This is the 'ends it if the battle is over' path.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Otherwise the code loads CurAction, indexes off_80CFFA0, and calls the handler through a register, followed
     by object_updateSprite and object_presentCollisionData. The middle-state name fits because the caller t3_0x5c_80CFEC4
     dispatches init, middle, or destroy routines by state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

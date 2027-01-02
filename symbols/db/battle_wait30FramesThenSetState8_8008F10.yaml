@@ -31,13 +31,13 @@ evidence:
     covers bytes +2 and +3. battle_dispatchStateUpdate refers to it and selects a handler by the state
     byte at [r5+2].'
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly arms +8 with 0x1e and +3 with 4 only when byte +3 is zero. It then decrements +8,
     and when bgt is not taken it does strh of 8 to [r5,#2].
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008F10' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: battle_dispatchStateUpdate (probable) refers to this function and dispatches on the state byte
     at [r5+2] of a battle-scene context. This supports the battle prefix and the reading of +2 as state.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 open_questions:
 - The context does not show what the 30 frame wait is for or what state 8 does.
 sources:

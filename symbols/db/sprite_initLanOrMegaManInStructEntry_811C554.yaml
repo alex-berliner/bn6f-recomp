@@ -36,13 +36,13 @@ evidence:
     sprite_noShadow, sprite_setPalette(0), sprite_setPriority_8002E14(2), slotList_storeHalfwordAndClearField_800306C,
     sprite_setSubEntryPaletteBank_800304A, sprite_setSubRecordFieldA_8003060(3) and sub_811C620(r0).
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r1 goes to getStructFrom2008450 and beq skips everything when the flag byte is zero. Otherwise
     the returned pointer becomes r5 and 0x23 is stored in its first byte.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C554' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -50,13 +50,13 @@ evidence:
   detail: The table at dword_811C5FC holds 0, npcSpriteLan, npcSpriteMegaMan, npcSpriteLan, npcSpriteMegaMan.
     If bit 31 of the word is set, the data is LZ77 unpacked to unk_2018A00 first.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It then calls initGuiSprite, sets the animation, loads animation data, removes the shadow, sets
     palette values, sets priority 2 and calls sub_811C620 with the same index for the position.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

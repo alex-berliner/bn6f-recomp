@@ -25,13 +25,13 @@ evidence:
     The table holds (0, 0x20) and (0x20, 0). After the search, the pushed r0 and r1 are passed to object_checkPanelParameters
     with the saved r2 and r3. bne keeps the popped r0, otherwise mov r0, #0.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r1 comes from [r0,#0x13] and r0 from [r5,#0x16]. r2 and r3 are loaded from byte_80FB7A4 at alliance*8,
     which holds (0, 0x20) and (0x20, 0).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB76A' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,13 +39,13 @@ evidence:
   detail: A zero search result branches straight out. Otherwise r0 and r1 are saved around object_checkPanelParameters,
     and r0 is set to 0 if the check returns 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Only the one panel the search found is checked. There is no retry, so the C comment that says
     it finds the closest panel that passes the check overstates it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 open_questions:
 - The type of the object in r0 is not shown; +0x13 would be PanelY if it is a battle object. The meaning
   of the 0x20 flag and of the caller's two check words is not shown.

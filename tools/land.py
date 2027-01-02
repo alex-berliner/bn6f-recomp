@@ -127,7 +127,7 @@ def refused(tree: Path) -> dict[str, dict[str, str]]:
 def master_parts(tree: Path) -> dict[str, str]:
     """part -> text, of the C on HEAD."""
     with tempfile.TemporaryDirectory() as tmp:
-        for f in git(tree, "ls-tree", "--name-only", "HEAD", f"{GAME}/").split():
+        for f in git(tree, "ls-tree", "-r", "--name-only", "HEAD", f"{GAME}/").split():
             if f.endswith(".c"):
                 (Path(tmp) / Path(f).name).write_text(git(tree, "show", f"HEAD:{f}"))
         return trees.parts(Path(tmp))
@@ -270,7 +270,7 @@ class Landing:
 
     def entries(self) -> str:
         old = {e for text in master_parts(self.tree).values() for e in ENTRY.findall(text)}
-        new = {e for f in (self.tree / GAME).glob("*.c") for e in ENTRY.findall(f.read_text())}
+        new = {e for f in (self.tree / GAME).rglob("*.c") for e in ENTRY.findall(f.read_text())}
         if gone := sorted(old - new):
             raise Failed(f"{len(gone)} entry points are gone: {', '.join(gone[:10])}")
         return f"{len(new)} entry points, none gone"

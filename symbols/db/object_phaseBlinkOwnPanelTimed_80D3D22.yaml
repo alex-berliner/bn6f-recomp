@@ -25,13 +25,13 @@ evidence:
     skips object_highlightOwnPanel when bit 2 of Timer2 is set. It decrements Timer, and if the result
     is not greater than zero it stores halfword 0x10 to CurPhaseAndPhaseInitialized.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When PhaseInitialized is 0 it stores 4 there, loads Timer from byte_80D3D60 (halfwords 24, 20,
     18, 16) at index Param1, and zeroes Timer2.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3D22' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,13 +39,13 @@ evidence:
   detail: Timer2 is incremented and shifted right by 3, so object_highlightOwnPanel is called only while
     bit 2 is clear. Timer then drops by 1, and on zero or less the halfword 0x10 is stored to CurPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only referrer is the phase dispatcher. The C comment marks the function as unreachable dead
     code.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
 open_questions:
 - The context does not show what the attack is or what phase 0x10 does.
 sources:

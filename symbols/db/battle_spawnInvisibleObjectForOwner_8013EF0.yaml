@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 99d6513c1; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
   reproduce: git log -1 --format=%h -S'Next sub_8013EF0(' -- cport/src/game
   result: 99d6513c1
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: The function loads the constant 0x258 into r4, passes the owner in r5, and tail-calls battle_startObjectInvisible.
     It does nothing else.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_dispatchNaviBattleEffectHandler_8013E58 reads navi stats and dispatches battle effect
     handlers, so this wrapper is one of the effects that creates an invisible object for the acting object.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8013EF0|battle_spawnInvisibleObjectForOwner_8013EF0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -33,8 +33,8 @@ evidence:
   detail: The callee battle_startObjectInvisible makes an object invisible and plays a sound, which matches
     the spawn-as-invisible behaviour in the name.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
-readable_c: cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
+readable_c: cport/src/game/battle/navi_status.c
 open_questions:
 - Why parameter 0x258 (600) is used and what that value means to the invisible object is not known.
 sources:

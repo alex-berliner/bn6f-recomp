@@ -36,14 +36,14 @@ evidence:
     the related object and decrements Timer. At 0x15 it plays 0x15+0xFF. At 0 or below it writes CurAction
     = 4 and clears the phase halfword.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first tick compares the two bytes with Param1 and Param2. A mismatch stores CUR_STATE_DESTROY.
     A match sets CurAnim 0xF on RelatedObject1Ptr, then calls the shake with (3, 0x1E) and the sound with
     0x1AA, and sets Timer to 0x2E.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9E2C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,12 +51,12 @@ evidence:
   detail: Later ticks call object_updateSpriteTimestop on the related object and decrement Timer. At 0x15
     they play 0x114. At 0 or below they write CurAction 4 and zero CurPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: object_dispatchCurAction refers to it, which fits an action handler reached through a jump table.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

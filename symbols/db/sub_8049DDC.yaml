@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_8049DDC
 - method: difftest
@@ -56,13 +56,13 @@ evidence:
   detail: It zero-fills 0x1B0 bytes at eS200A290 through ZeroFillByWord, writes 0x4C into the toolkit main jumptable
     index, and then seeds the block fields at +0x22, +0x24 and +0x26 with the caller's value, 8 and 1.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller, sub_8123790, restores a chatbox from a pending snapshot while the screen fades
     out, which suggests this is a reset and handoff step for chatbox state.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049DDC|chatbox_resetWorkBlockToState4C_8049DDC'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/include/structs/S200A290.inc'
@@ -79,7 +79,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/folder_name_scene.c
 coverage:
 - battles2
 - maps

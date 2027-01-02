@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223249);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c
     sub_802BEB4
 - method: difftest
@@ -57,7 +57,7 @@ evidence:
   detail: sub_802BE90 uses this function as one of its four state handlers, so this layer sits under the
     state dispatcher and chooses by a second byte.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802BEB4|battle_objectDispatchByType_802BEB4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -66,13 +66,13 @@ evidence:
   detail: The function reads the byte at object+3, indexes the three-entry table at A_off_802BEC8, and
     tail-calls the selected handler, which is the standard jump-table dispatch pattern.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The three targets are an input-queue pop, a countdown tick, and an animation state picker. These
     are different per-type behaviors, so the name refers to choosing a behavior by type.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0_80299B6.c
@@ -90,7 +90,7 @@ changes:
   what: rename sub_802BEB4 -> battle_objectDispatchByType_802BEB4
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/chip_select_list_screen.c
 coverage:
 - battles1
 - battles2
@@ -131,7 +131,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eS20364C0'
-  - 'r5: readable: sub_802BEB4_dispatch(u32 object_ptr) in cport/src/game/asm03_0_80299B6.c'
+  - 'r5: readable: sub_802BEB4_dispatch(u32 object_ptr) in cport/src/game/battle/chip_select_list_screen.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

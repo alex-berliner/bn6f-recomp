@@ -47,7 +47,7 @@ evidence:
   detail: sub_8105970 dispatches to this step by hit element, so it is one of the attack step handlers in the same
     aiAttack_ family. The proposed name for the caller is aiAttack_runHitElementHandler_8105970.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81059C0|aiAttack_reservePanelAndWindupStep_81059C0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -57,20 +57,20 @@ evidence:
     and on success writes the panel X and Y and calls object_reservePanel. It then sets the cannot-slide flag through
     object_setFlag1, sets CurAnim to 0x15, and loads StepTimer with 4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: assembly-reading
   date: '2026-12-16'
   detail: On later calls it counts StepTimer down. When the timer runs out it stores 8 into HitElement, which arms
     the strike. If the object cannot move or no panel is chosen, it sets CurAnim to 0x14 and calls object_exitAttackState_801171C
     to end the attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-16'
   detail: The callees match the name. object_reservePanel claims the panel, object_setFlag1 locks movement, and
     object_exitAttackState_801171C is the abort and cleanup path.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

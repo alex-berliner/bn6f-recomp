@@ -30,20 +30,20 @@ evidence:
   detail: 'ldrh, sub #1 and strh on [r7,#oAIAttackVars_StepTimer]. bne skips bl object_exitAttackState
     while the result is not zero.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'ldrh, sub #1 and strh update the halfword. bne uses the flags from the sub, so object_exitAttackState
     is called only when the result is zero.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D466' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: The callee is probable and is described as ending the object's current AI attack.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

@@ -9,13 +9,13 @@ evidence:
   detail: The function reads the map number from the game state, indexes the 7-entry pointer table pt_806C5B4 by
     that number times 4, and tail-passes the result with the object context in r5 to SpawnObjectsFromList.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: SpawnObjectsFromList is documented as spawning each entry of a spawn list through the spawn jump table.
     That matches a per-map object spawn step.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HomePages_SpawnMapObjectsForMap' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/HomePages/loader.s'
 - method: caller-analysis
@@ -23,8 +23,8 @@ evidence:
   detail: HomePages_EnterMapGroup is listed as a caller, which fits a function that runs when a home page map group
     is entered.
   refs:
-  - cport/src/game/loader.c
-readable_c: cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - Some table entries are NULL, and the code passes them on unchanged. It is unclear whether SpawnObjectsFromList
   handles a NULL list safely or whether those maps never use this path.

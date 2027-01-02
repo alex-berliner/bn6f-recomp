@@ -19,14 +19,14 @@ evidence:
     returns 1 in r0 if it is set, 0 if not. It also leaves the flags word and the mask in r1 and r2 and
     sets the condition flags for the caller to branch on.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: isSameSubsystem_800A732 uses the result to decide whether the loaded subsystem counts as the
     same one. rfu_finishLink advances the link phase only when no subsystem is active. cb_8048FD4 fires
     a completion event once the subsystem reports it is no longer in use. All three fit a busy-bit check.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'IsCurSubsystemInUse' bn6f | grep -v '// symdb:'
   result: '9 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: runtime
@@ -57,7 +57,7 @@ evidence:
   - when: (u32(0x20093A4) & out(r2)) != 0
     then: out(r0) == 1 and out(Z) == 0
     round: 3
-readable_c: cport/src/game/asm00_1_800801C.c
+readable_c: cport/src/game/battle/battle_state.c
 open_questions:
 - camera_doShakeEffect_80301e8 also calls this function, and the link to camera shake is not explained
   in the context. The exact meaning of the busy bit's owner is also not stated.

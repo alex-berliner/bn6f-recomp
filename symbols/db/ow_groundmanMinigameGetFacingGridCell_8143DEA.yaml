@@ -24,7 +24,7 @@ evidence:
   detail: The code gets the player's grid index and facing direction. When the low bit of the facing is
     set (cardinal), it steps one tile in that direction and returns the result directly.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143DEA' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat26.s'
 - method: caller-analysis
@@ -32,7 +32,7 @@ evidence:
   detail: For a diagonal facing, it steps once in direction minus 1 and once in direction plus 1, both
     masked to 3 bits. The first result is kept in r6 and the second in r7.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: It reads the player object position, converts each candidate cell to map coordinates, and computes
@@ -40,13 +40,13 @@ evidence:
     the second is not greater, the second cell is returned; otherwise the first is returned. So the closer
     cell wins, and ties go to the second candidate.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The readable C follows the same structure and states the same selection rule, so the meaning
     matches the assembly.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 open_questions:
 - How the caller uses the returned cell, and what the odd and even facing values mean, are not stated
   in the context.

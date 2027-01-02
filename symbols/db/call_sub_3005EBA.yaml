@@ -19,14 +19,14 @@ evidence:
   detail: The body is push {r6,r7,lr}, load of sub_3005EBA+1 into r7, mov lr,pc, bx r7, then pop {r6,r7,pc}. It
     does no work of its own beyond the call and the register save and restore.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: 'The 62 callers are almost all battle and overworld BG drawing routines: timer tiles, the gauge strip,
     turn-order arrows, chip name and damage text, tile patches and the BG counter. The wrapper therefore sits on
     the BG drawing path.'
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'call_sub_3005EBA' bn6f | grep -v '// symdb:'
   result: '82 lines in 10 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s,
     and 6 more'
@@ -35,7 +35,7 @@ evidence:
   detail: The only listed callee is sub_3005EBA, which has no description. Its own purpose is not shown here, so
     the target's role is inferred only from the callers.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -60,7 +60,7 @@ evidence:
   - when: '1'
     then: out(r6) == r6 and out(r7) == r7
     round: 2
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/engine/background.c
 open_questions:
 - What sub_3005EBA actually does. The callers suggest a shared BG or tile drawing helper, but its body is not in
   this context.

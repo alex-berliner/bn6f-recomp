@@ -15,13 +15,13 @@ evidence:
     halfwords (x, y, z). Each is shifted left by 16 bits before being passed to the callee in r0, r1 and r2. It
     then returns 0 in r0.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee is described as relocating the overworld player object to the given X, Y, Z and backing up
     the old position. That matches the call made here, so the purpose is a player warp to a table position.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dead_8086B7C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s'
 - method: runtime
@@ -52,7 +52,7 @@ evidence:
   - when: '1'
     then: out(r0) == 0
     round: 2
-readable_c: cport/src/game/dat21.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - The function has no callers in the context, so it may be dead code, as its name suggests. The meaning of the index
   byte at +0xC and which positions the table holds are not known.

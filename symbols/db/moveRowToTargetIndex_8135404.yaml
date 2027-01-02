@@ -30,7 +30,7 @@ evidence:
     < t+7, +0x20 = n-t. Otherwise +0x24 = n-1 and +0x20 = 1, or +0x24 = 0x17 and +0x20 = 6 when n-1 >
     0x17.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The row at [r5+0x60] is copied to unk_203768C with CopyByEightWords (size 0x20), the rows between
@@ -41,13 +41,13 @@ evidence:
     [+0x24] and below [+0x24]+7, +0x20 = n - [+0x24]. Otherwise +0x24 = n-1 and +0x20 = 1, or +0x24 =
     0x17 and +0x20 = 6 when n-1 > 0x17.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The row at [r5+0x60] is copied to unk_203768C with CopyByEightWords. Rows are then shifted one
     slot in a loop and the saved row is written back at the end of the span.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135404' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -55,13 +55,13 @@ evidence:
   detail: When [r5+0x5C] >= [r5+0x60], +0x1C is decremented if it lies in that range and +0x5C is decremented.
     Otherwise +0x1C is incremented if it lies in [+0x5C, +0x60].
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The tail sets +0x20 to the index minus +0x24 when the difference is 1 to 6. Otherwise it sets
     +0x24 to the new +0x60 minus 1 with +0x20 = 1, or +0x24 = 0x17 with +0x20 = 6 when that exceeds 0x17.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 open_questions:
 - The context does not show what the rows of word_202A020 hold, or what +0x1C, +0x20 and +0x24 are used
   for.

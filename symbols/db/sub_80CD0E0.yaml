@@ -13,7 +13,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wind_gusts.c
   reproduce: git log -1 --format=%h -S'Next sub_80CD0E0(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -21,13 +21,13 @@ evidence:
   detail: It plays sound 0x94, reads the first byte of the extra variables into Timer2, writes action 8 to CurAction,
     and clears CurPhaseAndPhaseInitialized, which is the standard way to enter a new timed action.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wind_gusts.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_objectPerFrameUpdate dispatches the object state machine from an action table, so this function
     is one of the action entry points it can reach.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wind_gusts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD0E0|battleObject_beginTimedAction_80CD0E0' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -36,13 +36,13 @@ evidence:
   detail: mov r0,#0x94; bl PlaySoundEffect. Then ldr r7,[r5,#ExtraVars]; ldrb r0,[r7]; strh r0,[r5,#Timer2]. strb
     8 to CurAction, then strh 0 to CurPhaseAndPhaseInitialized, leaving r0 = 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wind_gusts.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls PlaySoundEffect with 0x94, loads ExtraVars into r7, and stores the byte at r7 as a
     halfword into Timer2.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wind_gusts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD0E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,7 +50,7 @@ evidence:
   detail: It writes 8 to CurAction and a zero halfword to CurPhaseAndPhaseInitialized. r0 is still 0 on return,
     and r7 is not restored.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wind_gusts.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -79,7 +79,7 @@ evidence:
   - when: '1'
     then: out(r7) == BattleObject(r5).ExtraWord60
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/wind_gusts.c
 open_questions:
 - Which object uses this and what action 8 does are not shown.
 sources:

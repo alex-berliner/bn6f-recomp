@@ -18,7 +18,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: git log -1 --format=%h -S'Next sub_802963C(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -26,13 +26,13 @@ evidence:
   detail: The function calls encryption_applyPack_8006e70 with the index, then subtracts 0x140, adds 0x1F60 and
     calls SetEventFlag. It returns r0 to r3 unchanged, so it is a thin wrapper around those two calls.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller custMenu_matchChipComboPattern runs when a chip combination is matched. That suggests the pack
     and flag update is tied to unlocking content from a combo, but the caller only shows the trigger.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802963C|encryption_applyPackAndSetEventFlag_802963C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -56,7 +56,7 @@ evidence:
   - when: '1'
     then: out(r0) == r0 and out(r1) == r1 and out(r2) == r2 and out(r3) == r3
     round: 2
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen_selection.c
 open_questions:
 - Which pack indexes are passed in by the caller, and what content the set flag unlocks, is not shown in the context.
 sources:

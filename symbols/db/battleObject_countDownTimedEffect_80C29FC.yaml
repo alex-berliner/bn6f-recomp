@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80C29FC(' -- cport/src/game
   result: 86fb34c85
 - method: caller-analysis
@@ -28,7 +28,7 @@ evidence:
   detail: object_updateByAction runs this as the per-frame handler for the object's current action, so it is the
     generic update for a timed effect object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C29FC|battleObject_countDownTimedEffect_80C29FC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -37,7 +37,7 @@ evidence:
   detail: On the first frame (CurPhase 0) it writes animation 4, timer 5 and phase 4. On later frames it decrements
     the timer and, when the timer is no longer positive, clears header flag bit 0x02 and sets the state to destroy.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -62,7 +62,7 @@ evidence:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
     then: unchanged(BattleObject(r5).CurState, BattleObject(r5).Flags)
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/protoman_chip.c
 open_questions:
 - Which effects use this handler, and why the animation value is 4 is not stated in the context.
 sources:

@@ -27,7 +27,7 @@ evidence:
     to sub_80E2FE8 in r0. Then camera_initShakeEffect_80302a8(1, 0x3C) and PlaySoundEffect(0xC3) run.
     object_destroy calls it.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr ExtraVars; tst; beq returns when it is 0. Then the panel data's Alliance byte is XORed with
@@ -36,13 +36,13 @@ evidence:
     gets that word in r0, r1=2, r3=0, r4=1. Then camera_initShakeEffect_80302a8(1, 0x3C) and PlaySoundEffect(0xC3).
     object_destroy is listed as the caller.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code returns early when ExtraVars is zero. Otherwise it loads the panel's Alliance, XORs
     it with 1 and stores it as the object's Alliance.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD7D0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,12 +50,12 @@ evidence:
   detail: The new alliance indexes byte_80CD828. That word goes to object_spawnCollisionRegion and then
     to sub_80E2FE8 in r0, followed by the shake and sound 0xC3.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: object_destroy is the one listed caller.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 open_questions:
 - Which game object or attack this belongs to is not shown, nor what the ExtraVars word holds beyond being
   tested for zero.

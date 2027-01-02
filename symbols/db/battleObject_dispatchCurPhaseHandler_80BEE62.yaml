@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
   reproduce: git log -1 --format=%h -S'Next sub_80BEE62(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: It reads oBattleObject_CurPhase as a byte offset, loads the handler address from the table at
     off_80BEE74, and calls it with blx-style mov lr, pc and bx r1.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_actionHandlerByCurAction calls it for the per-frame update when Param1 is zero, so it
     is the phase dispatch step.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BEE62|battleObject_dispatchCurPhaseHandler_80BEE62'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -33,8 +33,8 @@ evidence:
   detail: The table holds battle_objectWaitTimerStep, sub_80BEEA2 and battle_setAnimAndAdvancePhase, all
     phase handlers, matching the name battleObject_dispatchCurStateAction used for the state version.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
+readable_c: cport/src/game/battle/chips/master_cross.c
 open_questions:
 - The name of the sub_80BEEA2 phase is unknown, so the table entries are only partly described.
 sources:

@@ -26,7 +26,7 @@ evidence:
     always taken and the bne after the 0x84 compare is never taken. The loads of byte +1 have no effect. A byte
     +2 other than 0x93 and 0x84 takes bne locret_800F804 with r0 = 1.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_helpers.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: r1 = BattleStatePtr + oBattleState_BattleObjectList. r2 counts 0 to 7 with r1 stepping by 4, and null
@@ -35,7 +35,7 @@ evidence:
     following beq and bne still use the equal result of the cmp. Objects with 0x93 or 0x84 are always skipped, whatever
     byte +1 holds.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_helpers.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; no referrer

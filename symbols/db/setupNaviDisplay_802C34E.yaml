@@ -36,7 +36,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-223925);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 39' --file inbox_farm_39.c setupNaviDisplay_802C34E
 - method: difftest
   date: '2026-10-10'
@@ -100,7 +100,7 @@ changes:
   what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
     from tag archive-2026-12 into build/archive-2026-12 and runs there'
   tool: Claude session (hand edit)
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/chip_select_list_screen.c
 coverage:
 - battles1
 - battles2
@@ -145,7 +145,7 @@ signature:
   - 'contract (lifter, refined): may read r0; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
   - 'r0: captures: 7 calls, ram unk_2035260'
-  - 'r0: readable: setup_navi_display(u32 attr_base) in cport/src/game/asm03_0_80299B6.c'
+  - 'r0: readable: setup_navi_display(u32 attr_base) in cport/src/game/battle/chip_select_list_screen.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

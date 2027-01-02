@@ -30,7 +30,7 @@ evidence:
   detail: The assembly loads the panel X and Y, the init flag, the fixed 0xFFF40000 value and the boost words, then
     calls sub_80D75D4. That is the fire step, though the helper's meaning is still a hypothesis.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE66E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,13 +38,13 @@ evidence:
   detail: The timer choice reads AiDifficultyTier and AttackBoost2. A tier of 0, or a boost byte of 4, gives 0x1E
     (30 frames). Otherwise it is 0xF (15 frames). The summary's 'by difficulty' is correct but abbreviated.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: 'The velocity is set with mov r0, #3 and lsl 0x10 into XVelocity, which is the fixed velocity of 3.0.
     HitElement is then written with 8, which is the move to the next element state.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

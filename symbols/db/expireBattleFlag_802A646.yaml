@@ -25,7 +25,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-011328);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 63' --file inbox_farm_63.c
     expireBattleFlag_802A646
 - method: difftest
@@ -68,7 +68,7 @@ changes:
   what: rename sub_802A646 -> expireBattleFlag_802A646
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/custom_screen_cross_window.c
 coverage:
 - battle
 - battles1
@@ -112,7 +112,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 13 calls, struct eS20364C0'
-  - 'r5: readable: expire_battle_flag(u32 source) in cport/src/game/asm03_0_80299B6.c'
+  - 'r5: readable: expire_battle_flag(u32 source) in cport/src/game/battle/custom_screen_cross_window.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

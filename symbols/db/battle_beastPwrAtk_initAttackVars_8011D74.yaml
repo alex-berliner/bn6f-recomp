@@ -17,7 +17,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: git log -1 --format=%h -S'Next sub_8011D74(' -- cport/src/game
   result: 99d6513c1
 - method: caller-analysis
@@ -25,7 +25,7 @@ evidence:
   detail: battle_dispatchBPwrAtkHandler calls this function as one of its per-step handlers for the B+power attack,
     so it is the setup step for that attack.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011D74|battle_beastPwrAtk_initAttackVars_8011D74'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -35,7 +35,7 @@ evidence:
     base to a running total, and then stores the result as Damage. It also writes fixed values to ExtraDamage, InitFlag,
     ChargeReadyFlag, AttackBoost, ChipUseDelay and AttackBoost2.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -74,7 +74,7 @@ evidence:
   - when: '1'
     then: out(r0) == 0x4d
     round: 2
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/power_attack_setup.c
 open_questions:
 - The exact meaning of the fixed ExtraDamage, InitFlag and AttackBoost2 values is not known from this context.
 sources:

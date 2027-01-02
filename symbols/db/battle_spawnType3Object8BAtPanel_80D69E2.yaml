@@ -32,13 +32,13 @@ evidence:
     the result is 0. strb of r1, r2, r3 to PanelX, PanelY, Element; str r6 to the damage word; ldrh and
     strh of AllianceAndDirectionFlip from r5; str r7 to RelatedObject1Ptr.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0x8B before object_spawnType3. The saved r0-r2 are popped into r1-r3 and written
     to PanelX, PanelY and Element.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D69E2' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,12 +46,12 @@ evidence:
   detail: The r6 word, the r5 alliance and flip halfword and the r7 pointer are stored only if the spawn
     result is nonzero. r0 holds that result on return.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The callers use it as a spawner and act on the returned object when it is nonzero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

@@ -16,13 +16,13 @@ evidence:
     renderTextGfx_8045F8C with the request ID, style 0x17, flag 1 and the font glyph tiles, then advances the destination
     pointers by 0x800.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: OpenReqBBSMenu813F474 is documented as rendering request names during screen open, and reqBBS_813F8F0
     also calls this function. Both fit a routine that fills the name slots of the request list.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_renderRequestNames' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: runtime
@@ -55,7 +55,7 @@ evidence:
   - when: '1'
     then: arg(renderTextGfx_8045F8C,3) == 0x6004000 and any_arg(renderTextGfx_8045F8C,3,0x6007800)
     round: 2
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - How the entry index is chosen by the callers, and which names belong to which page of the request list. The callers
   were not read in detail here.

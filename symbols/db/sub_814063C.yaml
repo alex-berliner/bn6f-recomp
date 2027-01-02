@@ -40,7 +40,7 @@ evidence:
     if r6 is neither r7 nor 7, r6+1 is stored at +0x20; otherwise r4+1 is stored at +0x24 unless r4+r6 equals r7.
     The function is in reqBBS.s, and push/pop of r0-r7 leaves those registers unchanged.'
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'ldrh r0, [[r10+4],#4] is tested with 0x40 first and then 0x80. The C names this field JoypadPtr->LowSensitivityHeld.
@@ -48,7 +48,7 @@ evidence:
     path: sub r7, #1; cmp r6, r7 and cmp r6, #7 branch to loc_814067C, which adds 1 to +0x24 only when r4+r6 differs
     from r7.'
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

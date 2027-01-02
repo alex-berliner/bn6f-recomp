@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-223925);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 39' --file inbox_farm_39.c owObject_lineDraw_8030CAC
 - method: difftest
   date: '2026-10-10'
@@ -73,7 +73,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_triggers.c
 coverage:
 - battle
 - battles1
@@ -123,9 +123,9 @@ signature:
   - 'contract (lifter, refined): may read r0 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r5'
   - 'r0: captures: 40 calls, field eOWPlayerObject+0x1c'
-  - 'r0: readable: ow_line_draw(u32 obj) in cport/src/game/asm03_0_802F2C8.c'
+  - 'r0: readable: ow_line_draw(u32 obj) in cport/src/game/overworld/map_triggers.c'
   - 'r5: captures: 40 calls, ram dword_2011D10'
-  - 'r5: readable: ow_line_draw(u32 ctx) in cport/src/game/asm03_0_802F2C8.c'
+  - 'r5: readable: ow_line_draw(u32 ctx) in cport/src/game/overworld/map_triggers.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

@@ -21,7 +21,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80CC8BA(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -30,13 +30,13 @@ evidence:
     the front direction. Later frames add XVelocity to X, refresh the panel and collision data, and when the current
     panel is invalid it clears the collision region and sets CurState to destroy.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battleObject_resolveCollisionHit is listed as its caller, and it is a collision handler that can destroy
     objects, so this routine is likely the per-frame update for a horizontally moving attack object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC8BA|battleObject_updateSlidingProjectile_80CC8BA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -69,7 +69,7 @@ evidence:
   - when: calls(object_isCurrentPanelValid) == 1 and result(object_isCurrentPanelValid, 0) != 0
     then: unchanged(BattleObject(r5).CurState) and calls(object_clearCollisionRegion) == 0
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/slashman_attacks.c
 open_questions:
 - The caller is a collision resolver rather than a dispatcher, so it is not certain this is a projectile in the
   player sense. The meaning of the byte table at byte_80CC908 is not given.

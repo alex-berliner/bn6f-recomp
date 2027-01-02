@@ -30,7 +30,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-004616);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 59' --file inbox_farm_59.c classifyActiveChipElements_8028E4C
 - method: difftest
   date: '2026-10-11'

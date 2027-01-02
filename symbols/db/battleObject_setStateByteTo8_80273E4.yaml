@@ -19,7 +19,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_80273E4
 - method: difftest
   date: '2026-10-08'
@@ -52,7 +52,7 @@ evidence:
   detail: sub_80273A4 lists this function as entry 4 in its five-entry mode jump table, and passes the object pointer
     in r5. The function therefore runs as the handler for mode 4.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80273E4|battleObject_setStateByteTo8_80273E4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -61,13 +61,13 @@ evidence:
   detail: 'The function is two instructions plus return: it sets r0 to 8, stores that byte at [r5], and returns.
     It does not read any other field.'
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'The assembly is mov r0, #8 followed by strb r0, [r5], then return. The C matches this exactly: it writes
     8 through R5 and returns with R0 = 8.'
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80273E4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -75,7 +75,7 @@ evidence:
   detail: The only caller, sub_80273A4, is confirmed and dispatches handlers by reading a mode byte. That supports
     reading the byte at r5 as a state or mode byte, though the byte's exact role is inferred.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -138,7 +138,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9fd1e43d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen.c
 coverage:
 - battlesweep
 - menus2

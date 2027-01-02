@@ -14,13 +14,13 @@ evidence:
     0xA, and calls CopyBackgroundTiles. It saves and restores r4-r7 around nothing else, so it is a thin wrapper
     around one copy.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Two callers, reqBBS_813F5EC and reqBBS_813FB24, both run in the Request BBS screen code. The fixed size
     and the named chat box table fit a screen-setup step that draws the message window.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_drawChatbox_dup1' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: runtime
@@ -48,7 +48,7 @@ evidence:
   - when: '1'
     then: arg(CopyBackgroundTiles, 4) == 26 and arg(CopyBackgroundTiles, 5) == 10
     round: 1
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - The name suffix _dup1 suggests a duplicate of another routine. The exact on-screen frame it draws is not confirmed
   by the context.

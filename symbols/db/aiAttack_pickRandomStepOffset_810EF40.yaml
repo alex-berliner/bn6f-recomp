@@ -26,7 +26,7 @@ evidence:
   detail: sub_810EE04 calls this function with the battle object and the AI attack vars, which fits a helper that
     prepares a movement offset for an attack.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/puffy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810EF40|aiAttack_pickRandomStepOffset_810EF40' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -35,13 +35,13 @@ evidence:
   detail: The code calls GetPositiveSignedRNG, masks it with 0xE, and adds the SubStepIndex row from byte_810EF74.
     It then reads a signed x and y pair and multiplies x by the value from object_getFrontDirection.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/puffy_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The return values are the object X with the scaled step added, the object Y unchanged, and the step y
     shifted into the high half. This is an offset calculation, not a state change.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/puffy_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

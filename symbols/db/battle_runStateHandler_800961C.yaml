@@ -27,13 +27,13 @@ evidence:
     intro, phase, finish wait, result, fade out and navi message handlers, plus three NULL slots. battle_update_8007A44
     refers to it.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_mode_flows.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads Index_01 from r5, loads the word at off_8009630 plus that offset into r1,
     and branches to it with bx. The C does the same.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_mode_flows.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800961C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
     navi message), with three NULL slots. The caller battle_update_8007A44 runs the handler for the current
     battle mode.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_mode_flows.c
 open_questions: []
 sources:
 - tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical

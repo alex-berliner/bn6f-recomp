@@ -11,22 +11,22 @@ evidence:
     go to SetBGScrollCallbacks, and the word at offset 0xC is ORed into the current LCD control value (0x800 in
     every entry, which is the BG3 enable bit on the GBA).
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The map number is shifted by 2 to index a pointer table (off_806FE90). The pointer found there is passed
     to LoadBGAnimData. Maps 0, 1 and 8 point to animation set B, and the other maps point to set A.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Comps2_EnterMapGroup calls this function, which fits a setup step run when a Comps2 map group is entered.
     sub_80343B0 is also listed as a referrer, but the context does not show how it uses this function.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps2_LoadBGAnim' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Comps2/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - All 16 scroll table entries in the listed data are identical, so the per map difference comes only from the animation
   data. What the animation scripts do on screen, and whether sub_80343B0 really calls this function, are not shown.

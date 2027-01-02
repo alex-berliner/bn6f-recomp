@@ -25,20 +25,20 @@ evidence:
   detail: 'ldr r1, [r10, #oToolkit_BattleStatePtr]; mov r0, #1; strh r0, [r1, #oBattleState_EscapeRequested];
     mov pc, lr. The only listed caller is battle_throwObjectAway.'
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads BattleStatePtr from r10, sets r0 to 1 and stores it as a halfword at PendingBattleEndAction,
     then returns.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800AAE8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: battle_throwObjectAway calls it. The context does not show what later reads the value.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
 open_questions:
 - The context does not show what reads PendingBattleEndAction or what the value 1 selects.
 sources:

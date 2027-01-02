@@ -34,7 +34,7 @@ evidence:
   detail: customScreen_shuffleAnimationTick calls it on every 4th frame to perform one shuffle step of the Custom
     screen, so it is the per-step worker of that animation.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029688|customScreen_shuffleBattleFolderStep_8029688'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -44,7 +44,7 @@ evidence:
     the eligible folder entries into dword_2033000, calls ShuffleHwordList_SecondaryRNG, and copies the list back
     into eBattleFolder.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

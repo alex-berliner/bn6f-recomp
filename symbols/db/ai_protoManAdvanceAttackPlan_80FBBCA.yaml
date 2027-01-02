@@ -18,7 +18,7 @@ evidence:
   detail: battle_aiDispatchScriptHandler calls this routine each frame for the boss AI script, so it is
     the per-tick plan step for the boss.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBBCA|ai_protoManAdvanceAttackPlan_80FBBCA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,19 +27,19 @@ evidence:
   detail: The routine reads and increments oAIState_TurnCounter, oAIState_AttackCounter and oAIState_StepCounter,
     and branches on GetPositiveSignedRNG results to start different attack initializers.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: At the end it compares half of MaxHP with HP and, when HP is lower, sets the script id to 0x0C
     and clears the counters. That is a low-health phase change.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The callees named ai_initProtoManAttack0A and ai_protoManInitAttack set up ProtoMan attacks,
     which matches the attack selection role.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

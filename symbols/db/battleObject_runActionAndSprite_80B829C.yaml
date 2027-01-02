@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B829C(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -24,14 +24,14 @@ evidence:
   detail: The function reads the object's CurAction byte, indexes the three-entry handler table at off_80B82B4 (object_dispatchPhase,
     sub_80B8376, sub_80B8406), and calls that handler. It then calls object_updateSpriteTimestop and sub_80B844A.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller t1_0x1_80B8210 is a per-state dispatcher that calls one of three handlers for a battle object
     state. object_updateSpriteTimestop is described as advancing sprite animation unless a time stop has frozen
     it, which matches the sprite step here.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B829C|battleObject_runActionAndSprite_80B829C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -61,7 +61,7 @@ evidence:
   - when: '1'
     then: calls(battleObject_applyGrayShaderFromTimer_80B844A) == 1
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/colonel_chip.c
 open_questions:
 - The exact meaning of the three action handlers and of sub_80B844A is not known from the context.
 sources:

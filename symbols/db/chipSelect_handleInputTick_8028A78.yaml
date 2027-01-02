@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 8c9631ed; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: git log -1 --format=%h -S'Next sub_8028A78(' -- cport/src/game
   result: 8c9631ed
 - method: assembly-reading
@@ -25,20 +25,20 @@ evidence:
     the list has more than one entry. Pressed button 0x1 calls custMenu_80298F4 and then marks the chip at cursor
     index as chosen, setting the select sound. A repeat choice plays the can't-jack-in sound.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Pressed button 0x2 calls the tutorial check and returns to the main state 0x50 only if it passes. Pressed
     button 0x8 sets state 0x0A and plays the cursor sound. Pressed button 0x100 looks up the active chip location,
     runs a chatbox script for the chip description, and sets state 0x58.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is sub_802794A, and the callees are chip-menu helpers (active chip lookup, chatbox
     script, tutorial text), so this is the per-frame input handler for the chip select screen.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8028A78|chipSelect_handleInputTick_8028A78' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -79,7 +79,7 @@ evidence:
     then: calls(chatbox_runScript) == 1 and arg(chatbox_runScript, 1) == u8(r5 + 0x50 + S20364C0.SelectedColumn)
       + 5 and after(S20364C0.CustMenuState) == 0x58
     round: 3
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen_selection.c
 open_questions:
 - The exact menu screen identity of sub_802794A is not in the context, so the chip select label rests on the callees
   and sound names.

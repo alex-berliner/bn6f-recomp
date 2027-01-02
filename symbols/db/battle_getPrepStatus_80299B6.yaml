@@ -21,7 +21,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-004616);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_tutorials.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 59' --file inbox_farm_59.c
     battle_getPrepStatus_80299B6
 - method: difftest
@@ -63,7 +63,7 @@ changes:
   what: rename sub_80299B6 -> battle_getPrepStatus_80299B6
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/battle_tutorials.c
 coverage:
 - battlesweep
 - menus2

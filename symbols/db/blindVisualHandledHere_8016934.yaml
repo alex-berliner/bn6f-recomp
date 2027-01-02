@@ -20,7 +20,7 @@ evidence:
     OBJECT_FLAG_VISIBLE when bits 0x202 are set and the flashing invisibility timer in the collision data
     has its carry bit set.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/actor_states.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: When the object's alliance differs from the player side, it finds the player with battle_findPlayer
@@ -28,13 +28,13 @@ evidence:
     0x2000. When the object is on the player side and has a current action and AI actor type 2, it calls
     dispatch_801DA48 and dispatch_801DACC with 5 under the same 0x2000 check.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/actor_states.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are AI attack step functions (ai_rushAttackStep, ai_swoopAttackUpdate, snakearmAI_8115074
     and battle_801B1C4), which fits a per-object visual update that runs during enemy attacks.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/actor_states.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'blindVisualHandledHere_8016934' bn6f | grep
     -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm32.s'
@@ -86,7 +86,7 @@ evidence:
   - when: calls(dispatch_801DACC) > 0
     then: arg(dispatch_801DACC, 0) == 5 and calls(dispatch_801DA48) == 1
     round: 3
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/actor_states.c
 open_questions:
 - The meaning of bit 0x2000 and of the 0x100 and 0x202 flag bits is not shown. It is also unclear whether
   the flashing timer is the blind effect's own timer or a general invisibility timer.

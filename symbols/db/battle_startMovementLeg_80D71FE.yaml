@@ -36,13 +36,13 @@ evidence:
     ExtraVars is incremented and stored back. r1 still holds the Y velocity at pop {r6,pc}. The only listed caller
     is battle_moveLinearStepHandler.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code reads a word speed from byte_80D7248 and a word distance from byte_80D725C, divides them with
     svc 6, and stores the result to Timer.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D71FE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,13 +50,13 @@ evidence:
   detail: It reads two signed bytes from byte_80D726C, multiplies both by the speed, mirrors X with object_getEnemyDirection,
     stores XVelocity and YVelocity, and increments ExtraVars. r1 still holds the Y velocity at return.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller battle_moveLinearStepHandler is described as moving an object along its velocity in steps,
     which agrees with a per leg setup.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -36,13 +36,13 @@ evidence:
     and RelatedObject1Ptr. ldrh and strh copy AllianceAndDirectionFlip from r5. str r6 goes to DamageAndStaminaDamageCounterDisabler
     and str r7 writes a full word at ChipID.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0x52 before object_spawnType4. The new object comes back in r5, and beq skips all
     the stores when it is 0.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E67E6' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,7 +50,7 @@ evidence:
   detail: The popped r1-r3 and r5 give the original X, Y, element and caller object. These are stored
     along with the caller's AllianceAndDirectionFlip, r6 and r7.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

@@ -34,13 +34,13 @@ evidence:
   detail: If CurPhase is 0 and the ExtraVars word is nonzero, it calls entity_resetTimerAndCounter_80E5410 with
     that word in r0. It then always branches to battle_objectUpdateDispatchPhase_80165C2.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It is one entry of battleObjectStateHandlerTable_810D0F4, a table of battle object state handlers, and
     it has the same shape as the neighbouring phase dispatch handlers.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D118|battleObject_resetEntityTimerThenDispatch_810D118'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
@@ -50,7 +50,7 @@ evidence:
     bl to entity_resetTimerAndCounter_80E5410. Both branches land on loc_810D12A, which does bl battle_objectUpdateDispatchPhase_80165C2.
     battleObjectStateHandlerTable_810D0F4 refers to this function.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldrb CurPhase and bne skip the block. ldr r0 from ExtraVars and beq skip the call when the word is zero.
@@ -58,7 +58,7 @@ evidence:
     Both paths reach loc_810D12A, which does bl battle_objectUpdateDispatchPhase_80165C2. The function is referred
     to by battleObjectStateHandlerTable_810D0F4.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 open_questions:
 - The context does not show what object or struct the ExtraVars word points to, or what the value 8 at +8 means.
 sources:

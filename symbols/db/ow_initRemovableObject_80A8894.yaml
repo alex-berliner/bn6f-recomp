@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
   reproduce: git log -1 --format=%h -S'Next sub_80A8894(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
@@ -19,25 +19,25 @@ evidence:
     sets the animation, loads animation data, and disables the shadow. It then applies the layer effect
     at object+0x0C and sets sprite priority.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: It clears the value at +0x28 and +0x24, copies the X and Y position at +0x0C and +0x10 into
     the start position at +0x2C and +0x30, sets the state to 4, and calls ow_updateRemovableObject_80A88E2
     once.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: dispatchTableCall selects this function from a table by the state byte at +8, so it is the setup
     entry of the removable object state machine, and ow_updateRemovableObject_80A88E2 is the later update
     step.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8894|ow_initRemovableObject_80A8894'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_story.c
 open_questions:
 - The sprite table byte_80A88E0 and the exact meaning of state values 3 and 4 are not confirmed by the
   context.

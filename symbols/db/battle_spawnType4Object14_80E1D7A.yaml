@@ -13,7 +13,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp f8202096; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: git log -1 --format=%h -S'Next sub_80E1D7A(' -- cport/src/game
   result: f8202096
 - method: assembly-reading
@@ -21,14 +21,14 @@ evidence:
   detail: Loads the fixed value 0x14 as the first argument, calls object_spawnType4, and returns with
     the original r5 and lr preserved.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are battle_stepObjectForward, battle_updateFallingToPanel, object_landFlightOnTargetPanel,
     battle_objectHandleDestroy and battle_panelTrailStepUpdate. These are all panel movement, falling,
     landing or destruction routines, so the spawned object is probably a panel-related visual effect.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1D7A|battle_spawnPanelMoveEffect_80E1D7A'
     bn6f | grep -v '// symdb:'
   result: '13 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
@@ -39,13 +39,13 @@ evidence:
     4 object from five parameters and runs its initializer. Callers include hit, falling, destroy and
     panel trail routines, so the code here does not show that it is only a panel movement effect.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly pushes r5 and lr, sets r0 to 0x14, calls object_spawnType4, moves r5 into r0 and
     pops r5 and pc. r1 to r4 are not touched before the call.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1D7A' bn6f | grep -v '// symdb:'
   result: '13 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -53,14 +53,14 @@ evidence:
   detail: The readable C has no explicit copy of the callee's r5 into r0 before it restores R5. The assembly
     does, so that C line should be checked.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C comments call it a panel movement effect, but the function body shows only the index 0x14.
     The entry for battle_stepObjectForward calls it a per step mover, while the code here only spawns
     an object.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -84,7 +84,7 @@ evidence:
   - when: '1'
     then: out(r5) == r5
     round: 1
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/blink_and_panel_change.c
 open_questions:
 - What object index 0x14 draws or does, and what r1 to r4 mean to it.
 sources:

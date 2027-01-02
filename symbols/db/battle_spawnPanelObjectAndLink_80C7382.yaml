@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80C7382(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
@@ -22,19 +22,19 @@ evidence:
   detail: Calls object_spawnType3 with object type 0x19, stores the panel X and Y into the new object, then calls
     object_reservePanel with the same panel coordinates.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: Copies the parent's AllianceAndDirectionFlip halfword into the new object, stores the element and damage
     words, and writes the object pointer to the slot at r7. Sets bit 0x10 in the object's header flags.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only caller, sub_80C761C, passes a battle object's element, Param1 and damage word, plus a slot pointer,
     which fits a function that spawns a linked panel object for a parent.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7382|battle_spawnPanelObjectAndLink_80C7382' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -60,7 +60,7 @@ evidence:
   - when: result(object_spawnType3, 5) != 0
     then: after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/elecman_attacks.c
 open_questions:
 - The meaning of object type 0x19 and of the header flag bit 0x10 is not stated in the context.
 sources:

@@ -34,7 +34,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053933);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file inbox_farm_old_4.c
     CutsceneCmd_do_camera_shake
 - method: difftest
@@ -72,7 +72,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/cutscene_script.c
 coverage:
 - story4
 - story5

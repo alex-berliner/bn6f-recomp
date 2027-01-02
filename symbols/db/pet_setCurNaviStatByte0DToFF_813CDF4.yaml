@@ -24,12 +24,12 @@ evidence:
     entry says it writes one byte into the NaviStats record of the currently selected navi. The readable
     C names 0x0D as the byte offset and 0xFF as the value.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r0=0, r1=0xd and r2=0xff, then calls SetCurPETNaviStatsByte and returns.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDF4' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The confirmed callee writes one byte into the NaviStats record of the currently selected navi.
     The context does not show what byte 0x0D stands for or what r0=0 selects.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

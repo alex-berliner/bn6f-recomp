@@ -46,13 +46,13 @@ evidence:
     runs with r0 = TargetObjectPtr, r1 = the previous list, r2 = the new list and r3 = the TimerOrCycles byte. ChargeCycles
     is decremented; when bgt is not taken, 8 is stored to HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The bge path calls battle_highlightPanelList on the slot at r7 + 0x34 + ScratchVar * 8. The other path
     reloads StepTimer and calls ai_attackBattlesweepHitPanels on that same slot.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102428' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -60,13 +60,13 @@ evidence:
   detail: It then XORs ScratchVar with 1, zeroes the 8 bytes of the newly selected slot, and calls object_collectFilteredPanels
     with TimerOrCycles in r3 and the target object pointer in r0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: ChargeCycles is decremented, and if it is not greater than 0, the value 8 is stored to HitElement. The
     only listed referrer is a HitElement sub-step dispatcher with a three-entry table.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

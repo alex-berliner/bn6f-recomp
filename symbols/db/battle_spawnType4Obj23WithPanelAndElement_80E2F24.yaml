@@ -27,13 +27,13 @@ evidence:
     when the spawn gives 0. Otherwise str r5 writes RelatedObject1Ptr, ldrb/strb copies Alliance, and
     str r6 and str r7 write the last two fields.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0-r2 and r5 are pushed and popped back as r1-r3 and r5, so the bytes stored at PanelX, PanelY
     and Element are the entry r0, r1 and r2.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2F24' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: After the spawn, r0 takes the new object and a zero result skips all writes. r5 is stored at
     RelatedObject1Ptr, its Alliance byte is copied, and r6 and r7 are stored as words.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 open_questions:
 - What object 0x23 does is not shown. The C comment says the function is dead code, and the listed referrer
   shows no call to it.

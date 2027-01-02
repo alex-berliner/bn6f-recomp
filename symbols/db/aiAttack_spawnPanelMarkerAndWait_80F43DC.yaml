@@ -38,7 +38,7 @@ evidence:
   detail: On the first pass (AttackElement == 0), the assembly writes 4 to AttackElement, 0xf to CurAnim, and calls
     object_getCoordinatesForPanels with PanelX and PanelY. The C shows the same sequence as a typed wrapper.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F43DC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,14 +47,14 @@ evidence:
     shifted left 8. The returned object is stored at AttackVars PanelParamFlags2, which matches a marker object
     on the panel.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: StepTimer is set to 0x1e and the routine returns. On later passes the timer is decremented, and when it
     is no longer greater than zero, HitElement is set to 0x10. The 30 count matches the name, though the unit is
     shown only as a tick count, not confirmed as frames.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

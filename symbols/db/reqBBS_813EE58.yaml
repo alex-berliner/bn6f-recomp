@@ -29,13 +29,13 @@ evidence:
     29 and then bit 24 minus the remainder. ldr r5,=eStructArr2008450 and bl sprite_setUnk0x2c with the mask in
     r0. The original r5 is restored by pop.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first value clears a bit in 10..14 for its tens range and bit 9 minus the remainder. The second clears
     a bit in 25..29 and bit 24 minus the remainder.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813EE58' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/reqBBS.s'
 - method: caller-analysis
@@ -43,13 +43,13 @@ evidence:
   detail: r0 holds the mask and r5 is set to eStructArr2008450 for the call to sprite_setUnk0x2c, which stores a
     32-bit value at sprite field 0x2c.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C comments call the inputs battle object timers and a level, but the code shown does not establish
     that. What the two values count is also not shown.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 open_questions:
 - What the two numbers count and how the sprite uses the mask bits are not shown. It is also not shown that values
   of 50 or more never occur.

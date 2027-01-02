@@ -32,13 +32,13 @@ evidence:
     go to +0x12, +0x13 and +0xe, str r6 goes to +0x2c, the halfword at +0x16 is copied from r5, and byte
     0 is ORed with 0x10.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dustman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It saves r0 to r2 and r5, calls object_spawnType3 with r0 = 0x84, moves the returned r5 into
     r0 and skips all writes if it is zero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dustman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5C00' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,13 +46,13 @@ evidence:
   detail: On success it writes bytes at +0x12, +0x13 and +0xE, the word r6 at +0x2C, the parent's halfword
     at +0x16, and ORs 0x10 into the first byte.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dustman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller battleObject_spawnChildAtPanelFromParams_80FB874 is described as spawning a child
     object at the calling object's current panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dustman_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

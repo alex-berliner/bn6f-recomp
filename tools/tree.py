@@ -190,7 +190,7 @@ def plain(code: str) -> str:
 def parts(game: Path) -> dict[str, str]:
     """part -> its text, of the C files in GAME."""
     out = {}
-    for f in sorted(game.glob("*.c")):
+    for f in sorted(game.rglob("*.c")):
         cut = PART.split(f.read_text())
         out |= zip(cut[1::2], cut[2::2])
     return out

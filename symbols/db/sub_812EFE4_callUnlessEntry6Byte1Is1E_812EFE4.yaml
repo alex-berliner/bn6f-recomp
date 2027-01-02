@@ -35,7 +35,7 @@ evidence:
   date: '2026-12-25'
   detail: getStructFrom2008450 sets NZ from the entry's first byte, and bne returns when it is nonzero.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812EFE4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/data/dat34.s, bn6f/data/dat35.s'
 - method: caller-analysis
@@ -43,12 +43,12 @@ evidence:
   detail: The byte at r1+1 is compared with 0x1D (which goes to the call) and with 0x1E (which returns).
     All other values fall through to the call, so only 0x1E skips it.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The callee is named as a nullsub, so no effect beyond registers and flags is shown.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 open_questions:
 - What r1 points to after getStructFrom2008450, what sub_812EFD4 does, and what the values 0x1D and 0x1E
   mean.

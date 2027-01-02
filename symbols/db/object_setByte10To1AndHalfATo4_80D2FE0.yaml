@@ -27,12 +27,12 @@ evidence:
     refers to this routine. Its known meaning says it dispatches per-state step behavior on an object
     through a jump table.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The assembly is two stores: strb of 1 at +0x10 and strh of 4 at +0xA. r0 still holds 4 on return.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2FE0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The referrer dispatches per-state step handlers through a jump table, which fits a small state
     step on the object in r5.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
 open_questions:
 - What the fields at +0x10 and +0xA mean for this object, and which state index of the jump table leads
   here.

@@ -22,7 +22,7 @@ evidence:
   detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/honey_bomber_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_81127E8(' -- cport/src/game
   result: 21a582d5
 - method: caller-analysis
@@ -30,7 +30,7 @@ evidence:
   detail: It is called from ai_dispatchHitElement_81127C8, which dispatches AI attack steps by element, so it is
     one step of the AI attack flow.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/honey_bomber_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81127E8|aiAttack_selectPanelAndStartMove_81127E8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -39,13 +39,13 @@ evidence:
   detail: It checks object_canMove first, then calls the panel-choose callback from the attack vars. On a nonzero
     result it stores the chosen panel X and Y into the object and calls object_reservePanel.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/honey_bomber_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: After reserving, it sets the cannot-slide flag, sets the animation, loads a step timer of 0x1E, and sets
     the hit element to 4. If the choice fails, it clears HasMoved and calls object_exitAttackState.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/honey_bomber_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -71,7 +71,7 @@ evidence:
   - when: calls(object_exitAttackState) == 0
     then: after(AIAttackVars(r7).HitElement) == 4 and after(AIAttackVars(r7).AttackElement) == 0
     round: 2
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/battle/enemies/honey_bomber_ai.c
 open_questions:
 - The exact meaning of the hit element value 4 and the animation id 1 is not stated in the context.
 sources:

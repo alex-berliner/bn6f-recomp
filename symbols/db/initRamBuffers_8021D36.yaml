@@ -29,7 +29,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-003240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm02.c
+  - cport/src/game/battle/chip_data.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 2' --file inbox_farm_old_2.c
     sub_8021D36
 - method: difftest
@@ -64,7 +64,7 @@ evidence:
   detail: initNewGameData_8004DF0 resets save-dependent state for a new save, which fits a one-time setup of the
     text buffers.
   refs:
-  - cport/src/game/asm02.c
+  - cport/src/game/battle/chip_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8021D36|chatbox_initTextScriptBuffers_8021D36' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm02.s'
@@ -73,27 +73,27 @@ evidence:
   detail: It zeroes a 0x40-byte region at unk_2000AF0 with ZeroFillByHalfword, then makes four CopyWords calls that
     copy 8-word templates into WRAM slots 0x2001184, 0x200119C, 0x20007D6 and 0x200083A.
   refs:
-  - cport/src/game/asm02.c
+  - cport/src/game/battle/chip_data.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ZeroFillByHalfword is called with r0=unk_2000AF0 and r1=0x40. CopyWords is called four times with r2=8.
     Its description says it takes a byte count, so each copy is 8 bytes, not 8 words. The only listed caller is
     initNewGameData_8004DF0.
   refs:
-  - cport/src/game/asm02.c
+  - cport/src/game/battle/chip_data.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: r0 = unk_2000AF0 and r1 = 0x40 go to ZeroFillByHalfword. Each of the four CopyWords calls sets r2 = 8,
     and CopyWords takes a byte count. The source and destination pairs come from the literal loads before each call.
     The only listed caller is initNewGameData_8004DF0, which resets save-dependent state for a new save.
   refs:
-  - cport/src/game/asm02.c
+  - cport/src/game/battle/chip_data.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly shows one ZeroFillByHalfword call with r1=0x40 and four CopyWords calls with r2=8, using
     these sources and destinations.
   refs:
-  - cport/src/game/asm02.c
+  - cport/src/game/battle/chip_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8021D36' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm02.s'
 - method: caller-analysis
@@ -101,13 +101,13 @@ evidence:
   detail: CopyWords takes a byte count, so each copy is 8 bytes. The older details text and the C comment saying
     8 words (32 bytes) are wrong.
   refs:
-  - cport/src/game/asm02.c
+  - cport/src/game/battle/chip_data.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller initNewGameData_8004DF0 resets state for a new save, which fits an initialisation role. The
     context does not show what the buffers hold.
   refs:
-  - cport/src/game/asm02.c
+  - cport/src/game/battle/chip_data.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -188,7 +188,7 @@ changes:
 - date: '2027-01-02'
   what: labels renamed since the proof written with their present names in the predictions
   tool: tools/func_claims.py
-readable_c: cport/src/game/asm02.c
+readable_c: cport/src/game/battle/chip_data.c
 coverage:
 - battle
 - battles1

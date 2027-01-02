@@ -32,13 +32,13 @@ evidence:
     gets 0x1000 and the header flags are ORed with 2. ExtraVars+8 is 0x4000000 or 0x8000000 by Alliance.
     CurState = CUR_STATE_UPDATE, then `bl sub_80E57A0`.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The parent's PanelX with row 2 is turned into coordinates. -0x500000 times the front direction
     is added to X, and the result is stored at ExtraVars+0xC and +0x10.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5734' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,14 +46,14 @@ evidence:
   detail: It writes Z = -0x100000, XVelocity = 0x280000 times facing, ZVelocity = 0xFFF80000, ORs 0x02
     into the flags and sets Timer2 = 3. It also writes 0x400000 to ExtraVars+0x14 and +0x18.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: An alliance-indexed table word goes to ExtraVars+8, CurState is set to update, and sub_80E57A0
     is called. The header comment in the C about placing the object on the panel ahead does not match
     this code.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 open_questions:
 - The object's own X and Y are not written here, and the use of the saved point and ExtraVars words is
   not shown. The C file notes the function is marked unreachable.

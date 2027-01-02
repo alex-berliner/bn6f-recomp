@@ -15,7 +15,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: git log -1 --format=%h -S'Next sub_80C2D8C(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -23,24 +23,24 @@ evidence:
   detail: On the first call (PhaseInitialized is 0) it sets CurAnim to 5, spawns a type-1 attack object, plays sound
     effect 0xB0, sets Timer to 0x14 and marks the phase initialized. This is a windup start step.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: When Timer reaches 0xA it spawns an extra-vars object, a dimming collision region at the object's panel,
     and an effect object at panel coordinates. Each spawn is a visual or hit-area step in the sequence.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: Each tick it decrements Timer, and when Timer is not positive it sets CurPhase to 8, which ends the phase.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller sub_80C2BE6 is the attack dispatcher for the same battle object, and the callees (attack object
     spawn, effect spawn, sound) fit a timed attack animation.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2D8C|aiAttack_windupAndSpawnEffectTick_80C2D8C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -70,7 +70,7 @@ evidence:
   - when: BattleObject(r5).PhaseInitialized == 0
     then: calls(object_spawnDimmingCollisionRegion) == 0 and calls(spawn_t1_0x0_EffectObject) == 0
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/delta_ray.c
 open_questions:
 - The specific attack and its exact timing in game are not shown in the context.
 sources:

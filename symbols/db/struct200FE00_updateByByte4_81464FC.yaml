@@ -36,20 +36,20 @@ evidence:
     cmp #6 and bhi, then used to index jpt_8146518. loc_8146540 and loc_814655E reach strb r0, [r2,#4]
     with 9 and 0xA. The other cases write only +7 or halfword +0x1A.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_manager.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'cmp r1, #0 on byte +7 exits early. sub r0, #5 and cmp r0, #6 limit the jump table to values
     5 through 11 of byte +4. The jump table targets loc_8146540 through loc_814655E do the listed strb
     and strh writes. loc_8146564 stores r0 to byte +4.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_manager.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The code exits if byte +7 is 0. It subtracts 5 from byte +4 and exits if the result is above
     6.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_manager.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81464FC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -57,13 +57,13 @@ evidence:
   detail: The seven jump table entries and their stores match each listed case. loc_8146564 writes byte
     +4 for cases 5 and 11.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_manager.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The C comments read these fields as stages, modes and frame timers. The context has no callers
     that confirm that reading.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_manager.c
 open_questions:
 - What the values in bytes +4 and +7 and the halfword +0x1A mean is not shown. No caller is known.
 sources:

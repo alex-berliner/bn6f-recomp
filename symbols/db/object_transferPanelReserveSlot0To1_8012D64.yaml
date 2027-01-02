@@ -23,12 +23,12 @@ evidence:
     meaning is a move from the r7[r0] entry to the r7[r1] entry. No callers or referrers are listed, and
     the C comment says coverage-exclude.tsv marks it unused.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/chip_use_decision.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is only push lr, mov r0 #0, mov r1 #1, bl object_transferPanelReserve, pop pc.'
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/chip_use_decision.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012D64' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: The callee (status probable) is described as moving a reservation from the r7[r0] entry to the
     r7[r1] entry. No callers or referrers were found.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/chip_use_decision.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

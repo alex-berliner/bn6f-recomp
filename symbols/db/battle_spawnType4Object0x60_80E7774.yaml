@@ -25,13 +25,13 @@ evidence:
     r5 then pop {r5} returns the spawner''s r5 result and restores the caller''s r5. The beq to the next
     instruction has no effect.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_strikes.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly saves r5, sets r0 to 0x60, calls object_spawnType4 without touching r1 to r4, moves
     r5 to r0 and pops r5. The beq targets the next instruction, so it has no effect.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_strikes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7774' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: object_spawnType4 is a confirmed type 4 spawner. The caller entry for sub_80E72C8 (a hypothesis)
     also describes it as spawning a type 0x60 object.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_strikes.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

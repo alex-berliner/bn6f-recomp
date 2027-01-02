@@ -21,7 +21,7 @@ evidence:
   detail: 'The assembly matches sub_8106B20 exactly: one call with the table base, a save of r0, a second call with
     the base plus 4, then r1 gets the second result and r0 is restored as the first.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106B58' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,14 +29,14 @@ evidence:
   detail: The table is 8 bytes (0x18, 0x18, 0x10, 0x10, 0x1E, 0x1E, 0x1E, 0x1E), so the function returns two distinct
     tier values from offsets 0 and 4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller ai_initAttack is probable and initializes per-attack vars, including a difficulty tier, which
     supports the claim that this pair is used during attack initialization. The link is through the caller's description,
     not through code shown here.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 open_questions:
 - The meaning of the two returned values and which oAIAttackVars fields receive them is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

@@ -23,13 +23,13 @@ evidence:
     and JumpTable80EA7B0. The listed callees, such as playerAI_sub_80F0354, appear as table words or lie outside
     its one instruction. The body contains no call.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/player_control.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: The only instruction is mov pc, lr. The words after it are constants and pointer tables, and execution
     does not reach them. No caller or referrer is found. The readable C marks it as unreachable dead code.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/player_control.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; no referrer

@@ -12,20 +12,20 @@ evidence:
     and plays SOUND_HIT_BOMB_1, then goes to the destroy path. The destroy path clears collision data, dispatches
     destroy events, and sets the state to CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: If the current panel is not solid, it spawns an effect with r4 = 0x14 and destroys the object. When object_getFlag2
     has bit 0x8000 set and the action is not 0x10, it sets CurAction to 0x10 and resets the phase. Otherwise it
     dispatches through a five-entry table at byte offsets 0 to 16, unless battle_isTimeStop holds.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: airspinObject_80D88E0 is described as the per-frame tick that dispatches to the state handler. Its callers
     fit a per-frame update role.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'airspinObject_update_80D8988' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
@@ -33,8 +33,8 @@ evidence:
   detail: Table entry 0x10 is sub_80D8B52, a special state that the code enters when bit 0x8000 is set. The routine
     itself is not the state table, so it reads as the frame update wrapper rather than one state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
-readable_c: cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
+readable_c: cport/src/game/battle/objects/air_spin.c
 open_questions:
 - The readable C calls airspin_update_airspinObject_update_80D8988, which is not in the callee list. The assembly
   does not call it, so the C lift may differ from the real code path. The meaning of the damage return value (negative

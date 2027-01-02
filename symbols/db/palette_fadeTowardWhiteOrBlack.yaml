@@ -19,7 +19,7 @@ evidence:
   date: '2026-10-08'
   detail: Hand-written readable replacement (parallel per-channel carry/borrow trick documented there).
   refs:
-  - cport/src/game/palette_effects.c
+  - cport/src/game/engine/palette_effects.c
 - method: difftest
   date: '2026-10-08'
   detail: 'Host difftest: hand-written version against the lifted original on random inputs.'
@@ -69,7 +69,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 13c00f01
   tool: tools/symdoc.py
-readable_c: cport/src/game/palette_effects.c
+readable_c: cport/src/game/engine/palette_effects.c
 coverage:
 - battle
 - battles1

@@ -41,13 +41,13 @@ evidence:
     bl battleObject_advanceAnimTableBy0xFF_8120CC8 with r1 = dword_8129180 and strb r0. Then the byte becomes (byte
     & 0xF) | (r1 << 4). The only listed caller is chatbox_drawWindow.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly builds r0 from r0<<16 ORed with r1 plus the optional halfword times 0x10. It passes r7, the
     low nibble, the entry r4 and the entry r6 to the OAM queue function.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129018' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -55,12 +55,12 @@ evidence:
   detail: The high nibble is decremented. Only when it reaches 0 is the advance function called with dword_8129180
     and its r0 stored, and the high nibble is then merged from r1.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only listed caller is chatbox_drawWindow, which supports the chatbox part of the proposed name.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

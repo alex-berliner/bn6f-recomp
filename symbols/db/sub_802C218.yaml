@@ -32,7 +32,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (1 attempt(s), run convert-20261012-001937); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 91' --file inbox_farm_91.c sub_802C218
 - method: difftest
   date: '2026-10-12'
@@ -69,7 +69,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/chip_select_list_screen.c
 coverage:
 - menus3
 - story2
@@ -103,7 +103,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 1 calls, struct eS20364C0'
-  - 'r5: readable: chip_folder_screen_open(u32 screen) in cport/src/game/asm03_0_80299B6.c'
+  - 'r5: readable: chip_folder_screen_open(u32 screen) in cport/src/game/battle/chip_select_list_screen.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

@@ -23,12 +23,12 @@ evidence:
     bit 0 of r3 unchanged, and bit 0 is the only bit of that value sub_8004BFC tests. sub_8004BFC takes the digit
     count from r8 and skips leading zeros unless bit 0 of r3 is set, so the output is not always eight digits.'
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: dword_8004BDC holds 0x10000000 down to 0x1 in steps of 16, and r6 = 8 is passed to sub_8004BFC.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004BC8' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -36,13 +36,13 @@ evidence:
   detail: r3 is reduced by 2 before the call, which leaves its bit 0 (the leading zero flag in sub_8004BFC) unchanged.
     The context does not show why it is done.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: sub_8004BFC skips leading zeros unless that flag is set and can limit the places with r8, so fewer than
     8 digits may be written. The C is marked as dead code.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
 open_questions:
 - Why r3 is lowered by 2 is not shown.
 sources:

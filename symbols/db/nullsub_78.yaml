@@ -23,7 +23,7 @@ evidence:
   date: '2026-12-19'
   detail: The assembly is only a branch back to the link register (mov pc, lr), with no work done and no state touched.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_78' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/GreenArea/loader.s'
 - method: caller-analysis
@@ -31,7 +31,7 @@ evidence:
   detail: GreenArea_UnkFunction_8077e60 selects its handler from a table by map number, and the readable C describes
     this stub as an empty callback table slot.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

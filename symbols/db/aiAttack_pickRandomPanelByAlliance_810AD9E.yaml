@@ -28,7 +28,7 @@ evidence:
   detail: The assembly loads the table pointer byte_810AE08 into r3, calls GetAllianceDependentPanelParamArgs with
     r5 as the battle object, and then calls sub_8015C94. The C matches this sequence.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heady_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810AD9E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,13 +37,13 @@ evidence:
     with r5, and returns the sub_8015C94 results as its own. This is a thin wrapper, so it has no extra logic of
     its own.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heady_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The neighbour sub_8015C94 is described as a random panel picker with no filter callback. Its status is
     probable, so that part depends on the neighbour's description.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heady_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

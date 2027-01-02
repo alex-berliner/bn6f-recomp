@@ -43,13 +43,13 @@ evidence:
     half in r1. StepTimer is set to 9. If AiAttackParam is nonzero it is passed to battleObject_requestDespawnIfValid_80E78AE.
     Later ticks count down and write 0x1C at zero or below.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first tick copies FuturePanelX and FuturePanelY into PanelX and PanelY, then calls object_removePanelReserve
     and object_setCoordinatesFromPanels. It sets StepTimer to 9.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA968' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -57,7 +57,7 @@ evidence:
   detail: A nonzero AiAttackParam is passed to battleObject_requestDespawnIfValid_80E78AE. Later ticks only count
     down and then store 0x1C at oAIAttackVars_HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

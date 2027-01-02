@@ -26,20 +26,20 @@ evidence:
     from the script and decrements it each frame. It returns 0 while the timer is positive and returns
     1 after clearing the flag and adding 10 to the script pointer when the timer ends.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The coordinates are read as signed halfwords, shifted left by 12, and passed to a handler from
     off_8037C34. The four handlers set the coordinates directly, copy them to the next coordinates first,
     offset them, or do both. Those names match the coordinate writes in the callees.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: ReadCutsceneCameraScriptWord is the only listed referrer, and it is a weak link. The callees
     that move the player's eStruct200ace0 coordinates support the overworld player coordinate purpose.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_ow_player_coord_special' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
@@ -76,7 +76,7 @@ evidence:
       1) < 8
     then: out(r7) == r7 + 10 and out(r0) == 1 and any_arg(ClearCutsceneFlag, 0, 8)
     round: 3
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/cutscene_script.c
 open_questions:
 - The meaning of cutscene flag 8, the exact frame timing, and the reason for the 12-bit shift are not
   shown in the context.

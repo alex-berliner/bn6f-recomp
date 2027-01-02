@@ -21,7 +21,7 @@ evidence:
   detail: The assembly tests r0 for zero, branches past the store when null, and otherwise stores 8 at
     [r0,#8]. The C matches this, including the pass-through of the incoming value when the object is null.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E78AE' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,7 +30,7 @@ evidence:
     object after its timer, and sub_80F1D6C is an attack wait step. Both are only probable, so the removal
     meaning is supported but not confirmed by this code alone.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 open_questions:
 - The meaning of offset 8 and of value 8 is not confirmed by the context, and the other two callers are
   unnamed.

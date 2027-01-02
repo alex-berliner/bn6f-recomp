@@ -24,12 +24,12 @@ evidence:
     dispatch_801DA48. `strb r0, [r1,#0x1a]` with r0=0 and r1=eStruct2035280. No callers were found, and
     the C comment says it is marked unused.'
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly passes source dword_86EA92C, destination unk_3001AC0 and size 0x20 to QueueEightWordAlignedGFXTransfer.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EB9C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -37,13 +37,13 @@ evidence:
   detail: It passes 1 << 18 to both the request-bit setter and dispatch_801DA48, then stores 0 at offset
     0x1A of eStruct2035280.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: No callers are listed, and the C comment says the function is marked unused. The context does
     not show that the copied data is a palette.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

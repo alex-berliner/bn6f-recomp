@@ -27,7 +27,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (8 attempt(s), run convert-20261011-013710);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 3' --file inbox_farm_old_3.c
     battleObject_DetachFromAllianceSlot_802CDE6
 - method: difftest
@@ -73,7 +73,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/battle_results.c
 coverage:
 - battles2
 - story5

@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash+old through the convert workflow (1 attempt(s), run convert-20261011-231414);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 20' --file inbox_farm_old_20.c
     sub_80C0DD8
 - method: difftest
@@ -60,19 +60,19 @@ evidence:
   detail: The function calls object_spawnType1 with type 0x2C, then writes panel X and Y into the new object and
     copies the source object's AllianceAndDirectionFlip field onto it.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It stores the source object pointer in RelatedObject1Ptr, so the spawned object is linked back to its
     parent, and it returns early when the spawn is NULL.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only known referrer is sub_802CCAE, whose role is not described in the context, so the effect purpose
     is inferred from the spawn code alone.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0DD8|battleObject_spawnLinkedFxAtPanel_80C0DD8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
@@ -89,7 +89,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/roll_chip.c
 coverage:
 - story9
 open_questions:

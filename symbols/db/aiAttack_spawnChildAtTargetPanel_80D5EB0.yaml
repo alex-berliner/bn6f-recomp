@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 21f6d52a4; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80D5EB0(' -- cport/src/game
   result: 21f6d52a4
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: ai_dispatchAttack loads AI attack-vars and passes them into this routine, and ai_performPanelEffect
     uses it for the panel-targeting AI attack, so it is part of AI attack dispatch.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5EB0|aiAttack_spawnChildAtTargetPanel_80D5EB0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,8 +28,8 @@ evidence:
     PanelX/Y to the parent's panel, copies the parent's AllianceAndDirectionFlip, and sets the update-during-timestop
     flag.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
-readable_c: cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
+readable_c: cport/src/game/battle/objects/chargeman_attacks.c
 open_questions:
 - The exact attack type that object 0x86 represents is not stated in the context.
 sources:

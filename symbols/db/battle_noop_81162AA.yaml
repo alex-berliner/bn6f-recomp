@@ -24,13 +24,13 @@ evidence:
   detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. battle_8108F74 refers to it; that
     function indexes per-AI tables by AIIndex.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. It has no callees and no memory
     writes besides the stack save.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81162AA' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: battle_8108F74 refers to it and works through AI tables indexed by AIIndex, which fits an empty
     handler. The context does not show which table holds it.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 open_questions:
 - The context does not show which table slot points to it.
 sources:

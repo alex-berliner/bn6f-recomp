@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BAF06(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     and solid ones get object_setPanelType with type 6 followed by an effect spawn at the panel's screen
     coordinates.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only caller is battle_phaseTimerDispatch, a battle-object phase handler with timed animation
     steps, which fits a field-wide panel change triggered at one point in a battle sequence.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BAF06|battle_changeAllSolidPanelsEffect_80BAF06'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/elementman_chip.c
 open_questions:
 - Which attack or event triggers this panel change, and what the panel type 6 means in game terms.
 sources:

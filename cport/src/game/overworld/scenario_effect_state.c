@@ -1,0 +1,696 @@
+/*
+ * overworld/scenario_effect_state.c
+ * The small state block of scripted effects and minigames in the overworld: start, end and flags.
+ *
+ * The functions are in the order of the original's addresses. Each part starts at its `── NAME ──` line and
+ * holds what it needs. tools/layout.py puts every function here by tools/layout.tsv.
+ */
+#include "game.h"
+#include "runtime.h"
+
+/* ── Clear_eStruct2000780 ── */
+void zero_fill_by_word(u32 dest, u32 size);
+
+/* Zero the 0x48-byte scenario effect state block (eScenarioEffectState2000780),
+ * resetting every scenario effect field to its default. */
+void clear_scenario_effect_state_Clear_eStruct2000780(void) {
+    zero_fill_by_word(A_eScenarioEffectState2000780, ZERO_FILL_SCENARIO_EFFECT_STATE);
+}
+
+/* Clear_eStruct2000780(lr) -> r4 r5 r7 (unchanged from entry) */
+Next Clear_eStruct2000780(void) {
+    clear_scenario_effect_state_Clear_eStruct2000780();
+    RETURN_TO_CALLER();
+}
+
+/* ── initScenarioEffect_8003914 ── */
+void zero_fill_by_word(u32 dest, u32 size);
+
+/* layout as this function uses it; the whole block is zeroed when an effect starts */
+typedef struct {
+    u8 Active;
+    u8 EffectId;
+    u8 unk_02;
+    u8 unk_03;
+    u32 unk_04;
+    u8 pad_08[0x40];
+} ScenarioEffectState;
+
+/* Reset the scenario effect state and start the effect `effect_id`, loading its
+ * initial values from the effect table. Returns the byte offset of the effect's
+ * table entry. */
+u32 init_scenario_effect(u32 effect_id) {
+    ScenarioEffectState *state = (ScenarioEffectState *)eScenarioEffectState2000780;
+    /* the table's entries have the layout of this record */
+    const Rec_init_scenario_effect_entry *entries = (const Rec_init_scenario_effect_entry *)jt_80038E8;
+    u32 table_index;
+    const Rec_init_scenario_effect_entry *entry;
+
+    zero_fill_by_word(A_eScenarioEffectState2000780, sizeof(ScenarioEffectState));
+    state->EffectId = effect_id;
+
+    table_index = state->EffectId;
+    entry = &entries[table_index];
+
+    state->unk_04 = entry->unk_08;
+    state->unk_02 = entry->unk_0C;
+
+    state->Active = 1;
+    state->unk_03 = 1;
+
+    return table_index * sizeof(Rec_init_scenario_effect_entry);
+}
+
+Next initScenarioEffect_8003914(void) {
+    init_scenario_effect(R0);
+    R1 = sizeof(Rec_init_scenario_effect_entry);
+    RETURN_TO_CALLER();
+}
+
+/* ── endScenarioEffectMaybe_8003940 ── */
+void zero_fill_by_word(u32 dest, u32 size);
+
+enum { SCENARIO_EFFECT_STATE_BYTES = 0x48 };
+
+/* End the running scenario effect: clear its state. The original first calls the end function of the effect's
+ * entry in jt_80038E8, but neither effect has one. */
+void end_scenario_effect_endScenarioEffectMaybe_8003940(void) {
+    zero_fill_by_word(A_eScenarioEffectState2000780, SCENARIO_EFFECT_STATE_BYTES);
+}
+
+Next endScenarioEffectMaybe_8003940(void) {
+    end_scenario_effect_endScenarioEffectMaybe_8003940();
+    R1 = SCENARIO_EFFECT_STATE_BYTES;
+    RETURN_TO_CALLER();
+}
+
+/* ── scenario_initEffectState_8003962 ── */
+void zero_fill_by_word(u32 dest, u32 size);
+
+/* Scenario effect state block; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[2];
+    u8 KeepContents; /* 0x02: while clear, the block is zero-filled */
+    u8 Active;       /* 0x03 */
+    u8 pad_04[0x44];
+} ScenarioEffectState_scenario_initEffectState_8003962;
+
+/* Carry and overflow as they stand after initializing the block. */
+
+/* Clear the effect state block unless its contents are to be kept, then mark it active.
+ * A zero fill leaves carry and overflow clear; otherwise they stay as passed in. */
+EffectInitFlags init_effect_state_with_flags(bool carry, bool overflow) {
+    ScenarioEffectState_scenario_initEffectState_8003962 *state =
+        (ScenarioEffectState_scenario_initEffectState_8003962 *)eScenarioEffectState2000780;
+    EffectInitFlags flags = {carry, overflow};
+
+    if (!state->KeepContents) {
+        zero_fill_by_word(A_eScenarioEffectState2000780, sizeof(ScenarioEffectState_scenario_initEffectState_8003962));
+        flags.carry = false;
+        flags.overflow = false;
+    }
+
+    state->Active = 1;
+    return flags;
+}
+
+/* scenario_initEffectState_8003962: initialize the scenario effect state block. */
+void init_effect_state(void) {
+    init_effect_state_with_flags(false, false);
+}
+
+/* scenario_initEffectState_8003962(lr = return address) -> c, v */
+Next scenario_initEffectState_8003962(void) {
+    EffectInitFlags r = init_effect_state_with_flags(CARRY_FLAG(), OVERFLOW_FLAG());
+    cpu.c = r.carry;
+    cpu.v = r.overflow;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_800397ASetScenarioEffectStateByte3_800397A ── */
+/*
+ * sub_800397ASetScenarioEffectStateByte3_800397A: Routine entry at the start of a routine; no meaning recorded yet.
+ *
+ * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
+ * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (0800397A-08003984
+ * THUMB, bn6f asm00_1.s:1554). Contract: inputs lr; outputs -.
+ */
+/* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_800397A_typed) */
+static Next L_sub_800397ASetScenarioEffectStateByte3_800397A(void) {
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        R5 = r5;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
+    u32 r0 = R0, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR;
+    /* 0800397A: push {r4-r7,lr} */
+    {
+        u32 a = SP - 20;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, r5);
+        ST32(a + 8, r6);
+        ST32(a + 12, r7);
+        ST32(a + 16, lr);
+    }
+    /* 0800397C: ldr r5, off_80039F0 // =eScenarioEffectState2000780 */
+    r5 = A_eScenarioEffectState2000780;
+    /* 0800397E: mov r0, #1 */
+    r0 = 1;
+    /* 08003980: strb r0, [r5,#0x3] // (byte_2000783 - 0x2000780) */
+    ST8(r5 + (A_byte_2000783 - 0x2000780), r0);
+    /* 08003982: pop {r4-r7,pc} */
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        r5 = LD32(a + 4);
+        r6 = LD32(a + 8);
+        r7 = LD32(a + 12);
+        u32 t = LD32(a + 16);
+        SP = a + 20;
+        RETURN(t);
+    }
+}
+#undef SAVE
+#undef LOAD
+
+/*
+ * register form: dead code (unused); runs the lifted body on the guest registers: the arguments go in no
+ * register, and LR is kept as GUEST_CALL keeps it
+ */
+static void sub_800397A_typed(void) {
+    u32 return_address = LR;
+    run(L_sub_800397ASetScenarioEffectStateByte3_800397A);
+    LR = return_address;
+}
+
+/*
+ * sub_800397ASetScenarioEffectStateByte3_800397A() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ */
+Next sub_800397ASetScenarioEffectStateByte3_800397A(void) {
+    sub_800397A_typed();
+    return DONE;
+}
+
+/* ── pet_setEffectStateFlagIfActive_8003984 ── */
+enum { SCENARIO_EFFECT_STATE_HIGH_BIT = 0x80 };
+
+/* Set the top bit only when a scenario effect is active. */
+u32 set_effect_bit_if_active(u32 caller_value) {
+    u8 *state = eScenarioEffectState2000780;
+
+    if (*state == 0) {
+        return caller_value;
+    }
+
+    *state |= SCENARIO_EFFECT_STATE_HIGH_BIT;
+    return SCENARIO_EFFECT_STATE_HIGH_BIT;
+}
+
+Next pet_setEffectStateFlagIfActive_8003984(void) {
+    set_effect_bit_if_active(R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── scenario_ClearEffectActiveFlag_800399A ── */
+enum { SCENARIO_EFFECT_ID_MASK = 0x7F };
+
+/* Deactivate the scenario effect while preserving its ID. */
+void clear_effect_active_flag(void) {
+    eScenarioEffectState2000780[0] &= SCENARIO_EFFECT_ID_MASK;
+}
+
+/* scenario_ClearEffectActiveFlag_800399A(lr) -> none */
+Next scenario_ClearEffectActiveFlag_800399A(void) {
+    clear_effect_active_flag();
+    RETURN_TO_CALLER();
+}
+
+/* ── scenario_runEffectStateJumptable_80039AA ── */
+enum {
+    SCENARIO_EFFECT_PAUSED = 0x80, /* in the effect's status */
+    SCENARIO_EFFECT_PET = 0,
+    SCENARIO_EFFECT_CYBER_WORLD = 1
+};
+
+/* Run the handler of the active scenario effect, unless it is paused. */
+void dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA(void) {
+    u32 status = eScenarioEffectState2000780[0];
+    if (status == 0 || (status & SCENARIO_EFFECT_PAUSED) != 0) {
+        return;
+    }
+
+    switch (eScenarioEffectState2000780[1]) {
+    case SCENARIO_EFFECT_PET:
+        battleObject_perFrameUpdate();
+        break;
+    case SCENARIO_EFFECT_CYBER_WORLD:
+        runCyberWorldFrame();
+        break;
+    default:
+        break; /* past the end of the table: out of domain */
+    }
+}
+
+Next scenario_runEffectStateJumptable_80039AA(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA();
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
+    RETURN_TO_CALLER();
+}
+
+/* ── Is_eScenarioEffectState2000780_Initialized ── */
+/* First byte of the scenario effect state: nonzero once the effect has been initialized. */
+u32 scenario_effect_initialized_flag(void) {
+    return eScenarioEffectState2000780[0];
+}
+
+/* Is_eScenarioEffectState2000780_Initialized() -> Z set if not initialized,
+ * r1 = address of the scenario effect state */
+Next Is_eScenarioEffectState2000780_Initialized(void) {
+    u32 initialized = scenario_effect_initialized_flag();
+    R1 = A_eScenarioEffectState2000780;
+    SET_FLAGS_NZ(initialized);
+    RETURN_TO_CALLER();
+}
+
+/* ── e_scenarioEffectStateIdIs ── */
+u32 scenario_effect_initialized_flag(void);
+
+/* True (1) if the scenario effect state is initialized and its ID byte equals id. */
+u32 scenario_effect_state_id_is(u32 id) {
+    if (scenario_effect_initialized_flag() == 0) { /* no effect state active */
+        return 0;
+    }
+
+    /* byte 1 of eScenarioEffectState2000780 is the effect's ID */
+    return byte_2000781 == id;
+}
+
+/* e_scenarioEffectStateIdIs(r0 = effect ID) -> Z clear if that effect state is active
+ * (r1 is left holding the effect state's address, as the initialized check sets it) */
+Next e_scenarioEffectStateIdIs(void) {
+    R0 = scenario_effect_state_id_is(R0);
+    R1 = A_eScenarioEffectState2000780;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_ClearEStruct2001010_8003A58 ── */
+/* Size of the battle work area eStruct2001010, in bytes. */
+enum { ESTRUCT2001010_SIZE_BYTES = 0x48 };
+
+void zero_fill_by_word(u32 dest, u32 size);
+
+/* Clear the battle work area eStruct2001010 by zero-filling it word by word. */
+void clear_battle_estruct2001010(void) {
+    zero_fill_by_word(A_eStruct2001010, ESTRUCT2001010_SIZE_BYTES);
+}
+
+/* battle_ClearEStruct2001010_8003A58(lr) -> (r4, r5, r7 unchanged) */
+Next battle_ClearEStruct2001010_8003A58(void) {
+    clear_battle_estruct2001010();
+    RETURN_TO_CALLER();
+}
+
+/* ── initMinigameEffect_8003a64 ── */
+/* initMinigameEffect_8003a64: clears the effect state block, stores the effect index (low byte of the
+ * argument), and copies two fields of that effect's 16-byte table entry into it. */
+void zero_fill_by_word(u32 dest, u32 size);
+
+enum {
+    EFFECT_BLOCK_SIZE = 0x48, /* bytes cleared at the start of an effect */
+    EFFECT_ACTIVE = 1
+};
+
+MinigameEffectResult init_minigame_effect(u32 effect_arg) {
+    u8 effect_index = effect_arg;
+    /* the effect table, viewed as its 16-byte entries */
+    const Rec_init_minigame_effect_table_entry *effect_table =
+        (const Rec_init_minigame_effect_table_entry *)off_80039F8;
+    u32 table_offset;
+
+    zero_fill_by_word(A_eStruct2001010, EFFECT_BLOCK_SIZE);
+
+    eStruct2001010.Unk_01 = effect_index;
+
+    /* the index is read back from the effect block */
+    effect_index = eStruct2001010.Unk_01;
+    table_offset = effect_index * sizeof(Rec_init_minigame_effect_table_entry);
+    eStruct2001010.Unk_04 = effect_table[effect_index].unk_08;
+    eStruct2001010.Unk_02 = effect_table[effect_index].unk_0C;
+    eStruct2001010.Unk_00 = EFFECT_ACTIVE;
+    eStruct2001010.Unk_03 = EFFECT_ACTIVE;
+
+    /* the active flag, the entry size, and the two operands of the table address sum */
+    return (MinigameEffectResult){EFFECT_ACTIVE, sizeof(Rec_init_minigame_effect_table_entry), A_off_80039F8,
+                                  table_offset};
+}
+
+Next initMinigameEffect_8003a64(void) {
+    MinigameEffectResult res = init_minigame_effect(R0);
+    R1 = res.r1;
+    RETURN_TO_CALLER();
+}
+
+/* ── endMinigameEffectMaybe_8003a90 ── */
+void zero_fill_by_word(u32 dest, u32 size);
+
+enum { MINIGAME_EFFECT_STATE_BYTES = 0x48 };
+
+/* End the running minigame effect: clear its state. The original first calls the end function of the effect's
+ * entry in off_80039F8, but neither effect has one. */
+void end_minigame_effect(void) {
+    zero_fill_by_word(A_eStruct2001010, MINIGAME_EFFECT_STATE_BYTES);
+}
+
+Next endMinigameEffectMaybe_8003a90(void) {
+    end_minigame_effect();
+    R1 = MINIGAME_EFFECT_STATE_BYTES;
+    RETURN_TO_CALLER();
+}
+
+/* ── zeroFill_8003AB2 ── */
+void zero_fill_by_word(u32 dest, u32 size);
+
+/* Size in bytes of the work area at eStruct2001010. */
+#define STRUCT_2001010_SIZE 0x48
+
+/* Carry and overflow flags as they stand after the initialization. */
+
+/* Clear the eStruct2001010 work area, unless its byte Unk_02 is already nonzero,
+ * then set its byte Unk_03.
+ * The fill leaves carry and overflow clear; if the clear is skipped they stay as passed in. */
+InitStruct2001010Flags init_work_area(bool carry, bool overflow) {
+    InitStruct2001010Flags flags = {carry, overflow};
+
+    if (eStruct2001010.Unk_02 == 0) {
+        zero_fill_by_word(A_eStruct2001010, STRUCT_2001010_SIZE);
+        flags.carry = false;
+        flags.overflow = false;
+    }
+
+    eStruct2001010.Unk_03 = 1;
+    return flags;
+}
+
+/* Initialize the eStruct2001010 work area, for callers that do not use the flags. */
+void init_struct_2001010(void) {
+    init_work_area(false, false);
+}
+
+/* zeroFill_8003AB2() -> c, v */
+Next zeroFill_8003AB2(void) {
+    InitStruct2001010Flags r = init_work_area(CARRY_FLAG(), OVERFLOW_FLAG());
+    cpu.c = r.carry;
+    cpu.v = r.overflow;
+    RETURN_TO_CALLER();
+}
+
+/* ── e_setFlag3 ── */
+/*
+ * e_setFlag3: Sets flag byte 3 in the event/state structure.
+ *
+ * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
+ * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (08003ACA-08003AD4
+ * THUMB, bn6f asm00_1.s:1763). Contract: inputs lr; outputs -.
+ */
+/* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is e_setFlag3_typed) */
+static Next L_e_setFlag3(void) {
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        R5 = r5;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        lr = LR;                                                                                                       \
+    } while (0)
+    u32 r0 = R0, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR;
+    /* 08003ACA: push {r4-r7,lr} */
+    {
+        u32 a = SP - 20;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, r5);
+        ST32(a + 8, r6);
+        ST32(a + 12, r7);
+        ST32(a + 16, lr);
+    }
+    /* 08003ACC: ldr r5, off_8003B40 // =eStruct2001010 */
+    r5 = A_eStruct2001010;
+    /* 08003ACE: mov r0, #1 */
+    r0 = 1;
+    /* 08003AD0: strb r0, [r5,#0x3] // (byte_2001013 - 0x2001010) */
+    ST8(r5 + (A_byte_2001013 - 0x2001010), r0);
+    /* 08003AD2: pop {r4-r7,pc} */
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        r5 = LD32(a + 4);
+        r6 = LD32(a + 8);
+        r7 = LD32(a + 12);
+        u32 t = LD32(a + 16);
+        SP = a + 20;
+        RETURN(t);
+    }
+}
+#undef SAVE
+#undef LOAD
+
+/*
+ * register form: dead code (unused); runs the lifted body on the guest registers: the arguments go in no
+ * register, and LR is kept as GUEST_CALL keeps it
+ */
+static void e_setFlag3_typed(void) {
+    u32 return_address = LR;
+    run(L_e_setFlag3);
+    LR = return_address;
+}
+
+/*
+ * e_setFlag3() -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ */
+Next e_setFlag3(void) {
+    e_setFlag3_typed();
+    return DONE;
+}
+
+/* ── e_setFlag2001010Bit7 ── */
+/* Bit 7 of the status byte at eStruct2001010. */
+enum { FLAG2001010_BIT7 = 0x80 };
+
+/* Set bit 7 of the flag byte at eStruct2001010 if the byte is nonzero.
+ * Returns FLAG2001010_BIT7 after setting the bit. If the byte is zero, nothing is written
+ * and current_value is returned unchanged. */
+u32 set_flag2001010_bit7(u32 current_value) {
+    u8 flags = eStruct2001010.Unk_00;
+    if (flags == 0) {
+        return current_value;
+    }
+    eStruct2001010.Unk_00 = flags | FLAG2001010_BIT7;
+    return FLAG2001010_BIT7;
+}
+
+/* The original's pop restores the caller's fifth register, so the adapter does not write it. */
+Next e_setFlag2001010Bit7(void) {
+    set_flag2001010_bit7(R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── event_ackNewFlagByte_8003AEA ── */
+/* Mask that clears the new-flag bit (bit 7) of the flag byte. */
+#define NEW_FLAG_ACK_MASK 0x7F
+
+/* Acknowledge the new-flag event: clear bit 7 of the flag byte at eStruct2001010.
+ * Returns the mask used, which the original leaves in r1. */
+u32 ack_new_flag_byte(void) {
+    u8 flags = eStruct2001010.Unk_00;
+    eStruct2001010.Unk_00 = flags & NEW_FLAG_ACK_MASK;
+    return NEW_FLAG_ACK_MASK;
+}
+
+/* event_ackNewFlagByte_8003AEA(lr) -> r1 */
+Next event_ackNewFlagByte_8003AEA(void) {
+    R1 = ack_new_flag_byte();
+    RETURN_TO_CALLER();
+}
+
+/* ── object_dispatchByType_8003AFA ── */
+enum {
+    OBJECT_DISPATCH_PAUSED = 0x80, /* in the state byte */
+    /* the types with a handler in off_80039F8 */
+    OBJECT_TYPE_BEAST_OUT = 0,
+    OBJECT_TYPE_CROW_LESSON = 2,
+    OBJECT_TYPE_MULTI_ENEMY = 5
+};
+
+/* Run the handler of the current object type, unless it is off or paused. */
+void dispatch_object_by_type(void) {
+    u32 state = eStruct2001010.Unk_00;
+    if (state == 0 || (state & OBJECT_DISPATCH_PAUSED) != 0) {
+        return;
+    }
+
+    switch (byte_2001011) {
+    case OBJECT_TYPE_BEAST_OUT:
+        performBeastOutBattleAiTick();
+        break;
+    case OBJECT_TYPE_CROW_LESSON:
+        update_crow_lesson_state();
+        break;
+    case OBJECT_TYPE_MULTI_ENEMY:
+        run_multi_enemy_ai_tick();
+        break;
+    default:
+        break; /* no handler in the table: out of domain */
+    }
+}
+
+Next object_dispatchByType_8003AFA(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    dispatch_object_by_type();
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
+    RETURN_TO_CALLER();
+}
+
+/* ── Is_eStruct2001010_Initialized ── */
+/* Returns the init flag byte of eStruct2001010 (0 means not yet initialized). */
+u32 read_eStruct2001010_init_flag(void) {
+    return eStruct2001010.Unk_00;
+}
+
+Next Is_eStruct2001010_Initialized(void) {
+    R0 = read_eStruct2001010_init_flag();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── e_isIdMatch ── */
+/*
+ * e_isIdMatch: Returns TRUE only if eStruct2001010 is initialized and its byte at offset 1 equals the given id.
+ *
+ * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
+ * interface is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit
+ * (08003B24-08003B4C THUMB, bn6f asm00_1.s:1847). Contract: inputs r0 lr; outputs -.
+ */
+/* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is e_isIdMatch_typed) */
+static Next L_e_isIdMatch(void) {
+#define SAVE                                                                                                           \
+    do {                                                                                                               \
+        R0 = r0;                                                                                                       \
+        R4 = r4;                                                                                                       \
+        R5 = r5;                                                                                                       \
+        R6 = r6;                                                                                                       \
+        R7 = r7;                                                                                                       \
+        cpu.c = c;                                                                                                     \
+        cpu.v = v;                                                                                                     \
+    } while (0)
+#define LOAD                                                                                                           \
+    do {                                                                                                               \
+        r0 = R0;                                                                                                       \
+        r4 = R4;                                                                                                       \
+        r5 = R5;                                                                                                       \
+        r6 = R6;                                                                                                       \
+        r7 = R7;                                                                                                       \
+        lr = LR;                                                                                                       \
+        nz = cpu.nz;                                                                                                   \
+        c = cpu.c;                                                                                                     \
+        v = cpu.v;                                                                                                     \
+    } while (0)
+    u32 r0 = R0, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
+    /* 08003B24: push {r4-r7,lr} */
+    {
+        u32 a = SP - 20;
+        SP = a;
+        ST32(a, r4);
+        ST32(a + 4, r5);
+        ST32(a + 8, r6);
+        ST32(a + 12, r7);
+        ST32(a + 16, lr);
+    }
+    /* 08003B26: mov r7, r0 */
+    r7 = ADDS(r0, 0);
+    /* 08003B28: mov r4, #0 */
+    r4 = 0;
+    /* 08003B2A: bl Is_eStruct2001010_Initialized */
+    {
+        SYNC_SNAP(R4, R5, R6, R7) LR = (u32)0x8003B2E | 1u;
+        CALL_LEAF(Is_eStruct2001010_Initialized, 0x8003B2E);
+        SYNC_CHECK(0x8003B2E, R4, R5, R6, R7);
+        lr = LR;
+        nz = cpu.nz;
+        RET_ASSERT(0x8003B2E);
+    }
+    /* 08003B2E: beq loc_8003B3A */
+    if (COND_EQ) {
+        goto L_08003B3A;
+    }
+    /* 08003B30: ldr r0, off_8003B40 // =eStruct2001010 */
+    r0 = A_eStruct2001010;
+    /* 08003B32: ldrb r0, [r0,#0x1] // (byte_2001011 - 0x2001010) */
+    r0 = LD8(r0 + (A_byte_2001011 - 0x2001010));
+    /* 08003B34: cmp r0, r7 */
+    if (r0 != r7) {
+        goto L_08003B3A;
+    }
+    /* 08003B36: bne loc_8003B3A */
+    /* 08003B38: mov r4, #1 */
+    r4 = 1;
+L_08003B3A:;
+    /* 08003B3A: mov r0, r4 */
+    r0 = r4;
+    /* 08003B3C: tst r0, r0 */
+    /* 08003B3E: pop {r4-r7,pc} */
+    {
+        u32 a = SP;
+        r4 = LD32(a);
+        r5 = LD32(a + 4);
+        r6 = LD32(a + 8);
+        r7 = LD32(a + 12);
+        u32 t = LD32(a + 16);
+        SP = a + 20;
+        RETURN(t);
+    }
+}
+#undef SAVE
+#undef LOAD
+
+/*
+ * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in r0,
+ * and LR is kept as GUEST_CALL keeps it
+ */
+static void e_isIdMatch_typed(u32 id) {
+    R0 = id;
+    u32 return_address = LR;
+    run(L_e_isIdMatch);
+    LR = return_address;
+}
+
+/*
+ * e_isIdMatch(r0 = id) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ */
+Next e_isIdMatch(void) {
+    e_isIdMatch_typed(R0);
+    return DONE;
+}

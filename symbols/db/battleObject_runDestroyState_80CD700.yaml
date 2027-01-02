@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: git log -1 --format=%h -S'Next sub_80CD700(' -- cport/src/game
   result: 6acee8792
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: battle_objectFrameUpdate dispatches per-frame state handlers, and this function is the destroy
     branch that sets CUR_STATE_DESTROY at the end.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD700|battleObject_runDestroyState_80CD700'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -29,8 +29,8 @@ evidence:
     calls the blink step, dispatches destroy events, and removes the panel reserve before setting the
     destroy state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
-readable_c: cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
+readable_c: cport/src/game/battle/objects/bombs_and_mines.c
 open_questions:
 - Exact meaning of the flag tests on 0x8000 and 0x300000 and of the blink step return values.
 sources:

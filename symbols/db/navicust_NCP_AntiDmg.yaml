@@ -20,7 +20,7 @@ evidence:
   detail: The assembly sets r0 to 0, r1 to 7 and r2 to 0x3d, then calls SetCurPETNaviStatsByte. The C names these
     as ANTI_DMG_STATS_ARG0, ANTI_DMG_STATS_FIELD and ANTI_DMG_STATS_VALUE, and the code matches.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_AntiDmg' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -29,14 +29,14 @@ evidence:
     the PET. That supports writing 0x3D into the selected navi's stats, though the context does not state that the
     second argument is the offset.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: applyNavicustPrograms_813C684 is confirmed to run the handler for each active program, so this routine
     runs only while the program is active. The anti-damage effect is inferred from the name and is not confirmed
     by the context.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

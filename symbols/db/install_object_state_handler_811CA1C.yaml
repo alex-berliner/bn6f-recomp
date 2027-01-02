@@ -23,7 +23,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-101418);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/overworld/jack_in_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 76' --file inbox_farm_76.c install_object_state_handler_811CA1C
 - method: difftest
   date: '2026-10-11'
@@ -68,7 +68,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/overworld/jack_in_sprites.c
 coverage:
 - maps
 - menus2
@@ -110,7 +110,7 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 15 calls, ram eStructArr2008450, eStructArr2008450+0x58, eStructArr2008450+0xb0, eStructArr2008450+0x108
     (stride 0x58)'
-  - 'r5: readable: install_object_state_handler(u32 obj_ptr) in cport/src/game/asm32_8119438.c'
+  - 'r5: readable: install_object_state_handler(u32 obj_ptr) in cport/src/game/overworld/jack_in_sprites.c'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

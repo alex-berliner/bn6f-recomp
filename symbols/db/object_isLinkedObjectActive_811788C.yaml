@@ -23,7 +23,7 @@ evidence:
   detail: The C returns 0 when sprite_playAnimationFrameSfx returns 0. Otherwise it subtracts 0x90, gets
     the battle object with battleObject_getByIndex_813B780, and returns whether LD8 at object+1 is nonzero.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811788C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -32,13 +32,13 @@ evidence:
     loads the byte at [r0,#1], and sets r2 to 1 only if that byte is nonzero. The result is returned in
     r0.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only caller shown is object_updateSpriteAnimState, which is a per-frame update. Nothing
     in the context says what header byte 1 means.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 open_questions:
 - The meaning of byte offset 1 in the battle object descriptor is not given, so the word active is an
   inference.

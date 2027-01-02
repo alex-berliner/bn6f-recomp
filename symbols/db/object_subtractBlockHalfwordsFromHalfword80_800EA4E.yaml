@@ -35,12 +35,12 @@ evidence:
     each halfword from r1 and storing 0. Halfword +0x8E is then set to 0. beq and bmi go to loc_800EA82,
     which stores 1 at +0x80 and +0x82. Otherwise r1 is stored at +0x80.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: It loads 0x301FE and calls object_clearFlag2, then stores 0 to byte 0 of the block at [r5+0x54].
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EA4E' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
 - method: caller-analysis
@@ -48,13 +48,13 @@ evidence:
   detail: The loop runs offsets 0x82 up to but not including 0x8C, subtracting and clearing five halfwords,
     and then +0x8E is zeroed.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The beq and bmi after cmp r1, #0 send a zero or negative result to the path that writes 1 to
     +0x80 and +0x82. A positive result is stored at +0x80.'
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

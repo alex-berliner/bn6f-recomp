@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
     10 more bn6f files)' --file leaves_farm_1.c sub_813D62C
 - method: difftest
@@ -57,7 +57,7 @@ evidence:
   detail: rfu_tryInitLink writes 0 to byte 0x200BC55 through this function after a failed link initialization, so
     the byte is part of the RFU link state.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D62C|rfu_setLinkStatusByte_813D62C' bn6f | grep
     -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
@@ -66,13 +66,13 @@ evidence:
   detail: The function loads the fixed struct base, stores the low byte of r0 at offset 5, and returns the base
     in r1. It does nothing else.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The assembly loads r1 with eS200BC50, does strb r0 to [r1,#0x5], and pops pc. r1 is not restored, so it
     still holds the base address on return. The readable C comment saying r1 is left unused is wrong on this point.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D62C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -81,7 +81,7 @@ evidence:
     being reset. sub_813DADC stores a link status code, which supports the link status role. Both neighbours are
     inferred, so the role is only probable.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -142,7 +142,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm37_0.c
+readable_c: cport/src/game/net/link_callbacks.c
 coverage:
 - battle
 - battles1

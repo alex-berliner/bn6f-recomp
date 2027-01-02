@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261009-014533);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 11' --file leaves_farm_11.c objStepFinishSetState4_802BE0C
 - method: difftest
   date: '2026-10-09'
@@ -72,7 +72,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9c862a66
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/chip_select_list_screen.c
 coverage:
 - battles1
 - story2

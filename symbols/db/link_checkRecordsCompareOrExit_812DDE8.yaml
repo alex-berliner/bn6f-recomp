@@ -39,13 +39,13 @@ evidence:
     2 branches to loc_812DEF6 (return), and 4 needs +0xA not above 0x14C. After e_compareLinkStates, both
     the 0/1 path and the 2 path reach loc_812DEC2, which calls IsButtonPressed(JOYPAD_B).
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: Result 1 returns and result 4 calls submenu_setState1cAndRunScript_812ED58. The copy of r5+0x2A
     clears bit 15. Bit 8 with a zero jump offset runs chatbox script call 8 and returns.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812DDE8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
@@ -53,19 +53,19 @@ evidence:
   detail: Each record must match link state +0x1C and +0xA. Type 8 at +8 passes, type 4 passes if +0xA
     is at most 0x14C, type 2 returns, and any other type goes to the B button check.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: For compare results 0 to 2 it sets r5+2 = 0x24, r5+0x16 = 0 and r5+0x10 = 4. For 0 or 1 it then
     sets r5+0x10 to 3 (4 if r5+0x26 is 8) and r5+0x26 = 0x10.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: At loc_812DEC2 a JOYPAD_B press plays SOUND_EXIT_SUBMENU, starts fade (0xC, 0x10) and resets
     r5 and record fields.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 open_questions:
 - The meaning of the record types 2, 4 and 8 and of the e_compareLinkStates results is not shown.
 sources:

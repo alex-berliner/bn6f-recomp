@@ -28,7 +28,7 @@ evidence:
     counters. Each passing panel is stored as (row << 4) | column at obj + 0x68 + count, which matches
     the strb into [r7,r6].
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E29F8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,20 +36,20 @@ evidence:
   detail: The filter words come from ExtraVars pointer plus alliance * 8, at offsets 4 and 8. The assembly
     loads these into r2 and r3 before the loop, and the C reads them the same way.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The count is stored at oBattleObject_ExtraVars+4, which matches the final str r6 in the assembly.
     The return value is required_flags, which stays in r2 because the call wrapper preserves it through
     push and pop.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee object_checkPanelParameters is confirmed as a panel flag test returning 1 or 0. The
     C and assembly both branch on its r0 result in the same way.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 open_questions:
 - The meaning of the flag masks and of the panel grid bounds is not given in the context, so the exact
   target (for example, panels the object can move to) is unconfirmed.

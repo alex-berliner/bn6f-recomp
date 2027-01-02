@@ -28,13 +28,13 @@ evidence:
     feeds sprite_setFlip, CUR_STATE_UPDATE is stored, and object_syncToRelatedArmPosition is called last.
     t4_0x89_80E9AF0 refers to this function.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls sprite_load, sprite_loadAnimationData and sprite_noShadow, then ORs 0x02
     into the header flags.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9B14' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,13 +42,13 @@ evidence:
   detail: The result of battle_getEnemyAiClass is stored in CurAnim and CurAnimCopy and is still in r0
     for sprite_setAnimation.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It then updates the sprite, applies object_getFlip through sprite_setFlip, writes CUR_STATE_UPDATE
     and calls object_syncToRelatedArmPosition. The referrer t4_0x89_80E9AF0 is an arm attached object.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

@@ -33,7 +33,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261012-162936);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
     m3old'' --file inbox_farm_m_m3old.c sub_80CE1D6'
 - method: difftest
@@ -68,12 +68,12 @@ evidence:
     MaxHP when Damage is zero. It then plays SOUND_UNK_8A and spawns effect 6 at the target position. In later phases
     it counts the timer down to zero and writes CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80CE178 calls it as one of the two action handlers, so it is the healing action of the object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE1D6|battleObject_healTargetThenDestroy_80CE1D6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -98,7 +98,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/roll_heal_and_throws.c
 coverage:
 - story9
 open_questions:

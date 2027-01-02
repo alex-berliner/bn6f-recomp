@@ -27,12 +27,12 @@ evidence:
   detail: The whole body is `push {lr}` / `pop {pc}`. The only listed referrer is object_behaviorDispatch,
     which calls handlers through a jump table.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/emotion_scene_sprites.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The whole body is push {lr} then pop {pc}. The readable C body is empty.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/emotion_scene_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D0A8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: object_behaviorDispatch refers to it, and that function tail-calls handlers from a jump table.
     This supports reading it as a no-op behavior handler.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/emotion_scene_sprites.c
 open_questions:
 - Which behavior selector value, if any, reaches this routine.
 sources:

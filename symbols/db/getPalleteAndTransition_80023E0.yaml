@@ -17,7 +17,7 @@ evidence:
   detail: main_ runs this once per frame in its main loop, so it is part of the regular screen update. The name
     fits the work it does, though the spelling Pallete is a typo for Palette.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/palette_transforms.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'getPalleteAndTransition_80023E0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/main.s'
 - method: assembly-reading
@@ -28,13 +28,13 @@ evidence:
     as a destination, with a count from the colour-count byte. The count is shifted left by 5, which means 32 bytes
     per row.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/palette_transforms.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The routine is read from byte_8002450 by priority. Entries 0 and 1 point to palette_addOrSubtractColor
     and entries 2 and 3 point to palette_fadeTowardWhiteOrBlack, so the slots are fade and colour-shift effects.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/palette_transforms.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -64,7 +64,7 @@ evidence:
     then: after(u32(iPallete3001750)) == u32(byte_3001550) and after(u32(iPallete3001750 + 256)) == u32(byte_3001550
       + 256) and after(u32(iPallete3001750 + 508)) == u32(byte_3001550 + 508)
     round: 2
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/engine/palette_transforms.c
 open_questions:
 - What the individual palette slots belong to (fades for screens, sprites or text), and what the table at unk_200F388
   holds, is not in the context.

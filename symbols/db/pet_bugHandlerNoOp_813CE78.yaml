@@ -20,12 +20,12 @@ evidence:
   detail: The whole body is `push {lr}` followed by `pop {pc}`. Its only listed referrer is pet_processPETNaviStatSlots_813CBCC,
     which is described as dispatching through the table byte_813CC18.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is only push {lr} followed by pop {pc}, with no reads, writes or calls.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE78' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -33,7 +33,7 @@ evidence:
   detail: The only listed referrer is pet_processPETNaviStatSlots_813CBCC, which is confirmed and is described
     as a NaviCust bug dispatch that calls entries of byte_813CC18.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - The context does not show which table slots point to it.
 sources:

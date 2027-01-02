@@ -23,13 +23,13 @@ evidence:
   detail: mov r0,#4; strb r0,[r5,#2]; bl navicust_getCellProgramId; then returns. The only listed caller
     is e_waitChatboxThenFadeOut.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is only a store of 4 to [r5,#2] followed by a call to navicust_getCellProgramId
     and a return.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8136BDC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The context does not show what the byte at +2 means. The readable C's reading of r5 as a Navi
     Cust cell is not supported by the assembly or by the caller e_waitChatboxThenFadeOut.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

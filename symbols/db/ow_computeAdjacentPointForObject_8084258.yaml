@@ -17,7 +17,7 @@ evidence:
   detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_8084258(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
@@ -26,13 +26,13 @@ evidence:
     indexed by r0. It adds that offset to Y for orientations 0 and 2, and to X otherwise. It then subtracts 16 from
     X and adds 16 to Y, and returns x in r0 and y in r1.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The listed caller loc_80841F4 calls this routine. That caller has no description, so the use of the returned
     point is not confirmed.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8084258|ow_computeAdjacentPointForObject_8084258'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
@@ -64,7 +64,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/dat21.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - What the returned point is used for, such as a sprite or cursor anchor, and what the table index represents.
 sources:

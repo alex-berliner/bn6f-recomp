@@ -42,13 +42,13 @@ evidence:
     ldr r0, [r0,r1]; bx r0 calls one of the seven entries at off_812B858. The state and substate are read again
     after the handler, before battle_runFrameUpdate. A second eStruct200BC30_getJumpOffset00 call gates battleObject_setupCustomChipCursorState_803C59C.'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The bar is drawn only when eStruct200BC30_getJumpOffset00 returns 8, and not when r5+2 is 0x14 and r5+3
     is 4. The same state test after the handler skips battle_runFrameUpdate(0x12).
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B80C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -56,12 +56,12 @@ evidence:
   detail: r5+2 is used as a byte offset into the table at off_812B858, and the entry is called. A second nonzero
     result from the getter leads to the cursor call with 0xDA and 2.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: HandleCommMenu81291E8, a confirmed comm menu dispatcher, refers to this function.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

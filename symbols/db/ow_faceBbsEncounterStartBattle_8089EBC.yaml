@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_8089EBC(' -- cport/src/game
   result: f8202096
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     +0x18, then calls the BBS flag setter, looks up the encounter entry for the map group, and calls req_setFourParams.
     It finishes by playing sound 0x19B and setting its state byte to 1.
   refs:
-  - cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is one of three handlers in the jump table cutsceneControllerStateHandlers_8089EB0, which
     selects a handler by the controller's state byte.
   refs:
-  - cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089EBC|ow_faceBbsEncounterStartBattle_8089EBC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s'
-readable_c: cport/src/game/dat23.c
+readable_c: cport/src/game/overworld/player_spin_steps.c
 open_questions:
 - The exact meaning of the encounter parameter table byte_8089F10 and of the BBS request block contents.
 sources:

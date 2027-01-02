@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 8b1ec2f0f; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
   reproduce: git log -1 --format=%h -S'Next sub_80D4228(' -- cport/src/game
   result: 8b1ec2f0f
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: The phase dispatcher battleObject_dispatchPhaseUnlessTimeStop_80D41FC calls this function, which
     fits a helper that starts a phase.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4228|battleObject_startTimedPhase_80D4228'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,8 +27,8 @@ evidence:
   detail: It sets CurAnim to 4, loads a timer from the first byte of the ExtraVars parameter block doubled
     into Timer2, resets two ExtraVars words to 1, and writes phase 4 into CurPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
-readable_c: cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
+readable_c: cport/src/game/battle/objects/musical_instruments.c
 open_questions:
 - The meaning of phase 4 and of the two ExtraVars words is not stated in the context.
 sources:

@@ -27,13 +27,13 @@ evidence:
     while r0 < 0x3C, doing ldrh, strh and add r2, r2, r1. After the loop, str r2, [r7,r3] writes the sum.
     str 0x40 to [r5,#0x34], str 0 to [r5,#0x40] and [r5,#0x3c]. The only caller listed is link_tickModeAndMatchPartner.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: There are two ZeroFillByWord calls of size 0x40. The loop runs offsets 0 to 0x3A in steps of
     2, adding each halfword, and then stores the sum at offset 0x3C.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81317A8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -41,12 +41,12 @@ evidence:
   detail: The last stores write 0x40 to r5+0x34 and 0 to r5+0x40 and r5+0x3C. The readable C does the
     same.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The link_ prefix rests mainly on the caller sub_8130B30, whose own entry is only a hypothesis.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

@@ -27,13 +27,13 @@ evidence:
     lsl #0x10 gives 0xFFFC0000, stored at +0x74. mov r0,#1, lsl #0xF gives 0x8000, stored at +0x78. bl
     sub_809F904, whose known meaning is: clears the byte at +0x19 of the object in r5 and returns 0.'
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r7 is loaded from the toolkit's CutsceneStatePtr. mov 4, neg, lsl 16 gives 0xFFFC0000 for +0x74,
     and mov 1, lsl 15 gives 0x8000 for +0x78.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061408' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SkyTown/data.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: It then calls sub_809F904, a probable neighbour described as clearing byte +0x19 of the NPC
     object in r5 and returning 0. No callers are known, so the purpose of the two words is not shown.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 open_questions:
 - No callers are listed. The context does not show what the words at +0x74 and +0x78 or the byte at +0x19
   control.

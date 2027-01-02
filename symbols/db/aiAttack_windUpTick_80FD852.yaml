@@ -31,7 +31,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_80FD852
 - method: difftest
@@ -65,7 +65,7 @@ evidence:
   detail: sub_80FD718 dispatches the AI attack-script steps, and this function is one of its handlers, so it is
     a per-frame step of an attack script.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD852|aiAttack_windUpTick_80FD852' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -75,13 +75,13 @@ evidence:
     sets the caster's CurAnim to 9, and calls sub_80C82A8 to spawn the hit. It then plays sound 0x17E and loads
     StepTimer from a per-tier byte table.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: On later calls it decrements StepTimer and, when it reaches zero, sets HitElement to 0x18. This matches
     a wind-up delay followed by the hit becoming active.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -103,7 +103,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/blastman_ai.c
 coverage:
 - battlesweep
 - story7

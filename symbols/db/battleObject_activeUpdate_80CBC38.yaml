@@ -28,13 +28,13 @@ evidence:
     Then battleObject_dispatchActionHandler_801B394 gets off_80CBC8C, followed by object_updateSprite
     and object_presentCollisionData.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_panel.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly stores HP into ExtraVars+4 and compares it with the old value. On a change it writes
     1 to ExtraVars and 0x14 to Timer2.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_panel.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CBC38' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,13 +42,13 @@ evidence:
   detail: Outside time stop, Param2 equal to 1 or a nonzero result from battle_isBattleOver leads to strh
     of 0 into HP. Param1 zero or nonzero picks one of the two hit routines.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_panel.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: off_80CBC8C has nine handlers and is passed to battleObject_dispatchActionHandler_801B394, followed
     by object_updateSprite and object_presentCollisionData.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_panel.c
 open_questions:
 - Which object this is in game terms. It is referred to by t3_0x3e_80CBB44, described as a linked barrier
   panel object dispatcher, and the C file marks it as unreachable.

@@ -703,7 +703,7 @@ FN_DEF = re.compile(r"^static\b[^;{}()=]*?\b(\w+)\s*\([^;{}]*\)\s*\{", re.M)
 
 
 def sources(game: Path, include: Path) -> list[Path]:
-    out = sorted(game.glob("*.c"), key=lambda p: -p.stat().st_size)
+    out = sorted(game.rglob("*.c"), key=lambda p: -p.stat().st_size)
     return out + ([include / SHARED] if (include / SHARED).exists() else [])
 
 
@@ -1598,7 +1598,7 @@ def with_sizes(s: Solution, game: Path) -> dict[tuple, str]:
     out: dict = dict(s.type)
     sizes = {**s.m.sizes, **m_sizes(), **{r.type: r.size for r, _ in s.records}, **SCALARS}
     stride = {r.type: r.stride for r, _ in s.records}
-    words = set(re.findall(r"[A-Za-z_]\w*", "\n".join(sp.blank(p.read_text(errors="replace")) for p in game.glob("*.c"))))
+    words = set(re.findall(r"[A-Za-z_]\w*", "\n".join(sp.blank(p.read_text(errors="replace")) for p in game.rglob("*.c"))))
     for n, t in s.type.items():
         out["size", t] = sizes.get(t)
         if n[0] == "a" and n[1] not in s.m.data:

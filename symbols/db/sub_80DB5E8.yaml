@@ -31,7 +31,7 @@ evidence:
     The free path writes 0 to the word pointed to by ExtraVars+4 if Param2 is nonzero, then clears the region and
     calls object_freeCollisionData and object_freeMemory.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: r0 = 0x1A or 0x56 by Param2 is compared with the CurAction of RelatedObject1; bne goes to loc_80DB64A,
@@ -41,7 +41,7 @@ evidence:
     ExtraVars differs from PanelXY it calls object_setCollisionRegion with 1. The free path writes 0 through the
     pointer at ExtraVars+4 when Param2 is nonzero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: It calls object_removeCollisionData and object_spawnCollisionEffect. If Region is 0 and ExtraVars differs
@@ -53,7 +53,7 @@ evidence:
     if the result is nonzero. The free path writes 0 through the pointer at ExtraVars+4 when Param2 is nonzero.
     It then clears the region, frees the collision data and calls object_freeMemory.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: The code calls object_removeCollisionData and object_spawnCollisionEffect. It then tests CollisionData
@@ -63,7 +63,7 @@ evidence:
     loc_80DB64A writes 0 through the pointer at ExtraVars+4 if Param2 is nonzero, then clears the region, frees
     the collision data and calls object_freeMemory.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 open_questions:
 - The value object_setCollisionRegion leaves in r0 is not shown, so the outcome of the CurAction test on the region
   1 path is unknown. What actions 0x1A and 0x56 are, and what the word cleared through ExtraVars+4 holds, is also

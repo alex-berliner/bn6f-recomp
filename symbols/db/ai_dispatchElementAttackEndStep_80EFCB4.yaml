@@ -24,7 +24,7 @@ evidence:
     and calls the handler. The readable C does the same, with the table holding sub_80EFCD8 at offset 0 and ai_attackEndTimerTick
     at offset 4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFCB4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,13 +32,13 @@ evidence:
   detail: After the handler returns, the code loads ScratchVar, skips the write when it is null, and otherwise stores
     the halfword 2 at offset 0x20 of that object. The C sets the result to 2 in the same case.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The meaning of the field at +0x20 is not known from this context. Calling it a state is a guess, so the
     meaning only says it writes the value 2 there.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

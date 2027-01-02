@@ -19,7 +19,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: git log -1 --format=%h -S'Next sub_802669E(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -27,13 +27,13 @@ evidence:
   detail: The routine is structurally the same as sub_802667C but uses the table at byte_8026794 and passes
     the battle object (r5) to sub_80265FE instead of the check's r5 result.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller battle_beastJumpLockOn_8026554 dispatches to several sibling facing check routines,
     which suggests this is a variant with a different offset table.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802669E|battle_checkFacingPanelAllianceAlt_802669E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -43,13 +43,13 @@ evidence:
     pop {pc}. Nothing between the calls changes the results. The only listed referrer is battle_beastJumpLockOn_8026554,
     which dispatches by id to lock-on check routines.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads byte_8026794 into r0, calls battle_checkFacingOffsets, then calls battle_validateFacingPanelAlliance_80265FE
     with nothing in between, then returns.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802669E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -57,7 +57,7 @@ evidence:
   detail: The C passes the first call's r0 and r1, plus the object in r5, to the second call. battle_beastJumpLockOn_8026554
     refers to this function.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -80,7 +80,7 @@ evidence:
     then: out(r0) == result(battle_validateFacingPanelAlliance_80265FE, 0) and out(r1) == result(battle_validateFacingPanelAlliance_80265FE,
       1)
     round: 1
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/lock_on.c
 open_questions:
 - The contents of byte_8026794, and which lock-on id selects this routine, are not shown.
 sources:

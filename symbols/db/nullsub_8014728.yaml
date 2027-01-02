@@ -27,12 +27,12 @@ evidence:
   detail: The whole body is `mov pc, lr`. sub_801469C refers to it. That routine reads NaviStats byte 0x2C (Transformation)
     and calls the matching handler in a 25-entry table.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The whole body is `mov pc, lr`, and the C body is empty.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_8014728' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: sub_801469C is listed as referring to it. The context does not show which table slot or transformation
     uses it.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 open_questions:
 - Which table index or indices point to this routine is not shown.
 sources:

@@ -41,7 +41,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (5 attempt(s), run convert-20261011-001226);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 48' --file inbox_farm_48.c sub_8027FDC
 - method: difftest
   date: '2026-10-11'
@@ -88,13 +88,13 @@ evidence:
   detail: Only active chip entries with ID 0xA or 0xB trigger a search for a regular chip slot. The result is stored
     in selection byte 3, with 0xFF used when the result matches the search slot.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
 - method: caller-analysis
   date: '2026-12-18'
   detail: battle_initActiveChipEntries calls this during chip selection initialization. battle_findFirstRegularChipSlot
     supplies the replacement slot.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027FDC|battle_replaceSpecialChipSlotWithRegular_8027FDC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -105,7 +105,7 @@ evidence:
     4. Those tests only decide whether add r6,#1 runs. add r0,r0,byte_8028028[r6], then bl battle_findFirstRegularChipSlot.
     cmp r0,r6 replaces an equal result with 0xFF before strb r0,[r7,#3]. r6 is restored by the pop.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldrb r0, [r7,#3] goes to getLocOfActiveChips_8027E1C. The first byte of the result is compared with 0xA
@@ -113,13 +113,13 @@ evidence:
     Otherwise byte_802A81F is loaded, and a byte at [r7] of 8 or 4 does add r6, #1. r0 = table + byte_8028028[r6]
     goes to battle_findFirstRegularChipSlot. A result equal to r6 becomes 0xFF before strb r0, [r7,#3].'
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first byte of the entry returned by getLocOfActiveChips_8027E1C is compared with 0xA and 0xB, and
     any other value returns with no store.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027FDC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -127,13 +127,13 @@ evidence:
   detail: The search list is byte_802A817 when r6 is 10 or below 5, else byte_802A81F, with r6 raised by 1 if r7[0]
     is 4 or 8. The list is offset by byte_8028028[r6].
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The result of battle_findFirstRegularChipSlot is stored at r7+3, replaced by 0xFF when it equals r6. battle_initActiveChipEntries
     calls this while refreshing selection indexes.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

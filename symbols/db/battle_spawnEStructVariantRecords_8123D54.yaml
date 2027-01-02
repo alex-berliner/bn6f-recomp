@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003921);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c sub_8123D54
 - method: difftest
   date: '2026-10-09'
@@ -54,13 +54,13 @@ evidence:
   detail: The function tests r0 and loads one of two table pointers (byte_81233F0 or byte_81233F8), then tail-calls
     battle_spawnEStructRecordsFromTable_80465A0 with that pointer. It does no other work.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called from chipFolder_onEnter and from the chip-use submenu handler, both of which set up on-screen
     chip or label state. The callee is a table-driven spawner for E-struct records.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123D54|battle_spawnEStructVariantRecords_8123D54'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
@@ -70,7 +70,7 @@ evidence:
     it reloads r0 with byte_81233F8. It then branches to the bl to battle_spawnEStructRecordsFromTable_80465A0 with
     the table pointer in r0. The readable C has the same selection.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123D54' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -79,14 +79,14 @@ evidence:
     of (id, slot, param) entries and creates eStruct records. That matches a function that only chooses a table
     and hands it over.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The function takes no other input and returns nothing useful, so the name should describe the table choice
     and the spawn, as the proposed name does. The callers do not show what selector values they pass, so the exact
     meaning of the two tables is not confirmed here.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -152,7 +152,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/chip_folder_menu.c
 coverage:
 - battles1
 - fuzz

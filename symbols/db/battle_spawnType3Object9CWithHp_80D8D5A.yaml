@@ -26,13 +26,13 @@ evidence:
     r4 to Alliance, then orr 0x14 into the byte at oObjectHeader_Flags. The readable C notes that this
     is marked as unreachable dead code. The listed caller is sub_80074DE.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly moves r5 to r0 after object_spawnType3, which sets the zero flag, and skips all
     writes when it is zero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8D5A' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The stores go to PanelX, PanelY, HP, MaxHP and Alliance, followed by an OR of 0x14 into the
     header flags byte. The C comment marks the function as unreachable dead code.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
 open_questions:
 - The context does not show what object 0x9C is.
 sources:

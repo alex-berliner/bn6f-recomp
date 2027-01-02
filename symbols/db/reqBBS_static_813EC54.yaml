@@ -20,7 +20,7 @@ evidence:
   detail: The assembly loads 0xC and 0x10 into r0 and r1, then calls SetScreenFade. The C names these constants
     as the close fade mode and speed.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_static_813EC54' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
@@ -28,19 +28,19 @@ evidence:
   detail: The assembly stores 8 through r5 with strb, and the C names this value REQBBS_STATE_CLOSING. The state
     value 8 meaning closing is inferred from that name, not from a confirmed state table.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The assembly passes SOUND_UNSELECT_68 to PlaySoundEffect, which is a confirmed wrapper, so the sound is
     an unselect or cancel cue.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller reqBBS_static_813EC10 handles B presses, which fits this being a back or leave step, though
     the caller summary does not name this function specifically.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 open_questions:
 - Which menu choice triggers this path, and what state 8 does in the caller's state machine.
 sources:

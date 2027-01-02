@@ -31,13 +31,13 @@ evidence:
     r1. object_isValidPanel describes a 1-based 6x3 grid, so (2,2) and (5,2) are the centres of columns 1-3 and
     4-6.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It loads the byte at r5+0x16, doubles it and reads two bytes from byte_81064D8 (2,2,5,2) into r0 and r1.
     These are the middle panels of the two 3x3 halves of the 6x3 field.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81064C4' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: Both neighbours only refer to it, and the one that installs a panel choose callback fits its use as a
     panel chooser. The meaning rests on the code itself.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

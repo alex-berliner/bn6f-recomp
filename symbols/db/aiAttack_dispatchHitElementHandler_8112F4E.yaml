@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_8112F4E(' -- cport/src/game
   result: 21a582d5
 - method: assembly-reading
@@ -18,18 +18,18 @@ evidence:
   detail: The function loads the attack's HitElement byte from the attack vars (r7), indexes a four-entry
     table of handler addresses with it, and calls the chosen handler through bx r1.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only caller is ai_8113038, which advances a battle object's attack state each frame. The
     table entries are ai_stepPanelAttack, ai_attackState_SetupSpecial_8112FBA, ai_repeatQueuedAttackTick
     and ai_8113038, all attack state routines, so this is the per-element attack dispatcher.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8112F4E|aiAttack_dispatchHitElementHandler_8112F4E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/battle/enemies/gunner_ai.c
 open_questions:
 - The exact meaning of each hit element value (which element maps to which handler) is not in the context.
 sources:

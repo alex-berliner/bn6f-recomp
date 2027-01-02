@@ -33,7 +33,7 @@ evidence:
   detail: The assembly loads PanelX from the object and the row from ExtraVars+0x13. It then picks an 8-byte required/forbidden
     flag pair from byte_80D29E4 using Alliance shifted left by 3, and passes them to object_checkPanelParameters.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D29BA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,13 +41,13 @@ evidence:
   detail: After the call, if r0 is zero the C sets panel_x to 0, so the function returns either the tested column
     or 0, plus the row. This matches the summary's 'returns that panel or 0'.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee object_checkPanelParameters is confirmed as a panel-state test, and its caller object_setMovePanelAndAction
     (probable) stores the returned panel into PanelX/PanelY, which fits a move-validation role.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -27,20 +27,20 @@ evidence:
     it stores 0xC to CurAction and halfword 0 to CurPhaseAndPhaseInitialized. The referrer is object_chipNameOverlayDispatch,
     which branches on CurAction through off_80E820C.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb of PhaseInitialized guards the call. r2 is loaded from Element, and r6 is the word at oBattleObject_DamageAndStaminaDamageCounterDisabler
     plus the Z16Save halfword. strb then writes 4 to PhaseInitialized. If Param2 is zero, strb writes
     0xC to CurAction and strh writes 0 to CurPhaseAndPhaseInitialized. Otherwise the function just returns.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly tests PhaseInitialized, loads r2 from Element and r6 from +0x2C plus Z16Save, calls
     sub_80E8396 and stores 4. The callee entry (probable) says it spawns a type-4 object with id 0x6E.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E821C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -48,7 +48,7 @@ evidence:
   detail: When Param2 is zero, it stores 0xC to CurAction and a zero halfword to CurPhaseAndPhaseInitialized.
     object_chipNameOverlayDispatch refers to it, and the C comment marks it as unreachable dead code.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 open_questions:
 - The C file says symbols/coverage-exclude.tsv marks this function unreachable. What the spawned 0x6E
   object does is not shown.

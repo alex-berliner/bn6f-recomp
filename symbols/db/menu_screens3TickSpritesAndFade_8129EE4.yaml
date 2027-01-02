@@ -23,7 +23,7 @@ evidence:
   detail: 'The assembly matches the C: three update calls, then bl IsScreenFadeActive, then beq returns
     when Z is set, otherwise strb 4 to [r5,#1] and strb 0 to [r5,#2].'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129EE4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -31,25 +31,25 @@ evidence:
   detail: IsScreenFadeActive compares the fade slot's active flag with 1, so Z set means the fade is still
     running. The state advances when Z clears, which is when the fade check passes.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The confirmed sprite_drawIfFlagSet_812B504 draws only when bit 0x10 of [r5+0x1B] is set, which
     fits passing the state object in r5.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The confirmed entity_runAllUpdateHandlers_80465BC calls per-record update handlers each frame,
     which matches the per-frame entity tick in the C.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller menu_screens3Dispatch selects a step handler by the state byte, so writing 4 here
     moves the screen to its next step.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 open_questions:
 - The exact meaning of states 4 and 0 for the menus3 screen, and which fade outcome triggers the state
   change.

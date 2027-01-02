@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
   reproduce: git log -1 --format=%h -S'Next sub_80BD834(' -- cport/src/game
   result: 524760e34
 - method: caller-analysis
@@ -24,7 +24,7 @@ evidence:
   detail: battle_dispatchCurPhase tail-calls this as the phase-specific handler selected by oBattleObject_CurPhase,
     so it is one phase of a battle object's state machine.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD834|battleObject_tickPanelHoldPhase_80BD834'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -34,7 +34,7 @@ evidence:
     it decrements Timer and, when it reaches zero, calls object_isCurrentPanelSolid on the object's panel. A solid
     panel sets CurAction to the wait-anim action, while a non-solid panel moves the phase to teardown (4).
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -64,7 +64,7 @@ evidence:
     then: after(BattleObject(r5).Timer) == 0 and (changed(BattleObject(r5).CurAction) or changed(BattleObject(r5).CurPhase)
       or changed(BattleObject(r5).PhaseInitialized) or changed(BattleObject(r5).CurState))
     round: 3
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/twin_leaders.c
 open_questions:
 - The exact action this phase represents (for example a landing or sinking step) is not shown, and the meaning of
   the 4-frame hold is only inferred from the timer.

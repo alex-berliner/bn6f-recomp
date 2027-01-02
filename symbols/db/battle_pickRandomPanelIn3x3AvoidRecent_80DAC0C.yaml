@@ -33,13 +33,13 @@ evidence:
     else the list of all passing panels. The index is GetPositiveSignedRNG modulo the count, and the result
     is split into r0 = byte & 7 and r1 = byte >> 4.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/corn_fiesta_shots.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The offset table byte_80DACC0 lists nine (dx, dy) pairs, the centre and its eight neighbours,
     ended by 0x7F.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/corn_fiesta_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAC0C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
   detail: Each panel passing object_checkPanelParameters goes into an all-valid list. It also goes into
     a preferred list if its x | y << 4 byte matches none of the three bytes at ExtraVars+0xC.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/corn_fiesta_shots.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It takes GetPositiveSignedRNG modulo the count of the preferred list, or of the all-valid list
     if the preferred one is empty, and unpacks the chosen byte into X and Y.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/corn_fiesta_shots.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

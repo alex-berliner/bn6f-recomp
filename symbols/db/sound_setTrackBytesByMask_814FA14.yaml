@@ -45,26 +45,26 @@ evidence:
     r7 to +0xB, strb r6 to +0xD, ORs in 0x0C, and advances by 0x50. sound_800065A puts this function in a queued
     sound request as its handler.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C and assembly agree on the guard check, the count at +8, the table at +0x2C, the 0x50 stride, the
     mask and active bit tests, and the three byte writes.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FA14' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: While walking the table the guard word is set to 'Smsh' plus 1 and then restored to 'Smsh'.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: sound_800065A queues a sound request that carries this function as its handler, which supports the sound
     prefix. The context does not show what the two bytes control.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -17,7 +17,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c
     battle_spawnCollisionForObject_80CB0AE
 - method: difftest
@@ -59,7 +59,7 @@ changes:
   what: rename sub_80CB0AE -> battle_spawnCollisionForObject_80CB0AE
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/diveman_attacks.c
 coverage:
 - battle
 - battlesweep

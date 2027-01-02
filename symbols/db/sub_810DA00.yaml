@@ -29,7 +29,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-095723);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 6' --file inbox_farm_old_6.c
     sub_810DA00
 - method: difftest
@@ -63,7 +63,7 @@ evidence:
   detail: sub_810D998 runs the battle enemy AI state machine and invokes this function as one of its per-state steps,
     so it is an AI decision step rather than a rendering or input routine.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DA00|aiProbeForward_810DA00' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -73,13 +73,13 @@ evidence:
     sub_8109708 with the panel coordinates and ExtraVars+4. A nonzero result writes script 0x0C, and a zero result
     clears SubState and writes script 0x08.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The callee sub_8109708 is described as a panel lookup relative to the object's position, which fits a
     walkability or occupancy test on the panel ahead.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on story4 (first executed at game frame 14365; null deterministic): return:0: oam@14369
@@ -149,7 +149,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/battle/enemies/old_stove_ai.c
 coverage:
 - battlesweep
 - story4

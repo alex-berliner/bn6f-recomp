@@ -45,13 +45,13 @@ evidence:
     A zero return from object_createCollisionData leads to object_freeMemory; otherwise the state word is set to
     CUR_STATE_UPDATE.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: PanelX is set to 7 and PanelY comes from byte_80DFA10, which holds only 1, 2 and 3, indexed by a random
     value. The XVelocity table byte_80DFA00 holds three negative words indexed by +0x61.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF930' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -59,13 +59,13 @@ evidence:
   detail: The byte at +0x60 indexes the animation table, the damage table byte_80DFA24 and the collision flag table
     byte_80DFA30. If object_createCollisionData returns 0 the object is freed, otherwise the state is set to CUR_STATE_UPDATE.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Through the pointer at ExtraVars+4, if the halfword at +0x26 divided by the one at +0x24 is at least 2,
     a random entry of byte_80DFA48 replaces +0x60 unless that entry is 0xFF.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

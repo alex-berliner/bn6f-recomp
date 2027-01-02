@@ -17,7 +17,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: git log -1 --format=%h -S'Next sub_80C2AF8(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -25,13 +25,13 @@ evidence:
   detail: It indexes a three-entry handler table by oBattleObject_CurAction and calls it through a register jump,
     then calls object_updateSpriteTimestop and sub_80C2F84 in order.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80C2A9C tail-calls it after setup, and the per-frame router t1_0x3d_80C2A78 refers to it, which fits
     a per-frame update.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2AF8|battleObject_runCurActionAndTickSprite_80C2AF8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -40,7 +40,7 @@ evidence:
   detail: The table holds object_dispatchPhaseAction, sub_80C2BE6 and battleObjectStartSelfDestruct, so each entry
     is an action-level handler and the function is a generic per-frame tick.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -67,7 +67,7 @@ evidence:
   - when: '1'
     then: calls(battleObject_applyTimerGreyShader_80C2F84) == 1
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/delta_ray.c
 open_questions:
 - What sub_80C2F84 does beyond the shader colour and timer is not described in the context.
 sources:

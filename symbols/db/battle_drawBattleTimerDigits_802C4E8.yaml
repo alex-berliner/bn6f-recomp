@@ -39,7 +39,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c
     sub_802C4E8
 - method: difftest
@@ -73,13 +73,13 @@ evidence:
   detail: The function converts r0 to BCD with memory_bcd_8000D84, clamps it to 9:59:99, then blits five
     two-tile digits through blitTileBlockToRowBuffer_802C4B6.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its caller sub_802BE36 is a per-frame tick for a battle object that bumps a progress counter,
     which suggests a timer that is redrawn each frame.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802C4E8|battle_drawBattleTimerDigits_802C4E8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -100,7 +100,7 @@ changes:
   what: rename sub_802C4E8 -> battle_drawBattleTimerDigits_802C4E8
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/chip_select_list_screen.c
 coverage:
 - battles1
 - battles2
@@ -146,9 +146,9 @@ signature:
   - 'contract (lifter, refined): may read r0 r1; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1'
   - 'r0: captures: 40 calls, int 0x2a7, 0x2b1, 0x46c'
-  - 'r0: readable: draw_timer(u32 time) in cport/src/game/asm03_0_80299B6.c'
+  - 'r0: readable: draw_timer(u32 time) in cport/src/game/battle/chip_select_list_screen.c'
   - 'r1: captures: 40 calls, int 0x0'
-  - 'r1: readable: draw_timer(u32 palette) in cport/src/game/asm03_0_80299B6.c'
+  - 'r1: readable: draw_timer(u32 palette) in cport/src/game/battle/chip_select_list_screen.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

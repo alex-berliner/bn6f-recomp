@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
   reproduce: git log -1 --format=%h -S'Next sub_80C3100(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
@@ -28,19 +28,19 @@ evidence:
   detail: The code loads a 0x14 frame timer on first entry, counts it down, and only proceeds when it runs out.
     It then writes animation 0xE and the next action value 4.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: When attack kind equals 2, it checks a variant value (0 or 0x19 and up spawn, 1 to 0x18 do not) and calls
     spawn_t1_0x5_tempAttackObject_80B8E30 with packed parameters.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_80C30C2, which is an action handler that passes the battle object in r5,
     so this is one step of a battle object action sequence.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3100|battleObject_waitThenSpawnTempAttack_80C3100'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -70,7 +70,7 @@ evidence:
     then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == (BattleObject(r5).ExtraWord6c == 2 and (BattleObject(r5).ExtraWord70
       == 0 or signed(BattleObject(r5).ExtraWord70,32) >= 0x19))
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/number_ball.c
 open_questions:
 - The meaning of the attack kind and variant values, and which attacks use them, is not shown in the context.
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''spawns a temporary

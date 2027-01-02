@@ -45,13 +45,13 @@ evidence:
     compares each actor's panel with the r5 panel saved on the stack. ble keeps the earlier actor on a
     tie, and r7 (initially 0) is returned.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop runs four times over BattleActors + alliance * 0x10. It filters on a null slot, byte
     +8, actor type 0 to 2 and two flag masks (0x800 and 0x200 in the C).
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8114316' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -59,7 +59,7 @@ evidence:
   detail: It compares calcDistSqToPoint results against the r5 panel and replaces the best only when the
     new distance is strictly smaller. It returns r7, which starts at 0.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

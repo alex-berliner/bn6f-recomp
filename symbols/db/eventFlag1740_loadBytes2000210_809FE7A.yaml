@@ -30,13 +30,13 @@ evidence:
     the flag is clear. r3 = byte_2000210, then ldrb r1,[r3,#4], ldrb r2,[r3,#5] and ldrb r3,[r3,#2]. There
     is no store before pop {r4-r7,pc}.
   refs:
-  - cport/src/game/asm28_1.c
+  - cport/src/game/overworld/mystery_data.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: After TestEventFlagFromImmediate with EVENT_1740, 'beq' skips to the pop. Otherwise r3 points
     to byte_2000210 and offsets 4, 5 and 2 are loaded into r1, r2 and r3.
   refs:
-  - cport/src/game/asm28_1.c
+  - cport/src/game/overworld/mystery_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FE7A' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm28_1.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: The pop restores only r4-r7, so the loaded values are still in r1-r3 on return. The readable
     C drops these loads and says every caller discards them, but no callers were found here to show that.
   refs:
-  - cport/src/game/asm28_1.c
+  - cport/src/game/overworld/mystery_data.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

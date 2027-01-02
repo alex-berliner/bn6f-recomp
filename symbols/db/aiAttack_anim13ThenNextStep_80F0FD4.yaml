@@ -23,13 +23,13 @@ evidence:
     0x14 to StepTimer. The other path does sub #1 on StepTimer and, once it is not greater than 0, strh
     4 to HitElement. sub_80F1056 uses that byte as a jump table offset.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A zero AttackElement leads to writing 4 to it, 0x13 to CurAnim and 0x14 to StepTimer. Otherwise
     StepTimer is decremented, and once it is no longer above zero the halfword 4 is stored at HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0FD4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: battle_dispatchHitElement refers to this function and picks handlers by HitElement, which supports
     reading that field as a step index. Its table is not shown, so which handler step 4 runs is not confirmed.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 open_questions:
 - Which table reaches this function is not shown. What animation 0x13 depicts is not shown. The coverage
   list marks it as Gregar code that Falzar does not run.

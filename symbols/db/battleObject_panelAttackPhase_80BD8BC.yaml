@@ -25,7 +25,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
   reproduce: git log -1 --format=%h -S'Next sub_80BD8BC(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
@@ -34,19 +34,19 @@ evidence:
     and finds a matching panel forward. It spawns two dimming collision regions and two effect objects
     at panel coordinates, plays sound 0xC7, and starts a camera shake with magnitude 3 and duration 0x23.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: On later calls it counts Timer down and moves CurPhase to 4 when the timer expires, which matches
     a short delayed phase after the initial burst.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_80BD89C, whose description says only that results come from the
     callees, so the wider role is not clear from the context.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD8BC|battleObject_startPanelAttackImpact_80BD8BC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -59,7 +59,7 @@ evidence:
     camera_initShakeEffect_80302a8(3, 0x23) and battle_spawnExtraVarsObject, and sets Timer to 0x1E. When
     the count reaches 0 or below it stores halfword 4 to CurPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: While PhaseInitialized is 0, it returns unless Param3 is 0xC. It then writes 4 to PhaseInitialized
@@ -68,13 +68,13 @@ evidence:
     in bits 8 and up of r4. It sets Timer to 0x1E. Later calls decrement Timer and, once it is 0 or less,
     store halfword 4 to CurPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: While PhaseInitialized is 0 it returns until Param3 equals 0xC. It then sets PhaseInitialized
     to 4 and anim to 5, makes the spawn, sound and shake calls, and sets Timer to 30.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD8BC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -82,7 +82,7 @@ evidence:
   detail: On later calls it decrements Timer. When the result is no longer positive, it writes the halfword
     4 to CurPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -126,7 +126,7 @@ evidence:
       and (arg(object_spawnDimmingCollisionRegion, 0) - BattleObject(r5).PanelX) * (1 - 2 * (BattleObject(r5).Alliance
       ^ BattleObject(r5).DirectionFlip)) > 0
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/twin_leaders.c
 open_questions:
 - The context does not show which attack or chip this belongs to.
 sources:

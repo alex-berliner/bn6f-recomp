@@ -30,7 +30,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-095723);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/pet_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 6' --file inbox_farm_old_6.c
     sub_811F6E0
 - method: difftest
@@ -64,19 +64,19 @@ evidence:
   detail: It loads the submenu buffer pointer from the toolkit, calls ZeroFillByWord on 0x80 bytes of it, then writes
     0x10 to byte 0 and 1 to byte 0xD.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/pet_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It copies the halfword at the game state map group field into the last map group field, which fits a save
     step before the submenu changes the map.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/pet_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is mainState_runFrame_8005814, the main loop dispatcher, so the caller gives no
     direct clue beyond the existing description.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/pet_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811F6E0|petMenu_openSubmenuAndSaveMapGroup_811F6E0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm32.s'
@@ -101,7 +101,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/menu/pet_menu.c
 coverage:
 - story8
 open_questions:

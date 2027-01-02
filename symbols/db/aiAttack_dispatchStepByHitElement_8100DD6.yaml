@@ -23,7 +23,7 @@ evidence:
   detail: The routine loads the byte at HitElement with ldrb, reads the word at off_8100DE8 plus that offset, and
     calls it with mov lr, pc and bx r1. The C wrapper does the same with LD8 and LD32.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100DD6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,7 +32,7 @@ evidence:
     and ai_updateAttackStep. The step handlers write 4, 8 and 0xC to HitElement to select the next phase, so the
     value acts as a phase index.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

@@ -21,7 +21,7 @@ evidence:
   detail: The assembly loads RelatedObject1Ptr from the object in r5, stores zero to that related object's
     ObjectHeader field, and then calls object_genericDestroy with r5 still holding the current object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6944' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,19 +29,19 @@ evidence:
   detail: The C wrapper clears related->ObjectHeader before calling the generic destructor on object_addr,
     which matches the order in the assembly.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_genericDestroy is confirmed as the generic destructor that releases panel tile reserves,
     collision data and the object's memory, which fits the destroy step.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The C comment says clearing the header frees the related object's slot too. Nothing in these
     two functions shows that, so the meaning does not claim it.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
 open_questions:
 - What the related object is and why its header is zeroed before destruction is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

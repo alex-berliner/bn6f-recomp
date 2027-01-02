@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
   reproduce: git log -1 --format=%h -S'Next sub_80A6D8A(' -- cport/src/game
   result: fec93fb0e
 - method: caller-analysis
@@ -20,7 +20,7 @@ evidence:
     sub-action handlers, so this function is one of those handlers that runs when the object is in its
     matching action state.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6D8A|battleObject_loadListEntryScript_80A6D8A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -30,8 +30,8 @@ evidence:
     stores the low byte at state+5, and stores the script pointer from the table A_off_80A619C at state+0x28.
     It then calls addToWordAt_80A6E70 with addend 4 to step the list position, and returns 1.
   refs:
-  - cport/src/game/asm29.c
-readable_c: cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
+readable_c: cport/src/game/overworld/map_objects_beast.c
 open_questions:
 - The contents of the script table A_off_80A619C and the exact list layout are not in the context, so
   the meaning of the script is only inferred.

@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-120932);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c sub_80498E4
 - method: difftest
   date: '2026-10-12'
@@ -60,7 +60,7 @@ evidence:
   detail: Its only caller, sub_804971C, is the chatbox state machine dispatcher, so the routine runs as part of
     chatbox-driven state handling.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80498E4|battle_initModuleWaitChatboxFlag_80498E4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -69,7 +69,7 @@ evidence:
   detail: It tests the chatbox eFlags 0x80 bit through chatbox_mask_eFlags2009F38, writes byte 0x28 to [r5+1] only
     when the bit is clear, then tail-calls battle_moduleInit_803A820 with the same r5.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -91,7 +91,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/folder_name_scene.c
 coverage:
 - menus3
 open_questions:
@@ -121,7 +121,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 1 calls, ram eS200A290'
-  - 'r5: readable: init_battle_module(u32 modulePtr) in cport/src/game/asm03_2.c'
+  - 'r5: readable: init_battle_module(u32 modulePtr) in cport/src/game/menu/folder_name_scene.c'
   - 'model minimax/MiniMax-M3: Only r5 in the upper bound; used as self for the byte store at [r5,#1].'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

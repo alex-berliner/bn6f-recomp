@@ -28,13 +28,13 @@ evidence:
     stores r1-r3 at r5+0x34. When Timer2 runs out, it spawns the effect, reloads 8 and plays 0x6D again.
     When Timer runs out, it writes X16 and Z16 back and zeroes CurAction and CurPhaseAndPhaseInitialized.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_buster_turret.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first call sets CurAnim to 2, saves X16 into the ChipID slot and Z16 into Z16Save, spawns
     an effect, plays sound 0x6D, and sets Timer to 120 and Timer2 to 8.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_buster_turret.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF7D6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,13 +42,13 @@ evidence:
   detail: Later calls build the position from the saved X, the current Y and the saved Z, jitter it and
     store it back. Timer2 repeats the effect and sound every 8 calls.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_buster_turret.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When Timer runs out, X16 and Z16 are restored and CurAction, CurPhase and PhaseInitialized are
     cleared. Y is not restored from a saved value.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_buster_turret.c
 open_questions:
 - Which object or attack this belongs to is not shown.
 sources:

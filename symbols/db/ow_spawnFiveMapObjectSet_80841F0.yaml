@@ -15,7 +15,7 @@ evidence:
   detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_80841F0(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
@@ -23,13 +23,13 @@ evidence:
   detail: A loop runs index 0 to 4. Each pass calls sub_8084258 with the index to get x and y, then calls SpawnOverworldMapObject
     with type 5, that position, and z of 16.0 in 16.16 fixed point.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The caller sub_8084080 sets up an object and then calls this function, which fits a one-time spawn of
     map objects during overworld setup.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80841F0|ow_spawnFiveMapObjectSet_80841F0' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
@@ -57,7 +57,7 @@ evidence:
     then: arg(SpawnOverworldMapObject, 1) == result(ow_computeAdjacentPointForObject_8084258, 0) and arg(SpawnOverworldMapObject,
       2) == result(ow_computeAdjacentPointForObject_8084258, 1)
     round: 2
-readable_c: cport/src/game/dat21.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - The position function sub_8084258 is not named or described in the context, so the exact layout of the five objects
   is unknown.

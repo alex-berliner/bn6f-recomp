@@ -36,7 +36,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261009-042017);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 26' --file leaves_farm_26.c sub_800BF88
 - method: difftest
   date: '2026-10-09'
@@ -70,13 +70,13 @@ evidence:
     over six pairs in byte_2036740, clearing the first byte of each pair and setting the second to 0xE, 0xD, 0xC,
     0xB, 0xA, 0x9.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its caller battle_RevealFieldColumnsStep_80079F0 runs during the battle-start field reveal, which suggests
     this is setup for the battle's panel or selection state at that point.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BF88|battle_resetSelectionSlots_800BF88' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/object.s'
@@ -103,13 +103,13 @@ evidence:
     9, 0xb, 0xd. The only listed caller is battle_RevealFieldColumnsStep_80079F0, a step of the battle-start field
     reveal.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly does the bl first, then str of 0x8C to byte_203CB04, then strb of 0 at offsets 2, 4, 6, 8,
     0xA, 0xC and of 0xE down to 9 at offsets 3 to 0xD.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BF88' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/object.s'
 - method: caller-analysis
@@ -117,7 +117,7 @@ evidence:
   detail: The confirmed caller battle_RevealFieldColumnsStep_80079F0 applies a panel column pattern at battle start,
     which fits a panel grid setup. The code does not show what 0x8C or the byte pairs are used for.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -203,7 +203,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 364f9d25
   tool: tools/symdoc.py
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/panels.c
 coverage:
 - battle
 - battles1

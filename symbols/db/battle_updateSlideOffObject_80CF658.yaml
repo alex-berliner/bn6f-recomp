@@ -34,7 +34,7 @@ evidence:
     the off_80CF6EC entry at offset CurAction (the one listed entry is battle_slideOffFieldUpdate). It
     then calls object_presentCollisionData.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: '`cmp r0, #0xd; bne loc_80CF6D8` clears the region, stores 0 through ExtraVars and sets CUR_STATE_DESTROY.
@@ -44,7 +44,7 @@ evidence:
     to destroy. When not time stopped, the code calls the entry of off_80CF6EC indexed by CurAction. The
     only listed entry is battle_slideOffFieldUpdate. Both paths reach object_presentCollisionData.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: loc_80CF6CC and loc_80CF6D8 do ldr r1,[ExtraVars], str 0 to [r1], then set CurState to CUR_STATE_DESTROY.
@@ -55,14 +55,14 @@ evidence:
     the handler is skipped. Otherwise the table off_80CF6EC, indexed by CurAction, holds battle_slideOffFieldUpdate.
     object_presentCollisionData follows in both cases.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: A RelatedObject1 action other than 0xD, a zero battle_isBattleOver result tested as nonzero
     to exit, or the 0x3800000 mask reach a path that zeroes the word at ExtraVars and writes CUR_STATE_DESTROY.
     A set PhaseInitialized does the same without clearing the region.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF658' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -70,13 +70,13 @@ evidence:
   detail: The alliance indexes the table 0x4000000, 0x8000000. On a hit, battle_findObjectForAlliance
     picks PhaseInitialized 2 (found) or 1 (not found), then the region is cleared.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The only jump table entry, indexed by CurAction, is battle_slideOffFieldUpdate. It is skipped
     during time stop, while object_presentCollisionData still runs.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
 open_questions:
 - The code does not show what action 0xD of RelatedObject1 is or what the collision bits mean. The listed
   description of battle_isBattleOver says 0 means over, which reads oddly with destroying on nonzero.

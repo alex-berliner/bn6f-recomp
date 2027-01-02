@@ -34,13 +34,13 @@ evidence:
     so the effect 0x11 code after it is never reached. loc_80CAA14 calls object_clearCollisionRegion and
     stores CUR_STATE_DESTROY. t3_0x35_80CA938 dispatches to this function as a state handler.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_bomb_arc.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero battle_isBattleOver result branches to loc_80CA9F4, which loads the position from
     offset 0x34, spawns effect 0x14 and falls to the destroy code. Nonzero collision flags go to loc_80CAA02.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_bomb_arc.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA9CA' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -48,19 +48,19 @@ evidence:
   detail: At loc_80CAA02 an unconditional branch to loc_80CAA14 skips the effect 0x11 spawn, so the Param1
     compare has no effect.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_bomb_arc.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The table at off_80CAA24 holds battle_bombArcFlightState and object_despawn. t3_0x35_80CA938
     refers to this function as one of its state handlers.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_bomb_arc.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The description of battle_isBattleOver says 0 means the battle should end, which seems at odds
     with its name. The meaning here is therefore stated by return value only.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_bomb_arc.c
 open_questions:
 - The callee description and the name of battle_isBattleOver leave unclear whether a nonzero return means
   the battle is over or still running.

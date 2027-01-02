@@ -22,12 +22,12 @@ evidence:
   detail: 'mov r2, r0; mov r0, #0; mov r1, #0x54; bl SetCurPETNaviStatsHword. The callee''s known meaning:
     writes a 16-bit value into a field of the NaviStats entry for the currently selected navi.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly does mov r2, r0, mov r0, #0 and mov r1, #0x54, then bl SetCurPETNaviStatsHword.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CF2C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: The confirmed callee writes a 16-bit value into a field of the NaviStats entry for the navi
     selected on the PET.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

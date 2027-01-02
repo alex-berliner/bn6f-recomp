@@ -39,7 +39,7 @@ evidence:
     pop {pc}. On nonzero r0 it does bl battle_updateRelatedObjectSprite, bl battleObject_attachToParentPosition_80C10FE
     and bl handleRenderBlindForSpecificObjectsMaybe_80169BE.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: bl battleObject_spawnOnRelatedDefeat_80C1182, tst r0, r0, beq to the return. Then battle_updateRelatedObjectSprite,
@@ -47,13 +47,13 @@ evidence:
     called in that order. The callee description says battle_updateRelatedObjectSprite advances the sprite
     of the object in r5, gated on the RelatedObject1 object's HP and collision flag.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: After the first call, tst r0, r0 and beq return early on zero. Otherwise the three other calls
     run in order.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1094' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -61,7 +61,7 @@ evidence:
   detail: The context does not show what a nonzero return from the first call stands for. The claim should
     not say the refresh happens because the related object was defeated.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

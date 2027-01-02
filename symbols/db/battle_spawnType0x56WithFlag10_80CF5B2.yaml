@@ -24,13 +24,13 @@ evidence:
   detail: bl battle_spawnType86WithAlliance; tst r0, r0; beq to the return. ldrb r1,[r0,#oObjectHeader_Flags];
     orr with 0x10; strb back. r0 is not changed after the call.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: After the call, tst r0 skips on zero. Otherwise ldrb, orr with 0x10 and strb update oObjectHeader_Flags,
     and r0 is never written.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF5B2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The callee is described as spawning type 0x56, which is 86 in decimal. The C comment that says
     type 0x86 is wrong.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

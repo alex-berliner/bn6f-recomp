@@ -20,7 +20,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_803AED8
 - method: difftest
@@ -54,13 +54,13 @@ evidence:
   detail: The function loads SOUND_CUR_MOVE_80 into r0, calls PlaySoundEffect, then stores 0x3F at [r5,#8]
     before returning.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are the guest-library chip-select frame update and the chip-select submenu state
     machine, both of which handle cursor movement, which fits a cursor-move sound.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803AED8|playCurMoveSfxAndMarkObject_803AED8'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
@@ -81,7 +81,7 @@ changes:
   what: rename sub_803AED8 -> playCurMoveSfxAndMarkObject_803AED8
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/chip_choice_scene.c
 coverage:
 - menus3
 open_questions:

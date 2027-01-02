@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/data.c, installed by recomp 69866550; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: git log -1 --format=%h -S'Next sub_8072B54(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     0x38, and compares it with 10. At 10 or more it calls camera_raiseYWithLimit with r0 = 0 and r1 =
     4, then resets the counter to 0 and stores it back.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only callee with a known meaning is camera_raiseYWithLimit, which raises the camera Y bound
     only upward. That matches a periodic camera raise driven by this timer.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8072B54|camera_tickRaiseTimer_8072B54'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/CentralArea/data.s'
-readable_c: cport/src/game/data.c
+readable_c: cport/src/game/overworld/maps_internet.c
 open_questions:
 - Which map or scene runs this timer, since no callers are listed in the context.
 sources:

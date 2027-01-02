@@ -16,13 +16,13 @@ evidence:
     that entry, multiplies it by 12 to index gMPlayTable to get the player info pointer, reads the song header pointer,
     and then calls sound_814F104 with those two values.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sound_80006A2 plays a background music track and records the song id, and sound_8000822 switches background
     music. Both reach this routine, which fits a song-start entry point for the music system.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'm4a_SongNumStart' bn6f | grep -v '// symdb:'
   result: '9 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/libs.s'
 - method: runtime
@@ -45,7 +45,7 @@ evidence:
   - when: '1'
     then: arg(sound_814F104, 0) == u32(gMPlayTable + u16(sound_MusicTable + (r0 & 0xFFFF) * 8 + 4) * 12)
     round: 2
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/engine/sound_driver.c
 open_questions:
 - The exact layout of the song table beyond the player index and header pointer is not known from this code.
 sources:

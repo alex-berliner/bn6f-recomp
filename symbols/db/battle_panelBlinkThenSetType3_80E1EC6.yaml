@@ -28,13 +28,13 @@ evidence:
     calls object_setPanelTypeBlink with r2 = Param1. At loc_80E1F06 the same loop calls object_setPanelType
     with r2 = 3 on panels of another alliance, with no Type test, then calls object_freeMemory.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Timer is incremented and compared with Param3 using bge. Below the limit, lsr r0,#3 with bcs
     skips the ticks where timer bit 2 is set.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1EC6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,13 +42,13 @@ evidence:
   detail: Both loops run r6 from 6 to 0 and r7 from 3 to 0, and skip panels whose alliance equals the
     object's. Only the blink loop also skips type 0 panels.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The final loop passes r2 = 3 to object_setPanelType and then calls object_freeMemory. The caller
     t4_0x16_80E1E4C refers to it as one of its panel routines.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 open_questions:
 - The code does not show what panel type 3 is, or what Param1 means to the blink routine.
 sources:

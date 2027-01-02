@@ -13,7 +13,7 @@ evidence:
   detail: 'Three callers use it during screen setup: init_videoSystemsReset, logoScreen_finish_803D2A6, and maybeResetStartScreen_803FBC2.
     This points to a start screen reset that runs when the video system or screens are reset.'
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/menu/title_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'startScreen_init_802F530' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
@@ -21,13 +21,13 @@ evidence:
   detail: It calls ZeroFillByWord on eStartScreen with size 0x20, which matches the start screen state block size
     noted in the code.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/menu/title_screen.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It writes 0 to the byte that the toolkit's main jump-table index pointer points to. The C comment says
     this selects startscreen_render_802F544 as the next render step.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/menu/title_screen.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -50,7 +50,7 @@ evidence:
   - when: '1'
     then: after(u32(arg(ZeroFillByWord, 0) + arg(ZeroFillByWord, 1) - 4)) == 0
     round: 1
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/menu/title_screen.c
 open_questions:
 - Whether the jump-table index value 0 always maps to startscreen_render_802F544 in every caller's context.
 sources:

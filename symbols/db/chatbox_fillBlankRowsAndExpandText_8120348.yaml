@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_8120348
 - method: difftest
@@ -60,13 +60,13 @@ evidence:
   detail: It builds (palette << 12) | 0x200, the blank text-box tile, and writes it to two parallel halfword runs,
     then calls chatbox_getTextScriptPointerByIndex_804A24C and sub_81202B4 to expand the text.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers pet_menu_drawCharacterStatBlock_8123C98, t4_drawPlayerBox, and menu_drawSubmenuBox_8134490
     are all menu or window drawing routines, which fits clearing a text window and then printing into it.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8120348|chatbox_fillBlankRowsAndExpandText_8120348'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
@@ -91,7 +91,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/menu/chip_folder_data.c
 coverage:
 - battles1
 - battles2

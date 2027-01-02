@@ -34,7 +34,7 @@ evidence:
     into sprite_setAlpha. The only listed referrer is copy_update, whose jump table off_80BC588 has this routine
     as its one entry.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/gregar_chip.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: CurAnim of RelatedObject1Ptr, minus Param2, plus Param1, is stored to own CurAnim. ldmia and stmia copy
@@ -44,7 +44,7 @@ evidence:
     go to loc_8002F02 and those of sprite_getMosaicScalingParameters go to sprite_setAlpha. copy_update reaches
     this through its jump table indexed by CurAction.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/gregar_chip.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldrb CurAnim from RelatedObject1Ptr, sub Param2, add Param1, strb to own CurAnim. ldmia and stmia move
@@ -54,7 +54,7 @@ evidence:
     8002F02, and getMosaicScalingParameters to setAlpha calls. copy_update reaches this function through its CurAction
     jump table.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/gregar_chip.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: every static root is a Cybeast Gregar slot

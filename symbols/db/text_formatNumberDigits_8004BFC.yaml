@@ -32,13 +32,13 @@ evidence:
     after the place value 1. The branch at loc_8004C20 keeps subtracting while a negative r2 is below
     the place value, so an r2 with the top bit set is also reduced.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r8 becomes r6 minus the kept places and counts down the skipped high places. Their values are
     still subtracted from r2.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004BFC' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
     with the top bit set. A digit is written if the flag in r7 is set, the place value is 1, or the digit
     is not zero.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Before each store, r1 >= r5 returns. The loop otherwise ends after the place value 1. The callers
     pass decimal and hexadecimal tables.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
 open_questions:
 - The contents of byte_8004D34 are not shown.
 sources:

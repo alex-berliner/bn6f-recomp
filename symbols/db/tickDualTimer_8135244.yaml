@@ -31,7 +31,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261011-232534);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 21' --file inbox_farm_old_21.c
     sub_8135244
 - method: difftest
@@ -65,14 +65,14 @@ evidence:
   detail: The routine loads the 16-bit value at +0x2A, decrements and stores it if it was non-zero, and
     otherwise falls through to decrement the value at +0x2E. It preserves r0-r2 and lr.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The listed caller sub_8134ADC works on a folder edit menu, and folder_moveChipEntry handles
     chip moves in the folder UI. Both are consistent with a small per-tick menu or animation timer, but
     neither caller shows the timer's exact use.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135244|tickDualTimer_8135244' bn6f | grep
     -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm36.s'
@@ -93,7 +93,7 @@ changes:
   what: rename sub_8135244 -> tickDualTimer_8135244
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_chips.c
 coverage:
 - menus3
 - story8

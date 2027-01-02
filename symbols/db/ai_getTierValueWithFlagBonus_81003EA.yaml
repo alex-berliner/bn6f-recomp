@@ -37,25 +37,25 @@ evidence:
     `add r4, #0x3c`. The result is returned in r0. The only listed caller, aiAttack_setupPanelPickerAttack_810055C,
     is described as storing the result as a duration.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It passes dword_8100408 (0x0C12181E, little-endian bytes 30, 24, 18, 12) to sub_800FE28, which returns
     the byte at the difficulty tier for r5.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81003EA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: It calls object_getFlag, tests the result against 0xA000 and adds 0x3C if any of those bits is set.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller aiAttack_setupPanelPickerAttack_810055C is described as storing the result as a duration.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

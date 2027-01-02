@@ -25,13 +25,13 @@ evidence:
   detail: push {lr} / bl rfu_REQ_recvData / pop {r0} / bx r0. There are no other reads, writes or branches.
     sub_8147F98, which sets up an RFU link session, is listed as its only referrer.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_steps.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is only push lr, bl rfu_REQ_recvData, pop and bx. The context lists sub_8147F98
     as referring to it.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148208' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 open_questions:

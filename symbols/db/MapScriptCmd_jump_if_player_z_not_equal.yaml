@@ -18,7 +18,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (6 attempt(s), run convert-20261020-184851);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 120' --file leaves_farm_120.c MapScriptCmd_jump_if_player_z_not_equal
 - method: difftest
   date: '2026-10-20'
@@ -55,7 +55,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 74ad2358
   tool: tools/symdoc.py
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/map_script.c
 coverage:
 - beastsp
 - maps

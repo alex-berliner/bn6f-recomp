@@ -42,13 +42,13 @@ evidence:
     checkZCoordModifiers_8031612 result shifted left by 16. The routine also leaves screen X in r1, camera Z plus
     0x800000 or the reloaded camera Z in r2, the two Y values in r6 and r7, dX in r8 and the Z term in r9.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/sprite_projection.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It subtracts nextX and nextY from the object X and Y, then stores ((dX + dY) >> 16) + 0x78 at +0xC and
     (nextZ + 0x800000 + ((dY - dX) >> 1)) >> 16 at +0xA.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/sprite_projection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_300631C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: caller-analysis
@@ -56,13 +56,13 @@ evidence:
   detail: The bytes at +0xE and +0xF are ((half difference - Z + nextZ) >> 16) + 0x52. Byte 3 bit 2 of the record
     selects whether the Z for +0xF is the raw word or the checkZCoordModifiers_8031612 result.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/sprite_projection.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: sprite_projectAndCull (confirmed) refers to it and is described as projecting a world position to the
     screen, which agrees with this reading.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/sprite_projection.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

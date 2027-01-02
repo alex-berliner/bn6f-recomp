@@ -21,12 +21,12 @@ evidence:
   detail: 'The assembly is push {lr}; mov r0, #0x40; bl loc_80126EA; pop {pc}. battle_dispatchBPwrAtkHandler,
     the B+power attack handler dispatcher, is listed as referring to it.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is push lr, mov r0 #0x40, bl loc_80126EA, pop pc, which matches the summary exactly.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80123DC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
     so calling it a step routine is not established. The readable C marks this function as unreachable
     dead code.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 open_questions:
 - loc_80126EA has no description, so what 0x40 selects is not shown. The C comment says the function is
   marked unreachable.

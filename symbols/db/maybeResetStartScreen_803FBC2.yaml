@@ -35,7 +35,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-011542);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/game_over_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 65' --file inbox_farm_65.c
     maybeResetStartScreen_803FBC2
 - method: difftest
@@ -77,7 +77,7 @@ changes:
   what: rename sub_803FBC2 -> maybeResetStartScreen_803FBC2
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/game_over_screen.c
 coverage:
 - battle
 - battlesweep

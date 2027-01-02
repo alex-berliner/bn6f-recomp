@@ -33,7 +33,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c timefreezeObjectRunFunction_80E1880
 - method: difftest
   date: '2026-10-11'
@@ -70,7 +70,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/time_freeze_runner.c
 coverage:
 - story9
 open_questions:
@@ -96,7 +96,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, struct eT4BattleObject0'
-  - 'r5: readable: timefreeze_run_phase(u32 obj) in cport/src/game/asm31_80E0F02.c'
+  - 'r5: readable: timefreeze_run_phase(u32 obj) in cport/src/game/battle/objects/time_freeze_runner.c'
   - 'model minimax/MiniMax-M3: All other registers (r0-r4, r6, r7) are populated by the function body from r5 fields;
     the existing C-port name ''timefreeze_run_phase'' fits.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

@@ -21,7 +21,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/piranha_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_810A3DC(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
@@ -29,7 +29,7 @@ evidence:
   detail: battle_aiAttackVars_dispatch_810A3AC selects one of seven attack-vars handlers by the AIAttackVars value,
     so this function is one step of a multi-state attack routine.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/piranha_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A3DC|aiAttack_beginAndSpawnHitObject_810A3DC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -40,7 +40,7 @@ evidence:
     calls battle_spawnObject42LinkedToSource at the panel in front of the actor (using object_getFrontDirection)
     and plays a sound.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/piranha_ai.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on scn_battles1_virus3 (first executed at game frame 7277; null deterministic): return:0:
@@ -95,7 +95,7 @@ evidence:
     then: after(BattleObject(r5).CurAnim) == 1 and after(AIAttackVars(r7).AttackElement) == 1 and calls(battle_spawnObject42LinkedToSource)
       == 0
     round: 2
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/piranha_ai.c
 open_questions:
 - The meaning of object 0x42 and the exact attack it represents are not shown in the context.
 sources:

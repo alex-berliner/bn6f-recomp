@@ -11,17 +11,17 @@ evidence:
     into the toolkit's warp block. It then calls a fixed sequence of loaders in order, each taking the map group
     and map number or the player position from the game state.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callees cover map tiles, coordinate events, camera, sprites, text archives, map objects and the map-enter
     cutscene check. Together they match a full map entry routine. The only listed referrer is copyTilemapLayerRowsToWindow_8030892,
     which is a tilemap routine, so that link is weak.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RobotControlComp_EnterMapGroup' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/RobotControlComp/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The caller list is thin, so it is unclear when the game invokes this routine. The name only mentions the map group,
   while the code acts on the single current map (group and number).

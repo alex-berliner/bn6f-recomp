@@ -41,7 +41,7 @@ evidence:
     r3=0x100000. It then stores 0x10 to HitElement and 3 to StepTimer, calls `object_clearCollisionRegion`,
     writes 0xB40000 to oBattleObject_X, and writes 0 to RelatedObject1Ptr and AIData TempAttackObjectPtr.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r0,[r5,AIDataPtr]; ldr r0,[r0,TempAttackObjectPtr]; mov r1,#0; bl battle_setObjectAnim.
@@ -50,13 +50,13 @@ evidence:
     on FuturePanelX/Y with r3=0x100000 and r4=0x13. strh 0x10 to HitElement (offset 0), strh 3 to StepTimer,
     object_clearCollisionRegion, str 0xB40000 to X, str 0 to RelatedObject1Ptr and to AIData TempAttackObjectPtr.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The AttackElement test guards the one-time setup on TempAttackObjectPtr. StepTimer is then decremented
     on every call, and the function returns while it is above 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF14A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -65,13 +65,13 @@ evidence:
     by the stores to HitElement and StepTimer, the collision clear, the fixed X write and the two pointer
     clears.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The dispatcher selects the step by HitElement, so writing 0x10 there moves the attack to another
     step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

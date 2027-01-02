@@ -32,31 +32,31 @@ evidence:
     and stops at r2 = -1. loc_80D8F54 is reached on every path: if Timer <= 5 it stores 2 to CurAnim and
     8 to CurPhase.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The two branches on Param1 lead to loc_80D8F38 (set Timer and walk the list) or skip to loc_80D8F54,
     under the conditions stated.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8F20' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: The loop skips null entries, stops at 0xFFFFFFFF and stores 2 at +0x20 of every other entry.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The final compare with 5 gates the writes to CurAnim and CurPhase. After the reset path Timer
     is 5, so those writes always happen there.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The referrer runs the current-phase handler of the battle object in r5, which fits a phase step.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
 open_questions:
 - What the pointers in the list at +0x60 refer to, and what Param1, Param2 and action 0x45 stand for.
 sources:

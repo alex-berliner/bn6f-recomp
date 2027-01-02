@@ -23,7 +23,7 @@ evidence:
   detail: emailMenu_runSubStateTick_8127ACC dispatches to this function as the email menu sub-state handler, so
     it is one per-frame tick of that menu's input loop.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127BE4|emailMenu_sortMenuInputTick_8127BE4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -34,14 +34,14 @@ evidence:
     and writes it to byte_2000FE0. Choosing the same order again toggles bit 4 of byte_2000FE1, and the menu then
     redraws through battle_fieldLockApply, npc_renderEntryRows and bg_ReloadBackgroundRegion_5_3_81281C0.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: assembly-reading
   date: '2026-12-17'
   detail: With no A, B or START press, the d-pad path calls menu_moveCursorUpDown_811FA22 with keys 0x40 and 0x80
     and stores the new cursor index back at offset 0x2a. The function ends by calling battleObject_animateAndQueueOam
     and sub_812848C, which are the common per-frame updates.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

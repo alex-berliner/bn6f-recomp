@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c sub_81281E0
 - method: difftest
   date: '2026-10-12'
@@ -56,13 +56,13 @@ evidence:
     a tile number from the 0x20-byte record at dword_2027590. It then calls sprite_queueOamEntryThunk_802FE28 once
     per icon.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called from battle_sceneReset_8127A1C, sub_8127ACC and scene_updateClosing_8127C64, so it runs during
     scene setup and menu or ending screens. Its callee is the OAM queue trampoline.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81281E0|battleObject_drawIconSprites_81281E0' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm33.s'
@@ -87,7 +87,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/email_menu.c
 coverage:
 - menus3
 - story1
@@ -119,7 +119,7 @@ signature:
   - 'contract (lifter, refined): may read r4 r5 r6 r7; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: show_icon_sprites(u32 state) in cport/src/game/asm33_81263D0.c'
+  - 'r5: readable: show_icon_sprites(u32 state) in cport/src/game/menu/email_menu.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

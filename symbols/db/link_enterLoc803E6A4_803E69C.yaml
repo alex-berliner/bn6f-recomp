@@ -29,12 +29,12 @@ evidence:
     it is the entry after the push, and that the jumping function already saved r4-r7 and lr. link_dispatchStateByte2_803E564
     refers to this function, which is the reason for the link prefix.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The assembly is only push {r4-r7,lr}, nop and b loc_803E6A4, with no call or return of its own.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E69C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -42,12 +42,12 @@ evidence:
   detail: The readable C for loc_803E6A4 says the jumping function already saved r4-r7 and lr. The body
     of loc_803E6A4 is not shown, so the pop rests on that comment.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: link_dispatchStateByte2_803E564 refers to this function. That supports the link_ prefix.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 open_questions:
 - The body of loc_803E6A4 is not shown here, so what it reads, writes and returns is unknown.
 sources:

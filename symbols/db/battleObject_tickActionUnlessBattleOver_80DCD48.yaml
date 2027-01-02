@@ -26,7 +26,7 @@ evidence:
   detail: The assembly tests battle_isBattleOver's result and branches to the destroy path (CUR_STATE_DESTROY) when
     it is nonzero. This matches the summary's 'end the object when the battle is over'.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCD48' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,20 +34,20 @@ evidence:
   detail: After battle_isTimeStop, bne returns early when the result is nonzero. So the handler runs only when time
     stop is off, matching 'unless time is stopped'.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The handler is loaded from the table at off_80DCD70 using CurAction as the offset. That table's entry
     is battle_lungeForwardState+1, which is the lunge state handler.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee description for battle_isBattleOver says '0 means the battle-over conditions are all met',
     which conflicts with the branch that destroys on a nonzero result. The polarity of that callee should be checked,
     though it does not change what this function does.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

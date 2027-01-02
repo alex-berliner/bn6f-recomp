@@ -28,13 +28,13 @@ evidence:
     is set. IsScreenFadeActive compares the first fade slot's active flag with 1, so Z clear appears to mean no
     fade is running.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly stores exactly these six bytes before calling IsScreenFadeActive, and stores them again on
     the path where beq is not taken.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813FA54' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The beq to loc_813FAA6 skips the Unk2009740 writes and the 0x30 state write. Both paths call reqBBS_813F8F0
     and set r0 to 0.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - The context does not show what these struct bytes control. The C comments disagree with each other on whether
   the conditional block runs during a fade or after it.

@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/boomerang_and_rocks.c
   reproduce: git log -1 --format=%h -S'Next sub_80CA6D8(' -- cport/src/game
   result: 6acee8792
 - method: caller-analysis
@@ -22,7 +22,7 @@ evidence:
   detail: The state dispatcher t3_0x34_80CA6B8 calls this routine for state 0, which fits a one-time init step for
     a moving object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/boomerang_and_rocks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA6D8|battleObject_initTravellingAttack_80CA6D8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -32,12 +32,12 @@ evidence:
     and frees itself. Otherwise it sets up sprite and collision, sets X velocity from facing and a table value,
     sets a timer from a random value, plays a sound, and moves to the update state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/boomerang_and_rocks.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: The readable C wrapper calls init_travelling_object, which matches the travelling naming.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/boomerang_and_rocks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -61,7 +61,7 @@ evidence:
   - when: calls(object_freeMemory) == 0
     then: unchanged(BattleObject(r5).PanelX, BattleObject(r5).PanelY)
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/boomerang_and_rocks.c
 open_questions:
 - The exact projectile or attack kind is not visible, so the name describes only the travel setup.
 sources:

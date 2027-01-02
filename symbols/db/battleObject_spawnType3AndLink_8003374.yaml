@@ -31,7 +31,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-115919);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/engine/object_pools.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 26' --file inbox_farm_old_26.c
     sub_8003374
 - method: difftest
@@ -65,13 +65,13 @@ evidence:
   detail: The routine stores r0 to r4 on the stack, calls SpawnBattleObjectCommon with type 3 and that
     stack block, and calls UpdateBattleObjectLinkedList only when the returned pointer is nonzero.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/engine/object_pools.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80C9184 allocates and initialises a battle object at a panel, which is consistent with this
     being a typed spawn wrapper used when creating battle objects.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/engine/object_pools.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8003374|battleObject_spawnType3AndLink_8003374'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
@@ -92,7 +92,7 @@ changes:
   what: rename sub_8003374 -> battleObject_spawnType3AndLink_8003374
   where: bn6f f71d1d03
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/engine/object_pools.c
 coverage:
 - battles2
 - story5

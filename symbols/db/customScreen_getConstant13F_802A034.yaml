@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-133908);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c sub_802A034
 - method: difftest
   date: '2026-10-20'
@@ -57,7 +57,7 @@ evidence:
   detail: 'Both callers are chip custom screen functions: one rotates the selected-chip list on exit, the other
     confirms a chip selection. A fixed constant read by both suggests a shared limit for the chip table.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A034|customScreen_getChipTableLimit_802A034' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -66,18 +66,18 @@ evidence:
   detail: The function pushes and pops all low registers, loads one literal 0x13F into r0, and returns. It reads
     and writes no memory, so it is a pure constant getter.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r0 loads the literal 0x13F between push {r1-r7,lr} and pop {r1-r7,pc}. Nothing else is done. Both
     listed callers are custom screen or chip selection routines.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It pushes r1-r7 and lr, loads the literal 0x13F into r0, and pops them back. It does nothing else.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A034' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -85,7 +85,7 @@ evidence:
   detail: Both known callers are custom screen functions, which supports the prefix. What 319 counts or limits is
     not shown.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -151,7 +151,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/custom_screen_cross_window.c
 coverage:
 - beastsp
 related:

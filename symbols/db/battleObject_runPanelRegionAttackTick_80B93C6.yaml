@@ -21,7 +21,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elecman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B93C6(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -29,19 +29,19 @@ evidence:
   detail: On the first frame it sets the phase, sets animation 0x13, plays sound 0xC6, and calls battle_applyElementToPanelRegion
     with step 0 and sets a timer of 0x78 frames.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elecman_chip.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: When the timer reaches 0x3C it calls battle_applyElementToPanelRegion again with step 1. When the timer
     reaches zero it sets the current action to 0x10 and clears the phase.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elecman_chip.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: It is one of the action handlers called through the table in sub_80B931A, so it is a per-action step of
     a battle object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elecman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B93C6|battleObject_runPanelRegionAttackTick_80B93C6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -81,7 +81,7 @@ evidence:
     then: calls(battle_applyElementToPanelRegion) == 1 and arg(battle_applyElementToPanelRegion, 0) == 1 and after(BattleObject(r5).Timer)
       == 0x3C
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/elecman_chip.c
 open_questions:
 - The element and panel region that battle_applyElementToPanelRegion uses are only known from the callee's description,
   and the exact attack it represents is not named.

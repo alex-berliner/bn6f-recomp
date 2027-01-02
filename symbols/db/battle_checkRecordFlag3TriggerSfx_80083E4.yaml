@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_1_800801C.c, installed by recomp 478e2c83; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: git log -1 --format=%h -S'Next sub_80083E4(' -- cport/src/game
   result: 478e2c83
 - method: assembly-reading
@@ -25,13 +25,13 @@ evidence:
     is zero. On a set bit it calls PlaySoundEffect with 0x9F, stores 8 into the object's first word, and calls dispatch_801DACC
     with 0x200.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_runMainStep_800801C is the per-frame main step dispatcher that indirect-calls this function, so
     it is one of several step handlers that react to a record flag on an object.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80083E4|battle_checkRecordFlag3TriggerSfx_80083E4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -40,7 +40,7 @@ evidence:
   detail: 'The C and assembly agree: ldrb r0,[r5,#5] feeds getRecordFlagBit3, and tst/beq returns early when the
     result is zero.'
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80083E4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -48,19 +48,19 @@ evidence:
   detail: When the bit is set, the code calls PlaySoundEffect with 0x9F, stores 8 to [r5], and calls dispatch_801DACC
     with the literal 0x200. This matches the existing summary.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: dispatch_801DACC is described as running battle HUD update handlers selected by bits in a mask. So 0x200
     is a handler mask, and calling it an effect is loose wording.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_runMainStep_800801C is the per-frame caller that dispatches this step, which fits a conditional
     per-object trigger.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -87,7 +87,7 @@ evidence:
   - when: result(getRecordFlagBit3, 0) == 0
     then: stores() == 0 and calls(PlaySoundEffect) == 0 and calls(dispatch_801DACC) == 0
     round: 2
-readable_c: cport/src/game/asm00_1_800801C.c
+readable_c: cport/src/game/battle/battle_phases.c
 open_questions:
 - The meaning of record flag bit 3 and of the 0x200 dispatch argument is not shown in the context, so the name only
   describes the control flow.

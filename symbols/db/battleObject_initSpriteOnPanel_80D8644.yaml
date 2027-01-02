@@ -29,24 +29,24 @@ evidence:
     object_setCoordinatesFromPanels, stores 0 to Z. Stores CUR_STATE_UPDATE to the state word and calls sub_80D868E.
     The C comment says symbols/coverage-exclude.tsv marks it unreachable.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_front_hits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly makes these calls in order, stores 0 to Z, stores CUR_STATE_UPDATE and then calls sub_80D868E.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_front_hits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8644' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: CurAnim is set to 0 and CurAnimCopy to 0xFF. r0 still holds 0xFF at the sprite_setAnimation call.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_front_hits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C header says symbols/coverage-exclude.tsv marks the function unreachable.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_front_hits.c
 open_questions:
 - Which object the sprite (0x80, 0xC) depicts is not shown. The link to the t3_0x99 dispatcher is only listed as
   a reference.

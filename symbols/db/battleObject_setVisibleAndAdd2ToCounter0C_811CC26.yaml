@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/jack_in_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_811CC26
 - method: difftest
   date: '2026-10-08'
@@ -55,13 +55,13 @@ evidence:
   detail: The function ORs 0x02 into the byte at [r5], calls counter_addU32_r5Plus0C_811CC60 with r0 = 2, and returns
     1 in r0.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/jack_in_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_811CA94 lists this routine as the fifth entry of its seven-entry state handler table, and the handler
     returns 1, which ends the loop in sub_811CA94.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/jack_in_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CC26|battleObject_setStatusBit1AndCount_811CC26'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -83,19 +83,19 @@ evidence:
   detail: 'ldrb r0,[r5]; orr with #2; strb r0,[r5]. The readable C names this bit OBJECT_FLAG_VISIBLE. mov r0,#2;
     bl counter_addU32_r5Plus0C_811CC60 adds r0 to the word at r5+0xC. Then mov r0,#1 sets the return value.'
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/jack_in_sprites.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r0,[r5]; mov r1,#2; orr r0,r1; strb r0,[r5]. The readable C names this bit OBJECT_FLAG_VISIBLE. mov
     r0,#2; bl counter_addU32_r5Plus0C_811CC60, which adds r0 to the 32-bit field at r5+0xC. Then mov r0,#1 sets
     the return value.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/jack_in_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly does ldrb [r5], orr with 2, strb [r5]. The readable C names this bit OBJECT_FLAG_VISIBLE.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/jack_in_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CC26' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -103,7 +103,7 @@ evidence:
   detail: It sets r0 to 2 and calls the confirmed counter_addU32_r5Plus0C_811CC60, which adds r0 to the word at
     r5+0xC. It then sets r0 to 1 before returning.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/jack_in_sprites.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -146,7 +146,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/overworld/jack_in_sprites.c
 coverage:
 - maps
 - menus2

@@ -17,7 +17,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_settings.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c GetBattleSettingsUnk01
 - method: difftest
   date: '2026-10-08'
@@ -51,7 +51,7 @@ evidence:
     and pass that to GetBattleSettingsUnk01FromBattleSettings. The callee's result is returned in r0 without
     change.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_settings.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetBattleSettingsUnk01' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -60,13 +60,13 @@ evidence:
   detail: The confirmed callee returns the settings byte at offset 1, which matches the Unk01 name and
     the summary.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_settings.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only listed caller is the chip cursor routine, which is probable. It shows this getter is
     used during battle menus, but the code here does not say what that caller does with the value.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_settings.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -84,7 +84,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-150803)
   tool: tools/name_data.py promote-functions
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/battle_settings.c
 coverage:
 - fuzz
 - story2

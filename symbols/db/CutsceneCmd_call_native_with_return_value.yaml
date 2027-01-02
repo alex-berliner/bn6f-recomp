@@ -34,7 +34,7 @@ evidence:
   detail: Written by hyper/deepseek-v4.1-flash+old through the convert workflow (1 attempt(s), run convert-20261012-122336);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 31' --file inbox_farm_old_31.c
     CutsceneCmd_call_native_with_return_value
 - method: difftest
@@ -73,7 +73,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/cutscene_script.c
 coverage:
 - battle
 - battles1

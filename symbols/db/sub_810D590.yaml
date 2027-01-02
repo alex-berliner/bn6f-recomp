@@ -28,13 +28,13 @@ evidence:
   detail: The routine tests the CurPhase byte at the object. When it is 0, it calls object_clearAiAttackInvulnerables,
     stores 0 into ExtraVars, and then always calls battle_objectUpdateDispatchPhase_80165C2.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It is referenced from the virus AI handler table off_810D554, so it is one of the per-object AI handlers
     and the name follows that role.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D590|battleObject_resetInvulnAndUpdatePhase_810D590'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
@@ -44,14 +44,14 @@ evidence:
     store. In the CurPhase 0 path: bl object_clearAiAttackInvulnerables; mov r0, #0; str r0, [r5,#oBattleObject_ExtraVars].
     loc_810D5A0: bl battle_objectUpdateDispatchPhase_80165C2 is reached by both paths, followed by pop {pc}.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: cmp CurPhase with 0 and bne skip both bl object_clearAiAttackInvulnerables and str 0 to [r5, ExtraVars].
     loc_810D5A0 calls battle_objectUpdateDispatchPhase_80165C2 on both paths. The function is referred to by off_810D554,
     proposed as virusAIStateHandlerTable_810D554.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 open_questions:
 - The context does not show what the ExtraVars word holds for this virus.
 sources:

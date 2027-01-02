@@ -33,7 +33,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_80EC7C0
 - method: difftest
@@ -67,7 +67,7 @@ evidence:
   detail: sub_80EC7A6 dispatches to this function through the AI attack jump table, so it is one of the
     attack handlers.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC7C0|aiAttack_thunder_80EC7C0' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -77,7 +77,7 @@ evidence:
     and sets an object flag. On step 1 it calls spawnThunderObjectMaybe_80c954c at the caster's panel.
     It then increments the step timer and sets the hit element after step 4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -95,7 +95,7 @@ changes:
   what: rename sub_80EC7C0 -> aiAttack_thunder_80EC7C0
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
 coverage:
 - battles2
 - story8

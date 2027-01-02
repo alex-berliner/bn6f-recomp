@@ -26,20 +26,20 @@ evidence:
   date: '2026-12-23'
   detail: 'ldr r1, =word_200AD04; mov r0, #1; strb r0, [r1,#0x1]; pop {pc}.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: It loads 0x200AD04 into r1, moves 1 into r0 and stores that byte at offset 1. The readable C
     does the same store.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F4F4' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: No callers or callees are shown, so the role of the byte is not known.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

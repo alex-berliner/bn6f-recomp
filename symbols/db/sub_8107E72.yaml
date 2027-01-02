@@ -38,7 +38,7 @@ evidence:
     low half. r1, shifted right by 16, is not stored. TargetPanelX and TargetPanelY are loaded from AIDataPtr+0xA0
     and passed to object_removePanelReserve.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: object_updateCollisionData is called with r1=0x10, r2=2, r3=3, after object_clearFlag(0x40) and battle_statusListClaimSlot_801DC7C(0,0),
@@ -46,7 +46,7 @@ evidence:
     its low byte to StaminaDamageCounterDisabler by strb. TargetPanelX and TargetPanelY at AIData+0xA0 are passed
     to object_removePanelReserve. loc_8107E74 is a label just after the push, inside the same body.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 open_questions:
 - The context does not show what object flag 0x40 or the value 0x10 means, or in which game situation this runs.
 sources:

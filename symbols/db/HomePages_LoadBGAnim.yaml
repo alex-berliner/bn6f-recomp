@@ -11,27 +11,27 @@ evidence:
     a 16-byte entry table. Each entry holds three scroll callback pointers and an LCD control value (0x800 enables
     BG3).
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It passes the three callbacks to SetBGScrollCallbacks, ORs the entry's LCD control bits into the current
     value from GetRenderInfoLCDControl, and writes the result back with SetRenderInfoLCDControl.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It then reads the map number again and passes a per-map pointer from a separate table to LoadBGAnimData.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: HomePages_EnterMapGroup calls it during map entry, and sub_80343B0 (world map animation advance) also
     refers to it. The callee names (scroll callbacks, LCD control, BG anim data) match the background setup.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HomePages_LoadBGAnim' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/HomePages/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The meaning of the scroll callbacks in the entries that use nullsub_39 or nullsub_38 is not known. The contents
   of the BG anim data table are not decoded.

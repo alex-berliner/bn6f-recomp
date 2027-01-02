@@ -33,13 +33,13 @@ evidence:
     and submenu_chipSelectFrameUpdate. The referrer cb_80395A4 is described as running the current battle
     subsystem state.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The code does ldrb r1, [r5,#1], then ldr r0, [r0,r1] with no shift or compare, then calls through
     r0. The table at off_803A6A4 holds 16 Thumb function pointers.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A690' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
   detail: The caller cb_80395A4 is described as running the current battle subsystem state. Many table
     targets are battle init, transition and fade steps.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The handler sub_803ACA2 writes 0x24 to r5+1, a multiple of 4. This agrees with the byte being
     a byte offset.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

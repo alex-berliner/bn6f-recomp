@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-120932);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c sub_802C6EC
 - method: difftest
   date: '2026-10-12'
@@ -58,19 +58,19 @@ evidence:
   detail: The function clamps the value to 11, pre-fills five tile slots with a blank tile pair, then writes digit
     glyphs right to left. Values of 11 or more use a single glyph from a bank offset by 0x1000.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Values below 11 are converted to packed BCD and split into nibbles, which index the digit glyph sheet.
     The finished row is passed to blitTileBlockToRowBuffer_802C4B6 as a 16 by 6 block.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller, sub_802BE36, is a per-frame tick for a battle object that bumps a progress counter
     and refreshes the object display, which fits a counter being drawn on screen.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802C6EC|battle_drawCounterDigitsToRow_802C6EC' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -95,7 +95,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/chip_select_list_screen.c
 coverage:
 - battles1
 - battles2
@@ -130,7 +130,7 @@ signature:
   - 'contract (lifter, refined): may read r0; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
   - 'r0: captures: 40 calls, int 0x4, 0x7, 0xa'
-  - 'r0: readable: draw_value_as_tiles(u32 value) in cport/src/game/asm03_0_80299B6.c'
+  - 'r0: readable: draw_value_as_tiles(u32 value) in cport/src/game/battle/chip_select_list_screen.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

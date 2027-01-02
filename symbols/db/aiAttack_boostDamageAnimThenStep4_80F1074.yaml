@@ -25,13 +25,13 @@ evidence:
     + AttackBoost into Damage, stores 0x11 into r5 CurAnim and 9 into StepTimer. loc_80F1092 subtracts
     1 from StepTimer and stores it. When bgt is not taken it does strh 4 to oAIAttackVars_HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly tests AttackElement. When it is 0 it stores 4 there, adds AttackBoost into Damage,
     stores 0x11 to CurAnim and 9 to StepTimer.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1074' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: Otherwise it decrements StepTimer and, when the result is not greater than 0, does strh of 4
     at HitElement. The entry for sub_80F1056 says that byte is a table offset that selects the step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 open_questions:
 - The field is labelled HitElement, but the caller sub_80F1056 is described as using it to index a jump
   table, so 4 may be a step offset rather than an element. The field offsets are not shown in the assembly,

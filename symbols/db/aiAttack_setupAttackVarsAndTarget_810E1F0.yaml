@@ -39,7 +39,7 @@ evidence:
   detail: The first block loads version-indexed values into battle object 0x7C and into AIAttackVars StepTimer,
     AttackDuration, Damage and ExtraDamage. The assembly shows the same ldrb-from-table pattern for each.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/haunted_candle_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E1F0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -47,25 +47,25 @@ evidence:
   detail: It calls battleObject_findClosestEnemyBattleObject_80103F8 with the enemy alliance (alliance XOR 1) and
     stores the result as TargetObjectPtr.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/haunted_candle_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: If the target is non-null and object_getFlag & 0xA000 is set, it calls aiAttack_pickRandomAlliancePanel_810E3A0,
     stores the result at 0x7A and 0x7B, and adds 0x3C to the timer at 0x7C. Otherwise it copies the target's bytes
     at 0x12 and 0x13 into 0x7A and 0x7B.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/haunted_candle_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: Both non-null paths end at loc_810E256, which calls object_setAttack0 with state 0x0A. A null target skips
     to loc_810E25C, which clears the AI state script id, matching the C's null-target path.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/haunted_candle_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C is cut off before the end of ai_setup_attack, but the visible parts match the assembly.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/haunted_candle_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

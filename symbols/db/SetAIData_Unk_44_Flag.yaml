@@ -9,14 +9,14 @@ evidence:
   detail: The code loads the AIData pointer from the battle object, ORs the incoming flag bits (r0) into the AIFlags
     word, stores it back, and sets the N and Z flags from the result. It does not clear bits.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_ai_markWindBoxReady_801A506 sets the 0x80000000 bit through this kind of OR, and hiveBlockHappensHere_802CEF4
     updates hive and AntiSword AI flags. Both fit a generic set-flag helper. pwrAtkRelated_readsFromJoypad_8012FC8
     turns joypad input into AIFlags requests, which also fits.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SetAIData_Unk_44_Flag' bn6f | grep -v '// symdb:'
   result: '27 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: runtime
@@ -38,7 +38,7 @@ evidence:
   - when: '1'
     then: out(r0) == after(AIData(BattleObject(r5).AIDataPtr).AIFlags)
     round: 1
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/player_chip_use.c
 open_questions:
 - The name says Unk_44, but the code uses the named field oAIData_AIFlags. The offset 0x44 is not visible in this
   context, so it is unclear whether the AIFlags field sits at 0x44. The battle_clearAIFlag4000 caller is described

@@ -22,7 +22,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261012-121941);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 28' --file inbox_farm_old_28.c
     sub_8134F88
 - method: difftest
@@ -57,13 +57,13 @@ evidence:
     for a pool slot, writes 8 into that slot, clears bit 0 of the object's flags at +0x4C, and sets the ID at +0x1C
     to 0xFFFF.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The existing entry records that it consumes a pending chip ID match against a battle object. Its callers
     are the folder UI functions, which may be why its context looks mixed.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134F88|battleObject_releaseIfIdMatches_8134F88'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
@@ -88,7 +88,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_chips.c
 coverage:
 - battles1
 - battles2

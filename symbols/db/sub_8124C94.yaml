@@ -25,7 +25,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261012-121941);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 28' --file inbox_farm_old_28.c
     sub_8124C94
 - method: difftest
@@ -60,13 +60,13 @@ evidence:
     It then calls battle_runTransition_8125444, battle_drawCustFolderSlots_8125D10 and sprite_queueBattleOamEntry
     in sequence.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8124C30 dispatches to this routine by phase byte, so it is one per-frame phase handler of the battle
     sequence.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8124C94|battle_tickMenuStateFrame_8124C94' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -83,7 +83,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/library_menu.c
 coverage:
 - maps
 - story2

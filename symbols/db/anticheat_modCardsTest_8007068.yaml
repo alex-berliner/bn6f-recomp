@@ -26,20 +26,20 @@ evidence:
     to 0. r2 is loaded from [r7,r0], where r7 is the word at r10 + oToolkit_Unk2005038_Ptr. The C comment says symbols/coverage-exclude.tsv
     marks it unused, and no callers were found.'
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'ldrb r1, [r5,r0] with r5 = byte_2000670, then eor with 0x8D. ldrb r2, [r7,r0] reads from the pointer
     loaded at oToolkit_Unk2005038_Ptr. cmp r1, r2 and beq go straight to the pop with r0 unchanged. Only the mismatch
     path runs mov r0, #1, and r0 is not in the popped registers.'
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: 'After the call, r0 indexes both ldrb loads, with eor 0x8D applied to the byte_2000670 value only. beq
     skips mov r0, #1, and the pop does not restore r0.'
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'anticheat_modCardsTest_8007068' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -47,7 +47,7 @@ evidence:
   detail: 'The Z flag from cmp is set on a match and cleared by mov r0, #1 on a mismatch, so it may also carry the
     result. With no caller, which output is meant to be read is not shown.'
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

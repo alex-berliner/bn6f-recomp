@@ -23,12 +23,12 @@ evidence:
     handler jump table chosen by transformation state. The C comment says symbols/coverage-exclude.tsv marks it
     as gregar dead code that no Falzar player runs.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is a single mov pc, lr, and the C body only returns through lr. There are no callees.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_8014726' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -36,12 +36,12 @@ evidence:
   detail: sub_801469C is listed as referring to it and is described as using a jump table of effect handlers. That
     neighbour is only a hypothesis, and the context does not show which table entry points here.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C comment says coverage-exclude.tsv marks it as gregar code that no Falzar player runs.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: only in Gregar-transformation slots of a table

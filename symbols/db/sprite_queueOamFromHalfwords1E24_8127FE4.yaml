@@ -46,7 +46,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053938);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file inbox_farm_old_5.c
     sub_8127FE4
 - method: difftest
@@ -80,13 +80,13 @@ evidence:
   detail: The wrapper reads the halfword fields at obj+0x1E and obj+0x24, sets fixed values for r0, r1, r4, r6 and
     r7, then tail-calls object_computeAndQueueOamEntry_811FA98. Its only real input is the object pointer.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are sub_8127ACC (email menu state) and scene_updateClosing_8127C64 (ending cutscene), so it
     is a small presentation helper used by menu and cutscene code, not by the battle core.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127FE4|object_queueOamFromFields_8127FE4' bn6f |
     grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
@@ -96,20 +96,20 @@ evidence:
     are immediates. ldrh r2,[r5,#0x1e] and ldrh r3,[r5,#0x24] come before the bl. push {r4-r7,lr} and pop {r4-r7,pc}
     surround the call. Callers are emailMenu_runSubStateTick_8127ACC and scene_updateClosing_8127C64.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: r0 is built as 0xE1<<16 | 0x14. r1 is loaded as 0x20002. ldrh r2,[r5,#0x1e] and ldrh r3,[r5,#0x24] read
     the two halfwords. mov r4,#4; ldr r6,=0x30CA4C; mov r7,#0x35; bl object_computeAndQueueOamEntry_811FA98; pop
     {r4-r7,pc}. The callers are emailMenu_runSubStateTick_8127ACC and scene_updateClosing_8127C64.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r0=0xE10014, r1=0x20002, r4=4, r6=0x30CA4C and r7=0x35, loads r2 and r3 from r5+0x1E
     and r5+0x24, makes one call and returns.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127FE4' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -117,7 +117,7 @@ evidence:
   detail: The callee is described as computing an OAM piece and sending it to the OAM queue. The context does not
     show what the constants or the two halfwords stand for on screen.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -192,7 +192,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/email_menu.c
 coverage:
 - menus3
 - story1

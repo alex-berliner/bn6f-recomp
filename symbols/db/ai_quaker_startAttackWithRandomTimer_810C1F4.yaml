@@ -24,19 +24,19 @@ evidence:
   detail: The function takes GetPositiveSignedRNG & 7, multiplies by 10 and adds 30, then stores the result as the
     StepTimer in the attack vars.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/quaker_ai.c
 - method: assembly-reading
   date: '2026-12-19'
   detail: It calls object_setAttack0 with attack id 9, then stores 4 into the AI state ScriptId, which moves the
     AI to its next script step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/quaker_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: ai_dispatchBeastOutScript selects the beast-out AI script handler by script id and calls this function,
     so it is one of the script steps.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/quaker_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C1F4|ai_quaker_startAttackWithRandomTimer_810C1F4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'

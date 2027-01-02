@@ -34,13 +34,13 @@ evidence:
     the third byte and a full miss sets r6 = 0. The only listed caller is sub_81013AA, described as a
     Colonel AI step.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It calls battle_findPlayer with r5's alliance XOR 1 and reads PanelX and PanelY from the result,
     with no NULL check.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101584' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -48,13 +48,13 @@ evidence:
   detail: 'The loop runs r4 from 0 to 4 over 3-byte entries of byte_81015D4: (6,1,1), (6,3,2), (5,2,3),
     (4,1,3), (4,3,3). It returns the third byte on a match and 0 otherwise.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only listed caller is sub_81013AA, a Colonel AI step. Its description does not show how
     the code is used.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

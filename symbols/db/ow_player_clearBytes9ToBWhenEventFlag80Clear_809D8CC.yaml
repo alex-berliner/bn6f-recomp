@@ -29,12 +29,12 @@ evidence:
     byte is not zero. mov r0, #0x80 / bl chatbox_mask_eFlags2009F38 / bne returns while the flag is set.
     Otherwise strb writes 0 to +9, +0xA and +0xB.'
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: tst and bne skip the three writes of 4 when [r5,#0xa] is not 0.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809D8CC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/ow_player.s'
 - method: caller-analysis
@@ -42,12 +42,12 @@ evidence:
   detail: After the call with 0x80, bne skips the clears when the masked flag is nonzero. So bytes 9,
     0xA and 0xB are zeroed only when the flag is clear, including a 4 just written to 0xA.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: No callers are shown. The ow_player prefix rests only on the file the routine is in.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 open_questions:
 - The context does not show what the bytes at +9, +0xA, +0xB, +0x10 and +0x14 hold or what flag 0x80 stands
   for. No callers were found.

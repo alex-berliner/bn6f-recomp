@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c
     battle_alignRowCheck_81348DC
 - method: difftest
@@ -66,7 +66,7 @@ changes:
   what: rename sub_81348DC -> battle_alignRowCheck_81348DC
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_chips.c
 coverage:
 - battles1
 - battles2
@@ -118,17 +118,17 @@ signature:
   - 'contract (lifter, refined): may read r0 r1 r2 r3 r4 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1 r2 r3 r4 r5'
   - 'r0: captures: 40 calls, int 0x24'
-  - 'r0: readable: battle_align_check(u32 row_off) in cport/src/game/asm36.c'
+  - 'r0: readable: battle_align_check(u32 row_off) in cport/src/game/menu/folder_edit_chips.c'
   - 'r1: captures: 40 calls, int 0xa5'
-  - 'r1: readable: battle_align_check(u32 cur_x) in cport/src/game/asm36.c'
+  - 'r1: readable: battle_align_check(u32 cur_x) in cport/src/game/menu/folder_edit_chips.c'
   - 'r2: captures: 40 calls, int 0x28'
-  - 'r2: readable: battle_align_check(u32 cur_y) in cport/src/game/asm36.c'
+  - 'r2: readable: battle_align_check(u32 cur_y) in cport/src/game/menu/folder_edit_chips.c'
   - 'r3: captures: 40 calls, int 0x4'
-  - 'r3: readable: battle_align_check(u32 flag_obj) in cport/src/game/asm36.c'
+  - 'r3: readable: battle_align_check(u32 flag_obj) in cport/src/game/menu/folder_edit_chips.c'
   - 'r4: captures: 40 calls, int 0x6'
-  - 'r4: readable: battle_align_check(u32 threshold) in cport/src/game/asm36.c'
+  - 'r4: readable: battle_align_check(u32 threshold) in cport/src/game/menu/folder_edit_chips.c'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: battle_align_check(u32 obj) in cport/src/game/asm36.c'
+  - 'r5: readable: battle_align_check(u32 obj) in cport/src/game/menu/folder_edit_chips.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

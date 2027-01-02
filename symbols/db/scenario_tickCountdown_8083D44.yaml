@@ -52,13 +52,13 @@ evidence:
     ([r5,#6] & 0xF) with 0xF before PlaySoundEffect(0x12c), and loc_8083D70 returns 1. The zero test is
     on the 32-bit subtraction result, so a starting value of 0 wraps to 0xFF and returns 1.'
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads the pointer at scenarioStateBlockPtr_8083C38, decrements byte +6, and returns
     0 when the subtraction gives zero.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083D44' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: caller-analysis
@@ -66,7 +66,7 @@ evidence:
   detail: On the other path it drains byte +0xF if nonzero, calls PlaySoundEffect with 0x12C only when
     (byte +6 & 0xF) equals 0xF, and returns 1. The cutscene script refers to it.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-002400);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 52' --file inbox_farm_52.c updateCustomScreen_WhenUnselectingChip_8028EC8
 - method: difftest
   date: '2026-10-11'
@@ -66,7 +66,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen_selection.c
 coverage:
 - battle
 - battles1
@@ -112,7 +112,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 33 calls, struct eS20364C0'
-  - 'r5: readable: update_chip_slot_selections(u32 state) in cport/src/game/asm03_0.c'
+  - 'r5: readable: update_chip_slot_selections(u32 state) in cport/src/game/battle/custom_screen_selection.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

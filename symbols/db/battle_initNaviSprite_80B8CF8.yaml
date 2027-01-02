@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261010-223922);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/plane_and_blizzard.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 38' --file inbox_farm_38.c battle_initNaviSprite_80B8CF8
 - method: difftest
   date: '2026-10-10'
@@ -71,7 +71,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/plane_and_blizzard.c
 coverage:
 - battle
 - battles1
@@ -117,7 +117,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eT1BattleObject3, eT1BattleObject4, eT1BattleObject5, eT1BattleObject6'
-  - 'r5: readable: init_battle_navi_sprite(u32 obj) in cport/src/game/asm31.c'
+  - 'r5: readable: init_battle_navi_sprite(u32 obj) in cport/src/game/battle/chips/plane_and_blizzard.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

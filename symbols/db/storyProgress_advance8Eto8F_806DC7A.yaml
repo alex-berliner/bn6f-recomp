@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/loader.c, installed by recomp 69866550; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: git log -1 --format=%h -S'Next sub_806DC7A(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: The function checks r0 equal to 2 and r1 equal to 9 and returns early on a match. Otherwise
     it clears flag 0x8E and sets flag 0x8F, the same swap as the other two routines.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The caller is Comps1_UnkFunction_806dc0c, a different map handler, which passes a mode and sub
     mode. The same flag pair is used here, which suggests a shared story step across maps.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806DC7A|storyProgress_advance8Eto8F_806DC7A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/Comps1/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The (2, 9) mode pair and the story meaning of flags 0x8E and 0x8F are not in the context.
 sources:

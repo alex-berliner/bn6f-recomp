@@ -27,13 +27,13 @@ evidence:
     the fixed address byte_201BC40 and then byte_201BC80. The sizes passed in r2 are 0x40 and 0x188. CopyWords
     takes a byte count. It is called by battle_initNaviCustomizerScene_81356F4 and by e_waitChatboxThenFadeOut.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads each toolkit pointer into r0 as the source, a fixed buffer into r1 as the
     destination and the byte count into r2, then calls CopyWords. The readable C shows the same two copies.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BAA8' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm36.s, bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: The callers include the in-battle Navi Customizer setup and a cutscene fade-out step. The contents
     of the two blocks are not shown, and the meaning does not claim them.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

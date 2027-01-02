@@ -38,13 +38,13 @@ evidence:
     in the slot. `ldrh/strh AllianceAndDirectionFlip` copies from r5 to the new object, then `orr` with
     0x10 updates oObjectHeader_Flags.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0x67 before object_spawnType3. The saved r0, r1, r2 and r5 are popped into r1,
     r2, r3 and r5, and beq skips all writes when the returned object is 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D16D6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -52,7 +52,7 @@ evidence:
   detail: The stores write PanelX, PanelY, Element, RelatedObject1Ptr, ExtraVars+8, [r6], the AllianceAndDirectionFlip
     halfword from r5, and OR 0x10 into the header flags.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

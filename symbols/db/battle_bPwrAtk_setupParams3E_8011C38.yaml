@@ -24,13 +24,13 @@ evidence:
     is stored to AttackBoost2. `mov r0, #0x3e; pop {pc}`. battle_dispatchBPwrAtkHandler refers to this
     function from its jump table.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls the helper with r0 0x28 and r1 0x14 and stores the result in Damage. It then
     writes 0 to AttackBoost, 0x94 to ExtraDamage and 3 to InitFlag.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011C38' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The shifts and add build 0x10F00 for AttackBoost2, and r0 is 0x3E on return. The only referrer
     is battle_dispatchBPwrAtkHandler.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
 open_questions:
 - The context does not show which attack uses this handler, what the values 0x94, 3 and 0x10F00 select,
   or how the caller uses the returned 0x3E.

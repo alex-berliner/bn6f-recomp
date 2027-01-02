@@ -24,13 +24,13 @@ evidence:
     beq skips bl sprite_setAnimation and bl sprite_loadAnimationData. Referred to by battleObject_dispatchSpriteUpdate_8118874,
     which copies +0xC to +0xD before jumping to one of its sprite routines.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The three strb instructions write 0x23, 1 and 2 as described. The compare of [r5,#0xc] with
     [r5,#0xd] skips both sprite calls when they are equal, and r0 holds 2 at the call to sprite_setAnimation.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81189E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
     animation. The C type and field names for the r6 block (SubMenu, YesNoCursor) are not supported by
     the context.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 open_questions:
 - The context does not show what the block at r6 is, what its byte +0xD means, or what animation 2 looks
   like.

@@ -10,13 +10,13 @@ evidence:
     pointer from the off_804CF9C table and passes it to SpawnObjectsFromList. The function itself does no other
     work.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: ACDCTown_EnterMapGroup calls this function during the map load, right after the sprite and text setup.
     That fits a per-map object spawn step.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ACDCTown_SpawnMapObjectsForMap' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/ACDCTown/loader.s'
 - method: assembly-reading
@@ -24,14 +24,14 @@ evidence:
   detail: Its callee SpawnObjectsFromList spawns each object in a list of 0x14-byte entries through a jump table
     by type, so the per-map lists hold object spawn data.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80343B0 is listed as referring to this function. Its own description is a world-map animation advance,
     which does not obviously need ACDC Town object spawns, so this link is unexplained.
   refs:
-  - cport/src/game/loader.c
-readable_c: cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
+readable_c: cport/src/game/overworld/maps_real_world.c
 open_questions:
 - What the per-map spawn lists contain, and why the world-map animation routine sub_80343B0 refers to this function.
 sources:

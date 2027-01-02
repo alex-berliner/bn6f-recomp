@@ -29,12 +29,12 @@ evidence:
   detail: The whole body is mov pc, lr. The referrer GraveyardImmortalArea_UnkFunction_807ee68 picks nullsub_88,
     nullsub_89 or nullsub_90 from off_807EE80 by the current map number and calls it.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The whole body is mov pc, lr, so it has no effect.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_90' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/GraveyardImmortalArea/loader.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The referrer's entry (status probable) lists nullsub_90 among the three handlers in off_807EE80 that it
     selects by map number.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 open_questions:
 - The context does not show which map number selects this entry.
 sources:

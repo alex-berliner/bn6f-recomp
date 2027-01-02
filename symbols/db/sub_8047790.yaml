@@ -31,7 +31,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261009-074159); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/routine_8047594.c
+  - cport/src/game/menu/chip_list_rows.c
   reproduce: ./wf convert --subsystem 'routine drawChipListFiveRows_8047594 (asm03_2) and the helpers only it calls'
     --file routine_8047594.c drawChipListFiveRows_8047594 drawPlainChipRow_804760E drawCodedChipRow_8047664 drawBlankChipRow_8047760
     sub_8047790 dimUnownedChipStrip_8047CFA
@@ -66,7 +66,7 @@ evidence:
   detail: The caller drawChipListFiveRows_8047594 draws five rows of a chip list with name, code letter and value
     strip, and this function is the per-row strip step.
   refs:
-  - cport/src/game/routine_8047594.c
+  - cport/src/game/menu/chip_list_rows.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047790|chipList_drawRowStrip_8047790' bn6f | grep
     -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -75,13 +75,13 @@ evidence:
   detail: It stores the entry value at the toolkit's +8 field after scaling it through sub_8047CDC, then selects
     a glyph (0x0D, 0x0F, 0x10 or 0x11) by view mode and calls renderTextGfx_8045F8C to draw 7 tiles.
   refs:
-  - cport/src/game/routine_8047594.c
+  - cport/src/game/menu/chip_list_rows.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: In view 2 it tests a chip's event flag with TestEventFlag and draws a blank glyph when the flag is clear,
     which fits a shop or list display rule for locked chips.
   refs:
-  - cport/src/game/routine_8047594.c
+  - cport/src/game/menu/chip_list_rows.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on battles1 (first executed at game frame 12859; null deterministic): return:0: vram_bg@12860
@@ -158,7 +158,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/routine_8047594.c
+readable_c: cport/src/game/menu/chip_list_rows.c
 coverage:
 - battles1
 - story2
@@ -208,13 +208,13 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1 r2 r3 r4 r5'
   - 'r0: captures: 30 calls, int 0x0, 0x1, 0x2, 0x3'
   - 'r1: captures: 30 calls, int 0x6, 0xa, 0x14, 0x18'
-  - 'r1: readable: draw_chip_row_strip(u32 value) in cport/src/game/routine_8047594.c'
+  - 'r1: readable: draw_chip_row_strip(u32 value) in cport/src/game/menu/chip_list_rows.c'
   - 'r2: captures: 30 calls, int 0x1, 0xff'
-  - 'r2: readable: draw_chip_row_strip(u32 has_code) in cport/src/game/routine_8047594.c'
+  - 'r2: readable: draw_chip_row_strip(u32 has_code) in cport/src/game/menu/chip_list_rows.c'
   - 'r3: captures: 30 calls, int 0x9, 0xc, 0x13, 0x70'
-  - 'r3: readable: draw_chip_row_strip(u32 chip) in cport/src/game/routine_8047594.c'
+  - 'r3: readable: draw_chip_row_strip(u32 chip) in cport/src/game/menu/chip_list_rows.c'
   - 'r4: captures: 30 calls, int 0x0'
-  - 'r4: readable: draw_chip_row_strip(u32 palette) in cport/src/game/routine_8047594.c'
+  - 'r4: readable: draw_chip_row_strip(u32 palette) in cport/src/game/menu/chip_list_rows.c'
   - 'r5: captures: 30 calls, ram eCutsceneCameraInfo_Size'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

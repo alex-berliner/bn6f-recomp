@@ -33,13 +33,14 @@ Checks, each only when the commit touches what it checks:
            typed function overwrote it, and no adapter hands one back that the original keeps
   shared enums tools/shared_enums.py check (about 9 s): no local constant for a value that a shared enum
            (cport/include/battle_object_enums.h) names for the same struct field
+  prototypes tools/abi/prototypes.py (a second): every declaration has the number of parameters and the result of the function
   style    tools/style_rules.py check (about 15 s): no new false result list above an adapter, unused constant, stale function name,
            "attack element" for the attack step or odd constant name beyond tools/style_rules_baseline.tsv, and that
            list may only shrink (a deliberate increase needs GATE_ALLOW_STYLE_UP='why'); a very long new function is a warning
   golden   tools/lifter/golden.py check (about 40 s), when tools/lifter changes: the lifter still
            writes the recorded output, or the commit re-records it (`golden.py update`)
   layout   tools/layout.py: cport/src/game is laid out (each function converted on its own in the
-           file of its bn6f source, parts self-contained: laying out the tree gives back the same
+           file of its range in tools/layout.tsv, parts self-contained: laying out the tree gives back the same
            tree), and every symbols/db `readable_c:` names the file that holds its function
   dispatch tools/dispatch_check.py: a switch that replaced a jump table has a case for every entry of the table in
            the ROM, and each case calls the function at that address (the function tests see only the cases a call selects)
@@ -83,6 +84,7 @@ PRESERVES = "tools/abi/preserves.py"
 HANDED_BACK = "tools/abi/handed_back.py"
 HANDED_BACK_KNOWN = "tools/abi/handed_back_known.tsv"
 SHARED_ENUMS = "tools/shared_enums.py"
+PROTOTYPES = "tools/abi/prototypes.py"
 SHARED_ENUMS_HEADER = "cport/include/battle_object_enums.h"
 PRESERVES_TESTS = "tools/abi/tests/preserves/"
 STALE = "tools/abi/stale_regs.py"
@@ -191,7 +193,7 @@ def check_lint(hook: bool, changed: list[str]) -> Result:
     try:
         if hook:
             game = [p for p in git("ls-files", "-z", "--", GAME).split("\0") if p.endswith(".c")]
-            git("checkout-index", f"--prefix={work}/", "--", *game, LINT, BASELINE)
+            git("checkout-index", f"--prefix={work}/", "--", *game, LINT, BASELINE, "tools/cformat.py")
             os.makedirs(f"{work}/cport/include", exist_ok=True)
             lifted_h = os.path.join(ROOT, "cport/include/lifted.h")      # generated: names of Next functions
             if os.path.exists(lifted_h):
@@ -206,7 +208,7 @@ def check_lint(hook: bool, changed: list[str]) -> Result:
         except json.JSONDecodeError:
             res.failures.append(f"lint.py did not run: {(done.stderr or done.stdout).strip()[-400:]}")
             return res
-        mine = {os.path.basename(p) for p in changed if p.startswith(GAME)}
+        mine = {p[len(GAME):] for p in changed if p.startswith(GAME)}
         for n in report.get("new", []):
             lines = sorted({ln for v in n["lines"].values() for ln in v})
             text = (f"{GAME}{n['file']}:{lines[0] if lines else '?'} {n['function']}: new register-level code "
@@ -314,11 +316,11 @@ def check_leftovers(hook: bool, changed: list[str]) -> Result:
         except json.JSONDecodeError:
             res.warnings.append(f"leftovers.py did not run: {(done.stderr or done.stdout).strip()[-400:]}")
             return res
-        mine = {os.path.basename(p) for p in changed if p.startswith(GAME)}
+        mine = {p[len(GAME):] for p in changed if p.startswith(GAME)}
         for s in report["sites"]:
             if s["noted"] or s["kind"] == "zflag":
                 continue
-            name = os.path.basename(s["file"])
+            name = cformat.game_name(s["file"])
             text = (f"{GAME}{name}:{s['line']} {s['function']}: reads {s['reg']} after {s['callee']}, which does "
                     f"not return it ({s['kind']}). Read what the original reads, or note the site "
                     f"(see {LEFTOVERS})")
@@ -345,7 +347,7 @@ def check_preserves(hook: bool, changed: list[str]) -> Result:
             res.failures.append(f"{tool} --test: {last}\n" + (done.stdout + done.stderr)[-1500:])
         else:
             res.notes.append(f"{tool} --test: {last}")
-    mine = {os.path.basename(p) for p in changed if p.startswith(GAME) and p.endswith(".c")}
+    mine = {p[len(GAME):] for p in changed if p.startswith(GAME) and p.endswith(".c")}
     if hook and not mine and not tool_changed:
         return res
     work = tempfile.mkdtemp(prefix="gate-preserves-")
@@ -367,14 +369,14 @@ def check_preserves(hook: bool, changed: list[str]) -> Result:
             res.warnings.append(f"preserves.py did not run: {(done.stderr or done.stdout).strip()[-400:]}")
             return res
         for v in report["violations"]:
-            name = os.path.basename(v["defined_in"] or v["file"])
-            where = f"{GAME}{os.path.basename(v['file'])}:{v['line']}"
+            name = cformat.game_name(v["defined_in"] or v["file"])
+            where = f"{GAME}{cformat.game_name(v['file'])}:{v['line']}"
             text = (f"{where} {v['function']}: may leave {v['reg']} changed ({v['why']}). Restore it as the "
                     f"original does (python3 {PRESERVES} --function {v['function']} shows how it changes)")
             (res.failures if not hook or name in mine else res.warnings).append(text)
         for r in report["stale"]:
-            name = os.path.basename(r["defined_in"] or r["file"])
-            where = f"{GAME}{os.path.basename(r['file'])}:{r['line']}"
+            name = cformat.game_name(r["defined_in"] or r["file"])
+            where = f"{GAME}{cformat.game_name(r['file'])}:{r['line']}"
             text = f"{where} {r['function']}: {r['message']} ({STALE})"
             (res.failures if not hook or name in mine else res.warnings).append(text)
     finally:
@@ -423,6 +425,24 @@ def check_shared_enums(hook: bool) -> Result:
         done = subprocess.run([sys.executable, os.path.join(ROOT, SHARED_ENUMS), "check", *where], capture_output=True, text=True)
         if done.returncode != 0:
             res.failures += done.stdout.splitlines() or [f"{SHARED_ENUMS} did not run: {done.stderr.strip()[-400:]}"]
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return res
+
+
+def check_prototypes(hook: bool) -> Result:
+    """A declaration that does not fit the function in another file: all files."""
+    res = Result("prototypes")
+    work = tempfile.mkdtemp(prefix="gate-prototypes-")
+    try:
+        where = []
+        if hook:
+            game = [p for p in git("ls-files", "-z", "--", GAME).split("\0") if p.endswith(".c")]
+            git("checkout-index", f"--prefix={work}/", "--", *game)
+            where = ["--game", f"{work}/{GAME}"]
+        done = subprocess.run([sys.executable, os.path.join(ROOT, PROTOTYPES), *where], capture_output=True, text=True)
+        if done.returncode != 0:
+            res.failures += done.stdout.splitlines() or [f"{PROTOTYPES} did not run: {done.stderr.strip()[-400:]}"]
     finally:
         shutil.rmtree(work, ignore_errors=True)
     return res
@@ -522,7 +542,7 @@ def check_symdb(hook: bool, changed: list[str]) -> Result:
 
 # ── layout ──
 
-LAYOUT = ("tools/layout.py", "tools/layout.txt")
+LAYOUT = ("tools/layout.py", "tools/layout.tsv")
 
 
 def check_layout(hook: bool, changed: list[str]) -> Result:
@@ -536,7 +556,7 @@ def check_layout(hook: bool, changed: list[str]) -> Result:
     rule_changed = not hook or bool(mine & set(LAYOUT))
     for problem in p.problems:
         (res.failures if rule_changed or any(f"{GAME}{n}" in problem for n in
-                                             {os.path.basename(c) for c in mine if c.startswith(GAME)})
+                                             {c[len(GAME):] for c in mine if c.startswith(GAME)})
          else res.warnings).append(problem)
     if p.files:
         touched = sorted(n for n in p.files if f"{GAME}{n}" in mine)
@@ -549,8 +569,8 @@ def check_layout(hook: bool, changed: list[str]) -> Result:
         holder = problem.rsplit(" is in ", 1)[-1]
         (res.failures if not hook or entry in mine or holder in mine else res.warnings).append(f"{entry}: {problem}")
     if not res.failures and not res.warnings:
-        res.notes.append(f"laid out ({len(layout.owned_names(layout.bn6f(), layout.read_table()) & set(files))} "
-                         "files by bn6f source)")
+        res.notes.append(f"laid out ({len(layout.owned_names(layout.read_table()) & set(files))} "
+                         "files by tools/layout.tsv)")
     return res
 
 
@@ -635,6 +655,8 @@ def main() -> int:
         jobs.append(("handed back", lambda: check_handed_back(hook)))
     if touches(GAME, "bn6f", SHARED_ENUMS, SHARED_ENUMS_HEADER):
         jobs.append(("shared enums", lambda: check_shared_enums(hook)))
+    if touches(GAME, PROTOTYPES):
+        jobs.append(("prototypes", lambda: check_prototypes(hook)))
     if touches(GAME, "cport/include/", STYLE_RULES, STYLE_BASELINE):
         jobs.append(("style", lambda: check_style(hook, changed)))
     if touches(LIFTER):

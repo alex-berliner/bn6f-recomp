@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BAE16(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -25,13 +25,13 @@ evidence:
     parent pointer into the new object. It also copies AllianceAndDirectionFlip from the parent and writes the damage
     and collision pointer fields.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battle_clearPhaseFlagByte4_802CCAE is listed as a referrer, but its description only covers clearing a
     flag byte, so it gives little direct support for the spawn purpose.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BAE16|battleObject_spawnChildOnPanel_80BAE16' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
@@ -72,7 +72,7 @@ evidence:
   - when: result(object_spawnType1, 5) != 0
     then: after(u8(r7)) == 1
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/elementman_chip.c
 open_questions:
 - The meaning of the parameters z and params passed to object_spawnType1 is not clear from this context. The 0x10
   child type is not named in the context.

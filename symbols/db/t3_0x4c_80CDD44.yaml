@@ -28,7 +28,7 @@ evidence:
     object_tick, object_explodeAndFree), and calls the chosen handler. This matches the summary's state
     mapping.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x4c_80CDD44' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
     spawns an explosion and frees the object. object_tick is the per-frame action tick. battleObject_initOnRandomPanel_80CDD64
     sets up a one-HP object on a random panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 open_questions:
 - What sub_80CDD64 does, and which battle object type this state table belongs to. The caller's description
   does not explain why this dispatcher would run from that scene function.

@@ -19,7 +19,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/player_control.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c playerObject_main_80EA460
 - method: difftest
   date: '2026-10-10'
@@ -57,7 +57,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/ai/player_control.c
 coverage:
 - battle
 - battles1
@@ -109,7 +109,7 @@ signature:
   - 'liveness: r11 r12 r4 r5 r8 r9, but through a callee it could not narrow'
   - 'r4: captures: 40 calls, struct eAIData0'
   - 'r5: captures: 40 calls, struct eT1BattleObject0'
-  - 'r5: readable: player_state_dispatch(u32 battle_obj) in cport/src/game/asm31_80E0F02.c'
+  - 'r5: readable: player_state_dispatch(u32 battle_obj) in cport/src/game/battle/ai/player_control.c'
   - 'r6: captures: 40 calls, struct eGameState'
   - 'r7: captures: 40 calls, ram eT1BattleObjects'
   - 'r8: captures: 40 calls, struct eCollisionData3 or NULL'

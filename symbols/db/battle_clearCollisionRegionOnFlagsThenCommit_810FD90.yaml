@@ -22,13 +22,13 @@ evidence:
     result is zero, beq skips bl object_clearCollisionRegion. loc_810FDA4 is reached on every path and
     calls battle_objectStatePendingCommit before pop {pc}.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/earth_dragon_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads FlagsFromCollision through r5's CollisionDataPtr and tests it against 0xC000000.
     It calls object_clearCollisionRegion only if a masked bit is set.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/earth_dragon_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FD90' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: Both branches reach loc_810FDA4, which calls battle_objectStatePendingCommit before returning.
     The readable C does the same.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/earth_dragon_ai.c
 open_questions:
 - The context does not show what the two bits in 0xC000000 stand for.
 sources:

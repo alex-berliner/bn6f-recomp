@@ -32,13 +32,13 @@ evidence:
     bytes are returned in r0 and r1. On a 1-based 6x3 grid, columns 3 and 4 touch the centre line and row 2 is the
     middle row.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It indexes dword_81064F0 by the byte at r5+0x16 times 2. The word 0x02040203 is stored as bytes 3,2,4,2,
     which gives (3,2) and (4,2).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81064DC' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: The attack start neighbour sets a panel chooser callback and refers to this function. The readable C helper
     is named after a center panel, but the values are the columns next to the centre line.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -26,12 +26,12 @@ evidence:
   detail: The whole body is push {lr} followed by pop {pc}. battle_updateFrame is listed as referring
     to it.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The whole body is push {lr} then pop {pc}, and the C is an empty return.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130ED4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The only known referrer is battle_updateFrame, which is the only support for the battle prefix
     in the name.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 open_questions:
 - The context does not show how battle_updateFrame uses the reference.
 sources:

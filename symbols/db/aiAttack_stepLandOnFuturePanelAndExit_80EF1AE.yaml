@@ -38,13 +38,13 @@ evidence:
     and then 0x40, and `object_setCollisionRegion` with 1. FuturePanelX/Y are stored to PanelX/Y, followed by `object_removePanelReserve`,
     `object_setCoordinatesFromPanels`, `object_updateCollisionPanels` and `object_exitAttackState`.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The function returns early while the decremented StepTimer is above zero. Otherwise it clears flags 1
     << 22 and 0x40 and sets collision region 1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF1AE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -52,7 +52,7 @@ evidence:
   detail: It copies FuturePanelX and FuturePanelY into PanelX and PanelY, removes the reservation on that panel,
     updates coordinates and collision panels, and calls object_exitAttackState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

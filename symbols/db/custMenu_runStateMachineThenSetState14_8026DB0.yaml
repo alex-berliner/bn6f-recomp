@@ -13,7 +13,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: git log -1 --format=%h -S'Next sub_8026DB0(' -- cport/src/game
   result: 0cfcd2565
 - method: caller-analysis
@@ -21,7 +21,7 @@ evidence:
   detail: custMenuMainMaybe_8026A88 runs one step of the custom-menu state machine and dispatches the
     handler for the current state, which fits this function being a state transition helper.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026DB0|custMenu_enterState14IfReady_8026DB0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -31,20 +31,20 @@ evidence:
     the state byte at object+1 and zero the 16-bit substate at object+2. The object pointer is taken from
     r5 as left by the callee.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'bl stateMachine_updateAndDispatch_802B734; cmp r0, #0; beq to the return. When r0 is nonzero:
     mov r0, #0x14; strb r0, [r5,#1]; mov r0, #0; strh r0, [r5,#2]. The only listed referrer is custMenuMainMaybe_8026A88,
     the custom-menu state machine step.'
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly compares r0 with 0 after the call. Only when it is nonzero does it store 0x14 at
     [r5,#1] and 0 as a halfword at [r5,#2].
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026DB0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -52,7 +52,7 @@ evidence:
   detail: custMenuMainMaybe_8026A88 is a custom-menu state machine step that refers to this function,
     which supports the custMenu prefix.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -73,7 +73,7 @@ evidence:
   - when: result(stateMachine_updateAndDispatch_802B734, 0) != 0
     then: after(u16(r5 + 2)) == 0
     round: 1
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen.c
 open_questions:
 - What a nonzero return from the called state machine means, and what state 0x14 does, are not shown.
 sources:

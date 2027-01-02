@@ -230,7 +230,7 @@ CALLRES = re.compile(r"\bcall_(\w+?)\s*\(")
 def c_result_readers(game_dir: str) -> dict[str, list[str]]:
     """callee -> ['file:line', ...] where C code reads .z/.n/.c/.v of a call_<callee>() result."""
     out: dict[str, list[str]] = {}
-    for f in sorted(glob.glob(os.path.join(game_dir, "*.c"))):
+    for f in sorted(glob.glob(os.path.join(game_dir, "**/*.c"), recursive=True)):
         lines = cformat.read(f, keep_lines=True).split("\n")
         for k, l in enumerate(lines):
             for m in CALLRES.finditer(l):

@@ -34,13 +34,13 @@ evidence:
     equal. r2 and r3 are loaded from dword_81011FC (0x10) and dword_8101200 (0x3800000). After the call,
     pop {r0,r1} and mov r0, #0 only when the result was 0. There is no store to the attack vars.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is the front direction plus TargetPanelX. r1 is TargetPanelY, adjusted by one toward the
     byte at offset 0x13 of the target object when that byte is 1 to 3.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81011B2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -48,7 +48,7 @@ evidence:
   detail: r2 and r3 are loaded with 0x10 and 0x3800000 for the panel check. r0 and r1 are restored after
     it, r0 is zeroed on failure, and there is no store to the attack variables.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

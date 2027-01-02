@@ -31,13 +31,13 @@ evidence:
     sets event flag 700. The second callee sums set flag counts for groups 0, 1 and 2 and stores the low
     byte at eStruct2001010+0x16. It is called by beast_spawnObjectsAndSetup_8141F7C and sub_808A19C.'
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly makes the two calls in this order, then executes mov r0, #0 before returning.
     The r5 load of eStruct2001010 is not used by this function itself.'
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814189A' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat23.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: 'The readable C omits the mov r0, #0 and treats r0 as a clobber. The return of 0 comes from
     the assembly, and the context does not show whether either caller reads it.'
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

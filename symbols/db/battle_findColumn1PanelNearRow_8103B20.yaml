@@ -28,13 +28,13 @@ evidence:
     #1'' and later ''sub r1, #2''. ''bne locret_8103B7A'' returns with r0 and r1 as probed when the check
     is nonzero. The fall-through loads PanelX and PanelY from r5.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The row comes from byte +0x13 of the r0 object. The tst is on r0, which holds 1, so the mov
     r0,#6 is never run and the column is always 1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103B20' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,13 +42,13 @@ evidence:
   detail: Each bne returns when the check gives nonzero. The third probe subtracts 2 from row + 1, and
     the fallback loads PanelX and PanelY from r5.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The comment in the readable C calls the probed value a column and says a rejected probe returns.
     The assembly shows that it is a row and that a passing probe returns.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 open_questions:
 - 'The unused ''mov r0, #6'' suggests a choice by alliance was intended, but the code never makes it.
   The meaning of the panel mask bits is not shown.'

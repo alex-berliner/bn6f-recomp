@@ -17,7 +17,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (3 attempt(s), run convert-20261011-013539);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/navi_ai_common.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 72' --file inbox_farm_72.c nullsub_106
 - method: difftest
   date: '2026-10-11'
@@ -54,7 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/ai/navi_ai_common.c
 coverage:
 - battle
 - battlesweep

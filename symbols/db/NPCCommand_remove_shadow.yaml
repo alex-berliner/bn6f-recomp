@@ -36,7 +36,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (5 attempt(s), run convert-20261011-002359);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 49' --file inbox_farm_49.c NPCCommand_remove_shadow
 - method: difftest
   date: '2026-10-11'
@@ -73,7 +73,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/npc.c
+readable_c: cport/src/game/overworld/npc_script_commands.c
 coverage:
 - maps
 - story3
@@ -109,9 +109,9 @@ signature:
   - 'contract (lifter, refined): may read r5 r6; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5 r6'
   - 'r5: captures: 1 calls, struct eOverworldNPCObject1'
-  - 'r5: readable: remove_npc_shadow(u32 obj_addr) in cport/src/game/npc.c'
+  - 'r5: readable: remove_npc_shadow(u32 obj_addr) in cport/src/game/overworld/npc_script_commands.c'
   - 'r6: captures: 1 calls, rom byte_8056EE1+0x6'
-  - 'r6: readable: remove_npc_shadow(u32 cursor) in cport/src/game/npc.c'
+  - 'r6: readable: remove_npc_shadow(u32 cursor) in cport/src/game/overworld/npc_script_commands.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

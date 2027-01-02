@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c
     battle_setupSceneTiles_8127CB8
 - method: difftest
@@ -64,7 +64,7 @@ changes:
   what: rename sub_8127CB8 -> battle_setupSceneTiles_8127CB8
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/email_menu.c
 coverage:
 - menus3
 - story1
@@ -99,7 +99,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 1 calls, struct sSubmenu'
-  - 'r5: readable: setup_battle_scene_tiles(u32 battle_state) in cport/src/game/asm33_81263D0.c'
+  - 'r5: readable: setup_battle_scene_tiles(u32 battle_state) in cport/src/game/menu/email_menu.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

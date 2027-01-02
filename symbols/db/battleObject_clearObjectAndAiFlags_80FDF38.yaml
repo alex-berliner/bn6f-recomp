@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp eeaac6ece; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80FDF38(' -- cport/src/game
   result: eeaac6ece
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: The function pushes lr, sets r0 to 4 and calls object_clearFlag, then sets r0 to 0x20 and calls ClearAIDataUnk0x48Flag,
     then pops and returns. It does nothing else.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its only listed caller is battleObject_runTableDrivenAiTick_80F2354, the Navi battle object main AI dispatch,
     so this is a small flag-reset step inside the AI tick.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDF38|battleObject_clearObjectAndAiFlags_80FDF38'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
@@ -33,7 +33,7 @@ evidence:
   detail: 'The assembly sets r0 to #4 and calls object_clearFlag, then loads 0x20 and calls ClearAIDataUnk0x48Flag.
     The C passes the object in r5 to both calls, matching the proposed meaning.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDF38' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
     clears bits in the AI flags word. The caller runTableDrivenAiTick dispatches AI for battle objects, which fits
     this cleanup step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -69,7 +69,7 @@ evidence:
   - when: '1'
     then: after(AIData(BattleObject(r5).AIDataPtr).Flags) == (AIData(BattleObject(r5).AIDataPtr).Flags & ~0x20)
     round: 1
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/diveman_ai.c
 open_questions:
 - The exact game meaning of object flag 0x4 and AI flag 0x20 is not in the context, so the name only describes the
   bit operations.

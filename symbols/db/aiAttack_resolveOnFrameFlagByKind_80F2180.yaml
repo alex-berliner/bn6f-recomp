@@ -47,14 +47,14 @@ evidence:
     at 0, then write CurAnim=0x1F, StepTimer=0xFF and HitElement=0xC. Kind 1 calls battleObject_applyHPAndHandleSpecial_800E2FC
     with r0=0x1E and r1=0. Kinds 0 and 2 play 0xA5+0xFF. All paths other than 3 and 4 store 0x14 to HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_ground_dust.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The function returns early unless sprite_getFrameParameters returns bit 0x80. For values 3 and 4 it reads
     50 or 70 from byte_80F21F0, subtracts it from HP and clamps at 0, then runs the anim, sprite, sound, collision
     and state 0xC sequence.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_ground_dust.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2180' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -62,7 +62,7 @@ evidence:
   detail: Values 0 and 2 play sound 0xA5 + 0xFF = 0x1A4 and fall through to store 0x14 in HitElement. Value 1 calls
     battleObject_applyHPAndHandleSpecial_800E2FC first, and values above 4 go straight to the 0x14 store.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_ground_dust.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/spoutman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80C6E50(' -- cport/src/game
   result: ea6a29c6
 - method: assembly-reading
@@ -29,13 +29,13 @@ evidence:
     4, it also destroys the object when the related object's CurAction is not 0x0B, and skips the frame while time
     is stopped. Otherwise it jumps to the handler for CurAction, which is battle_dimmingColumnAttack in the table.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/spoutman_attacks.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_initShadowlessObject calls this function, which fits a per-frame update routine for an object that
     was set up at spawn.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/spoutman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C6E50|battle_objectUpdateDestroyOrRunAction_80C6E50'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -71,7 +71,7 @@ evidence:
     then: calls(battle_isTimeStop) == (result(battle_isBattleOver, 0) == 0 and BattleObject(r5).Param1 != 4 and
       BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction == 11)
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/spoutman_attacks.c
 open_questions:
 - The table of action handlers behind off_80C6E8C is only partly visible, so other actions are unknown.
 sources:

@@ -11,22 +11,22 @@ evidence:
     toolkit warp block. It then calls, in order, the tile init, coordinate event decompression, camera init, tile
     decompression, sprite init and sprite load, chatbox text archive decompression, and the Sky Town object spawner.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Camera init gets the player X, Y and Z and the map group and number from the game state, so it places
     the camera on the player for the newly entered map.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: SkyTown_SpawnMapObjectsForMap is listed as a callee and is also called from here, which matches the map-entry
     sequence. The last step stores a per-map pointer from another table into the game state field Unk_64.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SkyTown_EnterMapGroup' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/SkyTown/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_real_world.c
 open_questions:
 - The listed referrer, copyTilemapLayerRowsToWindow_8030892, is a tilemap row copy routine, which does not obviously
   match a map-entry function. It is unclear what triggers this function and what the Unk_64 pointer is used for.

@@ -21,7 +21,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 0cfcd2565; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
   reproduce: git log -1 --format=%h -S'Next sub_802B20C(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -30,13 +30,13 @@ evidence:
     an OAM entry from the row, decrements the ticks, and when they reach zero it calls the animation table advance
     routine and stores the next row and duration back.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only caller is sub_802B1E4, which gates it on an active flag, so it is the draw-and-advance step of
     that animation.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B20C|battleObject_drawAndTickTableAnim_802B20C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -65,7 +65,7 @@ evidence:
     then: arg(battleObject_queueOamFromTableRow_811FAF4, 0) == (((r0 << 16) | (r1 + (u16(r5 + r2) * 16 if r2 !=
       0 else 0))) & 0xffffffff)
     round: 2
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/target_placement_screen.c
 open_questions:
 - The object type that owns this animation state is not identified in the context.
 sources:

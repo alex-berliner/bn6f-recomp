@@ -30,7 +30,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-095723);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 6' --file inbox_farm_old_6.c
     sub_8123574
 - method: difftest
@@ -64,7 +64,7 @@ evidence:
   detail: battleObject_runUpdateHandlerByType_8123514 dispatches per-object updates by type, so this function is
     one of the per-type handlers that sets a battle object into a new phase.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123574|battleObject_enterAttackModeAndFade_8123574'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -73,7 +73,7 @@ evidence:
   detail: It writes mode 2 to the object, calls the AI data and AI turn phase helpers, calls sub_811B314 with arguments
     1 and 3, and sets sub-state bytes 0xC and 0 only when IsScreenFadeActive reports no active fade.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33.c
@@ -87,7 +87,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/chip_folder_menu.c
 coverage:
 - battles2
 - maps

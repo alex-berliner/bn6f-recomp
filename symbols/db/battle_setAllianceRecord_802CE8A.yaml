@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp ccf17f17d; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
   reproduce: git log -1 --format=%h -S'Next sub_802CE8A(' -- cport/src/game
   result: ccf17f17d
 - method: assembly-reading
@@ -19,14 +19,14 @@ evidence:
   detail: It reads the object's Alliance byte, multiplies it by 0x10 to index the table at unk_2036720,
     and writes two halfwords and two words into that record, including the object pointer at offset 8.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only listed caller is battle_wait60ThenEndPhase, a battle phase handler, which suggests
     the record is battle bookkeeping for the phase, but the context does not show what the stored fields
     mean.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CE8A|battle_setAllianceRecord_802CE8A'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
@@ -35,7 +35,7 @@ evidence:
   detail: The alliance byte at oBattleObject_Alliance is multiplied by 0x10 and added to unk_2036720,
     so the record chosen is the one for the object's side.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CE8A' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,14 +44,14 @@ evidence:
     pointer r0 at +8, and r4 as a word at +0xC. That is four values plus the object pointer, matching
     the meaning.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'The C version agrees with the assembly: its set_alliance_record stores the same five fields
     at the same offsets. The only oddity is the parameter naming (value4 carries R2 and value2 carries
     R3), which does not change behaviour.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 changes:
 - date: '2026-12-11'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
@@ -65,7 +65,7 @@ changes:
   what: rename sub_802CE8A -> battle_setAllianceRecord_802CE8A
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/battle_results.c
 open_questions:
 - The meaning of the four stored values and of the table at unk_2036720 is not known from the context.
 sources:

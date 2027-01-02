@@ -21,13 +21,13 @@ evidence:
   detail: 'The body is push {lr}; mov r0, #0x65; bl loc_80126EA; pop {pc}. battle_dispatchBPwrAtkHandler
     refers to this function. It is described as a jump table dispatcher for B+power attack handlers.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is push lr, mov r0 0x65, bl loc_80126EA, pop pc. The dispatcher is listed as referring
     to it.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80123E6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
     the call does. The older 'fixed step id' wording and the name in the C comment (RunFixedStep) claim
     more than is shown.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 open_questions:
 - What loc_80126EA does and what 0x65 means to it are not shown. The C comment says coverage-exclude.tsv
   marks this function unreachable.

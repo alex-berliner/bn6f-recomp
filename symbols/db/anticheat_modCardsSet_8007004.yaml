@@ -22,14 +22,14 @@ evidence:
     and strb r1, [r7,r0] with r7 = word at r10+0x8C. The C comment says symbols/coverage-exclude.tsv marks it unused,
     and no callers were found. pop {r1-r7,pc} does not restore r0, so r0 still holds the index on return.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: bl encryption_800708c comes first, and its r0 result is the offset in both ldrb r1, [r5,r0] and strb r1,
     [r7,r0], with r5 = byte_2000670. r7 = [r10 + 0x8C] is the destination base, and eor r1, r2 with r2 = 0x8D transforms
     the byte before strb. The context lists 0 callers and referrers.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

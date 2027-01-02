@@ -27,7 +27,7 @@ evidence:
     + Alliance * 8. pop {r0,r1} restores column and row, and mov r0, #0 runs only if the check returned
     0.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: r7 = -object_getFrontDirection; r4 = 6 - Alliance*5 is the start column and r4 += r7 is the
@@ -35,13 +35,13 @@ evidence:
     Alliance^1) is nonzero. r4 is not stepped back. object_checkPanelParameters(r4, 2, two words from
     byte_810308C + Alliance*8); pop {r0,r1} restores column and 2, and r0 is set to 0 if the check failed.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The step is the negated front direction and the start column is 6 - 5 * alliance. The loop stops
     on an invalid panel or a nonzero count, without stepping back.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103038' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,13 +50,13 @@ evidence:
     alliance. The pop keeps the flags, so r0 is the column on a nonzero result and 0 otherwise, and r1
     is 2.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C comment says the walk steps toward the object's front, but the neg instruction shows it
     steps the opposite way.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 open_questions:
 - The context does not show what the caller uses the column for.
 sources:

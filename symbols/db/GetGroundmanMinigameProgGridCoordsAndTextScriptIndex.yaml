@@ -28,13 +28,13 @@ evidence:
     ldrh r1, [r7,r1] uses (r4 - r3) * 2. ldr r7, groundmanMinigameMapActiveFlags_8143bf0 loads the table's first
     word, EVENT_D98. Then r2 = r4 - r7 + 0x14, and mov r0, r4 restores the input. The only listed caller is NPCCommand_init_groundman_minigame_prog.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The map index times 4 selects both the word subtracted from r0 and the halfword table. r1 is loaded from
     that table at twice the difference.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetGroundmanMinigameProgGridCoordsAndTextScriptIndex'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/asm/npc.s'
@@ -43,13 +43,13 @@ evidence:
   detail: r2 subtracts the first word of groundmanMinigameMapActiveFlags_8143bf0 (EVENT_D98), whatever the map,
     and adds 0x14. mov r0, r4 restores the input.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller sets up a Groundman minigame prog NPC with a grid slot and minigame text, which supports the
     name. The function body alone does not show how r1 and r2 are used.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

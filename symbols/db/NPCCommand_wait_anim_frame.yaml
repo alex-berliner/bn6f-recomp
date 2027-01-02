@@ -18,7 +18,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261012-162938);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
     qwen'' --file inbox_farm_m_qwen.c NPCCommand_wait_anim_frame'
 - method: difftest
@@ -56,7 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/npc.c
+readable_c: cport/src/game/overworld/npc_script_commands.c
 coverage:
 - menus2
 - story2

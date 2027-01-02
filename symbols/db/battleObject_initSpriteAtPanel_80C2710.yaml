@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80C2710(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -18,19 +18,19 @@ evidence:
   detail: The function calls a long run of sprite setup routines, sets the object's animation to 0, zeroes Z, and
     loads a palette from a table indexed by Param1. This is one-time setup work, not per-frame work.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: It writes CUR_STATE_UPDATE into the object's state word and then calls object_updateByAction, so it hands
     the object over to the update state.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The per-frame router t1_0x3c_80C26F0 dispatches by object state, and object_updateByAction is the state
     1 handler. This function is the step that leads into that state.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2710|battleObject_initSpriteAtPanel_80C2710' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -69,7 +69,7 @@ evidence:
   - when: BattleObject(r5).CurState == 0
     then: after(BattleObject(r5).CurState) == 4
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/protoman_chip.c
 open_questions:
 - The exact router state that calls this function is not shown, so it may be an init handler for a particular object
   type.

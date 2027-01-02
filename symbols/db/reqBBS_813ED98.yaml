@@ -37,14 +37,14 @@ evidence:
     and r4 is not. tst with 0x80 branches to loc_813EDC8: r7 = count-1, and r6 is incremented unless it equals r7
     or 7. Otherwise r4 is incremented into +0x24 unless r4+r6 equals r7.'
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: tst with 0x40 branches to loc_813EDB4, which decrements r5+0x20, or r5+0x24 when the cursor is 0 and the
     page is nonzero. tst with 0x80 branches to loc_813EDC8, which compares the cursor with count-1 (from r5+0x1E)
     and with 7 before adding 1 to r5+0x20. loc_813EDD8 adds 1 to r5+0x24 only when page+cursor differs from count-1.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

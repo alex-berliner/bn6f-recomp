@@ -29,7 +29,7 @@ evidence:
     two-word table at off_80EDE90, then branches to the loaded address. So the selection is by hit element value,
     as the summary says.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'aquaSpiralAiAttack_80EDE7E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,19 +37,19 @@ evidence:
   detail: The table holds sub_80EDE98+1 and ai_attackTimerExitState+1. The C comment's mapping of 0 and 4 to these
     handlers matches the table.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Because the raw element byte is the index, only the values 0 and 4 select a valid handler. Other values
     read past the table, which the summary does not mention.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The C file calls the field a state, but the assembly reads oAIAttackVars_HitElement, so the field is the
     hit element rather than a state value.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

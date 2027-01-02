@@ -23,7 +23,7 @@ evidence:
     stores the results in r0, r1 and r2 in order. This matches the Table3Values struct and the lookup_three_table_entries
     comment.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81056A4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,7 +31,7 @@ evidence:
   detail: The caller aiAttack_startPanelScanAttack_81057C0 stores the difficulty tier and uses this function
     as its source of tier values. The tier meaning depends on sub_800FE28, which is still a hypothesis.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 open_questions:
 - What sub_81057C0 does with the three returned values, and what the table entries represent, is not known
   from this context.

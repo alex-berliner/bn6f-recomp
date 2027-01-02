@@ -32,7 +32,7 @@ evidence:
   detail: The assembly loads CurState with ldrb, indexes off_80D34E0 by that value through ldr r1, [r1, r0], and
     calls the handler with bx r1, which is a state dispatch.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/risky_honey_and_air_raid.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x75_80D34CC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
     is per-frame update, and state 2 is a step that ends in destruction. The mapping from state to role is inferred
     from those names, not from the dispatcher itself.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/risky_honey_and_air_raid.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

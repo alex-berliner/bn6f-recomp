@@ -29,13 +29,13 @@ evidence:
     and Timer2 0. Otherwise Timer is decremented. When it is no longer above 0, CurAction = 0xC and CurPhaseAndPhaseInitialized
     = 0. Timer2 is incremented, then lsr #3 with bcs skips object_highlightPanel when bit 2 of Timer2 is set.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When CurPhase is 0 it sets the phase to 4, stores the picked X and Y in ExtraVars+4 and +8, sets PanelX
     to X minus 2 times the front direction, and sets Z, anim 0x20 and Timer 10.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEC1A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,13 +43,13 @@ evidence:
   detail: Later calls decrement Timer and, when it is no longer positive, set CurAction 0xC and clear the phase
     halfword.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'Every call increments Timer2. lsr #3 puts bit 2 in carry, and object_highlightPanel is called with the
     stored coordinates only when it is clear.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

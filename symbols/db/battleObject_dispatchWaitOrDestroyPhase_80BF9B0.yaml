@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/darkness.c
   reproduce: git log -1 --format=%h -S'Next sub_80BF9B0(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: The code reads CurPhase from the object and calls the handler at that offset in the two-entry table off_80BF9C4.
     The table holds battle_waitForFuturePanelPhase and object_updateTimedSelfDestroy.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/darkness.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is called from battle_objectDispatchAction, the same dispatcher as sub_80BF888, and its callees are
     the future panel wait and the 30-frame countdown to destruction.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/darkness.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF9B0|battleObject_dispatchWaitOrDestroyPhase_80BF9B0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -48,7 +48,7 @@ evidence:
   - when: '1'
     then: calls(object_updateTimedSelfDestroy) == (BattleObject(r5).CurPhase == 4)
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/darkness.c
 open_questions:
 - Which action number selects this dispatcher is not stated in the context.
 sources:

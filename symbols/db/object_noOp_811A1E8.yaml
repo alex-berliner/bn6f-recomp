@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_811A1E8
 - method: difftest
   date: '2026-10-08'
@@ -54,7 +54,7 @@ evidence:
   detail: object_runTypeUpdateThenSpriteUpdate_811A0A4 dispatches on the object type byte to one of four update
     handlers, and this stub is one of the possible targets of that dispatch.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A1E8|object_skipTypeUpdate_811A1E8' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -62,24 +62,24 @@ evidence:
   date: '2026-12-15'
   detail: The body is only push {lr} followed by pop {pc}, so no register, memory or object field is written.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The whole body is `push {lr}` then `pop {pc}`, and the readable C only returns to the caller. The only
     listed referrer is object_runTypeUpdateThenSpriteUpdate_811A0A4.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The whole body is `push {lr}` / `pop {pc}`. The only listed referrer is object_runTypeUpdateThenSpriteUpdate_811A0A4,
     which dispatches on an object's type byte to update handlers.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is only push {lr} and pop {pc}. The readable C has an empty body and returns to the caller.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A1E8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -87,7 +87,7 @@ evidence:
   detail: The confirmed updater object_runTypeUpdateThenSpriteUpdate_811A0A4 refers to it. It dispatches on an object
     type byte, which suggests this is an empty handler slot, but the context does not show which slot.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -130,7 +130,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/status_and_library_sprites.c
 coverage:
 - story2
 open_questions:

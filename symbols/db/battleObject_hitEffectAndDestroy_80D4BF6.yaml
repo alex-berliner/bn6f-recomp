@@ -25,7 +25,7 @@ evidence:
   detail: 'The C calls the four callees in order: removeCollisionData, spawnCollisionEffect, clearCollisionRegion,
     genericDestroy. The assembly makes the same four calls in the same order with no other logic.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4BF6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -33,14 +33,14 @@ evidence:
   detail: The callee summaries match the steps. object_spawnCollisionEffect spawns the hit-effect object at the
     collision point, and object_genericDestroy releases the object's tiles, collision data and memory.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller t3_0x7c_80D4B68 is the state dispatcher for a spawned object that moves as a projectile and
     checks collisions, and it hands its third state to this function. That supports the projectile and after-hit
     reading. Its status is only probable.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

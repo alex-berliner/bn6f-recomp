@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
   reproduce: git log -1 --format=%h -S'Next sub_80C1AEE(' -- cport/src/game
   result: 86fb34c85
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: The action dispatcher battle_objectRunCurrentAction jumps to this handler based on CurAction,
     so it is one of the per-action states of a battle object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1AEE|battleObject_panelCountWaitStep_80C1AEE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,8 +27,8 @@ evidence:
   detail: On its first run it calls battle_countPanelsForAllianceSide, clears Param1, and sets Timer to
     0x1E. Later runs count the timer down and switch CurAction to 8 when Param2 is set, otherwise to 0x24.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
+readable_c: cport/src/game/battle/chips/double_beast.c
 open_questions:
 - The meaning of actions 8 and 0x24 is not known from the context.
 sources:

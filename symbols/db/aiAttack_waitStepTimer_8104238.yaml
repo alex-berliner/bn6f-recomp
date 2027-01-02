@@ -25,13 +25,13 @@ evidence:
     is not taken it does mov r0, #0xc and strh r0, [r7]. In the dispatcher sub_8104188, offset 0xC of
     off_810419C is sub_8104258.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: If AttackElement is 0, it stores 4 there, copies the AttackBoost2 byte to StepTimer and returns
     without decrementing.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104238' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,13 +39,13 @@ evidence:
   detail: Otherwise it subtracts 1 from StepTimer and stores it. When the result is not greater than 0,
     it stores halfword 0xC at r7+0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: sub_8104188 uses the byte at r7+0 as a table offset. This routine is the entry at offset 8,
     and 0xC selects sub_8104258.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 open_questions:
 - The offset of oAIAttackVars_AttackElement is not shown, so it is not confirmed that the halfword write
   at r7+0 also clears this first-run byte.

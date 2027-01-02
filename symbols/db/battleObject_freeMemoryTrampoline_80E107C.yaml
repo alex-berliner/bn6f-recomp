@@ -21,7 +21,7 @@ evidence:
   detail: The assembly is only push lr, bl object_freeMemory, pop pc, so the function does nothing else
     but forward the call.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_and_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E107C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,13 +29,13 @@ evidence:
   detail: The C sets R5 to the object and calls object_freeMemory, which matches the callee's stated job
     of clearing flags and freeing the bitmap slot.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_and_charge.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_blinkTick calls this function when its timer expires, which fits a release step at the
     end of an object's life.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_and_charge.c
 open_questions:
 - Whether it is reached only through this path or also from other callers is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

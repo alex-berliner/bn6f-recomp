@@ -26,7 +26,7 @@ evidence:
     calls spawn_t1_0x5_tempAttackObject_80B8E30 with parameters 6 and 0xB00 on top of the object's +0x4C
     address.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81070EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,25 +35,25 @@ evidence:
     to PanelX to give the thunder object's panel X, while PanelY is used unchanged. This is the panel
     in front of the enemy.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: spawnThunderObjectMaybe_80c954c is called with the InitFlag, Damage, and fixed element and flag
     words. The step timer is then set to 0x1E (30).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: On later frames, loc_8107148 decrements StepTimer and, once it is no longer positive, stores
     8 into HitElement. This matches the 30-frame wait before hit element 8.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The summary leaves out the temp attack object spawn, the counter time, and the animation change.
     These are extra detail, not a contradiction.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 open_questions:
 - The exact on-screen effect of the thunder object and the meaning of hit element 8 are not confirmed
   by the context.

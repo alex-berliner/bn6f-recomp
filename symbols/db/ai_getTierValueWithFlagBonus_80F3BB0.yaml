@@ -21,7 +21,7 @@ evidence:
   detail: The assembly calls sub_800FE28 with the table pointer at dword_80F3BD0, saves the result in r4, then calls
     object_getFlag and tests the result against 0xA000 with tst.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3BB0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,13 +29,13 @@ evidence:
   detail: If the flag bit test succeeds, the assembly adds 0x3C (60) to r4 before returning it. Otherwise the table
     value is returned unchanged.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_getFlag is confirmed as returning the object's flag word, so the flag part of the meaning is supported.
     The table lookup relies on sub_800FE28, which is still a hypothesis.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 open_questions:
 - The meaning of flag mask 0xA000 and of the +0x3C bonus is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

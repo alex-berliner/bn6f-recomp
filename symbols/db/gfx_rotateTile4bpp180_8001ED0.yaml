@@ -31,13 +31,13 @@ evidence:
     of each byte swapped with the 0xF0F0F0F0 mask. The one referrer is gfx_renderAnimTileSheet_8001C94,
     which decodes tile descriptors into a scratch buffer.'
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The word loaded from r4 offset 0 is stored at r5 offset 0x1c, and so on down to offset 0x1c
     going to offset 0. This reverses the row order.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001ED0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
   detail: Each word has its bytes swapped with the 0xFF00FF00 mask and ror 16, then its nibbles swapped
     with the 0xF0F0F0F0 mask. This reverses all 8 pixels of a 4bpp row.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The only referrer renders animated tile sheets by decoding descriptors into a scratch buffer,
     which is consistent with a tile transform.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)

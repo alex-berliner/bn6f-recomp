@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121225);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c
     sub_8047B88
 - method: difftest
@@ -60,7 +60,7 @@ evidence:
   detail: 'Four callers are shop functions: shop_initScreen_8046D4C builds the purchasable list during
     setup, and shopBuyMenu_updateFrame_8047134 rebuilds it each frame to draw the five-row list.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047B88|shop_buildFilteredList_8047B88'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -70,13 +70,13 @@ evidence:
     entries, skipping entries with zero type or stock and duplicates, and checks each with sub_8047CB0
     and GetCurPETNavi.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: A second branch (mode 2) walks byte_201AE00 through sub_8047CA8 and decrements a stock count
     when the item number matches, and it returns the count of nonzero slots in both branches.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -94,7 +94,7 @@ changes:
   what: rename sub_8047B88 -> shop_buildFilteredList_8047B88
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/shop.c
 coverage:
 - battles1
 - battles2
@@ -130,9 +130,9 @@ signature:
   - 'contract (lifter, refined): may read r0 r5; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r5'
   - 'r0: captures: 7 calls, int 0x0, 0x70'
-  - 'r0: readable: build_shop_list(u32 target) in cport/src/game/asm03_2.c'
+  - 'r0: readable: build_shop_list(u32 target) in cport/src/game/menu/shop.c'
   - 'r5: captures: 7 calls, ram eCutsceneCameraInfo_Size'
-  - 'r5: readable: build_shop_list(u32 state_ptr) in cport/src/game/asm03_2.c'
+  - 'r5: readable: build_shop_list(u32 state_ptr) in cport/src/game/menu/shop.c'
   - 'result: captures at exit: r0 int 0x5'
   - 'result: readable: build_shop_list returns u32'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run

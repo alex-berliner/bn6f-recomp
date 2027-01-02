@@ -21,7 +21,7 @@ evidence:
   detail: The table at dword_80FAF08 is 0xC12181E, which as little-endian bytes gives 30, 24, 18, 12.
     This matches the four-entry table described in the C comment.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAEE8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,19 +29,19 @@ evidence:
   detail: sub_800FE28 is called with the table pointer and the object, and its result is kept in r4. The
     lookup itself depends on sub_800FE28, which is only a hypothesis, so the tier meaning rests on that.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_getFlag returns the object's first flag word, and tst with 0xA000 followed by beq skips
     the bonus when neither flag is set. When a flag is set, 0x3C is added to r4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller is sub_80FAFB4, which sets up an enemy AI attack, so the returned value is used in
     attack setup.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 open_questions:
 - The meaning of the 0x3C offset and of flag mask 0xA000 is unknown, and the table contents are not visible.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

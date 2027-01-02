@@ -31,7 +31,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261011-232534);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 21' --file inbox_farm_old_21.c
     sub_810DCCE
 - method: difftest
@@ -65,13 +65,13 @@ evidence:
   detail: The function reads a cached handle at ExtraVars+8. If it is zero, it calls battle_spawnOwnedObject54 with
     kind 0x10B04 and stores the returned handle back in the same slot. Otherwise it returns at once.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battleInitObjectExtraVarsFromVersion, sub_810D98C and sub_810D8EA are the listed callers, and they are
     initialization-style code that would need the helper to exist.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DCCE|battleObject_spawnOwnedObjectOnce_810DCCE'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat31.s'
@@ -96,7 +96,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/battle/enemies/old_stove_ai.c
 coverage:
 - battlesweep
 - story4

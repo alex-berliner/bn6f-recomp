@@ -31,7 +31,7 @@ evidence:
   detail: The assembly compares the Timer halfword with Param2 and returns early if they differ, so the sweep runs
     only when the timer has reached Param2.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/doll_thunder.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D584E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,19 +39,19 @@ evidence:
   detail: The first call to sub_80D5874 uses the object's PanelX as the starting column, so the object's own panel
     is handled first. After each call the loop adds the facing direction from object_getFrontDirection to the column.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/doll_thunder.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The loop ends when the column is 0 or greater than 6 (signed compare), which is the edge of the field
     in the code's terms. The PanelY value is never changed, so the walk stays on one row.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/doll_thunder.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The Python-free C sweep_columns_ahead matches the assembly step for step, including the slot pointer that
     advances by 4 for each column.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/doll_thunder.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

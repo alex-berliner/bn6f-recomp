@@ -32,20 +32,20 @@ evidence:
     pc and bx r1. off_81022A4 holds aiAttack_claimTargetPanelAndStep_81022B0, ai_attackMoveStepUpdate
     and genericAI_exitAttackStateAfterDelay_81097BA.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at oAIAttackVars_HitElement, reads a word from off_81022A4 at that
     offset, and branches to it with a return.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102290' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The table holds exactly the three named handlers, in that order.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

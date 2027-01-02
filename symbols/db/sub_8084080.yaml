@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_8084080(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
@@ -19,13 +19,13 @@ evidence:
     the timer, and when it reaches 0 it increments a cycle count. At the required cycle count it sets the phase
     to finished (2) and clears the count. It also decrements a side timer at offset 0xF.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only caller is the unnamed label loc_8083E98, and the callee sub_80841F0 has no described meaning,
     so the object type is not known.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8084080|object_runCountdownCycleTick_8084080' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
@@ -44,7 +44,7 @@ evidence:
   reproduce: ./wf intervene --function sub_8084080 --intervention return:0 --route story6 --frames 120
   result: 'return:0: oam@10137 x98, palette@10137 x116, vram_bg@10137 x116, vram_obj@10137 x116, display_io@10134
     x972, sound_io@10134 x162, screen@30 x45'
-readable_c: cport/src/game/dat21.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - What the object is (a PET, chatbox, or other effect) and what sub_80841F0 sets up are not shown in the context.
 sources:

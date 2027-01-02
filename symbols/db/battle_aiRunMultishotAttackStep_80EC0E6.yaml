@@ -33,13 +33,13 @@ evidence:
     plus that byte. The table holds battle_aiSetAttackCharge, ai_stepMultishotAttack and ai_attackRecoverWait, in
     that order.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at oAIAttackVars_HitElement, uses it as an offset into off_80EC0F8 and calls
     that entry with mov lr, pc and bx r1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC0E6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,7 +47,7 @@ evidence:
   detail: The table holds battle_aiSetAttackCharge, ai_stepMultishotAttack and ai_attackRecoverWait in that order.
     Their probable meanings match charge, firing and wind-down.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

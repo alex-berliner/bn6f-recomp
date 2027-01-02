@@ -28,7 +28,7 @@ evidence:
     then calls the handler with bx r1 after setting lr. The C does the same, dividing the byte by 4 to get the entry
     index, which matches the word table.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105C96' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,13 +36,13 @@ evidence:
   detail: The table holds six Thumb handler addresses. The six handlers named in the callee list are the ones this
     dispatch can reach, so the jump table dispatch reading is supported.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The routine pushes and pops r7 around the handler call, which matches the C helper that saves and restores
     R7. This is a small detail of the dispatch, not a change in meaning.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

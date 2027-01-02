@@ -23,7 +23,7 @@ evidence:
   detail: On the first tick (PhaseInitialized equal to 0) the code stores 0x3c (60) to Timer, calls sub_80E362C,
     and stores 4 to PhaseInitialized. Later ticks skip this block.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E35E8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,20 +32,20 @@ evidence:
     decremented value is still 0 or more. Once the timer is already 0 before the decrement, the code stores
     0x0C to CurAction and 0 to CurPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: Because the timer is set and then decremented on the same first tick, the action changes on
     about the 61st tick, not exactly after 60 frames. The summary's 60 frame figure is close enough to
     keep.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: battleObject_runDimChipNameSequence_80E35C4 is its caller and reaches it through the CurAction
     handler dispatch, which fits a per-step routine.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 open_questions:
 - The meaning of action 0x0C after the timer expires is not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

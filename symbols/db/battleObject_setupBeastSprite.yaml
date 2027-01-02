@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261020-170706);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 110' --file leaves_farm_110.c battleObject_setupBeastSprite
 - method: difftest
   date: '2026-10-20'
@@ -60,8 +60,8 @@ evidence:
     pop {r4-r7,pc}` and both contracts leave r3 clobbered (no original caller reads it), so the result now holds
     r2 only. Host object code (gcc -O1, the difftest''s flags) is identical before and after.'
   refs:
-  - cport/src/game/asm29.c
-  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
+  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/overworld/map_objects_effects.c
 - method: difftest
   date: '2026-12-06'
   detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
@@ -86,7 +86,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5ebc0898
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_effects.c
 coverage:
 - beastsp
 - maps

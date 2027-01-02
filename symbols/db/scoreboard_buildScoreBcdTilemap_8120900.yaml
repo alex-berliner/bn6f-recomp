@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-231345);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 40' --file inbox_farm_40.c scoreboard_buildScoreBcdTilemap_8120900
 - method: difftest
   date: '2026-10-10'
@@ -66,7 +66,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/menu/chip_folder_data.c
 coverage:
 - battles1
 - fuzz
@@ -118,17 +118,17 @@ signature:
   - 'contract (lifter, refined): may read r0 r1 r2 r3 r4 r6; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1 r2 r3 r4 r6'
   - 'r0: captures: 40 calls, ram unk_201D720'
-  - 'r0: readable: build_bcd_tilemap(u32 tile_map) in cport/src/game/asm32_811CAEC.c'
+  - 'r0: readable: build_bcd_tilemap(u32 tile_map) in cport/src/game/menu/chip_folder_data.c'
   - 'r1: captures: 40 calls, int 0x50'
-  - 'r1: readable: build_bcd_tilemap(u32 val1) in cport/src/game/asm32_811CAEC.c'
+  - 'r1: readable: build_bcd_tilemap(u32 val1) in cport/src/game/menu/chip_folder_data.c'
   - 'r2: captures: 40 calls, int 0x64'
-  - 'r2: readable: build_bcd_tilemap(u32 val2) in cport/src/game/asm32_811CAEC.c'
+  - 'r2: readable: build_bcd_tilemap(u32 val2) in cport/src/game/menu/chip_folder_data.c'
   - 'r3: captures: 40 calls, int 0x81e0'
-  - 'r3: readable: build_bcd_tilemap(u32 base_id) in cport/src/game/asm32_811CAEC.c'
+  - 'r3: readable: build_bcd_tilemap(u32 base_id) in cport/src/game/menu/chip_folder_data.c'
   - 'r4: captures: 40 calls, int 0x1'
-  - 'r4: readable: build_bcd_tilemap(u32 bg_j) in cport/src/game/asm32_811CAEC.c'
+  - 'r4: readable: build_bcd_tilemap(u32 bg_j) in cport/src/game/menu/chip_folder_data.c'
   - 'r6: captures: 40 calls, int 0x2'
-  - 'r6: readable: build_bcd_tilemap(u32 bg_i) in cport/src/game/asm32_811CAEC.c'
+  - 'r6: readable: build_bcd_tilemap(u32 bg_i) in cport/src/game/menu/chip_folder_data.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

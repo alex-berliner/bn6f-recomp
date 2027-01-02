@@ -30,7 +30,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c t4_0x10_80E17E8
 - method: difftest
   date: '2026-10-11'
@@ -67,7 +67,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/time_freeze_runner.c
 coverage:
 - story9
 open_questions:
@@ -105,7 +105,7 @@ signature:
   - 'r3: captures: 40 calls, int 0x0'
   - 'r4: captures: 40 calls, int 0x19'
   - 'r5: captures: 40 calls, struct eT4BattleObject0'
-  - 'r5: readable: run_timefreeze_state_handler(u32 objectPtr) in cport/src/game/asm31_80E0F02.c'
+  - 'r5: readable: run_timefreeze_state_handler(u32 objectPtr) in cport/src/game/battle/objects/time_freeze_runner.c'
   - 'r6: captures: 40 calls, struct eGameState'
   - 'r7: captures: 40 calls, ram eT4BattleObjects'
   - 'model minimax/MiniMax-M3: Only r5 is read by the function; r2-r4,r6,r7 are upper-bound residue from callers,

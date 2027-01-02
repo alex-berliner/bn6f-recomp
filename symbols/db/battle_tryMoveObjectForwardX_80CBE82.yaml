@@ -32,13 +32,13 @@ evidence:
     (center X of panel +0x12,+0x13 minus the word at +0x34) times direction is positive, r0 is stored.
     Otherwise panel column +0x12 plus direction must pass masks 0x10 and 0x6880080 first.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_panel.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only store is str r1, [r4,#0x34], where r1 is the incoming r0. It is followed by a return
     of 1, and every failed test reaches loc_80CBF00, which returns 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_panel.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CBE82' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,13 +46,13 @@ evidence:
   detail: The new position is checked with masks 0x10 and 0x6800000. If (panel center X minus old X) times
     direction is not positive, panel column plus direction is also checked with masks 0x10 and 0x6880080.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_panel.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The direction test compares +1 or -1 against a sign value of 0 or -1, so it can only reject
     when facing -1. No callers are listed.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_panel.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

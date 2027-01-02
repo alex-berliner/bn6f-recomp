@@ -39,7 +39,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (4 attempt(s), run convert-20261011-003727);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/pet_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 50' --file inbox_farm_50.c
     getCurrentMapBgm_811F290
 - method: difftest
@@ -82,7 +82,7 @@ changes:
   what: rename sub_811F290 -> getCurrentMapBgm_811F290
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/menu/pet_menu.c
 coverage:
 - battles1
 - battles2

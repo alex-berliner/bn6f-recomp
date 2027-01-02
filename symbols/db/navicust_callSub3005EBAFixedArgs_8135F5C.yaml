@@ -25,13 +25,13 @@ evidence:
     listed callers are NavCust board input handlers. The callee entry says many BG tile drawing routines
     use it.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly pushes r4-r7, loads the six constants, calls call_sub_3005EBA and pops. It does
     nothing else.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135F5C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
     does not show what the arguments mean, so the C comments about a graphics load or board redraw are
     not established here.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

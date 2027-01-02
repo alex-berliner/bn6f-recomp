@@ -33,7 +33,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/engine/math.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c flags_clearFlagWordBit_802FE6A
 - method: difftest
   date: '2026-10-08'
@@ -68,7 +68,7 @@ evidence:
     writes V. It now sets C directly (1 only for a shift count of exactly 32, else 0, as before); N/Z still come
     from the bic result.'
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/engine/math.c
   reproduce: 'python3 tools/abi/preserves.py --function flags_clearFlagWordBit_802FE6A   # reports nothing; before
     the fix it reported v'
 - method: difftest
@@ -109,7 +109,7 @@ changes:
   what: readable C fixed to leave v as the original does (tools/abi/preserves.py)
   where: cport/src/game/asm03_0_802F2C8.c (uncommitted)
   tool: by hand (Claude)
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/engine/math.c
 coverage:
 - battle
 - battles1

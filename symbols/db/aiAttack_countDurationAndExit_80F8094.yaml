@@ -19,7 +19,7 @@ evidence:
   detail: ai_attackDispatchStep_80F7EA6 dispatches to the attack step handlers, and this is one of the sibling steps
     in the SpoutMan helper range.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8094|aiAttack_countDurationAndExit_80F8094' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,13 +28,13 @@ evidence:
   detail: The first call copies AttackDuration into StepTimer. Later calls decrement StepTimer and, when it is no
     longer positive, call object_exitAttackState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: object_exitAttackState takes the battle object and leaves the attack state, which fits the end of a timed
     attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

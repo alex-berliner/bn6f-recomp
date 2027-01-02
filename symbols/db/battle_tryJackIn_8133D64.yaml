@@ -29,14 +29,14 @@ evidence:
     and the index, and bit 0x20 or 0x40 is set in r5+0x4C. The caller chatbox_handleJackInResult shows
     a denial message or runs the jack-in text script from this result.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop calls getStructFrom2008450 for entries 5 and 6 and stops at the first zero byte, then
     subtracts 5 to get the slot index. If neither is zero the index is 2, and the loop itself does not
     refuse that case.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8133D64' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -45,14 +45,14 @@ evidence:
     to the sum of r5+0x20 and r5+0x24 gives 0xC, and that sum matching the other slot's recorded word
     gives 8.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Success adds the cost to r5+0x64, stores the sum at r5+0x5C or r5+0x60, sets the slot bit in
     r5+0x4C and plays SOUND_MENU_SELECT. The refusal sound SOUND_CANT_JACK_IN and the caller chatbox_handleJackInResult
     support the jack-in reading.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
 open_questions:
 - What the halfwords at r5+0x1C, +0x20 and +0x24 count is not shown. If both entries 5 and 6 are in use
   the index becomes 2, past the two-entry tables, and the context does not show whether that can happen.

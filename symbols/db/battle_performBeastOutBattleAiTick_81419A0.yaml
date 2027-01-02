@@ -41,7 +41,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261020-173858);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 111' --file leaves_farm_111.c battle_performBeastOutBattleAiTick_81419A0
 - method: difftest
   date: '2026-10-20'
@@ -77,7 +77,7 @@ evidence:
     now saves r4-r7 on entry and puts them back before returning. preserves.py now reports nothing for it; tools/abi/leftovers.py
     --deep --check still passes on the file.'
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
   reproduce: python3 tools/abi/preserves.py --function battle_performBeastOutBattleAiTick_81419A0
 - method: difftest
   date: '2026-12-06'
@@ -105,7 +105,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f aee2128b
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm37_1.c
+readable_c: cport/src/game/overworld/story_effect_state.c
 coverage:
 - beastsp
 open_questions:

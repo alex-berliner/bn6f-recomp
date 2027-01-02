@@ -21,7 +21,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_1_8005C04.c, installed by recomp 838ee991c; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/window_effects.c
   reproduce: git log -1 --format=%h -S'Next sub_8006B3A(' -- cport/src/game
   result: 838ee991c
 - method: caller-analysis
@@ -29,7 +29,7 @@ evidence:
   detail: The only caller is ow_updateMarkerProj, an overworld per-frame routine that projects a point
     to the screen. Its use of a circular window fits an overworld marker or spotlight effect.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/window_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006B3A|ow_computeCircleWindowSpan_8006B3A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -39,7 +39,7 @@ evidence:
     Sqrt (svc 8), clamps both edges to a 0xF0 wide screen, and returns (left << 8) | right. That is the
     WINxH format of a GBA window register.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/window_effects.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
@@ -70,7 +70,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 3
-readable_c: cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/engine/window_effects.c
 open_questions:
 - The exact overworld effect that uses the window is not visible in this context, so the name stays generic
   about the window itself.

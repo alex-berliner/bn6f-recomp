@@ -37,7 +37,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-115919);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 26' --file inbox_farm_old_26.c
     sub_8129F48
 - method: difftest
@@ -71,13 +71,13 @@ evidence:
   detail: It writes state+2 = 4, calls the reset routine eLinkState_ResetForNewUse_803DE88, sets transfer parameters
     through sub_803DCE8 (0x10, 3, 2, 0), and registers a buffer tagged 0x42523545 through sub_803DCD8.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callees are almost all eLink state and init helpers, so the whole routine is an e-Link initialization
     sequence.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129F48|eLink_initSessionForNewUse_8129F48' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -102,7 +102,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu.c
 coverage:
 - menus3
 open_questions:

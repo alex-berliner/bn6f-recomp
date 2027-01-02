@@ -14,7 +14,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205827);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 15' --file inbox_farm_old_15.c
     sub_81130F0
 - method: difftest
@@ -48,14 +48,14 @@ evidence:
   detail: The function calls sub_8113114 and then battleObjectStateDispatcher_8016CE8 with the same argument registers,
     then returns. It is a thin two-call wrapper with no other logic.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The state dispatcher reads the object's state byte and jumps to one of three per-state handlers. Its only
     caller is ai_8113038, which advances the attack state each frame, so this wrapper runs the state step for that
     frame.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81130F0|battleObject_clearRelatedAndDispatchState_81130F0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -80,7 +80,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/battle/enemies/gunner_ai.c
 coverage:
 - battles2
 - story4

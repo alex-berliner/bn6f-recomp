@@ -29,7 +29,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-215940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 18' --file inbox_farm_old_18.c
     sub_812968C
 - method: difftest
@@ -63,13 +63,13 @@ evidence:
   detail: The routine calls IsScreenFadeActive and returns early if the fade is still active. Otherwise it calls
     chatbox_clear_eFlags2009F38 with 0x40 and stores 4 at r5+3.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8129658 calls it as one of the state handlers, so it is a polled step in the chatbox state sequence
     that waits on the fade.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812968C|chatbox_waitFadeThenAdvance_812968C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -78,7 +78,7 @@ evidence:
   detail: The assembly calls IsScreenFadeActive and then beq to locret. Z set means the fade is active, so the work
     is skipped while a fade runs, as the summary says.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812968C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -86,13 +86,13 @@ evidence:
   detail: When the fade is not active, the code passes 0x40 to chatbox_clear_eFlags2009F38 and stores 4 at [r5+3].
     This matches the summary and the readable C.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only caller, battle_dispatchAiSubState_8129658, is confirmed and refers to this function, which fits
     its role as a dispatched sub-state step.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -149,7 +149,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu.c
 coverage:
 - menus3
 open_questions:

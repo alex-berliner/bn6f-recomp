@@ -36,14 +36,14 @@ evidence:
     10 passes per block. Then r4 gets another 0x14, so blocks start at 0, 0x28 and 0x50, and the loop ends when
     r4 reaches 0x78.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/link_folder_screen.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: r7 starts at 0x21C0. Each inner pass stores r7 at offset r4 and r7+1 at r4+0x14, then advances r4 by 2.
     The inner loop runs 10 times (r1 steps by 2 up to 0x14). Then r4 skips 0x14, and the outer loop stops when r4
     reaches 0x78.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/link_folder_screen.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

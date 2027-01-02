@@ -35,7 +35,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-011542);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 65' --file inbox_farm_65.c
     sub_803DCE8
 - method: difftest
@@ -84,7 +84,7 @@ evidence:
     +0x34, +0x38 and +0x3C, and the byte at +0xC goes to +0 and +1. Both `bl ZeroFillByByte` calls take
     r1 from [r7,#0x24], which is the incoming r0. So r0 is a byte count, not a destination pointer.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: r7 is loaded with eLinkState. r0 is stored with str at +0x20 and +0x24, r2 with strb at +3,
@@ -94,13 +94,13 @@ evidence:
     ZeroFillByByte is called twice, with r0 taken from +0x38 and then +0x3C, and r1 taken from +0x24,
     which holds the entry r0.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 goes to +0x20 and +0x24. r2 goes to +3 and r3 to +2. Record words go to +0x34, +0x38 and
     +0x3C, and record byte 0xC goes to +0 and +1.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DCE8' bn6f | grep -v '// symdb:'
   result: '14 lines in 4 files: bn6f/asm/asm01.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -108,13 +108,13 @@ evidence:
   detail: +5, +8 and halfword +0x18 are cleared, halfwords +0x10 to +0x16 are set to 0xFFFF, and ZeroFillByByte
     is called on +0x38 and +0x3C with the count from +0x24.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is a byte count, not a pointer, as callers pass values such as 0x10 and 0xC. The camera wording
     in the entry's interface and details and in the C comments is not supported, because the base is eLinkState.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
@@ -190,7 +190,7 @@ changes:
   what: rename sub_803DCE8 -> link_initStateFromRecord_803DCE8
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/net/link_cable_state.c
 coverage:
 - battle
 - battles1
@@ -242,13 +242,13 @@ signature:
   - 'contract (lifter, refined): may read r0 r1 r2 r3; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1 r2 r3'
   - 'r0: captures: 26 calls, int 0x10'
-  - 'r0: readable: camera_init(u32 ptr) in cport/src/game/asm03_1_1.c'
+  - 'r0: readable: camera_init(u32 ptr) in cport/src/game/overworld/camera.c'
   - 'r1: captures: 26 calls, int 0x2'
-  - 'r1: readable: camera_init(u32 layout_ix) in cport/src/game/asm03_1_1.c'
+  - 'r1: readable: camera_init(u32 layout_ix) in cport/src/game/overworld/camera.c'
   - 'r2: captures: 26 calls, int 0x4'
-  - 'r2: readable: camera_init(u32 r2) in cport/src/game/asm03_1_1.c'
+  - 'r2: readable: camera_init(u32 r2) in cport/src/game/overworld/camera.c'
   - 'r3: captures: 26 calls, int 0x4'
-  - 'r3: readable: camera_init(u32 r3) in cport/src/game/asm03_1_1.c'
+  - 'r3: readable: camera_init(u32 r3) in cport/src/game/overworld/camera.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

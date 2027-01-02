@@ -47,7 +47,7 @@ evidence:
     NaviStats, which matches a routine that loads a newly registered chip record into slot 1 and shifts
     the previous one down.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/overworld/folder_gifts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137790|chipCycle_rotateSChipSlotsAndReapply_8137790'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -57,13 +57,13 @@ evidence:
     calls sChip_loadRecordIntoSlot_8021AB4 with the caller's record for slot 1, so the S-chip slots are
     rotated.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/overworld/folder_gifts.c
 - method: assembly-reading
   date: '2026-12-12'
   detail: It swaps the two beast-chip state bytes at 20018ED and 20018EE when the high nibble of the newer
     byte is 1, and then sets PET stat 0x2D from 1 to 2 if it reads 1.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/overworld/folder_gifts.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

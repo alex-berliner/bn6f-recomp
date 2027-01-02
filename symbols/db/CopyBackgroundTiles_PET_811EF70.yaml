@@ -16,14 +16,14 @@ evidence:
   detail: The code loads a signed halfword from offset 0x10 of the struct in r5 and passes it as j to CopyBackgroundTiles.
     It also passes block 0, the PET_Gfx_tileIds table, and sizes 0x1E and 0x14, which is 30 by 20 tiles.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/pet_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: 'Six PET screen functions call it: startScreen_naviSelectTick, pet_updateNaviSelectScreen, battle_state_tick,
     pet_initNavCustMenuSubscreen, naviSelect_SetupBackgrounds and initPetSelectScreen. Each of them sets up or refreshes
     the PET or navi-select background, which matches a PET background copy.'
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/pet_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CopyBackgroundTiles_PET_811EF70' bn6f | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm32.s'
 - method: runtime
@@ -52,7 +52,7 @@ evidence:
   - when: '1'
     then: arg(CopyBackgroundTiles, 4) == 30 and arg(CopyBackgroundTiles, 5) == 20
     round: 2
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/menu/pet_menu.c
 open_questions:
 - The meaning of the offset 0x10 field, whether it is a scroll position or a source offset, is not shown in the
   context.

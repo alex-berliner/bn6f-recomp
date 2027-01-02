@@ -22,7 +22,7 @@ evidence:
     calls captured from the original on tools/traces/wander.trace and on random inputs; reviewed and integrated
     by Claude (offset enums, LDS16 for ldrsh).
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_tiles.c
   reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 setBGTileIdsBlocks1And2_8030628
 
     ./wf farm --model zai/glm-5.3 --snapshots build/repro/snaps setBGTileIdsBlocks1And2_8030628   # accepted versions:
@@ -133,7 +133,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9fd1e43d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_tiles.c
 coverage:
 - battle
 - battles1

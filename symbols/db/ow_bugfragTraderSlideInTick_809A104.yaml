@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: git log -1 --format=%h -S'Next sub_809A104(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
@@ -19,22 +19,22 @@ evidence:
     it at 0x20. It then passes the position to ow_bugfragTraderDrawScreen, returning 0 at the end and
     1 otherwise.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: It checks chatbox_mask_eFlags2009F38 for flags 0x8 and 0x80 and only advances the slide when
     the chatbox does not hold the screen, which is consistent with a text-gated animation.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_809A104 and its callers and callees in bn6f.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A104|ow_bugfragTraderSlideInTick_809A104'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm28_0.s'
-readable_c: cport/src/game/asm28_0.c
+readable_c: cport/src/game/overworld/trader_scenes.c
 open_questions:
 - The exact trader screen state that calls this tick is not visible, since the function has no listed
   callers.

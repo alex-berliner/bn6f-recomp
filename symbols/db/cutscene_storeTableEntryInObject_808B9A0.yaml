@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_808B9A0(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: The only referrer is cutscenescript_808B95D, a cutscene script routine, so this small helper
     is a step inside a cutscene sequence.
   refs:
-  - cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808B9A0|cutscene_storeTableEntryInObject_808B9A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s'
@@ -27,8 +27,8 @@ evidence:
   detail: The routine loads constant 0xD, calls getIndexed20ByteTableEntry_80355DE, and stores the result
     at object offset 0x34. It then sets r0 to 0. It does nothing else.
   refs:
-  - cport/src/game/dat23.c
-readable_c: cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
+readable_c: cport/src/game/overworld/player_spin_steps.c
 open_questions:
 - The meaning of table entry 0xD and of the object field at offset 0x34 is not given in the context.
 sources:

@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261011-013438);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 70' --file inbox_farm_70.c decompressCoordEventData_8030aa4
 - method: difftest
   date: '2026-10-11'
@@ -63,7 +63,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_triggers.c
 coverage:
 - battle
 - battles1
@@ -114,9 +114,9 @@ signature:
   - 'contract (lifter, refined): may read r0 r1; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1'
   - 'r0: captures: 25 calls, int 0x1, 0x88, 0x90'
-  - 'r0: readable: decompress_coord_event(s32 map_group) in cport/src/game/asm03_0_802F2C8.c'
+  - 'r0: readable: decompress_coord_event(s32 map_group) in cport/src/game/overworld/map_triggers.c'
   - 'r1: captures: 25 calls, int 0x0, 0x1, 0x2'
-  - 'r1: readable: decompress_coord_event(u32 map_number) in cport/src/game/asm03_0_802F2C8.c'
+  - 'r1: readable: decompress_coord_event(u32 map_number) in cport/src/game/overworld/map_triggers.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

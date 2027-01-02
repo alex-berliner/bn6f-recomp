@@ -28,20 +28,20 @@ evidence:
   detail: The body is four ldr instructions from the literal pool into r0 to r3, followed by mov pc, lr.
     There is no store and no call.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is four literal pool loads into r0 to r3 followed by mov pc, lr, with no loads
     or stores through those addresses.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C4C0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: No callers are found, so the context does not show what the four addresses are used for.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

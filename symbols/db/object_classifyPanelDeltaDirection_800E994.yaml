@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261011-224100);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 84' --file inbox_farm_84.c sub_800E994
 - method: difftest
   date: '2026-10-11'
@@ -58,13 +58,13 @@ evidence:
   detail: The function subtracts two (x, y) pairs and returns codes 0 to 5 for origin, north, south, the two horizontal
     directions, or out of range, with no callees.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: object_updateCollisionPanels recomputes an object's facing direction and ai_prepareTargetedAttack computes
     attack geometry, both of which need a direction code from a position delta.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800E994|object_classifyPanelDeltaDirection_800E994'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm32.s, bn6f/asm/object.s'
@@ -89,7 +89,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/object_basics.c
 coverage:
 - battle
 - battles1

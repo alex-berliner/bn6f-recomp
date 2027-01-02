@@ -24,7 +24,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261012-121941);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 28' --file inbox_farm_old_28.c
     sub_8124CE8
 - method: difftest
@@ -58,13 +58,13 @@ evidence:
   detail: The routine subtracts 2 from the word at r5+0x74, compares the result with 0x8E, and when the value is
     at or below 0x8E it clamps the timer and writes 0x0C to the state byte at r5+2.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is a per-frame phase handler reached through sub_8124C30. Its callees match the folder redraw and sprite
     refresh steps used by battle_tickChipSendTransition, which has a similar countdown with a 0x6A cap.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8124CE8|battle_tickFolderCountdown_8124CE8' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -81,7 +81,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/library_menu.c
 coverage:
 - story2
 open_questions:

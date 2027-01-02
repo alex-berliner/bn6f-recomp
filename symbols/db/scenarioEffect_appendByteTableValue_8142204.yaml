@@ -35,26 +35,26 @@ evidence:
     bytes 0, 10, 20, 30. str r0, [r5,r1] stores it. There is no bounds check on r0 or on the count. battleObject_beastSpBeginTargetAnim_80A7F78
     calls this routine.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The assembly loads the word at +0x28, stores it back plus 1, and uses the old value times 4
     plus 0x2C as the store offset.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142204' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/asm37_1.s'
 - method: caller-analysis
   date: '2026-12-25'
   detail: ldrb reads dword_8142220 at index r0. The word 0x1E140A00 gives the bytes 0, 10, 20 and 30.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The one listed caller is the Beast-SP target animation start. The context does not show what
     the appended values are used for.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
 open_questions:
 - The context does not show what the stored values are used for or what reads the list.
 sources:

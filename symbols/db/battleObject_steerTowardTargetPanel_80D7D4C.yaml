@@ -42,13 +42,13 @@ evidence:
     both axes match, loc_80D7DAA negates XVelocity and YVelocity. All paths call object_setCoordinatesFromPanels
     and battleObject_setFlipFromXVelocity_80D7CB0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Param2 equal to 0 starts with the PanelY compare and any other value starts with the PanelX
     compare. A match on one axis falls through to the other, limited to two tries.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7D4C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -56,13 +56,13 @@ evidence:
   detail: The sign of 0x24000 follows whether the target is greater than the current panel. When both
     axes match, both velocities are negated.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Every path calls object_setCoordinatesFromPanels and then the flip helper. The caller sub_80D7BE0
     stores the target before calling it.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

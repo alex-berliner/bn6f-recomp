@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp ccf17f17d; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: git log -1 --format=%h -S'Next sub_802B76C(' -- cport/src/game
   result: ccf17f17d
 - method: assembly-reading
@@ -18,18 +18,18 @@ evidence:
   detail: Loads the state block at word_2036660, reads byte 1 as a step offset, fetches the handler from
     the table at off_802B784, and calls it through bx r1 before returning 0.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The seven handler callees include fade-out, cross-net wait, chip animation and chip preview
     steps, so the table is the step list of one chip-preview flow. The caller sub_802B734 is a wrapper
     that passes the return value through.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B76C|chip_previewDispatchStep_802B76C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/chip_select_list_screen.c
 open_questions:
 - The exact name of the state block owner and the meaning of each table index are not given in the context.
 sources:

@@ -26,12 +26,12 @@ evidence:
     passes R5 to the callee. The effect on the counter byte and the sprite comes from the callee's known
     meaning. sub_811B9B4, a handler table dispatcher, refers to this function.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is push lr, one bl to the callee, then pop pc. It does nothing else.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BAEC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The confirmed callee is described as zeroing the scale counter and making the sprite unscalable.
     sub_811B9B4 refers to this function from its handler table.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 open_questions:
 - The context does not show which entry of the sub_811B9B4 table leads here, or why the scaling is cleared.
 sources:

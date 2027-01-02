@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_1_800801C.c, installed by recomp 838ee991c; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_mode_flows.c
   reproduce: git log -1 --format=%h -S'Next sub_8009D78(' -- cport/src/game
   result: 838ee991c
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: Reads the StatePhase byte from the battle state in r5, indexes a three-entry handler table,
     and calls the selected handler through bx r1.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_mode_flows.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller battle_dispatchPhaseByStateIndex_8009C94 selects a phase routine for the battle state,
     which matches this step that runs the phase routine for the current phase.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_mode_flows.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8009D78|battle_runStatePhaseHandler_8009D78'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -33,8 +33,8 @@ evidence:
   detail: Its handler table holds sub_8009D98, sub_8009DC8 and sub_8009DEC, the same three-slot layout
     as sub_8009734, so it is a sibling dispatcher for the other state.
   refs:
-  - cport/src/game/asm00_1_800801C.c
-readable_c: cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_mode_flows.c
+readable_c: cport/src/game/battle/battle_mode_flows.c
 open_questions:
 - The name is shared with sub_8009734 and should be told apart, since both sit in the same dispatch family
   and the second one is not tied to state 4.

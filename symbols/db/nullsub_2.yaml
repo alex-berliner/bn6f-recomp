@@ -23,7 +23,7 @@ evidence:
   detail: The readable C calls an empty do_nothing() and then returns, and the assembly is a bare 'mov pc, lr'.
     Both show a no-op.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -31,7 +31,7 @@ evidence:
   detail: The caller sub_800B79A is listed as referring to nullsub_2 and as a range-checked dispatcher with five
     handlers. That role is only a hypothesis in the context, so the handler link is not confirmed.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

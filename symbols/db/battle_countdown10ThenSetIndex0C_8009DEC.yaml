@@ -28,7 +28,7 @@ evidence:
   detail: When SubPhaseInitFlag is 0 it stores 10 in CountdownTimer and 4 in the flag. Otherwise it decrements
     the timer and returns while the result is 0 or more.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_mode_flows.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8009DEC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: On underflow it stores 0x0C in PhaseIndex and 0 in StatePhaseAndInitFlag. battle_runStatePhaseHandler_8009D78
     refers to it as a phase handler.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_mode_flows.c
 open_questions:
 - The context does not show what state value 0x0C in Index_01 stands for.
 sources:

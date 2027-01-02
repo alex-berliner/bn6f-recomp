@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
   reproduce: git log -1 --format=%h -S'Next sub_80CE44E(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -19,13 +19,13 @@ evidence:
     the parent's AllianceAndDirectionFlip halfword to the child, stores r6 as the damage word, and stores the parent
     pointer in RelatedObject1Ptr.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: ai_tieredAttackStep is an enemy AI attack step that spawns a temporary attack object, so a parent-linked
     child that carries a damage value fits its role.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE44E|battleObject_spawnLinkedChild_80CE44E' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
@@ -55,7 +55,7 @@ evidence:
   - when: result(object_spawnType3, 5) != 0
     then: after(BattleObject(result(object_spawnType3, 5)).RelatedObject1Ptr) == r5
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/roll_heal_and_throws.c
 open_questions:
 - The meaning of object id 0x4F and what the child does after spawning are not given in the context.
 sources:

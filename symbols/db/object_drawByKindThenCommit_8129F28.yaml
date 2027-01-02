@@ -50,7 +50,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c
     sub_8129F28
 - method: difftest
@@ -84,7 +84,7 @@ evidence:
   detail: sub_8129F04 dispatches an eStruct entity to its step handler, so this function is one of the
     per-frame draw steps reached from that dispatcher.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129F28|object_drawByKindThenCommit_8129F28'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -94,7 +94,7 @@ evidence:
     then tail-calls sprite_drawIfFlagSet_812B504, which draws the sprite only when its visibility bit
     is set.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -112,7 +112,7 @@ changes:
   what: rename sub_8129F28 -> object_drawByKindThenCommit_8129F28
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu.c
 coverage:
 - menus3
 open_questions:

@@ -39,20 +39,20 @@ evidence:
   detail: r5 = dword_203CA70; ldrb r0,[r5]; ldr r1,[r1,r0]; bx r1 dispatches through the seven entries of off_8008508.
     ldrb r0,[r5,#0x4] after the call is the return value. The only listed caller is battle_processBattleResultPhase.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C and the assembly load r5 with dword_203CA70, read its first byte, fetch the handler from off_8008508
     and call it. The table has seven entries.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80084F0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: After the call, the byte at block +4 (byte_203CA74) is loaded into r0 and returned.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -10,7 +10,7 @@ evidence:
   detail: chatbox_EF_checkflag dispatches the script opcode at offset 1 to this handler through its jump table,
     the same way it dispatches the Zenny handler at chatbox_8042B38.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042C18' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
@@ -19,21 +19,21 @@ evidence:
     and case 2 calls bugfrags_syncProtectedCounters. All three read a 4-byte little-endian operand from script+2..5,
     and the 0xFFFFFFFF value falls back to the stored ParamC value.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: GiveBugfrags is described as saturating at 9999, and bugfrags_syncProtectedCounters as refreshing the
     protected counter. These descriptions fit the Give and Sync cases. Cases 0 and 2 play SOUND_UNK_73, and case
     2 advances the script by 6 bytes.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The default path calls gameState_getProtectedBugfrags_803D0F4 and compares the result with the operand.
     Equal, greater, and less pick the follow-up byte at script+6, +7, or +8, and a 0xFF value skips the 9-byte entry.
   refs:
-  - cport/src/game/chatbox.c
-readable_c: cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
+readable_c: cport/src/game/text/chatbox_interfaces.c
 open_questions:
 - The meaning of the sync opcode case is inferred from its callee name and description. The exact script format
   is not documented in this context.

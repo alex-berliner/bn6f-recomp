@@ -15,7 +15,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_803EB04
 - method: difftest
@@ -49,13 +49,13 @@ evidence:
   detail: It calls battle_updateLinkState_803DEB4, compares the result with 2, and calls e_dispatchStateHandler
     only when the result equals 2. Otherwise it returns immediately.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is sub_803EAE4, the link mode dispatcher, which places it in the link handler table
     as mode 0.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EB04|link_updateStateAndDispatch_803EB04' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
@@ -64,7 +64,7 @@ evidence:
   detail: 'The assembly is push lr, bl battle_updateLinkState_803DEB4, cmp r0 #2, bne to the pop, bl e_dispatchStateHandler,
     pop pc. The function calls the first callee, tests for 2, and calls the second only on a match.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EB04' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -72,13 +72,13 @@ evidence:
   detail: 'The C wrappers and the comment block describe the same sequence, with the flags left by the dispatch
     call or by CMP r0 #2.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'The callee summaries match the call pattern: the first returns a numeric phase code and the second dispatches
     via a byte in eStruct200BC30 and can surface 4.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -116,7 +116,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/net/link_buffers.c
 coverage:
 - menus3
 open_questions:

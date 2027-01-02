@@ -27,13 +27,13 @@ evidence:
     no other accesses. battleObject_chipSelectUpdate, described as a state-machine update for the battle
     chip-select object, refers to this routine.'
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly stores 0 with str to [r5,#0x40] and 4 with strh to [r5,#2], and does nothing else.
     The C matches.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027574' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: The only referrer is battleObject_chipSelectUpdate (probable), which supports the chip select
     prefix. The context does not show what either field means.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 open_questions:
 - The context does not show what +0x40 holds, whether +2 is a state field, or how the chip-select update
   reaches this routine.

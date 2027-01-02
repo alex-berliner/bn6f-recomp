@@ -34,7 +34,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash+old through the convert workflow (1 attempt(s), run convert-20261011-231414);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 20' --file inbox_farm_old_20.c
     sub_80C0B4A
 - method: difftest
@@ -69,13 +69,13 @@ evidence:
     to 4. Otherwise it decrements Timer and, once it is no longer positive, writes 0x0C to CurAction and clears
     the phase word.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is one of the three handlers in the phase table used by sub_80C0A4C, and it is the only entry in that
     table with a plain timer and no spawning or sound.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0B4A|battleObject_tickPhaseTimer_80C0B4A' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -100,7 +100,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/roll_chip.c
 coverage:
 - story9
 open_questions:

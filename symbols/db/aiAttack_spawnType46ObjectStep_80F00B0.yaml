@@ -28,13 +28,13 @@ evidence:
     After the decrement, a negative value writes 0xF to StepTimer and 4 to HitElement. The referrer aiAttack_dispatchOnHitElement
     picks this handler or a timer tick by HitElement.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The setup is guarded by the AttackElement byte, which it then sets to 4. The spawn happens only
     when StepTimer equals 0xD, with r4 loaded from AttackBoost2 and r6 from Damage.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F00B0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
     uses HitElement to choose between this step and a timer tick. The readable C notes that this function
     is marked unreachable in Falzar.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 open_questions:
 - The context does not show what the type 0x46 object is. The C file says the coverage list marks this
   routine unreachable in Falzar.

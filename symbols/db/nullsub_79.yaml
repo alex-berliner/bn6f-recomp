@@ -23,7 +23,7 @@ evidence:
   detail: The assembly is only a single 'mov pc, lr', so the routine has no body and just returns. The readable
     C wraps an empty helper, which also does nothing.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_79' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/Underground/loader.s'
 - method: caller-analysis
@@ -31,7 +31,7 @@ evidence:
   detail: The caller's note says both of its table entries are empty null stubs, and nullsub_79 is one of them,
     so the per-map hook does nothing for this entry.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

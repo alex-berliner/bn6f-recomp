@@ -28,26 +28,26 @@ evidence:
   detail: push {r0} before the bl and pop {r1} after it, then str r1, [r0,#0x48] when r0 is not 0. ldr
     r1, [r5,#0x3c]; str r1, [r0,#0x3c]; then ldrb r1, [r0], orr with 0x10, strb.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is pushed before the call and popped into r1 afterwards, then stored at +0x48 of the returned
     object. A zero return skips all writes.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C047A' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The word at [r5,#0x3c] is copied to the new object, and its first byte is ORed with 0x10.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: No callers were found and the C marks it as unused. The context does not show what +0x48, +0x3C
     or bit 0x10 mean, so a link or child relation is not established.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

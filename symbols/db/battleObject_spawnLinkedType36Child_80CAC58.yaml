@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash+old through the convert workflow (1 attempt(s), run convert-20261011-231414);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 20' --file inbox_farm_old_20.c
     sub_80CAC58
 - method: difftest
@@ -59,7 +59,7 @@ evidence:
   detail: The only listed caller, battleObject_attackOpponentAndCachePanel_80FDEC4, is per-object housekeeping that
     handles the opposing player's panel. That fits spawning a linked helper object on behalf of a battle object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CAC58|battleObject_spawnLinkedType36Child_80CAC58'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -69,12 +69,12 @@ evidence:
     and DamageAndStaminaDamageCounterDisabler on the new object. It copies the parent's AllianceAndDirectionFlip
     and stores the new object pointer into the owner's slot, which is a parent-child link.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: It sets the 0x10 flag in the new object's header before returning, so the child is marked active.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -96,7 +96,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/diveman_attacks.c
 coverage:
 - battle
 - battlesweep

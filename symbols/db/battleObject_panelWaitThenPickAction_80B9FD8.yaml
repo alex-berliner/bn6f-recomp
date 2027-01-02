@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/slashman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B9FD8(' -- cport/src/game
   result: b2e7974f5
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battle_objDispatchCurAction dispatches this routine by the object's current action id, so it
     is one per-action step of the object state machine.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/slashman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9FD8|battleObject_panelWaitThenPickAction_80B9FD8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,13 +28,13 @@ evidence:
     and arms a timer of 3. When the timer runs out it reads the panel parameters at the object's panel
     and tests the 0x10010 mask. It then sets the next action to 4 or 0x1C.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/slashman_chip.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: The callee object_getPanelParameters returns panel status flags, which matches the panel check.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/slashman_chip.c
+readable_c: cport/src/game/battle/chips/slashman_chip.c
 open_questions:
 - The exact meaning of action ids 4 and 0x1C is not in the context, so the chosen follow-up action is
   only described by its effect.

@@ -23,20 +23,20 @@ evidence:
     bl GetBattleNaviStatsByte_AllianceFromBattleObject, then ldrb r0,[byte_802EE34,r0] and add r0,r0,r4.
     byte_802EE34 is twelve 0x00 bytes.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_attack_start.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'bl GetPositiveSignedRNG, then mov r4, #7 and and r4, r0 keep the low 3 bits. mov r1, #0x29
     and bl GetBattleNaviStatsByte_AllianceFromBattleObject give the index. ldrb r0, [r1,r0] reads byte_802EE34
     and add r0, r0, r4 forms the return value. byte_802EE34 is listed as 12 bytes, all 0x0.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_attack_start.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: r4 takes the GetPositiveSignedRNG result ANDed with 7. r1 = 0x29 is passed to GetBattleNaviStatsByte_AllianceFromBattleObject,
     whose result indexes byte_802EE34, and r4 is added to the loaded byte.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_attack_start.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802EE18' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: The assembly leaves the sum in r0 at return, although the generated C interface comment says
     there are no outputs. No caller is found.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_attack_start.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

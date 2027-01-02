@@ -19,7 +19,7 @@ evidence:
   detail: RunCutsceneCameraCommand dispatches to this handler from the camera script. The header comment says the
     target is a location relative to the player.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_camera.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
@@ -28,14 +28,14 @@ evidence:
   detail: On the first frame it loads the overworld player object through the toolkit's game state pointer. It reads
     signed X, Y and Z offsets from the script and adds the player's X, Y and Z to each one to form the target position.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_camera.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: After setting the target, it branches into the same shared initialize and update routines used by the
     absolute position command. The scroll itself is the same sine based glide, so this command only changes how
     the target is computed.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_camera.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -73,7 +73,7 @@ evidence:
   - when: calls(GetCameraXYZ) == 0
     then: calls(ReadCutsceneCameraScriptSignedHalfword) == 0
     round: 3
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/cutscene_camera.c
 open_questions:
 - The readable C is cut off, so the exact tail of the handler is not visible. The shared routines it branches to
   are not listed in the callees, so their behavior is inferred from the sibling command.

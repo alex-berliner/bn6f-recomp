@@ -23,13 +23,13 @@ evidence:
     is 0. The table holds ai_stepWoodAttackAnim, sub_80EE89C and aiAttack_tickStepTimerAndExit_80ED998. The C comment
     says symbols/coverage-exclude.tsv marks this function gregar, so no Falzar player runs it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at [r7], reads a word from off_80EE854 at that byte offset and calls it with
     bx. It does nothing else apart from saving and restoring lr.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE840' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The table holds ai_stepWoodAttackAnim, sub_80EE89C and aiAttack_tickStepTimerAndExit_80ED998 in that order.
     The disassembly labels offset 0 as HitElement, but here it serves as the step index.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 open_questions:
 - The disassembly names the byte at [r7] HitElement, but here it selects the step. Its real role as a field is not
   shown.

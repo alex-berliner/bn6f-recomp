@@ -27,7 +27,7 @@ evidence:
   detail: battle_aiDispatchScriptHandler calls this as the per-frame AI script handler for the boss, so it is a
     decision step run each turn.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBA24|ai_protoManChooseNextAttack_80FBA24' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -36,19 +36,19 @@ evidence:
   detail: Every branch ends in one of the ProtoMan attack starters (ai_startPanelChooseAttack, ai_initProtoManAttack0A,
     ai_protoManInitAttack, ai_startProtoAttack3), so the function selects which attack to start.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: assembly-reading
   date: '2026-12-19'
   detail: It counts TurnCounter up to 4, then AttackCounter up to 2, then StepCounter, and uses GetPositiveSignedRNG
     & 0xF compared with 0xC to decide whether to advance the step counter.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: assembly-reading
   date: '2026-12-19'
   detail: At the end it compares half of MaxHP with HP and, if HP is at or below half, writes script id 8 and resets
     the turn counter and sub state.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

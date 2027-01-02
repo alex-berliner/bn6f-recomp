@@ -10,23 +10,23 @@ evidence:
     Each 16-byte entry holds three callback pointers and a 0x800 LCD bit value, which are passed to SetBGScrollCallbacks
     and OR-ed into the current LCD control value.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The map number is read again and used to index off_806DB94, whose pointer is passed to LoadBGAnimData.
     This loads the background animation data for the map.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: 'Comps1_EnterMapGroup calls this function, which fits a setup step run when the map is entered. The callees
     match the description: SetBGScrollCallbacks installs scroll callbacks and the scroll callback BGScrollCB_BG3Diagonal3to2Scroll
     moves BG3 each frame.'
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps1_LoadBGAnim' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Comps1/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The meaning of the 0x800 LCD bit and the contents of the animation data at off_806DBD4 and off_806DBF0 are not
   stated in the context. The sub_80343B0 caller is a world-map animation routine, so its exact relation to this

@@ -25,7 +25,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261012-162936);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
     m3old'' --file inbox_farm_m_m3old.c sub_80E1AFA'
 - method: difftest
@@ -59,13 +59,13 @@ evidence:
   detail: The function calls battle_isBattleOver and returns early when the result is zero. Otherwise it stores
     CUR_STATE_DESTROY into the object's state phase field.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: t4_0x12_80E1A90 is the per-state dispatcher that runs battle object state handlers, which fits a teardown
     check that runs every frame.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1AFA|battleObject_markDestroyWhenBattleOver_80E1AFA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -90,7 +90,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/blink_and_panel_change.c
 coverage:
 - battlesweep
 - story7

@@ -20,7 +20,7 @@ evidence:
   date: '2026-12-15'
   detail: The assembly is only push {lr} followed by pop {pc}, so it performs no work and returns.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8F74' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -28,13 +28,13 @@ evidence:
   detail: The readable C has an empty do_nothing_80E8F74 body, with a comment saying the original game
     stub does nothing.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller battleObject_dispatchCurActionNoop_80E8F5C dispatches through a table whose only
     entry is a no-op handler, which matches the proposed role.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 open_questions:
 - Whether the type-4 object 0x78 ever needs a real action here, or the slot is just a placeholder.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

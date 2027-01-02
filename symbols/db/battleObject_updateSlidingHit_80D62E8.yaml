@@ -47,13 +47,13 @@ evidence:
     byte_80D635C picked by Alliance (0x05800000 or 0x0A800000). If time is not stopped, the table off_80D6354,
     indexed by CurAction, leads to battle_slideXUpdate, then object_presentCollisionData runs.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: All three exit paths reach loc_80D6346, which clears the collision region and stores CUR_STATE_DESTROY.
     The negative damage path and the CurAction path each call a spawn function first.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D62E8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -61,7 +61,7 @@ evidence:
   detail: The continuing path tests FlagsFromCollision against a mask chosen by Alliance, calls through
     off_80D6354 (only battle_slideXUpdate) when time is not stopped, and then calls object_presentCollisionData.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

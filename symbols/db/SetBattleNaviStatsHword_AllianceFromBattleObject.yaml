@@ -10,14 +10,14 @@ evidence:
   detail: It reads the alliance byte from the battle object (r5 plus oBattleObject_Alliance), passes it to GetBattleNaviStatsAddr
     to get that side's NaviStats address, and stores the halfword r2 at offset r1. The name matches this behaviour.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_stats.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_initNaviFromStats initializes a navi battle actor from its selected NaviStats entry, and sub_80E49C4
     also calls this function. Both are battle setup or navi-state code, so writing the battle copy of a navi's stats
     for the object's side fits.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_stats.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SetBattleNaviStatsHword_AllianceFromBattleObject' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
@@ -26,8 +26,8 @@ evidence:
   detail: The callee GetBattleNaviStatsAddr returns the address of a navi's entry in the battle navi stats table,
     which is the table this function writes into.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
-readable_c: cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_stats.c
+readable_c: cport/src/game/battle/navi_stats.c
 open_questions:
 - The exact stat meaning of each offset passed in r1 and which values callers write are not in the context.
 sources:

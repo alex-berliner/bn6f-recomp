@@ -29,7 +29,7 @@ evidence:
   detail: The assembly pushes r0 to r2 and r5, calls object_spawnType4 with 0x65, then pops them back as r1 to r3
     and r5. The stores then write the panel X, panel Y and element bytes, which matches the C.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7CA8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,13 +38,13 @@ evidence:
     parent (r5). The alliance comes from the parent object, which is the object passed in, so the summary's caller
     values wording is loosely correct.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: It stores r6 into DamageAndStaminaDamageCounterDisabler and r7 into ChipID, matching the summary's damage
     and chip ID part.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

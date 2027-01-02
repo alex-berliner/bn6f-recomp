@@ -15,7 +15,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80C2A2C(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -23,13 +23,13 @@ evidence:
   detail: It loads a pointer from ExtraVars+4, writes zero to the byte it points to, and then calls object_freeMemory
     on the object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its callee object_freeMemory releases the object's slot, and the referrer t1_0x3c_80C26F0 is
     the per-frame state router, which is consistent with a removal or despawn path.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2A2C|battleObject_releaseOwnerFlagAndFree_80C2A2C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -60,7 +60,7 @@ evidence:
   - when: '1'
     then: (after(BattleObject(r5).Flags) & 1) == 0
     round: 3
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/protoman_chip.c
 open_questions:
 - What the owner byte means, and which state triggers this removal, are not shown in the context.
 sources:

@@ -54,13 +54,13 @@ evidence:
     row and new-panel checks, so it stays changed when they fail. On success it calls object_setCoordinatesFromPanels
     and stores 0 to Z16.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/killer_eye_beam.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is 0xF + 0xFF = 0x10E for PlaySoundEffect. The new column is PanelX plus the front direction,
     compared with (Alliance^1)*5+1+direction.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/killer_eye_beam.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9298' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -68,14 +68,14 @@ evidence:
   detail: The row step is a signed byte read through off_80D9328[Param1], giving -1, 0 or 1. Rows 0 and
     4 return 1 after PanelX has been stored.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/killer_eye_beam.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: With Param2 nonzero, panel flags are tested against 0x1800000 or 0x2800000 by Alliance, both
     before and after the step. On success it calls object_setCoordinatesFromPanels, clears Z16 and returns
     0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/killer_eye_beam.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

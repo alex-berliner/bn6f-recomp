@@ -17,7 +17,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-231345);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 40' --file inbox_farm_40.c chatbox_fadeGuardThenRunState_8126DF8
 - method: difftest
   date: '2026-10-10'
@@ -62,7 +62,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/megaman_status_menu.c
 coverage:
 - menus3
 - story2
@@ -92,7 +92,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 34 calls, struct sSubmenu'
-  - 'r5: readable: fade_chatbox_guard(u32 chatbox_struct_addr) in cport/src/game/asm33_81263D0.c'
+  - 'r5: readable: fade_chatbox_guard(u32 chatbox_struct_addr) in cport/src/game/menu/megaman_status_menu.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

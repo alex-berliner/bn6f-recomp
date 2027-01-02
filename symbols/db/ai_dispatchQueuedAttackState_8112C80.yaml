@@ -25,13 +25,13 @@ evidence:
     lists the four handlers in that order. The C comment says symbols/coverage-exclude.tsv marks the function
     unused.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/honey_bomber_ai.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The assembly loads a byte from [r7], reads the word at off_8112C94 plus that byte, calls it
     with mov lr, pc and bx r1, then returns.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/honey_bomber_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8112C80' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The table holds exactly the four listed callees. No caller or referrer is found, and the C header
     says symbols/coverage-exclude.tsv marks it unused.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/honey_bomber_ai.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

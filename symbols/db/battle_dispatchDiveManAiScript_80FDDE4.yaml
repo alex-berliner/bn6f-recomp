@@ -31,20 +31,20 @@ evidence:
     added. `ldrb r0, [r6,#oAIState_ScriptId]`, `ldr r1, [r1,r0]`, `mov lr, pc`, `bx r1` is an indirect
     call through off_80FDE00. The only word shown in off_80FDE00 is aiDiveMan_advanceTurnAndPickAttack_80FDE04+1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r6 and r7 from AIDataPtr, loads ScriptId from r6, reads a word from off_80FDE00
     at that offset and calls it with mov lr, pc and bx r1. It then pops r6, r7 and pc.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDDE4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only table entry shown is aiDiveMan_advanceTurnAndPickAttack_80FDE04, which is marked probable.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

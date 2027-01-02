@@ -12,16 +12,16 @@ evidence:
     current LCD control value and writes it back. Finally it loads the BG animation data pointer for the map from
     the table at off_807AA68.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: SkyACDCArea_EnterMapGroup calls this function, which suggests it runs as part of entering an area map
     group. The other caller, sub_80343B0, is a world-map animation routine and gives only a loose link.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SkyACDCArea_LoadBGAnim' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/SkyACDCArea/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_internet.c
 open_questions:
 - The contents of the scroll callback entries, the LCD bits, and the BG animation data are not in the context, so
   the exact visual effects are unknown.

@@ -29,7 +29,7 @@ evidence:
   detail: The caller sub_80F7670 is a jump-table dispatcher that runs the matching SpoutMan AI step, so
     this function is one of those steps and decides the turn's action.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7690|aiSpoutMan_chooseTurnAction_80F7690'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -39,13 +39,13 @@ evidence:
     calls ai_initSpoutManAttack and sets AttackCounter to 1, or calls battle_checkAlliancePanelPair and
     sub_80F78C4 to continue the attack and clear AttackCounter.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: assembly-reading
   date: '2026-12-19'
   detail: A second RNG roll chooses between ai_spoutmanInitAttack (roll below 8) and sub_80F7856 (roll
     8 or higher), which the neighbouring names describe as starting attack variants.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

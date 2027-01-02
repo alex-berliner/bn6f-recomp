@@ -26,21 +26,21 @@ evidence:
     svc 6 divides it. cmp r0, #4 with bne skips the mov r0, #3, so only an exact 4 is changed. Callers include snake
     arm routines and battle_spinJumpUpdate.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/snake_arm_ai.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'r1 is moved to r0 and divided by 4 with svc 6, and that quotient becomes the divisor for the saved r0
     in a second svc 6. cmp r0, #4; bne; mov r0, #3 changes only the value 4. Callers include snakearm swing and
     attack steps and battle_spinJumpUpdate, so it is not used by snakearm code alone.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/snake_arm_ai.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'mov r0, r1 / mov r1, #4 / svc 6 computes r1 / 4, which becomes the divisor of the original r0 in the
     second svc 6. cmp r0, #4 / bne / mov r0, #3 changes only a quotient of exactly 4. Callers include battle_spinJumpUpdate
     as well as Snakearm routines, so the helper is not shown to be Snakearm-only.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/snake_arm_ai.c
 open_questions:
 - The function itself does not show what the callers use the index for.
 sources:

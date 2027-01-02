@@ -24,7 +24,7 @@ evidence:
   detail: The assembly starts with a store of 0x18 to the byte at r5, which matches the claim that the menu moves
     into state 0x18.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_static_813EC6C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
@@ -32,24 +32,24 @@ evidence:
   detail: Six bytes are written through the toolkit pointer at offsets 9, 0xa, 3, 2, 7 and 6, which matches the
     claim that it sets up the toolkit object.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: PlaySoundEffect is called with SOUND_SELECT_67, and that callee is confirmed, so the select sound is supported.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: reqBBS_drawHeaderText is called with r5 after the sub_3005EBA hop, which matches the header redraw. The
     callee is only probable.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The header pointer at the end has offsets 0, 4 and 6 cleared. The existing summary leaves this out, so
     it is worth adding.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 open_questions:
 - What the toolkit object fields and the 0xf7 write control, and which player action leads into state 0x18.
 sources:

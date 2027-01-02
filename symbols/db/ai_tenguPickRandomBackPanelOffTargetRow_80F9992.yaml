@@ -26,17 +26,17 @@ evidence:
   detail: The alliance determines whether the search uses column 1 or 6. The search excludes the target's row at
     offset 0x13.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: assembly-reading
   date: '2026-12-16'
   detail: The RNG remainder selects a matching panel. The function returns zero in r0 if no panel qualifies.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-16'
   detail: Both referrers belong to TenguMan's AI.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9992|ai_tenguPickRandomBackPanelOffTargetRow_80F9992'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'

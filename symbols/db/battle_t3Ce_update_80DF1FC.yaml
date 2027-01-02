@@ -22,12 +22,12 @@ evidence:
     word sub_80DF218+1. The caller t3_0xce_80DF188 lists sub_80DF1FC as the handler for CurState 4. The handler
     returns to a branch to pop {pc}, so the mov r0,#8 and strb after it are skipped.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: t3_0xce_80DF188 runs this function for CurState 4.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF1FC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: It loads CurAction, reads off_80DF214 at that offset and branches to the result. The table lists sub_80DF218+1.
     The write of 8 to offset 8 is skipped by the branch after the call.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
 open_questions:
 - The project marks this code unreachable, and the context does not show what object 0xCE is in game.
 sources:

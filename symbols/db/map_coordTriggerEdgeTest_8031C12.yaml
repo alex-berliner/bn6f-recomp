@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0_802F2C8.c, installed by recomp d7d53ba2; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: git log -1 --format=%h -S'Next sub_8031C12(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
@@ -28,13 +28,13 @@ evidence:
   detail: 'The function chains three calls: battle_calcRelPosToTarget_803172E, then math_pointCrossHalfPlaneTest_8031594
     against a 0x10-wide box, then chatbox_getCursorBlinkState_8031B7C. It returns the blink state.'
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: checkCoordinateTrigger_8031a7a calls this function, which fits a coordinate trigger test that uses a half-plane
     check and a cursor blink state.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031C12|textbox_targetSideCursorBlink_8031C12' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -45,13 +45,13 @@ evidence:
     and r5=0x10, and the test result stays in r0 for the third call. checkCoordinateTrigger_8031a7a refers to it
     and is described as running a coordinate trigger''s shape test.'
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly and the C both chain the three calls with r2=0, r4=0, r3=0x10, r5=0x10 and return the last
     result.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031C12' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -59,14 +59,14 @@ evidence:
   detail: checkCoordinateTrigger_8031a7a refers to it and is described as running a trigger's shape test, which
     supports the name.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The last callee is described as returning a byte only when given mode 1, so it may gate a value on the
     test result. Its chatbox cursor name is only probable and looks odd here. The C comment about a box at the origin
     is not shown by these values, which look more like one edge.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -97,7 +97,7 @@ evidence:
   - when: '1'
     then: out(r0) == result(chatbox_getCursorBlinkState_8031B7C, 0)
     round: 2
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_triggers.c
 open_questions:
 - The code of chatbox_getCursorBlinkState_8031B7C is not shown. It is listed as returning a chatbox byte when passed
   1 and 0 otherwise, and the context does not show why a trigger shape test would read that byte, so its name may

@@ -43,13 +43,13 @@ evidence:
     and ai_stepRefreshSprite. If tier & 1, CurAnim = AttackStepIndex. It then stores AiAttackParam to StepTimer
     and 8 to HitElement. The referrer dispatches its step handlers by HitElement.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: StepTimer is decremented and the function returns unless it reaches zero. It then copies FuturePanelX
     and FuturePanelY into PanelX and PanelY and calls the release and refresh functions.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811427A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -58,13 +58,13 @@ evidence:
     Another is spawned at the object's current position, raised by 0x100000, with parameter AttackBoost2, before
     the move.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The dispatcher that refers to this function selects its handler by HitElement, so writing 8 there fits
     a move to another step.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -36,7 +36,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223249);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c
     sub_80E0668
 - method: difftest
@@ -72,7 +72,7 @@ evidence:
     and then calls this function to run its phase dispatch. t4_0x2_80E0638 dispatches a handler by state
     in the same way.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0668|battle_object_dispatchPhase_80E0668'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -82,7 +82,7 @@ evidence:
     table, and calls the selected handler. Phase 0 goes to battleObject_runScreenFadeTransition_80E0684
     and phase 1 goes to battle_object_teardownAndFree_80E06E0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -104,7 +104,7 @@ changes:
   what: rename sub_80E0668 -> battle_object_dispatchPhase_80E0668
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/screen_and_arm_effects.c
 coverage:
 - battle
 - battles1
@@ -149,7 +149,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eT4BattleObject0'
-  - 'r5: readable: dispatch_phase(u32 object) in cport/src/game/asm31_80C6CE4.c'
+  - 'r5: readable: dispatch_phase(u32 object) in cport/src/game/battle/objects/screen_and_arm_effects.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

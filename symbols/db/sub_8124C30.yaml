@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c sub_8124C30
 - method: difftest
   date: '2026-10-12'
@@ -63,7 +63,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/library_menu.c
 coverage:
 - maps
 - story2
@@ -101,7 +101,7 @@ signature:
   - 'contract (lifter, refined): may read r2 r5; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: dispatch_battle_phase(u32 r5) in cport/src/game/asm33.c'
+  - 'r5: readable: dispatch_battle_phase(u32 r5) in cport/src/game/menu/library_menu.c'
   - 'result: captures at exit: r0 int 0x0'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

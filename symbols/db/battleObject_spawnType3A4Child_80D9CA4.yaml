@@ -30,13 +30,13 @@ evidence:
     spawn failed. strh copies AllianceAndDirectionFlip, str r6 writes the damage word, strb writes 0 to
     Element, and str r5 writes RelatedObject1Ptr.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly spawns id 0xA4, returns the new object in r0 and restores the caller's r5 before
     the zero check.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9CA4' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: On success it copies AllianceAndDirectionFlip, stores r6 as the damage word, writes 0 to Element
     and stores the caller r5 in RelatedObject1Ptr. The readable C does the same.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

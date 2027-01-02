@@ -25,7 +25,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205824);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 14' --file inbox_farm_old_14.c
     sub_80E1A86
 - method: difftest
@@ -60,7 +60,7 @@ evidence:
     itself, and battle_objectTimerDestroyTick and battle_objectTimerExpire signal the object they were spawned from
     in the same way.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1A86|battle_notifySpawnerIfPresent_80E1A86' bn6f
     | grep -v '// symdb:'
   result: '11 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
@@ -69,13 +69,13 @@ evidence:
   detail: The function does nothing when the pointer is zero, otherwise it stores 8 at offset 8 of the object, which
     is a one-field flag write.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'The assembly tests r0, branches to the return when it is zero, otherwise sets r1 to 8 and stores it at
     [r0,#8]. The C does the same: it returns r1_in when obj is 0, and otherwise writes 8 at obj+8 and returns 8.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1A86' bn6f | grep -v '// symdb:'
   result: '11 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -83,19 +83,19 @@ evidence:
   detail: battle_countdownNotifySourceAndDestroy (probable) is described as flagging its source object with field
     8 = 8 when its timer expires. That is the same write this function performs, so it is likely the notify step.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_objectTimerExpire (probable) is described as notifying the object it was spawned from when its
     timer reaches zero, which fits the 'spawner' reading.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The code writes only to offset 8 of whatever object it receives. It does not show that the target is a
     spawner, so the spawner role depends on the probable callers.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c
@@ -125,7 +125,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/blink_and_panel_change.c
 coverage:
 - story7
 open_questions:

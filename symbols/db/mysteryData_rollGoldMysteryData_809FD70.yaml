@@ -104,7 +104,7 @@ evidence:
   detail: mysteryData_processMapGroups_809F9DC calls this function as part of the mystery data pass over map groups,
     which fits a roll at the start of each mystery data roll.
   refs:
-  - cport/src/game/asm28_1.c
+  - cport/src/game/overworld/mystery_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FD70|mysteryData_rollGoldMysteryData_809FD70'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_1.s'
@@ -114,7 +114,7 @@ evidence:
     picks an index with pickWeightedIndex_8000E3A, fills a 16-byte list with 0xFF through ByteFill, and calls sub_809FA68
     with a NULL placement table to get the contents index.
   refs:
-  - cport/src/game/asm28_1.c
+  - cport/src/game/overworld/mystery_data.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

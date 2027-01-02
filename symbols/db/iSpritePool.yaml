@@ -12,8 +12,8 @@ evidence:
   date: '2026-10-08'
   detail: Established while writing and verifying the readable code that uses it (lockstep-identical).
   refs:
-  - cport/src/game/sprite_oam.c
-  - cport/src/game/oam_build.c
+  - cport/src/game/engine/sprite_oam.c
+  - cport/src/game/engine/oam_build.c
 related:
 - byte_3001950
 - tupleArr_3002590

@@ -37,7 +37,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_80C5E44
 - method: difftest
@@ -71,7 +71,7 @@ evidence:
   detail: Its caller t3_0x9_80C5DDC dispatches a per-frame state handler, which matches a per-frame step that runs
     one action for the object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5E44|battleObject_runCollisionFrameStep_80C5E44'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -81,13 +81,13 @@ evidence:
     If the battle is over it clears the collision region and sets the state to destroy. Otherwise it jumps through
     the CurAction table and calls object_presentCollisionData.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: The action table holds battleObject_panelBreakEffectTimer_80C5E84 and battleObject_waitForFrameEndThenDestroy_80C5F0C,
     which are both action handlers that end in a destroy or break step.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31.c
@@ -109,7 +109,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 coverage:
 - story9
 open_questions:

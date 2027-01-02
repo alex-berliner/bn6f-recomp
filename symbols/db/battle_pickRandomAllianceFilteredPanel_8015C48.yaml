@@ -25,14 +25,14 @@ evidence:
     to fill a stack list, then takes GetPositiveSignedRNG modulo the count. It decodes the chosen byte
     as x in the low bits and y in the high nibble. With no candidates it returns the object's own panel.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/random_panels.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Callers such as battle_pickRandomPanelNearRow_810C2B2, ai_setRandomPanelTarget and ai_pickPanelInFrontOfEnemies
     are all panel-targeting AI helpers, which matches the description of a random alliance-aware panel
     pick.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/random_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8015C48|battle_pickRandomAllianceFilteredPanel_8015C48'
     bn6f | grep -v '// symdb:'
   result: '12 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s'

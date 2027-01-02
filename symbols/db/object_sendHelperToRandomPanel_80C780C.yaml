@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80C780C(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     helper pointers from obj + 0x64 and tries slot 1 first, writes the panel column and row into helper
     fields 0x14 and 0x15, and sets field 0xb to 3.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller object_panelRepeatActionTick is a per-frame tick that runs this on a timer while
     its parent is in action 9, so this is its repeated helper-placement action.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C780C|object_sendHelperToRandomPanel_80C780C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/elecman_attacks.c
 open_questions:
 - What helper object is moved and what the value 3 written to field 0xb means. Its exact role in the repeat
   action is not confirmed.

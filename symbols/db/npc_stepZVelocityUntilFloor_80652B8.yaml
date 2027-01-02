@@ -34,13 +34,13 @@ evidence:
     stores r1 to +0x2C and calls sub_809F904. The path above the limit subtracts 4 << 15 = 0x20000 from
     [r5,#0x24].
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly does sub r1, r1, r2, stores r1 to [r7,#0x74], then adds it to [r5,#0x2c] and stores
     the sum. The signed ble against -0x200000 picks the branch.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80652B8' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/maps/ExpoSite/data.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
     sub_809F904, which is described as clearing byte +0x19. loc_80652E2 is a local branch, not a separate
     callee.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 open_questions:
 - No caller or referrer was found. The type of the struct at [r10+0x10] and the role of byte +0x19 are
   not shown.

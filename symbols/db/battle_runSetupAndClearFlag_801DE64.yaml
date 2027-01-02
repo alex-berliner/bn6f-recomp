@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_801B9E6.c, installed by recomp 0cfcd2565; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: git log -1 --format=%h -S'Next sub_801DE64(' -- cport/src/game
   result: 0cfcd2565
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: It is called from dispatch_801DACC, which runs battle screen update handlers for requested bits that are
     enabled in the battle flags word. It looks like one of those per-bit handlers.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DE64|battle_runSetupAndClearFlag_801DE64' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -27,13 +27,13 @@ evidence:
   detail: It loads six constant parameters (6, 0, 3, 0, 0x12, 2) and calls call_sub_3005EBA. It then calls flags_clearBits_20352C4_801BEC2
     with mask 1 << 0x11. The setup routine's purpose is not known.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The assembly sets the same fixed parameters as sub_801DE1E, calls call_sub_3005EBA, then sets r1 to 0x11
     and shifts 1 left by it, giving mask 1 << 17, before calling flags_clearBits_20352C4_801BEC2.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DE64' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -41,13 +41,13 @@ evidence:
   detail: 'The readable C matches this: SUB_801DE64_CLEARED_FLAG is 1u << 0x11, and setup_and_clear_flag runs the
     setup call and then the flag clear in that order.'
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee flags_clearBits_20352C4_801BEC2 is confirmed to clear the bits in the mask from the flag word,
     so the clear step is established.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -71,7 +71,7 @@ evidence:
   - when: '1'
     then: after(u32(eStruct2035280 + 0x44)) & 0x20000 == 0
     round: 1
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud_panels.c
 open_questions:
 - The game meaning of the 0x3005EBA setup routine and of flag bit 17 is not in the context, so the name only describes
   the mechanics.

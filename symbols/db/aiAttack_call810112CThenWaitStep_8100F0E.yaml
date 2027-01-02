@@ -28,13 +28,13 @@ evidence:
     strh #0x10 to StepTimer. loc_8100F2A: ldrh StepTimer; sub #1; strh; bgt locret; otherwise strh #0xc
     at HitElement, which also clears the AttackElement byte.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first path stores 4, loads Damage into r0, calls sub_810112C, then writes 7 to CurAnim and
     0x10 to StepTimer.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100F0E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The later path decrements StepTimer and stores 0xC at HitElement when the result is not positive.
     The caller dispatches on the HitElement byte.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

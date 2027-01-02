@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm32_8119438.c, installed by recomp 21a582d5; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/chip_folder_sprites.c
   reproduce: git log -1 --format=%h -S'Next sub_8119730(' -- cport/src/game
   result: 21a582d5
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: It stores 0x90 at sprite+0x12, calls sprite_makeScalable, calls sprite_setScaleParameters with
     0x90 and 0x40, then stores 8 at sprite+9.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/chip_folder_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: submenu_dispatchByCurAction_81196C4 refers to this function as one of the submenu sub-actions,
     and both callees are sprite scaling routines.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/chip_folder_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119730|sprite_setupScaledSprite_8119730'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/chip_folder_sprites.c
 open_questions:
 - The meaning of the 0x90 and 0x40 scale values and of the byte at +9 is not given in the context. The
   caller link is only a reference, not a direct call.

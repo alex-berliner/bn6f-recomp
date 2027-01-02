@@ -29,12 +29,12 @@ evidence:
     and r0,r1 / cmp r0,r1 tests the result against byte_2010292. The equal path stores 0 to byte_2010270
     and eRfuLinkFlags, and loc_8148BBC stores 1 to byte_2010270. Its one listed caller is rfu_handleLinkEventCode_8148738.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_steps.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: It loads byte_200FE03, shifts it left by 1, ORs it with byte_20101D0 and stores the result back.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148B80' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: It compares (result AND byte_2010292) with byte_2010292. On a match it zeroes byte_2010270 and
     eRfuLinkFlags, and otherwise it stores 1 in byte_2010270.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_steps.c
 open_questions:
 - What the individual bits stand for and what byte_2010270 signals are not shown.
 sources:

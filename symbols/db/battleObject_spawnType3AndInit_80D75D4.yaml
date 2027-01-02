@@ -24,7 +24,7 @@ evidence:
   date: '2026-12-19'
   detail: 'The C passes the fixed ID 0x92 to object_spawnType3, which matches the mov r0, #0x92 in the assembly.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D75D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,19 +32,19 @@ evidence:
   detail: The initializer runs only when the spawned object is non-zero (the beq in the assembly, object != 0 in
     the C), so the summary's condition is right.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller's object (r5) is restored and passed to BasicBattleObjectInitialize as the parent, so the initializer
     receives the caller as the related object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The probable caller aiAttack_fireAtPanelAndSetTimer_80EE66E fires an attack through this helper, which
     fits a spawn-and-initialize helper.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

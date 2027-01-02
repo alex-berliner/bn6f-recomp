@@ -23,7 +23,7 @@ evidence:
   detail: The readable C calls sub_800FE28 with the table at dword_80F49F4 and r5, then calls object_getFlag and
     tests the result against 0xA000. If any of those bits are set, it adds 0x1E (30).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F49D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,13 +31,13 @@ evidence:
   detail: The table word 0x12181E1E, read as bytes, gives 1E, 1E, 18, 12, which matches the table values the C comment
     describes.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battle_startAiAttackA is the probable caller that sets up the AI attack vars with the current difficulty
     tier, which fits this return value.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 open_questions:
 - What the 0xA000 flag bits mean in game terms, and what the returned value controls in the AI attack.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

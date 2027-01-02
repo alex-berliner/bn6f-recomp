@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261020-180724);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 112' --file leaves_farm_112.c weatherComp_layOrbTrail_809005C
 - method: difftest
   date: '2026-10-20'
@@ -64,7 +64,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 7a075eb4
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm25.c
+readable_c: cport/src/game/overworld/bus_and_weather_comp.c
 coverage:
 - beastsp
 open_questions:

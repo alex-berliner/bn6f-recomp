@@ -37,7 +37,7 @@ evidence:
     times 0x10 in 16.16, ZVelocity set to 0x10 in 16.16) match the summary's 'sprite and animation, places
     it on its panel, sets forward velocity'.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF3DC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,13 +46,13 @@ evidence:
     it sets up, presents and clears the collision data, then sets CurState to CUR_STATE_UPDATE. The summary
     leaves out the failure path, which is a minor gap.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller t3_0x56_80CF3BE runs this in state 0 of its dispatcher, which fits an init step before
     the update state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

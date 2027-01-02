@@ -25,7 +25,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_803A740
 - method: difftest
@@ -59,13 +59,13 @@ evidence:
   detail: A simple loop sets r4 to 4 and calls sub_803B522 with the index each pass, stopping after 9. The function
     does nothing else.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called from battle_initOverlayScene_8049EBC and sub_8049770, both scene setup routines, which suggests
     it runs during initialization.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A740|battle_initSlotRange4to9_803A740' bn6f |
     grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
@@ -82,7 +82,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/chip_choice_scene.c
 coverage:
 - battles2
 - maps

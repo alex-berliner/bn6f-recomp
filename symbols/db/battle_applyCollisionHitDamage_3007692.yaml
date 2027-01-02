@@ -41,13 +41,13 @@ evidence:
     Unk_77 |= r1 SecondaryElement, and the halfword at PrimaryElementDamages + 2*PrimaryElement gets r1 SelfDamage
     added. The applyHeatOnGrassDamage_300766c result is added to the halfword at PrimaryElementDamages.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/battle/collision_damage.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: After the three gates, the code ORs r7's SelfCollisionTypeFlags into r6's CollisionFlags and r7's SecondaryElement
     into r6's Unk_77.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/battle/collision_damage.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3007692' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: caller-analysis
@@ -55,12 +55,12 @@ evidence:
   detail: It adds r7's SelfDamage to the halfword at r6 PrimaryElementDamages + 2 * r7's PrimaryElement. It then
     adds the return of applyHeatOnGrassDamage_300766c to the first slot.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/battle/collision_damage.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only caller is the collision pair check and link function, which fits applying a hit between two records.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/battle/collision_damage.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -17,7 +17,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_803A85C
 - method: difftest
@@ -51,13 +51,13 @@ evidence:
   detail: The routine writes 1 to the enable byte at +0x1E, 0 to the pending byte at +0x1C, and 4 to the step byte
     at +0x02. It returns 4 in r0 and has no callees.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called from a jack-in move routine, a shop confirm handler, and sub_803AB20. These callers do not
     share one obvious purpose, so the name stays general.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A85C|resetObjectPose_803A85C' bn6f | grep -v '//
     symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
@@ -74,7 +74,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/chip_choice_scene.c
 coverage:
 - battles2
 - maps

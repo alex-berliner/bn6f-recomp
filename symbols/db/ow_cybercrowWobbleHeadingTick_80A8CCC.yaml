@@ -35,7 +35,7 @@ evidence:
   detail: object_cybercrowOrbitUpdate calls this function, so it is a per-frame tick of the Cybercrow's movement.
     The existing description already names the wobble behaviour.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8CCC|ow_cybercrowWobbleHeadingTick_80A8CCC' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -45,7 +45,7 @@ evidence:
     to pick a magnitude from modulo 0x60 shifted by 8, adds a sign from the low bits, and adds the result to the
     heading at +4. It then calls sub_8143220 with the object byte at +4, which resets the countdown.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

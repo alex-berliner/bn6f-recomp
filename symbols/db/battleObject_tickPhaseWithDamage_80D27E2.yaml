@@ -36,7 +36,7 @@ evidence:
   detail: 'The C calls basicHandleBattleObjectDamage_801156A and, when its result is nonzero, decrements HP at oBattleObject_HP
     by 1, matching the ldrh, sub #1, strh sequence in the assembly.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D27E2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,20 +44,20 @@ evidence:
   detail: When the decremented HP is zero or less, the code calls sub_80D2A68 and sets CurStateActionPhaseAndPhaseInitialized
     to CUR_STATE_DESTROY, matching the ble branch to loc_80D2812.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Otherwise the phase byte at CurPhase indexes the table at off_80D2820, which holds battle_updateChargePhase,
     sub_80D289E and battle_crackPanelAttackPhase, so the handler dispatch matches the summary's 'runs the current
     attack phase handler from a table'.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: If Param2 is nonzero, the code sets CurAction to 4 and clears PhaseInitialized, matching the final branch
     in the assembly.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

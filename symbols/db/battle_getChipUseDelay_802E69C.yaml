@@ -34,13 +34,13 @@ evidence:
     and lsr r0,r0,#1 run when +0x3C is nonzero. The only listed caller, battle_processSelectedChip, is
     described as waiting out the selected chip's use delay.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly returns early with byte +0x50, or with 0 when byte +6 is 1. Otherwise it scans
     the table, doubles on +0x3A, then does (v+1)>>1 on +0x3C.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E69C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -48,13 +48,13 @@ evidence:
   detail: The table pairs are (0x1500,25), (0x2900,25), (0x4000,12), with fallback 12. So the result is
     25 below 0x2900 and 12 otherwise.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The caller battle_processSelectedChip (probable) is described as waiting out the selected chip's
     use delay, which supports the name.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
 open_questions:
 - The code does not show what the fields at +6, +0x28, +0x3A, +0x3C and +0x50 stand for. The delay reading
   rests on the caller's description.

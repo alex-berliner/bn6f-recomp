@@ -44,13 +44,13 @@ evidence:
     = [r4,#0x1a] - 2 - r1. drawFullscreenBackgroundTiles refers to this function, which is the basis for
     the bg_ prefix.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'ldrsh reads math_sinTable at the masked frame counter, then asr #4 and strh put the result
     at r4+0x18.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C624' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -58,13 +58,13 @@ evidence:
   detail: r1 is r5+0x14 minus r4+0x16, clamped to 0 when negative. r4+0x1A is reduced by 2 and by r1,
     and r4+0x16 is saved to r5+0x14.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: drawFullscreenBackgroundTiles refers to this function and calls hooks from state-indexed tables.
     This fits the bg prefix, though the context does not show the table entry itself.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

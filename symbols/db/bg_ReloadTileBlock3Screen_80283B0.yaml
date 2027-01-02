@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003052);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c bg_ReloadTileBlock3Screen_80283B0
 - method: difftest
   date: '2026-10-09'
@@ -71,7 +71,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen_graphics.c
 coverage:
 - battle
 - battles1

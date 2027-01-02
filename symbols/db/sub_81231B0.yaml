@@ -28,13 +28,13 @@ evidence:
   detail: ldr r2, =word_200DCF0; ldrh r1, [r2,#4]; add r1, r1, r0; strh r1, [r2,#4]. It returns with mov pc, lr,
     with r1 still holding the sum and r2 the address of word_200DCF0.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/navi_stat_refresh.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldr r2, =word_200DCF0; ldrh r1, [r2,#4]; add r1, r1, r0; strh r1, [r2,#4]. The function ends with mov
     pc, lr and never writes r0. It makes no calls.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/navi_stat_refresh.c
 open_questions:
 - The context does not show what the halfword at +4 holds. battle_getCurNaviStatDelta_8121198 is listed as referring
   to this function, but how it uses it is not shown.

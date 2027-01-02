@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_808A0BE(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
@@ -28,7 +28,7 @@ evidence:
   detail: sub_808A084 calls this routine with the orbit object and the anchor struct, and it returns the new Z value.
     That fits a per-frame orbit step driven by a timer.
   refs:
-  - cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808A0BE|owPlayer_orbitAroundAnchor_808A0BE' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s'
@@ -39,7 +39,7 @@ evidence:
     0x8000 when the player is above it. Finally it sets a facing direction derived from the angle. ReadOWPlayerObjectCoords
     is called first to get the player's current Z.
   refs:
-  - cport/src/game/dat23.c
+  - cport/src/game/overworld/player_spin_steps.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -73,7 +73,7 @@ evidence:
     then: calls(SetOWPlayerFacingDirection) == 1 and arg(SetOWPlayerFacingDirection, 0) == ((5 - (((u8(r5 + 1) -
       4) & 0xff) >> 5)) & 7)
     round: 2
-readable_c: cport/src/game/dat23.c
+readable_c: cport/src/game/overworld/player_spin_steps.c
 open_questions:
 - The exact game event that uses the orbit is not shown in the context. The callee names for the coordinate setter
   and facing setter are only visible in the readable C, not in the callee list.

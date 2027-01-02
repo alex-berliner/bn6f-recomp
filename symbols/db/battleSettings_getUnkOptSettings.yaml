@@ -20,17 +20,17 @@ evidence:
   date: '2026-12-22'
   detail: ldr r1, =BattleSettings_200AF60; ldr r0, [r1,#0x8]; mov pc, lr. Nothing is written to memory.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_settings.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: ldr r1, =BattleSettings_200AF60; ldr r0, [r1,#0x8]; mov pc, lr. The assembly comment names the field BattleSettings.UnknownOptionalSettings.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_settings.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldr r1, =BattleSettings_200AF60; ldr r0, [r1,#0x8]; mov pc, lr. There are no writes to memory and no calls.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_settings.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: reached only from battleSettings_802D2B2 (bl

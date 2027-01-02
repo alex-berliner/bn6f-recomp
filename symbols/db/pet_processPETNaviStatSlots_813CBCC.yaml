@@ -36,7 +36,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash+old through the convert workflow (3 attempt(s), run convert-20261012-122106);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 29' --file inbox_farm_old_29.c
     sub_813CBCC
 - method: difftest
@@ -71,7 +71,7 @@ evidence:
   detail: applyNaviStatsMaybe_813C458 rebuilds the equipped NaviCust programs and stock PET navi stats,
     which matches a step that applies per-slot bug effects.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CBCC|pet_processPETNaviStatSlots_813CBCC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
@@ -81,7 +81,7 @@ evidence:
     when it equals 1. Otherwise it loops over slots 1 to 15, reads a capped type byte per slot, and indirect-calls
     the handler from the byte_813CC18 table.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm37_0.c
@@ -103,7 +103,7 @@ changes:
   what: rename sub_813CBCC -> pet_processPETNaviStatSlots_813CBCC
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm37_0.c
+readable_c: cport/src/game/menu/navicust_programs.c
 coverage:
 - battle
 - battles1

@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-003940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 56' --file inbox_farm_56.c
     chatbox_formatBcdNumber_8042A14
 - method: difftest
@@ -64,7 +64,7 @@ changes:
   what: rename chatbox_8042A14 -> chatbox_formatBcdNumber_8042A14
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_interfaces.c
 coverage:
 - menus3
 - story2

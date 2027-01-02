@@ -29,7 +29,7 @@ evidence:
   detail: The assembly loads HitElement with ldrb r0, [r7,#oAIAttackVars_HitElement], then ldr r1, [r1,r0] from
     off_80F2EE8. The byte is used directly as an offset into the table, so it is a byte offset, as the C says.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2ED4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,13 +37,13 @@ evidence:
   detail: The table holds three code addresses (sub_80F2EF4, ai_sweepAdvanceStep, ai_twoPhaseAttackUpdate), and
     the callees list matches them. The function only dispatches and does not update state itself.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The call is made with mov lr, pc and bx r1, and the C wrapper passes the offset in r0 and the handler
     address in r1, which matches the assembly. Callers and callees are all consistent with a dispatcher.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

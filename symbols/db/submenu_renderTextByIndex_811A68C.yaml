@@ -37,7 +37,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205827);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 15' --file inbox_farm_old_15.c
     sub_811A68C
 - method: difftest
@@ -71,13 +71,13 @@ evidence:
   detail: It loads a byte from dword_811A69C at index r1 and tail-calls sub_811A718 with that byte in
     r0 and the index preserved.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_811A640 dispatches to it as one of the submenu handlers, and sub_811A718 is documented as
     rendering a chapter blurb, which conflicts with the email wording of the earlier name.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A68C|emailLookupByIndex_811A68C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -102,20 +102,20 @@ evidence:
     bytes 0x13, 0x14, 0x15, 0x00. `bl sub_811A718` follows with r1 unchanged, then `pop {pc}`. The caller
     is submenu_dispatchInputAction_811A640, and the callee''s proposed description says it renders text.'
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r4, =dword_811A69C; ldrb r0, [r4,r1]; bl sub_811A718. r1 is not changed before the call.
     The word 0x151413 is stored little-endian, so the bytes are 0x13, 0x14, 0x15, 0x00. The entry for
     sub_811A718 says it sets up a destination and layout and dispatches renderTextGfx_8045F8C.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: ldrb r0, [r4,r1] loads the table byte with r4 pointing at dword_811A69C. r1 is not changed before
     bl sub_811A718.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A68C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -123,14 +123,14 @@ evidence:
   detail: The callee sub_811A718 (status probable) is described as rendering a chapter blurb 0..3. The
     caller is the confirmed submenu input dispatcher, which supports the submenu prefix.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'Some older details do not match the code: the table is one 4-byte word, not 3 bytes, and the
     call is a normal bl followed by a return, not a tail call. Nothing shown supports the mail or e-mail
     reading.'
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -200,7 +200,7 @@ changes:
   what: rename sub_811A68C -> submenu_renderTextByIndex_811A68C
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/link_menu_sprites.c
 coverage:
 - menus3
 open_questions:

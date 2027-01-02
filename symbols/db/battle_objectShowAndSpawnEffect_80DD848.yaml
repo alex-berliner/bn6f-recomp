@@ -32,13 +32,13 @@ evidence:
     r7 = 0xF, and r0, r1 are stored to X and Z. ldmia from r5+0x34 loads X, Y, Z, then spawn_t1_0x0_EffectObject
     is called with r4 = 2, and 4 is stored to CurAction.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly ORs 2 into Flags, zeroes Timer, calls object_lerpPos with r6 = 0 and r7 = 0xF,
     and stores r0 to X and r1 to Z.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD848' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,7 +47,7 @@ evidence:
     2, then writes 4 to CurAction. The C comment calling the position a final or target point is not shown
     by this code, since the step passed is 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

@@ -85,7 +85,7 @@ def main() -> None:
         subprocess.run(["git", "-C", str(tree), "checkout", "--quiet", "--detach", "--force", args.rev], check=True)
         link_shared(tree)   # the checkout puts the submodule directories back in place of the links
     game = tree / "cport/src/game"
-    pristine = {p: p.read_text() for p in game.glob("*.c")}
+    pristine = {p: p.read_text() for p in game.rglob("*.c")}
     if args.candidates:
         cands = [line.strip() for line in open(args.candidates) if line.strip()]
     else:

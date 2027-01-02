@@ -19,7 +19,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261009-074159); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/routine_8047594.c
+  - cport/src/game/menu/chip_list_rows.c
   reproduce: ./wf convert --subsystem 'routine drawChipListFiveRows_8047594 (asm03_2) and the helpers only it calls'
     --file routine_8047594.c drawChipListFiveRows_8047594 drawPlainChipRow_804760E drawCodedChipRow_8047664 drawBlankChipRow_8047760
     sub_8047790 dimUnownedChipStrip_8047CFA
@@ -62,7 +62,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b4efc2ab
   tool: tools/symdoc.py
-readable_c: cport/src/game/routine_8047594.c
+readable_c: cport/src/game/menu/chip_list_rows.c
 coverage:
 - story2
 related:
@@ -99,7 +99,7 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1'
   - 'r0: captures: 24 calls, int 0x1, 0x2, 0x3, 0x4'
   - 'r1: captures: 24 calls, int 0x9, 0xc, 0x13, 0x9b'
-  - 'r1: readable: draw_coded_chip_row(u32 chip) in cport/src/game/routine_8047594.c'
+  - 'r1: readable: draw_coded_chip_row(u32 chip) in cport/src/game/menu/chip_list_rows.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

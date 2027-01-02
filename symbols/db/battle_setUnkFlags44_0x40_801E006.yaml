@@ -69,7 +69,7 @@ sources:
     readable version built the flags with SET_FLAGS_ADD, which also writes V. It now sets N/Z (SET_FLAGS_NZ) and
     C directly with the same values, leaving V as the caller had it.'
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: 'python3 tools/abi/preserves.py --function battle_setUnkFlags44_0x40_801E006   # reports nothing; before
     the fix it reported v'
 - method: difftest

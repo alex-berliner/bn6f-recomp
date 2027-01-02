@@ -26,7 +26,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-215940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 18' --file inbox_farm_old_18.c
     sub_8129A20
 - method: difftest
@@ -60,13 +60,13 @@ evidence:
   detail: The body is only push {lr}, bl sub_81298F8, pop {pc}. It has no state of its own, so it exists only to
     forward to sub_81298F8.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_81298F8 is described as attempting to put a battle object into its attack or selected pose. The wrapper
     inherits that purpose, but the context does not show the wrapper's own callers in detail.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129A20|battleObject_forwardSetAttackPose_8129A20'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -75,24 +75,24 @@ evidence:
   detail: The whole body is push {lr}; bl sub_81298F8; pop {pc}. battle_dispatchTextBoxCommand_8129918 refers to
     it.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The whole body is push {lr}; bl sub_81298F8; pop {pc}. It is referred to by battle_dispatchTextBoxCommand_8129918.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The body is push {lr}, bl sub_81298F8, pop {pc}, with no other work.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129A20' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only listed referrer is the text box command dispatcher battle_dispatchTextBoxCommand_8129918.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -152,7 +152,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu.c
 coverage:
 - menus3
 open_questions:

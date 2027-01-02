@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: git log -1 --format=%h -S'Next sub_80C2EC4(' -- cport/src/game
   result: 5b46f4fa0
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battle_phaseHandleFuturePanelEffect is the only listed caller and handles the Future panel effect
     phase, so this routine is the step that moves the future panel during that phase.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2EC4|battleObject_stepFuturePanel_80C2EC4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -29,8 +29,8 @@ evidence:
     and stores step+1 in Timer2. It then calls object_isValidPanel and, if the panel is on the field,
     object_checkPanelParameters with an alliance-dependent forbidden mask.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
+readable_c: cport/src/game/battle/chips/delta_ray.c
 open_questions:
 - The exact meaning of the Timer2 step count and the side byte written to scratch+0xC is not shown in
   the context.

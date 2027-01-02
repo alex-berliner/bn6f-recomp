@@ -36,7 +36,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_conditions.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     chatbox_80417E4
 - method: difftest
@@ -74,7 +74,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_conditions.c
 coverage:
 - battles1
 - battles2

@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/heady_part.c
   reproduce: git log -1 --format=%h -S'Next sub_80BC284(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -18,14 +18,14 @@ evidence:
   detail: It calls battle_tryUpdateObjectSprite and returns early if it reports 0, then calls battle_spawnOnPartnerDeath
     and returns early on 0, and only then calls battle_copyRelatedObjectField34.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/heady_part.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_spawnOnPartnerDeath is described as spawning a cross-linked object when the linked partner has
     HP 0, and sub_80BC268 calls this function right after setting action 4, which fits a sprite and partner-link
     update step.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/heady_part.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC284|battleObject_updateSpriteThenPartnerDeath_80BC284'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -52,7 +52,7 @@ evidence:
   - when: calls(battle_copyRelatedObjectField34) == 1 and BattleObject(r5).RelatedObject1Ptr != 0
     then: after(BattleObject(r5).XCoord) == after(BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord)
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/enemies/heady_part.c
 open_questions:
 - The exact game effect of the copied 12 bytes at offset 0x34 is not stated in the context.
 sources:

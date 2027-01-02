@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
   reproduce: git log -1 --format=%h -S'Next sub_80BE190(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
@@ -20,13 +20,13 @@ evidence:
     and plays sound 0xF8. When the timer runs out it reads the facing direction and calls sub_80E5D12, then sets
     phase 4.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80BE174 dispatches to this handler as one of its phase entries, and the spawn and facing-direction
     callees fit an attack action.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE190|battleObject_runAttackWindupPhase_80BE190'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -66,7 +66,7 @@ evidence:
     then: calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4) + calls(spawn_t1_0x5_tempAttackObject_80B8E30)
       + calls(object_spawnCollisionRegion) >= 1
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/cross_over.c
 open_questions:
 - The exact role of sub_80E5D12 (the follow-up spawn) is not described in the context.
 sources:

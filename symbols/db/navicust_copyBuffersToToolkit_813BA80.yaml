@@ -23,13 +23,13 @@ evidence:
     from r10, and r2 is 0x40 then 0x188 for the two CopyWords calls. CopyWords takes a byte count. The
     only listed caller is navicust_initScreenState.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly passes the fixed buffer in r0 as source and the toolkit pointer in r1 as destination,
     with sizes 0x40 and 0x188. CopyWords is confirmed to take a byte count.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BA80' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm36.s, bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The only listed caller is navicust_initScreenState (probable), which supports the navicust prefix.
     The code does not show what the two blocks hold.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
 open_questions:
 - The context does not show what the two blocks hold, or who filled the source buffers.
 sources:

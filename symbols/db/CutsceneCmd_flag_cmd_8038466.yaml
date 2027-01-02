@@ -17,14 +17,14 @@ evidence:
     branches to testSetClearFlags_803553c on zero or clearSetFlags_80355a8 otherwise. It then adds 2 to
     r7 and returns 1.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: ReadCutsceneCameraScriptWord is listed as the caller, so this is one of the command handlers
     in the cutscene script stream. The context does not show a dispatch table, so the exact opcode mapping
     is taken from the source comment.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_flag_cmd_8038466' bn6f | grep -v
     '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
@@ -34,7 +34,7 @@ evidence:
     a trigger flag, while clearSetFlags_80355a8 resets five story flags and sets one other flag. The command
     therefore toggles between these two flag operations based on its operand.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
@@ -63,7 +63,7 @@ evidence:
   - when: '1'
     then: out(r0) == 1
     round: 3
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/cutscene_script.c
 open_questions:
 - The meaning of the operand values beyond zero and non-zero is not in the context. The exact story effect
   depends on the flag contents of the two callees, which are only summarized here.

@@ -19,7 +19,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 07c94114; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: git log -1 --format=%h -S'Next sub_8014536(' -- cport/src/game
   result: 07c94114
 - method: caller-analysis
@@ -27,7 +27,7 @@ evidence:
   detail: The only caller, battle_beginTurnOpenSetup, is turn start setup code. The handlers in the table include
     status and flag setters such as battle_clearObjectStatusUnlessPhase1, SetObjectAirshoeFlag and SetObjectSuperArmorFlag.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8014536|battle_dispatchTransformationAiHandler_8014536'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -36,7 +36,7 @@ evidence:
   detail: The function reads stat byte 0x2C, shifts it by 2, and calls the handler stored at JumpTable8014550 through
     a register call. The jump table note says it is indexed by the NaviStats Transformation value.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on scn_battles1_virus (first executed at game frame 11090; null deterministic): return:0:
@@ -52,7 +52,7 @@ evidence:
   detail: The assembly sets r1 to 0x2C and calls the confirmed stat getter, then scales the result by 4, loads the
     handler address from JumpTable8014550, and calls it with bx r0. This is a plain indexed dispatch.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8014536' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -61,7 +61,7 @@ evidence:
     setters, which fits a per-form AI dispatch. The Transformation label comes from a probable symbol note, so it
     is supported but not confirmed.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -92,7 +92,7 @@ evidence:
   - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) == 10
     then: calls(nullsub_4) == 1 and stores() == 0
     round: 2
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/form_change.c
 open_questions:
 - The note on JumpTable8014550 says the index is Transformation, but this context does not confirm that stat byte
   0x2C holds that value. The local variable name in the decompiled code calls it alliance, which conflicts with

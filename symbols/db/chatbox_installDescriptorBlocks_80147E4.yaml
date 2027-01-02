@@ -22,7 +22,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (1 attempt(s), run convert-20261011-234704);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 89' --file inbox_farm_89.c sub_80147E4
 - method: difftest
   date: '2026-10-12'
@@ -56,7 +56,7 @@ evidence:
   detail: battle_introControllerTick_800840C is the pre-battle intro step that calls this function, which fits installing
     chatbox text blocks during the intro.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80147E4|chatbox_installDescriptorBlocks_80147E4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
@@ -65,7 +65,7 @@ evidence:
   detail: The function makes four CopyWords calls of 0x10 bytes each, copying two source blocks into dword_20367F0
     offsets 8 and 0x18 and into the cached buffers, then zeroes the counter and sets the active byte at offset 4.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_2_8012BA2.c
@@ -87,7 +87,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/form_change.c
 coverage:
 - battle
 - battles1
@@ -134,9 +134,9 @@ signature:
   - 'contract (lifter, refined): may read r0 r1; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1'
   - 'r0: captures: 12 calls, ram byte_203F558'
-  - 'r0: readable: install_descriptor_blocks(const u32 * src0) in cport/src/game/asm00_2_8012BA2.c'
+  - 'r0: readable: install_descriptor_blocks(const u32 * src0) in cport/src/game/battle/form_change.c'
   - 'r1: captures: 12 calls, ram byte_203F658'
-  - 'r1: readable: install_descriptor_blocks(const u32 * src1) in cport/src/game/asm00_2_8012BA2.c'
+  - 'r1: readable: install_descriptor_blocks(const u32 * src1) in cport/src/game/battle/form_change.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

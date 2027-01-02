@@ -25,13 +25,13 @@ evidence:
   detail: Calls battleObject_initAIChipQueueSlot_80468C6 twice, with (0xA, 3, 0) and (0xB, 4, 0), and
     preserves r4 to r7 around the calls.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee initializes a 0x58-byte AI chip-queue slot in EWRAM for a given actor slot index,
     which matches the purpose of this wrapper.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093212|battle_initAIChipQueueSlots_8093212'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
@@ -40,7 +40,7 @@ evidence:
   detail: The assembly loads r0 = 0xA, r1 = 3, r2 = 0 and calls battleObject_initAIChipQueueSlot_80468C6,
     then loads r0 = 0xB, r1 = 4, r2 = 0 and calls it again. The C wrapper does the same two calls in order.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093212' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
@@ -49,13 +49,13 @@ evidence:
     index, which matches the first argument being the actor slot. The callee's description does not say
     what the second argument (3 or 4) means, so that part of the meaning stays unconfirmed.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The function only makes these two calls and restores r4-r7 from the stack, so it has no other
     effect. The only known caller, sub_8092F64, is still a hypothesis.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 open_questions:
 - What sub_8093212 does; its entry would settle this label.
 sources:

@@ -32,7 +32,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_80C832E
 - method: difftest
@@ -67,13 +67,13 @@ evidence:
     calls object_isValidPanel and breaks on the first invalid panel. Valid panels are passed to sub_80E1B1E, and
     each result is written to a 4-byte slot at obj+0x60 plus (step minus 1) times 4.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battleObject_runPhase4AndDestroy_80C8268 calls this function in its phase-4 handler. Its neighbour sub_80C82D0
     also walks the grid ahead of the object with object_getFrontDirection, so the pattern is a forward panel sweep.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C832E|battleObject_scanPanelsAhead_80C832E' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -98,7 +98,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/blastman_attacks.c
 coverage:
 - battlesweep
 - story7

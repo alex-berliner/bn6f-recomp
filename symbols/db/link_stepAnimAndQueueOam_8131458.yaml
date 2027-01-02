@@ -28,13 +28,13 @@ evidence:
     inside push {r4-r7,lr} and pop {r4-r7,pc}. The listed callers that call it are mostly per-frame link
     ticks, which is the basis for the link prefix.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly moves the result of sub_81312EC into r5, loads the listed constants into r0-r4,
     r6 and r7, calls the step and queue routine, then pops r4-r7. The readable C passes the same values.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131458' bn6f | grep -v '// symdb:'
   result: '14 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: sub_81312EC only returns the address of unk_2037780. Several callers are link state ticks or
     link objects, which supports the link prefix.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

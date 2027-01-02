@@ -44,13 +44,13 @@ evidence:
     After comm_checkCrossNetBattleReady_801E754, a zero result leads to str 4 at [r5]. sub_80084F0 uses
     byte +0 as a table offset, and offset 4 is battle_dispatchNextPhase.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls the joypad update with 0 and then 1. It runs the setup stores and the effect
     dispatch only when byte +3 is zero.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008528' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -58,7 +58,7 @@ evidence:
   detail: A zero result from the cross-net check stores the word 4 at r5. It is the first entry in the
     table of sub_80084F0, so offset 4 selects battle_dispatchNextPhase next.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

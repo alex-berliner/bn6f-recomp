@@ -19,7 +19,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-002400);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 52' --file inbox_farm_52.c t3_0xf_80C6414
 - method: difftest
   date: '2026-10-11'
@@ -56,7 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 coverage:
 - menus2
 - menus3
@@ -92,7 +92,7 @@ signature:
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r2: captures: 40 calls, ram byte_2036830, dword_203CA7C'
   - 'r5: captures: 40 calls, struct eT3BattleObject0, eT3BattleObject1, eT3BattleObject2'
-  - 'r5: readable: dispatch_state(u32 battleObj) in cport/src/game/asm31.c'
+  - 'r5: readable: dispatch_state(u32 battleObj) in cport/src/game/battle/objects/train_arrow_and_panel_grab.c'
   - 'model minimax/MiniMax-M3: Dropped nothing; both upper and lower agree on r2 and r5 only.'
   - 'disagreement: r2: u32, captures saw pointers (u8 *)'
   - 'disagreement: r5: BattleObject *, captures pointed at T1BattleObject'

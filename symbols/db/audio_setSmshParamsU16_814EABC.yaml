@@ -28,7 +28,7 @@ evidence:
     before bl battle_smashFx_SetParams_814E87C. The callee is described as a guarded setter: for an object
     whose type word is Smsh, it writes the 16-bit value into two fields and 0x100 into a third.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: lsl r1,r1,#0x10; lsr r1,r1,#0x10; bl battle_smashFx_SetParams_814E87C, with r0 untouched before
@@ -36,13 +36,13 @@ evidence:
     mixer writes the same 0x68736D53 word, which points to a sound driver object rather than a battle
     effect.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: lsl and lsr by 0x10 truncate r1, r0 is not touched, and the only call is to battle_smashFx_SetParams_814E87C.
     The C does the same with a (u16) cast.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814EABC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -50,7 +50,7 @@ evidence:
   detail: The 'Smsh' guard and the field writes come from the confirmed description of the callee, not
     from this function's own code.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

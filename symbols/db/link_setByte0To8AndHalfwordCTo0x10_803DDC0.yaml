@@ -28,13 +28,13 @@ evidence:
   detail: r7 is loaded with eLinkState. mov r0,#8; strb r0,[r7]. mov r0,#0x10; strh r0,[r7,#0xc]. There
     are no tests or calls.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly does strb of 8 to [eLinkState] and strh of 0x10 to [eLinkState+0xC], then returns.
     The readable C does the same two stores.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DDC0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: No callers or callees are known, so the context does not show what state 8 or the value 0x10
     stand for.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

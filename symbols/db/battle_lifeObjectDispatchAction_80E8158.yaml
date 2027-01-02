@@ -23,13 +23,13 @@ evidence:
     table holds object_dimScreen, object_drawChipName, battle_initializeLifeObject and object_undimScreen.
     The referrer is t4_0x6c_80E8138.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads CurAction, reads a pointer from off_80E816C at that byte offset and calls
     it. The table lists the four handlers in the stated order.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8158' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
     marks this function as unreachable dead code and keeps only the lifted body, which does the same table
     call.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 open_questions:
 - The readable C says a coverage exclusion list marks this function unreachable. The context does not
   show the evidence for that.

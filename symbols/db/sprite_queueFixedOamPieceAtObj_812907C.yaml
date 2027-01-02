@@ -24,7 +24,7 @@ evidence:
     and [r5,#0x24] into r2 and r3, sets r4 to 7, r6 to 0xB370 and r7 to 0x48, then calls object_computeAndQueueOamEntry_811FA98
     once.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812907C' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -32,14 +32,14 @@ evidence:
   detail: The probable callee computes a packed tile and attribute OAM piece from a base tile and sub-index,
     then forwards it to the OAM queue. That matches the summary of queuing one fixed piece.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: Which fields are x and y is inferred. The C labels the +0x24 field as HP, which is inconsistent
     with a position reading, so that struct mapping is unverified and should be checked before the field
     names are trusted.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
 open_questions:
 - The exact sprite drawn (cursor, icon, or marker) is not shown in the context, and the object's identity
   is unknown.

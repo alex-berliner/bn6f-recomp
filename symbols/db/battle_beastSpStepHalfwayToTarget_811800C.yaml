@@ -27,7 +27,7 @@ evidence:
   detail: The assembly loads the target from [r5,#0x16] and the current value from [r5,#0x14], calls calc_stepHalfwayToTarget_8118320,
     and stores the result back to [r5,#0x14].
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811800C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -35,18 +35,18 @@ evidence:
   detail: After the store, it compares target and current. On equality it writes 8 to [r5,#0xa] and 2 to [r5,#0x12],
     which matches the C in ease_toward_target.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee is confirmed to return the midpoint between current and target, so repeated calls converge
     on the target.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battle_beastsp_dispatchToPhaseHandler_8117FC4 is the caller, which fits a per-frame phase handler.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

@@ -39,7 +39,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003921);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_mode_flows.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c battle_DispatchStatePhase_800945C
 - method: difftest
   date: '2026-10-09'
@@ -93,7 +93,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 18c67962
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1_800801C.c
+readable_c: cport/src/game/battle/battle_mode_flows.c
 coverage:
 - battles1
 - story2

@@ -35,20 +35,20 @@ evidence:
   detail: With mask 0x10 clear, r5+0x2A is copied to r5+0xA and r5+0x26 is stored at +8 of the camera_copyLinkStateToEnd
     result.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E718' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
   date: '2026-12-25'
   detail: The loop must match +4 and +2 in both records, or r3 stays nonzero or the code exits early.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The branches on r5+0x26, link_checkModeByteOrStateBits_803DD60 and camera_readLinkConnectionType
     lead to loc_812E7DE, which stores 0x1C at r5+2 and 0 at r5+0xC and r5+3.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 open_questions:
 - The listing is cut after loc_812E7DE, so loc_812E7EA, loc_812E7EE and any later writes are not shown.
   The meaning of the records and of state 0x1C is also not shown.

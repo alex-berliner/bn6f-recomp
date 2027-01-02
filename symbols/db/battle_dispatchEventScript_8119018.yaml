@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/chip_folder_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c
     battle_dispatchEventScript_8119018
 - method: difftest
@@ -64,7 +64,7 @@ changes:
   what: rename sub_8119018 -> battle_dispatchEventScript_8119018
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/chip_folder_sprites.c
 coverage:
 - battles1
 - battles2

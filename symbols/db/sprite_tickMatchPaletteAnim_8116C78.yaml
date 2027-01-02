@@ -46,7 +46,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/pet_select_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
     sub_8116C78
 - method: difftest
@@ -82,13 +82,13 @@ evidence:
     it steps a 2-entry frame table with a countdown timer, then calls sprite_setSubEntryPaletteBank_800304A
     and sprite_setPalette with the chosen bank and palette.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/pet_select_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The caller battleObject_sprOutWindTick_8116BFC is a per-frame tick for a SprOut wind record
     and advances the allied sprite's palette animation, which matches the alliance-based palette cycling.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/pet_select_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116C78|sprite_tickMatchPaletteAnim_8116C78'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -109,7 +109,7 @@ changes:
   what: rename sub_8116C78 -> sprite_tickMatchPaletteAnim_8116C78
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/pet_select_sprites.c
 coverage:
 - battles1
 - battles2
@@ -154,9 +154,9 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5 r7'
   - 'r5: captures: 40 calls, ram eStructArr2008450+0x58, eStructArr2008450+0xb0, eStructArr2008450+0x108,
     eStructArr2008450+0x160 (stride 0x58)'
-  - 'r5: readable: sub_8116C78_impl(u32 sprite_ptr) in cport/src/game/asm32.c'
+  - 'r5: readable: sub_8116C78_impl(u32 sprite_ptr) in cport/src/game/menu/pet_select_sprites.c'
   - 'r7: captures: 40 calls, ram ePETMenuData'
-  - 'r7: readable: sub_8116C78_impl(u32 related_ptr) in cport/src/game/asm32.c'
+  - 'r7: readable: sub_8116C78_impl(u32 related_ptr) in cport/src/game/menu/pet_select_sprites.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/loader.c, installed by recomp 69866550; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: git log -1 --format=%h -S'Next sub_806C4F8(' -- cport/src/game
   result: '69866550'
 - method: caller-analysis
@@ -22,7 +22,7 @@ evidence:
   detail: The caller HomePages_UnkFunction_806c4b0 passes mode and step values through to this routine, which fits
     a home page stage handler.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806C4F8|homePages_loadGfxAnimAndSetFlag16F1_806C4F8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/HomePages/loader.s'
@@ -31,7 +31,7 @@ evidence:
   detail: The routine skips everything when r0 is 1 and r1 is 2, then calls LoadGFXAnim on a script and calls SetEventFlagFromImmediate
     with flag 16F1.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -51,7 +51,7 @@ evidence:
   - when: calls(SetEventFlag) + calls(SetEventFlagFromImmediate) == 0
     then: calls(LoadGFXAnim) == 0
     round: 1
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The contents of the animation script at off_806C1C4 and the story meaning of flag 16F1 are not in the context.
 sources:

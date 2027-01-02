@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_hockey.c
   reproduce: git log -1 --format=%h -S'Next sub_80C9848(' -- cport/src/game
   result: 6acee8792
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: The per-frame dispatcher t3_0x2e_80C9824 runs this routine as one of its state handlers, so it is an init
     step for a battle object's behaviour.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_hockey.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C9848|battleObject_initAttackSpriteAndCollision_80C9848'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,7 +28,7 @@ evidence:
     effect type to 0x0A. If collision allocation fails it frees the object. It then plays sound 0xB4 and writes
     CUR_STATE_UPDATE.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_hockey.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -57,7 +57,7 @@ evidence:
   - when: calls(object_freeMemory) == 0
     then: after(BattleObject(r5).CurState) == 4
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/air_hockey.c
 open_questions:
 - The exact attack type is not given, so the name stays generic. The readable C wrapper calls init_attack_object,
   which supports the attack naming.

@@ -17,7 +17,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_803A752
 - method: difftest
@@ -51,13 +51,13 @@ evidence:
   detail: A loop starts r4 at 4 and calls sub_803B674 with each index, stopping after 15 (the comparison is against
     0xF). The callee's own description says it loads a 32x32 background tile block by index from a ROM table.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called from the scene setup routines battle_initOverlayScene_8049EBC and sub_8049770, which fits
     a bulk load of background tiles at scene start.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A752|battle_loadBackgroundTileBlocks_803A752'
     bn6f | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
@@ -97,7 +97,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/chip_choice_scene.c
 coverage:
 - battles2
 - maps

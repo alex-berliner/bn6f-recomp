@@ -33,13 +33,13 @@ evidence:
     it is no longer above 0. The cannot-move path stores AttackDuration=0x50 and HitElement=8. The dispatcher
     uses HitElement as the step offset.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A zero AttackElement marks the first tick and is set to 4. A zero result from object_canMove
     branches to the path that writes AttackDuration 0x50 and step 8.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB134' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
   detail: Otherwise the callback gets the table entry chosen by alliance, and its r0 and r1 are stored
     as FuturePanelX and FuturePanelY before object_reservePanel, CANNOT_SLIDE, anim 4 and StepTimer 4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Later ticks decrement StepTimer and write 4 to the HitElement step field when it reaches zero
     or below. The caller dispatches on that field.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 open_questions:
 - Which callback is installed in PanelChooseCallback and what the two table words per alliance select.
 sources:

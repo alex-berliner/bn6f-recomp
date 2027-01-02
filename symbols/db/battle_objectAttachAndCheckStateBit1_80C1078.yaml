@@ -46,27 +46,27 @@ evidence:
     0 to oBattleObject_CurPhaseAndPhaseInitialized, then bl sub_80C1094. object_syncAppearanceFromRelatedAndDispatchAction
     refers to this function.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'After bl battle_getStateUnk5c_800139A, lsr r0, r0, #2 puts bit 1 in the carry flag, and bcc
     skips to the return when it is clear. When the bit is set, strb writes 4 to oBattleObject_CurAction,
     strh writes 0 to oBattleObject_CurPhaseAndPhaseInitialized, and bl sub_80C1094 follows.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'bl battleObject_attachToParentPosition_80C10FE, bl battle_getStateUnk5c_800139A, then lsr r0,
     r0, #2 with bcc to the return. The carry tested is bit 1 of the returned value. When the carry is
     set: strb 4 to CurAction, strh 0 to CurPhaseAndPhaseInitialized, then bl sub_80C1094.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: 'The attach call comes first and always runs. Then lsr r0, r0, #2 puts bit 1 of the Unk_5c value
     in carry, and bcc skips the rest when it is clear.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1078' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -74,7 +74,7 @@ evidence:
   detail: When the bit is set, it stores 4 to CurAction and a halfword 0 to CurPhaseAndPhaseInitialized,
     then calls sub_80C1094.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

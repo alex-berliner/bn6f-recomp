@@ -42,7 +42,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-003240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 2' --file inbox_farm_old_2.c
     sub_803A7B8
 - method: difftest
@@ -76,13 +76,13 @@ evidence:
   detail: 'The body is a fixed chain of calls: sub_803BA64, sub_803BA74, sub_803BAE2(0), two sub_803B522 and sub_803B674
     pairs, then sub_803A8B4(0) and sub_803A8E2. It has no logic of its own.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: submenu_chipSelectFrameUpdate runs once per frame of the chip-select menu and calls this routine. sub_8049808
     falls through to it, which suggests it is a one-time scene entry.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A7B8|battle_initSceneAudioDisplay_803A7B8' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
@@ -91,7 +91,7 @@ evidence:
   detail: sub_803A8B4 stamps an object's 2x2 tile graphic and sub_803A8E2 redraws a 2x2 background block, so the
     tail of the chain is display setup.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on menus3 (first executed at game frame 10593; null deterministic): return:0: vram_bg@10595
@@ -164,7 +164,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/chip_choice_scene.c
 coverage:
 - menus3
 open_questions:

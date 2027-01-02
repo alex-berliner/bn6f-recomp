@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
   reproduce: git log -1 --format=%h -S'Next sub_8137028(' -- cport/src/game
   result: afdc958c
 - method: assembly-reading
@@ -19,24 +19,24 @@ evidence:
     It then checks the piece's X and Y halfwords against the board with navicust_checkPieceFitsInBoard
     and navicust_checkRowOccupied.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: On a failed check it calls RunTextScriptNaviCustDialog with script 0xD or 0xC and writes the
     rejected status 0x24. On success it stores the piece X and Y into the destination struct, writes status
     0x28, and calls sub_8137670 to commit the piece.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only caller is battleObject_runBeastSpFunction_8136DE0, the per-frame Beast SP dialog state
     machine, so this is the placement step run during that dialog.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137028|navicust_tryPlacePieceOnBoard_8137028'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/navicust_dialogs.c
 open_questions:
 - The meaning of sub_8137670 (commit or clear of the pending piece) and of the flag bit 0x0A is not in
   the context. The exact script indices 0xC and 0xD are not identified.

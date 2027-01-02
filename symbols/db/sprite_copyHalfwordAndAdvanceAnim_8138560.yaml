@@ -22,7 +22,7 @@ evidence:
   detail: The assembly loads the Unk200a220 pointer from the toolkit in r10, loads a halfword from [r5,#0x10], stores
     it at [work,#8], then branches to sprite_advanceAnimFrame. The C does the same steps in the same order.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138560' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -30,7 +30,7 @@ evidence:
   detail: The callee is described as processing the next animation frame and copying frame parameters into the 0x200a220
     struct. That fits the advance step, although the callee's status is only probable.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

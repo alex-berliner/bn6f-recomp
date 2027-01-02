@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-115919);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm01.c
+  - cport/src/game/net/link_packets.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 26' --file inbox_farm_old_26.c
     sub_801FE24
 - method: difftest
@@ -64,13 +64,13 @@ evidence:
     0 and skips the reset. If the bit is clear, it checks notZero_eByte200AD04, resets link state through eLinkState_ResetForNewUse_803DE88,
     and calls sub_803DCE8 in mode 5. Either path then sets the byte at eStruct203F7D8 to 1.
   refs:
-  - cport/src/game/asm01.c
+  - cport/src/game/net/link_packets.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its listed caller is battle_cueThenSetState4_800799C, which plays a battle cue through this function and
     then stores battle state value 4. That puts the function in the battle cue flow.
   refs:
-  - cport/src/game/asm01.c
+  - cport/src/game/net/link_packets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801FE24|battle_startOrRestartEffectsOverlay_801FE24'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm01.s'
@@ -95,7 +95,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm01.c
+readable_c: cport/src/game/net/link_packets.c
 coverage:
 - battle
 - battles1

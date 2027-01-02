@@ -49,7 +49,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_80AA3C2
 - method: difftest
@@ -85,14 +85,14 @@ evidence:
     the category is 0x18, then calls sprite_setAnimation, sprite_loadAnimationData, sprite_hasShadow,
     the layer effect and sprite_setPriority_8002E14.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Called from sub_80AA394 and sub_80AA402, which both pass an overworld-style object, and its
     callees are the standard sprite load, animation, shadow and priority routines, so it is the sprite
     setup step for an overworld object.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA3C2|overworldObject_loadSprite_80AA3C2'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
@@ -113,7 +113,7 @@ changes:
   what: rename sub_80AA3C2 -> overworldObject_loadSprite_80AA3C2
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_explosions.c
 coverage:
 - story5
 related:

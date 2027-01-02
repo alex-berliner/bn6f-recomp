@@ -11,16 +11,16 @@ evidence:
     to the BG1 X scroll offset. Compared with the slow right routine, which adds 1, the step is 8 times larger and
     goes in the opposite direction.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_setupBackgroundAssets installs the BG scroll callbacks for the battle background, and this is one
     of them, so it is a per-frame background scroll option for battles.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG1FastLeftScroll' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm21.s'
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/engine/background.c
 open_questions:
 - The context does not show which battles use this routine. Both the slow right routine and this one write the same
   shared counter, so the two cannot be used together without the scroll position jumping. Whether that ever happens

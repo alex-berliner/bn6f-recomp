@@ -29,7 +29,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261020-145905);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 100' --file leaves_farm_100.c
     sub_81187DC
 - method: difftest
@@ -64,14 +64,14 @@ evidence:
     to a multiple of 16, and adds the base pointer. The result is the address of one of sixteen inline
     16-byte sub-records.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers include battle_beastOutScrollStep and battle_beastOutTransformAdvanceTimers, both
     beast-out routines, and sprite_computeTileOffsets, which handles composite sprite offsets. The beast-out
     callers suggest a battle prefix, but the link is not certain.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81187DC|battle_getSubRecordByNibbleSelector_81187DC'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
@@ -80,7 +80,7 @@ evidence:
   detail: The assembly loads the byte at [r5+2], shifts right by 4 and left by 4 (a mask of 0xF0), and
     adds the result to r5. The C helper does the same mask and add, so the two match.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81187DC' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -88,7 +88,7 @@ evidence:
   detail: The function has no callees and returns only r0. Its probable callers, such as battle_beastOutScrollStep
     and battle_beastOutTransformAdvanceTimers, do not contradict the selector reading.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
@@ -142,7 +142,7 @@ changes:
     the base pointer, so 16 slots of 16 bytes each are addressable.'
   where: recomp
   tool: tools/func_claims.py promote
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/navicust_sprites.c
 coverage:
 - beastsp
 open_questions:

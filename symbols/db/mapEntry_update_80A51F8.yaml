@@ -28,7 +28,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (5 attempt(s), run convert-20261011-002359);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 49' --file inbox_farm_49.c mapEntry_update_80A51F8
 - method: difftest
   date: '2026-10-11'
@@ -82,7 +82,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_scenery.c
 coverage:
 - battles1
 - battles2
@@ -135,9 +135,9 @@ signature:
   - 'contract (lifter, refined): may read r5 r7; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5 r7'
   - 'r5: captures: 40 calls, struct eOverworldMapObject0, eOverworldMapObject1, eOverworldMapObject2, eOverworldMapObject4'
-  - 'r5: readable: update_entry(u32 ctrl_addr) in cport/src/game/asm29.c'
+  - 'r5: readable: update_entry(u32 ctrl_addr) in cport/src/game/overworld/map_objects_scenery.c'
   - 'r7: captures: 40 calls, rom byte_80A4C64+0x20, byte_80A4C64+0x90, byte_80A4C64+0xa0, byte_80A4C64+0x160'
-  - 'r7: readable: update_entry(u32 entry_addr) in cport/src/game/asm29.c'
+  - 'r7: readable: update_entry(u32 entry_addr) in cport/src/game/overworld/map_objects_scenery.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261012-115808);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_tiles.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 93' --file inbox_farm_93.c decompAndCopyMapTiles_8030472
 - method: difftest
   date: '2026-10-12'
@@ -66,7 +66,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_tiles.c
 coverage:
 - battle
 - battles1

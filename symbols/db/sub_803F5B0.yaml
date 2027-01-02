@@ -39,7 +39,7 @@ evidence:
     r0, r3, r1 with r1 = 0x127. If it differs from [r5,#0x3e], it is stored, 0x10 is ORed into [r5,#0xc] and 0x1e
     goes to [r5,#0x3c].'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: tst with 8 then beq, and tst with 0x10 then bne, both on the byte at r5+0x0C, exit early. loc_803F5CA
@@ -47,7 +47,7 @@ evidence:
     to 0xFF and returns without writing. loc_803F5DA subtracts 0x127 and returns if the result equals the halfword
     at r5+0x3E. Otherwise it does strh to +0x3E, orr 0x10 into +0x0C and strh 0x1E to +0x3C.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 open_questions:
 - No caller was found. The assembly does not show what object r5 is (the C port types it as Chatbox), what the codes
   mean, or what later uses the 30 at +0x3C.

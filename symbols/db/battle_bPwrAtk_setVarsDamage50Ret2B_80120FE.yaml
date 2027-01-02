@@ -26,13 +26,13 @@ evidence:
     Then mov r0, #0x2b comes before mov pc, lr. battle_dispatchBPwrAtkHandler refers to it. The readable
     C header marks it as unreachable dead code.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly makes exactly these stores through r7, with Damage set to 0x32 (50) and the word
     0x114 stored to AttackBoost2, then leaves 0x2B in r0.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80120FE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
     name. The readable C marks it as unreachable dead code, and nothing shown says what the returned 0x2B
     means.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 open_questions:
 - The context does not show what the returned 0x2B or the value 0x114 means.
 sources:

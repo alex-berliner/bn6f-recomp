@@ -12,7 +12,7 @@ evidence:
   detail: OpenReqBBSMenu813F474 is the screen open routine, and this function runs as part of that setup to load
     the text needed by the Request BBS screen.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_copyTextDataToRAM' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
@@ -22,7 +22,7 @@ evidence:
     two pointers from that slot, and once with a fixed compressed text blob. The three destinations are RAM buffers
     at unk_2025A00, unk_2029A00 and unk_2033A00.'
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -44,7 +44,7 @@ evidence:
     then: arg(SWI_LZ77UnCompReadNormalWrite8bit, 1) >= 0x02000000 and arg(SWI_LZ77UnCompReadNormalWrite8bit, 1)
       < 0x02040000
     round: 2
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - The contents of the three decompressed text buffers and which text each slot selects are not identified from this
   code.

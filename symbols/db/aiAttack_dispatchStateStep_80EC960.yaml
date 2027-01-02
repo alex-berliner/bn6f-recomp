@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c sub_80EC960
 - method: difftest
   date: '2026-10-11'
@@ -59,13 +59,13 @@ evidence:
     with it, and calls the handler with the state byte in r0. This is a pure dispatcher with no game logic of its
     own.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its two table targets are ai_spawnPatternObjects and aiAttack_tickTimerAndExitWhenDone_80ECA0C, both AI
     attack steps, and nullsub_105 refers to it in the same AI attack jump table region.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC960|aiAttack_dispatchStateStep_80EC960' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -90,7 +90,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/ai/attack_steps_shots.c
 coverage:
 - battles1
 - battles2
@@ -137,7 +137,7 @@ signature:
   - 'r5: captures: 40 calls, struct eT1BattleObject0'
   - 'r6: captures: 40 calls, field eAIData0+0x80'
   - 'r7: captures: 40 calls, field eAIData0+0xa0'
-  - 'r7: readable: run_ai_attack_step_sub_80EC960(u32 attack_vars) in cport/src/game/asm31_80EBE00.c'
+  - 'r7: readable: run_ai_attack_step_sub_80EC960(u32 attack_vars) in cport/src/game/battle/ai/attack_steps_shots.c'
   - 'model minimax/MiniMax-M3: r2 was in the upper bound but is never read by the code or any callee (only used
     as a scratch register), so it is not an argument.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

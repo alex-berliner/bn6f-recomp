@@ -23,20 +23,20 @@ evidence:
     readable C names 8 the destroy state and writes CurState = 8 with CurAction, CurPhase and PhaseInitialized
     = 0.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: '`tst r0, r0; beq` skips to the return on null. Otherwise `mov r1, #8; str r1, [r0,#8]` stores
     a full word. The readable C names the four bytes written: CurState = 8 (destroy), and CurAction, CurPhase
     and PhaseInitialized = 0.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is tst r0, a branch if zero, then mov r1,#8 and str r1,[r0,#8]. The word store
     writes all four state bytes.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8894' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: The readable C names the value 8 as the destroy state and clears the other three fields. Both
     AI attack callers call it.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 open_questions:
 - The context does not show which object the two AI attack callers pass in r0.
 sources:

@@ -20,7 +20,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_8049E84
 - method: difftest
@@ -54,7 +54,7 @@ evidence:
   detail: cb_8049E04 is the E-Reader chatbox handler that selects a per-phase handler from a jump table, the same
     pattern this trampoline uses for its nine entries.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049E84|chatbox_dispatchSubstateStep_8049E84' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -63,13 +63,13 @@ evidence:
   detail: The function loads a pointer from a 9-entry Thumb table indexed by the byte at r5+1, then tail-calls it
     with bx, so it is a pure sub-state dispatcher.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callees are fade ticks, chatbox step routines and scene update hooks, which fits a dispatcher for
     chatbox, fade and scene states.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -91,7 +91,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/ereader_scene.c
 coverage:
 - battles2
 - maps

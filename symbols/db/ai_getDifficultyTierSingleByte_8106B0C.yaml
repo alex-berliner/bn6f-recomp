@@ -21,7 +21,7 @@ evidence:
   detail: The assembly loads dword_8106B1C's address into r0, calls sub_800FE28, and returns with r0 set, which
     matches the summary of a single byte lookup from a small tier table.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106B0C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,19 +29,19 @@ evidence:
   detail: dword_8106B1C holds 0x10101414, the same bytes as sub_8106AD0's table. The function is a duplicate of
     sub_8106AD0 with its own copy of the table.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The only caller, aiAttack_initPanelTargetAttack_8106C34 (probable), is an AI attack setup that uses a
     panel callback, and it would need a tier value. That fits this function's role.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The meaning depends on sub_800FE28 being a byte lookup indexed by the caller's value. That is still only
     a hypothesis, so the claim is limited to what this function's own code shows.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

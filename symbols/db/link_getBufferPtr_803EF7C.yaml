@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_803EF7C
 - method: difftest
   date: '2026-10-08'
@@ -62,7 +62,7 @@ evidence:
     then copies a 16-byte block from it. sub_803EF60 zero-fills the 0x100-byte buffer it returns. Both treat the
     result as a data buffer, not as a camera position.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF7C|link_getTransferBufferPtr_803EF7C' bn6f |
     grep -v '// symdb:'
   result: '14 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
@@ -71,26 +71,26 @@ evidence:
   detail: The function loads the eLinkState pointer and returns the word at offset 0x34. camera_init stores a config
     pointer there, so the field holds a pointer, not a scroll end value.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: '`ldr r0, =eLinkState` then `ldr r0, [r0,#0x34]` and `mov pc, lr`. It reads one word and writes no memory.
     The sub_803EF60 entry says it zero-fills 0x100 bytes at the returned address. The rfu_queueMarkedBlockToRing_803ECFC
     entry says it writes 0xFE into the returned structure and copies 16 bytes from it.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r0, =eLinkState; ldr r0, [r0,#0x34]; mov pc, lr. sub_803EF60 zero-fills 0x100 bytes at the returned
     value, and sub_812C140 writes data at offset 2 from it.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the address of eLinkState, reads the word at offset 0x34 into r0 and returns. It has
     no other effect.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF7C' bn6f | grep -v '// symdb:'
   result: '14 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -98,13 +98,13 @@ evidence:
   detail: sub_803EF60 zero-fills memory at the returned value. The meanings of rfu_queueMarkedBlockToRing_803ECFC
     and sub_812C140 say they write into the returned buffer.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The eCamera.unk_84 note in the assembly is only the same RAM address seen from another symbol. It does
     not show that the value is a camera end position, as the older details suggest.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -176,7 +176,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/net/link_buffers.c
 coverage:
 - battle
 - battles1

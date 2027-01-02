@@ -22,13 +22,13 @@ evidence:
     There is no test of r0 in between. No callers or referrers were found. The C comment says coverage-exclude
     marks it unreachable.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls the spawn helper, then does ldrb r1,[r0], orr with 0x10 and strb back to
     [r0]. There is no test of r0 in between.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD930' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,12 +36,12 @@ evidence:
   detail: The callee is described as initializing the new object only if the spawn succeeded. This function
     does not repeat that check.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: No callers or referrers were found, and the C file marks it as unreachable dead code.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
 open_questions:
 - What bit 0x10 of the object's first byte controls is not shown.
 sources:

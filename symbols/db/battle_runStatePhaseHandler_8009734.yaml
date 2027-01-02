@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_1_800801C.c, installed by recomp 838ee991c; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_mode_flows.c
   reproduce: git log -1 --format=%h -S'Next sub_8009734(' -- cport/src/game
   result: 838ee991c
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: Reads the StatePhase byte from the battle state in r5, indexes a three-entry handler table,
     and calls the chosen handler through bx r1.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_mode_flows.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller sub_800961C passes the battle state in r5 and treats the handler's register
     and flag results as its own, so this is a dispatch step inside the battle state machine.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_mode_flows.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8009734|battle_runStatePhaseHandler_8009734'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -33,8 +33,8 @@ evidence:
   detail: The three handlers in the table are battle_state4EventWaitHandler, battle_state4WaitLinkReady
     and battle_phaseWait10framesThenSetPhase8, all of which are state-4 phase handlers.
   refs:
-  - cport/src/game/asm00_1_800801C.c
-readable_c: cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_mode_flows.c
+readable_c: cport/src/game/battle/battle_mode_flows.c
 open_questions:
 - The exact role of sub_800961C that calls it is not known, so the choice between a generic phase dispatcher
   and a state-4 specific one is uncertain.

@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: git log -1 --format=%h -S'Next sub_80BB2C4(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -20,24 +20,24 @@ evidence:
     and sets the palette from battle_pickPaletteIndexForNavi_801002C and the flip from object_getFlip.
     This is the standard setup sequence for a battle object's visuals.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: It copies a block of 12 bytes from the related object at offset 0x34 into the object at the
     same offset, recomputes its panel position with object_setPanelsFromCoordinates, and then writes CUR_STATE_UPDATE
     into its state field, so the object starts running its update state.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller t1_0x14_80BB2A0 is a per-frame state driver for this object kind, which fits a one-time
     initialisation step before the update loop runs.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB2C4|battleObject_initLinkedSpriteAndPanels_80BB2C4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/burning_square_and_magnum.c
 open_questions:
 - The branch on the unpacked actor type chooses between two ways of finding the arm or navi stats, and
   the exact meaning of each branch is not clear from this function alone.

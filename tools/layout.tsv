@@ -1,0 +1,445 @@
+# Which file each function of the original lives in (tools/layout.py): the original's address space in ranges, in order.
+# A range goes up to the next row's first address. A file may have several ranges; its text is the sentence(s) here.
+# "UNSURE" in a sentence: the purpose is not proven. Written 2027-01-02; change a row, then run tools/layout.py.
+# first address	file	what is in it
+0x03005B00	engine/interrupts.c	The interrupt handlers, the DMA request queue and the fast tile copies that run from internal RAM.
+0x03005F34	engine/palette_transforms.c	Colour arithmetic on whole palettes, from internal RAM.
+0x03006108	engine/sprite_projection.c	The per-frame sprite code in internal RAM: palette slots, projection to the screen, piece layout, and the sorted OAM list.
+0x03006B94	text/glyph_renderer.c	Draws text script characters into tile buffers, from internal RAM.
+0x03007218	battle/collision_damage.c	The collision pass in internal RAM: hit tests between battle objects, element weaknesses and damage sums.
+0x080001C4	engine/main_loop.c	Startup, the main loop, the frame wait and the joypad read.
+0x080005AC	engine/sound_requests.c	Plays music and sound effects: the calls into the sound driver and the queue of sound requests.
+0x080007B2	engine/memory_and_numbers.c	Memory fills and copies, the graphics transfer queue, number conversions, shuffles and the play-time clock.
+0x08000F86	overworld/new_save_and_pet_state.c	Fills a fresh save, and keeps the state of the PET, the current navi and the player position.
+0x0800117C	engine/math.c	Angles, circle points, throw arcs, the random number generators, and (second range) the sprite scaling matrix and division.
+0x080015B4	engine/background.c	Display registers, background tile maps and the background scroll callbacks.
+0x08001B1C	engine/graphics_animations.c	Runs the background and palette animations that change tiles in video memory.
+0x08002378	engine/palette_transforms.c	The software palettes and the timed transforms on them, with the armed event callback beside them.
+0x080026A4	engine/sprite.c	The sprite interface: load, animate, palette, priority, shadow, position.
+0x0800318C	engine/object_pools.c	The object lists of battle and overworld: spawn, link, run and free objects by type.
+0x0800362C	overworld/object_interaction.c	Projects overworld objects to the screen and tests which object the player touches or talks to.
+0x08003908	overworld/scenario_effect_state.c	The small state block of scripted effects and minigames in the overworld: start, end and flags.
+0x08003B4C	overworld/object_lists.c	Spawns, updates and draws the three kinds of overworld objects: player, NPCs and map objects.
+0x080049FC	text/number_text.c	Turns numbers and strings into text tiles: decimal, hexadecimal and binary.
+0x08004D48	overworld/game_state.c	The overworld game state: new game, entering a map, the per-frame update, and the jumps to battles, shops and menus.
+0x08005DF0	overworld/warps.c	Clears the game state for a new scene and carries out warps between maps.
+0x08006270	engine/screen_fade.c	Fades the screen in and out.
+0x08006580	engine/window_effects.c	Circle and diagonal window shapes, and the effect tasks that use them.
+0x08006BC0	engine/save_encryption.c	The toolkit pointers, the encryption of save values in memory, and the checks against changed cards and money.
+0x080071D4	battle/battle_setup.c	Prepares a battle: memory, video, and the spawn of player, enemies and mystery data from the battle settings.
+0x08007800	battle/battle_flow.c	The main battle routine and its phase state machines, shared by the battle modes.
+0x0800801C	battle/battle_phases.c	The phases of a battle one by one: intro, main step, turn change, win, loss and the wait for a link partner.
+0x08009158	battle/battle_mode_flows.c	The phase tables of the single battle modes: normal, virus battle, tutorial and mode 9.
+0x0800A01C	battle/battle_state.c	Pause, time stop, alive actors, win and loss flags, and the folder and hand at the start of a battle.
+0x0800B144	battle/link_battle_stats.c	Copies the battle state, navi stats and hand for restart and link battles, and restores the results.
+0x0800B884	battle/time_freeze.c	The screen dimming, the chip name display and the phase steps of time-freeze chips.
+0x0800BF88	battle/panels.c	The panel grid: build, draw, types, cracks, ownership and highlights.
+0x0800CDB4	battle/panel_search.c	Finds and counts panels by type, owner or distance from an object.
+0x0800E24C	battle/object_basics.c	Panel and pixel coordinates, directions, HP changes, movement checks, status timers and counter timing of battle objects.
+0x0800ED80	battle/actor_dispatch.c	Chip parameters and base data of actors, and the calls that pick a handler by actor type and AI number.
+0x0800F436	battle/object_helpers.c	Small helpers for battle objects: front panels, launches, free panels, lists and collision flags.
+0x0800FB54	battle/player_chip_use.c	Uses the chip in hand, draws the next one, and holds the chip and form lookups of the player.
+0x080101C4	battle/object_status.c	Poison, HP drains, hand bugs, closest enemy and other per-frame status of battle actors.
+0x080109A4	battle/chip_effects.c	The dispatcher of special chip effects with its handlers, and the spawn tables for linked objects.
+0x080114D4	battle/object_attack_basics.c	Common start, damage and movement steps of battle objects, and how an attack begins and ends.
+0x08011764	battle/power_attack_setup.c	Picks the handler of a buster, charge or Beast power attack, and sets up the attacks of the crosses and Beast forms.
+0x080120CC	battle/power_attack_presets.c	The short handlers of the power attack table; most only pass an attack number to the common setup.
+0x080126E4	battle/chip_use_decision.c	Decides per frame if the player uses a chip, charges or fires the buster, and reads the button combinations.
+0x08013422	battle/navi_stats.c	The navi stats tables: start values and the get and set functions.
+0x08013892	battle/navi_status.c	Start state of a navi, and its status effects: invulnerability, poison, anger and counter hits.
+0x08014536	battle/form_change.c	The change into crosses, Beast Out and Beast Over and back, with the handlers of each form.
+0x080159A2	battle/emotion.c	The emotion and mood of the player navi, and the checks that depend on it.
+0x08015C48	battle/random_panels.c	Picks random panels that pass a filter.
+0x08016380	battle/actor_states.c	The states of enemies and navis outside an attack: appear, join, flinch, be moved, be deleted.
+0x0801728E	battle/player_states.c	The states of the player object: intro, hit, paralysis, pushed moves, and deletion.
+0x080182B4	battle/enemy_ids.c	The table from enemy number to type and AI, and the arm positions of each sprite.
+0x0801986C	battle/collision.c	Collision data of battle objects: create, set up, hit results, status effects and barriers.
+0x0801AF44	battle/actor_actions.c	Runs the current action or attack of an actor, its panel reservation and its sprite update.
+0x0801BE70	battle/hud.c	The battle display: HP boxes, chip icons and names, timer, custom gauge ticks and opponent readouts.
+0x0801DA24	battle/hud_panels.c	The second half of the battle display: scene setup by request bits, gauge, enemy names, messages and result tiles.
+0x0801FE00	net/link_packets.c	Sends and receives the packets of a link battle.
+0x08021AA4	battle/chip_data.c	Reads the chip table and the chip pack: chip entries, counts, give and take.
+0x08026450	battle/lock_on.c	Tests offset lists in front of an object for a target to lock on to.
+0x08026840	battle/custom_screen.c	The custom screen state machine: open, choose, confirm and close.
+0x08027CCC	battle/custom_screen_graphics.c	Draws the custom screen: chip names, images, icons, buttons and the Beast Out picture.
+0x08028968	battle/custom_screen_selection.c	Cursor input on the custom screen, the chosen chip queue, program advances and the folder shuffle.
+0x0802996E	battle/battle_tutorials.c	The steps and messages of the battle tutorials on the custom screen.
+0x08029D94	battle/custom_screen_cross_window.c	The cross and Beast Out window of the custom screen, with the emotion picture and the beast counter.
+0x0802A866	battle/target_placement_screen.c	UNSURE: A battle phase in which up to two panels are picked with a cursor, with its own screen, fades and turn order.
+0x0802B2A0	battle/chip_select_list_screen.c	UNSURE: A chip list screen with names, counts and a preview, run inside the battle scene.
+0x0802C8B0	battle/battle_results.c	Collects the battle record: time, hits, busting level, rewards and bug frags.
+0x0802D1EC	battle/battle_settings.c	The battle settings of the current battle: mode, effects and background, with their get and set functions.
+0x0802D310	battle/ai/auto_player.c	Lets the computer play a navi: chooses a target, moves and uses chips.
+0x0802D7A0	battle/ai/navi_actor_steps.c	Sets up a navi object from its stats and runs its shared attack end and landing steps.
+0x0802DC66	battle/ai/navi_chip_ai.c	The chip AI of navis: the chip order, weights by situation, and the entry of each side.
+0x0802E8A4	battle/ai/navi_attack_start.c	Starts the attacks of navis, charge shots among them, and picks their targets and rows.
+0x0802F0C4	engine/event_flag_ranges.c	Sets, clears and tests event flags, singly and in ranges.
+0x0802F2C8	menu/title_screen.c	The title screen with its menu: new game and continue.
+0x0802FE28	engine/math.c	The sprite scaling matrix, division and a few small thunks.
+0x0802FF4C	overworld/camera.c	The overworld camera: position, limits, modes and the scroll of each layer.
+0x0803037C	overworld/map_tiles.c	Unpacks the map tiles and redraws the tile map as the camera moves.
+0x08030A00	overworld/map_triggers.c	Runs the entry code of a map group, and tests the player position against walls, layers and coordinate triggers.
+0x08033948	overworld/overworld_hud.c	The display in the overworld: PET icon, HP, map name, and the battle start overlay.
+0x08033FC0	overworld/jack_in.c	PET effects, the jack-in animation, and the step from one map to the next.
+0x08034BB8	overworld/map_events.c	Checks each frame if the player may move, jack in or start a cutscene, and spawns the objects of a map.
+0x08035920	overworld/map_script.c	The commands of the map scripts.
+0x08036E44	overworld/cutscene_camera.c	Starts and stops cutscenes, sets the map music, and runs the camera script commands.
+0x080376C4	overworld/cutscene_script.c	The commands of the cutscene scripts.
+0x080385F0	overworld/emotion_window_scene.c	UNSURE: A story scene of its own subsystem that moves three objects past a set of emotion windows.
+0x08039570	net/wireless_connect_scene.c	The scene that searches for and connects to another player over the wireless adapter.
+0x0803A690	menu/chip_choice_scene.c	UNSURE: A scene with 16 states in which a chip is picked from the folder or pack, with its own fades.
+0x0803B216	menu/list_drawing.c	Drawing helpers for lists in menus: backgrounds, numbers, names and character tables.
+0x0803C28A	net/link_status.c	The status flags of the link and the steps that connect, send and disconnect.
+0x0803CBA6	net/comm_error_screen.c	The two screens that report a communication error.
+0x0803CD74	overworld/inventory.c	Key items, zenny, bug frags, NaviCust programs and the HP of the current navi.
+0x0803D1A8	menu/logo_screen.c	Shows the company logo and the licence text at power-on.
+0x0803DCD8	net/link_cable_state.c	The state of a cable link, and in its middle the press-start animation of the title screen.
+0x0803EA1C	net/link_buffers.c	The send and receive buffers of the link and the results kept from them.
+0x0803F79E	engine/save.c	Writes, reads and checks the save in SRAM.
+0x0803FB28	menu/game_over_screen.c	The game over screen and the return to the title.
+0x0803FD08	text/chatbox.c	The chat box: starts a text script, prints its characters, and draws the box, the mugshot and the cursor.
+0x08040E90	text/chatbox_commands.c	Text script commands for the flow: end, wait, open box, new line, event flags, options and labels.
+0x08041670	text/chatbox_conditions.c	Text script commands that choose the next text by flags, items, chips, stats or progress.
+0x08041ADC	text/chatbox_actions.c	Text script commands that act on the game: jumps, speed, colour, mugshot, items, sounds, shops and mail.
+0x08042610	text/chatbox_interfaces.c	Text script commands for sprites, moving the box, choices, number input and copied text.
+0x08045F8C	text/text_graphics.c	Draws named text pieces to tiles and runs the small sprite animation scripts of the menus.
+0x08046450	engine/gui_objects.c	The list of 15 menu sprite objects: spawn, update, draw and clear.
+0x08046CC8	menu/shop.c	The shop: screen, item list, stock and purchase.
+0x08048FC4	net/wireless_scene.c	UNSURE: The scene of subsystem 0x30, which steps the wireless link and shows its result after a battle or trade.
+0x08049770	menu/folder_name_scene.c	UNSURE: A chat box scene that shows folder names and a chosen entry.
+0x08049E04	menu/ereader_scene.c	The scene that reads e-Reader cards.
+0x0804A24C	menu/chip_trader.c	The chip trader: choose the chips, and roll the reward.
+0x0804C058	battle/screen_effects.c	The battle message layer, the white flash and the blur of the battle scene.
+0x0804C510	battle/fullscreen_backgrounds.c	Full-screen pictures behind a battle or cutscene, such as the Beast change background.
+0x0804CE90	overworld/maps_real_world.c	Entry code of the real-world maps: graphics, animations and objects.
+0x080663D0	overworld/maps_comps.c	Entry code of the maps inside computers.
+0x08071B50	overworld/maps_internet.c	Entry code of the internet areas.
+0x08080D90	overworld/story_cutscene_steps.c	UNSURE: Small steps that cutscenes call: saved positions, table pointers, chat box starts and area state.
+0x08086F18	overworld/player_trail_and_swarms.c	Spawns groups of map objects, and keeps the trail of the last player positions.
+0x08088CA0	overworld/beast_out_cutscene.c	The scripted Beast Out scenes in the overworld, with their input and camera steps.
+0x08089E28	overworld/player_spin_steps.c	Cutscene steps that turn, spin or circle the player around a point.
+0x0808BEFC	overworld/story_area_rules.c	Scripted camera moves and the rules of special areas that lock chips or navis.
+0x0808F810	overworld/bus_and_weather_comp.c	The bus ride and the tornado puzzle of the weather computer.
+0x08092E44	minigames/groundman_player.c	The player side of the GroundMan minigame: moves, A and B button input and timers.
+0x080946C4	overworld/cutscene_graphics_steps.c	Cutscene steps that load graphics, redraw map blocks or face objects to the player.
+0x08098BE8	overworld/event_helpers.c	Helpers of cutscenes: deliver mail, start a battle, play the L-button message.
+0x08099FFC	overworld/trader_scenes.c	The bug frag trader and the chip trader in the map, with their slide-in pictures.
+0x0809A950	overworld/lottery_scene.c	The lottery number scene and the talk around it.
+0x0809AD4C	overworld/story_event_steps.c	Steps of story events: CopyBot, beast changes, board rewards and the wait for a link partner.
+0x0809D19C	overworld/player.c	The player object in the overworld: walk, run, slide, fixed animations and position.
+0x0809E570	overworld/npc.c	NPCs: states, walking, chat, interaction areas and busy flags.
+0x0809ED80	overworld/npc_script_commands.c	The commands of the NPC scripts.
+0x0809F506	overworld/npc.c	NPCs: scripts, interaction areas, talk state and busy flags.
+0x0809F9BE	overworld/mystery_data.c	Places the mystery data of a map and rolls what is in it.
+0x080A4984	overworld/map_objects_scenery.c	Map objects of types 0 to 6: event markers, boards and simple scenery.
+0x080A5AD4	overworld/map_objects_beast.c	Map objects of types 7 and 8: the beast change of the player and its effect.
+0x080A6E98	overworld/map_objects_effects.c	UNSURE: Map objects of types 9 to 0x10: small effects and moving scenery.
+0x080A8394	overworld/map_objects_story.c	Map objects of types 0x11 to 0x18, among them the crow of the lesson minigame.
+0x080A8E74	overworld/map_objects_weather.c	The tornado, Mr. Weather and the weather orbs of the weather computer.
+0x080A9824	overworld/map_objects_explosions.c	Story explosions, jack-out effects and CopyBots as map objects of types 0x1e to 0x2e.
+0x080AA4C0	overworld/random_encounters.c	Starts random encounters, picks their battle, and rolls the chips and zenny they give.
+0x080AED50	battle/enemy_ids.c	Finds the AI record of an enemy.
+0x080B81EC	battle/actor_dispatch.c	The entry of battle object type 1 number 0: the actor of every enemy, navi and player. It stands in front of the Colonel chip and does not belong to it.
+0x080B8210	battle/chips/colonel_chip.c	The Colonel chip navi.
+0x080B85E0	battle/enemies/cragger_part.c	UNSURE: A body part of the enemy Cragger as its own battle object.
+0x080B88D0	battle/chips/plane_and_blizzard.c	The AirRaid plane, the snowball of BlzrdBal, and a short-lived attack object.
+0x080B8EA0	battle/chips/blastman_chip.c	The BlastMan chip navi.
+0x080B9078	battle/chips/heatman_chip.c	The HeatMan chip navi.
+0x080B92B8	battle/chips/elecman_chip.c	The ElecMan chip navi.
+0x080B94BC	battle/chips/spoutman_chip.c	The SpoutMan chip navi.
+0x080B97C0	battle/chips/tomahawkman_chip.c	The TomahawkMan chip navi.
+0x080B99C0	battle/chips/diveman_chip.c	The DiveMan chip navi.
+0x080B9C14	battle/chips/tenguman_chip.c	The TenguMan chip navi.
+0x080B9F44	battle/chips/slashman_chip.c	The SlashMan chip navi.
+0x080BA364	battle/chips/circusman_chip.c	The CircusMan chip navi.
+0x080BA708	battle/chips/judgeman_chip.c	The JudgeMan chip navi.
+0x080BAA8C	battle/chips/elementman_chip.c	The ElementMan chip navi.
+0x080BAF50	battle/chips/burning_square_and_magnum.c	The falling attacks of the BurnSqr and Magnum chips.
+0x080BB608	battle/chips/eraseman_chip.c	The EraseMan chip navi.
+0x080BB914	battle/chips/chargeman_chip.c	The ChargeMan chip navi.
+0x080BBB98	battle/chips/groundman_chip.c	The GroundMan chip navi.
+0x080BBF0C	battle/chips/dustman_chip.c	The DustMan chip navi.
+0x080BC17C	battle/enemies/heady_part.c	A part of the enemy HeadyA as its own battle object.
+0x080BC4FC	battle/chips/gregar_chip.c	The Gregar chip, and the leap of the beast change.
+0x080BC87C	battle/chips/sandworm_and_big_hat.c	The worm parts of the SandWrm chip and the object of the enemy BigHat.
+0x080BCB50	battle/chips/corn_fiesta.c	The CornFsta chip actor.
+0x080BCD14	battle/chips/double_hero.c	The DblHero program advance with its two navis.
+0x080BD388	battle/chips/twin_leaders.c	The TwinLdrs program advance with its two navis.
+0x080BDBA4	battle/chips/cross_over.c	The CrosOver program advance.
+0x080BE4D8	battle/chips/snake_arm_actor.c	The SnakeArm body that a chip sends out.
+0x080BE798	battle/chips/master_cross.c	The MstrCros program advance, which shows the crosses in turn.
+0x080BF260	battle/chips/sun_and_moon.c	The SunMoon program advance.
+0x080BF6EC	battle/chips/darkness.c	The Darkness program advance.
+0x080BFDFC	battle/chips/falzar_chip.c	The Falzar chip.
+0x080BFF68	battle/enemies/dark_mech_object.c	The object that the enemy DarkMech sends out.
+0x080C0178	battle/objects/unused_linked_actors.c	UNSURE: Four linked objects (type 1, 0x28 to 0x2b) with effects around a parent; most of the code never runs.
+0x080C07BC	battle/chips/roll_chip.c	The Roll chip navi, and an object next to her.
+0x080C0F6C	battle/chips/earth_dragon.c	The dragon of the four dragon chips and of the enemy ErthDrgn.
+0x080C1570	battle/chips/summon_black.c	The SumnBlk chips.
+0x080C1A10	battle/chips/double_beast.c	The DblBeast chip with both beasts.
+0x080C26F0	battle/chips/protoman_chip.c	The ProtoMan chip navi.
+0x080C2A78	battle/chips/delta_ray.c	The DeltaRay chip.
+0x080C3000	battle/chips/number_ball.c	The NumbrBl chip.
+0x080C3218	battle/objects/hand_stealers.c	UNSURE: The three objects of power attack 0x71, which deal cards from one hand to the other side.
+0x080C3970	battle/chips/bass_chip.c	The Bass chip and BassAnly.
+0x080C3EE0	battle/objects/linked_sprites.c	UNSURE: Five small objects (type 1, 0x54 to 0x58) that copy or follow another object.
+0x080C4828	battle/chips/bug_fix.c	The object of the BugFix chip.
+0x080C4B18	battle/objects/counter_ring.c	The pink ring after a counter hit.
+0x080C4E58	battle/objects/shot_hits.c	Invisible shots and hits: cannon and air shot impact, BatCan, moving hit box and plain collision region.
+0x080C53C0	battle/objects/fire_and_seed_bombs.c	The FireBrn flame, the bomb of BombCorn, the Puffy cloud, a timed hit, and the throw of the bomb chips.
+0x080C5DDC	battle/objects/train_arrow_and_panel_grab.c	The hits of MachGun and swords, the TrnArrw arrow, a landing object, and the falling PanlGrab ball.
+0x080C6580	battle/objects/corn_shot_and_vulcan.c	The CornSht pieces, a repeated hit on one panel, and the spread of Vulcan and Spreadr.
+0x080C6B40	battle/objects/shockwave.c	The shock wave of Mettaur and WaveArm.
+0x080C6DCC	battle/objects/spoutman_attacks.c	Attack objects of SpoutMan, used by the enemy and by the chip navi.
+0x080C7074	battle/objects/panel_shape_hit.c	UNSURE: A hit that covers a shape of panels.
+0x080C71A4	battle/objects/elecman_attacks.c	Attack objects of ElecMan, used by the enemy and by the chip navi.
+0x080C7D78	battle/objects/form_change_burst.c	The falling burst of pieces when a form ends.
+0x080C7F40	battle/objects/elecman_attacks.c	Attack objects of ElecMan, used by the enemy and by the chip navi.
+0x080C8098	battle/objects/blastman_attacks.c	Attack objects of BlastMan, used by the enemy and by the chip navi.
+0x080C853C	battle/objects/spoutman_attacks.c	Attack objects of SpoutMan, used by the enemy and by the chip navi.
+0x080C882C	battle/objects/unused_thrown_bomb.c	UNSURE: A thrown object that cracks the panels it lands on; the code never runs.
+0x080C8AA4	battle/objects/heatman_attacks.c	Attack objects of HeatMan, used by the enemy and by the chip navi.
+0x080C8FFC	battle/objects/unused_snake_arm_mover.c	UNSURE: A forward moving snake arm hit; nothing was seen to use it.
+0x080C91A0	battle/objects/spoutman_attacks.c	Attack objects of SpoutMan, used by the enemy and by the chip navi.
+0x080C93CC	battle/objects/thunder_and_reflector.c	The Thunder ball and the Rflectr shield with its beam, and two empty types.
+0x080C9824	battle/objects/air_hockey.c	The AirHocky puck.
+0x080C9BC4	battle/objects/thunder_and_reflector.c	The beam that Rflectr sends back.
+0x080C9D00	battle/objects/colonel_army_and_tornado.c	The soldiers of ColArmy and the Tornado.
+0x080CA2A8	battle/objects/boomerang_and_rocks.c	The Boomer blade, the CrakShot panel piece and the IronShl shell.
+0x080CA938	battle/objects/unused_bomb_arc.c	UNSURE: A bomb thrown in an arc; the code never runs.
+0x080CAB68	battle/objects/diveman_attacks.c	Attack objects of DiveMan, used by the enemy and by the chip navi.
+0x080CB284	battle/objects/tomahawkman_attacks.c	Attack objects of TomahawkMan, used by the enemy and by the chip navi.
+0x080CB49C	battle/objects/wide_shot_and_tank_cannon.c	The WideSht wave, the TankCan blast and the StarFish bubble.
+0x080CBB44	battle/objects/barrier_panel.c	UNSURE: An obstacle that stands on a panel like a barrier, and a 20-frame hit beside it.
+0x080CC0E8	battle/objects/tomahawkman_attacks.c	Attack objects of TomahawkMan, used by the enemy and by the chip navi.
+0x080CC5A8	battle/objects/bubble_star.c	The BblStar bubble.
+0x080CC76C	battle/objects/slashman_attacks.c	Attack objects of SlashMan, used by the enemy and by the chip navi.
+0x080CC944	battle/objects/blastman_attacks.c	Attack objects of BlastMan, used by the enemy and by the chip navi.
+0x080CCA40	battle/objects/falling_panel_claimer.c	UNSURE: An object that falls on a panel and claims it, and the hit of GrabBnsh.
+0x080CCD70	battle/objects/tenguman_attacks.c	Attack objects of TenguMan, used by the enemy and by the chip navi.
+0x080CCFDC	battle/objects/wind_gusts.c	The gusts of Wind, Fan, WindRack and the enemy WindBox.
+0x080CD4EC	battle/objects/bombs_and_mines.c	A falling object with HP, TimeBom, the hidden Mine and the trap chips.
+0x080CE118	battle/objects/roll_heal_and_throws.c	The healing object of the Roll chip, and a thrown object that changes the panels where it lands.
+0x080CE530	battle/objects/golem_fist_and_yoyo.c	The attack objects of GolmHit, the enemy Piranha and the YoYo chip.
+0x080CEB00	battle/objects/colonel_attacks.c	Attack objects of Colonel, used by the enemy and by the chip navi.
+0x080CF0D0	battle/objects/anubis_and_meteors.c	The Anubis statue and the falling Meteors.
+0x080CF5C8	battle/objects/colonel_attacks.c	Attack objects of Colonel, used by the enemy and by the chip navi.
+0x080CF7F0	battle/objects/rock_cube_and_fire_hit.c	The SonicBom wave, the RockCube, falling stones, the FireHit flame and a diving object.
+0x080D00A0	battle/objects/circusman_attacks.c	Attack objects of CircusMan, used by the enemy and by the chip navi.
+0x080D0500	battle/objects/cross_beast_attacks.c	The attack object of the Tengu form.
+0x080D0610	battle/objects/panel_cracker.c	UNSURE: A hit on a panel that also cracks it.
+0x080D07CC	battle/objects/slashman_attacks.c	Attack objects of SlashMan, used by the enemy and by the chip navi.
+0x080D0AA8	battle/objects/unused_panel_trap.c	UNSURE: A hit that waits on a panel for the other side; the code never runs.
+0x080D0D7C	battle/objects/elecman_attacks.c	Attack objects of ElecMan, used by the enemy and by the chip navi.
+0x080D0F8C	battle/objects/eraseman_attacks.c	Attack objects of EraseMan, used by the enemy and by the chip navi.
+0x080D1218	battle/objects/rolling_log.c	The RlngLog log, also used by the enemy Shrubby.
+0x080D1514	battle/objects/eraseman_attacks.c	Attack objects of EraseMan, used by the enemy and by the chip navi.
+0x080D18D8	battle/objects/cross_beast_attacks.c	The attack object of the Slash form.
+0x080D1A08	battle/objects/tomahawkman_attacks.c	Attack objects of TomahawkMan, used by the enemy and by the chip navi.
+0x080D1B48	battle/objects/protoman_attacks.c	Attack objects of ProtoMan, used by the enemy and by the chip navi.
+0x080D1C20	battle/objects/honey_bomber_bees.c	The attack object of the enemy HonyBmbr, with 50 HP.
+0x080D2034	battle/objects/judgeman_attacks.c	Attack objects of JudgeMan, used by the enemy and by the chip navi.
+0x080D2290	battle/objects/rock_and_lance.c	A rock with 500 HP that blocks a panel, and the Lance.
+0x080D25D4	battle/objects/judgeman_attacks.c	Attack objects of JudgeMan, used by the enemy and by the chip navi.
+0x080D2A94	battle/objects/drill_arm_and_snakes.c	The DrilArm drill, the Snake chip, and an object that flies to a panel and hits it.
+0x080D30D0	battle/objects/risky_honey_and_air_raid.c	The attack objects of RskyHny, AirRaid and the aqua spiral.
+0x080D39BC	battle/objects/unused_ranked_enemy.c	UNSURE: An enemy-like object with HP by rank that glides over panels; the code never runs.
+0x080D4088	battle/objects/musical_instruments.c	The instruments of Fanfare, Discord, Timpani and Silence.
+0x080D4440	battle/objects/tuby_and_statues.c	Objects of the enemy Tuby, a thrown object with HP, a linked hit, and the Guardian statue.
+0x080D5028	battle/objects/groundman_attacks.c	Attack objects of GroundMan, used by the enemy and by the chip navi.
+0x080D5580	battle/objects/falzar_attacks.c	Attack objects of Falzar.
+0x080D5740	battle/objects/doll_thunder.c	The DolThdr lightning.
+0x080D58B4	battle/objects/dustman_attacks.c	Attack objects of DustMan, used by the enemy and by the chip navi.
+0x080D5C48	battle/objects/moon_blade.c	The MoonBld cut.
+0x080D5D54	battle/objects/chargeman_attacks.c	Attack objects of ChargeMan, used by the enemy and by the chip navi.
+0x080D655C	battle/objects/circle_gun_and_elec_pulse.c	The attack objects of CircGun, a second one of DolThdr, and the one of ElcPuls.
+0x080D6BD4	battle/objects/elementman_attacks.c	Attack objects of ElementMan, used by the enemy and by the chip navi.
+0x080D7278	battle/objects/number_ball_and_aura_head.c	The hit of NumbrBl, the AuraHed head, and a falling object with HP.
+0x080D7ACC	battle/objects/judgeman_attacks.c	Attack objects of JudgeMan, used by the enemy and by the chip navi.
+0x080D7DE4	battle/objects/mag_coil_and_movers.c	The MagCoil coil, and a moving hit that is described by a table.
+0x080D825C	battle/objects/candle_and_cube.c	The HntdCndl flame and a metal cube.
+0x080D8620	battle/objects/unused_front_hits.c	UNSURE: Two objects that hit the panels in front; the code never runs.
+0x080D88E0	battle/objects/air_spin.c	The AirSpin top, and an object with HP that flashes when hit.
+0x080D8E10	battle/objects/erase_beam.c	The erase beam and the H-Burst shots.
+0x080D9154	battle/objects/killer_eye_beam.c	The beam of the enemy KillrEye and the Sensor chips.
+0x080D954C	battle/objects/thrown_objects.c	UNSURE: The object of HeadyA, and four flying or thrown objects that hit where they land.
+0x080DA050	battle/objects/sensor.c	The body of the Sensor chips.
+0x080DA470	battle/objects/gregar_attacks.c	Attack objects of Gregar.
+0x080DA80C	battle/objects/mystery_data_object.c	Mystery data on the battle field.
+0x080DAA28	battle/objects/corn_fiesta_shots.c	The shots of CornFsta.
+0x080DACE4	battle/objects/gregar_attacks.c	Attack objects of Gregar.
+0x080DAE94	battle/objects/chargeman_attacks.c	Attack objects of ChargeMan, used by the enemy and by the chip navi.
+0x080DB0E4	battle/objects/otenko_and_justice.c	The attack objects of Otenko and JustcOne, and a hit that follows its parent.
+0x080DB6A4	battle/objects/dustman_attacks.c	Attack objects of DustMan, used by the enemy and by the chip navi.
+0x080DB8CC	battle/objects/snowball.c	UNSURE: An unused hit on one panel, and the BlzrdBal snowball.
+0x080DBB40	battle/objects/dustman_attacks.c	Attack objects of DustMan, used by the enemy and by the chip navi.
+0x080DBCEC	battle/objects/meteor_knuckle_and_sun_moon.c	The falling hits of MetrKnuk, the hits of SunMoon, and a hit box in front of its owner.
+0x080DC3F8	battle/objects/elementman_attacks.c	Attack objects of ElementMan, used by the enemy and by the chip navi.
+0x080DC5F8	battle/objects/bass_attacks.c	Attack objects of Bass and of the BassAnly program advance.
+0x080DCB1C	battle/objects/falzar_attacks.c	Attack objects of Falzar.
+0x080DD0AC	battle/objects/dark_mech_shot.c	The shot of the enemy DarkMech.
+0x080DD34C	battle/objects/bass_attacks.c	Attack objects of Bass and of the BassAnly program advance.
+0x080DD764	battle/objects/panel_hit_child.c	UNSURE: A hit on one panel that another attack places.
+0x080DD940	battle/objects/eraseman_attacks.c	Attack objects of EraseMan, used by the enemy and by the chip navi.
+0x080DDA84	battle/objects/launched_hits.c	UNSURE: A launched hit with afterimages, and a bomb that falls on a panel and cracks it.
+0x080DDDF0	battle/objects/cross_beast_attacks.c	The attack object of the Ground form, and a thrown piece.
+0x080DE13C	battle/objects/dragon_attacks.c	The attacks of the dragon chips.
+0x080DE7F4	battle/objects/hook_and_sand_worm.c	The attack objects of BigHook and FlmHook, and those of SandWrm.
+0x080DF0A4	battle/objects/timed_front_hits.c	UNSURE: A hit object that nothing starts, and three timed hits in front of an object.
+0x080DF328	battle/objects/colonel_force.c	The soldiers of ColForce.
+0x080DF4FC	battle/objects/unused_buster_turret.c	UNSURE: An object that charges for 120 frames and fires two shots; the code never runs.
+0x080DF90C	battle/objects/enemy_shots.c	The wave of the Mettaur variant, a hit box driven by its parent, the shots of FgtrPlne and Gunner, and a second AirSpin object.
+0x080E0548	battle/objects/screen_and_arm_effects.c	Simple effects: one-shot sprites, screen fade, PanlGrab ball, arm effects.
+0x080E0AD4	battle/objects/barrier_and_charge.c	The barrier around an actor, the charge glow, sparks and the white flash.
+0x080E11FC	battle/objects/time_freeze_runner.c	The objects that replace an actor during time freeze, that carry the SnakeArm, and that run the time-freeze steps.
+0x080E19BC	battle/objects/blink_and_panel_change.c	Periodic effects, fading copies, flying pieces, and the blink before a side of panels changes.
+0x080E23A4	battle/objects/chip_starts_panels.c	Time-freeze starts of chips that change gauges or panels: SloGauge, Geddon, PnlRetrn, GrabBnsh and others.
+0x080E2E34	battle/objects/chip_starts_wind_bombs_traps.c	Time-freeze starts of Wind, TimeBom, Mine and the trap chips, with the illusion sprite between them.
+0x080E3728	battle/objects/chip_starts_heal_and_barrier.c	Start of the Recov chips, two SpoutMan helpers, and the start of the barrier chips.
+0x080E3B70	battle/objects/cursors_and_followers.c	The Gunner sight and sprites that follow an ElecMan, EraseMan or TomahawkMan object.
+0x080E40EC	battle/objects/chip_starts_statues_and_rocks.c	Time-freeze starts of Anubis, Meteors, RockCube, BugFix, and one that drains the other hand.
+0x080E4A1C	battle/objects/arm_status_and_cracks.c	The countdown sign over an arm, a clone sprite, and the crack lines of GolmHit and AquaNdl.
+0x080E5244	battle/objects/suction_and_aim_marks.c	The suction of WindBox, DustMan and Falzar, the Piranha sight, and a Colonel strike.
+0x080E5710	battle/objects/chip_starts_navis_and_music.c	A tossed object that bounces, and the starts of Snake, GunDelS, Fanfare and AirRaid.
+0x080E5F9C	battle/objects/chip_starts_support.c	UNSURE: Starts of ColorPt, DblPoint, Guardian and sword attacks, with two types that only test panels.
+0x080E680C	battle/objects/vanish_and_panel_patterns.c	UNSURE: A navi that vanishes and appears, random-panel shots and panel patterns; most of this code never runs.
+0x080E6E44	battle/objects/chip_starts_strikes.c	The ElementMan thunder cloud, and starts of BlzrdBal, BurnSqr, Magnum, LifeSync, Invisibl, CircGun and Otenko.
+0x080E7788	battle/objects/navi_helpers.c	Linked helper sprites of GroundMan, EraseMan, ProtoMan, ChargeMan and Gregar, with the start of the Sensor chips.
+0x080E7DC4	battle/objects/chip_starts_summons.c	Starts of CornFsta, NumbrBl, DblHero and two unnamed chips, and a hit every 20 frames on the nearest enemy.
+0x080E83B8	battle/objects/yoyo_and_shake_helpers.c	UNSURE: The YoYo strike, DustMan helper sprites, a camera shake, and an unused search for target panels.
+0x080E8938	battle/objects/mega_chip_starts.c	Starts of SunMoon, MetrKnuk, SumnBlk, DblBeast and ColForce, with helpers of Gregar and Falzar.
+0x080E9570	battle/objects/body_chips_and_boss_helpers.c	The body change of the arm and dark chips, flying charge pieces, and helpers of EraseMan, Gregar and CircusMan.
+0x080EA14C	battle/objects/barrier_follower.c	A barrier that follows its parent, and marks over enemies that are hidden.
+0x080EA460	battle/ai/player_control.c	The player object and its frame: input, chips, power attack steps and panel moves.
+0x080EB04C	battle/ai/attack_steps_buster.c	Attack steps for a panel move and for the buster shot.
+0x080EB628	battle/ai/attack_steps_swords_and_cannons.c	Attack steps of bombs, swords, cannons and time-freeze chips.
+0x080EBE00	battle/ai/attack_steps_vulcan_and_dash.c	Attack steps of the charge shot, Vulcan, WindRack, YoYo, BatCan, dash and Thunder.
+0x080EC884	battle/ai/attack_steps_shots.c	Attack steps of AirShot, TankCan, MachGun and other guns.
+0x080ED090	battle/ai/attack_steps_ground_and_water.c	Attack steps of CornSht, snake arm, AquaNdl, AirSpin and others up to it.
+0x080EDD80	battle/ai/attack_steps_special_chips.c	Attack steps of RskyHny, the aqua spiral, MoonBld, illusion, ElcPuls, AuraHed and MagCoil.
+0x080EE7D0	battle/ai/attack_steps_beast.c	Attack steps of the wood attack, burrowing and the beast jump.
+0x080EF62E	battle/ai/attack_steps_command_swords.c	Attack steps of VarSwrd and NeoVari with their button codes, SonicBom, dash, Z Saver and rapid buster.
+0x080F02A2	battle/ai/player_chip_ai.c	Picks the next action of the player object from its timers, chips and flags.
+0x080F070E	battle/ai/form_attacks_heat_elec_slash.c	The charge attacks of the Heat, Elec and Slash forms.
+0x080F0FB4	battle/ai/form_attacks_erase_charge.c	The charge attacks of the Erase and Charge forms.
+0x080F153C	battle/ai/form_attacks_spout_tomahawk_tengu.c	The charge attacks of the Spout, Tomahawk and Tengu forms.
+0x080F1BA8	battle/ai/form_attacks_ground_dust.c	The charge attacks of the Ground and Dust forms.
+0x080F2330	battle/ai/navi_ai_common.c	The AI frame of all enemy navis, and the script steps they share.
+0x080F2B48	battle/enemies/heatman_ai.c	The AI of HeatMan.
+0x080F3A04	battle/enemies/elecman_ai.c	The AI of ElecMan.
+0x080F48C8	battle/enemies/slashman_ai.c	The AI of SlashMan.
+0x080F5928	battle/enemies/eraseman_ai.c	The AI of EraseMan.
+0x080F648C	battle/enemies/chargeman_ai.c	The AI of ChargeMan.
+0x080F7670	battle/enemies/spoutman_ai.c	The AI of SpoutMan.
+0x080F8428	battle/enemies/tomahawkman_ai.c	The AI of TomahawkMan.
+0x080F8FE0	battle/enemies/tenguman_ai.c	The AI of TenguMan.
+0x080F9D74	battle/enemies/groundman_ai.c	The AI of GroundMan.
+0x080FADD0	battle/enemies/dustman_ai.c	The AI of DustMan.
+0x080FB9DC	battle/enemies/protoman_ai.c	The AI of ProtoMan.
+0x080FD138	battle/enemies/blastman_ai.c	The AI of BlastMan.
+0x080FDDE4	battle/enemies/diveman_ai.c	The AI of DiveMan.
+0x080FE8C4	battle/enemies/circusman_ai.c	The AI of CircusMan.
+0x080FF8E4	battle/enemies/judgeman_ai.c	The AI of JudgeMan.
+0x081002E8	battle/enemies/elementman_ai.c	The AI of ElementMan.
+0x08101360	battle/enemies/colonel_ai.c	The AI of Colonel, first part.
+0x08101A68	battle/enemies/bass_ai.c	The AI of Bass, which stands between the two parts of Colonel.
+0x081030A0	battle/enemies/colonel_ai.c	The AI of Colonel, second part.
+0x08103CB0	battle/enemies/gregar_ai.c	The AI of Gregar: choice of attack, its values, and the attacks that move and shake.
+0x0810452A	battle/enemies/gregar_ai_strikes.c	The AI of Gregar: stomp, timed element attack and charge dash.
+0x08104BEA	battle/enemies/gregar_ai_charge.c	The AI of Gregar: charged attack, panel choice and spawn helpers.
+0x081054B8	battle/enemies/falzar_ai.c	The AI of Falzar.
+0x08106924	battle/enemies/gregar_beast_ai.c	The AI of the navi GBeast: choice of attack, its values, and the first attacks.
+0x08107184	battle/enemies/gregar_beast_ai_strikes.c	The AI of the navi GBeast: the attacks that strike and sweep panels, and the moves to a target panel.
+0x08107C4C	battle/enemies/falzar_beast_ai.c	The AI of the navi FBeast.
+0x08108F50	battle/enemies/virus_ai_common.c	The frame, moves and attack steps that all viruses share, and the dummy virus 0.
+0x08109CBC	battle/enemies/mettaur_ai.c	The AI of the virus Mettaur.
+0x0810A3AC	battle/enemies/piranha_ai.c	The AI of the virus Piranha.
+0x0810A92C	battle/enemies/heady_ai.c	The AI of the virus HeadyA.
+0x0810AF30	battle/enemies/swordy_ai.c	The AI of the virus Swordy.
+0x0810B878	battle/enemies/killer_eye_ai.c	The AI of the virus KillrEye.
+0x0810BFB8	battle/enemies/quaker_ai.c	The AI of the virus Quaker.
+0x0810C448	battle/enemies/catack_ai.c	The AI of the virus Catack.
+0x0810C9B8	battle/enemies/champy_ai.c	The AI of the viruses Champy and WindBox.
+0x0810D258	battle/enemies/trumpy_ai.c	The AI of the virus Trumpy.
+0x0810D7E4	battle/enemies/old_stove_ai.c	The AI of the virus OldStov.
+0x0810DE00	battle/enemies/haunted_candle_ai.c	The AI of the virus HntdCndl.
+0x0810E4D4	battle/enemies/kettle_ai.c	The AI of the virus Kettle.
+0x0810ED70	battle/enemies/puffy_ai.c	The AI of the virus Puffy.
+0x0810F2EC	battle/enemies/starfish_ai.c	The AI of the virus StarFish.
+0x0810F5D0	battle/enemies/earth_dragon_ai.c	The AI of the virus ErthDrgn.
+0x0811037C	battle/enemies/scarecrow_ai.c	The AI of the virus ScarCrow.
+0x08110714	battle/enemies/pulse_bulb_ai.c	The AI of the virus PulsBulb.
+0x0811121C	battle/enemies/big_hat_ai.c	The AI of the virus BigHat.
+0x08111A00	battle/enemies/bomb_corn_ai.c	The AI of the virus BombCorn.
+0x081120E4	battle/enemies/shrubby_ai.c	The AI of the virus Shrubby.
+0x081127C8	battle/enemies/honey_bomber_ai.c	The AI of the virus HonyBmbr, and at its end an attack that spawns object 0x54 and may belong to another enemy.
+0x08112D9C	battle/enemies/gunner_ai.c	The AI of the virus Gunner.
+0x08113330	battle/enemies/fighter_plane_ai.c	The AI of the virus FgtrPlne.
+0x08113840	battle/enemies/dark_mech_ai.c	The AI of the virus DarkMech.
+0x081144B4	battle/enemies/snake_arm_ai.c	The AI of the virus SnakeArm.
+0x081151A0	battle/enemies/armadill_ai.c	The AI of the virus Armadill.
+0x081157F0	battle/enemies/cragger_ai.c	The AI of the virus Cragger.
+0x08115CD8	battle/enemies/nightmare_ai.c	The AI of the virus Nghtmare.
+0x08116414	battle/enemies/mettaur_variant_ai.c	The AI of the special Mettaur that stands off the field, with a gauge and an end by timer.
+0x081166D4	battle/enemies/tuby_ai.c	The AI of the virus Tuby.
+0x08116894	menu/pet_select_sprites.c	Icon and cursor sprites of the request board and of the PET select screen.
+0x08116E10	menu/list_cursor_sprites.c	Cursor and icon sprites of the library, folder edit, sub chip, shop, chip select and link menus.
+0x08117EC8	menu/navicust_sprites.c	Sprites of the NaviCust screen: blocks, cursor and side pictures.
+0x08118E84	menu/chip_folder_sprites.c	Sprites of the chip folder menu and of the trader and library lists.
+0x0811997C	menu/navicust_sprites.c	The beast sequence sprite of the NaviCust screen.
+0x08119ACC	menu/status_and_library_sprites.c	Sprites of the MegaMan status screen and of the library.
+0x0811A338	menu/link_menu_sprites.c	Sprites of the link menu and its screens.
+0x0811B3F4	menu/link_session_sprites.c	Sprites of the status screen, the running link session, the request board and some fixed-place signs.
+0x0811C9FC	overworld/jack_in_sprites.c	Sprites of the jack-in animation.
+0x0811CC74	overworld/emotion_scene_sprites.c	UNSURE: The sprites of the scene with the emotion windows.
+0x0811DC34	menu/event_scene_sprites.c	Sprites of special scenes: enemy roster, beast scenes, cutscene pictures, digits and gauges of the minigames.
+0x0811EBE0	menu/pet_menu.c	The PET menu: main screen, map name, navi select, and the switch to the submenus.
+0x0811F7EC	menu/submenu_helpers.c	Shared helpers of the submenus: cursor moves, confirm, fade and icon rows.
+0x0811FCA4	menu/chip_folder_data.c	Builds chip packs and folders, counts and checks their chips, and draws folder rows.
+0x08120BE4	menu/navi_stat_refresh.c	Recomputes the stats of the current navi from its items and programs.
+0x08123408	menu/chip_folder_menu.c	The chip folder menu.
+0x08123F5C	menu/sub_chip_menu.c	The sub chip menu.
+0x08124B3C	menu/library_menu.c	The chip library with its lists and pages.
+0x08126B4C	menu/megaman_status_menu.c	The MegaMan status screen.
+0x081279F8	menu/email_menu.c	The mail menu.
+0x08128730	menu/key_item_menu.c	The key item menu.
+0x08128CBC	menu/event_scene_menu.c	UNSURE: A submenu that shows entries with an enemy picture and a text.
+0x081291E8	menu/comm_menu.c	The link menu and its choice of link play.
+0x0812A008	menu/comm_menu_sessions.c	The screens of the link menu while a session runs: partner, text pairs and waits.
+0x0812B5C8	net/beast_link_gate.c	The Beast Link Gate session, its counters, and the packets that copy data between two players.
+0x0812C2C0	net/chip_trade.c	The link chip trade: choice, compare and exchange.
+0x0812D378	menu/chip_trade_screen.c	Draws the chip pack screen of a link trade and runs its cursor.
+0x0812DAE4	net/program_trade.c	The link trade of NaviCust programs: choice, compare and exchange.
+0x0812EAAC	menu/program_trade_screen.c	Draws the program list of a link trade and runs its cursor.
+0x0812EFE4	net/folder_exchange.c	UNSURE: The exchange of state between two players before a link battle, with its text and fades.
+0x08130020	menu/link_folder_screen.c	The screen before a link battle: folder check, rules and player boxes.
+0x08130864	net/link_match.c	Runs link matches step by step: wait for records, scene, score rows, the random navi and its stats.
+0x081326D4	menu/area_scene.c	UNSURE: A scene with background, slots and digits that the link menu opens.
+0x08132B88	menu/save_menu.c	The save menu.
+0x08133200	menu/folder_edit_menu.c	The folder edit screen: states, input, sort and dialogs.
+0x08134310	menu/folder_edit_chips.c	The folder edit screen: draws both lists and moves chips between folder and pack.
+0x081356D4	menu/navicust_menu.c	The NaviCust screen: grid cursor, placing and taking programs, and run.
+0x08136DE0	menu/navicust_dialogs.c	The dialogs of the NaviCust screen and the codes typed there.
+0x08137718	overworld/folder_gifts.c	Gives and takes folders and gift chips.
+0x08137884	menu/records_screen.c	The screen of navi records and best times.
+0x08138294	menu/credits.c	The credits scene.
+0x0813B768	menu/navicust_board.c	The logic of the NaviCust board: cells, rules, bugs and the block shapes.
+0x0813C684	menu/navicust_programs.c	The effect of every NaviCust program on the navi stats.
+0x0813D41C	menu/navicust_secret_codes.c	The secret button codes.
+0x0813D5DC	net/link_callbacks.c	Callbacks and status tests of the link that run from the menus and the title screen.
+0x0813E07C	menu/request_bbs.c	The bulletin boards: open a board, list messages and show one.
+0x0813F474	menu/request_bbs_menu.c	The request board: list of requests, rank, accept and finish.
+0x0814187C	overworld/story_effect_state.c	Start and state of scripted story effects, and the scenario effect stack.
+0x0814227A	overworld/soul_weapons.c	The soul weapon cursors on the map, their unlock count, and the map tiles they change.
+0x08142ECC	minigames/crow_lesson.c	The lesson minigame with the crows.
+0x08143978	minigames/groundman_minigame.c	The GroundMan drill minigame: grid, programs, time and score.
+0x081440D8	net/link_cable_driver.c	The serial port driver of the link cable and the e-Reader.
+0x08144D64	net/wireless/rfu_link_manager.c	Connects, keeps and drops wireless partners on top of the adapter library.
+0x081465BC	net/wireless/rfu_session.c	Wireless sessions of the game: player slots, packets and the send and receive steps.
+0x08147350	net/wireless/rfu_link_steps.c	Wireless link steps of the game: start the link, send and receive blocks, and follow the state of each partner.
+0x08149220	net/wireless/rfu_requests.c	The adapter library: requests and callbacks for reset, search, connect and slots.
+0x0814AB50	net/wireless/rfu_data_transfer.c	The adapter library: reliable and fast data transfer.
+0x0814C10C	net/wireless/rfu_serial.c	The adapter library: serial protocol, timers and the adapter check.
+0x0814D8B4	engine/system_calls.c	BIOS calls, flash and SRAM copies, and the compiler division helpers.
+0x0814DC04	engine/sound_driver.c	The music player: mixer start, track commands and tone channels.
+0x0814EEC0	engine/sound_driver_control.c	The music player: start, stop, fade and volume of songs, and the noise and square channels.

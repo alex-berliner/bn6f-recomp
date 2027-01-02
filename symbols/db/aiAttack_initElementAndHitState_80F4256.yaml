@@ -31,7 +31,7 @@ evidence:
   detail: 'When AttackElement is zero, the C sets it to 4 and CurAnim to 0x13. The assembly shows the same strb
     stores of #4 and #0x13 to the attack vars and battle object.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4256' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The C loads the word that ScratchVar points to and returns it if it is nonzero. Otherwise it stores 0x18
     to HitElement with strh and returns 0x18. The assembly follows the same branch and store.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c sub_811B3F4
 - method: difftest
   date: '2026-10-11'
@@ -54,13 +54,13 @@ evidence:
   detail: The byte at object+8 selects one of three handler addresses from jt_811B408, and the function calls that
     handler with an interworking call.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8046450 uses the same pattern, dispatching an entity to a per-state handler by indexing a table with
     its state byte.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B3F4|object_dispatchFrameUpdate_811B3F4' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
@@ -85,7 +85,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/link_session_sprites.c
 coverage:
 - menus3
 - story2
@@ -119,7 +119,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, ram eStructArr2008450+0x58'
-  - 'r5: readable: run_object_update(u32 object) in cport/src/game/asm32_8119438.c'
+  - 'r5: readable: run_object_update(u32 object) in cport/src/game/menu/link_session_sprites.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

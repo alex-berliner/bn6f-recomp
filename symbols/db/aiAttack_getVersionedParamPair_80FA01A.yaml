@@ -28,13 +28,13 @@ evidence:
     The first result is kept in r6. The second is combined by `lsl r0, r0, #0x10; orr r0, r6`. Every halfword
     shown in the byte_80FA080 rows is 0xA, while the byte_80FA050 rows hold differing values.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'It computes table + row*8 for each table, calls battle_aiGetVersionedTableEntry_800FE12 twice,
     then does lsl #16 on the second result and orr with the first.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA01A' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The other listed callees are only pointer words in the data after the function, not calls made
     by it. The code does not show what the two values are used for.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 open_questions:
 - What the two returned values control is not shown.
 sources:

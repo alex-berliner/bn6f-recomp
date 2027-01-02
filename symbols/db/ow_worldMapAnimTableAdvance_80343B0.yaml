@@ -23,7 +23,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (3 attempt(s), run convert-20261012-121931);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file inbox_farm_97.c sub_80343B0
 - method: difftest
   date: '2026-10-12'
@@ -56,7 +56,7 @@ evidence:
   detail: ow_worldMapTick calls this function and its description says it advances the maps animation table each
     frame, which matches the row counter logic seen here.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80343B0|ow_worldMapAnimTableAdvance_80343B0' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_1_0.s'
@@ -66,13 +66,13 @@ evidence:
     and advances to the next 12-byte row when it expires. It then queues a palette, copies a 32x20 tile block, and
     calls the entity update routines.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callees QueueWordAlignedGFXTransfer and CopyBackgroundTiles are GFX and background helpers, which
     fit a per-frame visual refresh of the map.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_1_0.c
@@ -94,7 +94,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_0.c
+readable_c: cport/src/game/overworld/jack_in.c
 coverage:
 - maps
 - menus2

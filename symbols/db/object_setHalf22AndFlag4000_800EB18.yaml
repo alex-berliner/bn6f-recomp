@@ -25,13 +25,13 @@ evidence:
   detail: ldr r1, [r5,#0x54] then strh r0, [r1,#0x22] writes the halfword argument through the pointer.
     ldr r0, =0x4000 then bl object_setFlag1, which ORs the given bits into CollisionData ObjectFlags1.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly does ldr r1, [r5,#0x54] and then strh r0, [r1,#0x22]. It then loads 0x4000 into
     r0 and calls object_setFlag1.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EB18' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The confirmed callee object_setFlag1 ORs the given bits into the object's CollisionData ObjectFlags1
     word. The C passes r5 through as the object.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

@@ -29,7 +29,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-142756);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_strikes.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c
     sub_80E71B8
 - method: difftest
@@ -71,7 +71,7 @@ changes:
   what: rename sub_80E71B8 -> battle_markObjectDead_80E71B8
   where: bn6f 5cdd5c2c
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/chip_starts_strikes.c
 coverage:
 - battlesweep
 - beastsp

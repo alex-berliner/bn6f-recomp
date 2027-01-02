@@ -28,13 +28,13 @@ evidence:
     flag with 1. mov r1,#8; mov r0,#0x48; strb r1,[r5,r0]. sub_8132764 uses the byte at r5+0x48 as a jump
     table offset and lists this function as a target.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/area_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly does beq past the store after IsScreenFadeActive, so 8 is written to r5+0x48 only
     when Z is clear.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/area_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81327A0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -42,13 +42,13 @@ evidence:
   detail: IsScreenFadeActive compares the first fade slot's active flag with 1, and sub_8132764 lists
     this function as entry 4.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/area_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The C comment calling the value 8 'fade-pending' is not supported. In this dispatcher it is
     the next state offset.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/area_scene.c
 open_questions:
 - The context does not show what object r5 is or what state 8 does.
 sources:

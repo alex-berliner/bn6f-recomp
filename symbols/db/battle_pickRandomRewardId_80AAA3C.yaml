@@ -34,13 +34,13 @@ evidence:
     mode nonzero, it first collects entries that pass battle_collectRewardRarityMask into a stack list, then rolls
     over that filtered count.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_pickChipAttr_80AA910 calls this function, and the reward-roll wrapper above feeds into that same
     picker path.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AAA3C|battle_pickRandomRewardId_80AAA3C' bn6f |
     grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm29.s'

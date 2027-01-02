@@ -29,7 +29,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003052);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c
     battle_isAllianceActiveAndAiFlag0x4000_802DD2A
 - method: difftest

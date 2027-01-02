@@ -33,14 +33,14 @@ evidence:
     r1. The inner loop compares the carried byte r2 with each earlier byte r6. Unless r2 is higher (bhi), it stores
     r2 there and carries r6 on. strb r2, [r0,r3] then ends the sorted prefix.'
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'cmp r1, #2 / bmi locret_8000D82 skips all work when r1 - 2 is negative. Otherwise r3 runs from 1 while
     r3 - r1 is negative. The inner loop runs r4 from 0 to r3 - 1. Unless the carried byte r2 is higher (bhi, unsigned)
     than the byte r6, it stores r2 there and carries r6 on. strb r2, [r0,r3] then writes the last carried byte.'
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

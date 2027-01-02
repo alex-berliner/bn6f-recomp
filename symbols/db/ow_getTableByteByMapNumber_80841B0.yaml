@@ -12,7 +12,7 @@ evidence:
   detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_80841B0(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
@@ -20,13 +20,13 @@ evidence:
   detail: The function reads a state pointer from toolkit offset 0x3C, then reads state byte 5 and selects table
     byte_80841D8, byte_80841DE, or byte_80841E7 for values 0, 1, or other. It returns table[object+4].
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is sub_8084180, which stores the returned byte as a previous choice and compares
     it with a new random choice. That fits a lookup of a per-object value used during state changes.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80841B0|ow_lookupObjectStateTableByte_80841B0' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
@@ -48,26 +48,26 @@ evidence:
     table in r2. ldrb r1,[r5,#4]; ldrb r0,[r2,r1] returns the table entry. ow_pickNonRepeatingRandomChoice_8084180
     calls it.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly reads MapNumber (byte +5 of the struct at r10+0x3c) and selects one of the three tables by
     comparing it with 0 and 1.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80841B0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: It returns ldrb from the chosen table at index [r5,#4]. The readable C does the same.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller ow_pickNonRepeatingRandomChoice_8084180 is described as using this result as the previous choice
     to avoid.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -87,7 +87,7 @@ evidence:
   - when: GameState.MapNumber > 1
     then: out(r0) == u8(ow_objectByteTableOtherMaps_80841E7 + u8(r5+4))
     round: 1
-readable_c: cport/src/game/dat21.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - The context does not show the table contents or what the index byte at r5+4 stands for.
 sources:

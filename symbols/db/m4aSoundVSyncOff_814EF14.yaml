@@ -29,7 +29,7 @@ evidence:
   detail: Written by opencode/step-5-preview-free through the convert workflow (4 attempt(s), run convert-20261009-114939);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/sound_lib_setup.c
+  - cport/src/game/engine/sound_lib_setup.c
   reproduce: ./wf convert --subsystem 'sound library setup (the sound info pointer at 0x3007FF0)' --file sound_lib_setup.c
     divsi3_814DA9C SampleFreqSet_814EDC0 m4aSoundVSyncOff_814EF14 m4aSoundVSyncOn_814EF94
 - method: difftest
@@ -71,7 +71,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b4efc2ab
   tool: tools/symdoc.py
-readable_c: cport/src/game/sound_lib_setup.c
+readable_c: cport/src/game/engine/sound_lib_setup.c
 coverage:
 - battle
 - battles1

@@ -19,7 +19,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sandworm_and_big_hat.c
   reproduce: git log -1 --format=%h -S'Next sub_80BCAD4(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -27,19 +27,19 @@ evidence:
   detail: Each frame the routine adds 6 times the facing direction to X16 and adds 4 to Z16, then increments a counter
     in ExtraVars and compares it with 0x5A, which matches the drift lifetime constant in the readable C.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sandworm_and_big_hat.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: When the counter reaches 0x5A, or when battle_isBattleOver reports the battle is over, the routine sets
     CurStateActionPhaseAndPhaseInitialized to the destroy state.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sandworm_and_big_hat.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battle_syncSpriteStateFromRelated dispatches to per-action handlers, and this routine is one of those
     action steps for an object that floats away.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sandworm_and_big_hat.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BCAD4|battleObject_driftUpwardThenDestroy_80BCAD4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -70,7 +70,7 @@ evidence:
   - when: result(battle_isBattleOver, 0) == 0 and BattleObject(r5).ExtraWord60 != 89
     then: unchanged(BattleObject(r5).CurState)
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/sandworm_and_big_hat.c
 open_questions:
 - What spawns this object and what sprite it shows is not in the context. The meaning of ExtraVars+4 as the drift
   sign is only inferred from the code.

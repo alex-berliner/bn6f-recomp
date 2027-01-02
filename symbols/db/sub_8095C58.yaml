@@ -23,13 +23,13 @@ evidence:
   detail: 'The routine loads index 0x1C into r0, calls getIndexed20ByteTableEntry_80355DE, stores the returned pointer
     at [r5, #0x34], and returns zero.'
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: cutscenescript_8095C0F, a cutscene script that moves and hides the player and warps, uses this routine.
     It is a cutscene setup helper for object data.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8095C58|cutscene_loadObjectTableEntry1C_8095C58'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
@@ -38,13 +38,13 @@ evidence:
   detail: 'mov r0, #0x1c; bl getIndexed20ByteTableEntry_80355DE; str r0, [r5, #0x34]; mov r0, #0. The callee returns
     a pointer to the indexed entry of byte_80984C8. The only listed referrer is the cutscene script cutscenescript_8095C0F.'
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads r0 with 0x1C, calls getIndexed20ByteTableEntry_80355DE, stores the result at r5+0x34
     and sets r0 to 0. The readable C does the same.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8095C58' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
 - method: caller-analysis
@@ -52,7 +52,7 @@ evidence:
   detail: The confirmed callee returns a pointer to an entry of the table at byte_80984C8. The only referrer is
     the cutscene script cutscenescript_8095C0F. The context does not show what the entry is used for.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 open_questions:
 - The type of the r5 object and the use of the word at +0x34 are not confirmed. What the table entry holds is not
   shown.

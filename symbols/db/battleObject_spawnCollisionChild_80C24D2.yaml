@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
   reproduce: git log -1 --format=%h -S'Next sub_80C24D2(' -- cport/src/game
   result: 86fb34c85
 - method: caller-analysis
@@ -20,7 +20,7 @@ evidence:
     inherits the element, height and flags of the parent, which matches the parent linking and element
     copy in this function.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C24D2|battleObject_spawnCollisionChild_80C24D2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -30,8 +30,8 @@ evidence:
     RelatedObject1Ptr, and AllianceAndDirectionFlip from the parent, then sets the collision data byte
     to 1. Returns 1 on success and the first argument if the pool is full.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
+readable_c: cport/src/game/battle/chips/double_beast.c
 open_questions:
 - The exact meaning of object 0x34 and of the collision data block is not stated in the context.
 sources:

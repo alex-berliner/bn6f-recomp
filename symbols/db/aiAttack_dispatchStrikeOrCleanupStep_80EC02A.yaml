@@ -22,7 +22,7 @@ evidence:
   detail: The assembly reads oAIAttackVars_HitElement from [r7], indexes a two-entry table (ai_enemyFrontStepStrike,
     ai_attackCleanupWait) and calls the chosen handler through bx r1. The C matches this exactly.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC02A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,13 +31,13 @@ evidence:
     and ai_attackCleanupWait as waiting while an attack object persists and then clearing references. Together they
     form a strike-then-cleanup pair.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: nullsub_105 is a confirmed no-op stub at the start of the same AI attack jumptable region, so this dispatcher
     sits in the same attack state machine.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

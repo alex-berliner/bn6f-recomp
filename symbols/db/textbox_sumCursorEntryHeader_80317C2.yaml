@@ -17,7 +17,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0_802F2C8.c, installed by recomp d7d53ba2; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: git log -1 --format=%h -S'Next sub_80317C2(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
@@ -26,13 +26,13 @@ evidence:
     fixed cursor parameters, then table_GetCurrentEntryHeader_8031760, and finally adds the returned header values
     r0 and r1.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is checkZCoordModifiers_8031612, which refers to this function. The textbox cursor
     blink callee suggests a cursor-related table lookup.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80317C2|textbox_sumCursorEntryHeader_80317C2' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -42,7 +42,7 @@ evidence:
     r2=0, r3=0x10, r4=8, r5=8, then table_GetCurrentEntryHeader_8031760, then adds r0 and r1 and sets r1 to 0. The
     C matches this order exactly.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80317C2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -50,13 +50,13 @@ evidence:
   detail: The callee table_GetCurrentEntryHeader_8031760 returns the count at +0 and a byte at +1 in r0 and r1.
     The sum of these two is the 'first two header bytes' the name refers to.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The blink step is passed as r0 into the header lookup, so the blink result selects the entry. The summary's
     description of the blink step as a step value is therefore an index, not only a timing flag.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -91,7 +91,7 @@ evidence:
   - when: '1'
     then: out(r1) == 0
     round: 2
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_triggers.c
 open_questions:
 - The purpose of the summed header values and the caller's use of the result are not shown in the context.
 sources:

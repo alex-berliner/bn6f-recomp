@@ -27,12 +27,12 @@ evidence:
   detail: '`ldr r2, =word_200DCF0`, `mov r1, #1`, `strh r1, [r2,#0xe]`, `mov pc, lr`. battle_getCurNaviStatDelta_8121198
     is listed as referring to it. There are no callees.'
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/navi_stat_refresh.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0xe]; mov pc, lr.'
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/navi_stat_refresh.c
 open_questions:
 - The context does not show what the halfword at +0xE is for or who reads it. The one listed referrer only 'refers
   to' this function, and no direct call is shown.

@@ -23,13 +23,13 @@ evidence:
   detail: push {lr}; ldr r1, =start_enableInterrupts+1; mov lr, pc; bx r1; then pop {r0}; bx r0 returns through
     the saved address. The callee start_enableInterrupts is known to set IME = 1.
   refs:
-  - cport/src/game/start.c
+  - cport/src/game/engine/main_loop.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly pushes lr, loads start_enableInterrupts+1 into r1, does mov lr, pc and bx r1, then pops the
     saved address into r0 and returns with bx r0. The C does the same.
   refs:
-  - cport/src/game/start.c
+  - cport/src/game/engine/main_loop.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'start_800029C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/start.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The callee is listed as probable and sets IME = 1. No callers are found, so the context does not show
     when this wrapper itself runs.
   refs:
-  - cport/src/game/start.c
+  - cport/src/game/engine/main_loop.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

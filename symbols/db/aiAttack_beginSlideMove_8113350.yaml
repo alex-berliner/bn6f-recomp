@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/fighter_plane_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_8113350(' -- cport/src/game
   result: 21a582d5
 - method: assembly-reading
@@ -29,19 +29,19 @@ evidence:
     position on turn 1, and plays a sound. It then sets XVelocity from the facing direction and the scratch variable,
     sets StepTimer and ChargeCycles, and sets HitElement to 4. It ends by calling battleObject_advanceMoveStep_811339A.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/fighter_plane_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: If object_canMove fails, the function calls object_exitAttackState_801171C to end the attack. This shows
     the attack is aborted when the object cannot move.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/fighter_plane_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is reached from aiAttack_dispatchHitElementHandler_8113330, an AI attack post-hit dispatcher, which
     places it among the AI attack states.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/fighter_plane_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113350|aiAttack_beginSlideMove_8113350' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -84,7 +84,7 @@ evidence:
   - when: calls(object_reservePanel) > 0
     then: arg(object_reservePanel, 0) == BattleObject(r5).PanelX and arg(object_reservePanel, 1) == BattleObject(r5).PanelY
     round: 2
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/battle/enemies/fighter_plane_ai.c
 open_questions:
 - The exact trigger for the slide is not visible in this function. The name relies on the reserved destination panel
   and the slide constant in the readable C.

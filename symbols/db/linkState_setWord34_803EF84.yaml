@@ -32,7 +32,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
     sub_803EF84
 - method: difftest
@@ -66,13 +66,13 @@ evidence:
   detail: The routine loads the eLinkState pointer literal and stores r0 at offset 0x34, then returns.
     It does nothing else, so the field it writes is the only clue to its purpose.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only listed caller, resetAndInitStruct200BC30_803EBC8, resets and reinitializes link and
     scene state structs at startup, which fits a setter for a link-state camera value.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF84|link_setCameraValue_803EF84' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
@@ -82,18 +82,18 @@ evidence:
     offset, and its callers use that value as a buffer address. The only listed caller of this setter
     is resetAndInitStruct200BC30_803EBC8.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r1, =eLinkState; str r0, [r1,#0x34]; mov pc, lr. The only listed caller is resetAndInitStruct200BC30_803EBC8.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads eLinkState into r1, does str r0, [r1,#0x34] and returns with mov pc, lr.
     The readable C does the same store.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -101,7 +101,7 @@ evidence:
   detail: The only caller is a reset and init routine. It does not show what the word is for, so any camera
     role stays unproven.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -170,7 +170,7 @@ changes:
   what: rename sub_803EF84 -> linkState_setWord34_803EF84
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/net/link_buffers.c
 coverage:
 - battle
 - battles1

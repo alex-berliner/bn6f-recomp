@@ -21,7 +21,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (4 attempt(s), run convert-20261011-003727);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 50' --file inbox_farm_50.c registerHitCounter_811FE48
 - method: difftest
   date: '2026-10-11'
@@ -66,7 +66,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/menu/chip_folder_data.c
 coverage:
 - battles1
 - battles2
@@ -106,9 +106,9 @@ signature:
   - 'contract (lifter, refined): may read r0 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r5'
   - 'r0: captures: 40 calls, field eAIData3+0x60'
-  - 'r0: readable: register_counter_hit(u32 counter_array) in cport/src/game/asm32_811CAEC.c'
+  - 'r0: readable: register_counter_hit(u32 counter_array) in cport/src/game/menu/chip_folder_data.c'
   - 'r5: captures: 40 calls, ram unk_201D220, unk_201D220+0x20, unk_201D220+0x40, eTextScript201D280'
-  - 'r5: readable: register_counter_hit(u32 source) in cport/src/game/asm32_811CAEC.c'
+  - 'r5: readable: register_counter_hit(u32 source) in cport/src/game/menu/chip_folder_data.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

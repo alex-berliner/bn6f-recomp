@@ -13,13 +13,13 @@ evidence:
   detail: The whole body is a single svc 8 (BIOS Sqrt) followed by bx lr, with r0 as both input and output. The
     comment says it takes an unsigned 32-bit value and returns an unsigned 16-bit root.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/system_calls.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_calcTargetApproach is listed as its only caller. That function computes how many frames an approach
     takes and the per-frame step toward a target, which fits a distance or square-root calculation.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/system_calls.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SWI_Sqrt' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/libs.s'
 - method: runtime
@@ -38,7 +38,7 @@ evidence:
   - when: '1'
     then: out(r0) <= 0xFFFF
     round: 1
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/engine/system_calls.c
 open_questions:
 - The exact formula battle_calcTargetApproach uses around this call is not in the context, so the game-side use
   is inferred from the caller's description.

@@ -28,13 +28,13 @@ evidence:
     battle_stateFallToGround and battleObject_breakPanelAndDestroy_80D54C0. object_presentCollisionData
     follows, including when time stop skips the handler.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero FlagsFromCollision leads to battle_spawnDebrisBurst. Param2 equal to 1 skips the battle_isTimeStop
     check, and otherwise a time stop skips the handler.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D53F4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,14 +42,14 @@ evidence:
   detail: The jump table off_80D543C is indexed by CurAction and holds the panel highlight, fall to ground
     and break panel handlers.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The battle over path stores CUR_STATE_DESTROY as a word, which also zeroes action, phase and
     phase initialized. The confirmed note on battle_isBattleOver (0 means end) reads opposite to this
     branch and is worth rechecking.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
 open_questions:
 - The context does not show which object or attack this is beyond its caller t3_0x80_80D535C.
 sources:

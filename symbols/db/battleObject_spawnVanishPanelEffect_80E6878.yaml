@@ -27,7 +27,7 @@ evidence:
   detail: The assembly loads the parent's Alliance byte from r5 and stores it to the new object, matching
     the summary's 'copying the parent's alliance'.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/vanish_and_panel_patterns.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6878' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,20 +35,20 @@ evidence:
   detail: The assembly stores panel X, panel Y, element and the parent pointer (RelatedObject1Ptr) on
     the new object after a successful spawn with 0x53 in r0.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/vanish_and_panel_patterns.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller object_runVanishPhase handles an object that has hidden itself and queues a battle
     effect tied to its panel and element, which supports the 'for a hidden object' and effect parts of
     the summary.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/vanish_and_panel_patterns.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The summary leaves out the damage and chip ID fields that the spawn returns in r6 and r7, but
     this is an omission, not a contradiction.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/vanish_and_panel_patterns.c
 open_questions:
 - The exact visual or gameplay effect of the type 0x53 object is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

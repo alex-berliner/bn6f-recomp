@@ -25,7 +25,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-205830);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 16' --file inbox_farm_old_16.c
     sub_81325E4
 - method: difftest
@@ -59,13 +59,13 @@ evidence:
   detail: The function loads a table base address and returns ldrb [table + index]. The three table bytes 0x08,
     0x0C and 0x10 are plain constants with no other logic.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_8132168 is described as looking up a value in a small byte table when it starts a submenu entry state,
     which matches a plain index-to-value lookup.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81325E4|submenu_lookupByteTable_81325E4' bn6f | grep
     -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
@@ -134,7 +134,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf0c22b
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/net/link_match.c
 coverage:
 - menus3
 open_questions:

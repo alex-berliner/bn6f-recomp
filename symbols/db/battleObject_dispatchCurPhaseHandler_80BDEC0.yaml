@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
   reproduce: git log -1 --format=%h -S'Next sub_80BDEC0(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: The code loads oBattleObject_CurPhase from the object, indexes the 7-entry table off_80BDED4
     with it, and calls the selected handler through a register branch.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_dispatchActionPhase calls this function to dispatch the current action, and the table
     entries are phase handlers such as battle_runBossAttackPhase and battle_spawnEnemyAndDestroy.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BDEC0|battleObject_dispatchCurPhaseHandler_80BDEC0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/cross_over.c
 open_questions:
 - Whether sub_80BE098 is also a phase handler is not confirmed by the context.
 sources:

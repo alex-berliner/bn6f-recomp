@@ -39,14 +39,14 @@ evidence:
     loop runs while r3 < 4. r0 = (AttackBoost2 >> 4) + pattern[2i] and r1 = (AttackBoost2 & 7) + pattern[2i+1].
     r2 = Element, r3 = r5+0x68+4i, r4 = 0x7800, r6 = Damage | ExtraDamage<<16, then bl sub_80D8400.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/haunted_candle_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop runs while r3 < 4 and calls sub_80D8400 each time with r0 = (AttackBoost2 >> 4) + dx,
     r1 = (AttackBoost2 & 7) + dy, r2 = Element, r3 = r5+0x68+4*i, r4 = 0x7800 and r6 = Damage | ExtraDamage
     << 16.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/haunted_candle_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DF2E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -54,13 +54,13 @@ evidence:
   detail: The pattern comes from off_810DF98[byte 0x78][byte 0x79]. Each of the four patterns holds four
     offset pairs that form a 2x2 block, with 0xFF acting as -1.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/haunted_candle_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The known meaning of sub_80D8400 says it spawns type 3 object 0x97 and sets panel, element and
     damage from these registers.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/haunted_candle_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

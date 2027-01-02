@@ -23,13 +23,13 @@ evidence:
     PanelXY; add r4, r4, r7; lsl r4, #0x10; bl sub_80CD830. The known meaning of sub_80CD830 is that it spawns a
     type 3 child object.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly saves r0-r3, multiplies the result of object_getFrontDirection by 3, restores r0-r3, adds
     the product to the PanelXY halfword, shifts left by 16 and calls sub_80CD830.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD886' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The callee is described as spawning a type 3 object with index 0x4A, which supports the word spawn in
     the name. That entry is still a hypothesis.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 open_questions:
 - The context does not show what the spawned object is or what r0-r3 carry.
 sources:

@@ -38,13 +38,13 @@ evidence:
     sets r0 to 0. Random path: object_getPanelsExceptCurrentFiltered fills a list on the stack. GetPositiveSignedRNG
     modulo the count (svc 6) picks a byte, split into X = low 3 bits and Y = high nibble. A count of 0 returns 0.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: object_getFlag masked with 0xA000 selects the random path. It collects filtered panels, takes the RNG
     value modulo the count, and unpacks X from the low 3 bits and Y from the high nibble.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6154' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -52,7 +52,7 @@ evidence:
   detail: The other path computes X as PanelX of the r0 object minus 2 times the front direction, with Y as its
     PanelY. It returns X 0 if object_checkPanelParameters fails or if the random list is empty.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

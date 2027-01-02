@@ -32,7 +32,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map
     scripts and 10 more bn6f files)' --file leaves_farm_1.c sub_81284A4
 - method: difftest
@@ -66,7 +66,7 @@ evidence:
   detail: Its only caller is initNewGameData_8004DF0, which resets game state to a fresh-save baseline,
     so this likely sets a default starting mode.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81284A4|gameState_resetModeSevenPhaseFour_81284A4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm33.s'
@@ -74,7 +74,7 @@ evidence:
   date: '2026-12-09'
   detail: It writes the constant 7 to byte_2000FE0 and 4 to byte_2000FE1 with no reads, flags, or branches.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on menus2 (first executed at game frame 783; null deterministic): return:0: display_io@784
@@ -93,7 +93,7 @@ evidence:
   detail: The assembly loads byte_2000FE0 into r0, stores 7 at offset 0, then stores 4 at offset 1, and
     returns with mov pc, lr. Nothing else is read or written.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81284A4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -101,14 +101,14 @@ evidence:
   detail: The C version store_state_byte_pair does the same two stores and nothing more, so the code matches
     the stated behaviour.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The only caller shown is initNewGameData_8004DF0, a new-save reset routine. That fits a state
     reset, but the context does not show what reads these bytes, so the specific mode 7 and sub-state
     4 meaning is only a hypothesis.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
@@ -173,7 +173,7 @@ changes:
     4 into the work area at 0x2000FE0 and 0x2000FE1; the values'' meaning is not established by this context.'
   where: recomp
   tool: tools/func_claims.py promote
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/email_menu.c
 coverage:
 - battle
 - battles1

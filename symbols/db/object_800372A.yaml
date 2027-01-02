@@ -43,7 +43,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261012-161706);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_interaction.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
     m3'' --file inbox_farm_m_m3.c object_800372A'
 - method: difftest
@@ -82,7 +82,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/overworld/object_interaction.c
 coverage:
 - battle
 - battles1

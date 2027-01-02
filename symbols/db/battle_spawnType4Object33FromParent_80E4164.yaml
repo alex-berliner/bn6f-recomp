@@ -33,13 +33,13 @@ evidence:
     r5 goes to RelatedObject1Ptr, its AllianceAndDirectionFlip halfword is copied, and r6 and r7 are stored
     as words.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0x33 before object_spawnType4. The saved r0-r2 are popped into r1-r3 and stored
     to PanelX, PanelY and Element.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4164' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,12 +47,12 @@ evidence:
   detail: The parent r5 is stored to RelatedObject1Ptr, its AllianceAndDirectionFlip is copied, and r6
     and r7 are stored as words. mov r0, r5 sets the flags that beq tests.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Nothing shown supports the time-freeze wording in the entry's details.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

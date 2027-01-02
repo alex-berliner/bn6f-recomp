@@ -44,7 +44,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (5 attempt(s), run convert-20261011-002359);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 49' --file inbox_farm_49.c
     sub_80A5350
 - method: difftest
@@ -79,13 +79,13 @@ evidence:
   detail: The body is only push {lr}, bl FreeOverworldMapObject, pop {pc}, so it is a pure tail-call shim
     with no other work.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: mapEntry_update_80A51F8 calls it in the map-entry hide path, and npc_stateDispatchStep_80A51C4
     refers to it, so it is used for overworld object teardown.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5350|ow_freeMapObjectShim_80A5350' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
@@ -94,19 +94,19 @@ evidence:
   detail: The body is push {lr}, bl FreeOverworldMapObject, pop {pc}. The bytes after it are data tables.
     mapEntry_update_80A51F8 calls it and npc_stateDispatchStep_80A51C4 refers to it.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The body is push {lr}; bl FreeOverworldMapObject; pop {pc}. No register is set before the call.
     mapEntry_update_80A51F8 calls it, and npc_stateDispatchStep_80A51C4 refers to it.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The body is push {lr}, bl FreeOverworldMapObject, pop {pc}, with no other instructions. The
     C version does the same single call and return.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5350' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
 - method: caller-analysis
@@ -114,7 +114,7 @@ evidence:
   detail: mapEntry_update_80A51F8 calls it and npc_stateDispatchStep_80A51C4 refers to it. The bytes after
     the return are data tables, not part of its behaviour.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm29.c
@@ -148,7 +148,7 @@ changes:
   what: rename sub_80A5350 -> overworld_freeMapObjectWrapper_80A5350
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_scenery.c
 coverage:
 - battles1
 - battles2

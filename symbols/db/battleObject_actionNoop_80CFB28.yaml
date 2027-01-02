@@ -22,19 +22,19 @@ evidence:
   date: '2026-12-22'
   detail: The whole body is `push {lr}; pop {pc}`. `.word sub_80CFB28+1` is the last of the 9 words at off_80CFA48.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The body is only push {lr} and pop {pc}, and the C version calls an empty stub.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFB28' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: sub_80CFB28+1 is the last of the nine words in off_80CFA48, which sub_80CFA18 passes to the action dispatcher.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 open_questions:
 - The context does not show whether any object ever selects this action.
 sources:

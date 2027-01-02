@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-003940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/game_over_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 56' --file inbox_farm_56.c
     scene_gameOverSetup_803FB64
 - method: difftest
@@ -63,7 +63,7 @@ changes:
   what: rename sub_803FB64 -> scene_gameOverSetup_803FB64
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/game_over_screen.c
 coverage:
 - battle
 - battlesweep
@@ -103,7 +103,7 @@ signature:
   - 'contract (lifter, refined): may read r5 r6 r7; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 1 calls, struct eS200F348'
-  - 'r5: readable: game_over_setup(u32 self) in cport/src/game/asm03_1_1.c'
+  - 'r5: readable: game_over_setup(u32 self) in cport/src/game/menu/game_over_screen.c'
   - 'r6: captures: 1 calls, int 0xfc00'
   - 'r7: captures: 1 calls, int 0x4'
   - 'model minimax/MiniMax-M3: Own code only references r5 (writes struct fields); r6/r7 are preserved-through-call

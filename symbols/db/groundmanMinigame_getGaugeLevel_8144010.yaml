@@ -40,13 +40,13 @@ evidence:
     above the value. A value of 100 passes all five, and r1 is then set back to 4. The callers are sprite_buildGaugeTiles
     and groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2.'
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'ldr [r5,#0x14] followed by asr #0x10 takes the signed halfword at +0x16. The compares against
     0 and 0x64 clamp it.'
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144010' bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm37_1.s, bn6f/data/dat26.s'
 - method: caller-analysis
@@ -54,13 +54,13 @@ evidence:
   detail: The loop compares the value with the bytes 0x1B, 0x35, 0x4A, 0x5A, 0x64 and caps r1 at 4, so
     r3 is 100 when the level is 4.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: sprite_buildGaugeTiles supports the gauge reading. Its description speaks of a 0 to 8 fill level,
     which does not match the 0 to 4 index in r1, so that caller's text may be worth a check.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

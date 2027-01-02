@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-231243);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 4' --file leaves_farm_4.c sub_800B8D8
 - method: difftest
   date: '2026-10-08'
@@ -59,13 +59,13 @@ evidence:
   detail: The function calls byte_203CF00_getEntryPtr_800BF5C with the index, reads the byte at offset 3 of the
     returned entry, and returns 1 only if that byte equals the index. It also sets the flags from the comparison.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Both callers, object_timefreezeBegin and object_timefreezeEnd, work on time-freeze battle objects, so
     the kind check is probably used to decide whether an entry is in the freeze state.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B8D8|entryTable_isKindMatch_800B8D8' bn6f | grep
     -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/object.s'
@@ -140,7 +140,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/time_freeze.c
 coverage:
 - battlesweep
 - chips

@@ -24,13 +24,13 @@ evidence:
   detail: ldrb r0, [r5,#oBattleObject_CurPhase]; ldr r1, [r1,r0]; bx r1 with r1 starting at off_80CEA1C.
     off_80CEA1C holds battle_setPhase4RevealExtraVarsOrDestroy+1 and then battle_moveAcrossPanelsThenDestroy+1.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads CurPhase from the object in r5, uses it as a byte offset into off_80CEA1C,
     and calls that address with mov lr, pc and bx r1.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEA0A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The table off_80CEA1C holds exactly two Thumb pointers, to the two named handlers in that order.
     battle_objectFrameTick refers to this function.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

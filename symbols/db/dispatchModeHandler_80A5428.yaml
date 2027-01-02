@@ -51,7 +51,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223249);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c
     sub_80A5428
 - method: difftest
@@ -85,13 +85,13 @@ evidence:
   detail: It loads the mode byte at [r5+8], indexes the three-entry table at off_80A543C, and calls the
     entry with an interworking call.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: npc_clearOverworldNpcStateWord_8004702 refers to it, and its handlers include sub_80A5448 (sprite
     setup) and sub_80A5494 (sprite_update wrapper), which fits a per-mode dispatch for overworld NPC objects.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5428|dispatchModeHandler_80A5428' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
@@ -112,7 +112,7 @@ changes:
   what: rename sub_80A5428 -> dispatchModeHandler_80A5428
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_scenery.c
 coverage:
 - maps
 - story5

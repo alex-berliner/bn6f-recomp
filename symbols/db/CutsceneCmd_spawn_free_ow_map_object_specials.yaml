@@ -10,19 +10,19 @@ evidence:
   detail: The script byte is read, and its high nibble (masked with 0xF0, shifted right by 2) indexes a table of
     five Thumb handler addresses. The handler is then called with the byte in r0.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The table entries in order are the spawn, spawn relative to player, spawn relative to NPC, free, and free
     all sub-commands. The header comment says the lower nibble is an index into an array of spawned map objects.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is ReadCutsceneCameraScriptWord. The callee names all concern spawning or freeing
     overworld map objects, which matches the dispatcher role.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_spawn_free_ow_map_object_specials' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
@@ -58,7 +58,7 @@ evidence:
   - when: '1'
     then: calls(MapScriptSubCmd_free_all_spawned_ow_map_objects) == ((result(ReadMapScriptByte, 4) >> 4) == 4)
     round: 2
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/cutscene_script.c
 open_questions:
 - The lower nibble is described only in the header comment. The code shown does not confirm how each handler uses
   it, and the array of spawned objects is not described in the context.

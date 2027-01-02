@@ -51,7 +51,7 @@ evidence:
     If column and row equal r5's PanelX and PanelY, it returns. Otherwise it calls object_checkPanelParameters with
     args from byte_810CFAC, restores r0 and r1, and sets r0 = 0 if the check returned 0.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: tst with 0x4000 on the object_getFlag result, then orr with PanelParamFlags2 and tst with 0x2000 and 0x8000.
@@ -59,7 +59,7 @@ evidence:
     so the own-panel test depends only on the column. loc_810CEF2 uses table byte_810CFAC with object_checkPanelParameters.
     loc_810CF08 uses byte_810CFC0 with sub_8015C94.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 open_questions:
 - What the flag bits and the two parameter tables stand for, and what sub_8015C94 returns.
 sources:

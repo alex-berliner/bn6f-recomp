@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash+old through the convert workflow (3 attempt(s), run convert-20261012-122106);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 29' --file inbox_farm_old_29.c
     sub_81209DC
 - method: difftest
@@ -60,7 +60,7 @@ evidence:
     of a battle, battle_tutorialStepCheckChipSelection runs a tutorial step, and submenu_linkResultHandler
     handles link results. These fit a battle-setup or randomized-selection role.'
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81209DC|battle_pickElementAndBias_81209DC'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
@@ -70,7 +70,7 @@ evidence:
     0x60 for categories 2 and above, then uses the primary RNG mod 21 to index a 21-byte bias table. It
     returns the element ID in r0 and the bias in r1.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32_811CAEC.c
@@ -88,7 +88,7 @@ changes:
   what: rename sub_81209DC -> battle_pickElementAndBias_81209DC
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/menu/chip_folder_data.c
 coverage:
 - battle
 - battles1

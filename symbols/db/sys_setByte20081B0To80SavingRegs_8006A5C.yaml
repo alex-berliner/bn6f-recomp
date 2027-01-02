@@ -25,13 +25,13 @@ evidence:
     stores 0x80 at byte_20081B0. r0 and r1 are not changed after it returns. ow_loadCurrentMap is listed as referring
     to this function.'
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/window_effects.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly pushes r4-r7 and lr, calls sub_8006910+1 through r0 with mov lr, pc and bx r0, then pops
     r4-r7 and pc.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/window_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006A5C' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: sub_8006910 only changes r0 and r1, so the save of r4-r7 has no visible effect. The C comment that the
     callee may overwrite them is not borne out. ow_loadCurrentMap refers to this function.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/window_effects.c
 open_questions:
 - The context does not show what byte_20081B0 controls, or how ow_loadCurrentMap uses the reference.
 sources:

@@ -29,13 +29,13 @@ evidence:
     Else ''mov r0, #0x24; strh r0, [r7,#oAIAttackVars_HitElement]''. The caller aiAttack_dispatchHitElementStep_810874A
     uses the HitElement byte as a byte offset into its step table.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When AttackElement is 0, the code stores 4 there, loads TimerOrCycles with ldrb, stores it to
     StepTimer with strh and returns.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108986' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,13 +43,13 @@ evidence:
   detail: Otherwise StepTimer is decremented and, unless the result is greater than 0, strh writes 0x24
     at HitElement. This covers HitElement and the AttackElement byte after it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The dispatcher that refers to this routine uses the HitElement byte as a byte offset into its
     step table, so 0x24 selects a new step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

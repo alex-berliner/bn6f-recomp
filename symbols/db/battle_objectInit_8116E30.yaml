@@ -28,7 +28,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-101418);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 76' --file inbox_farm_76.c
     battle_objectInit_8116E30
 - method: difftest
@@ -70,7 +70,7 @@ changes:
   what: rename sub_8116E30 -> battle_objectInit_8116E30
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/list_cursor_sprites.c
 coverage:
 - maps
 - story2
@@ -106,7 +106,7 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 24 calls, ram eStructArr2008450+0x160, eStructArr2008450+0x1b8, eStructArr2008450+0x210, eStructArr2008450+0x268
     (stride 0x58)'
-  - 'r5: readable: battle_object_setup_and_update(u32 obj) in cport/src/game/asm32.c'
+  - 'r5: readable: battle_object_setup_and_update(u32 obj) in cport/src/game/menu/list_cursor_sprites.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

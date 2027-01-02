@@ -33,7 +33,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c
     sub_8027CCC
 - method: difftest
@@ -69,7 +69,7 @@ evidence:
     object) and initBackgroundTilemap, which chains the returned index from one call into the next. That
     points to building tilemap or attribute grids for screen backgrounds.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027CCC|tilemap_stampTileIndexRect_8027CCC'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -79,7 +79,7 @@ evidence:
     and advances the index by height or by 1 depending on a numbering flag. The return value is the index
     following the block.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0.c
@@ -97,7 +97,7 @@ changes:
   what: rename sub_8027CCC -> tilemap_stampTileIndexRect_8027CCC
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen_graphics.c
 coverage:
 - battle
 - battles1
@@ -153,17 +153,17 @@ signature:
   - 'contract (lifter, refined): may read r0 r1 r2 r3 r4 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1 r2 r3 r4 r5'
   - 'r0: captures: 40 calls, int 0x1, 0x2, 0x3, 0x5'
-  - 'r0: readable: fill_grid_rect(u32 column) in cport/src/game/asm03_0.c'
+  - 'r0: readable: fill_grid_rect(u32 column) in cport/src/game/battle/custom_screen_graphics.c'
   - 'r1: captures: 40 calls, int 0x1, 0x3, 0x9, 0xd'
-  - 'r1: readable: fill_grid_rect(u32 row) in cport/src/game/asm03_0.c'
+  - 'r1: readable: fill_grid_rect(u32 row) in cport/src/game/battle/custom_screen_graphics.c'
   - 'r2: captures: 40 calls, int 0x909b, 0x90d5, 0x90db, 0x90e5'
-  - 'r2: readable: fill_grid_rect(u32 firstTile) in cport/src/game/asm03_0.c'
+  - 'r2: readable: fill_grid_rect(u32 firstTile) in cport/src/game/battle/custom_screen_graphics.c'
   - 'r3: captures: 40 calls, int 0x1, 0x2, 0x3, 0x4'
-  - 'r3: readable: fill_grid_rect(u32 width) in cport/src/game/asm03_0.c'
+  - 'r3: readable: fill_grid_rect(u32 width) in cport/src/game/battle/custom_screen_graphics.c'
   - 'r4: captures: 40 calls, int 0x1, 0x2, 0x6, 0xa'
-  - 'r4: readable: fill_grid_rect(u32 height) in cport/src/game/asm03_0.c'
+  - 'r4: readable: fill_grid_rect(u32 height) in cport/src/game/battle/custom_screen_graphics.c'
   - 'r5: captures: 40 calls, int 0x0, 0x1'
-  - 'r5: readable: fill_grid_rect(u32 columnWise) in cport/src/game/asm03_0.c'
+  - 'r5: readable: fill_grid_rect(u32 columnWise) in cport/src/game/battle/custom_screen_graphics.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

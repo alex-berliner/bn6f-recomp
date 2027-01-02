@@ -27,20 +27,20 @@ evidence:
     battle_chargeStateUpdate and sub_80DF7D6. The only listed referrer is t3_0xd0_80DF4FC, a per-frame
     state dispatcher for one battle object type.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_buster_turret.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: ldrb reads CurAction from r5, ldr uses it unscaled as an offset into off_80DF588, and the code
     calls that entry with mov lr, pc and bx r1. The table holds six handlers.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_buster_turret.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF574' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: t3_0xd0_80DF4FC refers to this function, which supports tying it to type 3 object 0xD0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_buster_turret.c
 open_questions:
 - Which attack or object type 3 0xD0 is in game terms is not shown.
 sources:

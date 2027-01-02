@@ -49,7 +49,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-223925);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 39' --file inbox_farm_39.c battle_queueScoreAndTiles_801E838
 - method: difftest
   date: '2026-10-10'
@@ -95,7 +95,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud_panels.c
 coverage:
 - battle
 - battles1
@@ -146,9 +146,9 @@ signature:
   - 'contract (lifter, refined): may read r4 r5; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r4 r5'
   - 'r4: captures: 19 calls, rom dword_801F040, dword_801F08C'
-  - 'r4: readable: queue_tile_and_score(u32 tile_list) in cport/src/game/asm00_2_801B9E6.c'
+  - 'r4: readable: queue_tile_and_score(u32 tile_list) in cport/src/game/battle/hud_panels.c'
   - 'r5: captures: 19 calls, ram byte_2036841'
-  - 'r5: readable: queue_tile_and_score(u32 battle_state) in cport/src/game/asm00_2_801B9E6.c'
+  - 'r5: readable: queue_tile_and_score(u32 battle_state) in cport/src/game/battle/hud_panels.c'
   - 'result: captures at exit: r0 rom byte_86F2900'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

@@ -25,7 +25,7 @@ evidence:
   detail: The assembly loads Timer2, subtracts 1, stores it back, and returns early through bne when the result
     is not zero. This is the per-frame countdown.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/sensor.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA1C6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -33,13 +33,13 @@ evidence:
   detail: When the timer hits zero, the code reads Param3, indexes the table at dword_80DA1F4 to get CurAnim, stores
     0xE into Timer2, and stores 0xC into CurPhaseAndPhaseInitialized. The C comment matches these steps.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/sensor.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The existing summary leaves out the timer restart to 0xE. That detail does not contradict the name, so
     it is noted in the meaning line instead.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/sensor.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

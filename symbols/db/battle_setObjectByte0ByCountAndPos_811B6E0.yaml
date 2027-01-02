@@ -39,13 +39,13 @@ evidence:
     of h+b-2 with [r2,#0x1e] uses bge to the store of 1. ldrsh at r5+0x14 is checked with ble #0x14 and bgt #0x80;
     in range stores 0x23.'
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly clamps h to at most 1, adds byte r5+4, subtracts 2 and fails if negative. It then fails if
     h+b-2 is greater than or equal to the halfword at r2+0x1E.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B6E0' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -53,13 +53,13 @@ evidence:
   detail: The signed halfword at r5+0x14 must be above 0x14 and at most 0x80 for strb 0x23 to [r5]. Every other
     path stores 1.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The callers listed run it as a step before sprite setup, which is consistent with setting the object's
     first byte.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

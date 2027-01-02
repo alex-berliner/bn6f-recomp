@@ -10,7 +10,7 @@ evidence:
   detail: Its only listed caller is MapScriptCutsceneCmd_end_minigame_effect, a map script command that ends a minigame
     effect, which fits the name and the teardown work done here.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/scenario_effect_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'endMinigameEffectMaybe_8003a90' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
@@ -19,14 +19,14 @@ evidence:
     index a table at off_80039F8. If the entry's word at +4 is nonzero, it calls that handler with r1 = 0x10, r5
     = state base, and r7 = table entry.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/scenario_effect_state.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: After the optional handler, it calls ZeroFillByWord on the block pointer (r5, which the handler may change)
     with length 0x48, so the state block is cleared.
   refs:
-  - cport/src/game/asm00_1.c
-readable_c: cport/src/game/asm00_1.c
+  - cport/src/game/overworld/scenario_effect_state.c
+readable_c: cport/src/game/overworld/scenario_effect_state.c
 open_questions:
 - What the 0x48-byte state block holds, what the table entries at off_80039F8 are, and what the custom end handlers
   do for each minigame are not shown in this context.

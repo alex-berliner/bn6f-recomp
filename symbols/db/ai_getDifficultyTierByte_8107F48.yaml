@@ -24,13 +24,13 @@ evidence:
     unchanged. The word 0x10101414 is stored little-endian, giving the bytes 20, 20, 16, 16. sub_800FE28
     returns the table byte at the difficulty tier of the object in r5.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The function loads the address of dword_8107F58 into r0, calls sub_800FE28 and returns with
     its r0 unchanged.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107F48' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
     sub_800FE28 says it returns the table byte at the difficulty tier, and ai_initAttackState calls this
     function.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

@@ -22,7 +22,7 @@ evidence:
     bytes at r5+6 and r5+7, sets the entry flags at 0xC and 0xE, and then clears them again, which matches the comment
     that they are set on entry and cleared when applied.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The palette is chosen from byte 9 if EVENT_171C is set, otherwise from byte 8. A palette value of 0xFF
@@ -30,14 +30,14 @@ evidence:
     set it calls sprite_setAnimation with byte 2 of the record and then sprite_loadAnimationData. It ends by calling
     sprite_update.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battleObject_initFromParams_80A49B0 calls this during object setup right after loading the sprite, and
     ho_80A4984 dispatches to it from the overworld map object table. Both fit a routine that applies per-object
     event visuals on setup or update.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'event_80A4A08' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
 - method: runtime
@@ -79,7 +79,7 @@ evidence:
   - when: '1'
     then: calls(sprite_update) == 1
     round: 2
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_scenery.c
 open_questions:
 - What the state values 1 and 3 mean to the object, what the gate and entry flags represent in game terms, and what
   EVENT_171C tracks.

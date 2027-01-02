@@ -20,13 +20,13 @@ evidence:
   detail: 'r0 is passed unchanged to getTableEntryPtr32_802D064, which returns the address of one 0x20-byte
     entry of byte_203C4A0. mov r1, #0 then strb r1, [r0,#8] clears one byte of the returned entry.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 passes unchanged into getTableEntryPtr32_802D064. The code then stores a zero byte at offset
     8 of the returned pointer.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D144' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -34,7 +34,7 @@ evidence:
   detail: The confirmed callee returns the address of a 0x20-byte entry in byte_203C4A0. No callers are
     known, and nothing shown says what the byte at offset 8 means.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

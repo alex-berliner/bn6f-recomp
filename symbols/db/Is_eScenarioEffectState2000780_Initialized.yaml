@@ -10,13 +10,13 @@ evidence:
   detail: Loads the byte at eScenarioEffectState2000780 into r0, runs tst r0, r0, and returns with r1
     holding the state address. The Z flag is set when the byte is zero.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/scenario_effect_state.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: e_scenarioEffectStateIdIs uses it as a first check before comparing the effect ID, and CutsceneCmd_wait_if_scenario_effect_state_initialized
     uses it to decide whether a cutscene command should wait.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/scenario_effect_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Is_eScenarioEffectState2000780_Initialized'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/map_script_cutscene.s'
@@ -39,7 +39,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 1
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/overworld/scenario_effect_state.c
 open_questions:
 - What the flag byte means beyond zero and nonzero, since the context only says nonzero means initialized.
 sources:

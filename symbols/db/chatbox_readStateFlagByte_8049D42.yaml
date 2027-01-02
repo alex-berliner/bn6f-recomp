@@ -17,7 +17,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_8049D42
 - method: difftest
@@ -51,13 +51,13 @@ evidence:
   detail: Loads the byte at offset 2 of word_2001800, then runs tst r0, r0 so the caller can branch on it. It is
     a pure getter.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Callers include chatbox_closeFadeHandler_80499CE, which is gated on screen-fade state, and sub_804900C,
     which tears down the scene. The byte is read to decide the next step.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D42|chatbox_readStateFlagByte_8049D42' bn6f |
     grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s'
@@ -66,20 +66,20 @@ evidence:
   detail: The assembly loads word_2001800, does ldrb r0 from offset 2, then tst r0, r0, then returns. That is a
     plain read of the byte with the flags set from it.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D42' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: The readable C returns byte_2001802 and calls SET_FLAGS_NZ on it, which matches the assembly.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller scene_teardownAndSetNextState_804900C also reads this byte. So the block is shared beyond the
     chatbox, and the chatbox label is a guess. The function's read-and-return behaviour is still clear.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -109,7 +109,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8a6fba13
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/folder_name_scene.c
 coverage:
 - menus3
 open_questions:

@@ -22,7 +22,7 @@ evidence:
   detail: The assembly stores zero to ExtraVars+8, +0xc, +0x10 and +0x14. The C comment's range 0x08..0x17
     covers these four words, so the clearing matches the summary.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/haunted_candle_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E386' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -31,13 +31,13 @@ evidence:
     byte_810E174 with it. The result goes to offset 0x7c with strh, which matches 'loads a per-AI-version
     value into its 0x7c slot'.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/haunted_candle_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_810E1F0 reads the same byte_810E174 table for AttackDuration and adds 60 to the 0x7c value,
     so treating that value as a timer or duration is consistent with the nearby code.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/haunted_candle_ai.c
 open_questions:
 - Whether this is a one-time init or a reset on a state change, and what the 0x7c value controls, are
   not shown.

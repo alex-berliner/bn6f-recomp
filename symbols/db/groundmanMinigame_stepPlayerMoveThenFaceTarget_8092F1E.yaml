@@ -60,20 +60,20 @@ evidence:
   detail: The routine calls sub_8093258 every frame, and only when e_countdownExpired reports expiry does it run
     the snap path with grid index conversion and coordinate write.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The snap path computes a direction with groundmanMinigameGridDirBetween, sets the facing with SetOWPlayerFacingDirection,
     looks up an animation byte from a table by facing, and writes state 8 to [r5]. It returns 1 on the non-expired
     path.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The callees are all Groundman minigame grid, countdown, or overworld player helpers, which fits a Groundman
     minigame movement step.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F1E|groundmanMinigame_tickPlayerMoveAndFace_8092F1E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
@@ -85,13 +85,13 @@ evidence:
     to SetOWPlayerFacingDirection. The facing indexes byte_8092F5C for the fixed animation id, then strb 8 to [r5].
     loc_8092F54 does mov r0,#1 and is reached on both paths.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'sub_8093258 runs first on every call, then e_countdownExpired, and beq skips the rest straight to mov
     r0, #1. The C wrapper shows the branch is taken when the countdown result is 0, so the body runs on expiry.'
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F1E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
@@ -99,13 +99,13 @@ evidence:
   detail: The body converts the current grid index to map coordinates and writes them to the player. It then passes
     the grid index and ldr r1, [r7] to groundmanMinigameGridDirBetween and sets that facing.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The facing read back indexes byte_8092F5C to pick the fixed animation, and then 8 is stored with strb
     at [r5].
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

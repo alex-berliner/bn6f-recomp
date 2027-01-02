@@ -23,7 +23,7 @@ evidence:
     value (ldr r1, [r1, r0]). It then calls through the handler with mov lr, pc and bx r1. This is a table dispatch
     on the hit element.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103176' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,20 +31,20 @@ evidence:
   detail: The table off_8103188 has six .word entries. The first entry is sub_81031A0, which is the panel move handler,
     and the others are the step handlers listed as callees.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C passes hit_element in R0 and the handler address in R1 before the guest call, which matches the
     register setup in the assembly. The C also restores R7, which matches the pop of r7 in the assembly.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C divides the hit element by 4 to get the table index. The assembly uses the hit element directly
     as a byte offset. These agree only if HitElement is always a multiple of 4, so the index formula should be checked
     against the real values.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

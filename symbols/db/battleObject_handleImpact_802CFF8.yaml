@@ -17,7 +17,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-011328);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 63' --file inbox_farm_63.c battleObject_handleImpact_802CFF8
 - method: difftest
   date: '2026-10-11'
@@ -63,7 +63,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/battle_results.c
 coverage:
 - battle
 - battles1
@@ -104,7 +104,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eT1BattleObject0'
-  - 'r5: readable: handle_battle_object_impact(u32 battle_object) in cport/src/game/asm03_0_80299B6.c'
+  - 'r5: readable: handle_battle_object_impact(u32 battle_object) in cport/src/game/battle/battle_results.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

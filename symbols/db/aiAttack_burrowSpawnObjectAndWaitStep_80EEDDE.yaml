@@ -38,13 +38,13 @@ evidence:
     is decremented; if the result is negative, 8 is stored at HitElement, which is the offset of ai_attackStateUpdate
     in off_80EED68.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When AttackElement is 0, it passes InitFlag in r2 and Damage (a 32-bit load) plus AttackBoost in r6 to
     sub_80E8396. It then sets StepTimer to 0x1E and AttackElement to 4, so the spawn happens only once.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEDDE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -52,12 +52,12 @@ evidence:
   detail: Each call clears flag bit 0x02 and decrements StepTimer. When the result is negative it stores 8 in HitElement,
     which selects ai_attackStateUpdate in the table used by sub_80EED56.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It is the entry at offset 4 of off_80EED68, after ai_stepBurrowUndergroundAttack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

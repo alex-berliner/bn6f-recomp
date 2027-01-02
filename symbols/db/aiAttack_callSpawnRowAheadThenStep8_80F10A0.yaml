@@ -26,13 +26,13 @@ evidence:
     is not taken it does strh 8 to oAIAttackVars_HitElement. sub_80F1148 is described as spawning type
     195 objects on up to five panels ahead of r5 in its row.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first tick path stores 4 to AttackElement and 0x12 to CurAnim, calls sub_80F1148, calls
     PlaySoundEffect with 0xBA and stores 0x3C to StepTimer.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F10A0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The later path decrements StepTimer and writes 8 at HitElement when it expires. sub_80F1148
     (probable) is described as spawning objects along the row ahead, which supports the name.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 open_questions:
 - The field is labelled HitElement, but the caller sub_80F1056 is described as using it to index a jump
   table, so 8 may be a step offset rather than an element.

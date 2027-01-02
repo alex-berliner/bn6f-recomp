@@ -29,7 +29,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/actor_actions.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c UpdateBattleObjectSprite
 - method: difftest
   date: '2026-10-11'
@@ -67,7 +67,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/actor_actions.c
 coverage:
 - battles1
 - battles2
@@ -112,7 +112,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result r0:r1'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, struct eT1BattleObject5'
-  - 'r5: readable: update_battle_object_sprite(u32 obj) in cport/src/game/asm00_2_801B9E6.c'
+  - 'r5: readable: update_battle_object_sprite(u32 obj) in cport/src/game/battle/objects/diveman_attacks.c'
   - 'result: captures at exit: r0 int 0x25e4, 0x25f4, 0x2610, 0x2620'
   - 'model minimax/MiniMax-M3: Only r5 is in the upper bound; the result r0:r1 in the upper bound comes from callees
     and is not produced as this function''s own return.'

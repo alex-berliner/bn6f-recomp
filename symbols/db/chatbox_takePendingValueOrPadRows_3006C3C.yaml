@@ -35,13 +35,13 @@ evidence:
     loads byte +1 into r8, loops `cmp r5, r8` / `bge` around `bl chatbox_addOffsetToRow` with r1 = 0, then does
     `mov r3, #0`.'
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/text/glyph_renderer.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: '`ldr r1, [r4,#0x30]` and `tst` select the path. The nonzero path decrements p+0x30 and p+0x34, then loads
     p+0x2C into r0.'
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/text/glyph_renderer.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006C3C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
   detail: 'The zero path loads byte p+1 into r8 and loops with `cmp r5, r8` and `bge`, calling chatbox_addOffsetToRow
     with r1 = 0. It then does `mov r3, #0`.'
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/text/glyph_renderer.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

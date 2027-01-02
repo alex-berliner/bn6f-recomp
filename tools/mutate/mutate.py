@@ -203,7 +203,7 @@ def cmd_catalog(_args) -> None:
     units = funcindex.lifted_units(LIFTED)
     covered = route_coverage(units)
     entries = []
-    for path in sorted(glob.glob(os.path.join(GAME, "*.c"))):
+    for path in sorted(glob.glob(os.path.join(GAME, "**/*.c"), recursive=True)):
         cf = csrc.parse(path)
         for fn in cf.functions.values():
             if not fn.is_next:
@@ -216,7 +216,7 @@ def cmd_catalog(_args) -> None:
                     sites[e.cls] += 1
             size = (unit.hi - unit.lo) // 2 if unit and unit.hi - unit.lo < funcindex.BOGUS_SPAN else 0   # halfwords (THUMB instructions)
             entries.append({
-                "name": fn.name, "file": os.path.basename(path), "part": fn.part,
+                "name": fn.name, "file": os.path.relpath(path, GAME), "part": fn.part,
                 "address": f"{unit.lo:08x}" if unit else None, "halfwords": size, "band": size_band(size),
                 "lines": cf.line_of(fn.body_close) - cf.line_of(fn.start) + 1,
                 "owned": sorted(owned), "sites": dict(sites),
@@ -776,7 +776,7 @@ def cmd_reanchor(args) -> None:
     old_plan = read_json(os.path.join(args.old_out, "plan.json"))
     tested = {r["id"] for r in read_jsonl(os.path.join(args.old_out, "results.jsonl")) if r["status"] == "tested"}
     old_files: dict[str, csrc.CFile] = {}
-    new_files = {os.path.basename(path): csrc.parse(path) for path in sorted(glob.glob(os.path.join(GAME, "*.c")))}
+    new_files = {os.path.relpath(path, GAME): csrc.parse(path) for path in sorted(glob.glob(os.path.join(GAME, "**/*.c"), recursive=True))}
     readable = {n for cf in new_files.values() for n, f in cf.functions.items() if f.is_next}
     kept, why = [], collections.Counter()
     for c in old_plan["candidates"]:

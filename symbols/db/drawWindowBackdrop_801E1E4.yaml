@@ -35,7 +35,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c
     sub_801E1E4
 - method: difftest
@@ -71,13 +71,13 @@ evidence:
     tile table. Otherwise it calls dispatch_801DACC with flag 0x400 and uses the full-width table. Both
     paths call CopyBackgroundTiles with a 2-row block, then set bit 0x100 through flagSetBits_eStruct2035280_801BEB8.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called from dispatch_801DA48, which dispatches routines by bit mask. This fits a routine
     that draws a window backdrop when requested.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E1E4|drawWindowBackdrop_801E1E4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -98,7 +98,7 @@ changes:
   what: rename sub_801E1E4 -> drawWindowBackdrop_801E1E4
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud_panels.c
 coverage:
 - battles1
 - battles2
@@ -143,7 +143,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 7 calls, struct eStruct2035280'
-  - 'r5: readable: draw_window_backdrop(u32 self) in cport/src/game/asm00_2_801B9E6.c'
+  - 'r5: readable: draw_window_backdrop(u32 self) in cport/src/game/battle/hud_panels.c'
   - 'result: captures at exit: r0 int 0x100'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge

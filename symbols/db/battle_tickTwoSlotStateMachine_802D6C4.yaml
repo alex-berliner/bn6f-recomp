@@ -26,7 +26,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-011328);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/auto_player.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 63' --file inbox_farm_63.c
     sub_802D6C4
 - method: difftest
@@ -61,7 +61,7 @@ evidence:
   detail: battle_stepIntroPhase polls this routine during the per-frame pre-battle intro step, so it is
     a battle-phase tick.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/auto_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D6C4|battle_tickTwoSlotStateMachine_802D6C4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
@@ -71,20 +71,20 @@ evidence:
     and sets the gate to 4. Otherwise it polls both children and clears the status byte at +4 when both
     report done. It returns the status byte at +4.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/auto_player.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The routine calls sub_802DD1E and sub_802DD10 for the kick-off pass and sub_802DD4A for polling,
     which matches a start-then-wait state machine over two child objects.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/auto_player.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The readable C matches the assembly branch for branch. Gate 0 runs sub_802DD1E on the pointers
     at +8 and +0xC, calls sub_802DD10 on a nonzero result, and stores 4 to +3. Any other gate value polls
     with sub_802DD4A and stores 0 to +4 when both return zero. The function returns the byte at +4.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/auto_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D6C4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -93,13 +93,13 @@ evidence:
     runs in practice, and the kick-off pass only sets the gate to 4. The meaning still holds, but the
     kick-off does less than its structure suggests.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/auto_player.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller battle_stepIntroPhase polls this state machine once per frame, which fits the polling
     branch that returns the state byte.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/auto_player.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0_80299B6.c
@@ -125,7 +125,7 @@ changes:
   what: rename sub_802D6C4 -> battle_tickTwoSlotStateMachine_802D6C4
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/ai/auto_player.c
 coverage:
 - battles1
 - battles2

@@ -22,7 +22,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/screen_effects.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_804C074
 - method: difftest
@@ -57,7 +57,7 @@ evidence:
     handler, and off_8083FBC is the literal pool word that points to it. That places it in the chatbox dispatch
     path.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/screen_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C074|chatbox_clearEventAndRenderFlag_804C074'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat21.s'
@@ -66,7 +66,7 @@ evidence:
   detail: It calls ClearEventFlagFromImmediate with flag 4 and bit 0xFE, then reads the render info pointer from
     the toolkit, ANDs the 16-bit flags with ~0x400, and writes them back.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/screen_effects.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -88,7 +88,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/battle/screen_effects.c
 coverage:
 - story5
 - story6

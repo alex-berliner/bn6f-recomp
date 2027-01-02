@@ -35,7 +35,7 @@ evidence:
   detail: Its only listed caller is sub_802721C, which hands it the hand state and then continues the shuffle sequence.
     Its sibling sub_802983C is the final step that writes the shuffled list back, which fits a two-step shuffle.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029788|customScreen_buildShuffledChipList_8029788'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -45,7 +45,7 @@ evidence:
     at +7, or bit 0 set at +4. It also honors the excluded slot from BattleState +0x44 and +0x45, then calls ShuffleHwordList_SecondaryRNG
     on the buffer in two segments. The active-chip lookup goes through getLocOfActiveChips_8027E1C.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

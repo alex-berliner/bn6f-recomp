@@ -23,13 +23,13 @@ evidence:
   detail: 'r3 = eOWPlayerObject. r1 = r3 + 0x90, then str 0 to [r1, #0x24], which is offset 0xB4. add
     r3, #0xC8; add r0, #1; cmp r0, #1; blt. r0 starts at 0, so the body runs once.'
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_lists.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r3 is eOWPlayerObject and the store goes to r3+0x90+0x24, which is +0xB4. r0 starts at 0 and
     the loop repeats only while r0 is below 1, so it runs once.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_lists.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8003C7A' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: No callers are found, and the C comment marks the routine as unreachable dead code. The jump
     table entries listed as callees come after the function's literal pool, and the body makes no calls.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_lists.c
 open_questions:
 - The context does not show what the word at +0xB4 holds. No caller is found, and the code is marked unreachable.
 sources:

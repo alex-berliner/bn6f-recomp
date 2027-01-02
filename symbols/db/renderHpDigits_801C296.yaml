@@ -53,7 +53,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-101418);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 76' --file inbox_farm_76.c renderHpDigits_801C296
 - method: difftest
   date: '2026-10-11'
@@ -99,7 +99,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud.c
 coverage:
 - battle
 - battles1
@@ -147,9 +147,9 @@ signature:
   - 'contract (lifter, refined): may read r4 r7; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r4 r7'
   - 'r4: captures: 40 calls, ram byte_203EB50, byte_203EB60+0x4, byte_203EB60+0x18'
-  - 'r4: readable: render_hp_digits(u32 r4) in cport/src/game/asm00_2_801B9E6.c'
+  - 'r4: readable: render_hp_digits(u32 r4) in cport/src/game/battle/hud.c'
   - 'r7: captures: 40 calls, ram end_file_3007B00+0x2a8'
-  - 'r7: readable: render_hp_digits(u32 r7) in cport/src/game/asm00_2_801B9E6.c'
+  - 'r7: readable: render_hp_digits(u32 r7) in cport/src/game/battle/hud.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

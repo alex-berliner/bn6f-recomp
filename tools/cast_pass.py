@@ -359,7 +359,7 @@ def file_parts(game: Path = GAME) -> dict[str, tuple[str, str, str]]:
     """Part NAME -> (file name, the file's text before its first part, the part's text from its header line to the
     next header, trailing space removed)."""
     out = {}
-    for path in sorted(game.glob("*.c")):
+    for path in sorted(game.rglob("*.c")):
         text = cformat.read(path)
         marks = list(PART_HEADER.finditer(text))
         for i, m in enumerate(marks):

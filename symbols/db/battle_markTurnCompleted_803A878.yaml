@@ -19,7 +19,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_803A878
 - method: difftest
@@ -53,7 +53,7 @@ evidence:
   detail: battle_tryConfirmAction finishes a confirmed command with this routine, and menuSelectElement_803AE98
     also reaches it on a menu select. Both fit an end-of-turn step.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A878|battle_markTurnCompleted_803A878' bn6f |
     grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
@@ -62,7 +62,7 @@ evidence:
   detail: The routine sets the turn-acted byte at +0x1F to 1, clears the command byte at +0x1D, and sets the state
     byte at +0x02 to 4. It has no callees.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -84,7 +84,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/chip_choice_scene.c
 coverage:
 - menus3
 open_questions:

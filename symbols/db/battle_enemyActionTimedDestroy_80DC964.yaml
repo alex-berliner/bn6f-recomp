@@ -25,13 +25,13 @@ evidence:
     is loaded, decremented and stored. If the result is not greater than 0, CUR_STATE_DESTROY is stored
     as a word to CurStateActionPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bass_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When PhaseInitialized is zero the code stores CurAnim 1, Timer 5 and PhaseInitialized 4, then
     falls through to the decrement.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bass_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC964' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: Timer is decremented on every call. When the result is not greater than zero, CUR_STATE_DESTROY
     is written to the whole state, action and phase word. The readable C matches.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bass_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

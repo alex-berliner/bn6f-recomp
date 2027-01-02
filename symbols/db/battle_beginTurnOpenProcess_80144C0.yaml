@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c battle_beginTurnOpenProcess_80144C0
 - method: difftest
   date: '2026-10-08'
@@ -77,7 +77,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 3e7dd5f6
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/navi_status.c
 coverage:
 - battle
 - battles1

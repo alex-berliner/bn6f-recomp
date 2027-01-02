@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
     10 more bn6f files)' --file leaves_farm_1.c sub_80342DC
 - method: difftest
@@ -61,13 +61,13 @@ evidence:
   detail: The function stores the constant 4 into the byte at [r5] and returns r0 = 4 with nonzero flags, with no
     other work.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: ho_jackIn_80341B6 is the jack-in cutscene step dispatcher that reads a step byte to choose a handler,
     so this helper most likely advances that step to phase 4.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80342DC|ho_jackIn_setStepPhase4_80342DC' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_0.s'
@@ -76,18 +76,18 @@ evidence:
   detail: 'mov r0, #4 then strb r0, [r5], followed by pop {pc}. The only referrer is ho_jackIn_80341B6, described
     as the jack-in cutscene step dispatcher.'
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r0, #4; strb r0, [r5]; pop {pc}. The only listed referrer is the jack-in cutscene step dispatcher
     ho_jackIn_80341B6.'
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is mov r0,#4 then strb r0,[r5], with nothing else besides push and pop.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80342DC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_0.s'
 - method: caller-analysis
@@ -95,7 +95,7 @@ evidence:
   detail: The jack-in dispatcher refers to it, which supports the jackIn prefix. What the value 4 means and what
     structure r5 points to are not shown, including the claim that it is a target object's state field.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -170,7 +170,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_0.c
+readable_c: cport/src/game/overworld/jack_in.c
 coverage:
 - maps
 - menus2

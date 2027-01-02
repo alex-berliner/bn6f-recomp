@@ -24,7 +24,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c sub_8006366
 - method: difftest
   date: '2026-10-11'
@@ -58,19 +58,19 @@ evidence:
   detail: The routine reads a counter, step, and end counter from the fade entry, subtracts step from the counter
     with a floor at zero, and stores it back.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: While the counter is above the end value, it builds a grey colour from the counter and calls sub_8002378
     twice, once per palette slot at base +0x12 and +0x13. Otherwise it calls screenFade_StopAndFreePalettes_8006330.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: resetGameStateToOpening_8005F84 refers to it, which is consistent with a per-frame fade driver in the
     main scene loop.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006366|screenFade_advanceAndRepaint_8006366' bn6f
     | grep -v '// symdb:'
   result: '19 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -95,7 +95,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/engine/screen_fade.c
 coverage:
 - battle
 - battles1
@@ -140,7 +140,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eScreenFade'
-  - 'r5: readable: screen_fade_update(u32 fade) in cport/src/game/asm00_1_8005C04.c'
+  - 'r5: readable: screen_fade_update(u32 fade) in cport/src/game/engine/screen_fade.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

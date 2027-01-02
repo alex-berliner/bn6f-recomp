@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_8119F88
 - method: difftest
@@ -56,7 +56,7 @@ evidence:
     redraws chip text, so both are places where tile slots get reset or reassigned. The function fits as a cleanup
     step before reloading graphics.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119F88|object_clearVramTileBlocks_8119F88' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
@@ -65,7 +65,7 @@ evidence:
   detail: The function reads the resource id at object+5, looks up two tile block indexes in a table, scales them
     by 32, and calls ZeroFillByEightWords with 0xA00 and 0x780 byte sizes.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32_8119438.c
@@ -87,7 +87,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/status_and_library_sprites.c
 coverage:
 - story2
 open_questions:

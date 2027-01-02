@@ -25,12 +25,12 @@ evidence:
   detail: The whole body is str r1, [r0,#oBattleObject_ExtraVars+0x10] followed by mov pc, lr. battle_spawnObjectIllusion
     is the one listed caller.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The body is a single str r1, [r0, ExtraVars+0x10] followed by a return.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3428' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The only listed caller is battle_spawnObjectIllusion. The context does not show what the stored
     value means.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 open_questions:
 - The context does not show what the value means or what later reads this word.
 sources:

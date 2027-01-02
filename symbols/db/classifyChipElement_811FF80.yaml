@@ -20,7 +20,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261012-121941);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 28' --file inbox_farm_old_28.c
     sub_811FF80
 - method: difftest
@@ -54,20 +54,20 @@ evidence:
   detail: It fetches the chip record with getChip8021DA8, tests flag 0x10 at chip+9 to return category
     1, then tests flag 0x02 and returns category 5 when it is clear.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: For the secondary class it reads the 16-bit value at chip+0x1A, returns it directly if it is
     0x3E7 or less, and otherwise calls getChipScaleOrRaw to get a rescaled value.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called by battle_buildChipPackFromFolderEntries_811FCB8, which fills a chip pack from
     folder entries, and by buildChipSearchTable_811FE7C, which builds a chip index table. Both uses fit
     a chip category lookup.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811FF80|classifyChipElement_811FF80' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
@@ -88,7 +88,7 @@ changes:
   what: rename sub_811FF80 -> classifyChipElement_811FF80
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/menu/chip_folder_data.c
 coverage:
 - battles1
 - battles2

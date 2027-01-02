@@ -23,7 +23,7 @@ evidence:
   detail: The assembly compares ExtraVars+8 with 2, stores 1 there on a match, and returns. This is the 2-to-1 special
     case in the existing summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE9A4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,19 +32,19 @@ evidence:
     r1. The table holds battleResetObjectToAppearingPhase at offset 0 and battle_objTimedCollisionTick at offset
     4, which matches the C comment.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: 'The C wrapper sets R0 to the phase offset and R1 to the handler before the call, as the assembly does.
     The callee summaries fit: battleResetObjectToAppearingPhase sets phase 4 and battle_objTimedCollisionTick keeps
     the collision region active.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: loc_80CE9B2 is only a local branch label inside this function, so it is not a separate callee.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

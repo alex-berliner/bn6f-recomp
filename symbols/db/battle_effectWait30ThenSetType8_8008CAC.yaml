@@ -28,13 +28,13 @@ evidence:
     #1; strh; bgt skips the final write. Otherwise mov r0, #8; strh r0, [r5,#2], which covers bytes +2
     and +3. The caller battle_effectStepByType dispatches on the byte at [r5,#2].'
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly arms a 30 count when [r5,#3] is 0, decrements [r5,#8] on each call, and does strh
     8 to [r5,#2] when bgt is not taken.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008CAC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
     [r5,#2] and tail-calls the handler. This supports reading +2 as an effect type byte. loc_8008CBC is
     only a local branch label.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 open_questions:
 - The context does not show what the handler selected by type value 8 does, or what the effect looks like
   in game.

@@ -34,14 +34,14 @@ evidence:
     are called. After that CurAnim = 4, PanelParamFlags2 = 0, ScratchPointerOrPanel = 0 and StepTimer
     = 4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: With AttackElement zero it sets it to 4, calls object_canMove and then PanelChooseCallback.
     On success it stores FuturePanelX and FuturePanelY, calls object_reservePanel and object_setFlag1
     with CANNOT_SLIDE, sets CurAnim 4, clears two words and sets StepTimer 4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB230' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,13 +50,13 @@ evidence:
     With AttackElement nonzero it decrements StepTimer and writes HitElement 4 once the timer is no longer
     positive.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: ai_attackHandlerDispatch refers to it and is described as jumping through a handler table by
     HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 open_questions:
 - The contents of off_80FB218 are not shown, so the handlers behind steps 4 and 0x14 are unknown here.
   What CurAnim 4 looks like is not shown.

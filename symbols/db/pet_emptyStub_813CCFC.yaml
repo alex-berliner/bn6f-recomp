@@ -24,12 +24,12 @@ evidence:
   detail: The whole body is `push {lr}` then `pop {pc}`. It has no other loads, stores or calls. pet_processPETNaviStatSlots_813CBCC
     refers to it, which is why the name uses the pet_ prefix.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The whole body is push {lr} then pop {pc}. It has no callees and changes no memory.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CCFC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: pet_processPETNaviStatSlots_813CBCC refers to it, which supports the pet_ prefix. The readable
     C marks it as unreachable dead code, and the context does not show it being run.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - The context does not show which table slot or slots point to this routine.
 sources:

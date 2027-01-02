@@ -27,14 +27,14 @@ evidence:
     battle_highlightTwoTilesAhead when bit 2 of the incremented SubStepIndex is set. ChargeCycles reaching 0 replays
     0xC6 and reloads 0x10. StepTimer reaching 0 stores 0x18 to HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_strikes.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When the phase byte at AttackElement is 0, it stores 4 there and 0x46 in CurAnim, plays 0xC6, calls sub_80E8A2A
     with r4=0xB53 and r6=r7+0x30, then sets StepTimer from AttackBoost2, ChargeCycles to 0x10 and SubStepIndex to
     0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_strikes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104694' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: 'Later calls increment SubStepIndex and skip the highlight when bit 2 is set (lsr #3 then bcs). ChargeCycles
     reloads 0x10 and replays 0xC6, and HitElement gets 0x18 when StepTimer reaches 0.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_strikes.c
 open_questions:
 - What the object spawned by sub_80E8A2A is, and what r4=0xB53 and r6=r7+0x30 mean to it.
 sources:

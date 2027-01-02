@@ -26,13 +26,13 @@ evidence:
   detail: ldr r0, [r5,#oBattleObject_RelatedObject2Ptr], tst r0, r0, beq loc_80F2C92. When the pointer
     is non-zero, bl battle_EndObjectCurrentAnim_80C44D2 runs with it in r0, then b loc_80F2C92.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It loads oBattleObject_RelatedObject2Ptr into r0, tests it, and calls battle_EndObjectCurrentAnim_80C44D2
     only when it is not zero.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2C82' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: Both paths branch to loc_80F2C92. Its code is not shown, so what happens after the branch is
     not covered by this meaning. The C treats it as the body of sub_80F2C90, which it states is an assumption.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 open_questions:
 - The code at loc_80F2C92 is not shown. The C rewrite assumes it is the body of sub_80F2C90 after its
   push.

@@ -11,17 +11,17 @@ evidence:
     and uses it as an index into the pointer table pt_8067D60. It then calls SpawnObjectsFromList with that list
     pointer as the only meaningful argument.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: AquariumComp_EnterMapGroup calls this function, so it runs as part of the map-enter sequence. The callee
     SpawnObjectsFromList is described as spawning every object of a list of spawn entries, which matches the call.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'AquariumComp_SpawnMapObjectsForMap' bn6f | grep -v '//
     symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/AquariumComp/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The table shows only three entries in the context, so the full number of Aquarium Comp maps and the exact contents
   of each spawn list are not known.

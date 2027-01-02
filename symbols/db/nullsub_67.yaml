@@ -22,20 +22,20 @@ evidence:
   date: '2026-12-19'
   detail: The assembly is a single instruction, mov pc, lr, so the routine only returns to its caller.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_67' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/MrWeatherComp/loader.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: The readable C body is empty and only calls RETURN_TO_CALLER, which matches the assembly.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller, MrWeatherComp_UnkFunction_806a1b4, refers to this routine through its per-map handler table,
     but the context does not show which maps use it.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

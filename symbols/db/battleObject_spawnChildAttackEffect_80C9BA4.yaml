@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_hockey.c
   reproduce: git log -1 --format=%h -S'Next sub_80C9BA4(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -19,13 +19,13 @@ evidence:
     Y and element into the child, copies the parent's AllianceAndDirectionFlip halfword, and stores the damage word
     in r6.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_hockey.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller ai_attackPeriodicSpawnStep spawns the attack effect at a timer step, which fits a child effect
     object created for an attacking parent.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_hockey.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C9BA4|battleObject_spawnChildAttackEffect_80C9BA4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -56,7 +56,7 @@ evidence:
     then: after(BattleObject(result(object_spawnType3, 5)).Damage) in [r0 & 0xFFFF, r1 & 0xFFFF, r2 & 0xFFFF, r3
       & 0xFFFF, r4 & 0xFFFF, r6 & 0xFFFF, r7 & 0xFFFF]
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/air_hockey.c
 open_questions:
 - The name of object id 0x2E and whether it is always an attack effect are not stated in the context; the name relies
   on the caller's description.

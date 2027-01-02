@@ -24,12 +24,12 @@ evidence:
   date: '2026-12-22'
   detail: push {r4-r7,lr}; sub sp,sp,#4; str r1,[sp]; b loc_8136712. The only listed caller is submenu_updateScroll.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is exactly push {r4-r7,lr}, sub sp #4, str r1 to [sp], then b loc_8136712.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81366F4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The caller submenu_updateScroll supports the submenu prefix. loc_8136712 is not in the context,
     so what happens after the branch is not shown.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 open_questions:
 - loc_8136712 is not in the context, so what the shared code does with the stored r1 is not shown.
 sources:

@@ -27,12 +27,12 @@ evidence:
   date: '2026-12-23'
   detail: The whole body is push {lr}; pop {pc}. object_syncSpriteWithRelated refers to it.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/dark_mech_object.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The whole body is push {lr} followed by pop {pc}, with no other loads, stores or calls.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/dark_mech_object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C006E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: object_syncSpriteWithRelated refers to it. It is described as dispatching to per-action handlers,
     so this may be an empty handler slot, but the context does not show the table.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/dark_mech_object.c
 open_questions:
 - The context does not show how object_syncSpriteWithRelated uses the reference, for example which action
   index it stands for.

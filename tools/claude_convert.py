@@ -44,8 +44,8 @@ rungs tried in order (the first that passes ends it): the farm's first prompt, t
 reply's code through farm.test (captured calls, random inputs, register and leftover checks), one repair
 round with farm.REPAIR when it fails. Files: build-claude-convert/NAME/{prompt.txt, MODEL.attemptN.c,
 MODEL.reportN.txt, usage.jsonl, result.json} (ignored build output). `install` assembles the passed
-functions into the inbox file cport/src/game/inbox_claude.c, lays them out into the files of their bn6f
-sources (tools/layout.py), and deletes the inbox. The static sweeps (tools/gate.py, tools/abi/preserves.py,
+functions into the inbox file cport/src/game/inbox_claude.c, lays them out into the files of tools/layout.tsv
+(tools/layout.py), and deletes the inbox. The static sweeps (tools/gate.py, tools/abi/preserves.py,
 tools/abi/leftovers.py) and the route suite run afterwards, as for any commit.
 
 Tests use cport/build-wf-host/difftest (CLAUDE_CONVERT_DIFFTEST overrides; build-host's is stale).
@@ -1068,7 +1068,7 @@ def tree_preserves(codes: dict[str, str]) -> dict[str, str]:
     with tempfile.TemporaryDirectory() as d:
         new = Path(d) / "zz_candidates.c"
         new.write_text("\n\n".join(f"/* ── {n} ── */\n{farm.finished(n, c)}" for n, c in codes.items()) + "\n")
-        an = preserves.Analyzer(preserves.Source([*sorted(map(str, GAME.glob("*.c"))), str(new)]),
+        an = preserves.Analyzer(preserves.Source([*sorted(map(str, GAME.rglob("*.c"))), str(new)]),
                                 preserves.Originals(farm.leftover_contracts(), leftovers.DEFAULT_GRAPH))
         # a part's other entry points too: loc_80126EA of somethingWriteChipParams_80126E4 (2026-12-23)
         owner = {e: n for n, c in codes.items() for e in [n, *re.findall(r"^Next (\w+)\(void\)", c, re.M)]}

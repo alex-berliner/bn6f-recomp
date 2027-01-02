@@ -26,14 +26,14 @@ evidence:
     5 in r7. At loc_80E7FAA, a zero Param2 leads to CurAction = 0x10 and strh 0 to CurPhaseAndPhaseInitialized.
     A nonzero Param2 changes nothing more.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls battle_spawnObject45WithState only when PhaseInitialized is 0, then stores
     4 there. It passes panel X and Y, element, alliance, Params, RelatedObject1Ptr, the damage word plus
     Z16Save, and the address of object offset 5.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7F80' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,13 +41,13 @@ evidence:
   detail: Param2 is read on every call. Only when it is 0 are CurAction set to 0x10 and the phase halfword
     cleared, so the object stays in this action while Param2 is nonzero.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only referrer is battleObject_snakeArmStepAction. The context does not show what object
     type 0x45 is, so calling the child a snake arm object is not shown by this code.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 open_questions:
 - The context does not show what the spawned type 0x45 object is, what it does with the address object+5,
   or who clears Param2. Only the caller's name links this to the snake arm.

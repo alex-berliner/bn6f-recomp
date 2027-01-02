@@ -17,14 +17,14 @@ evidence:
     the current X. Otherwise it adds the X step in r4, checks the new column with object_isValidPanel, and repeats
     while the panel is valid. It returns 0 when the walk leaves the board. The starting panel is checked too.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its fifteen callers include object_findNearestPanelAheadFiltered, battle_spawnObjectBBOnFilteredFrontPanel,
     and object_pickFilteredPanelFacingOrRandom. These all look for a panel in front of an object that matches a
     filter, which is the search this function performs.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getFirstPanelInDirectionFiltered' bn6f | grep
     -v '// symdb:'
   result: '18 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s'
@@ -57,7 +57,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/panel_search.c
 open_questions:
 - The role of the sub_80E025E, sub_80E698E, and sub_80F61B6 callers, which have no descriptions yet.
 sources:

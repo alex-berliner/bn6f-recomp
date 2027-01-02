@@ -43,13 +43,13 @@ evidence:
     add XVelocity to X, call object_clearCollisionRegion if the collision flags match an alliance-indexed mask,
     call object_setCollisionRegion(1) when PanelX changes, and at timer end play sound 0xE5 and write 0x14.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first tick sets XVelocity to the front direction times 0x120000. StepTimer is 0x280000 times the columns
     ahead (6 - PanelX, or PanelX - 1 for the other alliance), divided by 0x120000.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA81E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -57,13 +57,13 @@ evidence:
   detail: Later ticks add XVelocity to X and recompute panels and collision panels. They clear the collision region
     on certain collision flags and set it to 1 again when PanelX changes.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When StepTimer runs out it plays sound 0xE5 and stores 0x14 with strh at oAIAttackVars_HitElement. The
     write of 0x18 after the branch is never reached.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

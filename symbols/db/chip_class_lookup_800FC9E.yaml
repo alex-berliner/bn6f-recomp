@@ -19,7 +19,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (5 attempt(s), run convert-20261011-000854);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 47' --file inbox_farm_47.c chip_class_lookup_800FC9E
 - method: difftest
   date: '2026-10-11'
@@ -65,7 +65,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/player_chip_use.c
 coverage:
 - battle
 - battles1
@@ -117,9 +117,9 @@ signature:
   - 'contract (lifter, refined): may read r0 r1; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1'
   - 'r0: captures: 16 calls, int 0x0'
-  - 'r0: readable: chip_class_lookup(u32 class) in cport/src/game/asm00_2.c'
+  - 'r0: readable: chip_class_lookup(u32 class) in cport/src/game/battle/player_chip_use.c'
   - 'r1: captures: 16 calls, int 0x0'
-  - 'r1: readable: chip_class_lookup(u32 code) in cport/src/game/asm00_2.c'
+  - 'r1: readable: chip_class_lookup(u32 code) in cport/src/game/battle/player_chip_use.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

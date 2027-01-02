@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 0cfcd2565; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
   reproduce: git log -1 --format=%h -S'Next sub_802B15C(' -- cport/src/game
   result: 0cfcd2565
 - method: caller-analysis
@@ -28,7 +28,7 @@ evidence:
   detail: battlePickTwoGridItems is a battle item-selection submenu that tracks a selected cell, and it calls this
     function, which fits a list-row highlight.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B15C|battle_drawListRowMarker_802B15C' bn6f |
     grep -v '// symdb:'
   result: '10 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -37,7 +37,7 @@ evidence:
   detail: The code reads an entry byte at list plus a field offset, returns early on 0xFF, compares the entry against
     a scroll top at offset 0x24 and a five-row window, then queues four OAM pieces at rows of 16 pixels each.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -56,7 +56,7 @@ evidence:
     then: arg(battleObject_queueOamFromTableRow_811FAF4, 0) == 0xC000F + (u8(r5 + r0) - u16(r5 + 0x24)) * 16 and
       any_arg(battleObject_queueOamFromTableRow_811FAF4, 0, 0x4E001B + (u8(r5 + r0) - u16(r5 + 0x24)) * 16)
     round: 2
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/target_placement_screen.c
 open_questions:
 - The exact meaning of the marker sprite and the list type are not given in the context.
 sources:

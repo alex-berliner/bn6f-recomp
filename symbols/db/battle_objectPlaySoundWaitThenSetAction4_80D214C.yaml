@@ -26,13 +26,13 @@ evidence:
     #0x1e` to Timer. Otherwise: `sub r0, #1`, `strh` to Timer, `bge` returns. When the old value was 0
     it writes 4 to CurAction and 0 to CurPhaseAndPhaseInitialized.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When CurPhase is 0, it stores 4 to CurPhase, calls PlaySoundEffect with 0x94 and stores 0x1E
     to Timer.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D214C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
   detail: Otherwise it stores Timer minus 1 and returns on bge. Only an old value of 0 falls through to
     set CurAction to 4 and clear the halfword at CurPhase.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: battle_objectHitCollisionUpdate only refers to it. The code does not show that sound 0x94 is
     a hit sound.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

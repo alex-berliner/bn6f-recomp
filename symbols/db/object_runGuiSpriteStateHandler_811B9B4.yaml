@@ -35,13 +35,13 @@ evidence:
   detail: ldrb r1,[r5,#8]; ldr r0,[r0,r1] from off_811B9C8; mov lr, pc; bx r0. r6 is loaded from off_811B9D4,
     which holds unk_2037780. The function has no bounds check on the byte.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r6 to unk_2037780, reads byte [r5,#8], loads the word at off_811B9C8 plus
     that byte and calls it with bx. There is no bounds check.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B9B4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
   detail: The table holds the three named handlers. They initialize a GUI sprite, update state and sprite,
     and clear sprite scale, which supports the GUI sprite wording.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

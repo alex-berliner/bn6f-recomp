@@ -25,13 +25,13 @@ evidence:
     Both calls pass PanelX, PanelY, Element, r3=0, r4=0x0A050101, r6=DamageAndStaminaDamageCounterDisabler
     and r7=3.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Param1 == 1 branches straight to the object_spawnDimmingCollisionRegion call. Otherwise object_spawnCollisionRegion
     runs first, and beq returns early if Z is set.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6D3E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: Both calls take PanelX, PanelY, Element and the damage word from the object in r5, with the
     constants 0x0A050101 and 3.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
 open_questions:
 - The context does not show what the Z flag from object_spawnCollisionRegion means, or what 0x0A050101
   and 3 encode.

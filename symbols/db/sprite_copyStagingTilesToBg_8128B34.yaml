@@ -29,7 +29,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261011-232534);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 21' --file inbox_farm_old_21.c
     sub_8128B34
 - method: difftest
@@ -63,13 +63,13 @@ evidence:
   detail: The function loads fixed arguments (position 4,3, block 2, size 0x17 by 8) and the SpriteStagingTileIds
     pointer, then tail-calls CopyBackgroundTiles. It does no other work.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called from sub_8128750, which initialises a screen, and from sub_81287B4, a battle scene step dispatcher.
     Both fit a step that uploads prepared tile data to the background.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128B34|sprite_copyStagingTilesToBg_8128B34' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
@@ -98,7 +98,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/key_item_menu.c
 coverage:
 - menus3
 open_questions:

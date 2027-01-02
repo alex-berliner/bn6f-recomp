@@ -634,7 +634,7 @@ def part_owners(names: set[str], game: Path | None = None) -> set[str]:
     """NAMES, each other entry point replaced by the function whose part it is in: the gate names loc_80126EA, the batch
     knows somethingWriteChipParams_80126E4 (2026-12-23: the batch would have stopped there)."""
     owner = {}
-    for f in (game or GAME_DIR).glob("*.c"):
+    for f in (game or GAME_DIR).rglob("*.c"):
         for part in re.split(r"^(?=/\* ── \w+ ── \*/$)", cformat.read(f), flags=re.M)[1:]:
             head = re.match(r"/\* ── (\w+)", part)[1]
             owner |= {e: head for e in re.findall(r"^Next (\w+)\(void\)", part, re.M)}
@@ -644,7 +644,7 @@ def part_owners(names: set[str], game: Path | None = None) -> set[str]:
 def reached(name: str, depth: int) -> set[str]:
     """The functions NAME's readable C calls by GUEST_CALL, and theirs, DEPTH calls deep."""
     bodies: dict[str, str] = {}
-    for f in GAME_DIR.glob("*.c"):
+    for f in GAME_DIR.rglob("*.c"):
         text = cformat.read(f)
         for m in re.finditer(r"^/\* ── (\w+) ── \*/$", text, re.M):
             end = text.find("/* ── ", m.end())
@@ -684,7 +684,7 @@ def take_out(bad: list[str], why: dict[str, str], batch: list[str], blocked: str
         reinstall(callers, blocked)
 
 
-COMPILE_LINE = re.compile(r"^src/game/([\w.]+\.c):(\d+):\d+: (error|note): (.*)$", re.M)
+COMPILE_LINE = re.compile(r"^src/game/([\w./]+\.c):(\d+):\d+: (error|note): (.*)$", re.M)
 
 
 def compile_errors(cport: Path = ROOT / "cport") -> dict[str, str]:
@@ -698,14 +698,14 @@ def compile_errors(cport: Path = ROOT / "cport") -> dict[str, str]:
     env = dict(os.environ, PATH=f"{Path.home()}/arm13/usr/bin:{os.environ['PATH']}")
 
     def one(f: Path) -> str:
-        r = subprocess.run(["arm-none-eabi-gcc", *flags, f"src/game/{f.name}"], cwd=cport, env=env,
+        r = subprocess.run(["arm-none-eabi-gcc", *flags, f"src/game/{f.relative_to(cport / 'src/game')}"], cwd=cport, env=env,
                            capture_output=True, text=True, timeout=600)
         if r.returncode and not COMPILE_LINE.search(r.stderr):
             raise Stop(f"{f.name} does not compile: {r.stderr[-600:]}")
         return r.stderr if r.returncode else ""
 
     with cf.ThreadPoolExecutor(8) as ex:
-        text = "".join(ex.map(one, sorted((cport / "src/game").glob("*.c"))))
+        text = "".join(ex.map(one, sorted((cport / "src/game").rglob("*.c"))))
     out: dict[str, str] = {}
     error = ""
     for file, line, kind, msg in COMPILE_LINE.findall(text):
@@ -1039,7 +1039,7 @@ def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str
     paths = []
     for line in sh("git status --porcelain").stdout.splitlines():
         f = line[3:].strip().strip('"')
-        if f.startswith(GAME + "/") and os.path.basename(f) not in blocked.split(","):
+        if f.startswith(GAME + "/") and f[len(GAME) + 1:] not in blocked.split(","):
             paths.append(f)
     for hf in ("cport/include/bn6f_structs.h", "cport/include/typed_calls.h", "cport/bn6f_globals.ld"):       # tools/header_sync.py's output
         if sh(["git", "status", "--porcelain", "--", hf]).stdout.strip():

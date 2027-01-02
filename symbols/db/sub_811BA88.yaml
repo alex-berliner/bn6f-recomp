@@ -25,21 +25,21 @@ evidence:
     later beq tests on r6 fall through. strb r4,[r5]; mov r0,#6; strb r0,[r5,#0xc]; then bl sprite_disableAlpha,
     sprite_zeroColorShader, sprite_setPaletteFromObject and sub_811BB64.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'r4 = 1. chatbox_mask_eFlags2009F38(0x80) with bne, the cmp #0xC, the tst of the sum and the cmp with
     [r6,#0x1e] all skip mov r4,#0x23. strb r4,[r5]; mov r0,#6; strb r0,[r5,#0xc]. bl sprite_disableAlpha, sprite_zeroColorShader,
     sprite_setPaletteFromObject, sub_811BB64 in that order.'
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: mov r4,#1, then bne after chatbox_mask_eFlags2009F38(0x80) and the three beq tests all skip mov r4,#0x23.
     strb r4,[r5] stores the result. mov r0,#6 and strb r0,[r5,#0xc], then bl sprite_disableAlpha, sprite_zeroColorShader,
     sprite_setPaletteFromObject and sub_811BB64.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'r4 starts as 1 and becomes 0x23 only if all branches to loc_811BAAC fall through: chatbox_mask_eFlags2009F38(0x80)
@@ -47,7 +47,7 @@ evidence:
     It then calls sprite_disableAlpha, sprite_zeroColorShader, sprite_setPaletteFromObject and sub_811BB64 in that
     order.'
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity types 0x20/0x27

@@ -28,13 +28,13 @@ evidence:
     sub_80CFCD6 spawns type 3 object 0x5A and stores r7 in its ExtraVars. The referrer is object_customScreenRunAction,
     and the C comment says the code is excluded as unreachable.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r7 = r5 + 5 is passed to sub_80CFCD6, which stores r7 in the spawned type 3 object. Then 1 is
     written through r7, Timer gets 0x3C and PhaseInitialized gets 4.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E47F8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,13 +42,13 @@ evidence:
   detail: While Param2 is not 0 it just returns. When it is 0, CurAction becomes 0xC and the phase halfword
     becomes 0. This function never counts Timer down.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: object_customScreenRunAction refers to it, and the readable C comment says the coverage list
     marks it unreachable.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 open_questions:
 - The context does not show what clears Param2, presumably the spawned object, or what reads Timer.
 sources:

@@ -25,14 +25,14 @@ evidence:
     tst r3, r3; bne keeps it, otherwise r2 = oBattleState_AliveOpponentActors. ldr r2, [r0,r2]; pop {r0,r1,pc} restores
     r0 and r1, so the loaded word is left in r2.'
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'ldr r0, [r0,#oToolkit_BattleStatePtr] with r0 = r10. cmp r2, #0; bne keeps the given offset. Otherwise
     r2 = oBattleState_AlivePlayerActors, and it is replaced by oBattleState_AliveOpponentActors only when tst r3,
     r3 gives zero. ldr r2, [r0,r2]; pop {r0,r1,pc} restores r0 and r1, so the value comes back in r2.'
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred

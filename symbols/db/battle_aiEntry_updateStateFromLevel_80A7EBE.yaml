@@ -17,7 +17,7 @@ evidence:
   detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
   reproduce: git log -1 --format=%h -S'Next sub_80A7EBE(' -- cport/src/game
   result: ea6a29c6
 - method: caller-analysis
@@ -25,7 +25,7 @@ evidence:
   detail: battle_dispatchAIActionByAction_80A7E4C routes in-battle AI objects to per-frame action handlers, and
     this routine updates per-action AI state at the start of one of those handlers.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7EBE|battle_aiEntry_updateStateFromLevel_80A7EBE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -35,14 +35,14 @@ evidence:
     writes 0 to entry+6, otherwise it writes 8. In both cases it clears the byte at owner+9, which is the action
     byte that the dispatcher reads.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The assembly loads the level byte from [r7,#2] and branches on a signed compare with zero. The positive
     branch stores 0 to [r7,#6], and the other branch stores 8 there. Both branches then clear [r5,#9], so the owner
     clear happens after the state write in each path.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7EBE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: caller-analysis
@@ -50,7 +50,7 @@ evidence:
   detail: The C matches this order and these offsets. The caller battle_dispatchAIActionByAction_80A7E4C is a confirmed
     dispatcher that routes on the byte at [object+9], which fits this function clearing that same byte.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -74,7 +74,7 @@ evidence:
   - when: '1'
     then: stores() <= 2 and unchanged(u8(r7 + 2))
     round: 2
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_effects.c
 open_questions:
 - The meaning of the level byte, the values 0 and 8 at entry+6, and the owner byte is not described in the context.
   The callee loc_80A7ED0 is only a local branch label, not a separate function.

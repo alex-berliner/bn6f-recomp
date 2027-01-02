@@ -37,7 +37,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (3 attempt(s), run convert-20261010-235203);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 45' --file inbox_farm_45.c
     bg_writeTileIdRow_80018E0
 - method: difftest
@@ -80,7 +80,7 @@ changes:
   what: rename sub_80018E0 -> bg_writeTileIdRow_80018E0
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/engine/background.c
 coverage:
 - battle
 - battles1

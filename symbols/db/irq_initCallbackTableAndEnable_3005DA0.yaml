@@ -28,13 +28,13 @@ evidence:
     loc_3005DB2 copies one word per pass from off_3005CA0 to iInterruptCallbackTable until the count reaches 0xe.
     `strh r1, [r0]` stores 0x2005 to InterruptEnableRegister. These are bits 0, 2 and 13.'
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls sub_3005E18, writes 0 to IME, loops 14 times copying words from off_3005CA0 to iInterruptCallbackTable,
     writes 0x2005 to IE and writes 1 to IME.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005DA0' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/start.s'
 - method: caller-analysis
@@ -42,12 +42,12 @@ evidence:
   detail: 0x2005 is bits 0, 2 and 13, which are VBlank, VCount and Game Pak. The table contents are not shown, so
     their role as callbacks rests on the destination symbol name.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: entryRomInit_800023C is listed as referring to this function, which is consistent with a setup routine.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

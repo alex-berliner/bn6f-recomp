@@ -22,20 +22,20 @@ evidence:
   detail: object_getFrontDirection is added to PanelX; r1 = PanelY; r2 = oAIAttackVars_HitElementFlags;
     r6 = oAIAttackVars_Damage; then bl object_spawnCollisionRegion. The only listed caller is battle_aiAttackQuakeState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is object_getFrontDirection plus PanelX and r1 is PanelY. r2 is the InitFlag byte, r3 is
     0, r4 is 0x6050A01, r6 is the Damage word and r7 is 3 at the call to object_spawnCollisionRegion.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB81E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only listed caller is battle_aiAttackQuakeState, which supports the Quake part of the name.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 open_questions:
 - The meaning of the constants 0x06050A01 and 3, and of the InitFlag byte as the callee's r2, is not shown.
 sources:

@@ -47,7 +47,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053938);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file
     inbox_farm_old_5.c sub_811A6DC
 - method: difftest
@@ -82,7 +82,7 @@ evidence:
     dispatches submenu input to the action handler for the current selection, which fits a button lookup
     by index.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6DC|navCustButtonFromIndex_811A6DC'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm32.s'
@@ -91,7 +91,7 @@ evidence:
   detail: When the index is 2 and bit 1 of the unit flag byte at +0x1B is clear, the index is bumped to
     3. The result is then read from the four-byte table at 0x0811A700 and passed to sub_811A718.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on menus3 (first executed at game frame 8883; null deterministic): return:0:
@@ -114,20 +114,20 @@ evidence:
     the substituted case. The table word is 0x302F1A19. submenu_dispatchInputAction_811A640 refers to
     this function.'
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'cmp r1, #2, then ldrb r2, [r7,#0x1b] and tst r2, #2. When the bit is clear, add r2, r1, #1
     and ldrb r0, [r4,r2] read entry 3. Both paths reach bl sub_811A718, and r1 is never written. The table
     is .word 0x302F1A19. The only referrer is submenu_dispatchInputAction_811A640.'
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When r1 is 2 and tst of the byte at [r7,#0x1b] with 2 gives zero, the code loads the byte at
     index r1+1. All other paths load the byte at index r1.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6DC' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -135,7 +135,7 @@ evidence:
   detail: r1 is never written, so sub_811A718 still receives 2 when byte 3 is chosen. The word 0x302F1A19
     gives bytes 0x19, 0x1A, 0x2F, 0x30.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c
@@ -169,7 +169,7 @@ changes:
   what: rename sub_811A6DC -> submenu_call811A718WithTableByte_811A6DC
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/link_menu_sprites.c
 coverage:
 - menus3
 related:

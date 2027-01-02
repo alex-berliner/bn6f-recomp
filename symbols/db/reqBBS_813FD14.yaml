@@ -20,20 +20,20 @@ evidence:
   detail: 'The first part is the same counter step as reqBBS_813FC8C: it adds 8 while below 0x40, mirrors the high
     nibble, and sets the GUI byte to 0x1B.'
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It tests chatbox_mask_eFlags2009F38(8). When the bit is clear it calls only reqBBS_813F8F0 and returns.
     When the bit is set it calls chatbox_8040818 and reqBBS_813FE54, writes the same state values as reqBBS_813FC8C
     (0x14, 6, 0xF7, 4, 0x40), then calls reqBBS_813F8F0 and reqBBS_813FEB0.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is reqBBS_subsystemCotnrol, the same caller as reqBBS_813FC8C. Both sit in the
     same state handler, and this one skips the text script step.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813FD14' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: runtime
@@ -72,7 +72,7 @@ evidence:
   - when: '1'
     then: out(r0) == 0
     round: 2
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - Which game condition selects this variant over reqBBS_813FC8C, and what the request states and flag bit 8 mean.
 sources:

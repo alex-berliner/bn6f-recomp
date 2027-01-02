@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261011-000425);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 46' --file inbox_farm_46.c battle_applyXMoveAndCheckDestroy_80CAE94
 - method: difftest
   date: '2026-10-11'

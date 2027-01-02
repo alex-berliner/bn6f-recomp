@@ -17,7 +17,7 @@ evidence:
   detail: ai_killrEyeStep and ai_killrEyeAttackFinish both call this routine, and ai_killrEyeAttackFinish
     picks the next attack via RNG, which matches a re-roll of the panel pick between attacks.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/killer_eye_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810BDF4|ai_killrEyeRefreshPanelPick_810BDF4'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,7 +27,7 @@ evidence:
     GetRNG, and stores a random entry from a row table into the random panel pick byte. It then clears
     CurAnim and zeroes the AI step timer.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/killer_eye_ai.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

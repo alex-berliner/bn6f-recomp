@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-002400);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 52' --file inbox_farm_52.c t4_0x30_80E3B70
 - method: difftest
   date: '2026-10-11'
@@ -59,7 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/cursors_and_followers.c
 coverage:
 - battles2
 - battlesweep
@@ -98,7 +98,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, struct eT4BattleObject0'
-  - 'r5: readable: battle_object_state_dispatch_and_update(u32 battle_obj) in cport/src/game/asm31_80E0F02.c'
+  - 'r5: readable: battle_object_state_dispatch_and_update(u32 battle_obj) in cport/src/game/battle/objects/cursors_and_followers.c'
   - 'model minimax/MiniMax-M3: Upper bound already equals lower bound (r5 only); r0/r1 are set up from r5 fields
     immediately, not arguments.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

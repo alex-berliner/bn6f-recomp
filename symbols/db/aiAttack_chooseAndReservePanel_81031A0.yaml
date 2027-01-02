@@ -39,13 +39,13 @@ evidence:
     unconditionally. strh #4 to oAIAttackVars_HitElement. The caller aiAttack_dispatchHitElementStep_8103176
     uses that byte to pick a handler.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A zero result from object_canMove or a zero X from the callback at PanelChooseCallback branches
     to loc_81031E0, which clears HasMoved and calls object_exitAttackState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81031A0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -54,7 +54,7 @@ evidence:
     then sets CurAnim 4, StepTimer 3, HasMoved 1 and the halfword 4 at HitElement. The result of the reservation
     is not checked.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

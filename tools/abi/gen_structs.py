@@ -513,7 +513,7 @@ def source_files(game: str | None = None) -> list[str]:
     generated headers); GAME replaces cport/src/game."""
     files = []
     for d in ("src/game", "src/gba", "src/runtime"):
-        files += glob.glob(os.path.join(game if (game and d == "src/game") else os.path.join(ROOT, "cport", d), "*.c"))
+        files += glob.glob(os.path.join(game if (game and d == "src/game") else os.path.join(ROOT, "cport", d), "**/*.c"), recursive=True)
     files += [f for f in glob.glob(os.path.join(ROOT, "cport", "include", "*.h"))
               if os.path.basename(f) not in ("bn6f_structs.h", "bn6f_syms.h", "bn6f_equates.h", "lifted.h")]
     return files
@@ -993,8 +993,8 @@ def local_types(names: set[str]) -> set[str]:
     found: set[str] = set()
     for sub in ("src/game", "src/runtime", "src/gba", "include"):
         d = os.path.join(ROOT, "cport", sub)
-        for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
-            if not f.endswith((".c", ".h")) or f == "bn6f_structs.h":
+        for f in sorted(glob.glob("**/*.[ch]", root_dir=d, recursive=True)):
+            if f == "bn6f_structs.h":
                 continue
             text = open(os.path.join(d, f), errors="replace").read()
             for m in re.finditer(r"^(?:typedef\s+)?struct\s+(\w+)\s*\{|^\}\s*(\w+)\s*;", text, re.M):

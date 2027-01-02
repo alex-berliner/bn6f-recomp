@@ -28,13 +28,13 @@ evidence:
   detail: 'mov r0, #3; bl reqBBS_81409D0, which returns a random number in 0..n-1 for n in r0. add r0,
     #0x2f; strb r0, [r5, #4]; mov r0, #0. r5 is saved and restored by push and pop.'
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly calls reqBBS_81409D0 with 3, adds 0x2F, stores the byte at [r5+4], and sets r0
     to 0.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086DE8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The confirmed callee returns a random number in 0..n-1. The readable C comment calling this
     a BBS state request is misleading.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - No callers are known, so what r5 points to and what the values 0x2F to 0x31 select are not shown.
 sources:

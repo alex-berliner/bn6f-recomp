@@ -35,13 +35,13 @@ evidence:
     off_8143168. The loop advances r4 by 8 and exits when ldrb [r4] is zero. str 0 to unk_2011EA0 + 4*n,
     then ClearEventFlag(0x16F1 + n - 1). The two lists hold first bytes 2 and 12, and 1.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The area index selects a pointer from off_8143168. The loop reads byte n, stores 0 at unk_2011EA0
     + n*4, calls ClearEventFlag(0x16F1 + n - 1) and advances by 8.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814312C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm24.s, bn6f/asm/asm37_1.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
   detail: The two lists hold first bytes 2 and 0xC for area 0, and 1 for area 1. The code does not check
     for the 0xFF index that the area function can return.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

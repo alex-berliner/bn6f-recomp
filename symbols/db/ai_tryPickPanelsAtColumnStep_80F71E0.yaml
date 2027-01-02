@@ -42,13 +42,13 @@ evidence:
     are 3,4,5 for alliance 0 and 4,3,2 for alliance 1. r0 = byte_80F722C[AiDifficultyTier*3 + step] goes into ai_pickRandomMatchingPanels.
     TimerOrCycles is then incremented and r4 = 1 is returned in r0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It compares byte_80F7220[alliance*3 + step] with PanelX, giving columns 3, 4, 5 for alliance 0 and 4,
     3, 2 for alliance 1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F71E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -56,7 +56,7 @@ evidence:
   detail: On a match it passes byte_80F722C[tier*3 + step] to ai_pickRandomMatchingPanels, increments TimerOrCycles
     and returns 1. The caller slides an attack object across panels, which fits a check made at set columns.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_2.c, installed by recomp d7d53ba2; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
   reproduce: git log -1 --format=%h -S'Next sub_804CC58(' -- cport/src/game
   result: d7d53ba2
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: beastSp_startTransformSequence calls this routine as part of the beast SP transform sequence,
     so the beastSp prefix fits.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804CC58|beastSp_stopGfxAnimAndSetState_804CC58'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -28,8 +28,8 @@ evidence:
     animation and tears down its palette transform. It then loads the Unk2009740 pointer from the toolkit
     and stores 0x0C and 0x10 at offsets 2 and 3.
   refs:
-  - cport/src/game/asm03_2.c
-readable_c: cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
+readable_c: cport/src/game/battle/fullscreen_backgrounds.c
 open_questions:
 - The meaning of the 0x0C and 0x10 state values and of slot 3 is not stated in the context.
 sources:

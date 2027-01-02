@@ -28,13 +28,13 @@ evidence:
     mov lr, pc; bx r4 calls the address from offset 1. add r7, #9; mov r0, #1 follows the call. The C comment says
     the native function can change the script cursor in r7.'
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: ReadMapScriptWord is called with r6 = 5 and the result is moved to r0. It is then called with r6 = 1,
     and the code does bx r4 with lr set, so it calls that address with the argument in r0.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_call_native_function' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
@@ -43,13 +43,13 @@ evidence:
   detail: 'After the call the code does add r7, #9 and mov r0, #1. The readable C keeps any change the native function
     makes to r7 before adding 9.'
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The ReadMapScriptWord meaning says it advances the cursor. The offsets 1 and 5 and the explicit add of
     9 suggest r7 is not moved by these reads, so that neighbour wording may be worth checking.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
 open_questions:
 - No callers or referrers are shown, so which functions scripts call this way is unknown.
 sources:

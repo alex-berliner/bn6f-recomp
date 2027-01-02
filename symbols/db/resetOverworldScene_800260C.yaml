@@ -20,7 +20,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (5 attempt(s), run convert-20261011-000854);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/palette_transforms.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 47' --file inbox_farm_47.c
     resetOverworldScene_800260C
 - method: difftest
@@ -63,7 +63,7 @@ changes:
   what: rename copy_800260C -> resetOverworldScene_800260C
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/engine/palette_transforms.c
 coverage:
 - battle
 - battles1

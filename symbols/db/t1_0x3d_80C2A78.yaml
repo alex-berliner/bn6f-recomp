@@ -30,7 +30,7 @@ evidence:
   detail: The assembly sets r7 to 0x60 plus the object address with mov and add, which matches the sub-block at
     offset 0x60 in the summary.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x3d_80C2A78' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,13 +38,13 @@ evidence:
   detail: CurState is loaded as a byte and used as an offset into the three-entry table JumpTable80C2A8C. The entries
     are the init, run-action and despawn handlers, matching the three callees.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The function itself does no sprite update or other work beyond the dispatch, so 'router' is an accurate
     description.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

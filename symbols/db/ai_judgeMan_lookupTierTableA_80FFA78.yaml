@@ -36,7 +36,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-142756);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80FFA78
 - method: difftest
   date: '2026-10-20'
@@ -69,13 +69,13 @@ evidence:
   detail: The function loads the address of the constant word 0x0C101216 (bytes 0x16, 0x12, 0x10, 0x0C) and tail-calls
     sub_800FE28 with the caller's r5, returning its r0 unchanged.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80FF904 is the JudgeMan AI step that calls this wrapper, and sub_800FE28 is proposed as a lookup into
     the AI difficulty tier table, so this is a table read for that AI.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFA78|ai_judgeMan_lookupTierTableA_80FFA78' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -84,21 +84,21 @@ evidence:
   detail: The assembly loads the address of dword_80FFA88 into r0, passes r5 through unchanged, calls sub_800FE28,
     and pops pc. It does nothing else, so this is a pure wrapper.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFA78' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
   detail: The C returns the r0 of the call to sub_800FE28, which matches the assembly.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The word 'Tier' in the name depends on the hypothesis that sub_800FE28 reads a difficulty tier table.
     This function alone does not show that. The callee description also refers to an index, but these functions
     pass a table pointer and r5, not an index.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -162,7 +162,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c2b402b7
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/judgeman_ai.c
 coverage:
 - battlesweep
 - beastsp

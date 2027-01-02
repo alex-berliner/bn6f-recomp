@@ -11,19 +11,19 @@ evidence:
     table at off_807AAC4. The routine is called with mov lr, pc and bx r7, and r4 to r7 are saved and restored around
     the call. This is a standard per-map dispatch.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: All three table entries point to nullsub_81, nullsub_82 and nullsub_83. The first two have empty bodies,
     and the third has no readable C, so in this dump the dispatch does nothing for any map.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The caller sub_80343B0 is a world-map animation routine that refers to this function, but the context
     does not show how it uses it.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SkyACDCArea_UnkFunction_807aaac' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/SkyACDCArea/loader.s'
 - method: runtime
@@ -52,7 +52,7 @@ evidence:
   - when: GameState.MapNumber == 1
     then: calls(nullsub_82) == 1
     round: 2
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_internet.c
 open_questions:
 - The name keeps the placeholder Unk prefix. It is unknown whether the three map routines were meant to do real
   work in the original game or were left as stubs, and what they would do if they were filled in.

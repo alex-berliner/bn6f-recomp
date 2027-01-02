@@ -25,13 +25,13 @@ evidence:
   detail: mov r0,#0 followed by strb r0,[r6,#oAIState_ScriptId] is the only memory write apart from the
     push of lr. r0 still holds 0 at pop {pc}. ai_runScriptStepAttack refers to this routine.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/navi_ai_common.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly moves 0 into r0, stores it with strb at r6 + oAIState_ScriptId and returns. The
     C does the same and sets the flags from the 0 result.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/navi_ai_common.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2A16' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: ai_runScriptStepAttack refers to this function. The context does not show how it uses it or
     what a script id of 0 causes.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/navi_ai_common.c
 open_questions:
 - The context does not show what a ScriptId of 0 causes, or how ai_runScriptStepAttack uses this reference.
 sources:

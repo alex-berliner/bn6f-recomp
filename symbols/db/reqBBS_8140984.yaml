@@ -13,7 +13,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-101418);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 76' --file inbox_farm_76.c reqBBS_8140984
 - method: difftest
   date: '2026-10-11'
@@ -51,7 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 coverage:
 - battle
 - battles1

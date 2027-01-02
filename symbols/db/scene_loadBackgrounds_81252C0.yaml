@@ -19,7 +19,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
     sub_81252C0
 - method: difftest
@@ -53,19 +53,19 @@ evidence:
   detail: Calls call_sub_3005EBA twice to blank tile-block slots 2 and 3, then calls CopyBackgroundTiles
     to copy the fixed tilemap from eTextScript201BA20 and the scene tilemap from eTextScript201BF20.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Derives the scene tileset index as [scene + 0x74] minus 0x95, which means the tilemap choice
     depends on the per-scene state.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Called by battle_init_8124B5C during battle setup and by battle_runTransition_8125444 during
     transitions, which matches a routine that loads the battle background.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81252C0|scene_loadBackgrounds_81252C0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
@@ -86,7 +86,7 @@ changes:
   what: rename sub_81252C0 -> scene_loadBackgrounds_81252C0
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/library_menu.c
 coverage:
 - maps
 - story2
@@ -115,7 +115,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: load_scene_backgrounds(u32 scene_ptr) in cport/src/game/asm33.c'
+  - 'r5: readable: load_scene_backgrounds(u32 scene_ptr) in cport/src/game/menu/library_menu.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

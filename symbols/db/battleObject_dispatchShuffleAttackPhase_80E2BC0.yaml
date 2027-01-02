@@ -21,13 +21,13 @@ evidence:
   detail: ldrb r0, CurPhase; ldr r1, [off_80E2BD4, r0]; bx r1 with lr set to return here. off_80E2BD4 holds battle_initShuffleQuad,
     sub_80E2C08 and sub_80E2C70, in that order.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads CurPhase, reads the word at off_80E2BD4 plus that offset, and calls it with bx. The
     table holds exactly these three functions.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2BC0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: The C header says the project marks this function as unreachable dead code. The meaning therefore rests
     on the code alone.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 open_questions:
 - The readable C says the function is marked unreachable in Falzar (symbols/coverage-exclude.tsv). The assembly
   given does not show this.

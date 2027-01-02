@@ -22,13 +22,13 @@ evidence:
     applies the layer effect to owner+0xC, then calls sprite_setPriority_8002E14 and sprite_update in
     sequence.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_weather.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: battle_weatherCompDispatch_80A92B8 and boss_updateStateByStoryFlags_80A931C both call this function
     as a per-frame sprite refresh step, which fits a routine that re-applies layer and priority each frame.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_weather.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9360|ow_sprite_refreshLayerAndPriority_80A9360'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'

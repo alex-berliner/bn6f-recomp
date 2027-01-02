@@ -33,13 +33,13 @@ evidence:
     clears the list entry, collision region and reserve at FuturePanelX/Y, clears header flag 0x02 and
     stores CUR_STATE_DESTROY.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/risky_honey_and_air_raid.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly tests Flags2 against 0x8000 and then 0x300000. It branches to the sound and effect
     path, the call with r0 = 6, or the blink step, where 0 jumps straight to the return.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/risky_honey_and_air_raid.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D36CE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,7 +47,7 @@ evidence:
   detail: The shared tail at loc_80D3720 calls the event dispatch, list clear and collision clear, releases
     the future panel, clears bit 0x02 of the header flags and stores CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/risky_honey_and_air_raid.c
 open_questions:
 - What ObjectFlags2 bits 0x8000 and 0x300000 stand for, and what the two effect parameters look like in
   game.

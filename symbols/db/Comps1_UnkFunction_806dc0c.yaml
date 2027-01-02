@@ -11,20 +11,20 @@ evidence:
     0x8F. It then reads the map number, multiplies it by 4, and calls the handler at that index of off_806DC38 with
     r0 and r1 passed through.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Most of the 16 handler entries are nullsub_70, so only a few maps run real code. The specific handlers
     are sub_806DC7A, sub_806DC98 and sub_806DCB6.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee sub_806DCB6 is described as clearing flag 8E and setting flag 8F. sub_806DC7A is described
     the same way. This function does the opposite, which makes the flag direction the main uncertainty. The one
     listed caller is sub_80343B0, a world-map animation routine.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps1_UnkFunction_806dc0c' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Comps1/loader.s'
 - method: runtime
@@ -44,7 +44,7 @@ evidence:
     120
   result: 'return:0: oam@9713 x118, palette@9715 x116, vram_bg@9713 x118, vram_obj@9713 x118, display_io@9712 x864,
     sound_io@9712 x144, screen@56 x59'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The flag direction conflicts with the descriptions of sub_806DC7A and sub_806DCB6, so either those descriptions
   or this reading may be wrong. The purpose of the flags 0x8E and 0x8F, and what sub_806DC98 does, are not shown

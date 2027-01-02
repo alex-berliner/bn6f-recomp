@@ -23,7 +23,7 @@ evidence:
   detail: The assembly sets AttackElement to 4 and copies the halfword AttackDuration into StepTimer on
     the first call. This matches the C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100BA6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,13 +32,13 @@ evidence:
     The C writes AI_ATTACK_STEP_HIT, and the macro value is not shown, so the match to 0x18 is assumed
     rather than checked.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The probable caller aiAttack_runHitElementStepHandler_8100A2C dispatches on HitElement, which
     fits a duration-wait step in the attack chain.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 open_questions:
 - It is unclear whether hit element 0x18 is a real strike or a follow-up step, and what the duration is
   used for.

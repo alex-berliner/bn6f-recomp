@@ -45,7 +45,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c sub_813BEA8
 - method: difftest
   date: '2026-10-12'
@@ -80,7 +80,7 @@ evidence:
     the board and placed programs. This function is one of those steps and updates the bug counters at offsets 0xB
     and 0xC.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BEA8|battle_naviCustCountDistinctColours_813BEA8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
@@ -90,7 +90,7 @@ evidence:
     and appends each new value to the buffer. If more than four distinct values are found, it adds 1 to counter
     0xB for exactly five, or 2 to counter 0xC for more.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm37_0.c
@@ -116,7 +116,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm37_0.c
+readable_c: cport/src/game/menu/navicust_board.c
 coverage:
 - battle
 - battles1

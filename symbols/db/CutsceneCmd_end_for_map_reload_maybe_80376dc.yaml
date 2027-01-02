@@ -27,13 +27,13 @@ evidence:
   detail: 'movflag EVENT_1741; bl TestEventFlagFromImmediate; bne .eventActive skips the bl reloadCurNaviStatBoosts_813c3ac
     when the flag is set. Both paths reach bl cutscene_end_8036ED4, then mov r0, #0 and pop {pc}.'
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: After testing EVENT_1741, bne skips the reload when the flag is set. Both paths then call cutscene_end_8036ED4
     and set r0 to 0.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_end_for_map_reload_maybe_80376dc' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
@@ -42,7 +42,7 @@ evidence:
   detail: The confirmed callees cover the flag test, the navi HP heal or clamp and the cutscene end. Nothing shown
     here establishes the map reload purpose or the command number beyond the source comment.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
 open_questions:
 - The context does not show what sets event flag 0x1741. The command number 0x01 and the map reload purpose come
   only from a source comment and the label.

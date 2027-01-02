@@ -30,7 +30,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-231243);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 4' --file leaves_farm_4.c object_getAllianceDirection
 - method: difftest
   date: '2026-10-08'
@@ -71,7 +71,7 @@ changes:
   what: moved from cport/src/game/leaves_farm_4.c to cport/src/game/object.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/object_basics.c
 coverage:
 - battle
 - battles1

@@ -19,7 +19,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/spoutman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80C6EE0(' -- cport/src/game
   result: ea6a29c6
 - method: assembly-reading
@@ -28,14 +28,14 @@ evidence:
     a counter-disabler value and a link pointer to the source object into the new object. It also copies the source's
     AllianceAndDirectionFlip and sets OBJECT_FLAG_LINKED in the new object's flags.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/spoutman_attacks.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_runColumnAttackPhase is an attack phase handler that fires a column-wide attack, and sub_80F7DBA
     works on the battle object and AI attack variables. Both fit a routine that places an attack object on a panel
     and links it to the attacker.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/spoutman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C6EE0|battle_spawnLinkedObjectOnPanel_80C6EE0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -70,7 +70,7 @@ evidence:
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Flags) & 0x10 == 0x10
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/spoutman_attacks.c
 open_questions:
 - The exact gameplay role of the type-0x17 object is not stated in the context, so the name only covers the spawn
   and linking behavior.

@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
     10 more bn6f files)' --file leaves_farm_1.c ClearCutsceneFlag
 - method: difftest
@@ -58,7 +58,7 @@ evidence:
     V (and nz). It now sets only C (1 for a shift count of 32, 0 for 1-31 and above 32, untouched for 0), as the
     lsl does; V is left as the caller had it.'
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
   reproduce: 'python3 tools/abi/preserves.py --function ClearCutsceneFlag   # reports nothing; before the fix it
     reported v'
 - method: difftest
@@ -96,7 +96,7 @@ changes:
   what: readable C fixed to leave v as the original does (tools/abi/preserves.py)
   where: cport/src/game/map_script_cutscene.c (uncommitted)
   tool: by hand (Claude)
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/cutscene_script.c
 coverage:
 - battle
 - battles1

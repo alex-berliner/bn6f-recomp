@@ -24,13 +24,13 @@ evidence:
     str r6 to DamageAndStaminaDamageCounterDisabler and str r7 to ChipID. mov r0, r5 after the spawn sets
     the flags, and beq skips all the stores when the object is 0.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0-r2 and r5 are pushed before the spawn and popped into r1-r3 and r5 after it. The strb instructions
     then store the entry r0, r1 and r2 as PanelX, PanelY and Element.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E49A2' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,13 +38,13 @@ evidence:
   detail: The code stores r5 as RelatedObject1Ptr, copies the parent's AllianceAndDirectionFlip, and stores
     r6 and r7 as the damage word and ChipID. All of this is skipped when the spawn returns 0.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only listed referrer is a reference from battle_clearPhaseFlagByte4_802CCAE, which shows
     nothing about this function's use.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 open_questions:
 - What object id 0x3B is. No direct call to this routine is shown; the one referrer is listed only as
   'refers to'.

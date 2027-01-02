@@ -22,13 +22,13 @@ evidence:
     it decrements StepTimer. When the result is not above 0, it stores 0 in CurAnim and calls object_exitAttackState.
     sub_80F070E is the caller that dispatches to it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first pass stores 4 in the started flag and 0x1E in StepTimer. Later passes decrement the
     timer and return while it stays above zero.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0754' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: On expiry it writes 0 to CurAnim and calls object_exitAttackState. The readable C notes this
     is Gregar code that no Falzar player runs.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
 open_questions:
 - The C file marks this as Gregar-only code that no Falzar player runs. The context does not show which
   attack uses it.

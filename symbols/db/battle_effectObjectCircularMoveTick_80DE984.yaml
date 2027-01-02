@@ -25,7 +25,7 @@ evidence:
     and math_sinTable with ldrsh, then adds the results to ExtraVars to write oBattleObject_X and oBattleObject_YFraction.
     This matches the circular placement in the C.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE984' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,20 +34,20 @@ evidence:
     comes from a table indexed by Param2 with values 0x380 and 0x280, which matches the summary's timer
     advance and the C comment on turn direction and speed selection.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: It decrements oBattleObject_Timer2 by one and returns that value, which matches the Timer2 countdown
     in the summary. The radius multiplier appears in the assembly only as a placeholder literal (0x0),
     so the 0xA000 radius in the C cannot be checked from this listing alone.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its caller battle_updateTimedEffectObject is a per-frame update for a short-lived battle effect,
     which fits the effect-object role.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
 open_questions:
 - The exact visual effect produced and the purpose of the fixed table values 0x380 and 0x280 are not stated
   in the context.

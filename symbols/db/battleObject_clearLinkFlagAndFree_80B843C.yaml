@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B843C(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -24,13 +24,13 @@ evidence:
   detail: It reads a pointer from the object's extra variables, writes 0 to the byte it points to, and
     then tail-calls object_freeMemory on the object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its caller t1_0x1_80B8210 is a per-state dispatcher for battle objects, and the callee object_freeMemory
     releases the object's slot, so this is the removal path.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B843C|battleObject_clearLinkFlagAndFree_80B843C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -61,7 +61,7 @@ evidence:
   - when: BattleObject(r5).Flags & 1
     then: changed(BattleObject(r5).Flags) and (after(BattleObject(r5).Flags) & 1) == 0
     round: 3
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/colonel_chip.c
 open_questions:
 - What the linked byte means for its owner is not given in the context. The name assumes it is a link
   flag.

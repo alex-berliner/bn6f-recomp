@@ -33,7 +33,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-004614);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 58' --file inbox_farm_58.c
     handleDriveOutEvents_803522E
 - method: difftest
@@ -75,7 +75,7 @@ changes:
   what: rename sub_803522E -> handleDriveOutEvents_803522E
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_0.c
+readable_c: cport/src/game/overworld/map_events.c
 coverage:
 - menus2
 - story4

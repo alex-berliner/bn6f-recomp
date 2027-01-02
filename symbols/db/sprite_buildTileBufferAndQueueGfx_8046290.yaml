@@ -19,7 +19,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_2.c, installed by recomp d7d53ba2; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
   reproduce: git log -1 --format=%h -S'Next sub_8046290(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
@@ -28,13 +28,13 @@ evidence:
     It copies 8-byte tile rows in 2x2 tile blocks into a buffer, then calls QueueEightWordAlignedGFXTransfer unless
     the skip flag at byte_200A224 is set.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8046154 calls this function as its last step, after the opcode stream has been decoded, which fits
     a final tile-build and transfer step.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046290|sprite_buildTileBufferAndQueueGfx_8046290'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -67,7 +67,7 @@ evidence:
   - when: u8(0x200a224) != 0
     then: calls(QueueEightWordAlignedGFXTransfer) == 0
     round: 2
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/text/text_graphics.c
 open_questions:
 - The original name of the work area and whether the bitmap is the same one that sub_8046356 reveals are not in
   the context.

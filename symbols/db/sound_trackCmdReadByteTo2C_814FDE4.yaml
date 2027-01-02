@@ -27,20 +27,20 @@ evidence:
     incremented by 1 and stored back. It is referred to by mplayCommandHandlerTable_81C06C0, a jump table
     of music player track command handlers.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: ldrb r2 from [r1+0x40] is stored with strb at r1+0x2C. The pointer is then incremented by 1
     and stored back, which leaves the new pointer in r0 and the byte in r2.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FDE4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: Its only referrer is the music player command handler table (status probable).
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 open_questions:
 - The context does not name the field at +0x2C or show the command number. In the standard m4a track layout
   +0x2C is the tone attack byte, but nothing here confirms that.

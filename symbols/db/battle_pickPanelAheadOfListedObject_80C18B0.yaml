@@ -13,7 +13,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
   reproduce: git log -1 --format=%h -S'Next sub_80C18B0(' -- cport/src/game
   result: 86fb34c85
 - method: caller-analysis
@@ -21,7 +21,7 @@ evidence:
   detail: Its only listed caller, sub_80C1698, is documented as calling it and then keeping the carry
     and overflow flags it sets, which fits a helper that returns a position for a later step.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C18B0|battleObject_pickTargetPanelXY_80C18B0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -31,7 +31,7 @@ evidence:
     a panel parameter check, and sorts candidates by a distance-like value using the object's front direction,
     then returns the chosen panel's X and Y in r0 and r1.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: It reads 4 words at BattleState +0x90 (alliance 0) or +0x80 (alliance 1) and keeps the nonzero
@@ -42,7 +42,7 @@ evidence:
     entries stay in the list. The loop at loc_80C19B0 picks the lowest PanelY in that list. The return
     is that object's panel ahead and its PanelY.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: off_80C1A04 holds 0x90 and 0x80, indexed by the Alliance of r5. The loop at loc_80C18C6 reads
@@ -55,13 +55,13 @@ evidence:
     byte at +0x13, with ties going to the later entry. This can pick an entry that does not have the smallest
     distance.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first loop gathers up to 4 non-null pointers from the alliance offset. The second keeps
     those where object_getPanelParameters of the panel ahead, ANDed with 0x0F800000, is zero.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C18B0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -70,14 +70,14 @@ evidence:
     and must be at least 2. An entry is appended when its distance is not above the current minimum, so
     earlier and farther entries stay in the list.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The last loop picks the smallest PanelY from that list, not only from the nearest entries. sub_80C1698
     stores the returned X and Y when X is nonzero.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
+readable_c: cport/src/game/battle/chips/summon_black.c
 open_questions:
 - What the two BattleState lists hold, what the pair 8,0x14 stands for, and whether picking from the whole
   running-minimum list is intended.

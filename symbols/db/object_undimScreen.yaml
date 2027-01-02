@@ -22,7 +22,7 @@ evidence:
     and object_undimScreen is the undim step in that sequence. sub_80E1808 dispatches this function as one of its
     five actions.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_undimScreen' bn6f | grep -v '// symdb:'
   result: '58 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 - method: assembly-reading
@@ -31,7 +31,7 @@ evidence:
     Only index 0 or 5 starts the fade (SetScreenFade with 0x38 and 4). Other indices destroy the object immediately.
     Later visits wait while IsScreenFadeActive returns nonzero, then set the object's state to CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -66,7 +66,7 @@ evidence:
   - when: calls(IsScreenFadeActive) > 0 and result(IsScreenFadeActive, 0) != 0
     then: unchanged(BattleObject(r5).CurState, BattleObject(r5).CurAction)
     round: 2
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/time_freeze.c
 open_questions:
 - The fade direction is not confirmed by the code shown. The meaning of getIndex values 0 and 5, and of the SetScreenFade
   arguments 0x38 and 4, are unknown.

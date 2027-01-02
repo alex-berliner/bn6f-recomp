@@ -26,13 +26,13 @@ evidence:
     only indexes 1 and 2 write, at r7+0xF. r3 = [r7+r1] | 0x61 is stored back, then HitModifierFinal |
     0x61. The caller listed is object_resolveCollisionHits.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/collision.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It returns early if FlagsFromCollision has 0x1000 or HitModifierFinal has 0x40. It then builds
     an index of 1 for group 0xA2000000 plus 2 for group 0x51000000.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/collision.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801AE56' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
   detail: The table byte_801AEA0 starts FF, 0F, 0F, FF, so only indexes 1 and 2 give offset 0xF. There
     0x61 is ORed into [r7+0xF] and then into HitModifierFinal.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/collision.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: object_resolveCollisionHits is listed as a caller, although the C comment says the coverage
     list marks this function unreachable.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/collision.c
 open_questions:
 - The context does not name the byte at +0xF or the meaning of the bits in 0x61. The readable C notes
   the routine is marked unreachable.

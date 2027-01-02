@@ -22,12 +22,12 @@ evidence:
   detail: 'mov r1, #8 then str r1, [r0,#8], then return. The readable C names offset 8 the state word
     (state, action, phase, initialized) and the value 8 OBJECT_STATE_DESTROY.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is mov r1, #8 then str r1, [r0,#8] and a return.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3FC4' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: The C names offset 8 as the state word and 8 as the destroy state, and returns the value in
     r1. The three listed functions call it.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

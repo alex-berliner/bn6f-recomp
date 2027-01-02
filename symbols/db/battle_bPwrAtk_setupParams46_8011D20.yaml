@@ -23,13 +23,13 @@ evidence:
     Stores 0x9E to ExtraDamage and the byte 0x40 to InitFlag, then `mov r0, #0x46; pop {pc}`. battle_dispatchBPwrAtkHandler
     refers to this function from its jump table.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls the helper with r0 0x46 and r1 0x1E and stores the result in Damage. It writes
     0x9E to ExtraDamage and 0x40 to InitFlag, and returns 0x46.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011D20' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The only referrer is battle_dispatchBPwrAtkHandler, which selects handlers by attack step id
     from a jump table.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
 open_questions:
 - The context does not show which attack uses this handler, what the values 0x9E and 0x40 select, or how
   the caller uses the returned 0x46.

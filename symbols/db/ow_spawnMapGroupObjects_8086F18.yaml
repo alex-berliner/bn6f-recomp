@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm22.c, installed by recomp d7d53ba2; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm22.c
+  - cport/src/game/overworld/player_trail_and_swarms.c
   reproduce: git log -1 --format=%h -S'Next sub_8086F18(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     that count in the map-object state, then calls SpawnOverworldMapObject in a loop from 0 to count-1
     with object type 9.
   refs:
-  - cport/src/game/asm22.c
+  - cport/src/game/overworld/player_trail_and_swarms.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called from startScreen_runBeastCutscene_8086FD8 and loc_8086E60, which are start-screen
     and map setup paths, so it fits the job of populating a map when it loads.
   refs:
-  - cport/src/game/asm22.c
+  - cport/src/game/overworld/player_trail_and_swarms.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086F18|ow_spawnMapGroupObjects_8086F18'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm22.s, bn6f/data/dat21.s'
-readable_c: cport/src/game/asm22.c
+readable_c: cport/src/game/overworld/player_trail_and_swarms.c
 open_questions:
 - The exact meaning of type 9 and of the sub-area byte is not shown in the context.
 sources:

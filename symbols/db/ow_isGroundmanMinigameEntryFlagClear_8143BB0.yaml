@@ -34,13 +34,13 @@ evidence:
     skips zero and non-matching halfwords, and advances r5 by 1 and r7 by 2 on each skip. On a match it
     calls TestEventFlag(r5). bne goes to return 0 when the flag is set, otherwise it returns 1.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The index from GetGroundmanMinigameMapIndex, shifted left by 2, selects the list from off_814380C
     and the base flag from groundmanMinigameMapActiveFlags_8143bf0 (EVENT_D98, EVENT_DA2).
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143BB0' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat26.s'
 - method: caller-analysis
@@ -48,13 +48,13 @@ evidence:
   detail: The loop stops at 0xFFFF with 0, skips zero and non-matching entries, and advances the flag
     by 1 per entry. On a match, TestEventFlag with bne gives 0 when the flag is set and 1 when it is clear.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code does not check for the 0xFF not-found index. The context does not show what the key
     in r0 stands for.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

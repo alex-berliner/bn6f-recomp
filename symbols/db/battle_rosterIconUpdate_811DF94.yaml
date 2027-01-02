@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261020-180724);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/event_scene_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 112' --file leaves_farm_112.c
     sub_811DF94
 - method: difftest
@@ -62,7 +62,7 @@ changes:
   what: rename sub_811DF94 -> battle_rosterIconUpdate_811DF94
   where: bn6f 74910594
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/menu/event_scene_sprites.c
 coverage:
 - beastsp
 open_questions:

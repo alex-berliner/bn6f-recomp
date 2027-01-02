@@ -21,7 +21,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_801B9E6.c, installed by recomp afdc958c; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/actor_actions.c
   reproduce: git log -1 --format=%h -S'Next sub_801BD3C(' -- cport/src/game
   result: afdc958c
 - method: caller-analysis
@@ -29,7 +29,7 @@ evidence:
   detail: Several battle object attack and update routines call it, including object_executeQuakeStrikeAttack and
     battleObject_updateBombPanelBomb_80C5C9C. These are panel-based attacks that show effects on the field.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/actor_actions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801BD3C|battleObject_spawnPanelEffects_801BD3C' bn6f
     | grep -v '// symdb:'
   result: '17 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s'
@@ -39,7 +39,7 @@ evidence:
     the 6 by 3 grid with object_checkPanelParameters. Each valid panel gets a spawn_t1_0x0_EffectObject call at
     its coordinates from object_getCoordinatesForPanels.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/actor_actions.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -70,7 +70,7 @@ evidence:
   - when: (r3 & 0x80) == 0 and calls(spawn_t1_0x0_EffectObject) > 0
     then: arg(spawn_t1_0x0_EffectObject, 4) == r2 and arg(spawn_t1_0x0_EffectObject, 3) == r7
     round: 2
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/actor_actions.c
 open_questions:
 - The exact effect type spawned and the specific attacks that use each spec mode are not fully known from this context.
 sources:

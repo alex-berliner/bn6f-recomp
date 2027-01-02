@@ -30,13 +30,13 @@ evidence:
     off_8043088, a table of six RAM addresses. CopyBytes moves 0x40 bytes to chatboxTextSlots + (halfword at r5+0x64)*0x40.
     The halfword is then incremented, str r0,[r5,#0x2c], add r4,#3, str r4,[r5,#0x44], mov r4,r0, mov r0,#1.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly indexes a table of six RAM addresses, calls CopyBytes with 0x40 bytes into chatboxTextSlots
     + slot*0x40, then stores the slot address at +0x2C and r4+3 at +0x44.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dead_804303C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: 'It ends with mov r4, r0 and mov r0, #1. The readable C sets neither R4 nor R0, so the C differs from
     the assembly here. With no callers found, the route suite probably never ran it.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 open_questions:
 - No caller or referrer is shown. The context does not show what the six RAM buffers hold.
 sources:

@@ -26,13 +26,13 @@ evidence:
     before bl call_sub_3005EBA. r4 and r5 are restored by the pop. The only listed caller is game_stepBgScrollYWithTimer_81385BC,
     a background scroll step.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The ldrb, add #0xa0, lsl #24 and lsr #27 sequence gives a value from 0 to 31. The other arguments
     are the constants listed, and r4 and r5 are restored on return.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81388EE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
     described as a pass-through used by many BG tile drawing routines, so the exact drawing effect is
     not shown here.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

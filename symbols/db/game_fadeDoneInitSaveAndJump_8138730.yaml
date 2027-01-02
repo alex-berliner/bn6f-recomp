@@ -32,12 +32,12 @@ evidence:
     followed by the two other calls. cb_81382AC refers to it as one of the handlers chosen by a state byte, next
     to the credits scene and the normal game frame tick.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'ldrh, sub #1, strh and bne count down [r5+4] and return while the result is not zero.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138730' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -45,25 +45,25 @@ evidence:
   detail: beq after IsScreenFadeActive returns when Z is set. IsScreenFadeActive compares the fade slot's active
     flag with 1, so the calls run when the fade is not active.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The word at [r5+0x20] goes in r0 to init_saveFresh. Then sub_8138758 and start_postFadeSceneJump are called
     in that order.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The fade is checked only on the call where the counter reaches zero. If it is still active then, the counter
     wraps on the next call, so this is not a check repeated every frame.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: init_saveFresh commits the save only under its own condition, as its entry describes. This function does
     not decide that.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 open_questions:
 - The context does not show who sets the timer at [r5+4] or the word at [r5+0x20]. init_saveFresh is described as
   acting when the save work area is reported invalid, so this routine alone does not show that a save is written

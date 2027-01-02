@@ -39,7 +39,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261010-223922);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm28_1.c
+  - cport/src/game/overworld/mystery_data.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 38' --file inbox_farm_38.c
     mysteryData_lookupForNavi_809FC96
 - method: difftest
@@ -81,7 +81,7 @@ changes:
   what: rename sub_809FC96 -> mysteryData_lookupForNavi_809FC96
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm28_1.c
+readable_c: cport/src/game/overworld/mystery_data.c
 coverage:
 - battles1
 - maps

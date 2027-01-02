@@ -48,13 +48,13 @@ evidence:
     and calls battleObject_queueOamFromTableRow_811FAF4, then decrements the frame timer at 0x18 and,
     at zero, calls battleObject_advanceAnimTableBy0xFF_8120CC8 to store the next frame and timer.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: battle_runFrameUpdate calls it once per frame during the battle scene update, and menu_runScreens3Step
     also calls it, which fits a generic per-frame animation tick.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B2C4|battle_tickAnimFrameQueueOam_812B2C4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'

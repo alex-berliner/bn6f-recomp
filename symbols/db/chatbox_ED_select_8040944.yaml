@@ -27,7 +27,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-011542);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 65' --file inbox_farm_65.c chatbox_ED_select_8040944
 - method: difftest
   date: '2026-10-11'
@@ -65,7 +65,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox.c
 coverage:
 - battles1
 - battles2
@@ -109,7 +109,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eChatbox'
-  - 'r5: readable: chatbox_ed_select_load_frame(u32 chatbox) in cport/src/game/chatbox.c'
+  - 'r5: readable: chatbox_ed_select_load_frame(u32 chatbox) in cport/src/game/text/chatbox.c'
   - 'result: captures at exit: r0 int 0xff'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

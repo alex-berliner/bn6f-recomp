@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-142756);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_spout_tomahawk_tengu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80F15CE
 - method: difftest
   date: '2026-10-20'
@@ -58,7 +58,7 @@ evidence:
     r7. Fix: the Next adapter saves r7 on entry and puts it back before returning. preserves.py now reports nothing
     for it; tools/abi/leftovers.py --deep --check still passes on the file.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_spout_tomahawk_tengu.c
   reproduce: python3 tools/abi/preserves.py --function ai_dispatchAttackStep_80F15CE
 - method: difftest
   date: '2026-12-06'
@@ -94,7 +94,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 083f1e58
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/ai/form_attacks_spout_tomahawk_tengu.c
 coverage:
 - beastsp
 open_questions:

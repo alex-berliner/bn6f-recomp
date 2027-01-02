@@ -29,13 +29,13 @@ evidence:
     r0, #2` puts timer bit 1 in carry. If carry is set, `bic` clears bit 0x02. The caller entry says it
     is dispatched for action 4. The C header says symbols/coverage-exclude.tsv marks it unreachable.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When PhaseInitialized is 0, it sets Timer to 0x1e and PhaseInitialized to 4. Each call then
     decrements Timer.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1C24' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,19 +43,19 @@ evidence:
   detail: 'While Timer is not negative, it sets bit 0x02 and then clears it again if bit 1 of Timer is
     set (the carry after lsr #2). This gives 2 tick steps.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When Timer goes negative, it sets bit 0x02, writes 8 to CurAction and writes 0 to the phase
     halfword.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller's entry says it dispatches to this function for action 4. The C header says the coverage
     list marks it unreachable.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 open_questions:
 - The context does not name flag bit 0x02, so it is not shown that the toggle is a visible blink.
 sources:

@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121225);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c sub_80C09C6
 - method: difftest
   date: '2026-10-12'
@@ -61,7 +61,7 @@ evidence:
   detail: sub_80C0912 is the battle-object phase dispatcher, so this is a phase handler for an object in a bounce
     state.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C09C6|battleObject_runBounceStep_80C09C6' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -72,13 +72,13 @@ evidence:
     it snaps Z to zero and sets the phase to 0x10. Otherwise it counts the timer down and calls sub_80C0DC2 when
     the timer expires.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: object_setCoordinatesFromPanels recomputes the pixel position from panel coordinates, which fits the panel
     snap on the first tick.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31.c
@@ -100,7 +100,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/roll_chip.c
 coverage:
 - story9
 open_questions:
@@ -128,7 +128,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 24 calls, struct eT1BattleObject3, eT1BattleObject4'
-  - 'r5: readable: update_bounce(u32 obj) in cport/src/game/asm31.c'
+  - 'r5: readable: update_bounce(u32 obj) in cport/src/game/battle/chips/roll_chip.c'
   - 'model minimax/MiniMax-M3: Only r5 is referenced; r0 is scratch from object_setCoordinatesFromPanels'' return.'
   - 'disagreement: r5: BattleObject *, captures pointed at T1BattleObject'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

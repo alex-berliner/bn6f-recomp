@@ -18,7 +18,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_80FD240
 - method: difftest
@@ -51,14 +51,14 @@ evidence:
   date: '2026-12-15'
   detail: The routine is only push {lr} followed by pop {pc}, so it touches no state and returns immediately.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The listed caller battleObject_runTableDrivenAiTick_80F2354 dispatches through AI action tables,
     so a no-op stub fits as a placeholder entry in one of those tables. The existing entry also names
     it nullReturn_80FD240.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD240|nullReturn_80FD240' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -79,7 +79,7 @@ changes:
   what: rename sub_80FD240 -> nullReturn_80FD240
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/blastman_ai.c
 coverage:
 - battlesweep
 - story7

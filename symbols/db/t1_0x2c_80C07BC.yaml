@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261011-224100);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 84' --file inbox_farm_84.c t1_0x2c_80C07BC
 - method: difftest
   date: '2026-10-11'
@@ -60,7 +60,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/roll_chip.c
 coverage:
 - story9
 open_questions:
@@ -96,7 +96,7 @@ signature:
   - 'r3: captures: 40 calls, int 0x0'
   - 'r4: captures: 40 calls, int 0x11, 0x13, 0x19'
   - 'r5: captures: 40 calls, struct eT1BattleObject3'
-  - 'r5: readable: dispatch_battle_object_state(u32 object) in cport/src/game/asm31.c'
+  - 'r5: readable: dispatch_battle_object_state(u32 object) in cport/src/game/battle/enemies/gunner_ai.c'
   - 'r7: captures: 40 calls, ram eT1BattleObject3_LinkedList_Prev'
   - 'model minimax/MiniMax-M3: Only r5 is read by own code; the jump table dispatch consumes r0/r1 internally and
     r2-r4 aren''t referenced.'

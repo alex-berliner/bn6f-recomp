@@ -29,13 +29,13 @@ evidence:
     initWorkArea5_80468BA and the two battleObject_initAIChipQueueSlot_80468C6 calls. mov r0, #0 ends
     both paths.'
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: bne after the test skips to the return of 0. A zero byte_2001013 branches to loc_81434AE, which
     still calls the AI dispatch and the sprite update.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143482' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm37_1.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: When the byte is nonzero it is cleared before the work area 5 init and the two slot inits with
     those arguments.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
 open_questions:
 - The context does not show who sets byte_2001013 or how often this function is run.
 sources:

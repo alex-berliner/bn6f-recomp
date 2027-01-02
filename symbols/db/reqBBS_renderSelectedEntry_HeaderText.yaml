@@ -11,17 +11,17 @@ evidence:
     reqBBS_eRequestEntriesIDs at that index, and loads the first text pointer from GUI offset 0x28. It then calls
     renderTextGfx_8045F8C with the buffer byte_201B200, VRAM address 0x6008400, and the font glyph tiles.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Four callers, OpenReqBBSMenu813F474, reqBBS_813F5EC, reqBBS_813F80C and reqBBS_81403C0, all belong to
     the Request BBS screen. Opening and redrawing the menu would need this header refresh each time the cursor moves.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_renderSelectedEntry_HeaderText' bn6f | grep -v
     '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/reqBBS.s'
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - It is not fully confirmed whether the text is the request title or another header field. The first text pointer
   is the only source shown in the context.

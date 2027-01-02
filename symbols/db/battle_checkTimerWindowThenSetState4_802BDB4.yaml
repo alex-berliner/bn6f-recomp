@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_802BDB4
 - method: difftest
   date: '2026-10-08'
@@ -56,13 +56,13 @@ evidence:
   detail: Calls battle_checkTimerWindowSubstate_802C97E first, then unconditionally stores the constant 4 into the
     word at r5, which marks the end of a step.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The caller battle_initChipSelect_802BD60 sets up the chip-select state, so this tail is likely the state
     advance at the end of that phase.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802BDB4|battle_finishTimerWindowAndAdvanceStep_802BDB4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -71,13 +71,13 @@ evidence:
   detail: 'The assembly is bl battle_checkTimerWindowSubstate_802C97E, mov r0, #4, str r0, [r5]. The C types r5
     as S20364C0. battle_initChipSelect_802BD60 refers to this function and works on eS20364C0.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is bl battle_checkTimerWindowSubstate_802C97E, mov r0, #4, str r0, [r5]. The C does the
     same, since its wrapper returns the struct pointer and ST32 writes 4 there.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802BDB4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -85,7 +85,7 @@ evidence:
   detail: Reading offset 0 as a state index fits the name, and the referrer dispatches by Index_00. The context
     does not show what state 4 means.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -155,7 +155,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/chip_select_list_screen.c
 coverage:
 - battles1
 - story2

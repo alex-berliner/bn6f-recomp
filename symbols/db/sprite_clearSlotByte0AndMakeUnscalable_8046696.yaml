@@ -29,7 +29,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261012-115808);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/engine/gui_objects.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 93' --file inbox_farm_93.c sub_8046696
 - method: difftest
   date: '2026-10-12'
@@ -62,13 +62,13 @@ evidence:
   detail: The routine computes the address of entry index in the 0x58-byte struct array at eStructArr2008450, zeroes
     its first byte, and then calls sprite_makeUnscalable with that entry in r5.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/engine/gui_objects.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Callers include battle_beastOutTimerTick, which tears down scales when a beast-out state ends, and sub_80478B8,
     which resets several slots during setup. Both fit a scale reset by index.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/engine/gui_objects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046696|sprite_clearScaleStateByIndex_8046696' bn6f
     | grep -v '// symdb:'
   result: '17 lines in 5 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat34.s, and 1
@@ -78,19 +78,19 @@ evidence:
   detail: 'r5 = eStructArr2008450 + 0x58 * r0, then mov r0, #0 and strb r0, [r5]. bl sprite_makeUnscalable follows
     with r5 still pointing at the entry, between push {r4-r7,lr} and pop {r4-r7,pc}.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/engine/gui_objects.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: r5 = eStructArr2008450 + 0x58 * r0, followed by strb of 0 to [r5]. bl sprite_makeUnscalable is made with
     r5 pointing at the entry. push and pop of {r4-r7} surround it.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/engine/gui_objects.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly computes eStructArr2008450 + 0x58 * r0 into r5, stores a zero byte at offset 0, calls sprite_makeUnscalable,
     and pops r4 to r7.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/engine/gui_objects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046696' bn6f | grep -v '// symdb:'
   result: '17 lines in 5 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat34.s, and 1
     more'
@@ -99,7 +99,7 @@ evidence:
   detail: Callers use it to initialize, clear or tear down slots. The C comment calling byte 0 a scale state byte
     is not shown by the code, and the proposed name rightly does not claim it.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/engine/gui_objects.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -167,7 +167,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/engine/gui_objects.c
 coverage:
 - battles2
 open_questions:

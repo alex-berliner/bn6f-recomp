@@ -11,19 +11,19 @@ evidence:
     the flag is not set, it adds 7 to the script pointer to skip the command. If the flag is set, it reads a 32-bit
     target from offset 3 and makes it the new script pointer.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The comment in the assembly describes the operands as event16_1 for the flag and destination3 for the
     jump target, which matches the layout used in the code.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: npc_decrementSecondaryTimer_809ec1c is the only listed caller, so this is a conditional branch opcode
     in the NPC script interpreter.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_jump_if_flag_set' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: runtime
@@ -53,7 +53,7 @@ evidence:
   - when: calls(TestEventFlag) == 1 and not event_flag(arg(TestEventFlag, 0))
     then: 7 in [out(r0) - r0, out(r1) - r1, out(r2) - r2, out(r3) - r3, out(r4) - r4, out(r6) - r6, out(r7) - r7]
     round: 2
-readable_c: cport/src/game/npc.c
+readable_c: cport/src/game/overworld/npc_script_commands.c
 open_questions:
 - Which specific story events the flags represent is not shown in the context. The exact role of the 7 byte layout
   in the wider script format is also unconfirmed.

@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/dat31.c, installed by recomp 21a582d5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_810CD38(' -- cport/src/game
   result: 21a582d5
 - method: assembly-reading
@@ -25,13 +25,13 @@ evidence:
     PanelX, keeps PanelY, and passes the panel position to object_spawnCollisionRegion with fixed constants 0x4050101,
     1 and 0x100000.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Two attack-related code locations, loc_810CB52 and loc_810CC26, call it, which fits an AI attack that
     hits the panel in front of the attacker.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CD38|aiAttack_spawnFrontPanelRegion_810CD38' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat31.s'
@@ -66,7 +66,7 @@ evidence:
     then: arg(object_spawnCollisionRegion, 2) == 1 and arg(object_spawnCollisionRegion, 3) == 0x100000 and arg(object_spawnCollisionRegion,
       4) == 0x04050101
     round: 2
-readable_c: cport/src/game/dat31.c
+readable_c: cport/src/game/battle/enemies/champy_ai.c
 open_questions:
 - The meaning of the fixed element and parameter constants is not named in the context.
 sources:

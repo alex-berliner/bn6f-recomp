@@ -29,14 +29,14 @@ evidence:
     with off_80C7284, object_presentCollisionData and object_updateSpritePaused. The third entry of off_80C7284
     (index 2) is object_destroyWithExplosion. The caller is t3_0x19_80C71A4.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly branches to the CurAction = 2 store when battle_isBattleOver returns nonzero or
     PhaseInitialized equals 1, and it stores zero to the phase halfword. The calls then follow in the
     stated order, with off_80C7284 passed to the dispatcher.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7250' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,13 +44,13 @@ evidence:
   detail: The third table entry is object_destroyWithExplosion. The caller t3_0x19_80C71A4 is the type
     3, ID 0x19 dispatcher.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'Caution: the battle_isBattleOver description says 0 means the battle should end, but the readable
     C comment here reads nonzero as battle over. The polarity of that callee should be checked.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 open_questions:
 - The known description of battle_isBattleOver says 0 means the battle is over, which does not fit its
   name for this nonzero branch. The context does not show what the object is in game.

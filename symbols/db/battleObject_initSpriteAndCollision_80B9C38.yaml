@@ -18,7 +18,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tenguman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B9C38(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -28,14 +28,14 @@ evidence:
     up the collision. If collision creation fails, it sets CurState to destroy. If it succeeds, it presents
     the collision and sets the state to update.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tenguman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller t1_0xc_80B9C14 is the per-frame state dispatcher for type 0xc objects, so this function
     is one of the states that dispatcher runs. Its callees are all sprite and collision helpers, which
     fits a one-time setup routine.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tenguman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9C38|battleObject_initSpriteAndCollision_80B9C38'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -85,7 +85,7 @@ evidence:
   - when: result(object_createCollisionData, 0) != 0
     then: calls(object_clearCollisionRegion) == 1 and calls(object_presentCollisionData) == 1
     round: 3
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/tenguman_chip.c
 open_questions:
 - It is not clear whether this runs only once when the object appears or is a reusable init state, and
   the exact meaning of the hardcoded collision values is unknown.

@@ -21,14 +21,14 @@ evidence:
     the result back with SetCurPETNaviStatsByte at the same offset. This is a read-modify-write that sets only bit
     2.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Collect' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 'Both callees are confirmed, and the C matches the assembly: it ORs the bit 0x02 with the value it read.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

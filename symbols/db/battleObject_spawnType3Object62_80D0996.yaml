@@ -37,13 +37,13 @@ evidence:
     copy AllianceAndDirectionFlip from the caller''s object, and orr #0x10 is applied to oObjectHeader_Flags.
     ai_attackFrontAndVertical calls it.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads r0 with 0x62, calls object_spawnType3, moves r5 to r0 and skips all writes when
     it is zero. The saved r0 to r2 come back as r1 to r3.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0996' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,13 +51,13 @@ evidence:
   detail: It stores PanelX, PanelY, Element, RelatedObject1Ptr and the damage word, copies AllianceAndDirectionFlip
     from the caller's object and ORs 0x10 into the header flags. The typed C does the same.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Both callers call it. Their descriptions are about acting on panels, which is consistent with
     spawning a panel object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

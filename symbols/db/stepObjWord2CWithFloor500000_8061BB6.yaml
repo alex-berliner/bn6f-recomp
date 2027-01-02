@@ -36,13 +36,13 @@ evidence:
     The greater path does `[r5,#0x24] -= 0x18000`. The other path stores 0x500000 to [r5,#0x2c] and calls
     sub_809F904, described as clearing byte 0x19 of the object in r5.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r1 is 0x50 shifted left by 16 (0x500000). The ble path stores it at r5+0x2C and calls sub_809F904,
     so the value acts as a lower limit.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061BB6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SkyTown/data.s'
 - method: caller-analysis
@@ -50,7 +50,7 @@ evidence:
   detail: Above the limit, the code subtracts 0x18000 from r5+0x24. The toolkit+0x10 pointer is the CutsceneStatePtr
     named in the sibling sub_8061B84.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 open_questions:
 - The context does not show what the words at object +0x24 and +0x2C or struct +0x74 and +0x78 stand for,
   or what byte +0x19 controls.

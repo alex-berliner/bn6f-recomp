@@ -31,13 +31,13 @@ evidence:
     and leaves r0 and the flags. The callers include ow_groundmanStartCutscene and groundmanMinigame_getCountdownScaled40_8143F90,
     which places the struct in the GroundMan minigame.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads r5 with eStruct2001010, reads [r5,#0xc] into r0 and runs tst r0, r0. There
     is no store apart from the register push.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143F72' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat26.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
     but the code shown does not establish that, and sub_8092E44 compares the result with 0x96, so the
     neutral name is better.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

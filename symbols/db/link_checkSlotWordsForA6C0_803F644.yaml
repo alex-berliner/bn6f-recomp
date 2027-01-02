@@ -28,13 +28,13 @@ evidence:
     are not written after the call. The callee's known meaning is that it returns the four halfwords at 0x2009940
     in r0-r3.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: Each compare against r4 = 0xA6C0 branches to the exit on a match. With no match the last compare of r3
     leaves Z clear, and the pop does not change the flags.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F644' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm28_0.s'
 - method: caller-analysis
@@ -42,12 +42,12 @@ evidence:
   detail: sub_803F664 (hypothesis) returns the four halfwords at 0x02009940 to 0x02009946. The caller battle_checkLinkPartnerCamera
     (probable) is link battle code, which supports the link context.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The context does not show what 0xA6C0 stands for.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 open_questions:
 - The meaning of 0xA6C0 is not shown. The context also does not show whether the caller battle_checkLinkPartnerCamera
   tests the Z flag or uses r0-r3.

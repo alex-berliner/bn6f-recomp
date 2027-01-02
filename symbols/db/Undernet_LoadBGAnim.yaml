@@ -11,23 +11,23 @@ evidence:
     holds three callback pointers and a flag word. The callbacks go to SetBGScrollCallbacks, and the flag word is
     ORed into the LCD control value.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It then reads a per-map pointer from a second table and passes it to LoadBGAnimData, so it loads a map-specific
     animation list.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Undernet_EnterMapGroup calls it next to Undernet_SpawnMapObjectsForMap, which fits a map setup step run
     when a map group is entered. sub_80343B0 also refers to it, but that caller is a world-map routine, so its role
     here is unclear.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Undernet_LoadBGAnim' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Undernet/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_internet.c
 open_questions:
 - All four callback entries point to empty nullsubs, so the scroll callbacks do nothing in this build. All four
   animation data pointers lead to the same block, which holds battle background names, so it is unclear whether

@@ -21,7 +21,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-101418);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 76' --file inbox_farm_76.c sprite_slotInitKind23_81178FC
 - method: difftest
   date: '2026-10-11'
@@ -70,7 +70,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/list_cursor_sprites.c
 coverage:
 - battles1
 - battles2
@@ -111,7 +111,7 @@ signature:
   - 'contract (lifter, refined): may read r5 r7; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5 r7'
   - 'r5: captures: 2 calls, ram eStructArr2008450+0x160, eStructArr2008450+0x1b8'
-  - 'r5: readable: init_sprite_slot(u32 slot_ptr) in cport/src/game/asm32.c'
+  - 'r5: readable: init_sprite_slot(u32 slot_ptr) in cport/src/game/menu/list_cursor_sprites.c'
   - 'r7: captures: 2 calls, ram eCutsceneCameraInfo_Size'
   - 'model minimax/MiniMax-M3: r5 is the sprite slot being initialised; r7 is forwarded to sub_811794C which reads
     it. Captured calls confirm this convention.'

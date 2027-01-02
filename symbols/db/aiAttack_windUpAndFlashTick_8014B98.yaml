@@ -17,7 +17,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 07c94114; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: git log -1 --format=%h -S'Next sub_8014B98(' -- cport/src/game
   result: 07c94114
 - method: caller-analysis
@@ -25,7 +25,7 @@ evidence:
   detail: battle_runBeastTransformationAction_8014A38 dispatches per-actor-type AI steps for a beast transformation
     attack, which matches this function being one phase of that attack.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8014B98|aiAttack_windUpAndFlashTick_8014B98' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -35,7 +35,7 @@ evidence:
     battle_spawnLinkedType1b on the actor's panel with object type 0x14. It then sets AttackElement to 4. The later
     branch calls sprite_forceWhitePalette for the first six steps and sets HitElement to 8 when the timer runs out.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -72,7 +72,7 @@ evidence:
     then: after(u16(r7)) == 8 and after(AIAttackVars(r7).StepTimer) == 6 and after(AIAttackVars(r7).ScratchVarWord)
       == 0
     round: 3
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/form_change.c
 open_questions:
 - The meaning of the attack element values 0 and 4 and the hit element value 8 is not fully known from this context,
   and the object type 0x14 is not named.

@@ -30,7 +30,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261012-161712);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout
     fixes, glmold'' --file inbox_farm_m_glmold.c sub_80CAB90'
 - method: difftest
@@ -64,7 +64,7 @@ evidence:
   detail: The per-frame dispatcher t3_0x36_80CAB68 tail-calls this routine for the object's current state,
     so it is the step for the action-running state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CAB90|battle_objectStepStateFrame_80CAB90'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -74,7 +74,7 @@ evidence:
     skips when the related object is in action 0x0A or 0x0B, skips while battle_isTimeStop reports a time
     stop, and then dispatches through a table indexed by CurAction to object_stepWaitTimer or battle_aiRandomMoveStep.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -92,7 +92,7 @@ changes:
   what: rename sub_80CAB90 -> battle_objectStepStateFrame_80CAB90
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/diveman_attacks.c
 coverage:
 - battle
 - battlesweep

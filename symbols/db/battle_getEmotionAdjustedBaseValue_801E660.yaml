@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_801B9E6.c, installed by recomp 07c94114; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: git log -1 --format=%h -S'Next sub_801E660(' -- cport/src/game
   result: 07c94114
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
     returned value is a display or battle-form value. The callers sub_802A088 and sub_802A0C8 also use
     it.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E660|battle_getEmotionAdjustedBaseValue_801E660'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
@@ -29,8 +29,8 @@ evidence:
     emotion state through callPossiblyGetBattleEmotion_8015B54, and adds 1 for slots 0x0B and 0x0C or
     5 for slots 1 to 10 when the emotion table entry matches.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
-readable_c: cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
+readable_c: cport/src/game/battle/hud_panels.c
 open_questions:
 - The exact meaning of the lookup tables and the slot numbering is not known from this context.
 sources:

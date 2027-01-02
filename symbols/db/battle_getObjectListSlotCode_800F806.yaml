@@ -28,13 +28,13 @@ evidence:
     steps by 4 and stops when r1 reaches 6. ldrb r0, [r0,r1] reads byte_800F828, whose first seven bytes
     are 0, 0, 1, 0, 0, 1, 0xFF. Index 6 is the not-found case.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_helpers.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The loop compares each word with r5, steps by 4 and stops at index 6. It then loads the byte
     at byte_800F828 plus the index.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800F806' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The first seven table bytes are 0, 0, 1, 0, 0, 1, 0xFF, which gives the stated values. The caller's
     short description does not show what the code is used for.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_helpers.c
 open_questions:
 - The context does not show what the returned 0 or 1 stands for.
 sources:

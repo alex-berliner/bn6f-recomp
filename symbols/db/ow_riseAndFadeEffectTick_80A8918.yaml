@@ -21,7 +21,7 @@ evidence:
   detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
   reproduce: git log -1 --format=%h -S'Next sub_80A8918(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
@@ -29,13 +29,13 @@ evidence:
   detail: The code adds a table value shifted by 16 to the position word at +0x14 each two frames, then writes a
     gray intensity to the color shader via sprite_setColorShader. When the table byte is 0xFF it calls FreeOverworldMapObject.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is reached through dispatchTableCall, which picks one of several overworld object handlers by a byte
     at +8, so it acts as one state of an overworld map object. It ends by calling sprite_update to refresh the sprite.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8918|ow_riseAndFadeEffectTick_80A8918' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -72,7 +72,7 @@ evidence:
   - when: '1'
     then: calls(sprite_update) == 1
     round: 3
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_story.c
 open_questions:
 - The exact visual effect that uses this object (which spawner or effect type) is not visible in the context.
 sources:

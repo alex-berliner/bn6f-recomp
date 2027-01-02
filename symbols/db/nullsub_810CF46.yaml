@@ -26,12 +26,12 @@ evidence:
   date: '2026-12-23'
   detail: The whole body is `push {r4,r7,lr}` then `pop {r4,r7,pc}`, with no other instruction or call.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The body is only push {r4,r7,lr} and pop {r4,r7,pc}. The readable C computes nothing.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CF46' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: off_810CFF0 refers to it, which fits an empty handler used as a function pointer. That neighbour
     is still a hypothesis.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 open_questions:
 - off_810CFF0 refers to it, but the context does not show when or whether it is called through that reference.
 sources:

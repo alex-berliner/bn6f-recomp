@@ -20,7 +20,7 @@ evidence:
   detail: The routine reads oBattleObject_CurState as a byte, then loads a handler word from the table at off_80E7EB0
     indexed by that byte and calls it with bx.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cornfiestaObject_80E7E9C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -28,19 +28,19 @@ evidence:
   detail: 'The table holds three handlers: object_timefreezeBegin for state 0, sub_80E7EBC for state 4, and object_timefreezeEnd
     for state 8.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: object_timefreezeBegin is confirmed as the start of a time freeze, and object_timefreezeEnd is probable
     as the end-of-turn cleanup, which matches the begin, middle, end shape.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80042A6 refers to this routine, and sub_80E7EBC has no entry yet, so the middle handler's role is
     not confirmed here.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

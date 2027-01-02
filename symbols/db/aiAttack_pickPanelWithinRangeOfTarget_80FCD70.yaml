@@ -28,7 +28,7 @@ evidence:
   detail: It passes the acting object's alliance (from r5 offset 0x16) and the target's PanelY (from r4 offset 0x13)
     to object_getClosestPanelMatchingRowFiltered, along with the filter registers r2 and r3.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCD70' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,20 +36,20 @@ evidence:
   detail: It returns zero at once if no panel is found. Otherwise it takes the absolute difference between the target's
     PanelX (offset 0x12) and the found panel X.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: If that difference is greater than 3, it returns zero. Otherwise it returns the panel X, which matches
     the C helper's MAX_COLUMN_DISTANCE check.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee's own description mentions scanning from a panel six rows behind. The arguments passed here
     are alliance and row, so the callee's description may not match this call exactly. This does not change the
     meaning of sub_80FCD70 itself.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

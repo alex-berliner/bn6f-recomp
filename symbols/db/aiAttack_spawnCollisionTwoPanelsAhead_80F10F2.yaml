@@ -23,13 +23,13 @@ evidence:
     so X is two panels ahead and not one. r1 = PanelY, r2 = byte at InitFlag, r3 = 0, r4 = 0x705FF04,
     r6 = word at Damage, r7 = 3, then bl object_spawnCollisionRegion.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The result of object_getFrontDirection is multiplied by 2 and added to PanelX to form r0, and
     PanelY goes in r1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F10F2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The assembly loads r2, r3, r4, r6 and r7 with the listed values and calls object_spawnCollisionRegion.
     sub_80F0FF8 calls this function.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 open_questions:
 - The context does not show what the values 0x705FF04 and 3 select, or what the InitFlag byte means to
   object_spawnCollisionRegion.

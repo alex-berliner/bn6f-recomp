@@ -22,14 +22,14 @@ evidence:
     made. The table holds sub_803E198 at entries 0 and 5 and sub_803E1AC at entries 1 to 4. Both have the same instructions.
     ho_803E114 refers to this function and is described as running its handlers with r7 = eLinkState and r5 = byte_200DD10.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at r7+2, multiplies it by 4, loads a word from off_803E180 and calls it with
     bx. The table holds sub_803E198 at entries 0 and 5 and sub_803E1AC at entries 1 to 4, with no range check in
     this function.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E16C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
     refers to this function and is described as setting r7 = eLinkState and r5 = byte_200DD10, which supports the
     link prefix.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 open_questions:
 - What the byte at r7+2 stands for, and why the table has two copies of the same handler.
 sources:

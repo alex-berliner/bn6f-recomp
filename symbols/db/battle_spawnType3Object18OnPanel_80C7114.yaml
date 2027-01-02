@@ -26,13 +26,13 @@ evidence:
     strb to the new object copies the parent's byte, and str r6, [r0,#0x2c] stores r6. The only listed
     caller is battle_forEachShapePanel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_shape_hit.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 to r2 and the parent pointer r5 are saved around object_spawnType3 with r0 = 0x18. They are
     popped into r1 to r3 and r5, and a zero new object pointer skips all writes.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_shape_hit.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7114' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
   detail: The stores go to +0x12, +0x13 and +0x0E of the new object, then the parent's +0x16 byte is copied
     and r6 is stored at +0x2C.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_shape_hit.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: battle_forEachShapePanel calls a worker for each valid panel of a shape, which fits the first
     two values being panel coordinates. The readable C notes this function is marked unreachable.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_shape_hit.c
 open_questions:
 - What type 3 object 0x18 is and what r2 and r6 mean are not shown. The C file says this code is marked
   unreachable.

@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261020-170706);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 110' --file leaves_farm_110.c MapScriptCutsceneCmd_sound_cmd_80380ea
 - method: difftest
   date: '2026-10-20'
@@ -57,7 +57,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5ebc0898
   tool: tools/symdoc.py
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/cutscene_script.c
 coverage:
 - beastsp
 open_questions:

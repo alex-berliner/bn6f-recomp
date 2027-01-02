@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
   reproduce: git log -1 --format=%h -S'Next sub_80C1400(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -24,12 +24,12 @@ evidence:
   detail: Calls object_spawnType1 with object index 0x2F, then if a child was returned, links it to the parent through
     RelatedObject1Ptr and copies AllianceAndDirectionFlip, sprite bytes, velocities and X/Y/Z from the parent.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_810FAA0, which is also unnamed, so the calling context is not yet clear.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1400|battle_spawnChildObjectType1_80C1400' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
@@ -72,7 +72,7 @@ evidence:
   - when: out(r0) != 0
     then: after(u8(out(r0) + 0x62)) == 0 and after(u8(out(r0) + 0x67)) == 0
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/earth_dragon.c
 open_questions:
 - What object 0x2F is in game terms, and what sub_810FAA0 does with the child it gets back.
 sources:

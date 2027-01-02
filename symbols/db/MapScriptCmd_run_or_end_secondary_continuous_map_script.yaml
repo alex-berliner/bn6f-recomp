@@ -19,19 +19,19 @@ evidence:
     word is read with ReadMapScriptWord, stored into that same pointer slot, and the read position advances
     by 6.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: 'The header comments give the two command forms: 0x3a 0x0 with a pointer argument sets the secondary
     continuous script, and 0x3a 0x1 ends it. The code matches both forms.'
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: No callers or referrers are listed, so the dispatch context is not known from the neighbours.
     The purpose rests on the code and the two callee descriptions.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_run_or_end_secondary_continuous_map_script'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
@@ -63,7 +63,7 @@ evidence:
   - when: '1'
     then: out(r0) == 1
     round: 2
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/map_script.c
 open_questions:
 - Nothing in the context calls this function, so the exact table or trigger that dispatches the 0x3a command
   is not confirmed.

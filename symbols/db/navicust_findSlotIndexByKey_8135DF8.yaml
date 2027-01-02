@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: git log -1 --format=%h -S'Next sub_8135DF8(' -- cport/src/game
   result: afdc958c
 - method: caller-analysis
@@ -22,7 +22,7 @@ evidence:
   detail: Both callers are in the chip/item submenu or the Navi Customizer part screen, and navicust_loadSelectedPartInfo
     uses the result to find the part in a cell, so this is a lookup of a board or list slot by id.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135DF8|navicust_findSlotIndexByKey_8135DF8' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
@@ -31,13 +31,13 @@ evidence:
   detail: The loop walks word_201DA80 in 4-byte steps for indices 0 to 0xBC, comparing each halfword key with id
     + 0x90 and returning the first matching index, or 0 when nothing matches.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: 'The assembly adds 0x90 to r0, then loops over the table at word_201DA80 with ldrh and add r4 #4. It compares
     the halfword at each entry to the key and returns the index in r6.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135DF8' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
   detail: The loop bound is cmp r6, r2 with r2 = 0xBC and ble. Indexes 0 through 0xBC are checked. On a miss the
     index reaches 0xBD, the loop exits, and r6 is set to 0. This matches the C loop and the stated return range.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: Both callers only use the result as an index. The navicust tie comes from the callers, since the table
     name itself is not tied to navicust in this function.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -77,7 +77,7 @@ evidence:
     then: u16(word_201DA80 + 4*(out(r0)-1)) != ((r0+0x90) & 0xFFFF) and u16(word_201DA80) != ((r0+0x90) & 0xFFFF)
       and u16(word_201DA80 + 4) != ((r0+0x90) & 0xFFFF)
     round: 1
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/navicust_menu.c
 open_questions:
 - The meaning of the 0x90 key offset and of the table at word_201DA80 is not stated in the context.
 sources:

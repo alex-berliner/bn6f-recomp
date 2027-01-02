@@ -36,13 +36,13 @@ evidence:
     second call. ldrb r1, [r4,#oBattleObject_Alliance] then lsl r0, r1 on 0x100000 builds the argument
     to object_setFlag2, and pop {r4,r5,pc} restores r5.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_helpers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The code saves r5 in r4, moves r0 into r5 and returns early if it is zero. It then calls battleObject_setCollisionFlag8000_800F884
     with the target in r5.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800F8B0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,13 +50,13 @@ evidence:
   detail: When the target's word at +0x54 is non-zero, it shifts 0x100000 by the Alliance byte read through
     r4 (the entry object, not the target) and calls object_setFlag2 with r5 still the target.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_helpers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: sub_80EFD8C calls this function on an object pointer it reads, which fits r0 being the target
     object.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_helpers.c
 open_questions:
 - The context does not show what the flags2 bits 0x100000 and 0x200000 mean, or which objects the caller
   passes in r0.

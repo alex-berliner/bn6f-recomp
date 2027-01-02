@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_1_8005C04.c, installed by recomp 838ee991c; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
   reproduce: git log -1 --format=%h -S'Next sub_8006F1E(' -- cport/src/game
   result: 838ee991c
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: chatbox_processPurchaseIfNotOwned is a shop purchase handler that checks item IDs against tables,
     which fits a validity gate on chip ownership or eligibility.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006F1E|chip_isChipCodeAcceptable_8006F1E'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_2.s'
@@ -29,8 +29,8 @@ evidence:
     the 44-byte chip record with getChip8021DA8 and compares the code against its four listed codes, with
     0xFF accepted for any chip.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
-readable_c: cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
+readable_c: cport/src/game/engine/save_encryption.c
 open_questions:
 - The exact meaning of the chip code letter and the full purchase flow are not shown in the context.
 sources:

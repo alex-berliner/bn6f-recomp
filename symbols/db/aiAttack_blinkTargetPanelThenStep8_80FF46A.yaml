@@ -32,7 +32,7 @@ evidence:
     TargetPanelY) when bit 2 is set. When StepTimer minus 1 is not above 0, strh 8 to HitElement also
     clears AttackElement. Offset 8 in off_80FF25C is aiAttackStepDiveToPanel.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb AttackElement; if zero, stores 4 there, AttackBoost2 to StepTimer and 0 to ChargeCycles,
@@ -40,13 +40,13 @@ evidence:
     TargetPanelY) when bit 2 of the incremented count is set. StepTimer is decremented; when not greater
     than 0, strh 8 to HitElement. sub_80FF248 uses the first byte of these vars as its handler table offset.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'lsr #3 puts bit 2 of ChargeCycles into carry, and bcs skips the highlight when it is set. The
     highlight therefore runs in alternating groups of four ticks.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF46A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -54,7 +54,7 @@ evidence:
   detail: object_highlightPanel receives TargetPanelX and TargetPanelY. After the StepTimer decrement,
     a result of 0 or less stores 8 as a halfword at HitElement, which also clears AttackElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

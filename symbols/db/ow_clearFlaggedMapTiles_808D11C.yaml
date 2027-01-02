@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm24.c, installed by recomp d7d53ba2b; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm24.c
+  - cport/src/game/overworld/story_area_rules.c
   reproduce: git log -1 --format=%h -S'Next sub_808D11C(' -- cport/src/game
   result: d7d53ba2b
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: The caller pet_tryStartRandomEncounterStep_808CB0C calls this routine, and it uses the ow_ map
     tile helpers that it calls.
   refs:
-  - cport/src/game/asm24.c
+  - cport/src/game/overworld/story_area_rules.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808D11C|ow_clearFlaggedMapTiles_808D11C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm24.s'
@@ -27,8 +27,8 @@ evidence:
   detail: It loops over a 30 by 31 bitmask, resolves each flagged tile address, stamps the blank tile
     template, redraws the tilemaps, and finally clears EVENT_9D6.
   refs:
-  - cport/src/game/asm24.c
-readable_c: cport/src/game/asm24.c
+  - cport/src/game/overworld/story_area_rules.c
+readable_c: cport/src/game/overworld/story_area_rules.c
 open_questions:
 - The reason the map tiles are cleared in the random encounter flow is not visible in this context.
 sources:

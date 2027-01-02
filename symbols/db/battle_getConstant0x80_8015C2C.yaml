@@ -17,7 +17,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/emotion.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_8015C2C
 - method: difftest
   date: '2026-10-08'
@@ -49,12 +49,12 @@ evidence:
   date: '2026-12-22'
   detail: 'The body is only push {lr}, mov r0, #0x80, pop {pc}. The one listed caller is battle_applyNaviStartupState_8013892.'
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/emotion.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is only push {lr}, mov r0, #0x80, pop {pc}, and the readable C returns the same constant.'
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/emotion.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8015C2C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -62,7 +62,7 @@ evidence:
   detail: The one listed caller is battle_applyNaviStartupState_8013892. Its code is not in the context, so the
     use of the value is unknown.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/emotion.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -97,7 +97,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/emotion.c
 coverage:
 - battle
 - battles1

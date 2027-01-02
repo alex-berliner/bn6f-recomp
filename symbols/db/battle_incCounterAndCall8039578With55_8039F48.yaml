@@ -26,13 +26,13 @@ evidence:
     The entry for sub_803C3B6 says it adds 1 to 0x2006774 and r0 to 0x2006776, limiting each to 999. sub_8039ECC
     refers to this function and calls handlers from a jump table indexed by byte [r5+0x14].'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly calls sub_803C3B6 with r0 = 0, then loc_8039578 with r0 = 0x55. The readable C does the same
     two calls in the same order.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F48' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The assembly preserves r4 to r7 with push and pop, but the readable C for this function shows no save
     or restore of them. This does not change the meaning, but the C is worth a check.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 open_questions:
 - The context does not show what loc_8039578 does with 0x55 or what the two counters count.
 sources:

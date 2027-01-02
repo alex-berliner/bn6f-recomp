@@ -30,13 +30,13 @@ evidence:
     row = PanelY. r6 = Damage, bl sub_80D981C, PlaySoundEffect(0xC4), StepTimer = 0x14, halfword 8 stored
     at oAIAttackVars_HitElement.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The function returns early unless the frame parameters have bit 0x80. The offsets 0, -1, +2,
     -3, +4 are added cumulatively to the own row, and 0x7F ends the list.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE89C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: If no panel is found, the column is front direction times 3 plus PanelX. The position and the
     damage go to sub_80D981C, followed by sound 0xC4, timer 0x14 and value 8 at attack vars +0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 open_questions:
 - The context does not show what object 0xA1 looks like or does, or what the panel flag means.
 sources:

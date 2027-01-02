@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BAB00(' -- cport/src/game
   result: 5d3abded4
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: t1_0x10_80BAA8C is a per-state dispatcher for a third battle object type that runs a middle
     state handler, which matches this routine being the action step.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BAB00|battleObject_runCurActionTick_80BAB00'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,8 +28,8 @@ evidence:
     and calls it. The table holds several phase and state handlers, and the wrapper comment describes
     it as a per-frame update.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
+readable_c: cport/src/game/battle/chips/elementman_chip.c
 open_questions:
 - It is nearly identical to sub_80BA772 but uses a different table. Whether the two differ in meaning
   for their object types is unclear.

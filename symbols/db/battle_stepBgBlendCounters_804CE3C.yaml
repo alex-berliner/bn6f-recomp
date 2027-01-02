@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
   reproduce: git log -1 --format=%h -S'Next sub_804CE3C(' -- cport/src/game
   result: ccf17f17d
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: Its only caller, battle_renderBgLayer3TilesAndHandleEvent_804CDD4, sets up BG layer 3 and copies
     tile data, so this timed counter step likely belongs to the same background drawing code.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804CE3C|battle_stepBgBlendCounters_804CE3C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -28,13 +28,13 @@ evidence:
   detail: The routine decrements the object byte at +0x15, reloads it with 2 when it reaches zero, then
     raises the Unk2009740 byte at +3 up to 0x10 and lowers the byte at +2 toward 0, which is a timed ramp.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The assembly matches the C. It decrements the byte at object+0x15, stores it back, and returns
     if it is not zero. Otherwise it stores 2 back to +0x15.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804CE3C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -42,20 +42,20 @@ evidence:
   detail: The rising counter at Unk2009740 +3 is compared with 0x10 using bge. If it is at or above the
     cap, the routine returns before touching +2, which matches the C early return.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: Otherwise +3 is incremented and +2 is decremented only when it is not zero, which matches the
     C falling counter logic.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller battle_renderBgLayer3TilesAndHandleEvent_804CDD4 is probable and is listed as calling
     this routine, so the step is driven from the BG layer 3 setup path.
   refs:
-  - cport/src/game/asm03_2.c
-readable_c: cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
+readable_c: cport/src/game/battle/fullscreen_backgrounds.c
 open_questions:
 - What the two counters control on screen, such as a blend or fade level, is not shown in this context.
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''When

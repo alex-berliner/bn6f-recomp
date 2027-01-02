@@ -22,12 +22,12 @@ evidence:
   detail: mov r4,#2 with sub r4,#1 and bgt around bl sub_812B218 runs the call twice. strb 0x14 to [r5,#3], then
     ldrb, orr 0x10 and strb on [r5,#0x1b], then bl sprite_setEntityAnimation (2,0) and bl SetScreenFade (8,0x10).
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'r4 starts at 2 and the loop runs bl sub_812B218, sub r4, #1, bgt, so the call is made twice.'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129BB0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -35,13 +35,13 @@ evidence:
   detail: The assembly stores 0x14 to [r5,#3], ORs 0x10 into [r5,#0x1b], then calls sprite_setEntityAnimation with
     r0=2, r1=0 and SetScreenFade with r0=8, r1=0x10.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only referrer is battle_aiMenuRunPhaseStep_8129A98. The code does not show whether this is an opening
     or a closing sequence.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 open_questions:
 - The code does not show what the value 0x14 at +3 or bit 0x10 at +0x1B stand for.
 sources:

@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_803DE5C
 - method: difftest
   date: '2026-10-08'
@@ -54,13 +54,13 @@ evidence:
   date: '2026-12-09'
   detail: The routine loads the address of unk_200A284 and stores the value 1 into it, with no other side effects.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only caller is main_initToolkitAndOtherSubsystems, which suggests it is a one-time startup switch,
     but the caller does not show what the flag controls.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DE5C|setFlag_200A284_803DE5C' bn6f | grep -v '//
     symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/main.s'
@@ -69,7 +69,7 @@ evidence:
   detail: The assembly loads the address of unk_200A284, moves 1 into r1 and stores r1 to that address, then pops
     pc. The readable C matches this exactly.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DE5C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/main.s'
 - method: caller-analysis
@@ -77,7 +77,7 @@ evidence:
   detail: main_initToolkitAndOtherSubsystems is the only referrer and calls this routine during init, which fits
     a one-time flag set at startup.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -138,7 +138,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/net/link_cable_state.c
 coverage:
 - battle
 - battles1

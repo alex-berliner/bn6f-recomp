@@ -22,7 +22,7 @@ evidence:
   detail: The readable C and the assembly both set AttackElement to 4 and copy AttackDuration into StepTimer
     on the first tick.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81061B2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: Later ticks decrement StepTimer and return while it stays positive. When it is not positive,
     the code stores 0x14 to CurAnim and calls object_exitAttackState_801171C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The C comment says the AttackElement byte is reused as a timer-started flag, which matches the
     first-tick branch.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 open_questions:
 - What the attack does during the hold is not in this function. The context does not say which attack
   uses this step.

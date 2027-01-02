@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261012-161712);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/corn_shot_and_vulcan.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout
     fixes, glmold'' --file inbox_farm_m_glmold.c sub_80C6964'
 - method: difftest
@@ -64,13 +64,13 @@ evidence:
     collision data, frees the object if that fails, and otherwise sets up and presents the collision data
     before setting the update state.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/corn_shot_and_vulcan.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is t3_0x12_80C6946, and the callees are all collision and placement helpers,
     which fits a one-time spawn initializer.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/corn_shot_and_vulcan.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C6964|battle_objectInitSpawnCollision_80C6964'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -91,7 +91,7 @@ changes:
   what: rename sub_80C6964 -> battle_objectInitSpawnCollision_80C6964
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/corn_shot_and_vulcan.c
 coverage:
 - battles1
 - battles2

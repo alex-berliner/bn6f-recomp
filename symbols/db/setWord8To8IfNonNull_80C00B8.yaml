@@ -25,13 +25,13 @@ evidence:
     [r0,#8]` do the write. No callers or referrers were found, and the C comment says symbols/coverage-exclude.tsv
     marks it unused.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/dark_mech_object.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'tst r0, r0 and beq skip the body when r0 is zero. Otherwise mov r1, #8 and str r1, [r0,#8]
     write the word. The C does the same.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/dark_mech_object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C00B8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: No callers were found and the C comment marks it as unused dead code, so the context does not
     show what the field at offset 8 means.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/dark_mech_object.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

@@ -29,7 +29,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_801E748
 - method: difftest
   date: '2026-10-08'
@@ -62,13 +62,13 @@ evidence:
   detail: The function loads 0x8000 into r0 and tail-calls flagSetBits_eStruct2035280_801BEB8, which ORs the mask
     into the flag word at eStruct2035280+0x44. It is the set counterpart of sub_801E73C.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its listed caller is dispatch_801DA48, which takes a routine bit mask, so this is a single-bit set step
     in a dispatch routine.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E748|flags_setBit15_801E748' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -77,7 +77,7 @@ evidence:
   detail: The assembly loads r0 with 1 shifted left by 15 (0x8000), calls flagSetBits_eStruct2035280_801BEB8, and
     returns with pop {pc}.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E748' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -85,19 +85,19 @@ evidence:
   detail: The confirmed callee ORs r0 into the flag word at eStruct2035280+0x44, so this routine sets bit 15 in
     that word.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The C version discards the callee's r1 and r2 results, but the assembly leaves them as the callee sets
     them, so the pass-through meaning still holds.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: dispatch_801DA48 calls this routine as one of its bit-selected setup steps, which fits a flag-setting
     role.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -160,7 +160,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud_panels.c
 coverage:
 - battle
 - battles1

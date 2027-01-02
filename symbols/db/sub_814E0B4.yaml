@@ -50,13 +50,13 @@ evidence:
   detail: The body is a single ldrb r3, [r2] that falls through into battleObject_validateScriptPointer_814E0B6,
     so it loads a byte and then checks it.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: ply_goto jumps a music track to a new read position using a 24-bit address from the stream,
     which fits a stream byte being read at that position.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E0B4|ply_readStreamByteAndValidate_814E0B4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'

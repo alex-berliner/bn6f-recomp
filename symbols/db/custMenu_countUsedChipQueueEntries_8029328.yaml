@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: git log -1 --format=%h -S'Next sub_8029328(' -- cport/src/game
   result: 0cfcd2565
 - method: caller-analysis
@@ -24,7 +24,7 @@ evidence:
   detail: custMenu_confirmAndProcessSelectedChips_8029110 builds the per-slot chip-use command queue at
     dword_2033000 and validates it, so a counter over that queue fits a validation or count step.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029328|custMenu_countUsedChipQueueEntries_8029328'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -33,13 +33,13 @@ evidence:
   detail: The loop reads halfwords from dword_2033000 at record offset plus 0x3C, masks them with 0xFE,
     and increments a counter for each non-zero result over the given length.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: 'The C masks each halfword with 0xFE and increments a counter when the result is nonzero, which
     matches the assembly loop at loc_8029334 using ands with r3 = 0xFE and add r0, #1.'
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029328' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
   detail: The list base is dword_2033000 plus the record offset in r1 plus 0x3C, and the loop runs r2
     times, so the length is the number of entries checked.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller custMenu_confirmAndProcessSelectedChips_8029110 is described as building the per-slot
     chip-use command queue at dword_2033000, which supports the name's reference to a chip queue.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
@@ -96,7 +96,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 3
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen_selection.c
 open_questions:
 - The meaning of bits 1 to 7 in each list entry is not known, and the caller may use the count for something
   other than validation.

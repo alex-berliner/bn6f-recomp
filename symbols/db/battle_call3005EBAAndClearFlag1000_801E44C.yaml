@@ -33,13 +33,13 @@ evidence:
     in eStruct2035280+0x44. dispatch_801DACC refers to it. That function runs update handlers for requested bits
     that are also enabled in the battle flags word.'
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads exactly these six constants, calls call_sub_3005EBA, then builds 0x1000 (1 << 12) and
     calls flags_clearBits_20352C4_801BEC2. r4 and r5 are saved and restored.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E44C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -47,7 +47,7 @@ evidence:
   detail: The confirmed callee clears the masked bits at eStruct2035280+0x44. dispatch_801DACC refers to this function
     as one of its battle screen update handlers. The context does not show what sub_3005EBA draws with these values.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

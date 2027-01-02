@@ -27,12 +27,12 @@ evidence:
   detail: The whole body is mov pc, lr. The only referrer listed is custMenuSomeHandler_8028B74, which handles button
     input on the custom screen chip picker.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is a single mov pc, lr, so it reads, writes and calls nothing. The readable C body is empty.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_59' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The context lists custMenuSomeHandler_8028B74 as referring to it. The context does not show how the reference
     is used.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 open_questions:
 - The context does not show which input or case in the handler leads here, or what the stub was meant to do.
 sources:

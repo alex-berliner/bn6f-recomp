@@ -39,7 +39,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c
     sub_800B75A
 - method: difftest
@@ -73,13 +73,13 @@ evidence:
   detail: It is a three-instruction routine that writes 0xFF to byte_203C960 and returns, and 0xFF is
     used elsewhere as a none or back sentinel.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only caller is the battle structure initialization routine, which suggests it resets a flag
     at setup.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B75A|battle_setCancelRequestByte_800B75A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -88,13 +88,13 @@ evidence:
   detail: 'ldr r0, =byte_203C960; mov r1, #0xff; strb r1, [r0]; mov pc, lr. The only listed caller is
     initBattleStructsAndVram_80071D4.'
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the address byte_203C960, stores 0xFF there with strb, and returns through
     lr. There are no other reads, writes or calls.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B75A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -102,7 +102,7 @@ evidence:
   detail: The context does not show what the byte is for. The 'cancel request' wording in the C and the
     sentinel guess in the details are not supported.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
@@ -166,7 +166,7 @@ changes:
     and does nothing else. It is called from initBattleStructsAndVram_80071D4.'
   where: recomp
   tool: tools/func_claims.py promote
-readable_c: cport/src/game/asm00_1_800801C.c
+readable_c: cport/src/game/battle/link_battle_stats.c
 coverage:
 - battle
 - battles1

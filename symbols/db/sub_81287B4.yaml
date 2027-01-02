@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c sub_81287B4
 - method: difftest
   date: '2026-10-11'
@@ -56,14 +56,14 @@ evidence:
   detail: The routine loads the byte at [r5+2], uses it to index a three-entry jump table, and calls the chosen
     Thumb handler with mov lr, pc and bx r0. It then unconditionally calls battle_queueHpUpdate_8128C20 and sub_8128B34.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: HandleKeyItemMenu8128730 dispatches to one of three step handlers based on a state byte at r5+1, which
     is the same pattern. The three table entries are a scene step, a cursor-driven menu update, and a chatbox commit
     step.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81287B4|battle_menuSceneRunStepHandler_81287B4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -100,7 +100,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/key_item_menu.c
 coverage:
 - menus3
 open_questions:

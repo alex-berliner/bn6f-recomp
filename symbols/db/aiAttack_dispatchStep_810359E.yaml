@@ -37,13 +37,13 @@ evidence:
     off_81035B0 holds ten Thumb step handlers, from ai_attackMoveToChosenPanel to ai_attackStepBoost2SeedExit. sub_81036F0
     is the entry at offset 0x14.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads off_81035B0, reads the byte at oAIAttackVars_HitElement, loads the word at that offset
     and branches to it with lr set.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810359E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,7 +51,7 @@ evidence:
   detail: The table has ten Thumb entries, and most are probable AI attack step handlers. The field is named HitElement
     but is used here as a step offset.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

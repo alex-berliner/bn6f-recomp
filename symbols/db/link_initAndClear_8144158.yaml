@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-231345);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 40' --file inbox_farm_40.c link_initAndClear_8144158
 - method: difftest
   date: '2026-10-10'
@@ -67,7 +67,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/net/link_cable_driver.c
 coverage:
 - battle
 - battles1

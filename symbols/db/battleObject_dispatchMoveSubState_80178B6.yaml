@@ -34,7 +34,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_80178B6
 - method: difftest
@@ -69,13 +69,13 @@ evidence:
     handler with the object in r5. The table holds battleObject_initMoveStep_80178D4, battleObject_applyVerticalMovement_8017992
     and sub_8017A38.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It has 24 callers, including playerObject_update_80EA484, ai_highlightPanelUnderObject and ai_attackSpawnPanelLine.
     Many of them are per-object update or AI code that needs the object's current move step handled.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80178B6|battleObject_dispatchMoveSubState_80178B6'
     bn6f | grep -v '// symdb:'
   result: '38 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
@@ -84,7 +84,7 @@ evidence:
   detail: 'Its callees are movement and timer handlers: a per-turn step cycle, a vertical movement tick, and a timer
     tick. This suggests it is the per-substate movement dispatcher.'
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_2_801728E.c
@@ -114,7 +114,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801728E.c
+readable_c: cport/src/game/battle/player_states.c
 coverage:
 - story7
 open_questions:

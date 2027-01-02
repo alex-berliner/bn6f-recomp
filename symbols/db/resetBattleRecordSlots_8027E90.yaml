@@ -20,7 +20,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (5 attempt(s), run convert-20261011-001226);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 48' --file inbox_farm_48.c
     resetBattleRecordSlots_8027E90
 - method: difftest
@@ -63,7 +63,7 @@ changes:
   what: rename sub_8027E90 -> resetBattleRecordSlots_8027E90
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen_graphics.c
 coverage:
 - battle
 - battles1
@@ -111,7 +111,7 @@ signature:
   - 'contract (lifter, refined): may read r4 r5; result none'
   - 'liveness: r4 r5, but through a callee it could not narrow'
   - 'r4: captures: 13 calls, ram unk_20365C0'
-  - 'r4: readable: reset_battle_record(u32 slot_array_ptr) in cport/src/game/asm03_0.c'
+  - 'r4: readable: reset_battle_record(u32 slot_array_ptr) in cport/src/game/battle/custom_screen_graphics.c'
   - 'r5: captures: 13 calls, struct eS20364C0'
   - 'model minimax/MiniMax-M3: Upper and lower bounds match exactly; both registers are read by callees and the
     function itself.'

@@ -30,7 +30,7 @@ evidence:
   detail: The assembly builds 0x50000 and 0x8000, stores them at +0x74 and +0x78 of the CutsceneStatePtr
     block, and then calls sub_809F904.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061B6C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/maps/SkyTown/data.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The referrer subtracts +0x78 from +0x74 and adds the result to r5+0x2C. This supports reading
     the two words as a motion step and its decay.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 open_questions:
 - The context does not show what byte +0x19 controls, or how sub_8061422 uses its reference to this function.
 sources:

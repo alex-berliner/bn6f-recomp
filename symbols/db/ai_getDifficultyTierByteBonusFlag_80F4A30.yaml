@@ -21,7 +21,7 @@ evidence:
   detail: The word 0x1212181E stores the bytes 1E, 18, 12, 12, which matches the table in the C. The first call
     to sub_800FE28 sets the base value in r4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4A30' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,7 +29,7 @@ evidence:
   detail: object_getFlag is called and its result is tested with 0xA000. The branch skips the add when the result
     is zero, so 0x1E is added when either bit is set. object_getFlag is confirmed, which supports the flag reading.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 open_questions:
 - Which object flag bit 0xA000 represents and why the bonus is 30.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

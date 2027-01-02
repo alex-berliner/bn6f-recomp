@@ -27,13 +27,13 @@ evidence:
     all the stores if it is 0. pop {r1-r3,r5} restores the input r0-r2 into r1-r3 and the input r5, which
     feed the stores at +0x12, +0x13, +0x0E, +0x4C and +0x16. r6 and r7 are stored at +0x2C and +0x30.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0x36 before object_spawnType4. The pushed r0-r2 and r5 are popped into r1-r3 and
     r5, and r0 takes the new object pointer.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4510' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,13 +41,13 @@ evidence:
   detail: The beq uses the flags from mov r0, r5, so every field store is skipped when the spawned pointer
     is zero.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: No callers were found, and the C header marks it as unreachable. The name in the C header, spawnType36WithParams,
     reads as type 0x36, but the code spawns type 4 with id 0x36 as the entry's name says.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 open_questions:
 - No caller is found, so the meaning of the parameters and of object 0x36 is not shown.
 sources:

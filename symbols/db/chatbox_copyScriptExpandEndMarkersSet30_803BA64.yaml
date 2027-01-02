@@ -35,7 +35,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_803BA64
 - method: difftest
@@ -69,13 +69,13 @@ evidence:
   detail: The wrapper only loads four constants into r0 to r3 and calls chatbox_copyScriptExpandEndMarkers, with
     no other work.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are battle scene bootstrap and module init routines (sub_803A7B8, sub_803A7EC, battle_moduleInit_803A820),
     which suggests a one-time chatbox setup step.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BA64|chatbox_copyScriptStandardFrame_803BA64'
     bn6f | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
@@ -97,19 +97,19 @@ evidence:
     The function does nothing else. sub_803BA28 fills 0x20 bytes at r5+0x30 and stores a count at r5+0x10, which
     matches the values of r0, r2 and r3 here.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: mov r0,#0x30; mov r1,#0x50; mov r2,#0x20; mov r3,#0x10; bl chatbox_copyScriptExpandEndMarkers. The function
     does not write r5 before the call. push and pop of r4-r7 restore the caller's values on return.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the four constants, makes one bl to chatbox_copyScriptExpandEndMarkers and returns.
     It does not touch r5 before the call.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BA64' bn6f | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -117,7 +117,7 @@ evidence:
   detail: What the constants stand for depends on the callee, which is only probable and whose code is not shown
     here.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -185,7 +185,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/list_drawing.c
 coverage:
 - battles2
 - maps

@@ -33,7 +33,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-115919);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 26' --file inbox_farm_old_26.c
     sub_80C5F0C
 - method: difftest
@@ -68,13 +68,13 @@ evidence:
     Every call then reads the frame parameters and tests bit 0x80, and when it is set, writes CUR_STATE_DESTROY
     to the state word.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80C5E44 is a per-frame collision step for battle objects that dispatches the action handler or tears
     the object down. This function is the teardown path that waits for the animation to end before the destroy state.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5F0C|battleObject_waitForFrameEndThenDestroy_80C5F0C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -84,7 +84,7 @@ evidence:
     which reads the current frame's parameter word. Together they match a removal followed by an end-of-animation
     check.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31.c
@@ -106,7 +106,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 coverage:
 - story9
 open_questions:

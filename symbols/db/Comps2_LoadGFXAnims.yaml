@@ -11,14 +11,14 @@ evidence:
   detail: The routine scales the component index by 4, reads a pointer from the table at off_806FD0C, and calls
     LoadGFXAnims with that pointer. Every table entry points to the same list, byte_806D820.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: LoadGFXAnims loads a NULL or negative-terminated array of GFX animation scripts, which matches a per-component
     call. The only caller listed is copyTilemapLayerRowsToWindow_8030892, a tilemap copy routine, which does not
     clearly explain why it would start GFX animations.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps2_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/Comps2/loader.s'
 - method: caller-analysis
@@ -26,7 +26,7 @@ evidence:
   detail: The assembly shifts the component index left by 2, loads the list pointer from table off_806FD0C at that
     offset, and passes it in r0 to bl LoadGFXAnims. This matches the summary.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps2_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/Comps2/loader.s'
 - method: caller-analysis
@@ -35,14 +35,14 @@ evidence:
     followed by 0xFFFFFFFF, so the index selects an identical list. The summary's lookup by index is correct, but
     it has no effect on the result.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The callee LoadGFXAnims is confirmed as the routine that loads GFX animation scripts from a terminated
     pointer array, which fits the list passed in.
   refs:
-  - cport/src/game/loader.c
-readable_c: cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - Which component indices exist and what the shared animation list animates are not in the context. The reason the
   tilemap copy routine calls this is unclear.

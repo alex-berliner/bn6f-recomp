@@ -26,14 +26,14 @@ evidence:
     loc_80070A0 branches to itself. It is called by anticheat_modCardsSet_8007004, anticheat_modCardsUnset_800701c
     and anticheat_modCardsTest_8007068.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: It reads up to four halfword pairs from word_80070AC, stepping 4 bytes. On a match it returns the halfword
     at +2 plus r1. After four misses it reaches loc_80070A0, which branches to itself. r1 to r7 are restored on
     a normal return. The three listed callers, all described as unused, use the result as a byte index into byte_2000670.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: anticheat_modCardsSet_8007004,

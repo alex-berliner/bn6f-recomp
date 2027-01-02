@@ -17,7 +17,7 @@ evidence:
   detail: Readable C in cport/src/game/asm29.c, installed by recomp afdc958c; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: git log -1 --format=%h -S'Next sub_80AA402(' -- cport/src/game
   result: afdc958c
 - method: assembly-reading
@@ -26,13 +26,13 @@ evidence:
     If that value is not 0xFF it plays a sound through PlaySoundEffect and increments the step at object+0x28. It
     always ends with sprite_update.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80AA394 seeds the same timer and step fields at object+0x24 and object+0x28 before calling this function,
     so it is the per-frame tick of the sequence that sub_80AA394 starts.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA402|overworldObject_tickTimedSequence_80AA402'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
@@ -70,7 +70,7 @@ evidence:
   - when: '1'
     then: calls(sprite_update) == 1
     round: 2
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_explosions.c
 open_questions:
 - The meaning of the sound effect ID 0xCF+0xFF and of the step table returned by sub_80AA3C2 is not given.
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The step does not

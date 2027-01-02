@@ -24,13 +24,13 @@ evidence:
     are not enabled. `bl link_getModeSelector_803DD30; sub r1, r6, #1; cmp r0, r1; bne` stops at the first
     mismatch. It then does `lsl r1,#1; add r7, r7, r1` and returns r7, which started as the input r0.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop runs r6 from 1 to 4 and skips a slot when link_isSlotTimerEnabled_803E78C sets the
     zero flag, or when link_getModeSelector_803DD30 returns r6-1.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E8B4' bn6f | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: On the first other slot, r1 = r6-1 is shifted left by 1 and added to the saved r0. The result
     is moved to r0, and the C matches this.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 open_questions:
 - The code does not show what the halfword array at the input address holds. The offset step of 2 is the
   only sign that its entries are halfwords.

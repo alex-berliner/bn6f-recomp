@@ -24,20 +24,20 @@ evidence:
   detail: mov r1,#0; ldr r0,[r10,#oToolkit_BattleStatePtr]; strh r1,[r0,#0x38]; then returns with mov
     pc,lr. No callers or referrers are found, and the C comment says coverage-exclude.tsv marks it unused.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r1 to 0, loads the BattleStatePtr field from the toolkit in r10 and stores
     r1 as a halfword at +0x38.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A714' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: No callers or referrers were found, and the C comment says the coverage list marks it unused.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

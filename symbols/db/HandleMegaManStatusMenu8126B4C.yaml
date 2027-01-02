@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003921);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c HandleMegaManStatusMenu8126B4C
 - method: difftest
   date: '2026-10-09'
@@ -70,7 +70,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 12ebc85b
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/megaman_status_menu.c
 coverage:
 - story2
 open_questions:

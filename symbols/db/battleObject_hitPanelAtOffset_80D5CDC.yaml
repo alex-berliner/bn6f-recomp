@@ -37,13 +37,13 @@ evidence:
     r3 = 0, r4 = 0x705FF01, r6 = the word at DamageAndStaminaDamageCounterDisabler, and r7 = 0x1180003,
     replaced by 3 when Param1 is nonzero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/moon_blade.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 times 2 indexes byte_80D5D24, which holds the 8 neighbour offsets. Only dx is multiplied
     by the front direction, and dx and dy are added to PanelX and PanelY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/moon_blade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5CDC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,7 +51,7 @@ evidence:
   detail: The same panel goes to object_highlightPanel and then to object_spawnCollisionRegion with Element
     in r2, the damage word in r6 and r7 set to 0x1180003, or 3 when Param1 is nonzero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/moon_blade.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/dat31.c, installed by recomp 21a582d5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_810D130(' -- cport/src/game
   result: 21a582d5
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     at offset 0x80, and calls the handler selected from the table at off_810D148 with r4 and r6 set up
     for it.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The table off_810D148 is described as holding object_initType41State and sub_810D168, which
     run the current AI script state, and off_810D0F4 refers to this function.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D130|battleObject_runAiScriptStateHandler_810D130'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
-readable_c: cport/src/game/dat31.c
+readable_c: cport/src/game/battle/enemies/champy_ai.c
 open_questions:
 - What the script state values mean beyond the two handlers in the table.
 sources:

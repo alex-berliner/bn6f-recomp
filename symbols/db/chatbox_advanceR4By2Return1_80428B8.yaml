@@ -25,19 +25,19 @@ evidence:
   detail: 'The whole body is `add r4, #2`, `mov r0, #1`, `mov pc, lr`. chatbox_F7_move refers to this
     routine, which places it with the chatbox code.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The body is add r4, #2, then mov r0, #1, then mov pc, lr. There are no loads or stores.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80428B8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: The confirmed chatbox_F7_move refers to this function, which supports the chatbox prefix.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 open_questions:
 - The context does not show what r4 points to or how the caller uses the return value of 1.
 sources:

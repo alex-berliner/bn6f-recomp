@@ -26,19 +26,19 @@ evidence:
   detail: The whole body is push {lr}; pop {pc}. off_812E668, read by altStateDispatchTablePtr_812E664,
     is listed as its only referrer.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The whole body is push {lr} followed by pop {pc}, and the readable C is an empty stub.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E714' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: The only referrer listed is the data block off_812E668.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 open_questions:
 - The context does not show which state or index in the table selects this stub.
 sources:

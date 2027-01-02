@@ -30,13 +30,13 @@ evidence:
     1 added and is stored back, so r0 ends as the advanced pointer. The only referrer is mplayCommandHandlerTable_81C06C0,
     a table of track command handlers.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly stores the byte read through r1+0x40 at r1+0x27. It then writes the pointer plus
     1 back to r1+0x40, and r0 holds that new value at return.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FE60' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
     not show what the field at 0x27 means. The C comment on the helper says it returns the old cursor,
     and the wrapper then adds 1 for r0.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 open_questions:
 - The context does not show what the byte at r1+0x27 controls or which command byte selects this handler.
 sources:

@@ -18,7 +18,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261012-162938);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout
     fixes, qwen'' --file inbox_farm_m_qwen.c sub_80355EC'
 - method: difftest
@@ -53,19 +53,19 @@ evidence:
   detail: The code reads the MapGroup halfword from GameState, switches to SavedRealWorldMapId when the
     group byte is at least 0x80, and scans a u16 table ending in 0xFFFF.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: It calls SetNaviStatsByte(0, 0x22, 1) on a match and SetNaviStatsByte(0, 0x22, 0) otherwise,
     so the flag at byte 0x22 is set or cleared.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: EnterMap, the map-entry routine that prepares the overworld, is a caller. That fits a per-map
     refresh of this flag.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80355EC|navi_updateRealWorldMapFlag_80355EC'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s'
@@ -86,7 +86,7 @@ changes:
   what: rename sub_80355EC -> navi_updateRealWorldMapFlag_80355EC
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_0.c
+readable_c: cport/src/game/overworld/map_events.c
 coverage:
 - battle
 - battles1

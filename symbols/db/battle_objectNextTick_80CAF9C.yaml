@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash+old through the convert workflow (1 attempt(s), run convert-20261012-161714);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout
     fixes, qwenold'' --file inbox_farm_m_qwenold.c sub_80CAF9C'
 - method: difftest
@@ -59,7 +59,7 @@ evidence:
   detail: The caller t3_0x38_80CAEF0 is a per-frame object update that dispatches on the object's state,
     which fits a per-frame tick for a battle object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CAF9C|battle_objectNextTick_80CAF9C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -69,13 +69,13 @@ evidence:
     then checks battle_isTimeStop and returns early if time is stopped. Otherwise it indexes a jump table
     by CurAction and calls the handler.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The jump table entry points to battleObject_throwProjectile_80CAFC8, a projectile action, so
     the table holds per-action handlers as the name suggests.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -93,7 +93,7 @@ changes:
   what: rename sub_80CAF9C -> battle_objectNextTick_80CAF9C
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/diveman_attacks.c
 coverage:
 - battle
 - battlesweep

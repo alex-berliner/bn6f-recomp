@@ -24,7 +24,7 @@ evidence:
   detail: The assembly calls object_canMove first. If the result is zero, it jumps to loc_8106E48, which
     clears HasMoved and calls object_exitAttackState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106E0C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -33,19 +33,19 @@ evidence:
     vars, calls the callback, and tests r0. A zero result also ends the attack, matching the 'no panel
     available' part of the meaning.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: A nonzero result is stored as FuturePanelX and FuturePanelY, then object_reservePanel and object_setFlag1(OBJECT_FLAGS_CANNOT_SLIDE)
     run. CurAnim is set to 4, StepTimer to 3, and HitElement to 4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The neighbour ai_attackDispatchByHitElement3 is a probable caller that dispatches attack handlers
     by hit element, which fits this function being one of those handlers.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 open_questions:
 - The meaning of the alliance-indexed table at byte_8106E58 and the specific animation and element codes
   4 and 3 are not stated in the context.

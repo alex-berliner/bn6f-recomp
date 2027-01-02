@@ -28,13 +28,13 @@ evidence:
     with r0=0x3A and r1=r4, then does sub r4, #1 and bge. After the loop, r0=0x3A, r1=2, lsr r7, r7, #1
     turns the offset into index*4, and r2 is loaded from byte_8039010 + r7 before the third bl.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/emotion_window_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r7 = index*8 and r4 counts from 1 down to 0, loading r2 from byte_8038FE4 + r7 + r4*4. Each
     pass calls the init routine with r0=0x3A and r1=r4.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/emotion_window_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038FB4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The third call uses r1=2 and loads r2 from byte_8039010 at offset r7>>1, which is index*4. The
     probable callee initialises one EmotionData slot, and sub_8038BEC (hypothesis) calls this function.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/emotion_window_scene.c
 open_questions:
 - The context does not show what the index selects, what 0x3A stands for, or what the table words encode.
 sources:

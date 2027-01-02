@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp 2f612dbc; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/attack_steps_swords_and_cannons.c
   reproduce: git log -1 --format=%h -S'Next sub_80EBB34(' -- cport/src/game
   result: 2f612dbc
 - method: assembly-reading
@@ -19,18 +19,18 @@ evidence:
     returns that value in r0. The branches on actor type and AI index all end at the same return, so they
     do not change the result. The AI index is returned in r1.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/attack_steps_swords_and_cannons.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are AI attack sequences (boss attack phase, buster shot, navi attack and charged
     shot steps). They use the returned attack value while they run the attack, which fits a tier-based
     attack value lookup.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/attack_steps_swords_and_cannons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EBB34|aiAttack_lookupTierAttackValue_80EBB34'
     bn6f | grep -v '// symdb:'
   result: '10 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/ai/attack_steps_swords_and_cannons.c
 open_questions:
 - The exact meaning of the byte table values and of the returned AI index in each caller is not shown.
 sources:

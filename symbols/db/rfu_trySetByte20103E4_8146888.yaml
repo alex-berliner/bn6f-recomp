@@ -29,14 +29,14 @@ evidence:
     The store path does strh #7 at eS200BC50+8 and strb r2 at byte_20103E4, where r2 is the low byte of
     the argument, then returns 0. The other path returns 1. The only caller listed is rfu_maintainLink.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly subtracts 9 from the byte at eStruct200FE00+4, truncates to 8 bits and branches
     on unsigned <= 2. That path does strh 7 at eS200BC50+8, strb of the argument byte to byte_20103E4
     and returns 0. The other path returns 1.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146888' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: The caller rfu_maintainLink is described as an RFU link tick that calls this function, which
     supports the rfu prefix.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 open_questions:
 - The meaning of states 9 to 11, of the value 7 and of the stored byte is not shown.
 sources:

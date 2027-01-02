@@ -29,25 +29,25 @@ evidence:
     battleObject_tickPeriodicDamageUnlessStopped_80E829E and object_freeMemory. The meaning of the tick handler
     says it runs the current phase handler only when battle_isTimeStop returns zero.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly and C use CurState as a byte offset into off_80E827C and call the selected handler.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x6e_80E8268' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The table holds the periodic damage init, the periodic damage tick and object_freeMemory, in that order.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The periodic damage role and the time stop check come from the two callees, which are only probable. The
     tick is described as running its phase handler only when battle_isTimeStop returns zero.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

@@ -10,18 +10,18 @@ evidence:
   detail: The loop subtracts 1 from the count, stores the byte value at base plus count, and repeats while the count
     is not zero. It writes exactly the bytes from base up to base plus count minus 1, with no other logic.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: initIdListStruct_800A964 marks a 12-entry ID array as empty with 0xFF, and getEventFlagList builds a 0xFF-filled
     list. Both fit a byte fill of a fixed-size buffer. resetPaletteScratch_802F2C8 clears a 0x80-byte scratch buffer
     with 0x80, which is the same kind of use.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ByteFill' bn6f | grep -v '// symdb:'
   result: '20 lines in 8 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/asm28_1.s,
     and 4 more'
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/engine/memory_and_numbers.c
 open_questions:
 - A count of 0 wraps and writes almost the whole address space, so callers must never pass 0. It is not clear whether
   any caller depends on that behaviour.

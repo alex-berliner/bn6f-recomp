@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp ccf17f17d; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: git log -1 --format=%h -S'Next sub_802B8E0(' -- cport/src/game
   result: ccf17f17d
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     0x18. Then it computes a position from the column and row bytes, calls sound_previewPlayIfReady, sets
     the state byte to 0x10 and resets the substate and timer.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_802B76C dispatches to this routine as one of the chip-preview steps, and the callee sound_previewPlayIfReady
     is documented as a chip-preview sound hook, which fits a delayed preview sound.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B8E0|chip_previewPlaySoundAfterDelay_802B8E0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/chip_select_list_screen.c
 open_questions:
 - The meaning of state 0x10 and the exact sound played are not shown in this context. The name does not
   say what sub_802B9E4 does per frame.

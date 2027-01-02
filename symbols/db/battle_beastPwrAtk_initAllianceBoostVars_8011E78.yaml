@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: git log -1 --format=%h -S'Next sub_8011E78(' -- cport/src/game
   result: 99d6513c1
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battle_dispatchBPwrAtkHandler calls this function as another B+power attack setup step, alongside
     sub_8011E40, which has the same alliance check.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011E78|battle_beastPwrAtk_initAllianceBoostVars_8011E78'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -28,8 +28,8 @@ evidence:
     branch sets damage to 200, calls sub_800F4B2, and stores AttackBoost2 as 0x100C02. The other branch
     sets damage to 40 and AttackBoost2 to 0x100501. It also sets InitFlag to 3 and returns 0x1F in r0.
   refs:
-  - cport/src/game/asm00_2.c
-readable_c: cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
+readable_c: cport/src/game/battle/power_attack_setup.c
 open_questions:
 - The meaning of the 0x100C02 and 0x100501 boost words and the role of sub_800F4B2 are not known from
   this context.

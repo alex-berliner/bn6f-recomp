@@ -34,7 +34,7 @@ evidence:
   detail: The assembly loads the byte at oAIAttackVars_HitElement from r7, indexes off_80FD8E8 with it through r1,
     and calls the entry with bx r1. The C does the same dispatch through call_hit_element_handler_sub_80FD8D4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD8D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,13 +43,13 @@ evidence:
     set up or advance attack phases (choose future panel, commit move, timer expired, wait update), which supports
     a phase dispatcher.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller aiAttack_spawnIllusionForAttackStep_80FCFD2 packs the step index into the attack data, which
     fits HitElement being the current phase index that this function reads.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

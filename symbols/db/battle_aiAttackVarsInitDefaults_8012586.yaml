@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: git log -1 --format=%h -S'Next sub_8012586(' -- cport/src/game
   result: 99d6513c1
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     flags and timers, difficulty tier 4, damage 50, and chip use delay 40. It returns 0x2B as a fixed
     value.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only listed caller is battle_dispatchBPwrAtkHandler, a battle AI dispatcher for the B+power
     attack step, so the struct is the per-actor attack state used by that dispatcher.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012586|battle_aiAttackVarsInitDefaults_8012586'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/power_attack_presets.c
 open_questions:
 - Why the value 0x2B is returned and what the caller does with it are not shown. The exact role of the
   0x114 field is unknown.

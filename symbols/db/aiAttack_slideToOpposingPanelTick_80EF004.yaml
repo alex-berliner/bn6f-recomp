@@ -36,7 +36,7 @@ evidence:
     to 0x1E, calls object_setAnimation with 0x16, and calls object_reservePanel with the object's PanelX and PanelY.
     This matches the reserve step in the summary.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF004' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,20 +44,20 @@ evidence:
   detail: When StepTimer equals 0x1B, it spawns an effect through spawn_t1_0x0_EffectObject and adjusts the new
     object's Y16 and Z16. This is the effect the summary mentions.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: When the timer reaches zero, CheckIfOpposingAllianceInObjectRow is called. If it finds nothing, the code
     uses GetAllianceDependentPanelParamArgs and object_getClosestPanelMatchingRowFiltered to choose a panel. The
     result is then written to PanelX and PanelY and passed to object_setCoordinatesFromPanels, which is the slide.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The readable C is only a thin adapter around panel_attack_step, so the claims above come from the assembly,
     not the C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

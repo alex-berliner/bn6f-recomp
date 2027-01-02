@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261010-235154);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/battle/battle_flow.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 42' --file inbox_farm_42.c battle_initEntry_8007A0C
 - method: difftest
   date: '2026-10-11'
@@ -67,7 +67,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/battle/battle_flow.c
 coverage:
 - battle
 - battles1
@@ -118,7 +118,7 @@ signature:
   - 'contract (lifter, refined): may read r5 r6 r7; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 8 calls, struct eBattleState'
-  - 'r5: readable: setup_battle_entry(u32 battle_state) in cport/src/game/asm00_1_8005C04.c'
+  - 'r5: readable: setup_battle_entry(u32 battle_state) in cport/src/game/battle/battle_flow.c'
   - 'r6: captures: 8 calls, int 0xfc00, 0xfc02'
   - 'r7: captures: 8 calls, int 0x0, 0x1, 0x2, 0x3'
   - 'model minimax/MiniMax-M3: r5 is read via oBattleState_ fields before any write; r6/r7 are passed through to

@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/chip_folder_sprites.c
   reproduce: git log -1 --format=%h -S'Next sub_81190E0(' -- cport/src/game
   result: 21a582d5
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: The code loads the byte at object+4, indexes a word table at off_81190F4 with it, then calls
     sprite_setSubEntryPaletteBank_800304A with that value and the object pointer.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/chip_folder_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sprite_initBattle_8118F44 (battle sprite init) and sub_8118FE4 (per-frame battle object update)
     both call this routine, which fits setting the sprite palette at setup and when the graphic changes.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/chip_folder_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81190E0|sprite_setPaletteBankFromIndexTable_81190E0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/chip_folder_sprites.c
 open_questions:
 - The meaning of the byte at object+4 and of the table entries (only 0x100 is visible) is not established.
 sources:

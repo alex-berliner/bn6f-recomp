@@ -32,13 +32,13 @@ evidence:
     with 1. A nonzero battle_isBattleOver result, or a zero result from object_isCurrentPanelValid, leads
     to loc_80DDB84, which clears the region and sets CUR_STATE_DESTROY. Otherwise it calls object_presentCollisionData.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/launched_hits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When FlagsFromCollision is nonzero, the code clears the region, stores PanelXY in ExtraVars
     and spawns an effect with r4 = 0x53 at the object's coordinates.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/launched_hits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DDB24' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,13 +46,13 @@ evidence:
   detail: The action table has one entry, object_applyXVelocity. sub_80DDBCA runs after it, and region
     1 is set only if Region is 0 and PanelXY differs from ExtraVars.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/launched_hits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero battle-over result or an invalid panel leads to loc_80DDB84, which clears the region
     and sets the destroy state. The C file marks this as Gregar-only dead code in Falzar.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/launched_hits.c
 open_questions:
 - Which attack uses this object is not shown. The C comment marks it as Gregar-only.
 sources:

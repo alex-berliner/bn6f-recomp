@@ -41,7 +41,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-003940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 56' --file inbox_farm_56.c
     battle_scanChipSeq_80295C8
 - method: difftest
@@ -84,7 +84,7 @@ changes:
   what: rename sub_80295C8 -> battle_scanChipSeq_80295C8
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen_selection.c
 coverage:
 - battles1
 - battles2

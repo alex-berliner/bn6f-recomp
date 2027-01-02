@@ -42,13 +42,13 @@ evidence:
     so the write of 0x14 selects another handler. The C names the halfword HitElementAndAttackElement,
     so it also clears the AttackElement byte.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first-run path stores 4 and animation 0x0A, loads r4 from AttackBoost2, calls the spawn
     function and object_setCounterTime with 0x12, then stores TimerOrCycles+9 in StepTimer.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD9CE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -56,13 +56,13 @@ evidence:
   detail: The later path decrements StepTimer and compares it with TimerOrCycles for animation 0x0C. At
     0 or less it writes 0x14 to the HitElement offset.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: ai_attackRunHitElementPhase_80FD8D4 uses the HitElement byte as a jump table offset, so writing
     0x14 selects another handler.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

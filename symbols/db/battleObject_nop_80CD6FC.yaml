@@ -25,13 +25,13 @@ evidence:
   detail: The whole body is push {lr} then pop {pc}. The C version calls an empty function and returns
     to the caller. battle_objectFrameUpdate refers to it.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The whole body is push {lr} then pop {pc}. The C version has an empty helper and then returns
     to the caller.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD6FC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: battle_objectFrameUpdate only refers to it. The context does not show what role this empty routine
     plays there.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 open_questions:
 - The context does not show which table slot or condition leads battle_objectFrameUpdate to this routine.
 sources:

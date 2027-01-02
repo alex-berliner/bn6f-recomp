@@ -32,18 +32,18 @@ evidence:
   detail: '`tst r0, r0` then `beq locret_80DFE26` skips the store for a null pointer. `mov r1, #1` and
     `str r1, [r0,#0x60]` are the only write. There are no calls.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: tst r0,r0; beq skips the store; otherwise mov r1,#1; str r1,[r0,#0x60].
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly tests r0, and when it is nonzero stores the word 1 at [r0+0x60]. The push and pop
     of r4-r7 have no other effect.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DFE1C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -52,7 +52,7 @@ evidence:
     C calls it a charge attack stage while writing a member named SubordinateObjectPtr, so neither reading
     is established.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

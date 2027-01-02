@@ -149,7 +149,7 @@ def index_references(wanted: set[str]) -> dict[str, list[tuple[Path, int, str]]]
                     if d and d[1] == t and not raw.startswith((" ", "\t")):
                         continue   # its own definition
                     refs[t].append((p, i, cur))
-    for p in sorted(GAME.glob("*.c")):
+    for p in sorted(GAME.rglob("*.c")):
         cur = ""
         for i, raw in enumerate(cformat.read(p, keep_lines=True).splitlines()):
             m = C_DEF.match(raw)
@@ -166,7 +166,7 @@ def index_references(wanted: set[str]) -> dict[str, list[tuple[Path, int, str]]]
 
 def c_function_comments() -> dict[str, str]:
     out = {}
-    for p in sorted(GAME.glob("*.c")):
+    for p in sorted(GAME.rglob("*.c")):
         lines = cformat.read(p, keep_lines=True).splitlines()
         for i, raw in enumerate(lines):
             m = C_DEF.match(raw)
@@ -2467,7 +2467,7 @@ def c_field_uses(fields: list[dict]) -> dict[str, list[tuple[Path, int, str]]]:
         by[f["field"]].append(f)
     syms = {f["sym"] for f in fields}
     out = collections.defaultdict(list)
-    for p in sorted(GAME.glob("*.c")):
+    for p in sorted(GAME.rglob("*.c")):
         lines = cformat.read(p, keep_lines=True).splitlines()
         cur, start = "", 0
         for i, raw in enumerate(lines):

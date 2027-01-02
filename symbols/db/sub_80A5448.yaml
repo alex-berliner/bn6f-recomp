@@ -46,7 +46,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205824);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 14' --file inbox_farm_old_14.c
     sub_80A5448
 - method: difftest
@@ -81,13 +81,13 @@ evidence:
     loads sprite tiles, sets the animation, disables the shadow and sets priority 2, then sets state 4 and calls
     sub_80A5494.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is a mode handler reached through sub_80A5428, and lookupMapEntryPair_80A54A4 resolves its data from
     the current map context, which points to overworld NPC setup rather than battle.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5448|ow_setupSpriteFromMapEntry_80A5448' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -108,7 +108,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_scenery.c
 coverage:
 - maps
 - story5

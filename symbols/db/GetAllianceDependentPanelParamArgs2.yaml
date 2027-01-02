@@ -9,14 +9,14 @@ evidence:
   detail: The code loads the alliance byte from the battle object, shifts it left by 3 (8-byte rows), adds it to
     the table pointer in r3, and returns the two words of that row in r2 and r3.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: object_checkPanelStateSetParam2 and battle_markFilteredPanelFlags describe it as an alliance-dependent
     panel requirement or filter table. object_collectFilteredPanelsToFlags uses it to fetch a filter before scanning
     panels, which fits a helper that returns per-side parameters.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetAllianceDependentPanelParamArgs2' bn6f | grep -v '//
     symdb:'
   result: '11 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
@@ -42,7 +42,7 @@ evidence:
   - when: '1'
     then: out(r2) & out(r3) == 0
     round: 1
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/object_basics.c
 open_questions:
 - The exact meaning of the two returned words is not shown here. The callers suggest a panel state requirement and
   a filter or mask, but the field layout is not confirmed.

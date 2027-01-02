@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_811BED4
 - method: difftest
@@ -61,7 +61,7 @@ evidence:
   detail: Both callers, battle_petNaviDisplayUpdate_8126CC0 and pet_menuScreenTick_8126FF0, are PET screen
     routines, which places this function in the PET navi display and menu code.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BED4|struct_setRecordStatusByKind_811BED4'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
@@ -71,7 +71,7 @@ evidence:
     otherwise stores 1 or 0x23 at record+0 based on the table lookup using record+0xC. Its existing description
     names it as an interface, which matches this name.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32_8119438.c
@@ -89,7 +89,7 @@ changes:
   what: rename sub_811BED4 -> struct_setRecordStatusByKind_811BED4
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/link_session_sprites.c
 coverage:
 - menus3
 - story2

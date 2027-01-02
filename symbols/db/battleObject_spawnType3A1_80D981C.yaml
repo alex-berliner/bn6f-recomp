@@ -24,13 +24,13 @@ evidence:
     strb writes Element. str r6 writes DamageAndStaminaDamageCounterDisabler. The C file comment says
     coverage-exclude.tsv marks this as Gregar code that no Falzar player runs.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r0 to 0xA1, calls object_spawnType3, moves the new r5 to r0, restores the
     caller's r5 and skips all writes if the result is zero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D981C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: On success it copies AllianceAndDirectionFlip from the caller, stores 0x40 to Element and stores
     r6 to the damage word. The C marks this as Gregar-only dead code in Falzar.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 open_questions:
 - What object 0xA1 is and what element value 0x40 means are not shown.
 sources:

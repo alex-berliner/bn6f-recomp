@@ -32,7 +32,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261011-224100);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 84' --file inbox_farm_84.c
     sub_8109804
 - method: difftest
@@ -66,13 +66,13 @@ evidence:
   detail: The function loads a byte from r7 at oAIAttackVars_HitElement, uses it as an index into a two-entry
     table, and branches to sub_8109820 or battleObject_advanceAIStepMove_810986E.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Callers include ai_swordyBeginAttack and ai_falzarAttackSpawnStep, which are attack setup or
     attack step functions, so this acts as the per-attack step selector.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109804|aiAttack_dispatchAttackHandler_8109804'
     bn6f | grep -v '// symdb:'
   result: '17 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
@@ -93,7 +93,7 @@ changes:
   what: rename sub_8109804 -> aiAttack_dispatchAttackHandler_8109804
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/virus_ai_common.c
 coverage:
 - battlesweep
 - story4

@@ -17,7 +17,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003052);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/actor_dispatch.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c ai_dispatchByTypeAndIndex_800F3E8
 - method: difftest
   date: '2026-10-09'
@@ -62,7 +62,7 @@ changes:
   what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm00_2.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/actor_dispatch.c
 coverage:
 - battle
 - battles1

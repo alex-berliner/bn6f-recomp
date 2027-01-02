@@ -27,13 +27,13 @@ evidence:
     and the parent in r5, and beq skips the writes when r0 is 0. ldrb r1,[r5,#0x16]; strb r1,[r0,#0x16];
     strb 0 to [r0,#0xe]; str r6,[r0,#0x2c]. The C header says the coverage list marks it unused.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_bomb_arc.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0x35 before bl object_spawnType3. The new r5 is moved to r0, which sets the flags,
     the parent's r5 is popped back, and beq skips the writes if no object was made.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_bomb_arc.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CAB28' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: ldrb and strb copy [r5,#0x16] to [r0,#0x16]. 0 is stored at [r0,#0x0E] and r6 at [r0,#0x2C].
     The C file marks the code as unused.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_bomb_arc.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: battle_spawnType3Obj35ThreePanelsAhead_80CAB44

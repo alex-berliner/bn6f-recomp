@@ -22,7 +22,7 @@ evidence:
   date: '2026-12-19'
   detail: The assembly is a single 'mov pc, lr' and the readable C body is empty, so the routine only returns.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_27' bn6f | grep -v '// symdb:'
   result: '15 lines in 1 files: bn6f/maps/Comps2/loader.s'
 - method: caller-analysis
@@ -30,7 +30,7 @@ evidence:
   detail: Comps2_UnkFunction_806ff08 refers to it as one of its per-map jump table targets. The caller note is cut
     off, so it is unclear whether this slot is used only for maps without a real handler.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

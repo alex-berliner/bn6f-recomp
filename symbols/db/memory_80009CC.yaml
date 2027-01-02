@@ -29,13 +29,13 @@ evidence:
     base in r5. loc_80009D8 reads [r5,#8], ANDs it with 0x80000000 and loops while the result is nonzero. str r0,
     [r5]; str r1, [r5,#4]; orr r4, r2; str r4, [r5,#8]. ProcessGFXTransferQueue calls it.'
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r3 times 4 indexes off_80009EC, which holds the source address registers of DMA0 to DMA3. The loop at
     loc_80009D8 spins while [r5,#8] AND 0x80000000 is not zero.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'memory_80009CC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: It then stores r0 at offset 0, r1 at offset 4 and r4 OR r2 at offset 8. ProcessGFXTransferQueue calls
     it, but that caller has no description.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
 open_questions:
 - The context does not show how r2 and r4 divide the control word between flags and transfer count.
 sources:

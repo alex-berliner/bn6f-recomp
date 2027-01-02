@@ -35,14 +35,14 @@ evidence:
     into r1. StepTimer=9. When AttackElement is nonzero, StepTimer counts down and at 0 or below 0x18
     is stored to HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: FuturePanelX and Y are copied to PanelX and Y, then the reservation is removed and coordinates
     and collision panels are updated. Z16 is zeroed, flags are changed and object_updateCollisionData
     is called.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA644' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,12 +51,12 @@ evidence:
     to StaminaDamageCounterDisabler comes from r0, not from the upper half held in r1. StepTimer is set
     to 9.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Later calls decrement StepTimer and store 0x18 to HitElement when it is no longer positive.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

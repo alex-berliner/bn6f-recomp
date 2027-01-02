@@ -24,20 +24,20 @@ evidence:
     shows chatbox_FA_print referring to it. That routine is described as dispatching FA sub-commands through a jump
     table.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is only push {r7,lr} and pop {r7,pc}. No game data is read or written, and the readable C
     is an empty stub.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804228C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: chatbox_FA_print is listed as a referrer. It is described as a jump table dispatcher for FA sub-commands.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 open_questions:
 - The context does not show the jump table, so which FA sub-command values lead here is unknown.
 sources:

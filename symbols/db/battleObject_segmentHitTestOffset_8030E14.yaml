@@ -53,7 +53,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c sub_8030E14
 - method: difftest
   date: '2026-10-11'
@@ -87,7 +87,7 @@ evidence:
   detail: Its callers are camera and shake routines, including battleObject_applyFullscreenShakeAndCameraBump_8031388
     and battle_scrollStep_80314CC, which use it as a line-versus-point test for camera motion.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8030E14|battleObject_segmentHitTestOffset_8030E14'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -97,7 +97,7 @@ evidence:
     a hit calls battleObject_collisionProjectRay_8031048 once per axis to solve the crossing point, otherwise returning
     (0,0).
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0_802F2C8.c
@@ -119,7 +119,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_triggers.c
 coverage:
 - battle
 - battles1

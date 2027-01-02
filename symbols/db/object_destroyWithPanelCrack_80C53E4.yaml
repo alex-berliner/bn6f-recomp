@@ -30,7 +30,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/fire_and_seed_bombs.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_80C53E4
 - method: difftest
@@ -64,13 +64,13 @@ evidence:
   detail: The routine reads the flag at oBattleObject_Param3. When it is non-zero, it passes the object's
     panel X and Y to object_crackPanel. It then always tail-calls object_genericDestroy.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/fire_and_seed_bombs.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The caller t3_0x4_80C53C0 is a per-frame state dispatcher, which fits a state handler that runs
     when an object is removed. The existing entry for this function also names it object_destroyWithPanelCrack.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/fire_and_seed_bombs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C53E4|object_destroyWithPanelCrack_80C53E4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -91,7 +91,7 @@ changes:
   what: rename sub_80C53E4 -> object_destroyWithPanelCrack_80C53E4
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/fire_and_seed_bombs.c
 coverage:
 - battlesweep
 - story4

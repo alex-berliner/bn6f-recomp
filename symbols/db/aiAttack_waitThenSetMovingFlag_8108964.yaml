@@ -31,12 +31,12 @@ evidence:
     calls object_clearFlag(0x40), then object_setFlag1(1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT). strh
     of 0x20 to oAIAttackVars_HitElement also writes 0 to the AttackElement byte.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: StepTimer is decremented and the function returns while the result is above 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108964' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: On expiry it stores 0 to CurAnim, calls object_clearFlag with 0x40 and object_setFlag1 with
     the CURRENTLY_MOVING_1 bit, then stores the halfword 0x20 at HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

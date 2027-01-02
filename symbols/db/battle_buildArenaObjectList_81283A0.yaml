@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261011-224100);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 84' --file inbox_farm_84.c sub_81283A0
 - method: difftest
   date: '2026-10-11'
@@ -59,7 +59,7 @@ evidence:
   detail: battle_sceneReset_8127A1C calls it during the full battle-scene reset, which fits building the encounter's
     object list at scene setup.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81283A0|battle_buildArenaObjectList_81283A0' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -68,13 +68,13 @@ evidence:
   detail: It zeroes the 0x1000-byte object buffer, loops over the participant list at byte_2006530, writes 0x20-byte
     entries gated by a team bit, and calls the finalizer when at least one entry was written.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: battle_countFlaggedActions_81284B4 supplies the counters used for each entry, and battle_fieldLockDispatch_8120018
     is the final handoff.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -96,7 +96,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/email_menu.c
 coverage:
 - menus3
 - story1
@@ -131,7 +131,7 @@ signature:
   - 'contract (lifter, refined): may read r5 r8; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 1 calls, struct sSubmenu'
-  - 'r5: readable: build_battle_objects(u32 object_ptr) in cport/src/game/asm33_81263D0.c'
+  - 'r5: readable: build_battle_objects(u32 object_ptr) in cport/src/game/menu/email_menu.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

@@ -19,7 +19,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223249);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c sub_8026A28
 - method: difftest
   date: '2026-10-11'
@@ -53,7 +53,7 @@ evidence:
   detail: sub_8009338 is a per-frame tick of the battle end sequence that polls this function until it finishes,
     which places it in the end sequence.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026A28|battle_endSequenceDispatchStateTick_8026A28'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
@@ -62,7 +62,7 @@ evidence:
   detail: The function reads the state byte from the object at eS20364C0, indexes a three-entry jump table, and
     calls the chosen handler with r5 set to that object.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0.c
@@ -84,7 +84,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen.c
 coverage:
 - battle
 - battles1

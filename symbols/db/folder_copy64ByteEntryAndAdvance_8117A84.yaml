@@ -43,7 +43,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003052);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c
     sub_8117A84
 - method: difftest
@@ -77,7 +77,7 @@ evidence:
   detail: folder_DrawSelectedChipCodeCounts_8117A14 is a folder screen routine that fills a tile buffer,
     and this function is used to walk that buffer one record at a time.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117A84|folder_copyRecordAndAdvance_8117A84'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
@@ -86,14 +86,14 @@ evidence:
   detail: For an index up to 0x1A it computes unk_2031344 + index * 0x40 and calls CopyByEightWords with
     size 0x40, then always adds 0x40 to r6, even when the index is out of range.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'cmp r0, #0x1a / bgt skips the copy. Otherwise r0 = unk_2031344 + (r0 << 6), r1 = r6, r2 = 0x40,
     then bl CopyByEightWords. add r6, #0x40 sits after the branch target, so both paths run it. The only
     listed caller is folder_DrawSelectedChipCodeCounts_8117A14.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: '`cmp r0, #0x1a` / `bgt loc_8117A98` skips the copy only when r0 is above 0x1A as a signed value.
@@ -102,13 +102,13 @@ evidence:
     caller is folder_DrawSelectedChipCodeCounts_8117A14, which renders code letters and tallies into a
     tile buffer.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'cmp r0, #0x1a with bgt skips the copy. Otherwise it calls CopyByEightWords with source unk_2031344
     + (r0 << 6), destination r6 and size 0x40.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117A84' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -116,13 +116,13 @@ evidence:
   detail: 'add r6, #0x40 sits after the branch target, so both paths run it. There is no lower bound check,
     so negative indices would also copy.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only caller draws chip code letters and counts on the folder screen into a tile buffer,
     which supports the folder prefix.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -189,7 +189,7 @@ changes:
   what: rename sub_8117A84 -> folder_copy64ByteEntryAndAdvance_8117A84
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/list_cursor_sprites.c
 coverage:
 - story2
 open_questions:

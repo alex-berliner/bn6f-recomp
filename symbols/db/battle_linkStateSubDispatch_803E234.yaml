@@ -26,13 +26,13 @@ evidence:
     sub_803E40C, sub_803E548, sub_803E548, sub_803E260. It is entry 0 of the table in sub_803E200, which
     sets r6 = eLinkState before the call.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly does ldrb r0,[r6,#2], lsl #2, loads from off_803E248 and calls the result. There
     is no compare or branch before the call.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E234' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
   detail: 'The table has six entries: sub_803E260 at 0 and 5, sub_803E268 at 1, sub_803E40C at 2, and
     sub_803E548 at 3 and 4.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: sub_803E200 reaches this function through entry 0 of its table with r6 = eLinkState, so it is
     a second-level dispatch on the link state.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 open_questions:
 - The context does not show what the values of the byte at +0x2 stand for.
 sources:

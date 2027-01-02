@@ -36,13 +36,13 @@ evidence:
     ldr r1, [r1,r0] from off_80F768C, then mov lr, pc and bx r1. off_80F768C lists aiSpoutMan_chooseTurnAction_80F7690+1
     before thumb_func_end.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: ScriptId is read with ldrb from r6 and used unscaled as the offset into off_80F768C. The handler
     is called with bx, and r6 and r7 are restored afterwards.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7670' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,7 +50,7 @@ evidence:
   detail: The table shown has one word, aiSpoutMan_chooseTurnAction_80F7690. The SpoutMan part of the
     name rests on that probable neighbour's proposed name.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

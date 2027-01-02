@@ -24,12 +24,12 @@ evidence:
   detail: 'strb 0 to CurAnim (done twice), strh #0xA to Timer2, then bl PlaySoundEffect with r0 = 0x94.
     strb #8 to CurAction and strh #0 to CurPhaseAndPhaseInitialized.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly stores 0 to CurAnim twice and 10 to Timer2, then calls PlaySoundEffect with 0x94.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4198' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,12 +37,12 @@ evidence:
   detail: It then stores 8 to CurAction and a zero halfword to CurPhaseAndPhaseInitialized. r0 is still
     0 at return.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: battle_objectPerFrameTick only refers to it, so the context does not show when it runs.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

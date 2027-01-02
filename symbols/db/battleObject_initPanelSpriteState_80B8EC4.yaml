@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/blastman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B8EC4(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -19,13 +19,13 @@ evidence:
     index 0xC, sets animation 0 and palette 0, applies object_getFlip to the sprite, then writes CUR_STATE_UPDATE
     as the new state.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/blastman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is called from t1_0x6_80B8EA0, a per-frame state dispatcher for a battle object type, which fits a
     one-time init state that hands off to the update state.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/blastman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B8EC4|battleObject_initPanelSpriteState_80B8EC4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -57,7 +57,7 @@ evidence:
   - when: '1'
     then: after(BattleObject(r5).CurState) == 4
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/blastman_chip.c
 open_questions:
 - The exact object type that uses this init state is not confirmed beyond the one caller.
 sources:

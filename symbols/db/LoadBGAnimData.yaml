@@ -22,14 +22,14 @@ evidence:
     GFX destination with CopyByEightWords, then decompresses the tilemap and copies it into the BG tilemap at the
     offset held in the toolkit. Each part is skipped when its source pointer is zero.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_tiles.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callers are the battle background setup and several area loaders (Aquarium, CentralArea, Comps1, Comps2,
     Graveyard, Green), each named *_LoadBGAnim. The area loaders are likely to pass their own anim data block to
     this function.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_tiles.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'LoadBGAnimData' bn6f | grep -v '// symdb:'
   result: '20 lines in 17 files: bn6f/asm/asm03_0.s, bn6f/asm/asm21.s, bn6f/maps/AquariumComp/loader.s, bn6f/maps/CentralArea/loader.s,
     and 13 more'
@@ -38,7 +38,7 @@ evidence:
   detail: The callees are a queued GFX transfer, the LZ77 decompress SWI wrapper and a CopyByEightWords block copy.
     Together they match the load steps the function performs.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_tiles.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -65,7 +65,7 @@ evidence:
   - when: calls(SWI_LZ77UnCompReadNormalWrite8bit) > 0
     then: calls(CopyByEightWords) == 2 and any_arg(CopyByEightWords, 0, 0x02034A00) and stores() > 0
     round: 2
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_tiles.c
 open_questions:
 - The exact layout of the BG anim data struct beyond the named fields, and which background animations each area
   uses, are not in the context.

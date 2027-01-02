@@ -33,13 +33,13 @@ evidence:
     If byte +0x64 is 1: bl battle_calcConstDivSpeedTimer, CurAction = 8, CurPhase = 0. Otherwise byte
     +0x67 = 0, ExtraVars+8 = Y, CurAction = 4.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly adds YVelocity to Y, stores it, then calls the three panel update functions in
     turn.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE544' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
   detail: The end row is (byte +0x64 eor 1) times 3 and is compared with PanelY. If they differ, the function
     returns.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: At the end row, byte value 1 leads to the timer call, action 8 and phase 0. Otherwise byte +0x67
     is cleared, Y is stored at ExtraVars+8 and action is set to 4.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

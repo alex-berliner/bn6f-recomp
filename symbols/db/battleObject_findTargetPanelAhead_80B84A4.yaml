@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B84A4(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -20,23 +20,23 @@ evidence:
     panel it calls object_getPanelParameters and tests the result against a mask chosen by the object's
     Alliance. It stops at the first match or when the column runs past the edge (0 or above 6).
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: If nothing matches, the code sets X to PanelX plus three times the direction, so the search
     has a fixed fallback distance. The result is returned in r0 and r1 as the target panel X and Y.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller sub_80B8564 uses this function to pick a target, but its readable C is only summarised
     as a call, so the exact way the target is used is not shown.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B84A4|battleObject_findTargetPanelAhead_80B84A4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/colonel_chip.c
 open_questions:
 - What sub_80B8564 does with the returned target panel, and which panel-parameter bits the alliance mask
   selects, is not shown in the context.

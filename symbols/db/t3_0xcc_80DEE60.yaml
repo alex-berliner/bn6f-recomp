@@ -29,13 +29,13 @@ evidence:
     off_80DEE78. off_80DEE78 holds object_initSpriteEnterUpdate, battle_objectRunActionHandler and battleObject_destroyInstance_80DEE84.
     bl object_updateSpritePaused follows the handler call with no test or branch in this function.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads CurState as a byte offset into off_80DEE78 and calls that entry. The table holds sprite
     init, the action dispatcher and the destroy routine, in that order.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xcc_80DEE60' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: After the handler returns, bl object_updateSpritePaused runs with no branch or condition, so it also runs
     after the destroy state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

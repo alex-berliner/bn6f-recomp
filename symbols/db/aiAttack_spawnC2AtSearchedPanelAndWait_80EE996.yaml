@@ -46,14 +46,14 @@ evidence:
     then the r2 saved from the search is stored to the new object's DirectionFlip. StepTimer is decremented
     on every call; when the result is negative, halfword 8 is stored at oAIAttackVars_HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The tier byte selects the random pick, the forward scan, or a skip. A nonzero search result
     leads to the spawn with Damage plus AttackBoost, and the search's r2 is written to the new object's
     DirectionFlip.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE996' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -61,7 +61,7 @@ evidence:
   detail: Sound 0xB7, timer 0x1E and AttackElement 4 are set even when nothing spawns. The timer is then
     decremented, and 8 is stored at attack vars +0 when it goes negative.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

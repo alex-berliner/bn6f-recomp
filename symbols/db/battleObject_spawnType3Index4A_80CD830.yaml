@@ -25,12 +25,12 @@ evidence:
     r6 is stored at DamageAndStaminaDamageCounterDisabler. ldrb/strb copies oBattleObject_Alliance from
     r5, orr sets 0x10 in oObjectHeader_Flags, then bl setFieldBattleObject_800F614 with r2=1.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It calls object_spawnType3 with r0=0x4A and skips the rest if the returned r5 is zero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD830' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,12 +38,12 @@ evidence:
   detail: The saved r0 goes to ExtraVars+4 and r6 to the damage field. Alliance is copied from the source
     object and 0x10 is ORed into the header flags.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It calls setFieldBattleObject_800F614 with the new object in r0, the alliance in r1 and r2=1.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 open_questions:
 - The context does not show what object index 0x4A is, what the value stored at ExtraVars+4 means, or
   what header flag 0x10 does.

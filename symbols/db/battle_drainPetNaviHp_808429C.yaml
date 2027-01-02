@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_808429C(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
@@ -23,13 +23,13 @@ evidence:
     a drain amount of 0x64 or 0x0A based on the game state byte at +4 being 0x85. It then sets the new HP to 1 if
     the navi has that much HP or less, and otherwise subtracts the drain.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The listed caller CutsceneScriptNaviAffectedByMapAction_8083D04 refers to this routine, which fits a navi
     being hurt by a map action during a cutscene.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808429C|battle_drainPetNaviHp_808429C' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
@@ -53,7 +53,7 @@ evidence:
   - when: '1'
     then: after(u16(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x40)) >= 1
     round: 1
-readable_c: cport/src/game/dat21.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - Whether the 0x85 map group check corresponds to a specific named map, and whether the cutscene caller is the only
   user of this drain.

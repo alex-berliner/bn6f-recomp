@@ -24,13 +24,13 @@ evidence:
   detail: The whole body is push {lr}, add r4,#4, pop {pc}. The only listed referrer is Description, which refers
     to it rather than showing a direct call.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The assembly is only push {lr}, add r4, #4, pop {pc}. The C does the same and keeps the flags that the
     add sets.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80411E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: Description refers to this routine. The context does not show what r4 points to or how the reference is
     used.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
 open_questions:
 - The context does not show what r4 points to or how Description uses this entry.
 sources:

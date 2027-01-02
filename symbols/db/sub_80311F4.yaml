@@ -44,7 +44,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-004614);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 58' --file inbox_farm_58.c sub_80311F4
 - method: difftest
   date: '2026-10-11'
@@ -77,13 +77,13 @@ evidence:
   detail: Runs the panel rectangle hit test first. Only when it returns nonzero does it call sub_80311B6 and sub_8030E14,
     negate and halve both components, and call camera_moveByDelta_80310B0. Otherwise it skips to the flag update.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is checkCollision_8030b6a, which suggests a collision-driven camera effect, and
     the existing summary describes it as a shake on a hit event.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80311F4|camera_nudgeOnPanelHit_80311F4' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -170,7 +170,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_triggers.c
 coverage:
 - fuzz
 - maps

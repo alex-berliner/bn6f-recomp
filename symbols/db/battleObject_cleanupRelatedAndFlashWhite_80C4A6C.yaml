@@ -30,13 +30,13 @@ evidence:
     bgt leads to sprite_forceWhitePalette; otherwise CurAction = 4 and the CurPhaseAndPhaseInitialized
     halfword = 0.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bug_fix.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When PhaseInitialized is 0, it loads RelatedObject1 into r0 and 0xF into r1, calls battle_objectCleanup,
     stores 30 to Timer, plays SOUND_LOG_IN_77 and sound 0xD1, and stores 4 to PhaseInitialized.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bug_fix.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C4A6C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: Each call decrements Timer. While it stays above 0 it calls sprite_forceWhitePalette, otherwise
     it stores 4 to CurAction and 0 to the CurPhaseAndPhaseInitialized halfword.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bug_fix.c
 open_questions:
 - The context does not show whether battle_objectCleanup acts on the object in r0 or in r5. The C comment
   marks this routine as unreachable dead code.

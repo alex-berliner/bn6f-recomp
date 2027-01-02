@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_803DEAC
 - method: difftest
   date: '2026-10-08'
@@ -57,13 +57,13 @@ evidence:
   detail: The routine only saves r4-r7 and lr, calls link_initAndReset_8144240, and restores the registers, so it
     adds no logic of its own.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Both callers, battle_resetStateForNewBattle_803F6B0 and sub_8129F48, are reset or initialization routines,
     which fits a wrapper that resets link state.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DEAC|link_runInitAndReset_803DEAC' bn6f | grep
     -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s'
@@ -72,19 +72,19 @@ evidence:
   detail: push {r4-r7,lr}; bl link_initAndReset_8144240; pop {r4-r7,pc}. This is the whole function. It is called
     by battle_resetStateForNewBattle_803F6B0 and eLink_initSessionForNewUse_8129F48.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The body is push {r4-r7,lr}, bl link_initAndReset_8144240, pop {r4-r7,pc}. It is called by battle_resetStateForNewBattle_803F6B0
     and eLink_initSessionForNewUse_8129F48.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is push {r4-r7,lr}, bl link_initAndReset_8144240, pop {r4-r7,pc}. The readable C saves and
     restores r4-r7 around the same call.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DEAC' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -92,7 +92,7 @@ evidence:
   detail: The callee is described as a link initializer (probable). The callers reset battle and eLink state (probable)
     and start an e-Link session (confirmed), which is consistent with a link reset.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -163,7 +163,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/net/link_cable_state.c
 coverage:
 - battle
 - battles1

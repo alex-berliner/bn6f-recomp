@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
   reproduce: git log -1 --format=%h -S'Next sub_80BD984(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
@@ -22,13 +22,13 @@ evidence:
   detail: It unpacks the NameID through unpackVerActorTyAndAIIdx_800F29C, calls battle_runObjectTeardownByNameID
     with r2 set to 1, clears the byte at ExtraVars when that pointer is non-zero, and then calls object_freeMemory.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller t1_0x20_80BD388 is a per-frame state handler for a type 1 battle object, so this routine is
     the removal step at the end of that object's life.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD984|battleObject_runTeardownAndFree_80BD984'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -37,7 +37,7 @@ evidence:
   detail: object_freeMemory is described as releasing a battle object's slot and unlinking it from the active list,
     which fits the final free step here.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -61,7 +61,7 @@ evidence:
   - when: '1'
     then: any_arg(unpackVerActorTyAndAIIdx_800F29C, 0, BattleObject(r5).NameID)
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/twin_leaders.c
 open_questions:
 - The exact teardown work done for each NameID is in battle_runObjectTeardownByNameID, which is not shown in the
   context.

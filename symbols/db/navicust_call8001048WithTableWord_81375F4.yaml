@@ -38,7 +38,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261020-180724);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 112' --file leaves_farm_112.c
     sub_81375F4
 - method: difftest
@@ -73,14 +73,14 @@ evidence:
     0x50000000), and sets r3 to 0x2E40, r4 to 1, and r5 to 2. It then branches to loc_8001048 and restores
     r4 and r5 on return.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are the NaviCust dialog routines navicust_advanceBeastEventDialog, navicust_runOnceDialog,
     and navicust_queueBeastOutDialog, so it serves as a thin dialog-side wrapper that selects one parameter
     set.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81375F4|dispatchSelectedParam_81375F4'
     bn6f | grep -v '// symdb:'
   result: '9 lines in 1 files: bn6f/asm/asm36.s'
@@ -90,7 +90,7 @@ evidence:
     and 0x50000000. There is no bounds check. ldr r3 = 0x2E40, mov r4, #1, mov r5, #2, bl loc_8001048,
     between push {r4,r5,lr} and pop {r4,r5,pc}.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'lsl r2, r2, #2 then ldr r2, [r3,r2] with r3 = byte_813760C, whose bytes are the words 0x40000000
@@ -98,13 +98,13 @@ evidence:
     push {r4,r5,lr} / pop {r4,r5,pc}. The listed callers are NaviCust and Beast Out dialog routines, which
     supports the navicust prefix.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r2 is shifted left by 2 and used to load from byte_813760C, whose bytes are the words 0x40000000
     and 0x50000000. r3, r4 and r5 are set to constants before the bl, and r4 and r5 are pushed and popped.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81375F4' bn6f | grep -v '// symdb:'
   result: '9 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -112,7 +112,7 @@ evidence:
   detail: The callers are NaviCust and Beast Out dialog handlers, and some pass index 0 or 1. The context
     does not describe what loc_8001048 does.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -185,7 +185,7 @@ changes:
   what: rename sub_81375F4 -> navicust_call8001048WithTableWord_81375F4
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/navicust_dialogs.c
 coverage:
 - beastsp
 open_questions:

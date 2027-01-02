@@ -31,13 +31,13 @@ evidence:
     r5 to RelatedObject1Ptr, str r7 to ExtraVars+4, str r0 to [r7], orr header Flags with 4, strb 1 to
     DirectionAngle.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_and_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code passes 7 to object_spawnType4 and skips all setup when the returned r5 is zero. The
     caller's r5 is restored by the pop.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_and_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0D98' bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,12 +45,12 @@ evidence:
   detail: 'The assembly and the C agree on each write: the halfword copy, the link to the caller, the
     slot address, the store to [r7], the OR with 4 and the byte 1.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_and_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'Several callers deal with barriers, but this function alone does not show what object #7 is.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_and_charge.c
 open_questions:
 - 'What type 4 object #7 is. Some callers are described as installing barriers, but this code does not
   show what the object does.'

@@ -242,7 +242,7 @@ _DEFINED: dict[str, set[str]] = {}
 def type_definitions(game: Path) -> dict[str, set[str]]:
     """Struct type or tag name -> the game files that define one of that name."""
     if not _DEFINED:
-        for f in sorted(game.glob("*.c")):
+        for f in sorted(game.rglob("*.c")):
             t = f.read_text(errors="replace")
             for n in re.findall(r"^(?:typedef (?:struct|union)[^{;\n]*\{[^{}\n]*)?\} (\w+);", t, re.M):
                 _DEFINED.setdefault(n, []).append(f.name)
@@ -2062,7 +2062,7 @@ def leaving_calls(names: set[str], direct: dict[str, dict[str, str]], game: Path
     import farm
     import leftovers
     import preserves
-    an = preserves.Analyzer(preserves.Source(sorted(map(str, game.glob("*.c")))),
+    an = preserves.Analyzer(preserves.Source(sorted(map(str, game.rglob("*.c")))),
                             preserves.Originals(farm.leftover_contracts(), leftovers.DEFAULT_GRAPH))
     out: dict[str, set[str]] = {}
     owner = {e: p.owner for _, ps in parts_by_file(game).values() for p in ps if p.owner in names

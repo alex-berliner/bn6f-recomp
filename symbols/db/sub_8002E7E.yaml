@@ -29,14 +29,14 @@ evidence:
     byte at r5+2, then add r5, gives the base. ldrsh at base+0xC is masked with 0x1FF (0x10 << 4, plus 0xFF). ldrsb
     at base+0xE is masked with 0xFF. r0 is then set to 1.'
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldrb r0,[r5]; tst; beq loc_8002EA4, where r0, r1 and r2 are all set to 0. The byte at r5+2 is shifted
     right 4 then left 4 and added to r5 to form r3. r1 is loaded from r3+0xC and ANDed with 0x1FF (0x10<<4 plus
     0xFF). r2 is loaded from r3+0xE and ANDed with 0xFF. Then r0 is set to 1.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

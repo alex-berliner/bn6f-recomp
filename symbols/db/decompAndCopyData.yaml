@@ -34,7 +34,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (9 attempt(s), run convert-20261010-210643);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 34' --file inbox_farm_34.c decompAndCopyData
 - method: difftest
   date: '2026-10-10'

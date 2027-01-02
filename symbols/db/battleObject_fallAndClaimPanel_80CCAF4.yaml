@@ -36,14 +36,14 @@ evidence:
     still stores 4 in CurAction. If both pass, object_setPanelAlliance and object_setPanelAllianceTimerLong
     run first.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falling_panel_claimer.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Z is reduced by ZVelocity and the function returns while the result is above 0. On landing it
     sets Z to 0, plays sound 0x121 and calls object_spawnDimmingCollisionRegion, and if that returns nonzero
     it ORs 0x10 into the byte at r7.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falling_panel_claimer.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCAF4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,14 +51,14 @@ evidence:
   detail: The first panel check uses byte_80CCBC0 indexed by alliance. On failure it spawns effect 0x14,
     stores 0 through the ExtraVars pointer and frees the object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falling_panel_claimer.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The second check uses byte_80CCBB0, then sub_800D668 runs with the alliance bit flipped. Only
     when both are nonzero are the panel alliance and the long timer set. CurAction becomes 4 whether or
     not the claim happens.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falling_panel_claimer.c
 open_questions:
 - The context does not show which attack or object this is, or what the byte behind ExtraVars tracks.
 sources:

@@ -30,7 +30,7 @@ evidence:
     r3 = 0, two words from byte_80E36EC[Element] in r4 and r7, and the damage word plus Z16Save in r6. It then calls
     sub_80E2FE8 once with r0 = 0x80, r1 = 2, r3 = 0 and r4 = byte_80E371E[Element].
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The mask is the word byte_80E36E4[Alliance]. Each panel from object_getPanelDataOffset is tested with
@@ -39,7 +39,7 @@ evidence:
     r7 from the 8-byte row byte_80E36EC[Element]. After the loop it calls sub_80E2FE8 with r0 = 0x80, r1 = 2, r3
     = 0 and r4 = byte_80E371E[Element].
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: The mask is byte_80E36E4[Alliance]. Each panel's Flags word is tested against it, and matches are stored
@@ -48,7 +48,7 @@ evidence:
     entry byte_80E36EC[Element], and r6 is DamageAndStaminaDamageCounterDisabler plus the halfword Z16Save. After
     the loop, sub_80E2FE8 is called with r0=0x80, r1=2, r3=0 and r4=byte_80E371E[Element].
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: The mask is the word at byte_80E36E4 indexed by Alliance. object_getPanelDataOffset is called for each
@@ -58,7 +58,7 @@ evidence:
     from byte_80E36EC indexed by Element in r4 and r7, and in r6 the damage word plus Z16Save. After the loop it
     calls battle_spawnType4Obj24WithPanelList_80E2FE8 with r0 = 0x80, r1 = 2, r3 = 0 and r4 = byte_80E371E[Element].
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 open_questions:
 - The context does not show what the panel flag bits in the two masks mean, or what the per-Element parameters do.
 sources:

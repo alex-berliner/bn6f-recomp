@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121225);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/menu/title_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c sub_802F6B2
 - method: difftest
   date: '2026-10-12'
@@ -60,7 +60,7 @@ evidence:
     calls out through generated wrappers. This function is internal: the static typed function `start_screen_menu_title_wait`,
     which the subsystem calls directly; no register adapter (the lifted original stays as L_ code for the difftest).'
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/menu/title_screen.c
   reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/subsys_prompt.py asm03_0/start_802F544 --file start_screen.c --skip dead_802FA44
     --entries startscreen_render_802F544 sub_802FDB0 copyObjAttributesToIWRAM_802FE0C > build/repro/prompt.txt
 
@@ -118,7 +118,7 @@ changes:
 - date: '2026-12-23'
   what: moved from cport/src/game/start_screen.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py (typed C in the layout's part form; the function's text unchanged)
   tool: tools/layout.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/menu/title_screen.c
 coverage:
 - battle
 - battles1
@@ -171,7 +171,7 @@ signature:
   - 'contract (lifter, refined): may read r2 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eStartScreen'
-  - 'r5: readable: start_screen_tick(u32 self) in cport/src/game/asm03_0_802F2C8.c'
+  - 'r5: readable: start_screen_tick(u32 self) in cport/src/game/menu/title_screen.c'
   reproduce: git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/bounds.py && python3 build/archive-2026-12/tools/sig/derive.py && python3 build/archive-2026-12/tools/sig/ask.py run && python3
     build/archive-2026-12/tools/sig/ask.py merge
   derived: '2026-10-12'

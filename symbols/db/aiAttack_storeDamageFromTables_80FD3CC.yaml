@@ -37,7 +37,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-095723);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 6' --file inbox_farm_old_6.c
     sub_80FD3CC
 - method: difftest
@@ -71,7 +71,7 @@ evidence:
   detail: sub_80FD158 is a BlastMan AI step that decides whether to attack, so this function prepares the damage
     value for that attack before it fires.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD3CC|aiAttack_storeDamageFromTables_80FD3CC' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
@@ -80,7 +80,7 @@ evidence:
   detail: It calls battle_aiGetVersionedTableEntry_800FE12 twice with an 8-byte stride, combines the two halves
     into one u32 with a shift and OR, and stores it at the AI data pointer plus 0xA0 plus the Damage offset.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -102,7 +102,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/blastman_ai.c
 coverage:
 - battlesweep
 - story7

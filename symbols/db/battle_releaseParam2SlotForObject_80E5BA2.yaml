@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp 2f612dbc; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
   reproduce: git log -1 --format=%h -S'Next sub_80E5BA2(' -- cport/src/game
   result: 2f612dbc
 - method: assembly-reading
@@ -19,13 +19,13 @@ evidence:
     0, 4 and 8 for the object, shifts later slots down, and clears the last slot. If the list is then empty, it
     clears the flag byte at base plus Param2 plus 4.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_effectPlaySoundThenDestroy calls it on the one-shot effect path just before the object is destroyed,
     which fits releasing the object's list slot on teardown.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5BA2|battle_releaseParam2SlotForObject_80E5BA2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -53,7 +53,7 @@ evidence:
   - when: after(u32(r0 + 0x40)) != 0 or after(u32(r0 + 0x44)) != 0 or after(u32(r0 + 0x48)) != 0
     then: unchanged(u8(r0 + 4))
     round: 2
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/chip_starts_navis_and_music.c
 open_questions:
 - The exact contents of the Param2 record table are not in the context.
 sources:

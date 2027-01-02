@@ -26,13 +26,13 @@ evidence:
     collision flag clear, status slot claim and HP store come after this return and after a second empty push {r4,lr}
     / pop {r4,pc} pair, so they are not part of this function's execution.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The first two instructions are `push {lr}` and `pop {pc}`. The lifted body L_sub_8103DBC contains only
     these two. No callers or referrers are listed. The readable C comment says coverage-exclude.tsv marks it unused.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: The first two instructions are `push {lr}` and `pop {pc}`, and the lifted C body does only that before
@@ -40,7 +40,7 @@ evidence:
     the return, and no branch from this entry reaches it. No callers or referrers were found, and the C header says
     the function is marked unused.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

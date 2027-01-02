@@ -17,7 +17,7 @@ evidence:
   detail: Readable C in cport/src/game/asm23.c, installed by recomp d7d53ba2; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
   reproduce: git log -1 --format=%h -S'Next sub_80896B0(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
@@ -25,13 +25,13 @@ evidence:
   detail: Tests the byte at object offset 0x13. When it is zero, it calls sub_8089CF8 and then writes
     0x0C to the object state byte at offset 0. Otherwise it returns 1 without changes.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is one of the state handlers dispatched by battleObject_runUpdateJumpTable_80895A8, which
     selects a handler from the object's state byte.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80896B0|battleObject_stepIdleAndSetState0C_80896B0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
@@ -42,19 +42,19 @@ evidence:
     to 1. The readable C types r5 as CutsceneState and calls the +0x13 byte CutsceneCameraScriptActive.
     battleObject_runUpdateJumpTable_80895A8 refers to this function.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldrb r0, [r5,#0x13]; tst; bne skips both the bl and the strb of 0xC to [r5]. Both paths then
     run mov r0, #1. The listed referrer battleObject_runUpdateJumpTable_80895A8 reads the state byte at
     [r5] and dispatches to per-state handlers.'
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: ldrb r0, [r5,#0x13] with bne skips both the call and the store when the byte is nonzero.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80896B0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
 - method: caller-analysis
@@ -62,7 +62,7 @@ evidence:
   detail: 'mov r0, #1 comes after the branch target, so both paths return 1. The C rewrite shows the same
     behaviour and writes 0x0C through the r5 that the callee returns.'
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -85,7 +85,7 @@ evidence:
   - when: '1'
     then: out(r0) == 1
     round: 1
-readable_c: cport/src/game/asm23.c
+readable_c: cport/src/game/overworld/beast_out_cutscene.c
 open_questions:
 - The context does not show what the byte at +0x13 means. The C names it CutsceneCameraScriptActive, but
   the assembly and the neighbours do not confirm that.

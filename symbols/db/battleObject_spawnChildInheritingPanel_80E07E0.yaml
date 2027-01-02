@@ -57,7 +57,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_80E07E0
 - method: difftest
@@ -91,19 +91,19 @@ evidence:
   detail: It calls object_spawnType4 with r0 set to 3, then copies the panel X, panel Y and element values
     into the new object if the spawn returned a non-null pointer.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It stores the parent pointer in the new object's related object field and copies the parent's
     alliance and direction word. It also copies r6 and r7 into the damage counter and chip ID fields.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_802CCAE is listed as the only caller, and the summary calls the new object a child of the
     caller's object, which fits the parent-to-child copying.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E07E0|battleObject_spawnChildInheritingPanel_80E07E0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
@@ -124,7 +124,7 @@ changes:
   what: rename sub_80E07E0 -> battleObject_spawnChildInheritingPanel_80E07E0
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/screen_and_arm_effects.c
 coverage:
 - menus2
 - menus3

@@ -39,7 +39,7 @@ evidence:
     calls spawn_t1_0x0_EffectObject, plays SOUND_LOG_IN_77 through PlaySoundEffect, and sets the timer to 0x14.
     This matches the spawn effect and sound with a wait.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC9F8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -48,13 +48,13 @@ evidence:
     is called. A valid result stores TargetPanelX and TargetPanelY and sets HitElement to 4, which is the move to
     the next element.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: If ai_getAttackTargetPanel returns no panel, the code calls object_exitAttackState. The summary does not
     mention this fallback, but it does not contradict the meaning.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

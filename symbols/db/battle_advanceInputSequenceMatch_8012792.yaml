@@ -25,7 +25,7 @@ evidence:
   detail: ai_pickAttackChip (VarSwrd) and ai_selectNaviChip (NeoVari) both call it while A is held, matching
     the player's D-pad and B presses against stored sequences to choose a chip.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/chip_use_decision.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012792|battle_advanceInputSequenceMatch_8012792'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
@@ -35,7 +35,7 @@ evidence:
     next entry, advances the saved progress byte on a match, and returns the slot index of a finished
     sequence or 0xFF if none finished.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/chip_use_decision.c
 sources:
 - Claude session_019re4QNxn4vzb3ZkL7vj4gs (chip input research, docs/reviews/chip-inputs.md)
 changes:

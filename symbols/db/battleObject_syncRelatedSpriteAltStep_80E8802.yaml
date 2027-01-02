@@ -24,7 +24,7 @@ evidence:
   detail: The instruction sequence is the same as sub_80E86F6 from start to finish, including the 0x34 block copy,
     flag bit 1 merge, and the palette, shader, flip and alpha copies.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8802' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,19 +32,19 @@ evidence:
   detail: The only difference is the final compare. This function loads Param2 (offset of oBattleObject_Param2)
     where the sibling loads Param1, so the destroy condition uses the second parameter.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller t4_0x72_80E8794 steps the object in paused mode after running its state handler, which matches
     a per-frame sync role.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: 'The same caveat applies: battle_isBattleOver is described as returning whether the battle is still running,
     yet the branch destroys on nonzero. The meaning assumes the name is correct.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 open_questions:
 - Whether Param2 is the second expected action value or a different role is not confirmed. The pair with sub_80E86F6
   is only inferred from the matching code.

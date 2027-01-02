@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B83C0(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -18,26 +18,26 @@ evidence:
   detail: On the first tick it calls PlaySoundEffect with ID 0xC7 and sets the timer to 0x28 frames. It then waits
     in the phase 4 state.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: When the timer reaches 0x20, it calls sub_80B8512 or sub_80B8564 depending on Param3, then camera_initShakeEffect_80302a8
     with magnitude 3 and duration 0x23. The constant name ATTACK_IMPACT_TIME supports reading this as the attack
     impact.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: When the timer runs out, it sets CurAction to 8 and clears the phase, so the object moves to the next
     action.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80B8376 calls this function with the battle object in r5, which places it in the battle object action
     chain.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B83C0|battleObject_runTimedAttackAction_80B83C0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -73,7 +73,7 @@ evidence:
   - when: BattleObject(r5).PhaseInitialized != 0 and unchanged(BattleObject(r5).CurAction)
     then: changed(BattleObject(r5).Timer) or changed(AIAttackVars(r7).StepTimer)
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/colonel_chip.c
 open_questions:
 - The two effect routines sub_80B8512 and sub_80B8564 are not named, so the exact visual effect is unknown.
 sources:

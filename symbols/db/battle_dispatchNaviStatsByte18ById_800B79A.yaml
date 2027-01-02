@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261009-042015);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 25' --file leaves_farm_25.c
     sub_800B79A
 - method: difftest
@@ -61,13 +61,13 @@ evidence:
     handler pointer from a table before a mov lr, pc / bx r0 call. Any id outside the range returns at
     once.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is useChipRelated_80127C0, so it is probably a command dispatch point
     reached from chip use logic.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B79A|dispatchScriptCommand_800B79A'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
@@ -76,7 +76,7 @@ evidence:
   detail: The handlers include a saturating increment of NaviStats byte 0x18 and a set-to-7 write, which
     fits command effects applied to a navi.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on story7 (first executed at game frame 2236; null deterministic): return:0:
@@ -97,13 +97,13 @@ evidence:
     at 7, set to 7, nullsub_2, +4 capped (800B80E), as given by the callee meanings. The only listed caller
     is useChipRelated_80127C0.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code returns if r0 is above 0x122 or below 0x11E. Otherwise it subtracts 0x11E, loads the
     word at off_800B7BC plus the index times 4, and calls it with mov lr, pc and bx r0.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B79A' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -111,7 +111,7 @@ evidence:
   detail: The five table entries match the handler meanings in that order, and the fourth is the empty
     nullsub_2. The call returns to pop {pc}, so it is a normal call and not a tail call.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_25.c
@@ -146,7 +146,7 @@ changes:
   what: rename sub_800B79A -> battle_dispatchNaviStatsByte18ById_800B79A
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_1_800801C.c
+readable_c: cport/src/game/battle/link_battle_stats.c
 coverage:
 - battles1
 - battlesweep

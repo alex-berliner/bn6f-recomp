@@ -22,13 +22,13 @@ evidence:
     with r0 and r1 passed through. Both paths reach bl sub_80D3474, which the callee meaning describes as mirroring
     the sprite to match horizontal motion.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/risky_honey_and_air_raid.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls sub_80D3342, loads XVelocity into r2 and compares it with 0. Zero calls sub_80D3404
     and nonzero calls sub_80D343C.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/risky_honey_and_air_raid.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x0_sub_80D3326' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -36,7 +36,7 @@ evidence:
   date: '2026-12-22'
   detail: Both paths then call sub_80D3474, which mirrors the sprite to match horizontal motion.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/risky_honey_and_air_raid.c
 open_questions: []
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

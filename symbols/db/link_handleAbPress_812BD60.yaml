@@ -29,13 +29,13 @@ evidence:
     gates rfu_REQ_stopMode followed by rfu_waitREQComplete on both paths. On the 0xF/0x11 path a zero
     result branches to bl sub_8132614 instead.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: IsButtonPressed is called with JOYPAD_B | JOYPAD_A, and beq returns when neither is newly pressed.
     r5+0x10 is then compared with 0x11 and 0xF.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812BD60' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -43,13 +43,13 @@ evidence:
   detail: On the 0xF/0x11 path, a nonzero byte leads to r5+2=0x18, r5+3=0, SetScreenFade(0xC, 0x10), rfu_REQ_stopMode
     and rfu_waitREQComplete. Zero branches to sub_8132614.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: On the other path, r5+2=0x14 and the fade happen before the byte is tested. Only the two wireless
     calls depend on it.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 open_questions:
 - What the byte at r5+0x10 and the first byte of the record at 0x200BC30 stand for.
 sources:

@@ -29,13 +29,13 @@ evidence:
     and bne after it goes to the byte 3 fallback. At loc_8042508, r1=0xFF is kept if BugFrags >= 0xA, else r1=[r4,#3].
     If r1 is not 0xFF it calls chatbox_config_80408D0, else it does add r4,#4.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A zero result from subsystem_launchChipTrader stores 1 in TextScriptState_04, sets flag 0x1 and returns
     0. A nonzero result falls to loc_8042512, which loads byte 3.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80424E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -43,13 +43,13 @@ evidence:
   detail: 'When byte 2 is 1, r1 is preset to 0xFF and kept if BugFrags are at least 10, so the command is skipped
     with add r4, #4. This path does not call the trader launcher.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Any r1 other than 0xFF is passed to chatbox_config_80408D0, which starts that script, and the function
     returns 1.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 open_questions:
 - With byte 2 equal to 1 and enough BugFrags, this function launches no trader. The code shown does not say where
   that trader is opened.

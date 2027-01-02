@@ -26,13 +26,13 @@ evidence:
     counting. Later calls subtract 1 from StepTimer. When the result is 0 or less, the halfword 0x2C is
     stored at HitElement, which also clears the AttackElement byte.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When AttackElement is 0, it is set to 4 as a started flag, AttackDuration is copied to StepTimer,
     and the function exits.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108A3A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: Otherwise StepTimer is decremented, and once it is no longer above 0 the halfword 0x2C is stored
     at HitElement. The dispatcher uses that byte to select the step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

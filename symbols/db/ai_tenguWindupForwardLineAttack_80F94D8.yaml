@@ -35,7 +35,7 @@ evidence:
     0x16 to CurAnim, calls PlaySoundEffect with 0xFB, calls object_setCounterTime with 6, and sets StepTimer to
     0x14.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F94D8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,19 +43,19 @@ evidence:
   detail: Later frames call aiAttack_highlightPanelsInFront_80F99FC, decrement StepTimer, and call ai_spawnForwardCollisionLine
     when the timer equals 0x11. This matches the 'spawns a forward collision line' part of the existing summary.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: When the timer is 0 or below, the code writes 0x10 to HitElement. The existing summary does not mention
     this arming step, and the meaning above adds it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: PlaySoundEffect is confirmed as a sound-start wrapper, which fits the sound-effect call. ai_tenguDispatchAttack,
     which calls this routine, is a probable TenguMan dispatcher, which supports the TenguMan wording.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

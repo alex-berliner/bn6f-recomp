@@ -25,7 +25,7 @@ evidence:
     get r7. It then loads ScriptId from r6 and uses it as a byte offset into the table, which is the table
     lookup the C shows.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF8E4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -33,19 +33,19 @@ evidence:
   detail: The routine calls the loaded address with mov lr, pc and bx r1, and the C wraps the same call
     in GUEST_CALL_ADDR. This matches the dispatch described in the summary.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The table at off_80FF900 holds one word, ai_judgeMan_pickNextAttack_80FF904+1. That is the JudgeMan
     step the existing summary names for script 0, and the callee is listed as probable.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller ai_runAttackFromVars is confirmed and is listed as referring to this routine, so
     the routine sits in the AI attack path.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 open_questions:
 - Only one table entry is visible, so whether the table holds other boss steps and whether the name should
   be more generic is unknown.

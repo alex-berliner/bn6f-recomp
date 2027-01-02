@@ -24,26 +24,26 @@ evidence:
     left by 16 and r4 is 0, then bl sub_80D69E2. If r0 is not 0, the byte at Param2 of r5 is stored with strh to
     Timer of the returned object. r0, r4 and r6 are restored on return.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/doll_thunder.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads r1 from PanelY, r2 from Element and r6 from the damage word, sets r3 to 0x10 shifted
     left 16 and r4 to 0, then calls sub_80D69E2 with r0 unchanged.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/doll_thunder.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5874' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: When r0 is not zero it stores the byte at the caller's Param2 into the returned object's Timer.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/doll_thunder.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller dollThunderObject_markPanelRow_80D584E calls it while sweeping along its row. The callee, still
     a hypothesis, is described as spawning type 3 object 0x8B at the panel given in r0 and r1.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/doll_thunder.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

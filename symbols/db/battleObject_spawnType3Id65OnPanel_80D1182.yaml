@@ -37,13 +37,13 @@ evidence:
     halfword from the caller's r5, ORs 0x10 into Flags, and calls the init routine with r5 set to the
     new object. The caller's r5 is restored afterwards.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It calls object_spawnType3 with r0=0x65 and skips everything if the returned object pointer
     is zero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1182' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,7 +51,7 @@ evidence:
   detail: It stores PanelX, PanelY, Element, RelatedObject1Ptr, the damage word and AllianceAndDirectionFlip,
     ORs 0x10 into the header flags, then calls the init routine with r5 set to the new object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

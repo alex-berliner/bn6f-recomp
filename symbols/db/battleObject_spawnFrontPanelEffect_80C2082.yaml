@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
   reproduce: git log -1 --format=%h -S'Next sub_80C2082(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     8, computes the front panel from the facing direction and the object's PanelX and PanelY, converts
     it to pixel coordinates, and calls the effect spawn with height 16.0.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only caller, object_stepSlamAttackUpdate, is a battle object action that lunges to a target
     panel and starts an animation with a sound, which fits a panel effect around that move.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2082|battleObject_spawnFrontPanelEffect_80C2082'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/double_beast.c
 open_questions:
 - The exact effect that the table index selects is not known, and the caller's full context was only summarised.
 sources:

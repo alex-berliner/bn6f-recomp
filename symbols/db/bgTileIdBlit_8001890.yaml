@@ -39,7 +39,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-115919);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 26' --file inbox_farm_old_26.c
     sub_8001890
 - method: difftest
@@ -74,13 +74,13 @@ evidence:
     tileX times 2 and tileY times 64, then copies width halfwords per row for a number of rows, advancing
     0x40 bytes per row.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_803B91C copies a BG tile-id entry into the toolkit iBGTileIdBlocks blit buffer through this
     function, which matches the blit role.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001890|bgTileIdBlit_8001890' bn6f | grep
     -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_1_1.s'
@@ -101,7 +101,7 @@ changes:
   what: rename sub_8001890 -> bgTileIdBlit_8001890
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/engine/background.c
 coverage:
 - battles2
 - maps

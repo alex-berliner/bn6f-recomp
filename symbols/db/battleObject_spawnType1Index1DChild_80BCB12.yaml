@@ -13,7 +13,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sandworm_and_big_hat.c
   reproduce: git log -1 --format=%h -S'Next sub_80BCB12(' -- cport/src/game
   result: 5d3abded4
 - method: caller-analysis
@@ -21,7 +21,7 @@ evidence:
   detail: The listed caller object_startFlinchState puts a battle object into its hit or flinch reaction,
     so this spawn is likely a reaction effect tied to flinching.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sandworm_and_big_hat.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BCB12|battleObject_spawnFlinchChild_80BCB12'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
@@ -31,7 +31,7 @@ evidence:
     saves x in ExtraVars+4, copies the parent's alliance and sets header flag 0x04. It leaves the parent
     in r5 as the return value.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sandworm_and_big_hat.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r0, #0x1d and bl object_spawnType1. mov r0, r5 takes the new object, and beq skips all
@@ -39,13 +39,13 @@ evidence:
     halfword copy of AllianceAndDirectionFlip, and orr of 4 into oObjectHeader_Flags. The only caller
     listed is object_startFlinchState.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sandworm_and_big_hat.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0x1D before the call to object_spawnType1. The new object pointer is moved from
     r5 to r0, and the pop restores r1, r2 and the parent r5. beq skips the setup when the pointer is zero.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sandworm_and_big_hat.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BCB12' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -53,12 +53,12 @@ evidence:
   detail: The stores write r5 to RelatedObject1Ptr and r1 to ExtraVars+4, copy the AllianceAndDirectionFlip
     halfword, and OR 4 into the object header Flags. The C names this flag OBJECT_FLAG_PAUSE_UPDATE.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sandworm_and_big_hat.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only listed caller is object_startFlinchState.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sandworm_and_big_hat.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -90,7 +90,7 @@ evidence:
   - when: '1'
     then: out(r5) == r5
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/sandworm_and_big_hat.c
 open_questions:
 - The context does not show what object index 0x1D is or does.
 sources:

@@ -31,13 +31,13 @@ evidence:
     oObjectHeader_Flags. The referrer sub_80E9074 is described as calling its spawn routines with r4 =
     the Params word and r7 = the address object+5.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/hand_stealers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r0 is set to 0x4D before object_spawnType1. The result is moved from r5 to r0, r5 is restored
     to the caller's object, and a zero result branches straight to the return.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/hand_stealers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3946' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
   detail: On success the code does ldrb and strb of Alliance, str r7 to RelatedObject1Ptr, strb 1 to [r7],
     and ORs 0x10 into the header flags.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/hand_stealers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The entry for sub_80E9074, itself only a hypothesis, says it calls this as a spawn routine with
     r4 = Params and r7 = object+5. That fits r7 being a slot that gets marked as occupied.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/hand_stealers.c
 open_questions:
 - The context does not show what object index 0x4D is or what reads the byte set at r7.
 sources:

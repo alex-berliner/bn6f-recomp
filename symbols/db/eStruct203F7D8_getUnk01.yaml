@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm01.c
+  - cport/src/game/net/link_packets.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
     10 more bn6f files)' --file leaves_farm_1.c eStruct203F7D8_getUnk01
 - method: difftest
@@ -58,20 +58,20 @@ evidence:
   detail: ldr r0, =eStruct203F7D8; ldrb r0, [r0,#0x1]; mov pc, lr. There are no writes, calls or branches. The listed
     callers are battle_finishBattle_8007850 and battle_update_8007A44.
   refs:
-  - cport/src/game/asm01.c
+  - cport/src/game/net/link_packets.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: ldr r0, =eStruct203F7D8; ldrb r0, [r0,#0x1]; mov pc, lr. It is called by battle_finishBattle_8007850 and
     battle_update_8007A44.
   refs:
-  - cport/src/game/asm01.c
+  - cport/src/game/net/link_packets.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldr r0, =eStruct203F7D8 then ldrb r0, [r0,#0x1] then mov pc, lr. The C returns eStruct203F7D8.Unk_01.
     The listed callers are battle_finishBattle_8007850 and battle_update_8007A44. Neither description says what
     this byte holds.
   refs:
-  - cport/src/game/asm01.c
+  - cport/src/game/net/link_packets.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -110,7 +110,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm01.c
+readable_c: cport/src/game/net/link_packets.c
 coverage:
 - battle
 - battles1

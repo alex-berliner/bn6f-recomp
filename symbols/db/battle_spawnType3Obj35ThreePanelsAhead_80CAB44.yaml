@@ -27,13 +27,13 @@ evidence:
     left 8, added, and the sum is shifted left 16. push and pop {r1-r3} keep the caller's values across the calculation
     before bl sub_80CAB28. No caller was found.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_bomb_arc.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The front direction is multiplied by 3 and added to byte [r5,#0x12]. Byte [r5,#0x13] shifted left by 8
     is added, and the sum is shifted left by 16.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_bomb_arc.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CAB44' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: r1 to r3 are saved around the direction call and restored before bl sub_80CAB28. If the column sum were
     negative, it would borrow from the row byte. No callers were found.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_bomb_arc.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

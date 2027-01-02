@@ -21,7 +21,7 @@ evidence:
   detail: The assembly is only push {lr} and pop {pc}, and the C wrapper calls an empty function before
     returning, so it has no effect.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81003A8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,7 +29,7 @@ evidence:
   detail: The caller indexes AI action tables and dispatches through them, which fits this routine being
     an empty table entry. That role comes from the caller's probable status, not from this function alone.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 open_questions:
 - Whether the table entry is an intentional no-op for some AI index or a placeholder for an unfinished
   action.

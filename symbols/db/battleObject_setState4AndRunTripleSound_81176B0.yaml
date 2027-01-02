@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003052);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c sub_81176B0
 - method: difftest
   date: '2026-10-09'
@@ -58,13 +58,13 @@ evidence:
   detail: The function writes 1 to the byte at offset 0 of the struct in r5, writes 4 to the byte at offset 8, and
     then calls battleObject_runTripleSoundDispatch_81176C0 before returning.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8117690 selects this function from a state table, so it is one state of a per-object state machine.
     Its callee is the shared update entry for the same object type.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81176B0|battleObject_activateAndRunUpdate_81176B0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -74,26 +74,26 @@ evidence:
     Its only referrer, battleObject_dispatchStateHandler_8117690, selects among three handlers by the byte at offset
     8.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: mov r0,#1 and strb r0,[r5], then mov r0,#4 and strb r0,[r5,#8], then bl battleObject_runTripleSoundDispatch_81176C0.
     The readable C names these fields Flags and CurState of a BattleObject. battleObject_dispatchStateHandler_8117690
     refers to this routine.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: mov r0,#1; strb r0,[r5]; mov r0,#4; strb r0,[r5,#8]; bl battleObject_runTripleSoundDispatch_81176C0. battleObject_dispatchStateHandler_8117690
     refers to this function and dispatches on the byte at offset 8.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly does strb 1 to [r5], strb 4 to [r5,#8], then bl battleObject_runTripleSoundDispatch_81176C0
     and returns. The typed C does the same.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81176B0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -101,7 +101,7 @@ evidence:
   detail: The confirmed caller dispatches on the byte at offset 8, which fits this function setting a state there.
     The triple sound part rests on the callee's description, which is only probable.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_5.c
@@ -156,7 +156,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 459ec84d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/list_cursor_sprites.c
 coverage:
 - battles1
 - fuzz

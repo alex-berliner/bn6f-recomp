@@ -32,13 +32,13 @@ evidence:
     0 after 28 shifts. bl sprite_setUnk0x2c follows the loop with the mask in r0. The only listed caller
     is sub_811BA88.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly adds the halfwords at r6+0x3E and r6+0x3C, scales by 4 into word_2023FA0, subtracts
     0x90 from the halfword read there and calls battleObject_runAIDispatchTable_813B7A0 with r1 = 0.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BB64' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: The mask starts as all ones and the test bit starts at 0x08000000, shifting right once per byte.
     The pointer skips 2 bytes after every 5 until the offset reaches 0x31, then r0 goes to sprite_setUnk0x2c.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 open_questions:
 - What the flag bytes and the mask at sprite field 0x2C stand for, and what the word_2023FA0 entries are.
 sources:

@@ -17,7 +17,7 @@ evidence:
   detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_8112EC4(' -- cport/src/game
   result: 21a582d5
 - method: caller-analysis
@@ -25,7 +25,7 @@ evidence:
   detail: It is called from battle_dispatchAIAttackByElement, the element-based AI attack dispatcher, so it is one
     attack handler.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8112EC4|aiAttack_tickAnimAndExitState_8112EC4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -34,13 +34,13 @@ evidence:
   detail: On the first tick it sets AttackElement to 1, sets the object animation to 3, and loads the step timer
     from AttackDuration.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: While the animation is active it reads sprite frame parameters and stops the animation when bit 0x80 is
     set. It then counts the timer down and calls object_exitAttackState once the timer reaches zero or below.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -70,7 +70,7 @@ evidence:
       == 0
     then: after(BattleObject(r5).CurAnim) == (0 if result(sprite_getFrameParameters, 0) & 0x80 else BattleObject(r5).CurAnim)
     round: 2
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/battle/enemies/gunner_ai.c
 open_questions:
 - The meaning of animation id 3 and of the 0x80 frame flag is not stated in the context.
 sources:

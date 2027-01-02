@@ -22,7 +22,7 @@ evidence:
   detail: The assembly reads PanelX, PanelY and Element from the object and passes them in r0, r1 and
     r2 to object_spawnCollisionRegion, as the C does.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9CE4' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,25 +31,25 @@ evidence:
     at byte_80D9D24, which matches the C's collision_setup lookup. The entry's wording about alliance
     is supported by this.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The hit word is built as (r0 << 8) with bit 0 set unless r0 is in 0x10..0x15, matching the C.
     Damage is replaced by 0x140000 when Param1 is 3 or more, also matching.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C comment says the facing comes from alliance and Param2. The assembly only uses that XOR
     to choose a table word, so 'facing' is not shown. The summary avoids that claim, so it stands.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: battle_objectCountdownAndDestroy calls this as part of its expiry path, which fits a spawn on
     the object's panel, but the caller's own code is not shown here.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 open_questions:
 - The exact meaning of the template table and the flag bits in r7 and r6 is not clear from this listing.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

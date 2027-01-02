@@ -18,7 +18,7 @@ evidence:
   detail: sub_810B49C is a Swordy variant step and calls this function, and the existing entry describes
     this function as the Swordy-family panel picker. The name follows that role.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B65E|aiSwordy_pickRandomFreePanel_810B65E'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
@@ -29,13 +29,13 @@ evidence:
     modulo the count, unpacks the column (low 3 bits) and row (high nibble), and releases its own reservation
     before returning.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
 - method: assembly-reading
   date: '2026-12-16'
   detail: The reservation of the object's own panel before the scans suggests the object's current panel
     is kept out of the candidate pool. The release before return means the reservation is only temporary.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related: []

@@ -19,7 +19,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003921);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c sub_8123678
 - method: difftest
   date: '2026-10-09'
@@ -52,12 +52,12 @@ evidence:
   detail: It calls sprite_testFrameParamsMaskC0_81190F8 with r0 = 0. On success it stores 4 at [r5,#3] and calls
     sub_8123D70. On failure it returns without changes.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_812365C calls it as the mode 0 handler, so it is one state of the object's state machine.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123678|battleObject_advanceStateIfSpriteFlagged_8123678'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -67,7 +67,7 @@ evidence:
     result is zero, it returns early. Otherwise it stores 4 with strb r0, [r5,#3] and calls sub_8123D70. The C matches
     this exactly.'
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123678' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -75,13 +75,13 @@ evidence:
   detail: The callee summary says the check returns 1 when the status bits 0xC0 are set, so beq (zero result) means
     'not flagged' and the early return is consistent with the meaning.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller sub_812365C dispatches to this function on state byte 0 using the same object at r5, which
     fits a state handler that advances the object's state when a condition is met.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -153,7 +153,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/chip_folder_menu.c
 coverage:
 - battles1
 - fuzz

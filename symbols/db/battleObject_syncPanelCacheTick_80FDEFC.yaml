@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_80FDEFC
 - method: difftest
@@ -55,7 +55,7 @@ evidence:
   date: '2026-12-09'
   detail: It is called from sub_80F2354, the Navi battle object main dispatch that runs the per-object AI tick.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDEFC|battleObject_syncPanelCacheTick_80FDEFC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -63,14 +63,14 @@ evidence:
   date: '2026-12-09'
   detail: It calls GetAIDataUnk0x48Flag and, if bit 0x20 is set, calls object_setFlag1 with OBJECT_FLAGS_UNK_4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It compares the packed panel cache at ExtraVars+8 with the current PanelX and PanelY. If they differ,
     it moves the old value to ExtraVars+4 and stores the new position at ExtraVars+8. sub_80FDEC4 writes the same
     cache.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -92,7 +92,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/diveman_ai.c
 coverage:
 - battle
 - battlesweep

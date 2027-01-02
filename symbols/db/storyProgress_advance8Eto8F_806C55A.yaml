@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/loader.c, installed by recomp 69866550; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: git log -1 --format=%h -S'Next sub_806C55A(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: The function compares r0 with 4 and r1 with 1 and returns early on a match. Otherwise it clears flag 0x8E
     and then sets flag 0x8F, so it swaps one story flag for the next.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is HomePages_UnkFunction_806c4b0, a map handler that passes its r0 and r1 through.
     The guard values select a map state where the swap is skipped.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806C55A|storyProgress_advance8Eto8F_806C55A' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/HomePages/loader.s'
@@ -47,7 +47,7 @@ evidence:
   - when: r0 == 4 and r1 == 1
     then: after(event_flag(0x8E)) == event_flag(0x8E) and after(event_flag(0x8F)) == event_flag(0x8F)
     round: 1
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The exact story event behind flags 0x8E and 0x8F is not in the context. The meaning of the (4, 1) guard is unknown.
 sources:

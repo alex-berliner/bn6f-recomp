@@ -10,7 +10,7 @@ evidence:
   detail: rfu_syncVBlank is the only listed caller. Its name points to work done on each vertical blank, which fits
     a per-frame health check of the wireless link.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_data_transfer.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_NI_checkCommFailCounter' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
@@ -20,8 +20,8 @@ evidence:
     slot+2 or slot+0x36 under the bit conditions. Afterwards it clears the link flag byte and restores the saved
     interrupt register.
   refs:
-  - cport/src/game/libs.c
-readable_c: cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_data_transfer.c
+readable_c: cport/src/game/net/wireless/rfu_data_transfer.c
 open_questions:
 - The name says check, but the function increments counters. It could be read as checking and counting together.
   The exact game meaning of the two counters (at slot+2 and slot+0x36) is not known from this code alone.

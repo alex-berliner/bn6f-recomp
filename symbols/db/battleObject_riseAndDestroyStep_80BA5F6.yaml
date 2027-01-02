@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/circusman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BA5F6(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -28,19 +28,19 @@ evidence:
   detail: On the first frame it sets CurPhase to 4, CurAnim to 0x12 and Timer to 5. Later frames add 6 to Z16 each
     time, which reads as upward movement, and count the timer down.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/circusman_chip.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: When the timer runs out it calls battle_runObjectTeardownByNameID with (2, 0xE), clears the collision
     Enabled byte and writes CUR_STATE_DESTROY into the object's state word.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/circusman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_dispatchCurActionHandler dispatches to this per-action handler from the CurAction index, so it
     is one action state in the object's state machine.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/circusman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BA5F6|battleObject_riseAndDestroyStep_80BA5F6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -72,7 +72,7 @@ evidence:
     then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).CurPhase)
       == 0
     round: 3
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/circusman_chip.c
 open_questions:
 - The exact meaning of the 0x12 animation index and of the (2, 0xE) teardown arguments is not stated in the context.
 sources:

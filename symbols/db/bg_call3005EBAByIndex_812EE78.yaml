@@ -34,13 +34,13 @@ evidence:
     r3,#0. tst r0,r0 selects between r7 = r4 + (8 - [r5+0x30]) and r7 = r4. r7 is not copied to r0-r5,
     and pop {r4-r7,pc} restores it afterwards.
   refs:
-  - cport/src/game/asm35.c
+  - cport/src/game/menu/program_trade_screen.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The index is shifted left by 2. r4 loads the word at byte_812EEBC+index*4 and r6 the word 8
     bytes later, then they move to r0 and r1 before the call with the fixed values 2, 0, 8, 2.
   refs:
-  - cport/src/game/asm35.c
+  - cport/src/game/menu/program_trade_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812EE78' bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s'
 - method: caller-analysis
@@ -48,20 +48,20 @@ evidence:
   detail: The r3 pointer loaded from off_812EEB0 is overwritten with 0 before the call, so it is unused
     here.
   refs:
-  - cport/src/game/asm35.c
+  - cport/src/game/menu/program_trade_screen.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The readable C omits r7 as discarded, but the assembly still holds it (and r6) at the call,
     and call_sub_3005EBA passes registers through unchanged. The context does not show whether sub_3005EBA
     reads them.
   refs:
-  - cport/src/game/asm35.c
+  - cport/src/game/menu/program_trade_screen.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The bg part of the name rests only on the callee note that many BG tile drawing routines use
     this hop. This function alone does not show drawing.
   refs:
-  - cport/src/game/asm35.c
+  - cport/src/game/menu/program_trade_screen.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

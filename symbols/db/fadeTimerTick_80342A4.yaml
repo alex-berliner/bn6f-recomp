@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-223925);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 39' --file inbox_farm_39.c
     fadeTimerTick_80342A4
 - method: difftest
@@ -62,7 +62,7 @@ changes:
   what: rename sub_80342A4 -> fadeTimerTick_80342A4
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_0.c
+readable_c: cport/src/game/overworld/jack_in.c
 coverage:
 - maps
 - menus2
@@ -100,7 +100,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, ram byte_2011A40'
-  - 'r5: readable: fade_timer_tick(u32 fade_state) in cport/src/game/asm03_1_0.c'
+  - 'r5: readable: fade_timer_tick(u32 fade_state) in cport/src/game/overworld/jack_in.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

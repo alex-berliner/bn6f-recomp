@@ -36,13 +36,13 @@ evidence:
     oGameState_MapGroup to oGameState_LastMapGroup. It calls updatePlayerGameState_800107A, then SetScreenFade with
     r0=0xC and r1=0x10, then stores 0x30 to oGameState_SubsystemIndex.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/overworld/game_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly passes r0 unchanged to reqBBS_init_s_2005780, which stores the entry index. It then copies
     MapGroup to LastMapGroup with ldrh and strh, and calls updatePlayerGameState_800107A.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/overworld/game_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'subsystem_launchReqBBS' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -50,7 +50,7 @@ evidence:
   detail: It calls SetScreenFade with 0xC and 0x10, then stores 0x30 in SubsystemIndex. The caller chatbox_80425C0
     is described as requesting a BBS launch with a byte from its script command.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/overworld/game_state.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

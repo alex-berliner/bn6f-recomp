@@ -22,7 +22,7 @@ evidence:
     which is 60) when object_getFlag(object) & 0xA000 is nonzero. This matches the assembly: tst r0, r1 with 0xa000,
     then add r4, #0x3c.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9F00' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: The table word 0x1E28323C holds the bytes 0x3C, 0x32, 0x28, 0x1E, which are 60, 50, 40, 30. This matches
     the comment about the {60, 50, 40, 30} table.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80F9FA6 uses the return value as oAIAttackVars_AttackDuration, so the function returns a timing or
     duration value for the attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 open_questions:
 - The meaning of flag mask 0xa000 and of the table values (60, 50, 40, 30) is not known. It is also unclear what
   the bonus represents.

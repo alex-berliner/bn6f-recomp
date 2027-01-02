@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/dat21.c, installed by recomp f8202096; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_8086ED8(' -- cport/src/game
   result: f8202096
 - method: assembly-reading
@@ -22,13 +22,13 @@ evidence:
   detail: The function sets r0 to 6 and r1, r2, r3 to 0, then calls SpawnOverworldMapObject, passing its r4 argument
     through as the object ID.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The caller sub_8086DF8 invokes this function to spawn the object, so it is a small spawn helper in the
     same area code.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086ED8|battle_spawnType6MapObject_8086ED8' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
@@ -53,7 +53,7 @@ evidence:
   - when: '1'
     then: arg(SpawnOverworldMapObject, 4) == r4
     round: 2
-readable_c: cport/src/game/dat21.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - Despite the name prefix, the subsystem is not confirmed as battle, since the context only shows it is in the overworld
   map object spawn path; the prefix should be changed to ow_ if the overworld subsystem is confirmed.

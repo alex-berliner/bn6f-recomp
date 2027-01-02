@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: git log -1 --format=%h -S'Next sub_80CDCBC(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -21,23 +21,23 @@ evidence:
     then calls sub_80E2FE8 and triggers two camera shakes through camera_initShakeEffect_80302a8 before
     playing sound 0xC3 with PlaySoundEffect.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: It returns early when battle_isBattleOver reports the battle has ended, which fits a one-shot
     attack that does nothing after the battle is over.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is called by sub_80CDBE8, which runs the destroy sequence, and by sub_80CDB80, so it is one
     step of the object's battle-time handling rather than a standalone routine.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CDCBC|battleObject_panelStrikeFlipAndImpact_80CDCBC'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/bombs_and_mines.c
 open_questions:
 - The exact game role of the object that is spawned as a collision region, and whether the second camera
   shake (when Param1 equals 1) represents a separate hit type, are not clear from the context.

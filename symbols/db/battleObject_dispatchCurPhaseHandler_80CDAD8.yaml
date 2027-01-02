@@ -19,14 +19,14 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: git log -1 --format=%h -S'Next sub_80CDAD8(' -- cport/src/game
   result: 6acee8792
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_customObjectFrameTick calls this once per frame to run the object's phase logic.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CDAD8|battleObject_dispatchCurPhaseHandler_80CDAD8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -35,7 +35,7 @@ evidence:
   detail: It reads CurPhase, uses it as an offset into a four-entry table of handlers, and calls the selected handler,
     passing through its registers and flags.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -56,7 +56,7 @@ evidence:
   - when: BattleObject(r5).CurPhase == 0
     then: calls(battleObject_tickPhaseTimerToPhase4_80CDAFC) == 1
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/bombs_and_mines.c
 open_questions:
 - What each of the four phase handlers does is not confirmed here beyond the one with a timer wait.
 sources:

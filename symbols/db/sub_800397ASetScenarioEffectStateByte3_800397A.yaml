@@ -25,13 +25,13 @@ evidence:
     around the store. The C comment says symbols/coverage-exclude.tsv marks it unused. The callers list
     is empty.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/scenario_effect_state.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: r5 is loaded with eScenarioEffectState2000780, then strb stores 1 at r5+3. The push and pop
     of r4-r7 keep the caller's registers.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/scenario_effect_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800397A' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The C header says symbols/coverage-exclude.tsv marks it unused, and no callers or referrers
     are listed.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/scenario_effect_state.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

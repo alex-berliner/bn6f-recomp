@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-003940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 56' --file inbox_farm_56.c IsNotSlipRunningAndNotInCutscene
 - method: difftest
   date: '2026-10-11'
@@ -60,7 +60,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_0.c
+readable_c: cport/src/game/overworld/map_events.c
 coverage:
 - battle
 - battles1

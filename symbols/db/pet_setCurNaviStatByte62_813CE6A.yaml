@@ -22,13 +22,13 @@ evidence:
     the value taken from the caller. The contract lists r2 as an input, and sub_813CE60 sets r2 = 1 before
     calling. The entries for sub_813CE56 and sub_813CE4C give levels 2 and 3.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r0 = 0 and r1 = 0x62, does not touch r2, and calls SetCurPETNaviStatsByte.
     So 0x62 selects the byte and is not the value written.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE6A' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: The callers sub_813CE4C, sub_813CE56 and sub_813CE60 are described as setting r2 to 3, 2 and
     1 before the call.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - The body of SetCurPETNaviStatsByte is not shown, so reading r1 as the byte offset and r2 as the value
   rests on its three-argument signature and this call pattern. The use of r0 = 0 and the meaning of byte

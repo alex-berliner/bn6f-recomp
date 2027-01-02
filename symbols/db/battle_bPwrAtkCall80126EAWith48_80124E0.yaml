@@ -21,13 +21,13 @@ evidence:
   detail: 'The assembly is push {lr}; mov r0, #0x48; bl loc_80126EA; pop {pc}. battle_dispatchBPwrAtkHandler
     is listed as its only referrer.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is only push lr, mov r0 #0x48, bl loc_80126EA, pop pc. The confirmed dispatcher
     refers to this function.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80124E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
     still says step id and RunStep, which claims more than the code shows. That comment also marks the
     function as unreachable dead code.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 open_questions:
 - loc_80126EA has no description, so what 0x48 selects or controls is not shown. The dispatcher index
   that leads here is not shown. The C comment says this code is marked unreachable.

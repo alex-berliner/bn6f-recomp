@@ -28,13 +28,13 @@ evidence:
     AttackBoost2. It eors the Alliance of r5 with 1, calls battle_findPlayer, stores the result to TargetObjectPtr,
     then does mov r0, #0xc and bl object_setAttack0. The listed caller is aiSpoutMan_chooseTurnAction_80F7690.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly stores r0 and r1 to TargetPanelX and TargetPanelY, then writes the tier, InitFlag
     = 2, AttackDuration and AttackBoost2 from the callee results.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F78C4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: It flips the Alliance bit of r5, stores the battle_findPlayer result in TargetObjectPtr, and
     calls object_setAttack0 with 0xC. The SpoutMan turn action calls it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 open_questions:
 - The context does not show which SpoutMan attack action 0xC is.
 sources:

@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-133908);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/story_event_steps.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c sub_809ADA8
 - method: difftest
   date: '2026-10-20'
@@ -68,7 +68,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c38aec27
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm28_0.c
+readable_c: cport/src/game/overworld/story_event_steps.c
 coverage:
 - beastsp
 open_questions:

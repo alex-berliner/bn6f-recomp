@@ -24,14 +24,14 @@ evidence:
     It is the second entry of the handler table off_810C6F0. The C version also returns the written value 0xA in
     r1.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r1, #0xa; strb r1, [r0,#oCollisionData_StaminaDamageCounterDisabler], with r0 loaded from oBattleObject_CollisionDataPtr.
     bl battle_ResetObjectActionState_80165B8, which sets action 8 and clears the phase. The readable C returns the
     written value in r1. The only referrer shown is the handler table off_810C6F0.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'ldr r0,[r5,#oBattleObject_CollisionDataPtr], mov r1,#0xa, strb r1,[r0,#oCollisionData_StaminaDamageCounterDisabler].
@@ -39,14 +39,14 @@ evidence:
     phase-initialized flag cleared. The routine is referred to by off_810C6F0, a table of battle object state and
     update routines.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'ldr r0, [r5,#oBattleObject_CollisionDataPtr]; mov r1, #0xa; strb r1, [r0,#oCollisionData_StaminaDamageCounterDisabler].
     bl battle_ResetObjectActionState_80165B8, which is documented as setting action 8 and clearing the phase. The
     only referrer is the handler table off_810C6F0.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 open_questions:
 - The context does not show how the value 0xA is later read, for example whether it is a frame count.
 sources:

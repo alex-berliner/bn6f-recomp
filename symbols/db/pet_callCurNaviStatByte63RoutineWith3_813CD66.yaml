@@ -22,32 +22,32 @@ evidence:
     callee''s known meaning is that it zeroes the byte at offset 0x63 of the current navi''s NaviStats
     record.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The assembly is push {lr}; mov r2, #3; bl pet_clearCurNaviStatsByte63; pop {pc}. The callee''s
     known meaning ties it to byte 0x63 of the currently selected PET navi''s NaviStats. pet_processPETNaviStatSlots_813CBCC
     refers to this function; its entry describes a NaviCust bug dispatch table.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The body is only mov r2, #3, a call to pet_clearCurNaviStatsByte63, and a return.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD66' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The callee is described as zeroing byte 0x63. The context does not show whether it reads r2.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: pet_processPETNaviStatSlots_813CBCC refers to this function, and it is described as a NaviCust
     bug dispatch through a table.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - The callee's body is not shown. Its known meaning says it zeroes the byte, but this caller passes 3
   in r2, and the sibling sub_813CE6A stores r2 into byte 0x62. Check whether the callee really stores

@@ -29,7 +29,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261011-232534);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 21' --file inbox_farm_old_21.c
     sub_810DA24
 - method: difftest
@@ -63,13 +63,13 @@ evidence:
   detail: It loads the byte at oAIState_SubState from r6, indexes a two-entry pointer table at off_810DA44,
     and calls the chosen handler with the return address saved on the stack.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: aiStepDispatch_810D998 calls it as part of the enemy AI state-machine step, and its two callees
     are the movement-target and target-or-approach handlers, which matches a sub-state dispatcher.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DA24|aiStateDispatch_810DA24' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -90,7 +90,7 @@ changes:
   what: rename sub_810DA24 -> aiStateDispatch_810DA24
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/battle/enemies/old_stove_ai.c
 coverage:
 - battlesweep
 - story4

@@ -30,7 +30,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-142756);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80FFAA0
 - method: difftest
   date: '2026-10-20'
@@ -64,13 +64,13 @@ evidence:
     r5, then calls object_getFlag and tests the result against 0xA000. If the bits are set, it adds 0x3C to the
     base value.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called from the JudgeMan AI step sub_80FF904 alongside the two sibling table readers, so it is one
     of the tier value lookups for that AI.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFAA0|ai_judgeMan_lookupTierValueWithBonus_80FFAA0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -79,7 +79,7 @@ evidence:
   detail: The assembly calls sub_800FE28 with dword_80FFAC0, saves the result in r4, then calls object_getFlag with
     r5, tests the result against 0xA000 with tst, and adds 0x3C only when the bits are set (beq skips the add).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFAA0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -87,13 +87,13 @@ evidence:
   detail: The data word 0x12181E24 is stored little endian, so the bytes are 0x24, 0x1E, 0x18, 0x12, which is 36,
     30, 24, 18 as the entry says.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: object_getFlag is confirmed as returning the object-flag word from the battle object collision data, which
     fits the bonus being driven by an object status flag.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -164,7 +164,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/judgeman_ai.c
 coverage:
 - battlesweep
 - beastsp

@@ -23,12 +23,12 @@ evidence:
     so its little-endian bytes are 0x10, 0x0C, 0x0A, 0x08. It reads as a byte table that was disassembled
     as a pointer. The only listed caller is ai_gregarInitAttackVars.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It loads the address off_8103EF4 into r0, calls sub_800FE28 and returns with that result.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103EE4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: The word shown as byte_80A0C10 is stored little endian as 10 0C 0A 08, so the four bytes are
     16, 12, 10 and 8. The disassembly shows this data as a pointer.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 open_questions:
 - This function does not show what the returned value is used for.
 sources:

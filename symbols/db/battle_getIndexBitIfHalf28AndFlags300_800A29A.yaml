@@ -29,13 +29,13 @@ evidence:
   detail: ldrh r0,[r0,#0x28]; cmp r0,0x2900; blt loc_800A2C0, which returns 0. It loads the halfword at
     dword_2036820 + r4*8 + 4 and tests it with 0x300. If any of those bits is set, it returns 1 lsl r4.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads halfword +0x28 of the returned entry and branches to the zero return if it
     is below 0x2900. It then reads the halfword at dword_2036820 + 8*r4 + 4 and tests it with 0x300.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A29A' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: On success it returns 1 shifted left by the saved index. The caller sub_800A244 calls it with
     0 and 1 and ORs the results into a mask.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
 open_questions:
 - The context does not show what the halfword at +0x28 or the 0x100 and 0x200 flag bits stand for.
 sources:

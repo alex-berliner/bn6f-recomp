@@ -14,14 +14,14 @@ evidence:
   detail: The function body is svc 0x11 followed by bx lr. The name matches the SWI number and its 8-bit write mode,
     and the arguments pass straight through in r0 and r1.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/system_calls.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers include the generic ROM data loader decompAndCopyData, the text loader text_decompressMessageAssets_80471F8,
     and decompressCoordEventData_8030aa4, which unpacks into a shared scratch buffer. These point to unpacking into
     RAM buffers, with the data later copied on to VRAM.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/system_calls.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SWI_LZ77UnCompReadNormalWrite8bit' bn6f | grep -v '//
     symdb:'
   result: '39 lines in 11 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s,
@@ -31,7 +31,7 @@ evidence:
   detail: QueueGFXTransfersInList and decompAndCopyMapTiles_8030472 also call it, which suggests the output is staged
     in RAM before being moved to video memory.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/system_calls.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -60,7 +60,7 @@ evidence:
   - when: u8(r0) == 0x10
     then: (r1 >> 24) in [2, 3]
     round: 1
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/engine/system_calls.c
 open_questions:
 - Some callers, such as QueueGFXTransfersInList, may write to video memory through a RAM staging buffer. The context
   does not show the full data path for each caller.

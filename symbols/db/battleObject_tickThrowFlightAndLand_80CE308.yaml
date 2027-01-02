@@ -21,7 +21,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
   reproduce: git log -1 --format=%h -S'Next sub_80CE308(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -29,20 +29,20 @@ evidence:
   detail: On first entry it sets an initial X velocity from the facing direction and a flight timer of 0x28 frames.
     Each later call adds velocity to the position words at offset 0x34 and counts the timer down.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: When the timer reaches zero it clears the hide flag, converts the position to panel coordinates, and checks
     the panel. A valid solid panel sets collision region 1 and moves the action to 4 (landed). Otherwise it spawns
     a t1 effect, clears the collision region and sets the state to destroy.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: object_updateHitReaction calls this routine during a per-frame update of a battle object, which fits a
     per-frame tick of a thrown object in a hit reaction.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE308|battleObject_tickThrowFlightAndLand_80CE308'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -80,7 +80,7 @@ evidence:
     then: arg(object_setCollisionRegion, 0) == 1 and after(BattleObject(r5).CurAction) == 4 and after(BattleObject(r5).PhaseInitialized)
       == 0
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/roll_heal_and_throws.c
 open_questions:
 - The exact game meaning of the landed action value 4 and of the 0x40 velocity table is not stated in the context.
   The thrown object type is also unknown.

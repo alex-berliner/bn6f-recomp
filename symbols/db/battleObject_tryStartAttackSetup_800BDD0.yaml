@@ -23,7 +23,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261012-162936);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
     m3old'' --file inbox_farm_m_m3old.c sub_800BDD0'
 - method: difftest
@@ -58,13 +58,13 @@ evidence:
     and compares it to 0xBA. On success it calls object_setBattleEffectParam2_800B884 and sub_800ABC6 with the panel
     coordinates and stores phase 4. On failure it adds 4 to CurAction and zeroes the phase.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is reached only through the phase dispatcher sub_800BDB2 as the phase 0 handler, so it is the entry
     step of a battle object's attack sequence.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BDD0|battleObject_tryStartAttackSetup_800BDD0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/object.s'
@@ -73,7 +73,7 @@ evidence:
   detail: The assembly subtracts 0xDD from the u16 at ChipID and compares with 0x3B using bhi, so the accepted window
     is 0xDD to 0x118, as the C and the summary say.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BDD0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/object.s'
 - method: caller-analysis
@@ -81,14 +81,14 @@ evidence:
   detail: The alliance byte is XORed with 1 and passed to getTable2036720EntryFields_802CE78, and the result is
     compared with 0xBA. On failure the code adds 4 to CurAction and stores 0 to the phase halfword.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: On success it calls object_setBattleEffectParam2_800B884 with the alliance and 4, calls sub_800ABC6 with
     PanelX and PanelY, then stores 4 to the phase halfword. The callee sub_800ABC6 spawns a panel-targeted effect,
     which fits the name.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/object.c
@@ -122,7 +122,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 7a075eb4
   tool: tools/symdoc.py
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/time_freeze.c
 coverage:
 - story9
 open_questions:

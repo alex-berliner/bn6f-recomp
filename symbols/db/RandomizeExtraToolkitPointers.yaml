@@ -37,7 +37,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261011-013438);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 70' --file inbox_farm_70.c RandomizeExtraToolkitPointers
 - method: difftest
   date: '2026-10-11'
@@ -87,7 +87,7 @@ evidence:
     reads one word past ToolkitExtraPtrsOffsetsEnd. GetRNG advances the global RNG seed even though its value is
     discarded.'
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'mov r1, #0; and r0, r1 zeroes the RNG result before str r4, [r5]. mov r0, #0; and r3, r0 zeroes the old
@@ -95,7 +95,7 @@ evidence:
     The loop runs r1 from 0 to 0x54 in steps of 4 and stores ToolkitExtraPtrsOffsets[r1] + base at r10 + 0x3C +
     r1.'
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: '`mov r1, #0; and r0, r1` zeroes the GetRNG result, which is then stored to eUnusedExtraToolkitPtrsOffset.
@@ -103,7 +103,7 @@ evidence:
     destination, with size 0x35BC. The loop steps r1 by 4 while r1 < 0x58, giving 22 stores at r10+0x3C+r1, each
     equal to the base plus the word at ToolkitExtraPtrsOffsets+r1.'
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_1_8005C04.c
@@ -137,7 +137,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/engine/save_encryption.c
 coverage:
 - battle
 - battles1

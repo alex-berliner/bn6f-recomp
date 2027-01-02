@@ -118,10 +118,18 @@ def pretty(text: str) -> str:
     return "\n".join(_DONE[_key(b)] for b in bodies)
 
 
+def game_name(path: Path | str) -> str:
+    """The name the tools give a C file of cport/src/game (this tree's or a copy's): its path inside that folder, `battle/panels.c`."""
+    parts = Path(path).parts
+    at = [i for i in range(len(parts) - 1) if parts[i:i + 2] == ("src", "game")]
+    return "/".join(parts[at[-1] + 2:]) if at else parts[-1]
+
+
 def is_game(path: Path | str) -> bool:
     """Whether PATH is a C file of a cport/src/game (this tree's or a copy's)."""
     p = Path(path)
-    return p.suffix == ".c" and p.resolve().parts[-4:-1] == ("cport", "src", "game")
+    parts = p.resolve().parts[:-1]
+    return p.suffix == ".c" and any(parts[i:i + 3] == ("cport", "src", "game") for i in range(len(parts)))
 
 
 # ── the reading layout ──
@@ -202,7 +210,7 @@ def write(path: Path | str, text: str) -> None:
 # ── command line ──
 
 def game_files(names: Iterable[str]) -> list[Path]:
-    return [Path(n) for n in names] or sorted(GAME.glob("*.c"))
+    return [Path(n) for n in names] or sorted(GAME.rglob("*.c"))
 
 
 def unformatted(texts: dict[str, str]) -> list[str]:

@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_800AAF2
 - method: difftest
   date: '2026-10-08'
@@ -61,7 +61,7 @@ evidence:
   detail: It is called from initNewGameData_8004DF0, which resets save-dependent state to a fresh baseline, so the
     clear belongs to that reset.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800AAF2|initNewGame_clearFirstEntryPair_800AAF2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -70,13 +70,13 @@ evidence:
   detail: It is a two-instruction thunk that sets r0 to 0 and calls clearIndexEntryPair_800AAFC, which fills one
     0x28-byte entry of two parallel tables with 0xFFFFFFFF.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The assembly sets r0 to 0 and calls clearIndexEntryPair_800AAFC, then pops pc. It touches no other registers,
     so r2 to r4 pass through unchanged.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800AAF2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -84,13 +84,13 @@ evidence:
   detail: The confirmed callee fills one 0x28-byte entry, chosen by index, in each of two tables with 0xFFFFFFFF.
     Index 0 therefore clears the first entry pair.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The confirmed caller initNewGameData_8004DF0 resets save-dependent state to a fresh-save baseline, which
     gives the new-game context in the name.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -155,7 +155,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1_800801C.c
+readable_c: cport/src/game/battle/battle_state.c
 coverage:
 - battle
 - battles1

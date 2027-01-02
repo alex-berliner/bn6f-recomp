@@ -27,13 +27,13 @@ evidence:
   date: '2026-12-23'
   detail: ldr r1, =byte_200AC20; ldrb r0, [r1,#0x7]; tst r0, r0; mov pc, lr. Nothing is written to memory.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly does ldrb r0 from byte_200AC20 + 7, then tst r0, r0, then returns. r1 is left holding
     the base address.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F004' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: No callers or referrers were found. The C comment saying callers test the value is not shown
     by this context.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

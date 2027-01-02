@@ -41,7 +41,7 @@ evidence:
   detail: The readable C is only a wrapper around update_falling_object_sub_80D77D4, whose body is not shown. The
     judgment therefore rests on the assembly.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D77D4' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,26 +49,26 @@ evidence:
   detail: The timer at oBattleObject_Timer is decremented first. While it is nonzero, Z velocity is updated by adding
     the constant 0xFFFFD800 (gravity), and the position is advanced by the velocity.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: If the new Z value is not above zero (ble to loc_80D7802), the code takes the landing path. It writes
     the panel from Param3 and Param4 and gets the panel's coordinates.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: If object_isCurrentPanelSolid returns true, the code plays sound 0xC0, calls camera_initShakeEffect_80302a8,
     sets the collision region, sets flag 0x10, and writes CurAction to 9. This is the landing with shake.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: If the panel is not solid, the code runs the destroy path. It spawns a panel effect, releases the status
     slot, clears the collision region, removes the object from the battle list, dispatches destroy events, and sets
     CurState to CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

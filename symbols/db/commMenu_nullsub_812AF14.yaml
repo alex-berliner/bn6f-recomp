@@ -28,12 +28,12 @@ evidence:
   detail: The body is only push {lr} and pop {pc}. HandleCommMenu81291E8, which tail-calls handlers through
     CommMenuJumpTable81291FC, is listed as referring to it.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The whole body is push {lr} followed by pop {pc}, with no other instructions.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AF14' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: The confirmed comm menu dispatcher refers to it. It selects handlers through CommMenuJumpTable81291FC,
     so this is likely a do-nothing entry there.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
 open_questions:
 - The context does not show which comm menu state, if any, selects it.
 sources:

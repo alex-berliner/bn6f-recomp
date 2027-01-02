@@ -23,7 +23,7 @@ evidence:
   detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: git log -1 --format=%h -S'Next sub_8136B74(' -- cport/src/game
   result: afdc958c
 - method: caller-analysis
@@ -31,7 +31,7 @@ evidence:
   detail: battle_beastOutTimerTick calls this function, and its description says the tick tears down beast-out state
     when the timer expires, so this routine is one step of that teardown.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8136B74|battle_beastOutTimerCallHandler_8136B74'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -40,19 +40,19 @@ evidence:
   detail: The function reads a byte at object+0xF, indexes a byte table, and calls sub_3005EBA with fixed arguments
     (0, table value, 3, 0, 0x20, 3). The callee is a thin adapter, so the exact effect is not visible here.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r0,[r5,#0xf] then ldrb r1,[r1,r0] with r1 = dword_8136B9C, whose word is 0x000A0B0B. r0, r2, r3,
     r4 and r5 are loaded with constants before bl call_sub_3005EBA. battle_beastOutTimerTick calls this function.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads [r5+0xF], uses it to index dword_8136B9C into r1, sets the other arguments to these
     constants and calls call_sub_3005EBA.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8136B74' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -60,7 +60,7 @@ evidence:
   detail: call_sub_3005EBA is a pass-through to sub_3005EBA, and battle_beastOutTimerTick is the only caller shown.
     The context does not show what the call draws or changes.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -84,7 +84,7 @@ evidence:
   - when: '1'
     then: arg(call_sub_3005EBA, 4) == 0x20 and arg(call_sub_3005EBA, 5) == 3
     round: 2
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/navicust_menu.c
 open_questions:
 - The context does not show what sub_3005EBA does with these arguments or what byte +0xF holds. The callee note
   mentions BG tile drawing users, but that does not settle this call.

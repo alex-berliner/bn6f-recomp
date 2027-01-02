@@ -32,7 +32,7 @@ evidence:
     only when hitFlags & 0xC000000 is nonzero. It then always calls battleObject_initAndRunAI_8016B02
     with the same registers.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/earth_dragon_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FD70' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -41,14 +41,14 @@ evidence:
     around the bl object_clearCollisionRegion when the result is zero, and then falls through to bl battleObject_initAndRunAI_8016B02
     before the pop.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/earth_dragon_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The callee battleObject_initAndRunAI_8016B02 is described as the per-frame AI dispatcher, which
     fits the run-AI half of the name. object_clearCollisionRegion is confirmed as clearing the collision
     region byte.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/earth_dragon_ai.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

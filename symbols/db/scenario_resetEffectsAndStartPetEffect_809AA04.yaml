@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/lottery_scene.c
   reproduce: git log -1 --format=%h -S'Next sub_809AA04(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
@@ -19,14 +19,14 @@ evidence:
     event_ackNewFlagByte, then doPETEffect with argument 1. The readable C comment describes the same
     reset and start steps.'
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/lottery_scene.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callees all act on the scenario effect state block at 0x2000780 or the event flag byte,
     and doPETEffect_8033fc0 is the PET effect queue. Together they match a reset-then-start routine for
     a scripted effect.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/lottery_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809AA04|scenario_resetEffectsAndStartPetEffect_809AA04'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
@@ -35,8 +35,8 @@ evidence:
   detail: Its only listed caller is get_bugfragTraderCost, which does not obviously relate to effects.
     The caller evidence is therefore weak.
   refs:
-  - cport/src/game/asm28_0.c
-readable_c: cport/src/game/asm28_0.c
+  - cport/src/game/overworld/lottery_scene.c
+readable_c: cport/src/game/overworld/lottery_scene.c
 open_questions:
 - Which scripted effect is started by PET effect 1 and which scenes call this routine is not known from
   the context.

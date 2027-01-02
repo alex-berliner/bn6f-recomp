@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp eeaac6ece; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80F9E6C(' -- cport/src/game
   result: eeaac6ece
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: It reads a value from the fixed table at dword_80F9E8C through sub_800FE28, which is the difficulty tier
     table lookup, and then adds 0x3C if object_getFlag has either 0xA000 bit set.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its only caller sub_80F9F44 is the attack-cycle setup function, which suggests the returned value is a
     timing or count parameter for the attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9E6C|aiAttack_getDifficultyFlagAdjustedValue_80F9E6C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -44,7 +44,7 @@ evidence:
   reproduce: ./wf intervene --function sub_80F9E6C --intervention skip --route scn_battles1_virus --frames 120
   result: 'skip: oam@11587 x25, palette@11589 x3, vram_bg@11589 x7, vram_obj@11589 x7, display_io@11493 x540, sound_io@11493
     x90, screen@132 x13'
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/groundman_ai.c
 open_questions:
 - What the table values 30, 25, 20 and 15 represent in game terms, and what the 0xA000 flags mean, are not shown
   in the context.

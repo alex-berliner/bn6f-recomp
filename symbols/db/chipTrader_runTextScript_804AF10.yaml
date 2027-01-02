@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
   reproduce: git log -1 --format=%h -S'Next sub_804AF10(' -- cport/src/game
   result: ccf17f17d
 - method: assembly-reading
@@ -18,18 +18,18 @@ evidence:
   detail: The function loads the Chip Trader text archive pointer into r0, moves the script index into
     r1, and tail-calls chatbox_runScript_803FD78. It does nothing else.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: submenu_stageEntry is a menu A-button handler, and ow_handleJackInDenied picks a chatbox ID
     from a reason code and calls this function to show the message. Both show it is used to display a
     text script.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804AF10|chipTrader_runTextScript_804AF10'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/chip_trader.c
 open_questions:
 - ow_handleJackInDenied uses this archive for a jack-in denial message, so the archive may hold more than
   trader text. The subsystem prefix relies on the archive name.

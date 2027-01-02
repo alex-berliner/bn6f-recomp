@@ -47,7 +47,7 @@ evidence:
     loc_80D189E calls object_presentCollisionData. loc_80D18A4 calls object_clearCollisionRegion and writes the
     word CUR_STATE_DESTROY to CurStateActionPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: '`tst r0, r0; beq loc_80D187E` on FlagsFromCollision: a nonzero value calls object_clearCollisionRegion
@@ -55,26 +55,26 @@ evidence:
     decremented, `ble loc_80D18A4` exits to destroy, and otherwise object_highlightPanel is called with PanelX/Y.
     loc_80D18A4 calls object_clearCollisionRegion and stores CUR_STATE_DESTROY to CurStateActionPhaseAndPhaseInitialized.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero result from battle_isBattleOver, a CurAction other than 0x0B, or Timer at or below 0 after the
     decrement all branch to loc_80D18A4.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1860' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: In time stop the code jumps straight to object_presentCollisionData, skipping the countdown and the highlight.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The callee note for battle_isBattleOver says 0 means the battle should end. This code destroys on nonzero,
     so that note looks inverted and should be checked.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

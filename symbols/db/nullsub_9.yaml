@@ -26,7 +26,7 @@ evidence:
   date: '2026-12-19'
   detail: The C wrapper calls an empty function and returns, and the assembly is only a return (mov pc, lr).
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_9' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,13 +34,13 @@ evidence:
   detail: The word 0x7FFF after the return is data in the literal area, not executable code, so it does not change
     the routine's behaviour.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller object_runParam3StateHandler indexes a table of per-state handlers by Param3, and this stub
     is one entry in that dispatch, so the caller's meaning is only probable.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

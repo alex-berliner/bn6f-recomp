@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
     sub_814E7F4
 - method: difftest
@@ -59,7 +59,7 @@ evidence:
   detail: Its callers MPlayMain and ply_note are music player sequencer routines, which fits a sample
     playback helper.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E7F4|audio_interpSample_814E7F4' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
@@ -68,7 +68,7 @@ evidence:
   detail: It clamps an index to 0xB2, decodes two adjacent sample bytes from tables, blends them with
     umul3232H32, then multiplies by the struct amplitude at offset 4.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/libs.c
@@ -86,7 +86,7 @@ changes:
   what: rename sub_814E7F4 -> audio_interpSample_814E7F4
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/engine/sound_driver.c
 coverage:
 - battle
 - battles1
@@ -138,9 +138,9 @@ signature:
   - 'liveness: not run (a computed jump or a call through an unseen pointer)'
   - 'r0: captures: 40 calls, rom byte_81AF300, byte_81AFDD8, byte_81B16E0, byte_81B2764'
   - 'r1: captures: 40 calls, int 0x34, 0x37, 0x39, 0x3c'
-  - 'r1: readable: interp_blend(u32 raw_index) in cport/src/game/libs.c'
+  - 'r1: readable: interp_blend(u32 raw_index) in cport/src/game/engine/sound_driver.c'
   - 'r2: captures: 40 calls, int 0x0'
-  - 'r2: readable: interp_blend(u32 raw_blend) in cport/src/game/libs.c'
+  - 'r2: readable: interp_blend(u32 raw_blend) in cport/src/game/engine/sound_driver.c'
   - 'result: captures at exit: r0 int 0x170b, 0x19de, 0x1ec3, 0x2287'
   - 'result: readable: interp_blend returns u32'
   - 'model minimax/MiniMax-M3: All three inputs match lower+upper and are read before being overwritten;

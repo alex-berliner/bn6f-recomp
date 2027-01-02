@@ -30,13 +30,13 @@ evidence:
     gets 1^Alliance, or -((1^Alliance)-1), or byte_810E0CC[GetRNG()&7]. sub_810DF2E reads +0x78 and +0x79
     as its two table indices.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/haunted_candle_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code compares X with (1^Alliance)*5+1. On a match it stores a random table entry at +0x78
     and 1^Alliance at +0x79.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/haunted_candle_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DFD0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
     gives 1-(1^Alliance), which equals the alliance. A zero result gives a random entry of byte_810E0CC,
     which is 0 or 1.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/haunted_candle_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The bytes +0x78 and +0x79 are stored at loc_810E086. These are the same offsets that sub_810DF2E
     reads to pick its pattern.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/haunted_candle_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

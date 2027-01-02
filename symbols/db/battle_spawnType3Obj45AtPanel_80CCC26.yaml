@@ -24,13 +24,13 @@ evidence:
     r1, which are stored to PanelX and PanelY. beq tests the result of mov r0,r5. It skips the stores,
     including strb #1 to [r7] and the Alliance copy.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falling_panel_claimer.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads r0 with 0x45 and calls object_spawnType3. It moves the resulting r5 into r0,
     then pops the saved r0, r1 and r5 into r1, r2 and r5. The beq skips all setup when the result is 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falling_panel_claimer.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCC26' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The stores write r1 and r2 to PanelX and PanelY, r6 to the damage field and r7 to ExtraVars.
     They also store the value 1 at [r7] and copy Alliance from the parent r5 to the new object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falling_panel_claimer.c
 open_questions:
 - What type 3 object 0x45 is, and what the byte set at [r7] means, are not shown.
 sources:

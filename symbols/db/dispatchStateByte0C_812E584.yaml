@@ -32,19 +32,19 @@ evidence:
   detail: ldrb r1,[r5,#0xc]; ldr r0,[r0,r1]; bx r0, with r0 loaded from off_812E598. The handler at offset 4, sub_812E5A8,
     takes one NaviCust program, gives another, and then stores 8 to +0xC.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r1,[r5,#0xc]; ldr r0,[r0,r1]; mov lr,pc; bx r0, with r0 first loaded with off_812E598. off_812E598
     holds sub_812AC14, sub_812E5A8, sub_812E61C and sub_812E6CC in that order.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads off_812E598 through the pointer cell, reads the byte at r5+0xC, loads the word at table
     plus that byte and calls it with bx.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E584' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
@@ -52,7 +52,7 @@ evidence:
   detail: The table holds four Thumb pointers in the order sub_812AC14, sub_812E5A8, sub_812E61C, sub_812E6CC, which
     gives offsets 0, 4, 8 and 0xC.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

@@ -24,7 +24,7 @@ evidence:
     It stores the panel, element and alliance/facing fields, and then stores the damage word from r6. This matches
     the C.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_cracker.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D07A0' bn6f | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,18 +32,18 @@ evidence:
   detail: The assembly stores the parent address (r5) into RelatedObject1Ptr. This is the link back to the parent
     that the summary describes.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_cracker.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The summary calls object 0x61 an attack hit. The context does not show what type 0x61 is directly. That
     label comes from the callers, which are AI attack routines that spawn panel hits, so it is an inference.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_cracker.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The summary omits the damage word, which the C and assembly both store. This is an omission, not a contradiction.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_cracker.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_8117CD4
 - method: difftest
@@ -58,13 +58,13 @@ evidence:
     open), reads the cursor index at +0x17, the scroll offset at +0x18, and the entry index at +0x1E, then passes
     a position and a tile mode to sub_812068C.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: submenu_updateCursorSprite calls this routine as its per-frame cursor redraw, which fits a cursor drawing
     role.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117CD4|submenu_drawCursorHighlight_8117CD4' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
@@ -89,7 +89,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/list_cursor_sprites.c
 coverage:
 - battles1
 - battles2

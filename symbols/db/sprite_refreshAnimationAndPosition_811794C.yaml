@@ -23,7 +23,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205827);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 15' --file inbox_farm_old_15.c
     sub_811794C
 - method: difftest
@@ -57,7 +57,7 @@ evidence:
   detail: sprite_slotInitKind23_81178FC initializes the slot and then jumps to this function, and object_dispatchModeHandler_81178D8
     dispatches to it, so it is the per-frame update step for the sprite slot.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811794C|sprite_refreshAnimationAndPosition_811794C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
@@ -67,7 +67,7 @@ evidence:
     object height at [r7+8], and calls sprite_setAnimation and sprite_loadAnimationData only when the new index
     differs from [r5+5], then calls sprite_update.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32.c
@@ -89,7 +89,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/list_cursor_sprites.c
 coverage:
 - battles1
 - battles2

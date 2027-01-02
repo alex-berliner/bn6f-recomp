@@ -23,12 +23,12 @@ evidence:
   detail: The whole body is `mov pc, lr`. The only listed referrer is SpawnBattleObjectUsingBattleEntityConfig_8007368,
     marked as referring to it.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/battle/battle_setup.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The whole body in the assembly is mov pc, lr, and the C is a bare return.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/battle/battle_setup.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_40' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: The context lists SpawnBattleObjectUsingBattleEntityConfig_8007368 as its only referrer. The C comment
     says the project marks this routine as unreachable.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/battle/battle_setup.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: battle entity kinds 4-7 (off_80073A0+0x10..0x1C):

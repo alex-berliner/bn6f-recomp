@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261010-235154);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 42' --file inbox_farm_42.c
     battle_checkNaviFreeze_800A1D0
 - method: difftest
@@ -63,7 +63,7 @@ changes:
   what: rename sub_800A1D0 -> battle_checkNaviFreeze_800A1D0
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_1_800801C.c
+readable_c: cport/src/game/battle/battle_state.c
 coverage:
 - battle
 - battles1

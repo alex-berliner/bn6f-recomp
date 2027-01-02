@@ -31,13 +31,13 @@ evidence:
     dy by ExtraVars+8 into XVelocity and YVelocity, writes Param3 and returns 1. loc_80D3E80 stores zero
     to XVelocity and YVelocity and returns 1.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop runs for r4 = 0 to 2 with direction (Param3 + r4) & 3. The offsets in byte_80D3ED8,
     chosen by Alliance, are unit steps along one axis and are added to PanelX and PanelY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3DFA' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
   detail: Each candidate goes to object_checkPanelParameters with a flag pair from byte_80D3E94. A nonzero
     result ends the search.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: On success the two offsets are multiplied by the ExtraVars+8 word and stored as XVelocity and
     YVelocity. The early return of 0 needs both r0 = 0 and r4 = 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
 open_questions:
 - The context does not show what the callers mean by the r0 argument.
 sources:

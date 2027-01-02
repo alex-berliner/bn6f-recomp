@@ -28,7 +28,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_snake_arm_mover.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_80C90DC
 - method: difftest
@@ -65,7 +65,7 @@ evidence:
     both returns. preserves.py now reports nothing for it; tools/abi/leftovers.py --deep --check still passes on
     the file.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_snake_arm_mover.c
   reproduce: python3 tools/abi/preserves.py --function sub_80C90DC
 - method: difftest
   date: '2026-12-06'
@@ -88,7 +88,7 @@ evidence:
   detail: Its caller t3_0x28_80C8FFC dispatches the current-state update for type-0x28 objects, so this is one of
     those per-state handlers.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_snake_arm_mover.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C90DC|battleObject_followPartnerArmStep_80C90DC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -98,7 +98,7 @@ evidence:
     by the arm point from enemy_getArmPosition_800F26C and getIndexedSignedBytePair_8018842, scaled by object_getFrontDirection.
     When the timer reaches zero or sync is not allowed, it detaches from the alliance slot and sets state 0xC.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_snake_arm_mover.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -120,7 +120,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/unused_snake_arm_mover.c
 coverage:
 - battles2
 - story5

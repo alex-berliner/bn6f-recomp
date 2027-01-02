@@ -28,7 +28,7 @@ evidence:
   detail: When CurPhase is 0, the C and assembly set the phase to 4, clear the animation, reset Z, call sprite_hasShadow
     and object_setCollisionRegion with region 1, play sound 0x157, and load Timer with 10.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D10B8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,13 +36,13 @@ evidence:
   detail: On later frames the timer is decremented, CurAnim is set to 1 when the timer equals 0xD, and when the
     timer goes below zero CurAction is set to 8 and the phase is cleared. The assembly matches the C.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sprite_hasShadow is confirmed as turning on the shadow, which supports the shadow step. battle_objectThink
     is the per-frame caller that runs this action.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

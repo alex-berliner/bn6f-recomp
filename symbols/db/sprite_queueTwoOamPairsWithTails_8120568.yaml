@@ -26,13 +26,13 @@ evidence:
     If the second result is not negative, it is ORed with 0x4000 and passed to the thunk with r1 input
     + 0xC, 0 and 1. No caller or referrer was found, and the C comment says the function is marked unused.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first call has r3 = 0. The second has r0 = input r3, r1 = input r1, r3 = 0, and r2 built
     from the first result with 7 added to the high half.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8120568' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
   detail: A non-negative first result is queued with r1 = input r1 + 0xB. A non-negative second result
     gets bit 0x4000 set and is queued with r1 = input r1 + 0xC. Both use r2 = 0 and r3 = 1.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: No callers were found, and the C comment says the coverage exclusion list marks the function
     as unused.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 0cfcd2565; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
   reproduce: git log -1 --format=%h -S'Next sub_802AC10(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -20,24 +20,24 @@ evidence:
     and if the slot is below 2 it calls battle_spawnEnemyDecompressSprite and stores the returned sprite
     pointer in the slot table at r5+0x30.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: On later frames it calls battle_getEnemySpriteBySlot and checks byte 9 of the sprite against
     1. When that matches it clears a halfword, calls object_setFlag80000, and sets phase 0x28, step 4
     and timer 8.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is reached through the dispatcher sub_802ABF4 when the cursor state byte is 0, so it is one
     state of a small controller.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802AC10|battle_spawnEnemyForSlotTick_802AC10'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/target_placement_screen.c
 open_questions:
 - What the sprite state 1 means for the enemy, and what the phase 0x28 handler does next, are not shown
   in this context.

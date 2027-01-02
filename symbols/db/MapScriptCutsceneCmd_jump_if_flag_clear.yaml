@@ -10,21 +10,21 @@ evidence:
   detail: The first operand byte is compared to 0xFF. If it is not 0xFF it is used as an index into script data
     (ldrh r4, [r5,r4]) to load the flag ID. If it is 0xFF, a 16-bit immediate flag ID is read via ReadMapScriptHalfword.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: TestEventFlag is called with the flag ID. When the flag is clear (Z set, bne not taken), the code reads
     a 32-bit destination with ReadMapScriptWord and stores it into the cursor r7, which is a jump. When the flag
     is set, it adds 8 to the cursor, skipping the 4-byte destination plus the other operand bytes.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The header comment in the assembly gives the command encoding as 0x05/0x19 with byte1 as memory param,
     event16_2 as the flag, and destination4 as the target. The only listed caller is ReadCutsceneCameraScriptWord,
     which is the cutscene script dispatcher, so this is a command handler in the cutscene interpreter.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_jump_if_flag_clear' bn6f | grep
     -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
@@ -33,7 +33,7 @@ evidence:
   detail: The callee TestEventFlag is documented as testing a story progress flag, which matches the 'flag is clear'
     behaviour.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -54,7 +54,7 @@ evidence:
   - when: calls(TestEventFlag) == 1 and event_flag(arg(TestEventFlag, 0)) == 1
     then: out(r7) > r7 and out(r7) - r7 <= 8
     round: 1
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/map_script.c
 open_questions:
 - The exact meaning of the 'memory param' byte (the script-table lookup used when it is not 0xFF) is not shown in
   the context. Which story flags are tested in practice is also unknown.

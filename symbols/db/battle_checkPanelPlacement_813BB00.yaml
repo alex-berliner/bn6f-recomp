@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261020-180724);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 112' --file leaves_farm_112.c
     sub_813BB00
 - method: difftest
@@ -61,7 +61,7 @@ evidence:
     after the call. preserves.py now reports nothing for it; tools/abi/leftovers.py --deep --check still passes
     on the file.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: python3 tools/abi/preserves.py --function battle_checkPanelPlacement_813BB00
 - method: difftest
   date: '2026-12-06'
@@ -93,7 +93,7 @@ changes:
   what: rename sub_813BB00 -> battle_checkPanelPlacement_813BB00
   where: bn6f 74910594
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm37_0.c
+readable_c: cport/src/game/menu/navicust_board.c
 coverage:
 - beastsp
 open_questions:

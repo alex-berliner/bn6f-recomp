@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/heatman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B9288(' -- cport/src/game
   result: b2e7974f5
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battle_forEachConePanel walks the panels in front of a battle object and calls this function
     once per panel, so it acts as the per-panel callback for that cone sweep.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/heatman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9288|battle_spawnEffectOnQualifyingPanel_80B9288'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,8 +28,8 @@ evidence:
     0x10000 and 0x10 are set, then copies the object's Element and damage value and passes them to sub_80C8DE0
     as the spawn call.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/heatman_chip.c
+readable_c: cport/src/game/battle/chips/heatman_chip.c
 open_questions:
 - The exact effect spawned by sub_80C8DE0 is not named in the context.
 sources:

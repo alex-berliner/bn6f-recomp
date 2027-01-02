@@ -40,7 +40,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/fire_and_seed_bombs.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_80C5590
 - method: difftest
@@ -75,13 +75,13 @@ evidence:
     r5. It passes them to battle_spawnType4WithExtraVars with r3 set to 0, then copies RelatedObject1Ptr
     from the source object into the new object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/fire_and_seed_bombs.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The caller battleObject_snakeArmUpdate_80C552A spawns sibling body segments ahead of itself
     each beat, which matches a sibling spawn helper.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/fire_and_seed_bombs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5590|battleObject_spawnSibling_80C5590'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
@@ -102,7 +102,7 @@ changes:
   what: rename sub_80C5590 -> battleObject_spawnSibling_80C5590
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/fire_and_seed_bombs.c
 coverage:
 - battlesweep
 - story4

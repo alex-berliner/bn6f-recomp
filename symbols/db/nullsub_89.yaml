@@ -24,7 +24,7 @@ evidence:
   detail: The readable C wrapper calls an empty function and returns, and the assembly is only a return (mov pc,
     lr).
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_89' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/GraveyardImmortalArea/loader.s'
 - method: caller-analysis
@@ -32,7 +32,7 @@ evidence:
   detail: The caller GraveyardImmortalArea_UnkFunction_807ee68 selects this routine from a three-entry per-map table
     whose entries are all empty stubs.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

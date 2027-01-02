@@ -32,7 +32,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003052);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c sub_811B48C
 - method: difftest
   date: '2026-10-09'
@@ -69,7 +69,7 @@ evidence:
     of recomp 67673ff, TestEventFlag). Fixed to test ZERO_FLAG(), as the original does. Found by tools/abi/leftovers.py,
     the leftover-read lint (review item R1-A21).'
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   - tools/abi/leftovers.py
   reproduce: 'mkdir -p build/repro/before && git show e988740^:cport/src/game/leaves_farm_5.c > build/repro/before/leaves_farm_5.c
 
@@ -89,13 +89,13 @@ evidence:
   detail: The function looks up an entry by id with getStructFrom2008450, then writes 0x23 to its status byte if
     the flag is nonzero and 1 if it is zero.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller, battle_petNaviDisplayUpdate_8126CC0, is the per-frame update of the PET navi display
     scene, which suggests the entries are navi display entries.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B48C|battle_petNaviDisplaySetEntryStatus_811B48C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
@@ -104,7 +104,7 @@ evidence:
   detail: The flag is saved to the stack, r0 is set to the table id (r1 on entry), and bl getStructFrom2008450 is
     called. beq skips the store when Z is set, so a failed lookup leaves memory unchanged.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B48C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -113,14 +113,14 @@ evidence:
     r0 to 1. strb r0, [r1] then stores that value to the address returned in r1. This matches the C store_status_byte
     logic exactly.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The getStructFrom2008450 note says it returns the entry's first byte with flags set from it. That conflicts
     with this code, which uses r1 as a store address. The meaning of this function still holds, but the callee note
     appears inaccurate about what it returns in r1.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -196,7 +196,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/link_session_sprites.c
 coverage:
 - story2
 open_questions:

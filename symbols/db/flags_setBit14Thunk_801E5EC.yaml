@@ -19,7 +19,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_801E5EC
 - method: difftest
   date: '2026-10-08'
@@ -54,7 +54,7 @@ evidence:
     readable version built the flags with SET_FLAGS_ADD, which also writes V. It now sets N/Z (SET_FLAGS_NZ) and
     C directly with the same values, leaving V as the caller had it.'
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: 'python3 tools/abi/preserves.py --function sub_801E5EC   # reports nothing; before the fix it reported
     v'
 - method: difftest
@@ -78,13 +78,13 @@ evidence:
   detail: The function loads r0 with 1 << 14 and calls flagSetBits_eStruct2035280_801BEB8, then returns. It contains
     no other logic.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its listed caller dispatch_801DA48 takes a routine bit mask, which suggests this thunk sets the bit that
     matches the clear thunk sub_801E5E0 on the other path.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E5EC|flags_setBit14Thunk_801E5EC' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -93,7 +93,7 @@ evidence:
   detail: The assembly loads r0 with 1 shifted left by 14 (0x4000), calls flagSetBits_eStruct2035280_801BEB8, and
     returns with pop {pc}. It has no other logic.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E5EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -101,19 +101,19 @@ evidence:
   detail: The callee is confirmed to OR r0 into the flag word at eStruct2035280+0x44 and return the updated word
     in r2, which matches the bit 14 meaning.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The C wrapper passes 0x4000 to the callee and copies r1 and r2 back, the same pass-through the assembly
     does.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller dispatch_801DA48 runs battle scene setup routines selected by a bit mask, so this routine is
     one of those setup steps that sets a flag bit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -180,7 +180,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf0c22b
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud_panels.c
 coverage:
 - battle
 - battles1

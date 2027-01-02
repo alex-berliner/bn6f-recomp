@@ -32,7 +32,7 @@ evidence:
   detail: The assembly reads the byte at [r3,#1], multiplies it by 0x40, and stores the halfword at [r5,#4]. It
     then stores 4 at [r5,#2], which sets the state.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81384E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
   detail: It calls game_stepBgScrollYWithTimer_81385BC, which the callee description says is the BG scroll Y step,
     and then stores r3 + 2 at [r5,#0x18] as the next script position.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The function is called only by the opcode dispatcher sub_813842C, and it returns 1 so the dispatcher stops
     and moves on.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

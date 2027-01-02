@@ -31,14 +31,14 @@ evidence:
     and r2, r3 = the two words of the entry picked by Alliance. Returned r0 and r1 go to FuturePanelX
     and FuturePanelY, then object_reservePanel and object_setFlag1 are called.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When AttackElement is 0 it stores 4 there and calls object_canMove. On success it calls PanelChooseCallback
     with two words from byte_80F9348 picked by Alliance, writes r0 and r1 to FuturePanelX and Y, then
     calls object_reservePanel.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F92F0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,7 +47,7 @@ evidence:
     0x50 and 8 to HitElement, and the later path decrements StepTimer and writes 4 to HitElement when
     it reaches zero or less.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 open_questions:
 - Which panel the callback picks and what the table words mean are not shown.
 sources:

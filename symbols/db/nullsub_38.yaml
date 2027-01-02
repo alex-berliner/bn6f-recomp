@@ -25,12 +25,12 @@ evidence:
   detail: The whole body is `bx lr`, and it has no callees. Its referrers include SetDummyBGScrollCallbacks, battle_setupBackgroundAssets
     and several map LoadBGAnim routines. 15 referrers are counted.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is a single bx lr, and the C body is empty before returning to the caller.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_38' bn6f | grep -v '// symdb:'
   result: '107 lines in 16 files: bn6f/asm/asm00_0.s, bn6f/asm/asm21.s, bn6f/asm/asm38.s, bn6f/maps/AquariumComp/loader.s,
     and 12 more'
@@ -39,12 +39,12 @@ evidence:
   detail: SetDummyBGScrollCallbacks (confirmed) refers to it and is described as installing no-op handlers. The
     listed background loaders (probable where a status is given) also refer to it.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller assembly is not shown, so the exact callback slot that gets this address is not checked here.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
 open_questions:
 - The context does not show which table slot each referrer puts this address in.
 sources:

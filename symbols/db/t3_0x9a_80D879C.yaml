@@ -23,13 +23,13 @@ evidence:
     in that order. bl object_updateSpriteTimestop follows the indirect call with no branch, so it also runs after
     the destroy state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_front_hits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads CurState from r5 and uses it as a byte offset into off_80D87B4. The three words there
     are the init, timed update and destroy handlers, in that order.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_front_hits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x9a_80D879C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,13 +37,13 @@ evidence:
   detail: After the handler returns, bl object_updateSpriteTimestop runs with no condition, and then the function
     returns.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_front_hits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The type 3 and index 0x9A come from the label. The one listed referrer does not show how the object is
     dispatched.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_front_hits.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred

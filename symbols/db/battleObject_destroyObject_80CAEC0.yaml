@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80CAEC0(' -- cport/src/game
   result: ea6a29c6
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: The whole body is push lr, a call to object_genericDestroy, then pop pc, so it does nothing
     except forward the object to the destructor.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The referrer t3_0x37_80CAD28 is a type-0x37 object handler, which fits a handler that destroys
     its own object when it is finished.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CAEC0|battleObject_destroyObject_80CAEC0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/diveman_attacks.c
 open_questions:
 - Whether this wrapper is used only by t3_0x37_80CAD28 or by other handlers is not shown in this context.
 sources:

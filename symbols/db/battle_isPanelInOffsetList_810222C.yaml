@@ -26,13 +26,13 @@ evidence:
     picks the path. The nonzero path does mul r0, r4 (r4 is the object_getFrontDirection result), then
     adds the saved r0 to x and the saved r1 to y. The list advances by 2 per entry.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop reads signed bytes from r6 (copied from r3), stops with 0 on 0x7F, and advances by
     2. It returns 1 only when both values equal the bytes saved from r2+0x12 and r2+0x13.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810222C' bn6f | grep -v '// symdb:'
   result: '11 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
   detail: When the saved r0 is nonzero, x is multiplied by the result of object_getFrontDirection and
     r0 is added, and y gets r1 added. When it is zero, the raw bytes are compared and r1 is not used.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The listed callers are AI routines, and ai_advanceAIActionCounters is described as calling it
     to test panels.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 open_questions:
 - The code does not show what the lists represent, or why some callers would pass r0 = 0.
 sources:

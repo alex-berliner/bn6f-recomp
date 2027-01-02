@@ -15,19 +15,19 @@ evidence:
     each value left by 12, and stores them at oCamera_X, oCamera_Y and oCamera_Z of the camera pointer from the
     toolkit.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_camera.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It returns r0 = 1 and adds 7 to the script pointer. One opcode byte plus three half-word operands makes
     7 bytes, which matches the command layout in the header comment.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_camera.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: RunCutsceneCameraCommand dispatches to this handler from the camera script, which fits a handler for one
     camera script opcode.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_camera.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_set_camera_pos' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
@@ -58,7 +58,7 @@ evidence:
   - when: '1'
     then: unchanged(Camera.Mode, Camera.ScrollX, Camera.MinY)
     round: 2
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/cutscene_camera.c
 open_questions:
 - The units of the coordinates are only implied by the 12-bit shift (the readable C calls it 20.12 fixed point).
   The camera struct itself is not described here.

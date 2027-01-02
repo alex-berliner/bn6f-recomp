@@ -45,7 +45,7 @@ evidence:
     and Alliance. When Param2 hits 0, Param3 is loaded from byte 2 of the ExtraVars pointer, Param2 becomes
     byte 1 minus Param4, and `add r1, r1, r1` doubles Param4.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: A nonzero battle_isTimeStop skips the battle_isBattleOver check and goes straight to the Timer
@@ -54,13 +54,13 @@ evidence:
     word at ExtraVars+4 and Alliance. When Param2 minus 1 is 0, r7 is the pointer at ExtraVars+0. Param3
     = byte r7+2, Param2 = byte r7+1 minus Param4, and Param4 is doubled.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero battle_isTimeStop skips only the battle over check, so Timer still counts down. Reaching
     0 stores CUR_STATE_DESTROY, and the code then carries on to the highlight and counter steps.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E43A8' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -68,19 +68,19 @@ evidence:
   detail: While Param3 minus 1 is not negative, it calls object_highlightPanelRegion with PanelX, PanelY,
     the word at ExtraVars+4 and Alliance.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When Param2 hits 0, Param3 is loaded from byte 2 of the ExtraVars pointer, Param2 from byte
     1 minus Param4, and Param4 is doubled.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code destroys on a nonzero result from battle_isBattleOver. That callee's description says
     0 means the battle should end, which conflicts with this use.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

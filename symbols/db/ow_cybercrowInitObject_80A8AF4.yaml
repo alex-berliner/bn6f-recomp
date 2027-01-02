@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
   reproduce: git log -1 --format=%h -S'Next sub_80A8AF4(' -- cport/src/game
   result: fec93fb0e
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: sub_80A8AB4 is the Cybercrow map object update, which is the natural place for a one-time setup
     step of this object. The crow-specific prefix on the callees fits the same object.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8AF4|ow_cybercrowInitObject_80A8AF4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -29,8 +29,8 @@ evidence:
     arguments, sets the animation from the facing direction, turns off the shadow, clears the word at
     +0x24, and then calls ow_cybercrowDispatchBehavior_80A8B2C. This is a first-time init sequence.
   refs:
-  - cport/src/game/asm29.c
-readable_c: cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
+readable_c: cport/src/game/overworld/map_objects_story.c
 open_questions:
 - The exact meaning of state value 4 and flag value 3 is not stated in the context.
 sources:

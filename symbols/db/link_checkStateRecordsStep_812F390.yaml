@@ -36,13 +36,13 @@ evidence:
     record+0xA not above 3). After e_compareLinkStates, cmp r0,#2 with bgt splits the paths. The low path calls
     chatbox_runScript with 0x40, stores 0x24 at r5+2 and, unless the result is 2, also rewrites r5+0x10 and r5+0x26.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: Handler result 4 goes to npc_startDialogScript and 1 returns. With bit 0x10 clear, r5+0x26 and r5+0x2A
     go to +8 and +0xA of the struct from camera_copyLinkStateToEnd. Bit 8 set skips the record checks.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F390' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: caller-analysis
@@ -50,13 +50,13 @@ evidence:
   detail: Each record must match the link state at +4 and +2 and have +8 equal to 8, or equal to 4 with +0xA at
     most 3. A +8 value of 2 branches away without reaching the compare.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: For a compare result up to 2, the old r5+2 is saved at r5+0x49 and r5+2 becomes 0x24. When the result
     is not 2, r5+0x10 becomes 3 or 4 and r5+0x26 becomes 0x10.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 open_questions:
 - The assembly is cut off, so the code at loc_812F466 and loc_812F48E is not shown. The meaning of the record fields
   and compare results is also not shown.

@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
     10 more bn6f files)' --file leaves_farm_1.c sub_813C678
 - method: difftest
@@ -62,7 +62,7 @@ evidence:
   detail: Its only caller, applyNaviStatsMaybe_813C458, rebuilds and reapplies the equipped NaviCust programs and
     stock PET navi stats. That suggests this clear is a reset step within that process.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813C678|battle_naviStatsClearHalfword_813C678' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
@@ -71,13 +71,13 @@ evidence:
   detail: The function loads the pointer at oToolkit_Unk2004334_Ptr from the toolkit in r10 and stores halfword
     0 at that address. It has no other reads or writes and no callees.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The assembly loads the pointer at oToolkit_Unk2004334_Ptr from the toolkit in r10, then runs strh r0,
     [r1] with r0 set to 0. That is a single halfword clear and nothing else.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813C678' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -86,7 +86,7 @@ evidence:
     the battle_naviStats part of the name some support, but this function alone does not show what the cleared halfword
     holds.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -149,7 +149,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf0c22b
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm37_0.c
+readable_c: cport/src/game/menu/navicust_board.c
 coverage:
 - battle
 - battles1

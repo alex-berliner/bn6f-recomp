@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_80818C8(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: 'The function sets r0 to 0, calls getIndexed20ByteTableEntry_80355DE, then stores the result
     at [r5, #0x34] and returns 0 in r0.'
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only caller is cutscenescript_8081853, and the callee is a fixed table lookup, so the function
     is a small cutscene data-loading step.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80818C8|cutscene_storeTableEntry0Ptr_80818C8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
-readable_c: cport/src/game/dat21.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - What the table entry 0 pointer represents and what kind of object r5 points to are not shown in the
   context.

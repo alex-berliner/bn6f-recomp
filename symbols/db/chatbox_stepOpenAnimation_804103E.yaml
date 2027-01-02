@@ -29,7 +29,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-011542);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 65' --file inbox_farm_65.c
     chatbox_stepOpenAnimation_804103E
 - method: difftest
@@ -72,7 +72,7 @@ changes:
   what: rename chatbox_804103E -> chatbox_stepOpenAnimation_804103E
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_commands.c
 coverage:
 - battle
 - battles1

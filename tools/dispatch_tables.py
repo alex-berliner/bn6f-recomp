@@ -169,7 +169,7 @@ def undeclared_tables(known: set[str], names: dict[str, int], at: dict[int, list
     """Tables the header leaves out: labels the game files read a handler from, whose ROM words are all code addresses
     of functions up to the next label. (name, address, entries)"""
     import data_types
-    used = set(re.findall(r"\bA_((?:off|jt)_[0-9A-Fa-f]{7})\b", "".join(f.read_text(errors="replace") for f in GAME.glob("*.c"))))
+    used = set(re.findall(r"\bA_((?:off|jt)_[0-9A-Fa-f]{7})\b", "".join(f.read_text(errors="replace") for f in GAME.rglob("*.c"))))
     starts = sorted(at)
     out = []
     for n in sorted(used - known):

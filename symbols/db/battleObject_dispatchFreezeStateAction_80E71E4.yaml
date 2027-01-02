@@ -26,7 +26,7 @@ evidence:
   detail: The assembly loads oBattleObject_CurAction as a byte, uses it as an offset into the table at off_80E71F8,
     and calls the selected entry with bx r1. The table has exactly four entries, matching the four callees.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_strikes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E71E4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,14 +34,14 @@ evidence:
   detail: 'The readable C gives the same behaviour: run_dim_screen_action_sub_80E71E4 reads object->CurAction, looks
     up the handler, and calls it. Its comment describes the dim, draw chip name, update spawned object, undim sequence.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_strikes.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller t4_0x5b_80E71C4 is a three-state freeze dispatcher that runs this routine in state 1, which
     supports the freeze-state part of the name. That caller is only probable, so this is supporting rather than
     confirming evidence.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_strikes.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

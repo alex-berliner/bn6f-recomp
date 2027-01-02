@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/lottery_scene.c
   reproduce: git log -1 --format=%h -S'Next sub_809A950(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
@@ -23,13 +23,13 @@ evidence:
     eStruct records from a table, sets three table entries from the object's two stored values, and moves sprite
     ID range 3 to a fixed position.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/lottery_scene.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its listed caller is get_bugfragTraderCost, a trader menu routine, which suggests this is a menu scene
     setup gated on story progress. That link is weak and the caller only refers to it.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/lottery_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A950|battle_setupSceneOnEventF5_809A950' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
@@ -38,7 +38,7 @@ evidence:
   detail: The flag test is followed by beq to loc_809A982, which sets r0 to 1 and returns. So a clear F5 returns
     1, as the summary says.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/lottery_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A950' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
@@ -47,25 +47,25 @@ evidence:
     and calls setFieldsInThreeTableEntries_811980C with the values from [r5,#0x7c] and [r5,#0x80] and zeros for
     the rest.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/lottery_scene.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The sprite call uses 0xffffffd0 (-0x30) for x, 0x58 for y and 0 for the last argument. It then returns
     0.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/lottery_scene.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The same record spawn, table entry and sprite placement sequence appears in the setup path of sub_809A138,
     which supports the scene-setup meaning.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/lottery_scene.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The listed caller get_bugfragTraderCost is only a referrer, and its name suggests a cost function. That
     makes the caller evidence weak, so the verdict rests on the code itself.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/lottery_scene.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -88,7 +88,7 @@ evidence:
   - when: not event_flag(0xF5)
     then: calls(battle_spawnEStructRecordsFromTable_80465A0) == 0
     round: 1
-readable_c: cport/src/game/asm28_0.c
+readable_c: cport/src/game/overworld/lottery_scene.c
 open_questions:
 - The exact scene it sets up is not identified, and the trader menu link is only a reference, not a confirmed call.
 sources:

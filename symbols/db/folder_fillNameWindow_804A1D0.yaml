@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_2.c, installed by recomp d7d53ba2; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
   reproduce: git log -1 --format=%h -S'Next sub_804A1D0(' -- cport/src/game
   result: d7d53ba2
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: The only caller listed is GiveFolder, which takes a folder id, so this routine prepares the
     folder name display for that folder.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A1D0|folder_fillNameWindow_804A1D0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm36.s'
@@ -27,8 +27,8 @@ evidence:
   detail: It fills 0x20 halfwords at unk_2001850+0x40 with 0xE5E5 using HalfwordFill, then calls textScript_copyFolderNameToWide_804A1FC
     to copy the folder name, and writes 0xE6 at a fixed offset as the end marker.
   refs:
-  - cport/src/game/asm03_2.c
-readable_c: cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
+readable_c: cport/src/game/menu/ereader_scene.c
 open_questions:
 - The exact meaning of the 0xE5E5 fill value and the window at unk_2001850+0x40 is not confirmed by the
   context.

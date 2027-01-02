@@ -19,7 +19,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-142756);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80FFA8C
 - method: difftest
   date: '2026-10-20'
@@ -52,13 +52,13 @@ evidence:
   detail: The function loads the address of byte_80FFA9C (bytes 0x1E, 0x1C, 0x1A, 0x14) and tail-calls sub_800FE28
     with the caller's r5, returning its r0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It has the same shape as sub_80FFA78 and is called from the same JudgeMan AI step sub_80FF904, which points
     to a parallel tier table read.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFA8C|ai_judgeMan_lookupTierTableB_80FFA8C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -68,7 +68,7 @@ evidence:
     and pops pc. There is no other logic, so the function is a thin wrapper of sub_800FE28 with a fixed table, as
     the proposed meaning says.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFA8C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -76,7 +76,7 @@ evidence:
   detail: The C wrapper returns the table byte from call_sub_800FE28, which is the r0 result. This matches the assembly,
     which leaves r0 as the callee's return value. The name 'lookupTierTableB' fits the table and the wrapper pattern.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -141,7 +141,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c2b402b7
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/judgeman_ai.c
 coverage:
 - battlesweep
 - beastsp

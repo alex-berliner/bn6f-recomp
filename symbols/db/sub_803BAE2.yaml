@@ -38,7 +38,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261011-224100);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 84' --file inbox_farm_84.c sub_803BAE2
 - method: difftest
   date: '2026-10-11'
@@ -72,14 +72,14 @@ evidence:
     is below 0x20. It then rewrites a two-byte record to {0x25, 0xE6} if the first byte is 0xE6, otherwise to {0x9F,
     0xE5}. That is a toggle between active and idle sprite states driven by a phase counter.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callers are scene bootstrap and guest-system init routines (sub_803A7B8, sub_803A7EC, sub_8049F50),
     which give no clear game-level purpose. The only callee is the internal branch target loc_803BB16, so the game-level
     meaning rests on the assembly reading alone.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BAE2|battleObject_animPhaseToggleSpriteRecord_803BAE2'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
@@ -96,7 +96,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/list_drawing.c
 coverage:
 - battles2
 - maps
@@ -131,9 +131,9 @@ signature:
   - 'contract (lifter, refined): may read r0 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r5'
   - 'r0: captures: 40 calls, int 0x0'
-  - 'r0: readable: sub_803BAE2_logic(u32 table_index) in cport/src/game/asm03_1_1.c'
+  - 'r0: readable: sub_803BAE2_logic(u32 table_index) in cport/src/game/menu/list_drawing.c'
   - 'r5: captures: 40 calls, ram eS200A290'
-  - 'r5: readable: sub_803BAE2_logic(u32 obj) in cport/src/game/asm03_1_1.c'
+  - 'r5: readable: sub_803BAE2_logic(u32 obj) in cport/src/game/menu/list_drawing.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

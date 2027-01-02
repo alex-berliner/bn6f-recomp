@@ -18,7 +18,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261020-180724);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm24.c
+  - cport/src/game/overworld/story_area_rules.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 112' --file leaves_farm_112.c
     sub_808CCAC
 - method: difftest
@@ -60,7 +60,7 @@ changes:
   what: rename sub_808CCAC -> field_calcFacingTargetTile_808CCAC
   where: bn6f 74910594
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm24.c
+readable_c: cport/src/game/overworld/story_area_rules.c
 coverage:
 - beastsp
 open_questions:

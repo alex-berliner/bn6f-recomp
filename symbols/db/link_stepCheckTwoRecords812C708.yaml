@@ -37,13 +37,13 @@ evidence:
     in steps of 0x10. It compares [r0,#4] with [r6,#0x1c], [r0,#2] with [r6,#0xa], and [r0,#0xa] with
     0xB560. After two passes r3 is 0, so strb 8 to [r5,#3] runs.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly stores 0x13 at r5+0x10, branches on results 4 and 1, tests bits 0x10 and 8, and
     clears 0x8000 from r5+0x2A before storing it.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C708' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -51,7 +51,7 @@ evidence:
   detail: r3 starts at 8 and is shifted twice per passing record, so it reaches 0 only after both records
     pass. Only then is 8 stored at r5+3. A result of -1 from sub_81323B0 skips the check.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 open_questions:
 - The context does not show what the two records are, what state values 0x13 and 8 mean, or what the dispatcher
   result bits stand for.

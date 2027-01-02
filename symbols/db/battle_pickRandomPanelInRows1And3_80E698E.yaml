@@ -33,13 +33,13 @@ evidence:
     by the candidate count in r6. The chosen byte is split into r0 (low 3 bits) and r1 (high nibble),
     and its second byte goes to r2.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/vanish_and_panel_patterns.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first loop tests column 6 (alliance 0) or column 1 (alliance 1) in rows 1 and 3 with object_checkPanelParameters.
     Passing panels are stored with code 0 or 1.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/vanish_and_panel_patterns.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E698E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
   detail: The second loop walks rows 1 and 3 in the front direction from column 1 or 6 and rechecks the
     panel found. Passing panels get code 3 (row 1) or 2 (row 3).
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/vanish_and_panel_patterns.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: GetPositiveSignedRNG modulo the candidate count (svc 6) picks an entry, which is unpacked into
     column, row and code. With no candidates r0 is 0.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/vanish_and_panel_patterns.c
 open_questions:
 - What the codes 0 to 3 in r2 mean to the caller, and what the panel flag masks stand for.
 sources:

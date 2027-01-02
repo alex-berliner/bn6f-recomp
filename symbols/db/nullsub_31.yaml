@@ -23,7 +23,7 @@ evidence:
   date: '2026-12-19'
   detail: The assembly is a single mov pc, lr, and the C body is empty. The routine does nothing and returns.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_31' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/JudgeTreeComp/loader.s'
 - method: caller-analysis
@@ -32,7 +32,7 @@ evidence:
     at off_80691EC. This routine is one entry in that dispatch. The dispatcher is only probable, so the placement
     is not confirmed.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

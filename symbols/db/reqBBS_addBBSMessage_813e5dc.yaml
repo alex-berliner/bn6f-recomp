@@ -28,7 +28,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (1 attempt(s), run convert-20261011-233518); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 87' --file inbox_farm_87.c reqBBS_addBBSMessage_813e5dc
 - method: difftest
   date: '2026-10-12'
@@ -65,7 +65,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs.c
 coverage:
 - battle
 - menus2

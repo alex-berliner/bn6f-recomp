@@ -34,13 +34,13 @@ evidence:
     comes before the loop and r0 is not changed afterwards. The caller ho_803E114 sets r7 = eLinkState
     and r5 = byte_200DD10, and picks a handler using the first byte of eLinkState.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly decrements [r7+0x54], stores it, and on zero writes 4 to the byte at r7. The str
     does not change the flags, so bne tests the subtraction.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E1E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -48,18 +48,18 @@ evidence:
   detail: The loop stores halfword 0 at r5 offsets 0 to 0xE. r0 is loaded from r7+0x34 before the loop
     and is not changed afterwards.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The readable C leaves out the load into r0, so the r0 result rests on the assembly. The context
     does not show whether any caller uses it.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: ho_803E114 refers to this function and passes r5 = byte_200DD10 and r7 = eLinkState to its handlers.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 open_questions:
 - The context does not show what the counter times, what state 4 does, what the word at +0x34 is for,
   or what the buffer holds.

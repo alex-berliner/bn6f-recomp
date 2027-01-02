@@ -24,13 +24,13 @@ evidence:
     init_eventSceneState+1 and then battle_tickStateAndEntities+1. SubMenuControl, the pause menu dispatcher,
     refers to this function.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads off_8128CD0 at the byte offset [r5,#1] and calls it. The table holds init_eventSceneState
     and battle_tickStateAndEntities.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128CBC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: SubMenuControl, the confirmed pause menu dispatcher, refers to this function as a screen handler.
     The 'event scene' wording rests only on the probable name of the init callee.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

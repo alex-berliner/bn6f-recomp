@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp b8accc902; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80F5FC0(' -- cport/src/game
   result: b8accc902
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: sub_80F5DD2 is the element step dispatcher that refers to this function, so it runs once per frame during
     an attack step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5FC0|aiAttack_tickStepTimerAndExpire_80F5FC0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,7 +27,7 @@ evidence:
   detail: It decrements the StepTimer halfword in the attack vars, and when the result is not positive it clears
     CurAnim to 0 and stores 0x24 into HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -47,7 +47,7 @@ evidence:
   - when: AIAttackVars(r7).StepTimer == 1
     then: changed(AIAttackVars(r7).HitElement)
     round: 1
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/eraseman_ai.c
 open_questions:
 - The meaning of animation 0 and hit element 0x24 is not known from this context.
 sources:

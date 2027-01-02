@@ -18,14 +18,14 @@ evidence:
   detail: The function reads the map id from the toolkit's game state, then scans the zero-terminated SoulWeaponsMaps
     halfword table. It returns the entry offset divided by 2, or 0xFF when the map id is not found.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Many callers are Beast-Out and soul weapon functions, including battleObject_beastOutActivate_8089A10,
     battle_getBeastOutAvailability_81422BE and getSoulWeaponsUnlockedCount. They all seem to need a per-map soul
     weapon slot, which matches the index this returns.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetSoulWeaponsMapIndex' bn6f | grep -v '// symdb:'
   result: '18 lines in 2 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s'
 - method: runtime
@@ -50,7 +50,7 @@ evidence:
   - when: '1'
     then: (out(r0) < 8 or out(r0) == 0xFF) and u16(SoulWeaponsMaps + 16) == 0
     round: 2
-readable_c: cport/src/game/asm37_1.c
+readable_c: cport/src/game/overworld/soul_weapons.c
 open_questions:
 - How callers use the 0xFF value, and what each slot index means for the per-map flags.
 sources:

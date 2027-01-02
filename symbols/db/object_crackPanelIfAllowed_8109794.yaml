@@ -19,7 +19,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261011-232534);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 21' --file inbox_farm_old_21.c
     sub_8109794
 - method: difftest
@@ -53,13 +53,13 @@ evidence:
   detail: The function calls object_getPanelParameters, tests bit 0x40 of the result, and calls object_crackPanel
     only when that bit is clear. Otherwise it returns unchanged.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Callers such as battleObject_panelBreakEffectTimer_80C5E84, ai_chargeAndStrikeStep and battleObject_initPanelBreakBounce_80CA568
     all break or crack panels under battle objects, which matches a guarded crack step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109794|object_crackPanelIfAllowed_8109794' bn6f
     | grep -v '// symdb:'
   result: '9 lines in 1 files: bn6f/asm/asm31.s'
@@ -84,7 +84,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/virus_ai_common.c
 coverage:
 - battlesweep
 - story9

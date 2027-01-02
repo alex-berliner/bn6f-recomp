@@ -493,9 +493,9 @@ def failed_attempts() -> dict[str, tuple[Path, dict]]:
 
 def tree_accesses() -> list[Access]:
     out = []
-    for path in sorted(GAME.glob("*.c")):
+    for path in sorted(GAME.rglob("*.c")):
         text = cformat.read(path, keep_lines=True)
-        out += scan_text(text, path.name)
+        out += scan_text(text, cformat.game_name(path))
     return out
 
 
@@ -1363,7 +1363,7 @@ def cmd_compile(a: argparse.Namespace) -> None:
     import header_sync
     game = Path(a.game) if a.game else GAME
     bad = header_sync.compile_failures(game, Path(a.include) if a.include else ROOT / "cport" / "include")
-    print(f"{len(list(game.glob('*.c')))} files: {len(bad)} do not compile")
+    print(f"{len(list(game.rglob('*.c')))} files: {len(bad)} do not compile")
     for f, e in list(bad.items())[:10]:
         print(f"  {f}: {e[:300]}")
     sys.exit(1 if bad else 0)

@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-223925);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 39' --file inbox_farm_39.c battle_updateObjectAnim_801CB38
 - method: difftest
   date: '2026-10-10'
@@ -73,7 +73,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud.c
 coverage:
 - battle
 - battles1
@@ -120,7 +120,7 @@ signature:
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r4: captures: 40 calls, int 0x2'
   - 'r5: captures: 40 calls, struct eStruct2035280'
-  - 'r5: readable: update_object_animation(u32 obj) in cport/src/game/asm00_2_801B9E6.c'
+  - 'r5: readable: update_object_animation(u32 obj) in cport/src/game/battle/hud.c'
   - 'r6: captures: 40 calls, rom off_801BF04+0x38'
   - 'model minimax/MiniMax-M3: r4 and r6 are loop counters derived from self fields (r0 from self, r1 from self);
     only r5 is the meaningful object argument.'

@@ -30,13 +30,13 @@ evidence:
   detail: It loads r0 = dword_80F9150 (0x0C101014, bytes 0x14, 0x10, 0x10, 0x0C) and calls sub_800FE28,
     which returns the table byte at the difficulty tier of r5. Its only listed caller is ai_tenguSetupAttackAndTarget_80F91F6.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is loaded with the address of dword_80F9150 (0x0C101014, bytes 20, 16, 16, 12) before the
     call to sub_800FE28, and r0 is returned unchanged.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9140' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: sub_800FE28 (probable) returns the table byte at r5's difficulty tier. The only listed caller
     is ai_tenguSetupAttackAndTarget_80F91F6.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

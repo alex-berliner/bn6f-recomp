@@ -26,13 +26,13 @@ evidence:
     with r2 unchanged. The only listed caller is submenu_setRowStyleFlag, described as setting or clearing
     a per-row bit in a menu-state flag.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads the eS200A290 base into r2, reads the halfword at offset 0x20, ORs in r0
     and stores it back. The readable C does the same.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C302' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The only listed caller, submenu_setRowStyleFlag (probable), sets or clears per-row menu flag
     bits, which supports the submenu prefix and the set-bits role.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 open_questions:
 - The context does not show what each bit of word_200A2B0 controls, or whether the caller uses the returned
   r2.

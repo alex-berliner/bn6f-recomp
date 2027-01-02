@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261020-145905);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 100' --file leaves_farm_100.c
     sub_8133540
 - method: difftest
@@ -64,7 +64,7 @@ changes:
   what: rename sub_8133540 -> battle_dispatchModeHandler_8133540
   where: bn6f 8bbfff15
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_menu.c
 coverage:
 - beastsp
 open_questions:

@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/slashman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BA238(' -- cport/src/game
   result: b2e7974f5
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battle_stepAdvanceColumn calls sub_80BA238 every 15 frames as the column advances, which fits
     a sweep that spawns effects along a column.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/slashman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BA238|battleObject_spawnOnMatchingPanels_80BA238'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,8 +28,8 @@ evidence:
     calls object_checkPanelParameters. On a match it calls sub_80D0996 with the object's related pointer
     and the damage top nibble.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/slashman_chip.c
+readable_c: cport/src/game/battle/chips/slashman_chip.c
 open_questions:
 - What sub_80D0996 does on each matching panel, and whether the effect is a spawn or an attack.
 sources:

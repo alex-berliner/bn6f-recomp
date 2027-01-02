@@ -26,14 +26,14 @@ evidence:
     stores 0 to byte_2006DFE through r1. The table halfword is at block+0x30 + state*60 + index*2. The
     index is reset to 0 when it goes above 0x1D. The block base is left in r12.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: In state 8, the halfword at +0x16 goes to the SIO data register. A set byte_2006DFE is cleared
     through loc_8144B50 and loc_8144BB0. Otherwise +0x211 is decremented and +0x210 is incremented, wrapping
     to 0 above 0x1D.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144AFC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: In other states, the halfword is 0 or is read from block+0x30 + index*2 + state*60, and the
     state byte at +0x28 is then incremented. The listed callees are local labels inside this routine.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
 open_questions:
 - What the table data, the countdown at +0x211 and byte_2006DFE stand for, and what resets the state from
   8.

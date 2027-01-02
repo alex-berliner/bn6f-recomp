@@ -22,20 +22,20 @@ evidence:
     match sub_803E198. It is entries 1 to 4 of the table off_803E180 used by sub_803E16C. It copies the
     same range as sub_803E198, not a second block.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r0, [r7,#0x34] loads the source pointer. The loop does ldrh r3, [r0,r2] and strh r3, [r5,r2],
     with r2 stepping by 2 while below 0x10. The only listed referrer is sub_803E16C, described as a table
     dispatcher that picks a copy handler by the byte at r7+2.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads the source pointer from [r7,#0x34] and copies halfwords to r5 for offsets 0 to
     0xE. Its instructions match those of sub_803E198.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E1AC' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: The only referrer, sub_803E16C (probable), is described as choosing between two identical 16-byte
     copy handlers. The readable C types r7 as LinkState.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 open_questions:
 - The context does not show what the source or destination buffers hold.
 sources:

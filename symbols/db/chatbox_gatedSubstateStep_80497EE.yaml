@@ -30,7 +30,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-115919);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 26' --file inbox_farm_old_26.c
     sub_80497EE
 - method: difftest
@@ -64,7 +64,7 @@ evidence:
   detail: Its only listed caller is sub_804971C, which dispatches the chatbox state machine, so this is one per-state
     step of that machine.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80497EE|chatbox_gatedSubstateStep_80497EE' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -73,13 +73,13 @@ evidence:
   detail: It tests the 0x80 bit of eFlags2009F38 through chatbox_mask_eFlags2009F38, calls sub_803BB80 when the
     bit is clear, writes 0x0C to [r5+1] on a nonzero result, and always tail-calls battle_moduleInit_803A820.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The C and the assembly agree. The mask test with 0x80 is followed by a skip when the result is nonzero,
     so the consume call only runs when the flag is clear.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80497EE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -87,18 +87,18 @@ evidence:
   detail: The state byte write happens only when object_consumeUseCounter_803BB80 returns a nonzero result (bne
     in the C, beq skip in the assembly). This matches the callee's own description of its return value.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_moduleInit_803A820 is called unconditionally at the end, which matches the meaning.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The summary calls the consume function sub_803BB80 and says 0x0C is a standard sub-state index. The callee's
     proper name is object_consumeUseCounter_803BB80, and the claim about 0x0C is not shown in the context.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -165,7 +165,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/folder_name_scene.c
 coverage:
 - menus3
 open_questions:

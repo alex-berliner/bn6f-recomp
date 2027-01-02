@@ -24,20 +24,20 @@ evidence:
     strh #3 to StepTimer. loc_80F129E does sub r0,#1, strh, bgt to the return, else strh #8 to [r7,#oAIAttackVars_HitElement].
     Table entry 8 in off_80F11AC is sub_80F12AC.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'First path: strb 4 to AttackElement, strb 4 to CurAnim, bl sub_80F1500, strh 3 to StepTimer, then return.
     Second path: StepTimer - 1 is stored; if not greater than 0, strh 8 to HitElement (offset 0). The caller sub_80F1198
     dispatches on the byte at that offset.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first path (AttackElement is 0) writes 4 to AttackElement and to CurAnim, calls sub_80F1500, then
     writes 3 to StepTimer.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1284' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
   detail: The other path decrements StepTimer and, if the result is not greater than 0, does strh of 8 at the HitElement
     offset, which the C shows as offset 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The description of the referrer sub_80F1198 says it uses the byte at offset 0 as a step offset, so the
     store of 8 selects the next step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 open_questions:
 - A comment in the readable C says this is marked as Gregar-only code that Falzar does not run; the context does
   not show which attack uses it.

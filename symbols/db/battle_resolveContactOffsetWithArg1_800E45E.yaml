@@ -30,7 +30,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-231243);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 4' --file leaves_farm_4.c sub_800E45E
 - method: difftest
   date: '2026-10-08'
@@ -63,13 +63,13 @@ evidence:
   detail: The function only loads r0 with 1 and tail-calls battle_objectResolveContactOffset_800E468, so it is a
     thunk that fixes the first argument.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its two callers, battleAdvanceObjectPhase_8016D08 and battleObject_initMoveStep_80178D4, both run during
     the per-object panel-movement step, which matches a contact-offset resolve step.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800E45E|battle_objectResolveContactOffsetEnabled_800E45E'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
@@ -78,12 +78,12 @@ evidence:
   detail: 'The whole body is push {lr}, mov r0, #1, bl battle_objectResolveContactOffset_800E468, pop {pc}. It is
     called from battleAdvanceObjectPhase_8016D08 and battleObject_initMoveStep_80178D4.'
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The whole body is push lr, mov r0 #1, bl sub_800E468''s target and pop pc.'
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800E45E' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
 - method: caller-analysis
@@ -91,7 +91,7 @@ evidence:
   detail: Both confirmed callers handle object panel movement, which fits a contact offset step. The context does
     not show what the value 1 selects.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -162,7 +162,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 364f9d25
   tool: tools/symdoc.py
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/object_basics.c
 coverage:
 - battles1
 - battlesweep

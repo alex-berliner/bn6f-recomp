@@ -9,14 +9,14 @@ evidence:
   detail: The code loads the AI data pointer from the battle object in r5, loads the word at oAIData_Flags
     into r0, and leaves the AI data pointer in r3. It does not write anything.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_status.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_isObjectInSpecialAiState_80159A2 and battleObject_checkAIUnk0x48Flag0x80_801597C both
     test bits of this word, described as the 0x48 flag word. battle_ai_dispatchQueuedAttacks_8017BC0 branches
     on the same word, so this function is a reader for the AI flag checks.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetAIDataUnk0x48Flag' bn6f | grep -v '// symdb:'
   result: '32 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: runtime
@@ -38,7 +38,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 1
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/object_status.c
 open_questions:
 - The name says 0x48, which matches the offset used by the callers' descriptions, but the context does
   not give the offset value directly. The meaning of individual bits is not shown here.

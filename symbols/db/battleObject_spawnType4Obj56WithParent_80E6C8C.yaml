@@ -29,13 +29,13 @@ evidence:
     at +0x16; str 0 at +0x2c; str r7 at +0x30. No callers or referrers are listed, and the C comment says
     it is marked unused.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/vanish_and_panel_patterns.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0x56 before object_spawnType4. The new pointer in r5 is moved to r0, which sets
     the flags, and beq skips the writes when it is zero.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/vanish_and_panel_patterns.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6C8C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: After r5 is popped back to the caller's object, the code stores r5 at +0x4C, copies the halfword
     at +0x16, stores 0 at +0x2C and r7 at +0x30.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/vanish_and_panel_patterns.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

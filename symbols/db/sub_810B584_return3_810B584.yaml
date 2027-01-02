@@ -29,20 +29,20 @@ evidence:
   detail: 'mov r0, #3 sits between push {r4,r6,lr} and pop {r4,r6,pc}, with no other instructions. battle_tryUseSelectedChip
     is listed as calling it.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The assembly is only push {r4,r6,lr}, mov r0, #3, pop {r4,r6,pc}. The only memory use is the
     stack save and restore, and the C returns 3.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B584' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: battle_tryUseSelectedChip calls it, but the context does not show what the 3 is used for.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
 open_questions:
 - The context does not show what the value 3 means to battle_tryUseSelectedChip.
 sources:

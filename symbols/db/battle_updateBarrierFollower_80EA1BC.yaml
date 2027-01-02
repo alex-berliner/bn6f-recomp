@@ -30,13 +30,13 @@ evidence:
     word pointed to by ExtraVars+4 and the parent's Barrier byte are both nonzero, it returns, clearing
     flag 2 first when BarrierHP is 0. Otherwise it stores 0 through that pointer and calls object_freeMemory.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_follower.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It copies the three position words from RelatedObject1. The +1 added to Y is cancelled by the
     Y16 decrement, and Z16 is decremented, so only Z ends one lower.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_follower.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EA1BC' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: A zero word behind ExtraVars+4 or a zero Barrier byte leads to storing 0 through that pointer
     and calling object_freeMemory. A zero BarrierHP only clears the visible bit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_follower.c
 open_questions:
 - Who owns the word pointed to by ExtraVars+4, and what battle flag bit 0 and header flag 4 stand for
   here.

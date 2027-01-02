@@ -39,13 +39,13 @@ evidence:
     sub_803F798`, `mov r0, #0x3d` with `bl chatbox_runScript_803FD9C_on_eTextScript201BA20`, `bl PlaySoundEffect`
     with SOUND_UNK_73, `strb` of 8 to [r5,#0xc].'
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The shifts split each halfword into bits 0-8 and bits 9-14. r2 is 1 for both TakeChips and GiveChips,
     and each call is skipped when the id is 0.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CDAC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -53,7 +53,7 @@ evidence:
   detail: The calls to pack_addAllFolderChipsToPack, sub_803F798, the text script and PlaySoundEffect
     follow in order, then 8 is stored at r5+0xC.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 open_questions:
 - The context does not show what structure r5 points to, what sub_803F798 does, what script 0x3D says,
   or what state 8 means.

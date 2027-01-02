@@ -26,20 +26,20 @@ evidence:
   detail: The only instruction is bx lr. The .word dword_2009CC0 after the alignment is not loaded by any instruction
     of this routine.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The only instruction is bx lr, and the readable C body is empty. The .word dword_2009CC0 after the alignment
     is never loaded by this routine.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_24' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm38.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: No callers, referrers or callees were found, so the context shows no further role.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
 open_questions:
 - No caller or referrer is found, so why it exists is not shown.
 sources:

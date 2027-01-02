@@ -34,20 +34,20 @@ evidence:
   detail: ldr r1,[r4,#oToolkit_RenderInfoPtr]; ldrh r0,[r1]; bic r0,r2 with r2=0x800; strh r0,[r1]. cutscenescript_808DB30
     refers to this function.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldr r1, [r4,#oToolkit_RenderInfoPtr]; ldrh r0, [r1]; bic r0, r2 with r2 = 0x800; strh r0, [r1].
     The C writes the result to render_info->LCDControl. The only referrer listed is the cutscene script
     cutscenescript_808DB30.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The assembly loads oToolkit_RenderInfoPtr into r1, reads the halfword, applies bic with 0x800
     and stores it back. The pop restores only r4 to r7, so r0 and r1 keep these values.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C52C' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/data/dat24.s, bn6f/maps/SeasideTown/data.s'
 - method: caller-analysis
@@ -55,7 +55,7 @@ evidence:
   detail: The only listed referrer is cutscenescript_808DB30. It shows that a cutscene uses the function
     but says nothing more about what the bit does.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

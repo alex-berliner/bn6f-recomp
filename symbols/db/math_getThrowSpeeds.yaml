@@ -12,14 +12,14 @@ evidence:
     math_getPolarVector to split that speed into x and y. The vertical speed is (height change minus gravity times
     t squared over 2) divided by t.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/math.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are all battle object arc and throw routines, such as battleObject_tossUpdate_80C56B4, object_thrownArcFlightPhase
     and battle_bombArcFlightState. Those callers pass a target panel, a duration in frames and a gravity value,
     and then integrate the returned speeds each frame. This matches a thrown object moving along a parabolic arc.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/math.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'math_getThrowSpeeds' bn6f | grep -v '// symdb:'
   result: '20 lines in 3 files: bn6f/asm/asm00_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -27,8 +27,8 @@ evidence:
   detail: battle_initSpawnMotion also calls it for the thrown-arc case of a spawn, which suggests spawning in as
     a thrown object uses the same arc math.
   refs:
-  - cport/src/game/asm00_0.c
-readable_c: cport/src/game/asm00_0.c
+  - cport/src/game/engine/math.c
+readable_c: cport/src/game/engine/math.c
 open_questions:
 - The exact units of the fixed-point values and the meaning of the register inputs r0 to r6 come from the tool notes,
   not from the game. The per-frame integration is done in the callers, not here.

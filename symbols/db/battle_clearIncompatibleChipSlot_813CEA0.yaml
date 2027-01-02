@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c
     battle_clearIncompatibleChipSlot_813CEA0
 - method: difftest
@@ -67,7 +67,7 @@ changes:
   what: rename sub_813CEA0 -> battle_clearIncompatibleChipSlot_813CEA0
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm37_0.c
+readable_c: cport/src/game/menu/navicust_programs.c
 coverage:
 - battle
 - battles1

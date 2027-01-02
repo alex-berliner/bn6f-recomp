@@ -31,7 +31,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261012-121941);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 28' --file inbox_farm_old_28.c
     sub_803128E
 - method: difftest
@@ -66,13 +66,13 @@ evidence:
     result is nonzero, it runs battle_scrollHitTestLineVsWedge_8030F7C, shifts the outputs right by one (halving
     them), and calls camera_moveByDelta_80310B0.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its listed caller is checkCollision_8030b6a, which fits a collision-time camera adjustment. The existing
     summary also describes it as a conditional camera pan.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803128E|camera_panOnScrollLineTest_803128E' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -97,7 +97,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_triggers.c
 coverage:
 - fuzz
 - maps

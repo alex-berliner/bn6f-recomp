@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_80AA394
 - method: difftest
@@ -61,13 +61,13 @@ evidence:
     only when the flag is set. It then writes the 0x5A timer, the step value 1 and the byte 4 into the block before
     calling the two helpers.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its caller sub_80AA374 works on a record that shares this CopyBot setup, and the callees sub_80AA3C2 and
     sub_80AA402 operate on the same object, so the function is a one-time initialiser for that object.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA394|copyBot_initWorkArea_80AA394' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -92,7 +92,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_explosions.c
 coverage:
 - story5
 related:

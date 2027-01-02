@@ -31,7 +31,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-231345);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 40' --file inbox_farm_40.c battle_submenuInputUpdate_812933C
 - method: difftest
   date: '2026-10-10'
@@ -76,7 +76,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu.c
 coverage:
 - maps
 - menus3
@@ -113,7 +113,7 @@ signature:
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r4: captures: 40 calls, int 0xffff0000'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: menu_input_update(u32 state_ptr) in cport/src/game/asm33_81263D0.c'
+  - 'r5: readable: menu_input_update(u32 state_ptr) in cport/src/game/menu/comm_menu.c'
   - 'r6: captures: 40 calls, int 0xfc00'
   - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
   - 'model minimax/MiniMax-M3: Dropped r4 (set from r5, scratch), r6 and r7 (upper-bound only, not read by own code

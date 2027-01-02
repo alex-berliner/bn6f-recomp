@@ -26,7 +26,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-205830);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 16' --file inbox_farm_old_16.c
     sub_81322C8
 - method: difftest
@@ -60,13 +60,13 @@ evidence:
   detail: The function loads the byte at object+0x12, uses it as an index into the constant table at byte_81322D4
     (0x20, 0x24, 0, 0), and returns the entry in r0 with the table base in r1. It writes no memory.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller, menu_dispatchStateHandler, reads the current menu state and dispatches on it,
     which fits a state-indexed table lookup.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322C8|menu_lookupStateTableByte_81322C8' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -75,20 +75,20 @@ evidence:
   detail: The assembly loads ldrb r0,[r5,#0x12], loads the table address from off_81322D0, and returns ldrb r0,[r1,r0].
     The C version matches this step for step, including the table base in R1.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322C8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-11'
   detail: The table bytes (0x20, 0x24, 0x0, 0x0) match the values in the existing summary.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: This function has the same shape as sub_81322B8 and shares the caller menu_dispatchStateHandler, which
     is only probable. The table and index mechanics are confirmed by the code, but the menu meaning is not.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -144,7 +144,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9fd1e43d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/net/link_match.c
 coverage:
 - menus3
 open_questions:

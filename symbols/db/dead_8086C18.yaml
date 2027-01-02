@@ -12,16 +12,16 @@ evidence:
     other groups use the map number. Each range test that finds a set flag (Z clear) runs a clear and a set and
     then exits. A test that finds nothing falls through to the next range.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: SetEventFlag is described as setting one story progress flag, which matches the first step. loc_8086CBC
     is the common exit point that returns 0, so the function ends after one range is handled.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dead_8086C18' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s'
-readable_c: cport/src/game/dat21.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - The meanings of the individual flag numbers and of the table at byte_8086CC8 are not known. The context does not
   show who calls this function, so its trigger is unknown.

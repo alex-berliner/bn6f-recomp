@@ -20,13 +20,13 @@ evidence:
   detail: 'The assembly is only ''mov r2, #1'' and ''b loc_8011698''. The C helper set_attack1 assigns R0 = attack,
     R5 = object and R2 = 1 before GUEST_CALL(loc_8011698). playerAI_sub_80F0354 calls it.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_attack_basics.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is only ''mov r2, #1'' and ''b loc_8011698''. The C sets R0, R5 and R2 = 1 before the same
     transfer.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_attack_basics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_setAttack1' bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,7 +34,7 @@ evidence:
   detail: The C comment calls the target a shared attack setter, and playerAI_sub_80F0354 calls this while choosing
     attacks. The target's body is not shown, so the effect of r2 = 1 is unknown.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_attack_basics.c
 open_questions:
 - loc_8011698 is not shown, so what it writes and what r2 = 1 selects are unknown.
 sources:

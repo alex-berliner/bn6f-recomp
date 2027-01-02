@@ -16,7 +16,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-231243);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 4' --file leaves_farm_4.c sub_809E3AA
 - method: difftest
   date: '2026-10-08'
@@ -49,7 +49,7 @@ evidence:
   detail: initNewGameData_8004DF0 resets all save-dependent state to a fresh baseline, which fits a helper that
     zeroes one persistent state byte during that reset.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E3AA|ow_player_clearStateByte_809E3AA' bn6f |
     grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/ow_player.s'
@@ -58,26 +58,26 @@ evidence:
   detail: The routine loads the fixed address of eStruct2000aa0, stores 0 at offset +0x8, and returns. It makes
     no calls and touches no other field.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The assembly loads the struct address into r3, sets r0 to 0, stores r0 at [r3,#0x8], and returns with
     mov pc, lr. This matches the C that clears eStruct2000aa0 + 8.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E3AA' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/ow_player.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: The function touches no other field and has no callees, so the clear is its whole effect.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller initNewGameData_8004DF0 is confirmed and resets save-dependent state, which fits a reset of
     a state byte, though the function itself does not show which state.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_4.c
@@ -112,7 +112,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0df82e08
   tool: tools/symdoc.py
-readable_c: cport/src/game/ow_player.c
+readable_c: cport/src/game/overworld/player.c
 coverage:
 - battle
 - battles1

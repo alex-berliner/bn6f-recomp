@@ -30,7 +30,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-142756);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80FFA54
 - method: difftest
   date: '2026-10-20'
@@ -63,7 +63,7 @@ evidence:
   detail: Its caller sub_80FF904 is a JudgeMan AI step that rolls RNG and compares the result against a threshold,
     so this value is likely an input to that decision.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFA54|ai_judgeManTierValueWithFlagBonus_80FFA54'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -72,14 +72,14 @@ evidence:
   detail: It reads a base value from the four-entry table dword_80FFA74 through sub_800FE28, then calls object_getFlag
     and adds 0x3C when the 0xA000 bits are set.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The assembly loads the table pointer into r0, calls sub_800FE28, and keeps the result in r4. It then calls
     object_getFlag on the same object, tests the result against 0xA000 with tst, and adds 0x3C to r4 only if the
     branch is not taken. This matches the proposed meaning exactly.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFA54' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -88,13 +88,13 @@ evidence:
     depends on sub_800FE28 being a tier lookup, which is still only a hypothesis. The code itself shows the lookup
     and the bonus, not what the table means.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The only caller in context is ai_judgeMan_pickNextAttack_80FF904, and it passes the object in r5. The
     function returns the adjusted value in r0 and restores r5 unchanged in the C version, which matches the assembly.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -159,7 +159,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/judgeman_ai.c
 coverage:
 - battlesweep
 - beastsp

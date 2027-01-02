@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 0cfcd2565; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/emotion.c
   reproduce: git log -1 --format=%h -S'Next sub_8015B00(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -23,13 +23,13 @@ evidence:
     and calls object_checkPanelParameters with a required flag mask 0x10000 and a forbidden mask 0x0F800000. It
     returns X or 0 and Y.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/emotion.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Both callers are illusion-spawn AI steps that use a panel lookup to place an object, which fits a panel
     search that is then used for spawning.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/emotion.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8015B00|battleObject_findPanelTwoAhead_8015B00' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
@@ -53,7 +53,7 @@ evidence:
   - when: calls(object_checkPanelParameters) == 1 and result(object_checkPanelParameters, 0) != 0
     then: out(r0) == arg(object_checkPanelParameters, 0)
     round: 1
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/emotion.c
 open_questions:
 - The illusion caller's summary says the spawn is one panel behind the user, but this function checks two panels
   ahead. The relationship between them is not confirmed, and the meaning of the two flag masks is not known.

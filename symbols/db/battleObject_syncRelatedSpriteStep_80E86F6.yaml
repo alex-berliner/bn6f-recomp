@@ -36,7 +36,7 @@ evidence:
     object's +0x34. That is a 12-byte block copy, which fits a position or transform block, though the field meaning
     is not confirmed.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E86F6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,14 +44,14 @@ evidence:
   detail: Bit 1 of the flags byte is cleared on this object and then set from the same bit of the related object,
     so the object mirrors that flag.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The palette, color shader, final palette, flip and mosaic/alpha values are each read from the related
     object through a getter and written to this object through a setter. This matches the summary's sprite-sync
     description.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The branch to loc_80E876A sets CurState to CUR_STATE_DESTROY. It is taken when battle_isBattleOver returns
@@ -59,12 +59,12 @@ evidence:
     callee text says the function returns whether the battle is still running, which contradicts its name. The destroy-on-battle-over
     reading relies on the name, so the polarity should be checked.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller t4_0x71_80E8688 runs this as a state step in paused mode, which fits a per-frame sync routine.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

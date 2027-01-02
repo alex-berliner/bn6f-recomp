@@ -30,13 +30,13 @@ evidence:
     then for nonzero damage sprite_forceWhitePalette. The result is 1 if the input is nonzero, else PlaySoundEffect(SOUND_UNK_85)
     runs and the result is 0. The listed caller is object_updateFrame.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly applies (r4+1)>>1 when the panel type is 5, and subtracts from HP only when the
     saved r0 is zero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8D7E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: The defeat path stores -1 and jumps past the palette and sound code. The other paths clear the
     palette and flash only when damage is nonzero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
 open_questions:
 - The context does not name panel type 5 or say what a nonzero input r0 stands for.
 sources:

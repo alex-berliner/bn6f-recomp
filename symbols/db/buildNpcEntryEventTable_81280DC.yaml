@@ -31,7 +31,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-231345);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 40' --file inbox_farm_40.c buildNpcEntryEventTable_81280DC
 - method: difftest
   date: '2026-10-10'

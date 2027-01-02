@@ -40,13 +40,13 @@ evidence:
     and r0 = [r5,#0x2c] + r1 is stored to [r5,#0x2c]. cmp r1,#0 and ble lead to bl sub_809F904, whose
     entry says it clears the byte at r5+0x19.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly does r1 = [r7+0x74] - [r7+0x78], stores r1 back to +0x74, adds r1 to [r5+0x2C]
     and stores the sum.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8073EFC' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/maps/CentralArea/data.s'
 - method: caller-analysis
@@ -54,7 +54,7 @@ evidence:
   detail: The cmp and ble test r1, the new speed, not the object value. Only that path calls sub_809F904,
     whose probable meaning is clearing the byte at r5+0x19.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

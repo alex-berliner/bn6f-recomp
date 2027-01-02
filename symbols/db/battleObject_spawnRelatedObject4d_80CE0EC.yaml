@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: git log -1 --format=%h -S'Next sub_80CE0EC(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     object pointer in RelatedObject1Ptr, clears Element, stores the damage word and ChipID, copies the
     parent's Alliance byte from r5, and sets header flag 0x10.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller sub_80E358C spawns the object through this function, and the callee object_spawnType3
     is the generic type-3 spawner used by the sibling spawn routine sub_80CDF60.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE0EC|battleObject_spawnRelatedObject4d_80CE0EC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/bombs_and_mines.c
 open_questions:
 - The meaning of object type 0x4D and the role of the related object in the caller sub_80E358C are not
   shown in the context.

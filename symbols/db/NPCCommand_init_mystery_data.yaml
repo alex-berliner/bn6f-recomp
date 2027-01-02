@@ -43,7 +43,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (1 attempt(s), run convert-20261012-001937); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 91' --file inbox_farm_91.c NPCCommand_init_mystery_data
 - method: difftest
   date: '2026-10-12'
@@ -80,7 +80,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/npc.c
+readable_c: cport/src/game/overworld/npc_script_commands.c
 coverage:
 - maps
 - story1
@@ -126,9 +126,9 @@ signature:
   - 'contract (lifter, refined): may read r5 r6; result none'
   - 'liveness: r5 r6, but through a callee it could not narrow'
   - 'r5: captures: 7 calls, struct eOverworldNPCObject12, eOverworldNPCObject13, eOverworldNPCObject14, eOverworldNPCObject15'
-  - 'r5: readable: setup_mystery_data_npc(u32 npc) in cport/src/game/npc.c'
+  - 'r5: readable: setup_mystery_data_npc(u32 npc) in cport/src/game/overworld/npc_script_commands.c'
   - 'r6: captures: 7 calls, rom npcscript_80734B8+0xc, byte_80734CB+0xc, byte_80734DD+0xc, byte_8073D90+0xb'
-  - 'r6: readable: setup_mystery_data_npc(u32 script) in cport/src/game/npc.c'
+  - 'r6: readable: setup_mystery_data_npc(u32 script) in cport/src/game/overworld/npc_script_commands.c'
   - 'model minimax/MiniMax-M3: Upper and lower bounds match (r5 and r6); nothing to drop.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

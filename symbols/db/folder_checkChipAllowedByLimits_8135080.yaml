@@ -21,7 +21,7 @@ evidence:
   detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: git log -1 --format=%h -S'Next sub_8135080(' -- cport/src/game
   result: afdc958c
 - method: caller-analysis
@@ -29,7 +29,7 @@ evidence:
   detail: It is called from folder_moveChipEntry, which handles chip moves between or within folders, and from sub_8134ADC,
     a folder edit menu function. Both fit a check run before a chip is placed.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135080|folder_checkChipAllowedByLimits_8135080'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
@@ -39,7 +39,7 @@ evidence:
     the limit of 3, reads navi stat bytes 0x0B and 0x0C through GetCurPETNaviStatsByte for per-type limits, and
     calls battle_CheckSpawnLimit_8135500 as the final check.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -71,7 +71,7 @@ evidence:
   - when: r1 != r2 and r1 != 0 and out(r0) != 2
     then: calls(battle_CheckSpawnLimit_8135500) == 1 and arg(battle_CheckSpawnLimit_8135500, 1) == r1
     round: 2
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_chips.c
 open_questions:
 - The exact meaning of the type values 1 and 2 and of the navi stat bytes 0x0B and 0x0C is not stated in the context.
   Whether the spawn-limit callee is battle-only is also unclear.

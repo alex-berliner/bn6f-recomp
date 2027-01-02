@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/dark_mech_object.c
   reproduce: git log -1 --format=%h -S'Next sub_80C0144(' -- cport/src/game
   result: 86fb34c85
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: It is called from object_updateWithExtras, the per-frame update that ticks extra vars, which
     fits an effect triggered during an object's update.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/dark_mech_object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0144|battleObject_spawnFacingIllusionAtSelf_80C0144'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,8 +28,8 @@ evidence:
     the parameter, reads X, Y and Z, and calls spawnIllusionObject_80E33FA, whose description says it
     spawns an illusion copy of a parent object.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/dark_mech_object.c
+readable_c: cport/src/game/battle/enemies/dark_mech_object.c
 open_questions:
 - The exact trigger condition for the illusion is set by the caller and is not visible here.
 sources:

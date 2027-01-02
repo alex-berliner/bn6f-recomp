@@ -32,7 +32,7 @@ evidence:
     the side byte r5+0x16. A zero result goes to the same row search. Otherwise X becomes side*5+1 and
     is checked with battle_checkPanelTypeMatch.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_attack_start.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: getBattleObjectEntryField44 is called with r5+0x16, and a zero result exits with r0=0. X is
@@ -42,13 +42,13 @@ evidence:
     and a per-side mask pair from byte_802EF4C. If the offset is 0, (X <= 1) is XORed with r5+0x16. A
     zero result does the row search. Otherwise column side*5+1 is checked with battle_checkPanelTypeMatch.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_attack_start.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: X is the object's +0x12 plus the side entry's +0xE byte times the negated enemy direction, and
     Y is the object's +0x13. A zero result from getBattleObjectEntryField44 exits with r0=0.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_attack_start.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802EEC4' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -56,13 +56,13 @@ evidence:
   detail: On grid, a type match returns that panel and a mismatch goes to the row search with filter words
     from byte_802EF4C chosen by side. The search result is returned in r0 with the same Y.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_attack_start.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Off grid, the test of side against (X <= 1) sends the far edge to the row search. The own edge
     goes to column side*5+1, which is checked with battle_checkPanelTypeMatch.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_attack_start.c
 open_questions:
 - No caller was found. The context does not show which object field 0x44 holds or what byte +0xE of the
   side entry counts.

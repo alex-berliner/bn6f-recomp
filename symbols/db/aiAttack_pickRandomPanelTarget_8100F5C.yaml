@@ -27,7 +27,7 @@ evidence:
   detail: aiAttack_setupPanelPickerAttack_810055C stores this as the random panel picker callback for a panel-picker
     boss attack, so it chooses the attack's target panel.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100F5C|aiAttack_pickRandomPanelTarget_8100F5C' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -36,7 +36,7 @@ evidence:
   detail: It calls object_getPanelsIgnoreColumnFiltered to fill a list, then uses GetPositiveSignedRNG modulo the
     list length to select one entry. With an empty list it returns the object's two stored panel bytes instead.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

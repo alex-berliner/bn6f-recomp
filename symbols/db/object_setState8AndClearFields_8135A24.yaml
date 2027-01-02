@@ -25,13 +25,13 @@ evidence:
     On the zero path: strb 8 to +2, strb 0 to +0xE and +0x14, bl storeWorkByte_813B920 with r0=0, then
     strb 0 to +0x10.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly tests [r5,#0xD] and branches past the writes to +2, +0xE, +0x14, the work byte
     and +0x10 when it is nonzero. The store to +0x13 is at the branch target, so it always runs.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135A24' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: storeWorkByte_813B920 (confirmed) writes r0, which is 0 here, to 0x20096D8. beastsp_dispatchHandler_81357C4
     only refers to this function, and that does not show what the fields mean.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

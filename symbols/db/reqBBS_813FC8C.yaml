@@ -21,27 +21,27 @@ evidence:
   detail: A counter at toolkit state offset 6 goes up by 8 while below 0x40, its high nibble is copied to offset
     4, and the GUI byte at offset 9 is set to 0x1B. This is a timer-style step that runs on every call.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: If reqBBS_81408F0 returns nonzero, the code runs chatbox_runScript on the request text archive, sets the
     request byte to 0x44, and jumps to the idle refresh tail. reqBBS_81408F0 is described as validating PET/Navi
     slot availability and chatbox state, which fits a prompt shown before sending.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: If chatbox_mask_eFlags2009F38(8) is set, the code calls reqBBS_813FE54 to load the entries, sets the request
     state to 0x14, writes 0xF7, 4 and 0x40 into the toolkit state, and then calls reqBBS_813F8F0 and reqBBS_813FEB0.
     The send branch matches reqBBS_813FD14.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: reqBBS_subsystemCotnrol is the only listed caller, and its note only says the helper restores registers.
     The caller side is thin, so the role is inferred mostly from the callees.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813FC8C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: runtime
@@ -79,7 +79,7 @@ evidence:
   - when: '1'
     then: out(r0) == 0
     round: 2
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - What the request states 0x14, 0x44, 0xF7 and 0x40 mean, why the counter stops at 0x40, and what chatbox flag bit
   8 represents.

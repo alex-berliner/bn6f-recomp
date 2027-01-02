@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falling_panel_claimer.c
   reproduce: git log -1 --format=%h -S'Next sub_80CCD4A(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -23,13 +23,13 @@ evidence:
     word into the new object, copies the owner's Alliance byte, and sets header flag bit 0x10. It returns the owner
     in r5.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falling_panel_claimer.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_scanFieldPanelsEffect sweeps the panels and applies an element or damage effect through this function,
     which matches spawning a panel effect for each matching panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falling_panel_claimer.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCD4A|battleObject_spawnOwnedChild46_80CCD4A' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -52,7 +52,7 @@ evidence:
   - when: '1'
     then: unchanged(BattleObject(r5).PanelX, BattleObject(r5).PanelY, BattleObject(r5).XCoord, BattleObject(r5).YCoord)
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/falling_panel_claimer.c
 open_questions:
 - The game meaning of object type 0x46 is not given in the context. The name reflects the owner-based spawn pattern
   only.

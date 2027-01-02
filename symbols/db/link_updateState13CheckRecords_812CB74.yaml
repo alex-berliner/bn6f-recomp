@@ -42,13 +42,13 @@ evidence:
     nonzero selects the second record. The 4 path clears r5+0x14 and r5+0x26, sets r5+0x2A to 0xFEDC,
     and writes the same two values to +8 and +0xA of the camera_copyLinkStateToEnd pointer.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly stores 0x13 at r5+0x10, then branches on results 4 and 1 and on bits 0x10 and 8
     of the result. The bit 0x10 clear path writes r5+0x26 and +0x2A to +8 and +0xA of the block from camera_copyLinkStateToEnd.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CB74' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -56,13 +56,13 @@ evidence:
   detail: A two-pass loop compares fields of each record with the link state. The later paths store 0x18
     or 4 to r5+2 under the 0xFEDB and 0xFEDC tests.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The readable C only wraps a helper whose body is not shown, so the check rests on the assembly.
     The existing summary is cut off in the context.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 open_questions:
 - The context does not show what the values 0xFEDB and 0xFEDC mean, or what the dispatcher result bits
   0x10 and 8 stand for.

@@ -169,7 +169,7 @@ def check(parts: dict[str, str], original: dict[str, set[str]]) -> tuple[list[st
 def tree_check(texts: Iterable[str] | None = None) -> tuple[int, list[str]]:
     """(constants that agree, what differs) in the C of this tree, or in the files with these TEXTS (tools/gate.py: what is staged)."""
     if texts is None:
-        texts = [f.read_text() for f in (ROOT / "cport/src/game").glob("*.c")]
+        texts = [f.read_text() for f in (ROOT / "cport/src/game").rglob("*.c")]
     same, wrong = check({name: text for cut in map(tree.PART.split, texts) for name, text in zip(cut[1::2], cut[2::2])}, original_calls())
     return len(same), wrong
 

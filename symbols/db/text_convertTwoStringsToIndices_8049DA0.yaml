@@ -36,7 +36,7 @@ evidence:
     zeroes 16 bytes at r0 and reads halfwords at r1. So the incoming r0 and r1 are destinations and the
     two fixed addresses are sources.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'First call: r0 is the incoming r0, r1 = unk_2001808, r2 = 8. `push {r2,r3}` saves the incoming
@@ -44,13 +44,13 @@ evidence:
     = 0xa. The callee''s entry says it zeroes 16 bytes at r0, then writes one table index byte per source
     halfword, up to r2 of them and at least one.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The first call keeps r0 as the destination, with r1 = unk_2001808 and r2 = 8. The original r1
     and unk_2001828 are pushed, popped into r0 and r1, and used for the second call with r2 = 0xA.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049DA0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -58,7 +58,7 @@ evidence:
   detail: The callee turns halfwords at r1 into one index byte each at r0. The only listed caller, rfu_initLinkSessionState,
     prepares EWRAM link buffers.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 open_questions:
 - The context does not show what the two halfword strings at 0x2001808 and 0x2001828 hold.
 sources:

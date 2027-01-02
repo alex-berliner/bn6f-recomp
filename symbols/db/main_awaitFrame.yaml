@@ -12,7 +12,7 @@ evidence:
   date: '2026-10-08'
   detail: Readable replacement.
   refs:
-  - cport/src/game/main_frame.c
+  - cport/src/game/engine/main_frame.c
 - method: difftest
   date: '2026-10-08'
   detail: 'Host difftest: hand-written version against the lifted original on random inputs.'
@@ -67,7 +67,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 96780ce4
   tool: tools/symdoc.py
-readable_c: cport/src/game/main_frame.c
+readable_c: cport/src/game/engine/main_frame.c
 coverage:
 - battle
 - battles1

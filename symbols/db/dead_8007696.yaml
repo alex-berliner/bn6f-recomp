@@ -20,12 +20,12 @@ evidence:
   detail: 'push {r4-r7,lr} and sub sp, sp, #0x14 build the frame before the branch. mov r4, #1 then str r4, [sp,#stack_800768C_unk_10],
     followed by b loc_80076A8.'
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/battle/battle_setup.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly does exactly the push, the sub sp of 0x14, the store of 1 and the branch to loc_80076A8.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/battle/battle_setup.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dead_8007696' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -33,7 +33,7 @@ evidence:
   detail: The slot name refers to 800768C, which suggests a sibling entry that uses the same frame. That sibling
     and the body at loc_80076A8 are not shown.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/battle/battle_setup.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

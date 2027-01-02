@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261011-232534);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 21' --file inbox_farm_old_21.c
     sub_80FD574
 - method: difftest
@@ -54,7 +54,7 @@ evidence:
   detail: sub_80FD4C8 is the attack dispatcher that also calls sub_80FD548, so this function is part of the same
     per-frame attack state machine.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD574|aiAttack_advanceAttackStep_80FD574' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -64,13 +64,13 @@ evidence:
     animation, clears flag 0x40, sets the currently-moving flag, loads the attack duration into the timer and sets
     the element to 4. That starts the active phase.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: When the attack element is non-zero, the function counts down the timer and calls object_exitAttackState
     when it reaches zero, which hands control back to the normal state.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -92,7 +92,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/blastman_ai.c
 coverage:
 - battlesweep
 - story7

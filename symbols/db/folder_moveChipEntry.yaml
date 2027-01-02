@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261020-173858);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 111' --file leaves_farm_111.c folder_moveChipEntry
 - method: difftest
   date: '2026-10-20'
@@ -62,7 +62,7 @@ evidence:
     the Next adapter saves r5 on entry and puts it back before returning. preserves.py now reports nothing for it;
     tools/abi/leftovers.py --deep --check still passes on the file.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: python3 tools/abi/preserves.py --function folder_moveChipEntry
 - method: difftest
   date: '2026-12-06'
@@ -90,7 +90,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f aee2128b
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_chips.c
 coverage:
 - beastsp
 - menus3

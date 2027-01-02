@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261020-173858);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 111' --file leaves_farm_111.c beastOverworldAi_decideTransformOrIdle_8089C16
 - method: difftest
   date: '2026-10-20'
@@ -58,7 +58,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f aee2128b
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm23.c
+readable_c: cport/src/game/overworld/beast_out_cutscene.c
 coverage:
 - beastsp
 open_questions:

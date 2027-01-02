@@ -23,20 +23,20 @@ evidence:
     to the exit. bl sub_800F8B0 is reached only when all tests pass. r0 and r3 are restored by pop {r0,r3,pc}. battle_forEachBattleObject
     is the only listed caller.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly makes the four tests in this order, each branching to the exit, and only then calls sub_800F8B0
     with the object in r0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFD8C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: battle_forEachBattleObject is listed as the caller that runs it in an 8 iteration loop.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 open_questions:
 - The meaning of the value 0xDA at +0x28, of the flag mask 0x348000 and of the effect of sub_800F8B0 in game terms
   is not shown.

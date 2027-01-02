@@ -25,13 +25,13 @@ evidence:
     referrer is sub_8039ECC, described as a link phase step that dispatches through the jump table at
     dword_8039EE4.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly only pushes r4 to r7, sets r0 to 0x56, calls loc_8039578 and pops. There is no
     call to sub_803C3B6.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F58' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:

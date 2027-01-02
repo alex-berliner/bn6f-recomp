@@ -22,7 +22,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261012-121941);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 28' --file inbox_farm_old_28.c
     sprite_load
 - method: difftest
@@ -61,7 +61,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/sprite.c
+readable_c: cport/src/game/engine/sprite.c
 coverage:
 - battle
 - battles1

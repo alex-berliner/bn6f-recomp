@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/heady_part.c
   reproduce: git log -1 --format=%h -S'Next sub_80BC38A(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     into the child's RelatedObject1Ptr and copies the parent's AllianceAndDirectionFlip. It also sets
     header flag 0x04 and stores the parameter at offset 0x64 of the child.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/heady_part.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only listed caller is sub_810AB8C, which has no description, so the game-level role of the
     spawned object is not visible from the context.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/heady_part.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC38A|battleObject_spawnChildLinked_80BC38A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/enemies/heady_part.c
 open_questions:
 - What the object type 0x19 represents in gameplay, and what the parameter stored at offset 0x64 controls.
 sources:

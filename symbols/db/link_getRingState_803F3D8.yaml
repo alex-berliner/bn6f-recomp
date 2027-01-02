@@ -35,13 +35,13 @@ evidence:
     else 0. This flag does not affect r0. The caller sub_803EC54 is described as storing this state and
     treating the value 2 differently.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The early exits give 0 when the flag at +4 of unk_200AC30 is clear, and 1 when the index difference,
     plus 8 if negative, is below 3.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F3D8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -49,18 +49,18 @@ evidence:
   detail: On the longer path the absolute difference of bytes +1 and +0xD in the slot before index +3
     picks 1 (difference is 1) or 2.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r2 is 1 when byte +1 of the slot at index +5 equals byte +1 of byte_200BC70 slot (byte_200AC21
     minus 1)&7, plus 1, mod 256.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The caller sub_803EC54 stores the result as a state and branches on the value 2.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 open_questions:
 - The context does not show what the record bytes +1 and +0xD mean, or whether any caller reads the r2
   flag.

@@ -23,7 +23,7 @@ evidence:
     It also frees the object when object_isCurrentPanelValid returns 0. Setup only runs when both checks
     pass, which matches the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD784' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,14 +32,14 @@ evidence:
     related-object data into ExtraVars, stores panel pixel coordinates, sets flip, and creates collision
     data. It then sets up and presents collision, sets the state to update, and calls objectPerFrameUpdate.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The callee description of battle_isBattleOver is inconsistent about what 0 and nonzero mean.
     The branch logic and the name only work if nonzero means the battle is over, and that reading is what
     this meaning relies on.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
 open_questions:
 - The exact game role of the object (which attack or effect it is) is not visible in this function.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

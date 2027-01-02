@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261011-232534);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 21' --file inbox_farm_old_21.c
     sub_80E1332
 - method: difftest
@@ -57,13 +57,13 @@ evidence:
   detail: The function is a pure tail call into battle_spawnLinkedObjType2d, passing its five arguments through
     unchanged.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee spawns a type 0x2D object attached to a parent object, and the wrapper's callers are phase
     handlers that advance battle objects, which fits creating a linked child during a phase.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1332|battleObject_spawnLinkedType2d_80E1332' bn6f
     | grep -v '// symdb:'
   result: '11 lines in 1 files: bn6f/asm/asm31.s'
@@ -136,7 +136,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/time_freeze_runner.c
 coverage:
 - story9
 related:

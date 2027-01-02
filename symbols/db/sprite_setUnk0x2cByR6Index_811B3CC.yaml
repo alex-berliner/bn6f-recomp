@@ -24,13 +24,13 @@ evidence:
     There is no bounds check on the index. The readable C header says symbols/coverage-exclude.tsv marks
     it unreachable.'
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads r1 from [r6,#0x26], shifts it left by 2, loads a word from byte_811B3E0 and
     calls sprite_setUnk0x2c. The table bytes decode to the three listed words.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B3CC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
     The code does not show what the r6 halfword means, so the header's 'by type' and 'refresh' wording
     is not supported.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 open_questions:
 - The context does not show what r6 points to, what the halfword at +0x26 means, or what sprite field
   0x2c controls.

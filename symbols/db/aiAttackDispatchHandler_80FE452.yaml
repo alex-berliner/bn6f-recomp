@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (7 attempt(s), run convert-20261009-010742);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 9' --file leaves_farm_9.c aiAttackDispatchHandler_80FE452
 - method: difftest
   date: '2026-10-09'
@@ -61,7 +61,7 @@ evidence:
     already claimed. preserves.py now reports nothing for it; tools/abi/leftovers.py --deep --check still passes
     on the file.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: python3 tools/abi/preserves.py --function aiAttackDispatchHandler_80FE452
 - method: difftest
   date: '2026-12-06'
@@ -105,7 +105,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d20a8fa3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/diveman_ai.c
 coverage:
 - battle
 - battlesweep

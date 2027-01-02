@@ -33,7 +33,7 @@ evidence:
   detail: ai_attackCycleRepeatStep strikes a target panel over several cycles, and this function selects that panel,
     so it fits as the selection helper of that step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81065A8|aiAttack_pickPanelInPreferredColumns_81065A8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -43,7 +43,7 @@ evidence:
     from dword_810665C. Otherwise it collects matching panels from both columns with object_getPanelsInColumnFiltered,
     shuffles them with ShuffleByteList_PrimaryRNG, and returns the first one that matches the target coordinates.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

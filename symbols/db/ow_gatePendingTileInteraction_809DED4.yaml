@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261010-223922);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 38' --file inbox_farm_38.c
     ow_gatePendingTileInteraction_809DED4
 - method: difftest
@@ -63,7 +63,7 @@ changes:
   what: rename sub_809DED4 -> ow_gatePendingTileInteraction_809DED4
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/ow_player.c
+readable_c: cport/src/game/overworld/player.c
 coverage:
 - battle
 - battles1
@@ -113,7 +113,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eOWPlayerObject'
-  - 'r5: readable: ow_gate_tile_interaction(u32 player_obj) in cport/src/game/ow_player.c'
+  - 'r5: readable: ow_gate_tile_interaction(u32 player_obj) in cport/src/game/overworld/player.c'
   - 'result: captures at exit: r0 int 0x0'
   - 'result: readable: ow_gate_tile_interaction returns u32'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

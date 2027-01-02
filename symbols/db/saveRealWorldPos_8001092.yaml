@@ -20,7 +20,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205824);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/overworld/new_save_and_pet_state.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 14' --file inbox_farm_old_14.c
     sub_8001092
 - method: difftest
@@ -54,13 +54,13 @@ evidence:
   detail: The function loads the game state pointer through the toolkit at r10 and stores r0 to r4 into
     the SavedRealWorld X, Y, Z, facing and map id fields. It only writes these values and returns.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/overworld/new_save_and_pet_state.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller, sub_80824C8, is documented as running right after sub_8001092 has left
     its values in r1 to r3, which fits a save step used before a later restore.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/overworld/new_save_and_pet_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001092|saveRealWorldPos_8001092' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/data/dat21.s'
@@ -81,7 +81,7 @@ changes:
   what: rename sub_8001092 -> saveRealWorldPos_8001092
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/overworld/new_save_and_pet_state.c
 coverage:
 - story4
 open_questions:

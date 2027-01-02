@@ -34,7 +34,7 @@ evidence:
   detail: The assembly loads HitElement from oAIAttackVars with ldrb, loads a code address from off_80EF200 indexed
     by that byte, then calls it with mov lr, pc and bx r1. This is a jump-table dispatch, as the summary says.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF1EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
     is already a byte offset (0 or 4) rather than a plain index, which is a small detail the summary does not spell
     out but does not contradict.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

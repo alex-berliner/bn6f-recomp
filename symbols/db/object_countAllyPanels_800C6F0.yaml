@@ -35,7 +35,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-205830);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 16' --file inbox_farm_old_16.c
     sub_800C6F0
 - method: difftest
@@ -71,13 +71,13 @@ evidence:
     with the status byte, and builds two counts and two bitmasks from the mismatches and the flag test
     against 0x0F880080.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_updatePanels_800C746 calls it during the per-frame panel update, which fits a count of
     ally or mismatched panels on an object.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800C6F0|object_countAllyPanels_800C6F0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/object.s'
@@ -98,7 +98,7 @@ changes:
   what: rename sub_800C6F0 -> object_countAllyPanels_800C6F0
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/panels.c
 coverage:
 - battle
 - battles1

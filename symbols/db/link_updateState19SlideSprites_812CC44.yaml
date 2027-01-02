@@ -39,13 +39,13 @@ evidence:
     to sprite_setPositionForIdRange3_8119854. At each limit it calls sub_812D934 and sub_812D954 and stores
     the first result at r5+0x30. While the count is not 0, r5+0x26 and the block''s +8 and +0xA are cleared.'
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly stores 0x19 at r5+0x10. It adds 8 to r5+0x2E and calls sprite_setPositionForIdRange3_8119854
     with X equal to 0x30 plus the offset and 0xC0 minus the offset, each clamped at the far end.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CC44' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -53,7 +53,7 @@ evidence:
   detail: At count 0, loc_812CCFE stores 0x20 to r5+0x26 and block+8, and 0xFEDC to block+0xA. The assembly
     is cut after this, so the remaining paths were not checked.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 open_questions:
 - The assembly is cut, so what happens at loc_812CD08 and loc_812CD72 is not shown.
 sources:

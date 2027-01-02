@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/overworld/warps.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c runSetupStepAndClearWorkArea_8005F6C
 - method: difftest
   date: '2026-10-08'
@@ -71,7 +71,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/overworld/warps.c
 coverage:
 - battle
 - battles1

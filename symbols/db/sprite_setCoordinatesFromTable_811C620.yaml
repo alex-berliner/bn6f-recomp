@@ -22,20 +22,20 @@ evidence:
     then sprite_setCoordinates is called. The five table pairs are (0,0), (-128,0), (128,0), (128,0),
     (-128,0). The only caller shown is sub_811C554, which passes its table index.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 times 4 indexes byte_811C640. Two ldrsh loads read the pair, 0x80 is added to both, and the
     results go to sprite_setCoordinates.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C620' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: sub_811C554 calls it last in its sprite setup, passing its table index.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: sprite_initLanOrMegaManInStructEntry_811C554

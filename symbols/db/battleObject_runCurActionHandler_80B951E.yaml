@@ -18,7 +18,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/spoutman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B951E(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -27,14 +27,14 @@ evidence:
     it with mov lr, pc and bx r1. The table entries are the landing, play-animation and column-attack
     handlers.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/spoutman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The per-frame state dispatcher t1_0x9_80B94BC calls it each frame. The callees include battle_landingPhase,
     battle_actionPlayAnimThenNext and battle_runColumnAttackPhase, which are the action handlers it selects
     between.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/spoutman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B951E|battleObject_runCurActionHandler_80B951E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -108,7 +108,7 @@ evidence:
     then: arg(battleObject_runTimedEffectDestroyStep_80B971E, 0) == 24 and (arg(battleObject_runTimedEffectDestroyStep_80B971E,
       1) | 1) == (battleObject_runTimedEffectDestroyStep_80B971E | 1)
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/spoutman_chip.c
 open_questions:
 - The table holds eight handlers but only three are named in the context, so the full action list is unknown.
 sources:

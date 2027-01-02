@@ -68,7 +68,7 @@ def recomp_files():
     for sub in ("game", "gba", "runtime"):
         d = os.path.join(ROOT, "cport", "src", sub)
         if os.path.isdir(d):
-            yield from (os.path.join(d, f) for f in sorted(os.listdir(d)) if f.endswith((".c", ".h")))
+            yield from (os.path.join(d, f) for d, _, fs in sorted(os.walk(d)) for f in sorted(fs) if f.endswith((".c", ".h")))
 
 
 def run(cmd, **kw):

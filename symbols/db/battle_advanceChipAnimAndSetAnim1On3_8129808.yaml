@@ -28,7 +28,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053938);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file inbox_farm_old_5.c
     sub_8129808
 - method: difftest
@@ -62,13 +62,13 @@ evidence:
   detail: Reads the byte at obj+0x1D and passes it to battleObject_advanceChipAnimFrames_812B318. If the returned
     state equals 3, it writes 4 to the object's +3 state byte and calls sprite_setEntityAnimation(1, 0).
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee name battleObject_advanceChipAnimFrames_812B318 describes a per-object frame advance, and sub_81297DC
     dispatches to this function from the same state byte, which fits a per-frame chip animation tick.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129808|battleObject_tickChipAnimState_8129808' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -93,27 +93,27 @@ evidence:
     sub_812B218. cmp r4,#3; then strb 4 to [r5,#3] and bl sprite_setEntityAnimation with r0=1, r1=0. The only referrer,
     battleState_dispatchPhaseHandler_81297DC, selects a handler by the byte at r5+3.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldrb r0, [r5,#0x1d]; bl battleObject_advanceChipAnimFrames_812B318; mov r4, r2; tst r1, r1; beq skips
     the call to sub_812B218. cmp r4, #3; bne exits. Otherwise strb 4 to [r5,#3], then sprite_setEntityAnimation
     with r0=1, r1=0. push {r4,lr} and pop {r4,pc} preserve r4.'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly keeps r2 in r4, calls sub_812B218 only when r1 is nonzero, then compares r4 with 3 before
     storing 4 at r5+3 and calling sprite_setEntityAnimation with 1 and 0.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129808' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The dispatcher reads the byte at r5+3 to pick a handler, so writing 4 there changes the phase.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -192,7 +192,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu.c
 coverage:
 - menus3
 open_questions:

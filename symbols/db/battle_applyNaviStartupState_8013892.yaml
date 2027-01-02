@@ -12,7 +12,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 07c94114; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
   reproduce: git log -1 --format=%h -S'Next sub_8013892(' -- cport/src/game
   result: 07c94114
 - method: caller-analysis
@@ -20,7 +20,7 @@ evidence:
   detail: Its only listed caller is playerObject_init_80172F0, which fits a one-time setup step when a
     player object is initialised.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8013892|battle_applyNaviStartupState_8013892'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -31,13 +31,13 @@ evidence:
     byte 0x06 (starting barrier) is nonzero, and calls ai_clearCounterHitChainFlag when NaviStats byte
     0x21 (keep counter chain) is zero.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The code stores 0x0A into oBattleObject_StaminaDamageCounterDisabler, which matches the stamina
     damage disabler part of the summary.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8013892' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -45,27 +45,27 @@ evidence:
   detail: It reads NaviStats byte 0x06 (the starting barrier stat). If it is nonzero, it calls battle_installBarrier
     with that value and then calls sub_80E0D98 on the AI data at offset 0x60.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It reads NaviStats byte 0x21 (the keep-counter-chain stat). If that byte is zero, it calls ai_clearCounterHitChainFlag,
     which matches the counter chain part of the summary.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Before those steps, it checks GetBattleEffects bits 0x8 and 0x10000 and the byte at 0x0E. Depending
     on those checks it may write a value from sub_8015C2C (constant 0x80) into stat 0x0E. The summary
     does not mention this, so it is an extra detail rather than a contradiction.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller playerObject_init_80172F0 is described as setting up the player navi battle object
     at battle start, which fits a navi startup routine.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
-readable_c: cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
+readable_c: cport/src/game/battle/navi_status.c
 open_questions:
 - The name is a guess from the callees and the stat indices. The meaning of the GetBattleEffects checks
   and the role of sub_80E0D98 are not known from the context.

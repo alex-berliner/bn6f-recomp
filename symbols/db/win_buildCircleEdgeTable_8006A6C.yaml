@@ -30,14 +30,14 @@ evidence:
     for the lines before cy-r and from cy+r up to 0xA0. If cy-r is 160 or more, it fills the whole table
     and the function returns.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/window_effects.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop takes the BIOS square root (svc 8) of radius^2 - dy^2, forms center x plus and minus
     that value, clips both, and stores the halfword with strh into chatboxDiagonalEdgeTable at 8 bytes
     per line, for the upper and mirrored lower line.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/window_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006A6C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: win_buildDiagonalEdgeTable is called for the lines above the circle and for the lines from center
     y + radius to 160. If the circle top is at line 160 or lower, it fills the whole table and returns.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/window_effects.c
 open_questions:
 - The code does not show what the circle is used for on screen. The only listed caller is ow_updateMarkerProj.
 sources:

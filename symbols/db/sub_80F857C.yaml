@@ -23,20 +23,20 @@ evidence:
     the unit is marked unused. A second push {lr} at 0x080F8580 starts code that clears flag 0x40, claims a status
     list slot and updates collision data. Nothing before it branches or falls into it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The first two instructions are push {lr} and pop {pc}. No label sits between them and the code that follows.
     The readable C lifts only 080F857C to the return, marks it as unused dead code, and no caller or referrer is
     listed.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: The first two instructions are push {lr} and pop {pc}. The later push {lr} block has no label of its own
     and no branch to it is shown.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

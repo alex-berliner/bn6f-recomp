@@ -29,7 +29,7 @@ evidence:
   detail: When AttackElement is 0, the assembly sets it to 4, sets CurAnim to 0x12, calls object_setCounterTime
     with 8, plays sound 0x10D and sets StepTimer to 0x1E. This is the windup setup on the first tick.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8C7A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,13 +38,13 @@ evidence:
     with strength 2 and duration 0x1E, then calls sub_80F8E48. This matches the shake and strike launch
     in the summary.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: If the timer is 0 or below after the decrement, the assembly stores 0x18 into HitElement, which
     matches the claim that the attack ends at that point.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 open_questions:
 - The exact attack it belongs to is not known from this context, and the meaning of the 0x18 hit element
   value is not confirmed.

@@ -22,7 +22,7 @@ evidence:
   detail: The assembly is two calls in sequence, bl battle_hoverBobObjectUpdate then bl battle_object_onAction8EndClearExtraVars_8109FA2,
     with no logic between them. The generated C matches this order.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109F96' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: The end cleanup callee is confirmed and clears extra-variable state when action 8 finishes,
     which supports the second half of the meaning.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The 'when an attack state is left' part comes only from the caller battle_attackTimerExpireExit,
     which is probable. The function itself does not show an attack exit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
 open_questions:
 - The exact game event that triggers the exit path is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

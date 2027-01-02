@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: git log -1 --format=%h -S'Next sub_8027618(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: The function clears the word at +0x40 of the work structure in r5, writes 4 to the halfword
     at +2 (the state field), and returns 4 in r0. It does nothing else.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battleObjectStep dispatches on the object's state byte through a 5-entry table. Setting the
     state to 4 is a transition between those states, so the name fits the per-object state machine.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027618|battleObject_enterState4_8027618'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen.c
 open_questions:
 - The meaning of state 4 and of the cleared word at +0x40 is not shown in the context.
 sources:

@@ -51,14 +51,14 @@ evidence:
     table, and tail-calls sub_8001890 with them. That callee is described as blitting a rectangle of BG
     tile ids into a toolkit tile-id block.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Callers such as t3_loadToolkitBgTile10 and chatbox_screenWipeStep load a numbered table entry
     (entry 6 and entry 10 are named in their descriptions) and fill the toolkit BG layers, which matches
     a table-driven blit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803B91C|toolkit_blitBgTileTableEntry_803B91C'
     bn6f | grep -v '// symdb:'
   result: '21 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'

@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
   reproduce: git log -1 --format=%h -S'Next sub_80A89FC(' -- cport/src/game
   result: fec93fb0e
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: ow_dispatchMovingObjectState_80A89DC calls this as the init state of a flying map object, selected
     by the state byte at +8. The init step runs once before the move and free states.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A89FC|ow_initFlyingObjectSpawn_80A89FC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -29,8 +29,8 @@ evidence:
     angle byte, clears the timer at +0x24, sets the state to 4, calls object_updateMovementAngle four
     times, and finishes with ow_stepMovingObjectAndFreeAtEnd_80A8A50.
   refs:
-  - cport/src/game/asm29.c
-readable_c: cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
+readable_c: cport/src/game/overworld/map_objects_story.c
 open_questions:
 - Which specific overworld objects use this flight path, and what the sprite arguments 0x80, 0x1C and
   0x6A refer to, are not in the context.

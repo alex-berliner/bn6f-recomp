@@ -27,7 +27,7 @@ evidence:
   detail: The assembly loops with r5 advancing by 8 and r4 counting to 0x14, so there are 20 slots. A slot is skipped
     when the halfword at +4 is zero, which is the empty-slot test.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142BB6' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s'
 - method: caller-analysis
@@ -35,20 +35,20 @@ evidence:
   detail: After the call to scenarioEffect_isEntryRegistered, beq skips the slot when the zero flag is set. So only
     slots the check accepts go on to be triggered, which matches the C continue on z.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: For an accepted slot, the code stores 4 at byte +6, then calls GetSoulWeaponCursorCameraCoords with the
     slot id, then map_allocObject with type 0x13, then PlaySoundEffect with 0x6D. The summary omits the +6 state
     write, which is worth adding.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller battle_chipLockoutExpiredSetState is described as a per-frame battle tick, which supports the
     tick part of the name.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

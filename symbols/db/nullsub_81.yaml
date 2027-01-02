@@ -23,7 +23,7 @@ evidence:
   detail: The assembly is a single mov pc, lr, so the routine only returns. The readable C shows an empty body with
     a return wrapper, which matches.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_81' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SkyACDCArea/loader.s'
 - method: caller-analysis
@@ -32,7 +32,7 @@ evidence:
     by map number. Entry 81 in that table would be a no-op slot for a map with no special behaviour. This is consistent
     with the stub, but the caller is only probable.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

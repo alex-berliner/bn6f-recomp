@@ -37,20 +37,20 @@ evidence:
     modulo 8 to select a 6-byte entry from a table chosen by byte +4, and adds three jitter values to
     that entry.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The emitter base position at +0x0C, +0x10 and +0x14 is added to the jittered spawn point, which
     is passed to SpawnOverworldMapObject with class 0x20 and param 0x2140001.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: object_storyExplosionUpdate is a per-frame state dispatcher and object_storyExplosionInit runs
     one update step after setup, so this function is the per-frame emitter behaviour of the same story
     explosion object family as sub_80A9858.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9908|owMapObject_explosionEmitterTableSpawn_80A9908'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'

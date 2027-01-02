@@ -31,13 +31,13 @@ evidence:
   detail: ldrb r1, [r5,#8]; ldr r0, [r0,r1] with r0 = jt_811B4C0; mov lr, pc; bx r0; pop {pc}. The listed
     callees are object_initVariantRowSprite, sprite_updateStateDispatch and sub_811B6D8.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads r1 from [r5,#8], reads the word at jt_811B4C0+r1 with no shift, calls it
     through mov lr, pc and bx r0, then returns.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B4AC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: The readable C names the byte at +8 CurState, which supports the current state wording in the
     name.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-002400);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 52' --file inbox_farm_52.c
     battle_spawnAndConfigureNextObject_80CB080
 - method: difftest
@@ -62,7 +62,7 @@ changes:
   what: rename sub_80CB080 -> battle_spawnAndConfigureNextObject_80CB080
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/diveman_attacks.c
 coverage:
 - battle
 - battlesweep

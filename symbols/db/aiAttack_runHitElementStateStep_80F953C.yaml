@@ -27,7 +27,7 @@ evidence:
     word table at off_80F9550, loads the handler address, and calls it with mov lr, pc and bx r1. The
     readable C describes the same flow with four entries.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F953C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,13 +35,13 @@ evidence:
   detail: 'The table has four words at offsets 0, 4, 8 and 12: ai_stepStrike, sub_80F95D4, ai_woodAttackStrikeStep
     and ai_setAttackElementAndDelay. This matches the four-handler description in the existing entry.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80F95D4 writes 8 into HitElement when its timer runs out. Index 8 in this table is ai_woodAttackStrikeStep,
     so the byte really is a hit element state that selects the next step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 open_questions:
 - The meaning of each hit element index value is not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

@@ -10,13 +10,13 @@ evidence:
   detail: The function is identical in shape to navicust_NCP_AirShoes. It passes navi index 0, the constant oNaviStats_UnderShirt,
     and the value 1 to SetCurPETNaviStatsByte.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: applyNavicustPrograms_813C684 dispatches to this handler for each active NaviCust program. navicust_NCP_BodyPack
     also calls it.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_UnderSht' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
@@ -24,7 +24,7 @@ evidence:
   detail: The readable C in the context describes it as a thin adapter that sets the under-shirt stat byte and returns,
     which agrees with the assembly.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -41,7 +41,7 @@ evidence:
   - when: '1'
     then: stores() <= 1
     round: 1
-readable_c: cport/src/game/asm37_0.c
+readable_c: cport/src/game/menu/navicust_programs.c
 open_questions:
 - The game effect of the under-shirt stat byte is not in the context. The code does not show what reads it.
 sources:

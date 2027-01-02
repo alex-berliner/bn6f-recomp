@@ -67,7 +67,7 @@ evidence:
   detail: battle_aiAttackStateDispatch_80EC884 tail-calls this routine as one of the attack state handlers, so it
     is a per-frame step of an AI attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC8A0|aiAttack_chargeAndFireStep_80EC8A0' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -77,14 +77,14 @@ evidence:
     temp attack object and plays a sound. At timer 5 it uses object_getFrontDirection and the panel position to
     call battle_SpawnAndInitObjectType3_80C4FFE, and when the timer reaches 10 it sets the hit element to 4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: With AttackElement at 0, the assembly calls object_setAnimation(9), object_setDefaultCounterTime, zeros
     StepTimer, calls object_setFlag1 with bit 22, builds r4 from ai_getAttackVariant, calls spawn_t1_0x5_tempAttackObject_80B8E30,
     plays 0xAF and stores 4 into AttackElement. This matches the phase 0 description.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC8A0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -93,20 +93,20 @@ evidence:
     and calls battle_SpawnAndInitObjectType3_80C4FFE with AttackBoost2 and Damage plus AttackBoost. This matches
     the projectile spawn at phase 5.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: StepTimer increments on every tick, and when it reaches 0xA the function stores 4 into HitElement. This
     matches the tick counter and the write at the threshold.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The existing entry says the function returns r0 as a branch state of 1, 2 or 4. The assembly shows no
     r0 return value, only pop {r4,r7,pc}, so that interface claim is not supported here. The behaviour above does
     not depend on it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

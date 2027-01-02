@@ -24,7 +24,7 @@ evidence:
   date: '2026-12-15'
   detail: The assembly loads 0xC2 into r0 and calls object_spawnType3, which matches the spawn of object 0xC2.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD91A' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,18 +32,18 @@ evidence:
   detail: The assembly saves the arguments before the spawn and restores them after. It then runs BasicBattleObjectInitialize
     only when the branch condition from the spawn is met, so the initializer runs only on success.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The C tests a returned object pointer for success, but the assembly tests the flags left by the spawn
     with beq. The meaning is the same but the test is on flags, not the pointer.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Both callees are confirmed, which supports the spawn and base initialization described.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

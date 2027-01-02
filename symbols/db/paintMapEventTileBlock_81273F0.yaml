@@ -31,7 +31,7 @@ evidence:
   detail: Written by opencode/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261012-122117);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 30' --file inbox_farm_old_30.c
     paintMapEventTileBlock_81273F0
 - method: difftest
@@ -69,7 +69,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/megaman_status_menu.c
 coverage:
 - menus3
 - story2

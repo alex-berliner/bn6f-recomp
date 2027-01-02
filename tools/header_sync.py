@@ -73,7 +73,7 @@ def scratch_include(header: Path, dest: Path) -> Path:
 def compile_failures(game: Path, inc: Path, jobs: int = 16) -> dict[str, str]:
     """File name -> first error lines, for every file of GAME that does not compile with the include directory INC
     (GBA and -m32 host)."""
-    files = sorted(Path(game).glob("*.c"))
+    files = sorted(Path(game).rglob("*.c"))
     env = dict(os.environ, PATH=f"{Path.home()}/arm13/usr/bin:" + os.environ.get("PATH", ""))
 
     def one(job: tuple[list[str], Path, str]) -> tuple[str, str] | None:

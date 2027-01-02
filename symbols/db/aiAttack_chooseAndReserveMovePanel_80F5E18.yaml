@@ -34,14 +34,14 @@ evidence:
     CurAnim = 4, StepTimer = 3 and HitElement = 4. The dispatcher aiAttack_dispatchElementStep_80F5DD2
     uses HitElement as the handler byte offset.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: After object_canMove, it calls PanelChooseCallback with r2 and r3 taken from an entry of byte_80F5E60
     picked by Alliance. A nonzero r0 is stored with r1 as FuturePanelX and FuturePanelY, then object_reservePanel
     is called.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5E18' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,12 +49,12 @@ evidence:
   detail: The success path sets CANNOT_SLIDE, CurAnim 4, StepTimer 3 and HitElement 4. Both failure branches
     reach loc_80F5E52, which clears HasMoved and calls object_exitAttackState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The dispatcher uses the HitElement value as the byte offset of the next step handler.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 open_questions:
 - The callback is set elsewhere, so the rule it uses to pick a panel is not shown.
 sources:

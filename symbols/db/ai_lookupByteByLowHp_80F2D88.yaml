@@ -22,13 +22,13 @@ evidence:
   detail: 'r1 = MaxHP >> 1 and r2 = HP. ''cmp r1, r2; ble'' skips ''mov r3, #4'' when half of MaxHP is
     less than or equal to HP. ldrb r0, [byte_80F2DA4, r0 + r3] returns the table byte.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r1 is MaxHP shifted right by 1. ble skips the offset when that is less than or equal to HP,
     so 4 is added only when HP is below it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2D88' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: The C gives the same test (half_max_hp > hp), and the table bytes in the assembly match the
     listed values.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 open_questions:
 - What the returned value is used for is not shown.
 sources:

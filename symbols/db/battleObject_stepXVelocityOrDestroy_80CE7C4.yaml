@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp f8202096; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
   reproduce: git log -1 --format=%h -S'Next sub_80CE7C4(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: object_destroyStep_80CE782 is a battle object destruction step that tears down collision data, so this
     routine fits as the per-frame movement or teardown path it uses.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE7C4|battleObject_stepXVelocityOrDestroy_80CE7C4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,7 +27,7 @@ evidence:
   detail: The routine checks object_isCurrentPanelValid. If the panel is invalid, it calls object_clearCollisionRegion,
     sets the destroy state and action 2. Otherwise it adds XVelocity to X and refreshes panel and collision data.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -47,7 +47,7 @@ evidence:
   - when: calls(object_isCurrentPanelValid) == 1 and result(object_isCurrentPanelValid, 0) == 0
     then: after(BattleObject(r5).CurState) == 8
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/golem_fist_and_yoyo.c
 open_questions:
 - The exact call site in object_destroyStep_80CE782 is not shown, so the broader phase that calls this routine is
   unconfirmed.

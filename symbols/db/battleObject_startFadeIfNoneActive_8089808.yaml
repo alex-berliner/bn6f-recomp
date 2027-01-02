@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm23.c, installed by recomp d7d53ba2; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
   reproduce: git log -1 --format=%h -S'Next sub_8089808(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
@@ -20,13 +20,13 @@ evidence:
     running. Otherwise it calls SetScreenFade with arguments 0 and 0x10, calls ai_setAIDataUnk18_8089CB0
     with 5, and writes 0x28 to the object state byte.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is dispatched from battleObject_runUpdateJumpTable_80895A8 as a state handler, which places
     it in the battle object state machine.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089808|battleObject_startFadeIfNoneActive_8089808'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
@@ -36,7 +36,7 @@ evidence:
     compares the active flag with 1, so Z set means a fade is already running. The body therefore runs
     only when no fade is running, which matches the proposed meaning.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089808' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
 - method: caller-analysis
@@ -44,13 +44,13 @@ evidence:
   detail: When the body runs, it calls SetScreenFade with r0=0 and r1=0x10, then ai_setAIDataUnk18_8089CB0
     with r0=5, then strb 0x28 to [r5]. The C rewrite shows the same sequence.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Both paths set r0 to 1 before the return, so the return value is always 1, as the summary says.
   refs:
-  - cport/src/game/asm23.c
-readable_c: cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
+readable_c: cport/src/game/overworld/beast_out_cutscene.c
 open_questions:
 - Whether the fade is in or out, and what AI data unit 0x18 with type 5 does, are not stated in the context.
 sources:

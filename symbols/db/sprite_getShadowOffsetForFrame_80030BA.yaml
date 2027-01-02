@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261020-180724);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/sprite_8002F2C.c
+  - cport/src/game/engine/sprite.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 112' --file leaves_farm_112.c sprite_getShadowOffsetForFrame_80030BA
 - method: difftest
   date: '2026-10-20'
@@ -58,7 +58,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 487cf9c6
   tool: tools/symdoc.py
-readable_c: cport/src/game/sprite_8002F2C.c
+readable_c: cport/src/game/engine/sprite.c
 coverage:
 - battlesweep
 - beastsp

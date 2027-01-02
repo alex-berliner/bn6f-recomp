@@ -33,7 +33,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261011-013438);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 70' --file inbox_farm_70.c npc_doHopMovement_809e8cc
 - method: difftest
   date: '2026-10-11'
@@ -67,8 +67,8 @@ evidence:
     r0 and the adapter set R0 from it; neither function''s contract has r0 as an output (no original caller reads
     it), so both now return nothing. Host object code (gcc -O1, the difftest''s flags) is identical before and after.'
   refs:
-  - cport/src/game/npc.c
-  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
+  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/overworld/npc.c
 - method: difftest
   date: '2026-12-06'
   detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
@@ -93,7 +93,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/npc.c
+readable_c: cport/src/game/overworld/npc.c
 coverage:
 - battle
 - maps
@@ -138,7 +138,7 @@ signature:
   - 'liveness: r2 r5, but through a callee it could not narrow'
   - 'r2: captures: 18 calls, mixed 0xc, 0x83cc160'
   - 'r5: captures: 18 calls, struct eOverworldNPCObject0, eOverworldNPCObject3'
-  - 'r5: readable: npc_doHopMovement(u32 npcObj) in cport/src/game/npc.c'
+  - 'r5: readable: npc_doHopMovement(u32 npcObj) in cport/src/game/overworld/npc.c'
   - 'model minimax/MiniMax-M3: Upper and lower bounds agree; r2 is passed to the secondary-script callee and is
     kept.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

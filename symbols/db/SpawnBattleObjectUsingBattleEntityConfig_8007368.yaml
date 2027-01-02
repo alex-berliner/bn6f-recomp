@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-115919);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/battle/battle_setup.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 26' --file inbox_farm_old_26.c
     SpawnBattleObjectUsingBattleEntityConfig_8007368
 - method: difftest
@@ -71,7 +71,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/battle/battle_setup.c
 coverage:
 - battle
 - battles1

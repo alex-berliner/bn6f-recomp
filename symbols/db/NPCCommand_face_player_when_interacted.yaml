@@ -10,13 +10,13 @@ evidence:
   detail: The routine loads the inverted FACE_PLAYER_WHEN_INTERACTED mask, ANDs it into the NPC flags word at oOverworldNPCObject_UnkFlags_60,
     and stores the result. It then advances the script pointer by 1. That clears the bit rather than setting it.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is dispatched from npc_decrementSecondaryTimer_809ec1c with the other NPC script commands, which suggests
     a script can switch this behavior off for a given NPC.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_face_player_when_interacted' bn6f | grep -v
     '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
@@ -25,7 +25,7 @@ evidence:
   detail: The assembly loads UnkFlags_60 from the NPC object in r5, ANDs it with the complement of the flag constant
     (mov, mvn, and, str), then advances the script pointer in r6 by one. The C does the same with a clear-bit operation.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_face_player_when_interacted' bn6f | grep -v
     '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
@@ -34,14 +34,14 @@ evidence:
   detail: The command takes no arguments, so only the clear and the one-byte advance happen. The meaning depends
     on the flag constant's name, whose definition is not in the context.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The only listed caller is npc_decrementSecondaryTimer_809ec1c, which is confirmed. It fits a script command
     run from the NPC's script context.
   refs:
-  - cport/src/game/npc.c
-readable_c: cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
+readable_c: cport/src/game/overworld/npc_script_commands.c
 open_questions:
 - 'The name may be wrong: The name says the NPC faces the player when interacted with, but the code clears OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED.
   The effect is that the NPC stops facing the player. The inline assembly comment and the C comment disagree on

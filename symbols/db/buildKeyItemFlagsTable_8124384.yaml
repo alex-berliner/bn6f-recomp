@@ -16,7 +16,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c
     buildKeyItemFlagsTable_8124384
 - method: difftest
@@ -58,7 +58,7 @@ changes:
   what: rename sub_8124384 -> buildKeyItemFlagsTable_8124384
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/sub_chip_menu.c
 coverage:
 - battles1
 - fuzz

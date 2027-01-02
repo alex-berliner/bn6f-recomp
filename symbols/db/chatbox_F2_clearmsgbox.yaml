@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261012-161704);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
     glm'' --file inbox_farm_m_glm.c chatbox_F2_clearmsgbox'
 - method: difftest
@@ -61,7 +61,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_actions.c
 coverage:
 - battle
 - battles1

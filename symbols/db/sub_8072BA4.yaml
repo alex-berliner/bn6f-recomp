@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/data.c, installed by recomp 69866550; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: git log -1 --format=%h -S'Next sub_8072BA4(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: The function loads the S2001c04 pointer from the toolkit at oToolkit_S2001c04_Ptr, stores 0x10 at offset
     0x3C, then stores 0 at offset 0x38. It is a short reset routine with no other logic.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: No callers or referrers are listed, so the trigger for the reset is unknown. The two callees have no descriptions,
     so they cannot confirm what the S2001c04 struct holds.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8072BA4|toolkit_resetS2001c04Fields_8072BA4' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/maps/CentralArea/data.s'
@@ -33,26 +33,26 @@ evidence:
   detail: r5 is loaded from [r10 + oToolkit_S2001c04_Ptr]. Then mov r0,#0x10; str r0,[r5,#0x3c] and mov r0,#0; str
     r0,[r5,#0x38]. The assembly and C contain no calls, although sub_8073EE4 and sub_8073EFC are listed as callees.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r5, [r10,#oToolkit_S2001c04_Ptr], then str of 0x10 to [r5,#0x3c] and str of 0 to [r5,#0x38]. The assembly
     has no bl or branch and returns with pop {r4-r7,pc}, so it does not call the two listed callees.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: mov r5, r10; ldr r5, [r5,#oToolkit_S2001c04_Ptr]; str 0x10 to [r5,#0x3c]; str 0 to [r5,#0x38]. The body
     has no bl and returns with pop {r4-r7,pc}.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'ldr r5, [r5,#oToolkit_S2001c04_Ptr]; mov r0, #0x10; str r0, [r5,#0x3c]; mov r0, #0; str r0, [r5,#0x38].
     The body has no bl and ends with pop {r4-r7,pc}, so it calls nothing, although two callees are listed.'
   refs:
-  - cport/src/game/data.c
-readable_c: cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
+readable_c: cport/src/game/overworld/maps_internet.c
 open_questions:
 - The context does not show what the two words control, and no caller was found.
 sources:

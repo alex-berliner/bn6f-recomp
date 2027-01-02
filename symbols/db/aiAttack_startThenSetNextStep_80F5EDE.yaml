@@ -31,13 +31,13 @@ evidence:
     +0x13 go to SubStepIndex and AttackStepIndex. cmp r1,#2 selects 0x20 or 0x14 for strh to HitElement,
     which aiAttack_dispatchElementStep_80F5DD2 uses as a handler table offset.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'AttackElement equal to 0 gates the one-time setup: it stores 4 and animation 0x11, plays sound
     0x10E and calls the alliance params dispatcher.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5EDE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
   detail: A null pointer goes to object_exitAttackState and a zero byte +5 just returns. Otherwise the
     two bytes are copied and HitElement gets 0x20 or 0x14.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller aiAttack_dispatchElementStep_80F5DD2 picks its handler by the HitElement byte offset,
     so writing HitElement selects the next step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

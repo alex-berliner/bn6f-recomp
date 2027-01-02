@@ -33,7 +33,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map
     scripts and 10 more bn6f files)' --file leaves_farm_1.c sub_80342E4
 - method: difftest
@@ -67,14 +67,14 @@ evidence:
   detail: 'The function is a three-instruction thunk: it loads the immediate 8 into r0, stores it as a
     byte to [r5], and returns. It has no other effect, so its purpose is only the state write itself.'
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is ho_jackIn_80341B6, a jack-in step dispatcher that works on a step
     byte. That suggests the byte written is a step or state field, but the caller does not confirm the
     exact meaning of the value 8.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80342E4|battle_setObjectStateByteTo8_80342E4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_0.s'
@@ -83,24 +83,24 @@ evidence:
   detail: 'mov r0, #8 then strb r0, [r5], followed by pop {pc}. The only referrer is ho_jackIn_80341B6,
     described as the jack-in cutscene step dispatcher.'
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r0, #8; strb r0, [r5]; pop {pc}. The only listed referrer is the jack-in cutscene step
     dispatcher ho_jackIn_80341B6.'
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'mov r0, #8 then strb r0, [r5] writes one byte, followed by pop {pc}. ho_jackIn_80341B6 refers
     to this function. The readable C types the target byte as the JumpOffset00 field of S20364C0.'
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The body is only mov r0, #8 and strb r0, [r5] between push {lr} and pop {pc}.'
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80342E4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_0.s'
 - method: caller-analysis
@@ -108,7 +108,7 @@ evidence:
   detail: ho_jackIn_80341B6 refers to it as part of its step dispatch. The context does not show what
     the byte at r5 is.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -187,7 +187,7 @@ changes:
   what: rename sub_80342E4 -> jackIn_setR5ByteTo8_80342E4
   where: bn6f 0d4a41e3
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_0.c
+readable_c: cport/src/game/overworld/jack_in.c
 coverage:
 - maps
 - menus2

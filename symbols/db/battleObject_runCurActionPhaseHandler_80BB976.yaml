@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BB976(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -19,13 +19,13 @@ evidence:
     of four or five handler addresses with it, and calls the selected handler with blx-style call via
     mov lr, pc and bx r1.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: t1_0x16_80BB914 calls it on state 1 of its per-frame dispatcher, so it is the per-frame action
     step of the object state machine.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB976|battleObject_runCurActionPhaseHandler_80BB976'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -35,8 +35,8 @@ evidence:
     and a panel line attack, and a countdown and destroy handler, which fits a dispatcher over action
     phases.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
+readable_c: cport/src/game/battle/chips/chargeman_chip.c
 open_questions:
 - The exact meaning of each table index beyond the named entries is not in the context. The table entry
   at index 4 (sub_80BBAB8) is also unnamed in its own right.

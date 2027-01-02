@@ -23,7 +23,7 @@ evidence:
   detail: The assembly loads r0=0, r1=0x5f and r2=1, then calls SetCurPETNaviStatsByte. The C wrapper uses the same
     values through NAVI_STAT_POEM = 0x5F.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Poem' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -31,12 +31,12 @@ evidence:
   detail: The readable C comment says it turns on a flag in the current PET navi's stats. That agrees with the single
     write, and the flag's meaning is not shown here.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: applyNavicustPrograms_813C684 is the only caller and dispatches to this handler for active programs.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

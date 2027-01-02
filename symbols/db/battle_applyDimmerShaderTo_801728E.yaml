@@ -39,7 +39,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-233358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 22' --file inbox_farm_old_22.c
     battle_applyDimmerShaderTo_801728E
 - method: difftest
@@ -78,7 +78,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801728E.c
+readable_c: cport/src/game/battle/player_states.c
 coverage:
 - battle
 - battles1

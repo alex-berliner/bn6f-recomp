@@ -49,13 +49,13 @@ evidence:
     r5+0x26 and r5+0x2a are first copied into the camera_copyLinkStateToEnd result. With bit 8 set, the
     code calls eStruct200BC30_getJumpOffset00 and branches on its result.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: Result 4 branches to loc_812C590, which calls t4_transitionToTextState1C and joins loc_812C5B6
     (tilemap restore, r5+3=4, SetScreenFade(8, 0x10)). Result 1 returns.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C50C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -63,12 +63,12 @@ evidence:
   detail: Every outcome of the two record checks ends at loc_812C596, so they do not change what happens
     next. That block draws only when r5+3 is 0, then tests IsScreenFadeActive and r5+3 == 4.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: With bit 8 set, eStruct200BC30_getJumpOffset00 returning 0 leads to npc_runDialog41(8).
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 open_questions:
 - The end of the routine (loc_812C5C6 and loc_812C5C8) is cut off, so what the bit 8 path does after the
   getter is not shown.

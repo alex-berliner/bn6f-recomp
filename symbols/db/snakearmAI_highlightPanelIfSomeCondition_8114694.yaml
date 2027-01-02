@@ -40,13 +40,13 @@ evidence:
     r6*r4 and r1 = PanelY. Before each bl highlightPanelIfSomeCondition_8109660, r3 = Alliance eor DirectionFlip
     and r2 = 1.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/snake_arm_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop runs r4 from 0 to 2 with r0 = PanelX + front direction * r4, r1 = PanelY, r2 = 1 and r3 = Alliance
     eor DirectionFlip, then calls highlightPanelIfSomeCondition_8109660.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/snake_arm_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_highlightPanelIfSomeCondition_8114694' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -55,13 +55,13 @@ evidence:
   detail: The callee highlights an offset list around a base panel, only on the grid. The context does not show
     which list these arguments select, so three calls may not mean exactly three panels.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/snake_arm_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller snakearmAI_attack0xa_0x0_81144E8 highlights panels while a timer counts down, which fits this
     use.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/snake_arm_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

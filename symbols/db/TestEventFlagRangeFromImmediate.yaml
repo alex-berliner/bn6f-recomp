@@ -23,7 +23,7 @@ evidence:
   detail: Hand-written readable replacement that reproduces every register and flag the original leaves (callers
     of TestEventFlag branch on Z right after the call).
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/engine/event_flag_ranges.c
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the port's readable version run from the same entry states built from
@@ -76,7 +76,7 @@ changes:
 - date: '2026-12-23'
   what: moved from cport/src/game/event_flags.c to cport/src/game/asm03_0_80299B6.c by tools/layout.py (typed C in the layout's part form; the function's text unchanged)
   tool: tools/layout.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/engine/event_flag_ranges.c
 coverage:
 - battles1
 - fuzz

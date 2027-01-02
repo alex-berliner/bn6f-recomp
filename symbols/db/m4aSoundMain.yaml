@@ -9,13 +9,13 @@ evidence:
   detail: The routine pushes lr, calls SoundMain, pops the saved return address into r0 and returns through it.
     It does no other work, so it is a pure pass-through to the sound engine's per-frame update.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: call_m4aSoundMain is described as the wrapper the VCount interrupt path uses to invoke the m4a per-frame
     update, which matches a once-per-frame sound tick.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'm4aSoundMain' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/libs.s'
 - method: runtime
@@ -31,7 +31,7 @@ evidence:
   - when: '1'
     then: calls(SoundMain) == 1
     round: 1
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/engine/sound_driver.c
 open_questions:
 - The readable C adds a check of the engine ident word and a computed r3 value. Those details come from the lifted
   code and were not cross-checked against the original assembly beyond the trampoline itself.

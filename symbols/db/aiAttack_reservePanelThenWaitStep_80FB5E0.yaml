@@ -28,14 +28,14 @@ evidence:
     follow, then 4 goes to r5+0x10 and r7+0x10. loc_80FB630 writes halfword 0x50 to r7+0x18 and halfword
     0x10 to r7+0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When byte r7+1 is 0 it is set to 4 and object_canMove is called. A blocked object or a 0 result
     from the callback at r7+0x28 leads to the path that writes 0x50 to r7+0x18 and 0x10 to the halfword
     at r7.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB5E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,13 +44,13 @@ evidence:
     and object_setFlag1 with CANNOT_SLIDE are called. CurAnim and the timer at r7+0x10 are both set to
     4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When byte r7+1 is nonzero the halfword at r7+0x10 is decremented, and at 0 or less the halfword
     4 is written to r7.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 open_questions:
 - The meaning of states 4 and 0x10, of the 0x50 value and of the two words in byte_80FB640 is not shown.
   The result of object_reservePanel is not checked.

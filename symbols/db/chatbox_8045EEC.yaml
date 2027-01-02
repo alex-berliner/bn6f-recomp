@@ -24,19 +24,19 @@ evidence:
   detail: 'ldr r1, [r10, #oToolkit_ChatboxPtr] loads the chatbox struct pointer. r2 = 0x4C + (r0 << 2), then ldr
     r0, [r1, r2] is the return value. push and pop cover r1-r7.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: It loads ChatboxPtr through r10, adds 0x4C to r0 shifted left by 2, and loads that word into r0.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8045EEC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: It pushes and pops r1 to r7. The only listed caller is shopBuyMenu_handleDialogChoice.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 open_questions:
 - The context does not show what the words at +0x4C hold, how many there are, or how the caller uses the result.
 sources:

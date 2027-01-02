@@ -24,7 +24,7 @@ evidence:
   detail: The assembly is only `mov pc, lr`, so the routine just returns. The C wrapper calls an empty function
     and then returns to the caller.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_85' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/Undernet/loader.s'
 - method: caller-analysis
@@ -32,7 +32,7 @@ evidence:
   detail: The caller Undernet_UnkFunction_807cfcc picks a handler from a four entry table by map number, and its
     note says every handler is an empty stub in this build. That caller is only marked probable.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 open_questions:
 - What nullsub_85 does; its entry would settle this label.
 sources:

@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
   reproduce: git log -1 --format=%h -S'Next sub_80BEA50(' -- cport/src/game
   result: 524760e34
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battle_actionHandlerByCurAction calls this dispatcher when Param1 is 0, so it runs the per-frame
     phase step for the object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BEA50|battleObject_dispatchCurPhaseHandler_80BEA50'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,8 +28,8 @@ evidence:
     table, and calls it through a register. The table entries are the callees, which are fade, move into
     field, 30 frame wait, countdown spawn, and wait then next action phases.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
+readable_c: cport/src/game/battle/chips/master_cross.c
 open_questions:
 - None of the table handlers' names are confirmed beyond their listed descriptions.
 sources:

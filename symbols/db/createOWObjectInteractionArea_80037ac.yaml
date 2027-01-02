@@ -21,7 +21,7 @@ evidence:
     on 40 calls captured from the original on tools/traces/wander.trace and on random inputs; reviewed and integrated
     by Claude (offset enums, LDS16 for ldrsh).
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_interaction.c
   reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 createOWObjectInteractionArea_80037ac
 
     ./wf farm --model hyper/glm-5.3-flash --snapshots build/repro/snaps createOWObjectInteractionArea_80037ac   #
@@ -86,7 +86,7 @@ changes:
 - date: '2026-12-23'
   what: moved from cport/src/game/ow_objects.c to cport/src/game/asm00_1.c by tools/layout.py (typed C in the layout's part form; the function's text unchanged)
   tool: tools/layout.py
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/overworld/object_interaction.c
 coverage:
 - battle
 - battles1

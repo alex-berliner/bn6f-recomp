@@ -17,7 +17,7 @@ evidence:
   detail: aiAttack_fireNextShot_810EE04 fires one shot of an AI attack, which is where a target panel
     would be needed.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/puffy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810EEDE|aiAttack_pickTargetPanel_810EEDE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -27,7 +27,7 @@ evidence:
     returns that object's panel bytes. When the mask is set, it rolls the RNG and calls sub_8015C94 for
     a random panel placement.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/puffy_ai.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

@@ -32,7 +32,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053933);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file inbox_farm_old_4.c
     sub_8049CBC
 - method: difftest
@@ -66,7 +66,7 @@ evidence:
   detail: Its callers battle_beginSetup and init_battleModule are battle setup routines, which suggests it prepares
     battle block data during setup.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049CBC|battle_copySharedBufferIntoBlock_8049CBC'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -75,7 +75,7 @@ evidence:
   detail: It calls CopyBytes twice to move 0x20-byte blocks from word_2001800 offsets 0x08 and 0x28 into the struct
     at offsets 0x30 and 0x90, then stores the sub_803C132 results at offsets 0x10 and 0x11.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on menus3 (first executed at game frame 10495; null deterministic): return:0: display_io@10497
@@ -94,20 +94,20 @@ evidence:
     r5+0x30 and r5+0x90, and count 0x20. `mov r0, #0x10; mov r1, #0x30; bl list_countEntriesToEndMarker_803C132;
     strb r0, [r5,#0x10]`. `mov r0, #0x11; mov r1, #0x90; bl list_countEntriesToEndMarker_803C132; strb r0, [r5,#0x11]`.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: r7 holds the address word_2001800 itself. The two CopyBytes calls use r7+8 to r5+0x30 and r7+0x28 to r5+0x90,
     each with r2 = 0x20. After list_countEntriesToEndMarker_803C132 with (r0, r1) = (0x10, 0x30), strb r0 to [r5,#0x10].
     After the call with (0x11, 0x90), strb r0 to [r5,#0x11].
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Two CopyBytes calls use sources word_2001800+0x08 and +0x28, destinations r5+0x30 and r5+0x90, and a length
     of 0x20.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049CBC' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -115,7 +115,7 @@ evidence:
   detail: Each count call is followed by a strb of r0, to r5+0x10 and then r5+0x11. The second argument of each
     call matches the offset of a copied block.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -202,7 +202,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/folder_name_scene.c
 coverage:
 - menus3
 open_questions:

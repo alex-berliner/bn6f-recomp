@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: git log -1 --format=%h -S'Next sub_80C2C14(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -19,24 +19,24 @@ evidence:
     with object_checkPanelParameters and object_isValidPanel. When it finds a match it stores the panel
     in oBattleObject_FuturePanelX and oBattleObject_FuturePanelY, which is a target-selection pattern.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: On success it sets Timer2 to 0 and Timer to 0x1E. On failure it sets Timer2 to 0xFF and Timer
     to 0xF. Both paths write CurPhase to 4, so this is a one-shot phase step that hands off to the next
     phase.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_80C2BE6, which is the attack state dispatcher for the same battle
     object, so this fits as one step in that attack sequence.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2C14|aiAttack_pickFuturePanelInFront_80C2C14'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/delta_ray.c
 open_questions:
 - The exact game meaning of the attack (which attack it is) is not shown in the context.
 sources:

@@ -30,7 +30,7 @@ evidence:
   detail: The assembly first checks PhaseInitialized. If it is zero, it sets it to 1, calls PlaySoundEffect with
     0x185, writes CurAnim = 3, and writes 8 to the extra-vars byte at +0x10.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/kettle_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E97A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -39,13 +39,13 @@ evidence:
     r0 is set. When it is set, it writes CurAnim = 4, loads Timer from byte_810E7FC indexed by AIData Version_16,
     and writes 8 to CurPhaseAndPhaseInitialized. The C matches this.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/kettle_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The callees are PlaySoundEffect and sprite_getFrameParameters, both confirmed. The caller battle_objectRunPhaseHandlerTable
     is a per-frame dispatcher, which fits a phase step.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/kettle_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

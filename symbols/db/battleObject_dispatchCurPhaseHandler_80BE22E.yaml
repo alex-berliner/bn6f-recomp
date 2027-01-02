@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
   reproduce: git log -1 --format=%h -S'Next sub_80BE22E(' -- cport/src/game
   result: 524760e34
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battle_dispatchActionPhase is the caller and dispatches the object's current action to a handler.
     This function does the same step for the phase level.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE22E|battleObject_dispatchCurPhaseHandler_80BE22E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,8 +28,8 @@ evidence:
     timed phase, advance one panel, front panel strike, delay and destroy), and calls the selected handler
     with the phase offset in r0.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
+readable_c: cport/src/game/battle/chips/cross_over.c
 open_questions:
 - The table entry sub_80BE282 has no name in the context, so the full set of phase meanings depends on
   the other handlers.

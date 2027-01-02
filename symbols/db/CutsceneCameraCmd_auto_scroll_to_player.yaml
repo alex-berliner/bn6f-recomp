@@ -48,7 +48,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (3 attempt(s), run convert-20261020-101942);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_camera.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 92' --file leaves_farm_92.c CutsceneCameraCmd_auto_scroll_to_player
 - method: difftest
   date: '2026-10-20'
@@ -85,7 +85,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 48ac3277
   tool: tools/symdoc.py
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/cutscene_camera.c
 coverage:
 - battles1
 - beastsp

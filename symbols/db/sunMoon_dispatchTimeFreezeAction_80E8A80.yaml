@@ -26,13 +26,13 @@ evidence:
     holds the four functions listed. sunMoonObject_80E8A60 refers to it. The C comment says symbols/coverage-exclude.tsv
     marks it unreachable.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads CurAction from r5, reads a word at off_80E8A94 plus that value and branches
     to it. The table holds the four named handlers in that order.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8A80' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: sunMoonObject_80E8A60 refers to it and is described as running time freeze begin, middle and
     end steps. The readable C comment says coverage-exclude.tsv marks it unreachable.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 open_questions:
 - The code here does not show which CurAction values the object actually takes.
 sources:

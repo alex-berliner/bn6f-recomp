@@ -42,7 +42,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_8049F20
 - method: difftest
@@ -76,7 +76,7 @@ evidence:
   detail: battle_initOverlayScene_8049EBC calls this function while it sets up the battle overlay scene, so it runs
     as part of scene initialization.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049F20|battle_loadBgTileBlockRange_8049F20' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -85,26 +85,26 @@ evidence:
   detail: The loop calls sub_803B674 once for each index from 0x29 to 0x2C, and sub_803B674 is described as loading
     a 32x32 background tile block by index from a ROM table.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: r4 starts at 0x29, is passed in r0 to the callee, is incremented, and the loop repeats while r4 <= 0x2C
     (ble), so 0x2C is included. The only listed caller is battle_initOverlayScene_8049EBC.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: r4 starts at 0x29, is passed in r0, is incremented, and the loop repeats while r4 <= 0x2C (ble), giving
     four calls. The only listed caller is battle_initOverlayScene_8049EBC.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r4 starts at 0x29, is passed in r0, and the loop repeats while r4 <= 0x2C (signed), so there are four
     calls. The confirmed callee loads a background tile block by index, and the only listed caller is the overlay
     scene init.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049F20' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -112,7 +112,7 @@ evidence:
   detail: Side notes in the entry and C comment need fixing. The comment omits 0x2C, the call is a normal bl and
     not a tail call, and pop {r4-r7,pc} restores r5, so r5 is not an output.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -154,7 +154,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/ereader_scene.c
 coverage:
 - battles2
 - maps

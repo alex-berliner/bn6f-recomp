@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-120932);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c sub_8031420
 - method: difftest
   date: '2026-10-12'
@@ -59,13 +59,13 @@ evidence:
     gets a delta from sub_8030E14 or battle_runTextboxUpdateAndSetStateBit1_8030F04, and applies it with camera_moveByDelta_80310B0.
     The move status is ORed into r12, and the second pass is skipped when the first move returns 1.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its listed caller is checkCollision_8030b6a, the same caller as the sibling two-pass camera routine sub_8031478,
     which suggests a collision-driven camera transition.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031420|camera_edgeScrollTwoPass_8031420' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -74,7 +74,7 @@ evidence:
   detail: The existing description states that the routine drives the camera across a map edge into the adjacent
     map, which matches the two-pass structure and the scroll deltas used.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_0_802F2C8.c
@@ -96,7 +96,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_triggers.c
 coverage:
 - battles1
 - battles2

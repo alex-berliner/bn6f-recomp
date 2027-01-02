@@ -27,13 +27,13 @@ evidence:
     r4 = 0x13C01 and r6 = word oAIAttackVars_Damage. sub_80F10A0 is the listed caller. The C file comment
     marks this function as dead code in Falzar (gregar).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r6 runs from 1 to 5. The column is PanelX plus the front direction times r6, and the row is
     PanelY.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1148' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,13 +41,13 @@ evidence:
   detail: When object_isValidPanel returns 0, the beq goes to the function exit, so the loop stops and
     does not skip ahead.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Each valid panel calls battle_spawnType195Object with r2 from InitFlag, r4 set to 0x13C01 and
     r6 set to the attack Damage.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 open_questions:
 - What the type 195 object does and what the r3 and r4 parameter values mean are not shown.
 sources:

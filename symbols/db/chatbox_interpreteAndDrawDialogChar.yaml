@@ -19,7 +19,7 @@ evidence:
   detail: Its only listed caller is chatbox_onUpdate, so it runs as the chatbox update step that advances the dialog
     text.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_interpreteAndDrawDialogChar' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
@@ -29,13 +29,13 @@ evidence:
     jump table. Lower bytes, including the 0xE4 two-byte prefix, are passed to chatbox_blitGlyph and the cursor
     is advanced.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: A print-speed counter in the chatbox struct gates each character, and a sound effect is played when that
     counter resets. After the loop it redraws the background tiles and the text grid when the box is visible.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -67,7 +67,7 @@ evidence:
       < 0xE4 and calls(PlaySoundEffect) > 0
     then: arg(PlaySoundEffect, 0) == u16(r5 + 0x68)
     round: 2
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox.c
 open_questions:
 - The exact meaning of the bytecode commands and the sound ID are not in the context.
 sources:

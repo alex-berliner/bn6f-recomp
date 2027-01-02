@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_camera.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c ReadCutsceneCameraScriptWord
 - method: difftest
   date: '2026-10-11'
@@ -64,7 +64,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/cutscene_camera.c
 coverage:
 - battle
 - menus2
@@ -96,9 +96,9 @@ signature:
   - 'contract (lifter, refined): may read r0 r1; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1'
   - 'r0: captures: 1 calls, int 0x1'
-  - 'r0: readable: read_script_word_ReadCutsceneCameraScriptWord(u32 offset) in cport/src/game/map_script_cutscene.c'
+  - 'r0: readable: read_script_word_ReadCutsceneCameraScriptWord(u32 offset) in cport/src/game/overworld/cutscene_camera.c'
   - 'r1: captures: 1 calls, rom byte_8081DB4'
-  - 'r1: readable: read_script_word_ReadCutsceneCameraScriptWord(u32 base) in cport/src/game/map_script_cutscene.c'
+  - 'r1: readable: read_script_word_ReadCutsceneCameraScriptWord(u32 base) in cport/src/game/overworld/cutscene_camera.c'
   - 'result: captures at exit: r0 field eOverworldNPCObject0+0x24'
   - 'result: readable: read_script_word_ReadCutsceneCameraScriptWord returns u32'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

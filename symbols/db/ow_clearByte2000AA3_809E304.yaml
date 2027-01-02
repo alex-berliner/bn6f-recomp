@@ -30,13 +30,13 @@ evidence:
   detail: mov r0,#0 falls into loc_809E306, which does strb r0,[eStruct2000aa0,#3] and returns. The known
     callers are initNewGameData_8004DF0 and ow_seatPlayerForBusRide.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The code sets r0 to 0 and falls into loc_809E306, which stores r0 as a byte at eStruct2000aa0
     + 3.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E304' bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm25.s, bn6f/asm/ow_player.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: The callers list shows initNewGameData_8004DF0 (confirmed) and ow_seatPlayerForBusRide (probable).
     The context does not show what the byte stands for.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 open_questions:
 - The code here does not show what the byte at 0x02000AA3 controls.
 sources:

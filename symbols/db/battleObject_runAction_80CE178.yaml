@@ -38,7 +38,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-120932);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c
     sub_80CE178
 - method: difftest
@@ -72,13 +72,13 @@ evidence:
   detail: The routine reads the object's CurAction byte, indexes the two-entry table off_80CE190 and calls
     the chosen handler, then calls object_updateSprite once per frame.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battleObject_spawnEntry_80CE138 hands the object off to its update state, and t3_0x4e_80CE118
     dispatches on a state byte in the same way, so this is the per-frame driver for the object's actions.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE178|battleObject_runAction_80CE178'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -99,7 +99,7 @@ changes:
   what: rename sub_80CE178 -> battleObject_runAction_80CE178
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/roll_heal_and_throws.c
 coverage:
 - story9
 related:
@@ -136,9 +136,9 @@ signature:
   - 'contract (lifter, refined): may read r2 r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r2: captures: 40 calls, mixed 0x2036778, 0xffec0000'
-  - 'r2: readable: run_action_then_update_sprite(u32 context) in cport/src/game/asm31_80C6CE4.c'
+  - 'r2: readable: run_action_then_update_sprite(u32 context) in cport/src/game/battle/objects/roll_heal_and_throws.c'
   - 'r5: captures: 40 calls, struct eT3BattleObject1'
-  - 'r5: readable: run_action_then_update_sprite(u32 object) in cport/src/game/asm31_80C6CE4.c'
+  - 'r5: readable: run_action_then_update_sprite(u32 object) in cport/src/game/battle/objects/roll_heal_and_throws.c'
   - 'model minimax/MiniMax-M3: Dispatches on self->CurAction via a jump table; captured calls pass r2,
     so it''s an input even though the dispatcher only reads r5.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run

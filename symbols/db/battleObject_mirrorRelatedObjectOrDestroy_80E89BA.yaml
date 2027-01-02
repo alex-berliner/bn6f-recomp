@@ -32,13 +32,13 @@ evidence:
     to sprite_setAlpha. cmp of the related object's CurAction with this Param2; beq returns. Otherwise
     str 0 to [ExtraVars] if nonzero, then str CUR_STATE_DESTROY to the state word.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: bne after battle_isBattleOver goes straight to loc_80E8A1A. The other path does the ldmia/stmia
     copy at +0x34, merges flag bit 0x02, and copies palette, sprite settings, DirectionFlip and alpha.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E89BA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,14 +46,14 @@ evidence:
   detail: It returns early only if the related CurAction equals Param2. Otherwise it falls into the clear
     of [ExtraVars] and the store of CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The battle_isBattleOver description says 0 means the battle should end. That conflicts with
     the older wording 'destroys when the battle is over', so the meaning is stated by return value and
     that callee's polarity should be rechecked.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 open_questions:
 - The description of battle_isBattleOver says 0 means the battle should end, which does not fit this branch,
   so its return polarity needs checking. loc_8002F02 has no description.

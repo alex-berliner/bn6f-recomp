@@ -15,13 +15,13 @@ evidence:
   detail: The movement flag byte is used as an offset into a two-entry word table at off_809EB14. Entry 0 is npc_inChatbox_curAction_init_809EB20
     and entry 4 is npc_inChatbox_curAction_waitClose_809EBBC. The selected handler is then called with bx r7.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: npc_inChatbox_809EADA is the per-frame update for NPCs in the chatbox state. It calls this dispatcher
     and then refreshes the sprite and interaction areas, so this is the action step of that state.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_inChatbox_curAction_809EB04' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: runtime
@@ -48,7 +48,7 @@ evidence:
     then: calls(npc_inChatbox_curAction_waitClose_809EBBC) == 1 and calls(npc_inChatbox_curAction_init_809EB20)
       == 0
     round: 2
-readable_c: cport/src/game/npc.c
+readable_c: cport/src/game/overworld/npc.c
 open_questions:
 - Which code sets the movement flag to 4 for the chatbox state, and what the NPC does once the wait-for-close handler
   lets it go.

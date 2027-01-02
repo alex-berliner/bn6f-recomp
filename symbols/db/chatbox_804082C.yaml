@@ -14,7 +14,7 @@ evidence:
   detail: Both callers are chatbox_interpreteAndDrawDialogChar variants, so this runs as part of the per-dialogue
     draw step.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804082C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
@@ -23,7 +23,7 @@ evidence:
     a table indexed by the sub state, copies 0x80 bytes to VRAM at 0x6017F00, advances the table index (with 0xFF
     as the end marker), and queues an OAM entry with attribute bits 0x40000000 and 0xE3F8.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -60,7 +60,7 @@ evidence:
     then: arg(QueueEightWordAlignedGFXTransfer, 1) >= 0x06000000 and arg(QueueEightWordAlignedGFXTransfer, 1) <
       0x06018000
     round: 2
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox.c
 open_questions:
 - What the 0x20 mask bit represents, and what the sub state values select (which mugshot or expression).
 sources:

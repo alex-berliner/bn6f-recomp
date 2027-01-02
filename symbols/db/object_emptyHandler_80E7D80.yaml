@@ -23,12 +23,12 @@ evidence:
   date: '2026-12-22'
   detail: The whole body is push {lr} and pop {pc}. object_runActionHandler refers to it.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is only push {lr} and pop {pc}, and there are no callees.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7D80' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: object_runActionHandler, which dispatches through a jump table, refers to it. This supports
     calling it an empty handler.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 open_questions:
 - The context does not show which table slot or action leads to it.
 sources:

@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-120932);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c sub_81254FC
 - method: difftest
   date: '2026-10-12'
@@ -54,12 +54,12 @@ evidence:
   detail: The function calls renderTextGfx_8045F8C five times with the same font buffer, glyph width, row count
     and palette. Only the glyph source and the VRAM destination change, at 0x400-byte steps from 0x6009000.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_init_8124B5C calls it during battle scene setup, which fits drawing fixed UI text once at startup.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81254FC|battle_drawLabelTextStrips_81254FC' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -84,7 +84,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/library_menu.c
 coverage:
 - maps
 - story2

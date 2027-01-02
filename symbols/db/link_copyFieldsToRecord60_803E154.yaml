@@ -26,13 +26,13 @@ evidence:
     r0, #0x60 then strh r0, [r5] writes the first halfword, and r0 is still 0x60 at return. ho_803E114,
     which dispatches on eLinkState, refers to this function.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C and the assembly show the same four copies with these offsets and widths, then strh of
     0x60 at offset 0, with r0 left as 0x60.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E154' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The only referrer, ho_803E114, is a hypothesis that describes a dispatch on the link state.
     This is weak support for the link_ prefix.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp 5927848f; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_spout_tomahawk_tengu.c
   reproduce: git log -1 --format=%h -S'Next sub_80F1558(' -- cport/src/game
   result: 5927848f
 - method: caller-analysis
@@ -22,7 +22,7 @@ evidence:
   detail: ai_dispatchAttackStep_80F153C is the AI attack step dispatcher that jumps to a start-attack or wait-for-attack-end
     handler, so this function is one of those phase handlers.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_spout_tomahawk_tengu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1558|aiAttack_castAttackOnTimerStep_80F1558' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -33,12 +33,12 @@ evidence:
     object at the panel position with the damage value, and spawns a type-0 effect object at the object position
     with the facing in bits 8 and up.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_spout_tomahawk_tengu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It plays sound effect 0x2E plus 0xFF and then writes 4 to HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_spout_tomahawk_tengu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -62,7 +62,7 @@ evidence:
     then: calls(object_spawnCollisionRegion) + calls(object_spawnType3) + calls(object_spawnType4) + calls(spawn_t1_0x5_tempAttackObject_80B8E30)
       + calls(object_spawnDimmingCollisionRegion) >= 1
     round: 1
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/ai/form_attacks_spout_tomahawk_tengu.c
 open_questions:
 - The meaning of animation IDs 0x13 and 0x14 and of effect parameter 0x2A is not known from this context.
 sources:

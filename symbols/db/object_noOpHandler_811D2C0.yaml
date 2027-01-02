@@ -28,12 +28,12 @@ evidence:
   detail: The whole body is push {lr} / pop {pc}. objectDispatch refers to it beside sub_811D1DC, sub_811D20C
     and sub_811D248, selected by the byte at [r5,#9].
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/emotion_scene_sprites.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is only push {lr} then pop {pc}, and the C body is empty.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/emotion_scene_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D2C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: The caller entry for objectDispatch (probable) names sub_811D2C0 among the four handlers selected
     by the byte at r5+9.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/emotion_scene_sprites.c
 open_questions:
 - The context does not show which value of [r5,#9] selects it or what that state stands for.
 sources:

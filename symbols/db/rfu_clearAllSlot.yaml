@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_requests.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c rfu_clearAllSlot
 - method: difftest
   date: '2026-10-12'
@@ -61,7 +61,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/net/wireless/rfu_requests.c
 coverage:
 - battle
 - battles1

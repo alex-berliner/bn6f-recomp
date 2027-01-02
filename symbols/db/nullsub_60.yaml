@@ -23,7 +23,7 @@ evidence:
   detail: The assembly is a single mov pc, lr, so the routine has no effect. The C wrapper only calls an empty helper
     and returns.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/camera.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_60' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -31,7 +31,7 @@ evidence:
   detail: camera_callModeHandler dispatches per-mode update routines, so this stub is probably the update for a
     camera mode that needs none. The context does not show which mode uses it.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/camera.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

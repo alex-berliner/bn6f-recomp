@@ -29,13 +29,13 @@ evidence:
     it. The pointer at r1+0x40 is reloaded, incremented by 1 and stored back. The only referrer is mplayCommandHandlerTable_81C06C0,
     the table of track command handlers.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads the pointer at r1+0x40, reads one byte and stores it at r1+0x26. It then
     reloads the pointer, adds 1 and stores it back.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FE4C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
     reading r1 as a track and 0x40 as its script pointer. The context does not show what the field at
     0x26 means.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 open_questions:
 - The context does not show what track byte +0x26 controls or which command byte selects this handler.
 sources:

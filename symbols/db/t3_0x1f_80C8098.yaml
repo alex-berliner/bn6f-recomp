@@ -12,7 +12,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223249);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c t3_0x1f_80C8098
 - method: difftest
   date: '2026-10-11'
@@ -49,7 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/blastman_attacks.c
 coverage:
 - battlesweep
 - story7
@@ -85,7 +85,7 @@ signature:
   - 'liveness: r5 r8, but through a callee it could not narrow'
   - 'r4: captures: 40 calls, int 0x19'
   - 'r5: captures: 40 calls, struct eT3BattleObject2'
-  - 'r5: readable: dispatch_object_state_t3_0x1f_80C8098(u32 object) in cport/src/game/asm31_80C6CE4.c'
+  - 'r5: readable: dispatch_object_state_t3_0x1f_80C8098(u32 object) in cport/src/game/battle/objects/blastman_attacks.c'
   - 'r7: captures: 40 calls, ram eT3BattleObject2_LinkedList_Prev'
   - 'r8: captures: 40 calls, struct eCollisionData1'
   - 'model minimax/MiniMax-M3: r4/r7/r8 only appear in the captured-call liveness from sibling callee t3 routines;

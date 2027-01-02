@@ -19,7 +19,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
   reproduce: git log -1 --format=%h -S'Next sub_80BE174(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
@@ -27,12 +27,12 @@ evidence:
   detail: The code is the same table dispatch as sub_80BDEC0, indexing CurPhase into a two-entry table (sub_80BE190
     and sub_80BE1DC) and branching to the selected handler.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_dispatchActionPhase calls it, and one of its two handlers is sub_80BE190, the attack wind-up phase.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE174|battleObject_dispatchAttackPhaseTable_80BE174'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -41,27 +41,27 @@ evidence:
   detail: It loads CurPhase into r0, reads the word at off_80BE188 + r0 and calls it with bx. The table holds battleObject_runAttackWindupPhase_80BE190
     and battleObject_holdDimmingRegionPhase_80BE1DC. battle_dispatchActionPhase refers to this function.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r0,[r5,#oBattleObject_CurPhase], ldr r1,[r1,r0] from off_80BE188, then mov lr,pc and bx r1. There
     is no range check. off_80BE188 holds battleObject_runAttackWindupPhase_80BE190 and battleObject_holdDimmingRegionPhase_80BE1DC.
     battle_dispatchActionPhase refers to this routine.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'ldrb r0, [r5,#oBattleObject_CurPhase]; ldr r1, [r1,r0] with r1 = off_80BE188; then mov lr, pc; bx r1.
     There is no bounds check. off_80BE188 holds two words: battleObject_runAttackWindupPhase_80BE190+1 and battleObject_holdDimmingRegionPhase_80BE1DC+1.
     battle_dispatchActionPhase refers to this function.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The code loads CurPhase with ldrb, reads the word at off_80BE188 plus that offset, and calls it with mov
     lr, pc and bx r1. There is no bounds check.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE174' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -69,7 +69,7 @@ evidence:
   detail: The table holds exactly the wind-up handler and then the dimming region hold handler. battle_dispatchActionPhase
     refers to this dispatcher.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -88,7 +88,7 @@ evidence:
     then: calls(battleObject_holdDimmingRegionPhase_80BE1DC) == 1 and calls(battleObject_runAttackWindupPhase_80BE190)
       == 0
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/cross_over.c
 open_questions:
 - The context does not show which object or action this two-phase sequence belongs to.
 sources:

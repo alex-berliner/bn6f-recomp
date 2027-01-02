@@ -23,7 +23,7 @@ evidence:
   detail: The assembly is only `mov pc, lr`, so the routine just returns. The C wrapper calls an empty function
     and then returns to the caller.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_66' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/AquariumComp/loader.s'
 - method: caller-analysis
@@ -31,7 +31,7 @@ evidence:
   detail: The caller AquariumComp_UnkFunction_8067d1c dispatches to one of its table entries by map number, and
     its note says every entry is an empty stub.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 open_questions:
 - What nullsub_66 does; its entry would settle this label.
 sources:

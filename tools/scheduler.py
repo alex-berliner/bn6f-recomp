@@ -223,7 +223,7 @@ def resolve(expr: str, fn_text: str, params: str, depth: int = 0) -> tuple[str, 
 
 @functools.lru_cache(None)
 def game_text() -> str:
-    return "\n".join(cformat.read(p) for p in sorted((ROOT / "cport/src/game").glob("*.c")))
+    return "\n".join(cformat.read(p) for p in sorted((ROOT / "cport/src/game").rglob("*.c")))
 
 
 @functools.lru_cache(None)

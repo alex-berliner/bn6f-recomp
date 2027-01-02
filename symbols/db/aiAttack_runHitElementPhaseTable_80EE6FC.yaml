@@ -22,7 +22,7 @@ evidence:
   detail: The assembly loads HitElement with ldrb from the AI attack vars (r7), loads the handler address from off_80EE710
     indexed by that byte, and calls it with blx-style bx after setting lr. This is a table dispatch by hit element.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE6FC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,14 +30,14 @@ evidence:
   detail: The table holds sub_80EE71C at offset 0, sub_80EE748 at offset 4 and sub_80EE7A0 at offset 8. These are
     the three handlers the summary lists, so the three-entry table description is correct.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: 'The readable C reaches the same result: it reads HitElement, looks up the handler address, and calls
     it with the offset in r0 and the handler in r1. The caller chain adds no contradiction, though nullsub_105 as
     the only caller is weakly supported.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

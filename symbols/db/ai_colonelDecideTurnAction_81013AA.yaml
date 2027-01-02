@@ -22,7 +22,7 @@ evidence:
   detail: ai_callStateStepHandler dispatches to this handler from the AI script table, so it is a per-step
     AI state handler for the Colonel.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81013AA|ai_colonelDecideTurnAction_81013AA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -32,7 +32,7 @@ evidence:
     and starts different attack setups (ai_initColonelPanelAttack, ai_colonelQueueRandomPanelAttack, ai_initColonelAttack)
     depending on those counters.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

@@ -27,7 +27,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-095723);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 6' --file
     inbox_farm_old_6.c sub_80FD6F4
 - method: difftest
@@ -61,7 +61,7 @@ evidence:
   detail: sub_80FD5AE dispatches to this as one of the AI attack handlers, and it calls object_exitAttackState,
     which is the exit point for an attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD6F4|aiAttack_runDurationThenExit_80FD6F4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -71,7 +71,7 @@ evidence:
     count the timer down, and when it reaches zero the function clears the object's current animation
     and calls object_exitAttackState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -89,7 +89,7 @@ changes:
   what: rename sub_80FD6F4 -> aiAttack_runDurationThenExit_80FD6F4
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/blastman_ai.c
 coverage:
 - battlesweep
 - story7

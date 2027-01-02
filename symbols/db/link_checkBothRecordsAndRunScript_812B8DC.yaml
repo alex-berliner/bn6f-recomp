@@ -31,13 +31,13 @@ evidence:
     8 and is halved once per record and once more per 0x4321 match, so it reaches 0 only if both match.
     Each match also stores the record''s halfword +8 to r5+0x34.'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Mode 4 calls link_setStateFields and mode 1 exits. A clear bit 0x10 runs camera_dispatchEndStateStep_812C0CC,
     a set bit 8 exits, and a result of -1 from sub_81323B0 exits.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B8DC' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -46,14 +46,14 @@ evidence:
     against eLinkState+0xA. The counter in r3 reaches 0 only if both records also hold 0x4321 at +0xA,
     and each such record copies its +8 halfword to r5+0x34.'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: On success it writes r5+3=8 and r5+2=4, clears r5+0x38, r5+0x3C and r5+0x26, runs script 0x32
     or 0x35, and zero fills 0x800 bytes at unk_2033C00. sub_812B80C lists this function in its handler
     table.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 open_questions:
 - The context does not show what the record fields, the 0x4321 marker or scripts 0x32 and 0x35 stand for.
 sources:

@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
   reproduce: git log -1 --format=%h -S'Next sub_80C1466(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -29,14 +29,14 @@ evidence:
     has bits 0x80110C00 set, or if time stop is active. Otherwise it calls UpdateBattleObjectSprite and
     returns 1.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Five callers, including battle_linkedDefeatCountdownStep and battle_updateFallIntoHole, are
     object update steps that run on linked or related objects, which fits a helper that gates sprite updates
     on the related object's state.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1466|battle_updateSpriteIfRelatedActive_80C1466'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
@@ -75,7 +75,7 @@ evidence:
   - when: '1'
     then: out(r0) == calls(UpdateBattleObjectSprite)
     round: 3
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/earth_dragon.c
 open_questions:
 - Exactly which collision flags 0x80110C00 represent in game terms.
 sources:

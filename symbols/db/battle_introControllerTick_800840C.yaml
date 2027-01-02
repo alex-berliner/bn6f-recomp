@@ -20,7 +20,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261012-121941);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 28' --file inbox_farm_old_28.c
     sub_800840C
 - method: difftest
@@ -55,7 +55,7 @@ evidence:
   detail: Called from battle_runMainStep_800801C, the per-frame main battle step dispatcher, so it runs as one step
     of the battle loop.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800840C|battle_introControllerTick_800840C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -65,7 +65,7 @@ evidence:
     starts a timer once, then passes battle_findPlayer(0) and battle_findPlayer(1) to sub_8015A38 before writing
     4 to the object.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_1_800801C.c
@@ -91,7 +91,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1_800801C.c
+readable_c: cport/src/game/battle/battle_phases.c
 coverage:
 - battle
 - battles1

@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261010-223922);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/corn_shot_and_vulcan.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 38' --file inbox_farm_38.c battle_object_dispatchPhaseHandler_80C6A34
 - method: difftest
   date: '2026-10-10'
@@ -65,7 +65,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/corn_shot_and_vulcan.c
 coverage:
 - battles1
 - battles2
@@ -108,7 +108,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 16 calls, struct eT3BattleObject0, eT3BattleObject1'
-  - 'r5: readable: battle_object_phase_update(u32 battle_obj) in cport/src/game/asm31.c'
+  - 'r5: readable: battle_object_phase_update(u32 battle_obj) in cport/src/game/battle/objects/corn_shot_and_vulcan.c'
   - 'model minimax/MiniMax-M3: Only r5 is in the bounds and is read; dispatch via jump table on self''s CurPhase.'
   - 'disagreement: r5: BattleObject *, captures pointed at T1BattleObject'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

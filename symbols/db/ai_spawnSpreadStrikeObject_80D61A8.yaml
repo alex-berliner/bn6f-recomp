@@ -25,7 +25,7 @@ evidence:
     PanelX, PanelY and Element. It also stores r6 and r7 into the damage word and ExtraVars, which the
     C shows as spawned.r6 and spawned.r7.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D61A8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -33,13 +33,13 @@ evidence:
   detail: The assembly stores the parent (r5) into RelatedObject1Ptr and copies the parent's AllianceAndDirectionFlip
     with ldrh and strh. This matches the C line that copies allianceAndFlip from parent->AllianceAndDirectionFlip.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The assembly ORs 0x10 into the new object's header Flags, which the C shows as SPAWNED_OBJECT_FLAG_sub_80D61A8.
     If the spawn returns no object, the function returns without changes, which matches the beq branch.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 open_questions:
 - The meaning of the 0x87 object type and of the flag bit 0x10 is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

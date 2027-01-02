@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-115748);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_interaction.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 92' --file inbox_farm_92.c
     sub_8003694
 - method: difftest
@@ -60,13 +60,13 @@ evidence:
     object position, applies a screen centre offset, and clips the result against fixed viewport bounds
     to set a visible flag.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_interaction.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Four callers project a world point to screen before drawing or scrolling, including bg_scrollToProjectedPos
     and ow_updateMarkerProj, which matches the projection role.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_interaction.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8003694|cameraProjectObject_8003694' bn6f
     | grep -v '// symdb:'
   result: '8 lines in 3 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
@@ -87,7 +87,7 @@ changes:
   what: rename sub_8003694 -> cameraProjectObject_8003694
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/overworld/object_interaction.c
 coverage:
 - maps
 - story5

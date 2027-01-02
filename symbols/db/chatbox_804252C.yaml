@@ -24,13 +24,13 @@ evidence:
   detail: 'ldrb r7,[r4,#2]; ldrb r0,[r4,#3]; lsl #8; orr builds a little-endian amount. add r1,r0,r7 after GetMaxAndCurHPForCurPETNavi_80010D4,
     then bl pet_clampNaviStatToCap_80010EC with r0 = navi, then add r4,#4 and mov r0,#0.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r7 is built from byte 2 (low) and byte 3 (high), then added to the first value returned by GetMaxAndCurHPForCurPETNavi_80010D4,
     which the readable C names cur_hp.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804252C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: 'The sum goes to pet_clampNaviStatToCap_80010EC for the current navi, which clamps stat 0x40 to the cap
     in stat 0x42 and stores it. The function then does add r4, #4 and returns 0.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 open_questions: []
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

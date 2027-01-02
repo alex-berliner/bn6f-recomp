@@ -36,7 +36,7 @@ the original.
 - **Original:** a command number above the table reads past it and jumps to whatever is there.
 - **Meant:** no script has such a number.
 - **C:** ignores the command (since its conversion).
-- **Show:** `grep -n 'out-of-range opcodes would read past' cport/src/game/chatbox.c`
+- **Show:** `grep -n 'out-of-range opcodes would read past' cport/src/game/text/chatbox_commands.c`
 
 ### 4. Rock on the field: `battle_spawnRockObject_80D2430`
 - **Original:** reads the new rock's old flags with `ldrb r2,[r1]`, where r1 is the panel column (1 to 6). That is an
@@ -351,6 +351,16 @@ the original.
 - **Seen:** route `scn_r4_boss1`: the charge effect is gone from frame 29015 on, in the original it stays.
 - **Show:** `grep -n -A62 '^battle_applyNaviStartupState_8013892:' bn6f/asm/asm00_2.s`
 
+### 100. Flip decided by a register that was never set: `object_setupVariantSprite`
+- **Original:** the sprite of kind 4 comes in from the left or from the right (`Param3` picks the start and the direction). At the end
+  it is flipped if r6 is not zero, but the function never sets r6. It holds what the caller of `entity_runAllUpdateHandlers_80465BC`
+  left in r12.
+- **Meant:** flip the one from the right. `sprite_initSidedVariantSprite_811D2F8`, the same function for the other sprites with two
+  sides, loads r6 from `Param3` and ends with the same test.
+- **C:** flips when `Param3` is not zero. The repaired original tests r2, which still holds the side.
+- **Seen:** can show in any route that puts up a kind 4 sprite, as a mirrored picture.
+- **Show:** `grep -n -A62 '^object_setupVariantSprite:' bn6f/asm/asm32.s`
+
 ## Open
 Nothing at the moment.
 
@@ -360,10 +370,20 @@ Nothing at the moment.
   (`3e04 51aa`), the port an instruction of its own (`e581e000`). The scenario was wrong, not the game: the steps are
   taken out of `scn_u3_actors`.
 
+### 101. A button read through a register that the attack has changed: `battle_runPwrAtkStep`
+- **Original:** in a power attack it runs the step of the frame and then looks at `oAIData_JoypadPressed` through r4, which its caller
+  set to the AI data. In the last step the attack itself runs, and several attacks change r4 and do not put it back (DollThunder sets
+  it to 0x29 or 0x1906), so the button comes from another address, often in the BIOS.
+- **Meant:** remember a press of A of the navi that attacks; it lets the next chip follow at once.
+- **C:** reads the button from the AI data of the object. The repaired original does the same.
+- **Seen:** can show in a route only if A is pressed (or the wrong address has bit 0 set) in the one frame in which such an attack
+  changes r4, as a chip that follows or not.
+- **Show:** `grep -A34 '^battle_runPwrAtkStep:' bn6f/asm/asm31.s; grep -A12 '^dollThunderAttack_init_80EE0DC:' bn6f/asm/asm31.s`
+
 ## Strange, but well defined: kept
 These follow a fixed rule on every console, so they are part of how the game plays.
 - `battle_chipSelectWaitButtonThenBranch_802C280` ends with a branch to another function's `pop {r6,pc}` when there is new virus
   data to show. That also leaves its caller, `battle_chipSelectStep_802BDC0`, which then draws no meter blocks and pushes no
-  sound request in that frame. `run_chip_select_step` (asm03_0_80299B6.c) does the same with a return value.
-- `search_player_actor` (asm00_2.c) tests the same first slot on every pass.
-- `count_matching_entries` (asm03_2.c) goes on with the new count in place of the searched ID.
+  sound request in that frame. `run_chip_select_step` (battle/chip_select_list_screen.c) does the same with a return value.
+- `search_player_actor` (battle/object_status.c) tests the same first slot on every pass.
+- `count_matching_entries` (menu/chip_trader.c) goes on with the new count in place of the searched ID.

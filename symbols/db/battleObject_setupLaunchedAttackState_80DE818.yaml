@@ -29,7 +29,7 @@ evidence:
   detail: The table lookup uses Alliance XOR DirectionFlip and Param1 and Param2. Its results are written
     to Timer (shifted left by 8) and Timer2, which matches the timer setup in the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE818' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,14 +37,14 @@ evidence:
   detail: object_getFrontDirection's result is multiplied by a constant and stored in ExtraVars, and 0x300000
     is stored in the next word. These are the velocity-like values the summary describes.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The code then calls sprite and collision setup, sets CurStateActionPhaseAndPhaseInitialized
     to CUR_STATE_UPDATE, and calls battleObject_refreshCollisionAndHighlight_80DE8C0. The sound effect
     is played before the state change.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
 open_questions:
 - The specific attack that this setup belongs to is not shown. The name describes the setup steps but
   not which move it is. The meaning of the table at off_80DE888 is unknown.

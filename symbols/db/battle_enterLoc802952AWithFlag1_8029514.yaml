@@ -27,7 +27,7 @@ evidence:
   detail: 'The assembly does push {r4-r7,lr}, sub sp #0x20, mov r7 sp, stores 1 at [r7,#0x1c] and then
     does b loc_802952A. It does nothing else.'
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029514' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: battle_processSelectedChip calls it. The context does not show enough of loc_802952A to say
     what the flag changes.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 open_questions:
 - The body of loc_802952A is not shown, so what the flag at +0x1C selects and what the shared code does
   are unknown.

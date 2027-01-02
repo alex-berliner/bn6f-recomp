@@ -30,7 +30,7 @@ evidence:
   detail: It is called from eStruct200BC30_dispatchStateHandler_801FEEE, a state-machine dispatcher, so
     it is one step of a link state machine that runs each frame.
   refs:
-  - cport/src/game/asm01.c
+  - cport/src/game/net/link_packets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801FF18|battle_exchangeLinkPackets_801FF18'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm01.s'
@@ -40,14 +40,14 @@ evidence:
     and copies their fields into BattleState and the transfer buffers. It then fills the outgoing packet
     at eStruct2036780 with the joypad held value, the state flags and the link slot state.
   refs:
-  - cport/src/game/asm01.c
+  - cport/src/game/net/link_packets.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: When the link-pending bit is set and net_isLinkConnected_803EA2C returns 0, it sends the next
     word of dword_203CBE0 and counts down. This matches the no-link loopback described in the existing
     summary.
   refs:
-  - cport/src/game/asm01.c
+  - cport/src/game/net/link_packets.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 6)
 related:

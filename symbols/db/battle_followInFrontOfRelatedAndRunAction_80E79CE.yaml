@@ -27,14 +27,14 @@ evidence:
     and alpha are copied from RelatedObject1. off_80E7A48 is indexed by CurAction and holds battle_checkRelatedAction
     and battleObject_timedDestroyActionTick_80E7A66. loc_80E7A3C stores CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: After the battle over test, the code calls battle_spawnInFrontOfRelated, whose probable entry
     says it places the object 16 px toward its facing from RelatedObject1. It then copies flag bit 0x02
     and the sprite attributes from RelatedObject1.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E79CE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,13 +42,13 @@ evidence:
   detail: CurAction is used as a byte offset into off_80E7A48, which holds battle_checkRelatedAction and
     battleObject_timedDestroyActionTick_80E7A66.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The context text for battle_isBattleOver says 0 means the battle should end. That reads as the
     opposite polarity to its name and to this destroy branch, so that callee entry is worth checking.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 open_questions:
 - The context does not show what visual effect this object represents.
 sources:

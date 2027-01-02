@@ -38,13 +38,13 @@ evidence:
     and sub_812D954. cmp of r5+0x2A with r5+0x2C, then tst: only when both are 0 does it take the 0x28,
     script 0x3C and 0xFEDC path. That path also clears r5+0x14, r5+0x26, r5+3 and camera +8.'
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The result of sub_803DD60 picks the store order of the two halfwords into r5+0x2A and r5+0x2C.
     The code then stores 0x10 at r5+2 and clears r5+3, r5+0x15, r5+0x26 and r5+0x28.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D204' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -52,7 +52,7 @@ evidence:
   detail: When r5+0x2A and r5+0x2C are equal and zero, it stores 0x28 at r5+2, runs script 0x3C and writes
     0xFEDC. The other path calls loc_812D922 and battle_applyObjOamAttrByIndex.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 open_questions:
 - What the two halfwords, states 0x10 and 0x28, and the constants 0xFEDB and 0xFEDC represent.
 sources:

@@ -27,12 +27,12 @@ evidence:
   detail: 'The assembly is mov r0, #0x33, then bl sub_810D476, then pop {pc}. The only listed referrer is the six-pointer
     table aiDifficultyAttackHandlers_810D3B8.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The assembly is only push, mov r0 #0x33, bl sub_810D476, pop. The readable C forwards r3 and r5 unchanged.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D444' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The callee's entry, still a hypothesis, says it calls object_spawnCollisionRegion. What the value 0x33
     stands for is not shown here.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 open_questions:
 - The context does not show what sub_810D476 does with the value 0x33 in r0.
 sources:

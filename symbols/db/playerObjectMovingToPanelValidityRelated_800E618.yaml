@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261011-013438);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 70' --file inbox_farm_70.c playerObjectMovingToPanelValidityRelated_800E618
 - method: difftest
   date: '2026-10-11'
@@ -63,7 +63,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/object_basics.c
 coverage:
 - battle
 - battles1
@@ -117,11 +117,11 @@ signature:
   - 'contract (lifter, refined): may read r0 r1 r5; result none'
   - 'liveness: r0 r1 r5, but through a callee it could not narrow'
   - 'r0: captures: 40 calls, int 0x2, 0x3'
-  - 'r0: readable: player_object_moving_to_panel_check(u32 x) in cport/src/game/object.c'
+  - 'r0: readable: player_object_moving_to_panel_check(u32 x) in cport/src/game/battle/object_basics.c'
   - 'r1: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
-  - 'r1: readable: player_object_moving_to_panel_check(u32 y) in cport/src/game/object.c'
+  - 'r1: readable: player_object_moving_to_panel_check(u32 y) in cport/src/game/battle/object_basics.c'
   - 'r5: captures: 40 calls, struct eT1BattleObject0'
-  - 'r5: readable: player_object_moving_to_panel_check(u32 obj) in cport/src/game/object.c'
+  - 'r5: readable: player_object_moving_to_panel_check(u32 obj) in cport/src/game/battle/object_basics.c'
   - 'model minimax/MiniMax-M3: no upper-bound registers to drop; r0/r1 panel coords forwarded to validity/solidity
     checks, r5 is the object, and caller tests Z'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

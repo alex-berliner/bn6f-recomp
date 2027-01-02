@@ -56,13 +56,13 @@ evidence:
     it sets r5+2=0x28, r5+3=0 and r5+0x14=0, runs script 0x3C, calls sub_8046696(6), and writes 0xFEDC
     to r5+0x2A and to +0xA of the camera_copyLinkStateToEnd result.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r6 and r7 are read from r4+0xA and r4+0x1A. The branch on sub_803DD60 decides which one goes
     to r5+0x2A and which to r5+0x2C.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E910' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
@@ -70,13 +70,13 @@ evidence:
   detail: The record from camera_copyLinkStateToEnd gets 0xFEDB at +0xA and 0 at +8. Then battleSetSelectedWindow
     and t3_renderTextByWindowId run, and the result is stored at r5+0x30.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The state 0x28 path runs only when the two values are equal and equal to 0x90. All other cases
     go to loc_812E994.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

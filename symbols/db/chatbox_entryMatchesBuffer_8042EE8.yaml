@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (5 attempt(s), run convert-20261020-123728);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file leaves_farm_94.c
     chatbox_8042EE8
 - method: difftest
@@ -66,7 +66,7 @@ changes:
   what: rename chatbox_8042EE8 -> chatbox_entryMatchesBuffer_8042EE8
   where: bn6f 9896d61f
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_interfaces.c
 coverage:
 - beastsp
 open_questions:

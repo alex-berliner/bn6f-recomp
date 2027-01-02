@@ -24,13 +24,13 @@ evidence:
   detail: 'mov r1, #1; strb r1, [r0,#0xc]; mov pc, lr. battle_killObjectWithDependents and battle_flagSelfAndRelatedForRemoval
     call it during teardown, the latter on a subordinate object.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_and_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The body is only mov r1, #1, then strb r1, [r0,#0xc], then return. The words that follow are
     data and not part of its logic.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_and_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0DD0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: Both callers are removal routines. The function itself does not show what the byte controls,
     and the C labels it DirectionAngle, which sub_80E0D98 also sets to 1 on a newly spawned object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_and_charge.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

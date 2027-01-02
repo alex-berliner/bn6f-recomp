@@ -15,13 +15,13 @@ evidence:
     to get the step. It adds that to the byte at offset 0x0D, clamps the result to 0x4B at loc_80427CE, stores it
     back, and adds 2 to r4 before returning 1.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: chatbox_FC_interface is the only listed caller, and the name matches a chatbox position update. The readable
     C in the context agrees with the assembly.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80427B4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: runtime
@@ -47,7 +47,7 @@ evidence:
   - when: '1'
     then: stores() <= 1
     round: 2
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_interfaces.c
 open_questions:
 - What the table at byte_813F380 contains, and what the position byte at offset 0x0D controls on screen.
 sources:

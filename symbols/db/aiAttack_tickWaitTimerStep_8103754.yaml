@@ -22,7 +22,7 @@ evidence:
   detail: The C first-call branch sets AttackElement to 4 and copies TimerOrCycles into StepTimer. The assembly
     loads the byte at TimerOrCycles and stores it with strh into StepTimer, which matches.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103754' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,19 +30,19 @@ evidence:
   detail: The later-call branch decrements StepTimer and uses bgt to test whether it is still positive. When it
     is not, the assembly stores 0x1C to HitElement, matching the C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The same 0x1C value is written at the end of sub_81036F0, which suggests a shared hit-element state, but
     this does not change the reading of this function.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only caller, sub_810359E, is the per-frame dispatcher for the attack step handlers, so this step is
     consistent with a wait that the dispatcher runs each frame.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

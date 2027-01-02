@@ -22,7 +22,7 @@ evidence:
   date: '2026-12-19'
   detail: The assembly is a single 'mov pc, lr' and the readable C body is empty.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_29' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/RobotControlComp/loader.s'
 - method: caller-analysis
@@ -30,7 +30,7 @@ evidence:
   detail: RobotControlComp_UnkFunction_806651c is a per-map hook that calls handlers by map number. Its note says
     those handlers are empty stubs, which fits, but that claim is the caller's note and is not verified here.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

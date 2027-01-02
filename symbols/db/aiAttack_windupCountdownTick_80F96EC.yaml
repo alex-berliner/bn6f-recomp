@@ -24,7 +24,7 @@ evidence:
   detail: The assembly branches on AttackElement. When it is zero, the function stores 4 into AttackElement,
     stores 0x11 into CurAnim, calls object_setCounterTime with 6 and copies AttackDuration into StepTimer.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F96EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -33,19 +33,19 @@ evidence:
     positive. Otherwise it stores 4 into HitElement, which matches the wind-up countdown and hit-element
     advance in the proposed meaning.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: object_setCounterTime is the only callee and is probable. Its description, writing a counter
     time into the battle object's collision data, fits the 6 passed in as the wind-up counter time.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller sub_80F96C2 dispatches on the attacker's hit element state, which fits this function
     being one step of an attack sequence.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 open_questions:
 - The exact meaning of animation 0x11 and the attack duration value is not given in the context, so the
   wind-up label is a guess from the timer structure.

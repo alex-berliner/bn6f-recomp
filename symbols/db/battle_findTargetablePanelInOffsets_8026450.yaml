@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 8c9631ed; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: git log -1 --format=%h -S'Next sub_8026450(' -- cport/src/game
   result: 8c9631ed
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
     battle_probePanelChainRows_8026622 probes panels with the same panel-check routine. Both match a search
     for a targetable panel.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026450|battle_findTargetablePanelInOffsets_8026450'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -29,8 +29,8 @@ evidence:
     that facing, bounds-checks the column and row, and calls object_checkEnemyOrAllyPanel_800E680. On
     a hit it returns the column and row, otherwise it returns 0.
   refs:
-  - cport/src/game/asm03_0.c
-readable_c: cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
+readable_c: cport/src/game/battle/lock_on.c
 open_questions:
 - The wrapper name is inferred from the callers. The exact meaning of the range check against the unit's
   range value is not confirmed by the context.

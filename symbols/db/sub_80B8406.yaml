@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B8406(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -19,19 +19,19 @@ evidence:
   detail: On the first tick it clears RelatedObject1Ptr, sets the animation to 4, sets the timer to 5, and moves
     the phase to 4.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: When the timer runs out, it clears header flag 0x02, calls battle_setObjectStateActionPhase8 with the
     ExtraVars value, and writes CUR_STATE_DESTROY to the state word.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only listed caller is sub_80B829C, which has no description, so the role of this step in the wider
     chain is not confirmed.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B8406|battleObject_departAndDestroyStep_80B8406'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -40,7 +40,7 @@ evidence:
   detail: The assembly sets CurAnimAndCurAnimCopy to 4, Timer to 5 and CurPhase to 4 when CurPhase is 0, then returns.
     On later ticks it decrements Timer and exits while the result is greater than 0.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B8406' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -48,25 +48,25 @@ evidence:
   detail: When the timer reaches zero, the code clears bit 0x02 in oObjectHeader_Flags. The C comment calls this
     the hide step, which matches the summary's 'hides the object'.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The code loads oBattleObject_ExtraVars into r0 and calls battle_setObjectStateActionPhase8, which is confirmed.
     This is the 'follow-up call' in the summary.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The last step stores CUR_STATE_DESTROY into CurStateActionPhaseAndPhaseInitialized, so the object is marked
     for destruction as the summary says.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller battleObject_runActionAndSprite_80B829C is a probable per-frame dispatcher that runs the current
     action handler, which fits this routine being one such action.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -98,7 +98,7 @@ evidence:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
     then: after(BattleObject(r5).CurState) == 8
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/colonel_chip.c
 open_questions:
 - The name reflects the code's destroy and hide behaviour. Its exact role in the battle flow depends on sub_80B829C,
   which is unnamed, and the purpose of battle_setObjectStateActionPhase8 is not clear.

@@ -26,13 +26,13 @@ evidence:
     reloads Timer2 from ExtraVars and adds 1 to the step. Timer is decremented on every call. When the result is
     not above 0, CUR_STATE_DESTROY is written to the state word.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: On first entry it sets Timer to Param1, the interval to Param1 divided by 3 (svc 6), and the step index
     and Timer2 to 0. So the first step fires on the first call.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF218' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: When Timer2 runs out and the step is below 3, it calls sub_80DF288 with the step, reloads Timer2 and advances
     the step. When Timer runs out it stores CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
 open_questions:
 - What each step of sub_80DF288 does in game is not shown here. The project marks this code unreachable.
 sources:

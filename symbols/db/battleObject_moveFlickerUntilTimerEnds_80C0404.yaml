@@ -32,13 +32,13 @@ evidence:
     and on zero CUR_STATE_DESTROY is stored to the state/action/phase word. It is the second entry of
     the action table off_80C03CC used by sub_80C03AE.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Flags is ORed with 2, then Param3 is decremented. At zero, Param3 becomes 3 and bit 2 is cleared
     with bic.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0404' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,13 +46,13 @@ evidence:
   detail: X and Y get their velocities added and Z gets ZVelocity subtracted. When the halfword Timer
     reaches 0, CUR_STATE_DESTROY is stored to the state word.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: sub_80C03AE holds it as the second entry of its action table. The C marks it as unreachable
     dead code.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
 open_questions:
 - The visual effect of flag 0x02 is inferred from the sibling blink handler's description (render flag).
   The initial Param3 and Timer values are not shown.

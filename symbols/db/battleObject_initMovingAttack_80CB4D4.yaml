@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wide_shot_and_tank_cannon.c
   reproduce: git log -1 --format=%h -S'Next sub_80CB4D4(' -- cport/src/game
   result: 6acee8792
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: t3_0x3b_80CB49C is a per-frame state dispatcher that runs this function as one of its three state handlers,
     so it is an init step for a state of the object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wide_shot_and_tank_cannon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CB4D4|battleObject_initMovingAttack_80CB4D4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,7 +28,7 @@ evidence:
     table, moves PanelX, creates collision data (freeing the object if that fails), sets the hit effect, writes
     the update state into CurStateAction, and plays sound 0xA7.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wide_shot_and_tank_cannon.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -55,7 +55,7 @@ evidence:
   - when: '1'
     then: calls(PlaySoundEffect) >= 1
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/wide_shot_and_tank_cannon.c
 open_questions:
 - The readable C wrapper refers to this routine as init_moving_attack, which is a hint at the name but not confirmed
   by the context. The exact attack type that uses Param1 values is unknown.

@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80F7F7C(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: ai_attackDispatchStep_80F7EA6 is an attack dispatcher that tail-calls this routine from a jump
     table, so this is one step of the attack sequence.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7F7C|aiAttack_tickStepSnapToPanel_80F7F7C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,8 +28,8 @@ evidence:
     with 0x18, copies TargetPanelX and TargetPanelY into the object's PanelX and PanelY, calls object_setCoordinatesFromPanels
     and object_updateCollisionPanels, then sets HitElement to 0xC.
   refs:
-  - cport/src/game/asm31_80EBE00.c
-readable_c: cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
+readable_c: cport/src/game/battle/enemies/spoutman_ai.c
 open_questions:
 - It is not confirmed whether the object is moving to the target panel as an attack movement or as a teleport
   before the hit.

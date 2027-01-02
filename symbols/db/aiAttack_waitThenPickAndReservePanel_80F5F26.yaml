@@ -41,13 +41,13 @@ evidence:
     object_reservePanel is called on the returned panel and again on PanelX/Y. Then object_setFlag1(CANNOT_SLIDE),
     CurAnim = 4, StepTimer = 3, HitElement = 0x18.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first call sets AttackElement to 4 and StepTimer to 0x14. Later calls decrement the timer
     and return while it is above 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5F26' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -55,13 +55,13 @@ evidence:
   detail: The code calls the address in ScratchVar with SubStepIndex and two constants. A nonzero r0 is
     stored with r1 as TargetPanelX/Y and reserved.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The current PanelX/Y is copied to FuturePanelX/Y and reserved, then the cannot slide flag, CurAnim
     4, timer 3 and HitElement 0x18 are set.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

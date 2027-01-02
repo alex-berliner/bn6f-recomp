@@ -28,7 +28,7 @@ evidence:
     into r6 from the object in r5, then calls battle_spawnType52. The C wrapper spawn_type52_from_object does the
     same loads and passes them through in the same order.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E862E' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,13 +37,13 @@ evidence:
     of r4 and r6 in the assembly. It passes R0, R1 and R7 through unchanged, which fits a panel coordinate pair
     plus an extra argument.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only caller, sub_80E85A8, calls it three times to spawn the panel children, which fits the 'spawn
     type 0x52 child' meaning.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

@@ -29,13 +29,13 @@ evidence:
     loads the address of byte_802897C, then pop {pc} returns with no store and no call. The only listed
     referrer is battle_custMenuDispatchSelection_8028820.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly computes 0x58+3 and 0x88-2 and loads byte_802897C into r6. The only memory write
     is the push of lr to the stack.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8028968' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: The table listing holds 32 bytes. The only referrer is battle_custMenuDispatchSelection_8028820
     (probable), which supports the custom menu prefix but does not show what the values are used for.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 open_questions:
 - The context does not show what 0x5B, 0x86 or the table bytes stand for, or how the dispatcher uses them.
 sources:

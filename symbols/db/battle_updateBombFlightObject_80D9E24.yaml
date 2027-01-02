@@ -43,13 +43,13 @@ evidence:
     nonzero skips the handler and object_updateSprite. The destroy path calls object_clearCollisionRegion, clears
     bit 0x02 of the header flags and stores CUR_STATE_DESTROY in the state word.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero battle_isBattleOver branches to loc_80D9E72, which skips the effect and sound. It clears the
     collision region, clears header flag bit 0x02 and sets CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9E24' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -57,13 +57,13 @@ evidence:
   detail: A negative damage result or flags in 0x3F800000 go to loc_80D9E60, which spawns the effect, plays SOUND_HIT_BOMB_1
     and falls into the destroy path.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The CurAction table holds the flight landing step, the bomb impact step and sub_80D9F84. Time stop skips
     the handler and sprite update but still presents collision data.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

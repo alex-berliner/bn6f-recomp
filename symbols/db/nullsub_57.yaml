@@ -26,12 +26,12 @@ evidence:
   detail: The only instruction is `mov pc, lr`. The referrer list names battle_runAnimHandler, described as dispatching
     through a 6-entry jump table.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is only mov pc, lr, and the C calls an empty function and then returns.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_57' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: battle_runAnimHandler, its only listed referrer, is described as dispatching through a 6-entry jump table.
     The context does not show which entry, if any, is this routine.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 open_questions:
 - The context does not show the table itself, so which index, if any, selects this function is not shown.
 sources:

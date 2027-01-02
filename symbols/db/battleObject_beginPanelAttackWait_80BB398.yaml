@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: git log -1 --format=%h -S'Next sub_80BB398(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -20,24 +20,24 @@ evidence:
     backward by the front direction while that count is nonzero. It then steps forward once. This finds
     the start column of the effect.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: The function sets the phase to 4 and calls battle_drawPanelAreaMarkers and PlaySoundEffect.
     It then calls battle_phasePeriodicSoundWait, which is the wait phase. This matches the comment on
     the wait phase setup.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80BB35C dispatches phase handlers through a table, and sub_80BB398 is the first entry. It
     runs when the object's phase is 0, so it is the initial step of the object's attack sequence.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB398|battleObject_beginPanelAttackWait_80BB398'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/burning_square_and_magnum.c
 open_questions:
 - The exact attack this wait phase belongs to is not known. The meaning of the 0x49 and 0x12C constants,
   and of the 0xF+0xFF sound ID, is not shown.

@@ -33,7 +33,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (3 attempt(s), run convert-20261012-121931);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/engine/object_pools.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file inbox_farm_97.c RunBattleObjectLogic
 - method: difftest
   date: '2026-10-12'
@@ -83,7 +83,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/engine/object_pools.c
 coverage:
 - battle
 - battles1

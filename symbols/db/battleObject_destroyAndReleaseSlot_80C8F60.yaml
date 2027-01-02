@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80C8F60(' -- cport/src/game
   result: 6acee8792
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: t3_0x27_80C8E08 calls it in the same type-0x27 dispatcher, so it is part of that object's teardown
     path.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8F60|battleObject_destroyAndReleaseSlot_80C8F60'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,8 +27,8 @@ evidence:
   detail: It reads the slot pointer at oBattleObject_ExtraVars, zeros the slot if it equals this object,
     then calls object_genericDestroy, which frees panel reserves, collision data and memory.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
-readable_c: cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
+readable_c: cport/src/game/battle/objects/heatman_attacks.c
 open_questions:
 - Which owner uses ExtraVars[0] as a back reference is not stated in the context.
 sources:

@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_80C9726
 - method: difftest
@@ -61,14 +61,14 @@ evidence:
     r1. It then sets bit 0x02 of the header flags and clears it when battle_findPlayerByAlliance_800EB6C
     returns 0 or when GetAIDataUnk0x48Flag returns bit 0x100000.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: t3_0x2b_80C96A0 is a per-frame tick for a battle object that dispatches its state handler, and
     battleObject_initElement_80C96C8 is an object initializer, so this acts as the per-frame action dispatcher.
     The existing entry already names it battle_runObjectActionHandler.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C9726|battle_runObjectActionHandler_80C9726'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -89,7 +89,7 @@ changes:
   what: rename sub_80C9726 -> battle_runObjectActionHandler_80C9726
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/thunder_and_reflector.c
 coverage:
 - battles1
 - battles2

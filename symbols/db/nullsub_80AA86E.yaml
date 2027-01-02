@@ -32,20 +32,20 @@ evidence:
   detail: The whole body is `push {r4,lr}` then `pop {r4,pc}`. The words after it are aligned `.word`
     data, and no instruction in the body reads them.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The code is only push {r4,lr} and pop {r4,pc}. The words after it are a literal pool, not instructions
     of this function.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA86E' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: The chatbox opcode handler refers to it, but the body does no NaviCust work or anything else.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
 open_questions:
 - chatbox_8043A5C refers to it, but the context does not show how that reference is used.
 sources:

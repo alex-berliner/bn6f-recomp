@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash+old through the convert workflow (1 attempt(s), run convert-20261011-231414);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 20' --file inbox_farm_old_20.c
     sub_814EAF0
 - method: difftest
@@ -54,13 +54,13 @@ evidence:
   detail: The routine checks a 4-byte tag at offset 0x34 against 0x68736D53. Only on a match does it store the 16-bit
     value at offsets 0x24 and 0x26, set the state at 0x28 to 2, and clear bit 31 of the word at offset 4.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Both callers, sound_80006A2 and sound_8000822, are sound routines that play background music, so this
     is a helper in the music sequencing code.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814EAF0|sound_resetTaggedSequenceStep_814EAF0' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/libs.s'
@@ -77,7 +77,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/engine/sound_driver.c
 coverage:
 - story9
 open_questions:

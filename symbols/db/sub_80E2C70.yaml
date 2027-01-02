@@ -21,14 +21,14 @@ evidence:
   detail: ldr r0, [r5,#oBattleObject_ExtraVars+8]; tst r0, r0; bne locret_80E2C7E skips both stores when the word
     is nonzero. strb 0x0C to CurAction, then strh 0 to CurPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'ldr r0, [r5,#oBattleObject_ExtraVars+8], then tst r0, r0 and bne to the return. On zero: strb 0x0C to
     CurAction and strh 0 to CurPhaseAndPhaseInitialized. battleObject_dispatchShuffleAttackPhase_80E2BC0 refers
     to this function.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred

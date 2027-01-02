@@ -28,20 +28,20 @@ evidence:
   detail: ldrb r3, [r5,#2], then lsr 4, lsl 4 and add r5 keep the high nibble as a byte offset from r5.
     ldrb r0, [r3,#0x16], bic with 2, then strb writes it back. The function is in sprite.s and sprite.c.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The byte at b+0x16 is loaded, bic with 2 is applied, and the result is stored back to the same
     address.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002EBE' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/sprite.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: No callers are known, so what the bit means is not shown.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

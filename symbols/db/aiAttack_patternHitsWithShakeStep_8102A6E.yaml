@@ -46,13 +46,13 @@ evidence:
     3) runs every tick. PlaySoundEffect(0x12B) runs when the tier is 0 and StepTimer & 0xF is 0. After the increment,
     HitElement = 0x14 if StepTimer > PanelParamFlags2 + 0x10.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: StepTimer values 0, 8 and 0x10 select index 0, 1 or 2 and call aiAttack_spawnPatternStepHits_8102B84 with
     PanelParamFlags2 in r1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102A6E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -60,13 +60,13 @@ evidence:
   detail: camera_initShakeEffect_80302a8(2, 3) runs on every tick. Sound 0x12B plays only when the tier is 0 and
     StepTimer & 0xF is 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: After the increment, the ble skips the store unless the timer is greater than PanelParamFlags2+0x10, and
     otherwise 0x14 goes to HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 0cfcd2565; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
   reproduce: git log -1 --format=%h -S'Next sub_802A8A4(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -20,17 +20,17 @@ evidence:
     builds an event flag list, initializes several state bytes to 0 or -1, and then writes state value
     4 to BattleState.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It calls battle_renderChipSelectNames, whose context describes drawing the chip names for the
     in-battle chip-selection screen, and it is the first entry in the handler table read by sub_802A87C.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A8A4|battle_chipSelectScreenSetup_802A8A4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/target_placement_screen.c
 open_questions:
 - The exact meaning of the event flags and the 0x20000 mask passed to dispatch_801DACC is not given in
   the context.

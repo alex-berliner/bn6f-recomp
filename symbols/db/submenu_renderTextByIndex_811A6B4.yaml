@@ -42,7 +42,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205827);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 15' --file inbox_farm_old_15.c
     sub_811A6B4
 - method: difftest
@@ -76,13 +76,13 @@ evidence:
   detail: Loads a byte from the table at dword_811A6C4 indexed by r1, passes it to sub_811A718 and returns the r10
     and r11 results from that call.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_811A640 calls this function as one of its submenu action handlers, the same pattern as the sibling
     wrappers sub_811A6A0 and sub_811A6C8.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6B4|chapterBlurb_showEntryB_811A6B4' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -106,20 +106,20 @@ evidence:
     word is 0x1C1B, so its first two bytes are 0x1B and 0x1C. submenu_dispatchInputAction_811A640 refers to this
     function.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r4, =dword_811A6C4; ldrb r0, [r4,r1]; bl sub_811A718. r1 is not changed before the call. The word
     0x1C1B is stored little-endian, so the bytes are 0x1B, 0x1C, 0x00, 0x00. The entry for sub_811A718 says it sets
     up a destination and layout and dispatches renderTextGfx_8045F8C.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly does ldrb r0, [r4,r1] with r4 = dword_811A6C4, then bl sub_811A718, then returns. r1 is not
     changed before the call and there is no bounds check.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6B4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -127,7 +127,7 @@ evidence:
   detail: The word 0x1C1B gives bytes 0x1B, 0x1C, 0x00, 0x00. submenu_dispatchInputAction_811A640 refers to this
     function, and sub_811A718 (probable) is described as drawing text.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -200,7 +200,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/link_menu_sprites.c
 coverage:
 - menus3
 open_questions:

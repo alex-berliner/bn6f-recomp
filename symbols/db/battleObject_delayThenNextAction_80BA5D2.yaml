@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/circusman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BA5D2(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: On the first tick it sets CurPhase to 4 and Timer to 0x14. Later ticks decrement Timer. When
     the timer runs out it writes 0x20 into CurAction and resets the phase word.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/circusman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_dispatchCurActionHandler dispatches to this handler by the object's CurAction index,
     so this is one of the per-action state handlers.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/circusman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BA5D2|battleObject_delayThenNextAction_80BA5D2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/circusman_chip.c
 open_questions:
 - Which action the 0x20 target represents, and which action uses this delay.
 sources:

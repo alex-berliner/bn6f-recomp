@@ -53,7 +53,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c QueueGFXTransfersInList
 - method: difftest
   date: '2026-10-11'
@@ -91,7 +91,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/engine/memory_and_numbers.c
 coverage:
 - battle
 - battles1
@@ -139,7 +139,7 @@ signature:
   - 'contract (lifter, refined): may read r0; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
   - 'r0: captures: 40 calls, int 0x20096e0, 0x80075f0, 0x801eab0, 0x801ecb4'
-  - 'r0: readable: queue_gfx_transfers_in_list(u32 list) in cport/src/game/asm00_0.c'
+  - 'r0: readable: queue_gfx_transfers_in_list(u32 list) in cport/src/game/engine/memory_and_numbers.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

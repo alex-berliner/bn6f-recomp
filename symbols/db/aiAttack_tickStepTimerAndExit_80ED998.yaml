@@ -23,7 +23,7 @@ evidence:
     zero or positive. Otherwise it calls object_clearFlag with 0x40 and then object_exitAttackState. This is exactly
     the countdown and exit described.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED998' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,13 +32,13 @@ evidence:
     the clear and exit helpers. The flag results are set to match the decrement, which is consistent with the assembly''s
     bge test.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee object_exitAttackState is described as ending the object's current AI attack. Together with
     the timer logic, this supports the name tickStepTimerAndExit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

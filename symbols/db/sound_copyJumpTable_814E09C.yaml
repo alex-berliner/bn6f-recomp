@@ -39,7 +39,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-005437);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 8' --file leaves_farm_8.c
     sub_814E09C
 - method: difftest
@@ -74,13 +74,13 @@ evidence:
     is passed through battleObject_validateScriptPointer_814E0B6 and stored with a post-increment store
     to the destination.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The existing description already names it copyConvertedWordTable, and the callee is a script
     pointer validator, which matches the conversion step in the name.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E09C|copyConvertedWordTable_814E09C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
@@ -90,7 +90,7 @@ evidence:
     sub r1,#1, bgt. The return address is kept in r12 and the function ends with bx r12. The only listed
     caller is soundInit. The callee's description says it can zero r3 depending on the address in r2.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r1, #0x24 counts the loop; each pass does ldr r3, [r2], bl 814E0B6, stmia r0!, {r3} and
@@ -98,13 +98,13 @@ evidence:
     listed caller is soundInit, and the callee is described as zeroing r3 when the address in r2 fails
     its range test.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r1 starts at 0x24 and r2 at 0x081C0418. Each pass loads a word into r3, calls the check, stores
     r3 with stmia r0!, and advances r2.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E09C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -112,13 +112,13 @@ evidence:
   detail: soundInit calls it, which supports the sound prefix. The check's description says it can zero
     r3 based on the address in r2.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The neighbour labels speak of battle object scripts, which sits oddly with a sound init caller.
     The context does not settle what the table entries are.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -211,7 +211,7 @@ changes:
   what: rename sub_814E09C -> sound_copyJumpTable_814E09C
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/engine/sound_driver.c
 coverage:
 - battle
 - battles1

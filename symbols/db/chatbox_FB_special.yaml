@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c chatbox_FB_special
 - method: difftest
   date: '2026-10-11'
@@ -65,7 +65,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_actions.c
 coverage:
 - battles1
 - battles2
@@ -108,7 +108,7 @@ signature:
   - 'contract (lifter, refined): may read r4 r5; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r4 r5'
   - 'r4: captures: 17 calls, ram byte_202FA04+0xf3'
-  - 'r4: readable: run_chatbox_FB_special(u32 script_ptr) in cport/src/game/chatbox.c'
+  - 'r4: readable: run_chatbox_FB_special(u32 script_ptr) in cport/src/game/text/chatbox_actions.c'
   - 'r5: captures: 17 calls, struct eChatbox'
   - 'result: captures at exit: r0 int 0x0'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

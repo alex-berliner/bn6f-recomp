@@ -27,7 +27,7 @@ evidence:
   detail: sub_8100614 sets up boss AI attack variables for a turn, which matches a helper that picks a panel for
     a boss attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810102A|aiAttack_pickReservedColumnPanel_810102A'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -37,7 +37,7 @@ evidence:
     object_getPanelsInColumnFiltered, picks a random entry with GetPositiveSignedRNG, and finally calls object_removePanelReserve.
     If the list is empty it falls back to the object's own panel when it lies in that column.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

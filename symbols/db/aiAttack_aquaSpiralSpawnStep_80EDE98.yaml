@@ -35,13 +35,13 @@ evidence:
     r1 is PanelY, r2 is InitFlag, r3 is 0, r4 is 0xC3C and r6 is Damage, then bl sub_80D398E. The caller
     aquaSpiralAiAttack_80EDE7E picks the handler by the HitElement byte, and index 0 is this function.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When AttackElement is 0, it sets animation 0x12, the default counter time, flag bit 22 and CANNOT_SLIDE,
     StepTimer 7 and AttackElement 4, then returns.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EDE98' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,18 +49,18 @@ evidence:
   detail: Later calls decrement StepTimer. Below 0, it calls sub_80D398E with PanelX plus the front direction,
     PanelY, Damage and 0xC3C, then plays sounds 0xF4 and 0xB8.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It then stores 0x3C in StepTimer and 4 in HitElement. The caller uses HitElement to pick the
     handler from its two entry table, so this advances the step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The Aqua Spiral identity comes from the caller, aquaSpiralAiAttack_80EDE7E.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

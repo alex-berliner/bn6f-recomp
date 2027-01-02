@@ -33,13 +33,13 @@ evidence:
     it selects the entry by offset. off_80FC164 holds six handler addresses, from ai_stepMoveToPanel to ai_stepTimedElementAttack.
     push {r7,lr} and pop {r7,pc} preserve r7 across the handler call.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: ldrb reads HitElement, ldr r1,[r1,r0] uses it unscaled as an offset into off_80FC164, and bx r1 calls
     the entry. push and pop keep r7.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC152' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,7 +47,7 @@ evidence:
   detail: 'The table holds six handlers: move to panel, commit future panel, step timer end, front panel charge,
     melee windup and timed element attack. sub_80FB886 only refers to this function.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

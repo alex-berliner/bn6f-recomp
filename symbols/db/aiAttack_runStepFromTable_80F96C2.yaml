@@ -41,13 +41,13 @@ evidence:
     around it. off_80F96D4 has six entries: windup countdown, reserve target panel, sub_80F975A, launch and move,
     ai_panelMoveStep and end current attack.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It loads the HitElement byte, reads a word at off_80F96D4 plus that byte, and calls it with bx. It pushes
     r7 on entry and pops it on return.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F96C2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -55,7 +55,7 @@ evidence:
   detail: The table holds six Thumb addresses, which are the six listed callees. The one referrer, battle_highlightFrontPanel,
     has a description that does not show how this dispatcher is used.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

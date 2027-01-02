@@ -24,14 +24,14 @@ evidence:
     returns. loc_3006CB6 loads r2 from r10+0x38, adds byte 2 to [r2,#0x3c], then does `lsl r1, r1, #2` and adds
     that to [r2,#0x1c]. r3 still holds the old [r2,#0x1c] on return.'
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/text/glyph_renderer.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: '`ldrb r1, [r0,#1]` and `cmp r1, #1` select the update path. Both paths do `add r0, #3` and `mov r4, #1`.
     On the update path, r2 = [r10+0x38]. [r2+0x3c] gains r1, and [r2+0x1c] gains r1<<2 after its old value is loaded
     into r3. sprite_queueTileGrid and sprite_shellSortRecordsByField_3006A5E are listed as referring to this function.'
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/text/glyph_renderer.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: '`ldrb r1, [r0,#1]` and `cmp r1, #1`: any other value only does `add r0, #3` and `mov r4, #1`, leaving
@@ -39,7 +39,7 @@ evidence:
     to [r2,#0x1c]. r3 is last loaded by `ldr r3, [r2,#0x1c]`, before the new value is stored. sprite_queueTileGrid
     refers to this function.'
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/text/glyph_renderer.c
 open_questions:
 - What the two counters count is not shown by this code. The readable C names the +0x3C field TextPixelWidth.
 sources:

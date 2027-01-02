@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-120932);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c t3_0x38_80CAEF0
 - method: difftest
   date: '2026-10-12'
@@ -61,7 +61,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/diveman_attacks.c
 coverage:
 - battle
 - battlesweep
@@ -93,7 +93,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, struct eT3BattleObject1, eT3BattleObject2'
-  - 'r5: readable: battle_object_state_update(u32 object) in cport/src/game/asm31_80C6CE4.c'
+  - 'r5: readable: battle_object_state_update(u32 object) in cport/src/game/battle/objects/diveman_attacks.c'
   - 'model minimax/MiniMax-M3: Upper and lower bounds agree on r5 only.'
   - 'disagreement: r5: BattleObject *, captures pointed at T1BattleObject'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

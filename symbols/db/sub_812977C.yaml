@@ -34,7 +34,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-215940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 18' --file inbox_farm_old_18.c
     sub_812977C
 - method: difftest
@@ -68,18 +68,18 @@ evidence:
   detail: Scans the three pointers in unk_20251A0 and returns early if any target has a nonzero byte at +7, which
     marks an in-use entry.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: If all entries are idle, it clears the busy bit (bit 31) on each pointer, sets the object state byte at
     +3 to 8, calls sub_812B3FC, and clears bit 0 of the flag byte at +0x1B.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Called from sub_8129658, the battle AI sub-state dispatcher, alongside the other chip animation handlers.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812977C|battleObject_releaseChipSlotsIfIdle_812977C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -100,7 +100,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu.c
 coverage:
 - menus3
 open_questions:

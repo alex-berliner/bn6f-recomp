@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003921);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/engine/object_pools.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c object_spawnType3
 - method: difftest
   date: '2026-10-09'
@@ -69,7 +69,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f ebaed976
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/engine/object_pools.c
 coverage:
 - battle
 - battles1

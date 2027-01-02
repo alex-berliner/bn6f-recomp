@@ -26,7 +26,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261012-162936);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
     m3old'' --file inbox_farm_m_m3old.c sub_80C5E00'
 - method: difftest
@@ -62,13 +62,13 @@ evidence:
     a mode derived from Param3, object_setCollisionHitEffect, object_clearCollisionRegion and object_presentCollisionData,
     then writes CUR_STATE_UPDATE.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: t3_0x9_80C5DDC is a per-frame state handler dispatcher, so this function is one of the state entries that
     such a dispatcher runs for a battle object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5E00|battleObject_placeOnPanelAndSetupCollision_80C5E00'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -77,7 +77,7 @@ evidence:
   detail: The existing entry describes this as the standard spawn pipeline for a battle object, which fits the sequence
     of placement, collision setup and state change.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31.c
@@ -99,7 +99,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 coverage:
 - story9
 open_questions:

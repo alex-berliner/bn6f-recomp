@@ -35,7 +35,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_801DB54
 - method: difftest
   date: '2026-10-08'
@@ -68,13 +68,13 @@ evidence:
   detail: The function loads the constant 1 into r0 and tail-calls flags_clearBits_20352C4_801BEC2, with no other
     work of its own.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: dispatch_801DACC calls this wrapper alongside sub_801DB6C, so it is one of a small set of fixed-mask flag
     clears inside a dispatcher.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DB54|flags_clearBitMaskOne_801DB54' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -83,7 +83,7 @@ evidence:
   detail: The assembly sets r0 to 1, performs a no-op lsl by 0, and then branches to flags_clearBits_20352C4_801BEC2.
     Push and pop of lr show no other work.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DB54' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -91,13 +91,13 @@ evidence:
   detail: The confirmed callee clears the bits in r0 from the flag word at eStruct2035280+0x44, so this wrapper
     clears bit 0x1 there.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: dispatch_801DACC is the caller in the neighbour list, which fits this being a small flag-reset step inside
     the battle update flow.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -159,7 +159,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud_panels.c
 coverage:
 - battle
 - battles1

@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_803B674
 - method: difftest
@@ -55,13 +55,13 @@ evidence:
   detail: The function reads an 8-byte entry from byte_803B6AC at index r0*8, calls fillOamTileStripes_8001930 to
     build the tile-id list in unk_2030A00, then calls CopyBackgroundTiles with the doubled extents.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers loop over index ranges during setup (sub_803A752 runs indices 4 to 14, sub_803A764 runs 0x1D
     to 0x20, sub_8049F20 runs 0x29 to 0x2C), which fits loading a set of backgrounds.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803B674|battle_loadBackgroundTileBlockByIndex_803B674'
     bn6f | grep -v '// symdb:'
   result: '16 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
@@ -86,7 +86,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/list_drawing.c
 coverage:
 - battles2
 - maps

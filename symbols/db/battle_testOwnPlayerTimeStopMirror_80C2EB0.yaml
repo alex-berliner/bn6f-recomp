@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: git log -1 --format=%h -S'Next sub_80C2EB0(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: It finds the player on the object's alliance with battle_findPlayer, loads that player's AIDataPtr,
     reads the halfword at offset 0x2C, and tests bit 0. The C form names this field TimeStopMirrorHeld.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_80C2D8C, which uses the result to set a flag at extra-vars offset
     0x19 during the attack windup, so the test acts as a gate on that attack step.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2EB0|battle_testOwnPlayerTimeStopMirror_80C2EB0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/delta_ray.c
 open_questions:
 - The name TimeStopMirrorHeld comes from the project's struct, and the context does not show how that
   flag is set in the game.

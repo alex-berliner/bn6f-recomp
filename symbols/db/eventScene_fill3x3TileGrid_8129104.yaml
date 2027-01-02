@@ -22,7 +22,7 @@ evidence:
   detail: The C loops over 3 rows and 3 columns and stores a 16-bit value into each cell with ST16. This
     matches the summary's 3 by 3 fill.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129104' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: The assembly adds 0x16 and 0x1C2 to the object pointer, which gives the grid start used in the
     C. It steps rows by 0x1E and stores each halfword with strh, as the C does.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The only caller shown is init_eventSceneState, a probable scene init, which fits the eventScene
     prefix. The object is only called a scene struct in the summary. The C does not show that.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
 open_questions:
 - The grid is written into the scene struct at an unknown offset, and the meaning of the value written
   is not known from the context.

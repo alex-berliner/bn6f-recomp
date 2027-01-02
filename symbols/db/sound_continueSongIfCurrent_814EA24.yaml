@@ -31,13 +31,13 @@ evidence:
     times 12, indexes gMPlayTable. The first word at the player pointer is compared with the first word
     of the song entry. bl sound_m4aMPlayContinue runs only when they are equal.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The entry is sound_MusicTable plus song number times 8. The halfword at entry+4 indexes gMPlayTable
     with a 12-byte stride, and the first word there is the player pointer.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814EA24' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: The player's first word is compared with the entry's first word. Only on a match is the player
     passed to sound_m4aMPlayContinue, which clears the player's stop flag.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

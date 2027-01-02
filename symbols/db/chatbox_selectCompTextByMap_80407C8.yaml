@@ -43,7 +43,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261011-013438);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 70' --file inbox_farm_70.c chatbox_selectCompTextByMap_80407C8
 - method: difftest
   date: '2026-10-11'
@@ -93,7 +93,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox.c
 coverage:
 - battle
 - battles1

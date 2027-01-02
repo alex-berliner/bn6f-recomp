@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-231345);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 40' --file inbox_farm_40.c battle_sceneReset_8127A1C
 - method: difftest
   date: '2026-10-10'
@@ -69,7 +69,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/email_menu.c
 coverage:
 - menus3
 - story1
@@ -111,7 +111,7 @@ signature:
   - 'contract (lifter, refined): may read r5 r8; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 1 calls, struct sSubmenu'
-  - 'r5: readable: init_battle_scene(u32 state) in cport/src/game/asm33_81263D0.c'
+  - 'r5: readable: init_battle_scene(u32 state) in cport/src/game/menu/email_menu.c'
   - 'r8: captures: 1 calls, int 0x0'
   - 'model minimax/MiniMax-M3: No other registers in the upper bound besides r5 and r8.'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'

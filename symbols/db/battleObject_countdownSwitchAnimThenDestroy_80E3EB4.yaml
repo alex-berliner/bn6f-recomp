@@ -40,20 +40,20 @@ evidence:
     strh update Timer. When bgt is not taken, CUR_STATE_DESTROY is stored as a word to CurStateActionPhaseAndPhaseInitialized.
     The referrer battle_objectRunState is described as selecting handlers from a table indexed by Param1.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: '`tst r0, r0; bne loc_80E3EC4` guards the writes of 4 to CurAction and 0x3c to Timer. `cmp r0,
     #0x37; bge` skips the write of 1 to CurAnim. This test uses the Timer value from before the decrement.
     `sub r0, #1; strh; bgt locret` falls through to store CUR_STATE_DESTROY in CurStateActionPhaseAndPhaseInitialized.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The assembly writes CurAction 4 and Timer 0x3c only when CurAction is 0. It stores CurAnim 1
     when Timer is below 0x37.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3EB4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -61,7 +61,7 @@ evidence:
   detail: Timer is decremented and stored, and the bgt skips the CUR_STATE_DESTROY write while the result
     is positive. battle_objectRunState refers to it as one of its handlers.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

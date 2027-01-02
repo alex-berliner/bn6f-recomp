@@ -13,13 +13,13 @@ evidence:
     table. It then calls the selected handler with mov lr, pc and bx r0, and restores r5 and the return address
     on the way out.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: SubMenuControl, the per-frame pause menu dispatcher, is listed as a caller, so this function is one of
     the sub-screen handlers that the pause menu runs each frame.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HandleEmailMenu81279F8' bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/main.s'
 - method: assembly-reading
@@ -28,20 +28,20 @@ evidence:
     carries an email menu label. The other two look like a battle scene reset and a closing cutscene, which do not
     fit an email menu.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r1,[r5,#0x1] is followed by ldr r0,[r0,r1] with no shift, so the byte is a byte offset and not an
     entry number. The call is mov lr, pc and bx r0. r5 is loaded with sSubmenu before the call and is restored by
     pop {r5,pc}. The table entries are battle_sceneReset_8127A1C, emailMenu_runSubStateTick_8127ACC and scene_updateClosing_8127C64.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r5 to sSubmenu, loads the byte at offset 1 into r1, reads the word at off_8127A10 plus
     r1 with no shift, and calls it.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HandleEmailMenu81279F8' bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/main.s'
 - method: caller-analysis
@@ -49,13 +49,13 @@ evidence:
   detail: The table holds battle_sceneReset_8127A1C, emailMenu_runSubStateTick_8127ACC and scene_updateClosing_8127C64.
     SubMenuControl, the pause menu dispatcher, refers to this function.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The email link rests on the existing name and on the probable entry for emailMenu_runSubStateTick_8127ACC,
     which itself points back to this table. The dispatch code alone does not show it.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -86,7 +86,7 @@ evidence:
     then: (u32(off_8127A10 + 4) & ~1) == (emailMenu_runSubStateTick_8127ACC & ~1) and (u32(off_8127A10 + 8) & ~1)
       == (scene_updateClosing_8127C64 & ~1)
     round: 2
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/email_menu.c
 open_questions:
 - The handler names suggest setup, per-frame update and closing, but their bodies are not shown here.
 sources:

@@ -26,13 +26,13 @@ evidence:
     r4,[r0,#0xc], ldrb r2,[r0,#0xe], lsl r2,#8, orr r4,r2, lsl r1,r0,#0x10, orr r1,r4. r4 is then restored
     by the pop.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0 before the call to getTableEntryPtr32_802D064, which returns the entry address.
     r0 is not written after that.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D6DC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -40,12 +40,12 @@ evidence:
   detail: r4 is built from byte +0xC and byte +0xE shifted by 8, then ORed into r1 = r0 << 16. The pop
     restores r4, so the packed result is in r1.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The readable C matches the assembly and marks the routine as unreachable dead code.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 open_questions:
 - Whether any caller uses r1 is not shown, and the body of sub_813D66C does not call this. The C marks
   it as unreachable dead code. It is not shown why the address is shifted into r1.

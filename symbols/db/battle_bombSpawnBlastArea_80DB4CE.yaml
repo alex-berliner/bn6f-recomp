@@ -28,7 +28,7 @@ evidence:
   detail: The assembly calls camera_initShakeEffect_80302a8 with 3 and 45, then calls object_spawnDimmingCollisionRegion
     twice using the object's PanelX and PanelY, with the two different collision values 0x405FF0A and 0x405FF0C.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB4CE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,18 +36,18 @@ evidence:
   detail: The table at byte_80DB540 holds 9 (dx, dy) pairs covering -1 to 1 on both axes, which is a 3x3 area. Each
     dx is multiplied by the result of object_getFrontDirection, which matches the mirroring in the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The loop passes each panel's coordinates through object_getCoordinatesForPanels and then calls spawn_t1_0x0_EffectObject
     with effect type 0, so the effect spawns on every panel of the area.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only caller, battle_bombUpdate, is a per-frame bomb update, which supports the bomb part of the name.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

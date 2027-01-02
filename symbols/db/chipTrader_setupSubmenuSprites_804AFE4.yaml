@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
   reproduce: git log -1 --format=%h -S'Next sub_804AFE4(' -- cport/src/game
   result: ccf17f17d
 - method: assembly-reading
@@ -19,18 +19,18 @@ evidence:
     with count 3 to sprite_setStructHalfwordPairOnThree_8117084, then calls sprite_positionSubmenuEntries_8116FDC
     with fixed anchor values 0xCC and 0x1B.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: ChipTraderControl is the per-frame callback of the chip trader subsystem and calls this function,
     so the setup runs as part of the trader screen. The callee names say the second step lays out submenu
     entries.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804AFE4|chipTrader_setupSubmenuSprites_804AFE4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/chip_trader.c
 open_questions:
 - The meaning of the shared dword at 0x200ACB0 and the halfword at offset 0x1E is not known from this
   context.

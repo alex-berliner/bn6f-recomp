@@ -30,13 +30,13 @@ evidence:
   detail: ldrh r2,[dword_2000B30]; cmp r2,#8; blt returns with r0=0, otherwise mov r0,#1. There are no
     stores. The only listed referrer is the jump table dispatcher dispatchGameHandlerByIndex_80AA6A4.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r0 starts at 0, ldrh loads the halfword at dword_2000B30, and r0 becomes 1 unless it is below
     8. The load is zero-extended, so the signed blt acts as a plain comparison.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA756' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: There is no store. r1 and r2 are left holding the address and the halfword. The dispatcher refers
     to it, but the context does not show what the value counts.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
 open_questions:
 - What the halfword at 0x2000B30 holds is not shown.
 sources:

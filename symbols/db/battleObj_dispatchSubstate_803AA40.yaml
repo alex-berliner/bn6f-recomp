@@ -23,7 +23,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-003240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 2' --file
     inbox_farm_old_2.c battleObj_dispatchSubstate_803AA40
 - method: difftest
@@ -65,7 +65,7 @@ changes:
   what: rename sub_803AA40 -> battleObj_dispatchSubstate_803AA40
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/chip_choice_scene.c
 coverage:
 - battles2
 - maps

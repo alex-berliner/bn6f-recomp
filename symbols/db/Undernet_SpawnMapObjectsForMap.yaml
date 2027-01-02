@@ -10,21 +10,21 @@ evidence:
   detail: It reads the map number from the game state, scales it by four, and loads a pointer from a four entry
     table. It then calls SpawnObjectsFromList with that pointer.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The table entries point to four separate byte blocks, one per map, which fits per-map object lists.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Undernet_EnterMapGroup calls it alongside Undernet_LoadBGAnim, which fits a map setup step. The callee
     SpawnObjectsFromList spawns each listed object, so this function only chooses which list to spawn.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Undernet_SpawnMapObjectsForMap' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Undernet/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_internet.c
 open_questions:
 - The wrapper passes r5 through to the callee, but the callee's description does not say what r5 is used for. The
   sub_80343B0 caller is a world-map routine, so its link to Undernet spawning is unclear.

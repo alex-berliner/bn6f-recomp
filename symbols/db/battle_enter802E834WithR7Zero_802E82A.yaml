@@ -23,7 +23,7 @@ evidence:
   date: '2026-12-25'
   detail: 'The assembly is only push {r4-r7,lr}, mov r7, #0 and b loc_802E834.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E82A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -31,7 +31,7 @@ evidence:
   detail: battle_processSelectedChip is listed as its caller. The body of loc_802E834 is not given, so
     the effect of r7 = 0 is not established here.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
 open_questions:
 - The code at loc_802E834 is not in the context, so what it does and what r7 = 0 selects are unknown.
 sources:

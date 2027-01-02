@@ -29,7 +29,7 @@ evidence:
   detail: When AttackElement is zero, the C sets it to ELEMENT_TO_SET (4) and StepTimer to ELEMENT_DURATION (0x14),
     then returns. This is the first-frame branch.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5FD4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,18 +38,18 @@ evidence:
     0 or below, it writes HIT_ELEMENT_ON_EXPIRY (0x24) to HitElement. This matches the assembly, where the bgt branch
     skips the write while the timer is still positive.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The readable C and the assembly agree on both branches, so the summary's countdown and fixed hit element
     description is accurate.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only caller is sub_80F5DD2, which fits this being a timed step of the attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

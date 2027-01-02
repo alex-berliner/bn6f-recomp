@@ -32,13 +32,13 @@ evidence:
     is saved to [sp,#4]. r4 = r6 + 2*r1 is stored through the original r1 pointer, and r4+1 through the
     original r2 pointer. Both pointers then advance by 2.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/records_screen.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The loop shifts r3 by 8, 4 and 0, masks with 0xF and adds 1. A result of 1 becomes 0 only while
     the stack slot at [sp,#4] is still 0, which marks leading zeros.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/records_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137FDC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -46,13 +46,13 @@ evidence:
   detail: Each pass stores r6+2*v with strh to [r2] (the original r1), then that value plus 1 to [r3]
     (the original r2), and advances both by 2.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/records_screen.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The caller sprite_renderGlyphStack7 queues OAM sprites, which fits the values being tile entries
     for digits. The function itself only writes halfwords.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/records_screen.c
 open_questions:
 - The code does not show what the halfwords are used for, such as tile numbers, or whether the input digits
   are limited to 0-9.

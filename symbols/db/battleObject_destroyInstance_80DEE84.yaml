@@ -21,7 +21,7 @@ evidence:
   detail: The assembly is a bare push, a bl to object_genericDestroy, and a pop. The function does nothing
     beyond forwarding the object pointer.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DEE84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,13 +29,13 @@ evidence:
   detail: The C comment and destroy_object_sub_80DEE84 state that this is the standard teardown with nothing
     type-specific. The C passes R5 straight to call_object_genericDestroy_sub_80DEE84.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_genericDestroy is confirmed and releases the panel tile reserves, collision data, and
     memory, so the destruction described in the summary is carried out by that callee.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
 open_questions:
 - The context does not show which state or event triggers this destroy path.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

@@ -38,13 +38,13 @@ evidence:
     if the result is nonzero. loc_803DD76 and loc_803DD84 are labels inside this function, not separate
     callees.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly skips to the eLinkState test when the byte is 0, returns 0 for 4, and branches
     to mov r0, #1 for 8. Any other value falls through to the same test.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DD60' bn6f | grep -v '// symdb:'
   result: '42 lines in 8 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s,
     and 4 more'
@@ -53,7 +53,7 @@ evidence:
   detail: The test loads eLinkState+0x48, masks it with 3 (leaving r1 as 3) and returns 1 only when the
     result is nonzero.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
     sub_803F500
 - method: difftest
@@ -58,7 +58,7 @@ evidence:
   detail: EnterMap, the map-entry routine that prepares the overworld, is the only listed caller, so this
     helper runs as part of map setup and resets a timer for that stage.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F500|map_setTimerTo180Frames_803F500'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
@@ -68,24 +68,24 @@ evidence:
     and returns. It touches no other state. The earlier description reads the value as 180 frames at 60
     fps.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldr r1, =word_200AD04; mov r0, #0xb4; strh r0, [r1,#0x2]. The only listed caller is EnterMap,
     the map-entry routine.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldr r1, =word_200AD04; mov r0, #0xb4; strh r0, [r1,#0x2]. The only listed caller is EnterMap.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads word_200AD04, moves 0xB4 into r0, stores it as a halfword at offset 2, and
     returns. There are no other writes.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F500' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -93,7 +93,7 @@ evidence:
   detail: EnterMap is the only listed caller. Its description does not say what this halfword is, so reading
     it as a 3 second timer is a guess.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -132,7 +132,7 @@ changes:
   what: rename sub_803F500 -> setHalfword200AD06To180_803F500
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/net/link_buffers.c
 coverage:
 - battle
 - battles1

@@ -27,12 +27,12 @@ evidence:
     it again when Timer AND 2 is zero. The readable C names this bit the visible flag. sub r0,#1, strh
     Timer, bgt skips mov r4,#1. r4 is returned in r0. The only listed caller is battle_bombObjectUpdate.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/sensor.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When PhaseInitialized is zero it is set to 1 and Timer is set to 0x14.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/sensor.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA3EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
   detail: Each call sets header flag 0x02 and clears it again when Timer bit 0x02 is clear. It then decrements
     Timer and returns 1 if the bgt branch is not taken.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/sensor.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller battle_bombObjectUpdate is described as waiting on a timer before it explodes and
     cleans up the object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/sensor.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

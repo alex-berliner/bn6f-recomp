@@ -24,7 +24,7 @@ evidence:
   detail: 'The assembly is a plain sequence: push lr, call navicust_NCP_MegFldr2, call navicust_NCP_Custom2, pop
     pc. The C calls apply_megfldr2 and then Custom 2 in the same order.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_FldrPak2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -33,13 +33,13 @@ evidence:
     0x0A by 2 (capped at 8). Both callees are still hypothesis or probable, so the bundle meaning rests on those
     summaries.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The confirmed caller applyNavicustPrograms_813C684 dispatches this handler as one of the family program
     slots, which fits its role as a bundle.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

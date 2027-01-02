@@ -324,7 +324,7 @@ def tree():
 def tree_words() -> collections.Counter:
     """How often the tree names each function before a `(`."""
     words: collections.Counter = collections.Counter()
-    for f in unwrap.GAME.glob("*.c"):
+    for f in unwrap.GAME.rglob("*.c"):
         words.update(re.findall(r"\b[a-z_A-Z]\w*(?=\s*\()", re.sub(r"/\*.*?\*/", " ", cformat.read(f), flags=re.S)))
     return words
 
@@ -1000,7 +1000,7 @@ def narrow(write: bool = True) -> None:
     fns = [f for f in lint.lint([str(unwrap.GAME)], reading=True) if f.kind != "file"]
     count = collections.Counter(f.name for f in fns)
     by_name = {f.name: f for f in fns if count[f.name] == 1} | {(f.file, f.name): f for f in fns}
-    texts = {f.name: cformat.read(f) for f in sorted(unwrap.GAME.glob("*.c"))}
+    texts = {cformat.game_name(f): cformat.read(f) for f in sorted(unwrap.GAME.rglob("*.c"))}
     texts.update({f"../../include/{f.name}": f.read_text(encoding="utf-8") for f in sorted((unwrap.ROOT / "cport" / "include").glob("*.h"))})
     old = dict(texts)
     keep = undocumented(Tree(texts), by_name)

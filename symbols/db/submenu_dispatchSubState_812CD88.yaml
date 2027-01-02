@@ -27,13 +27,13 @@ evidence:
   detail: Reads the byte at struct+0xC as an index, loads the handler address from the four-entry table off_812CD9C,
     and calls it, leaving the handler's r0 as the result.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-20'
   detail: 'Only data blocks refer to it: off_812C2EC lists it as a reference, and off_812CD9C holds the four handler
     addresses. No code callers are listed.'
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CD88|dispatch_runActiveHandler_812CD88' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
@@ -43,13 +43,13 @@ evidence:
     calls the entry. off_812CD9C holds four words: sub_812AC14+1, sub_812CDAC+1, sub_812CDF4+1, sub_812CEA4+1. The
     readable C types r5 as SubMenu and names the byte at +0xC SubStateOffset.'
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the table address, loads byte r5+0xC into r1, reads the word at table+r1, calls it
     with mov lr, pc and bx r0, then pops pc without changing r0.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CD88' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -57,7 +57,7 @@ evidence:
   detail: The table holds exactly the four listed handlers. The submenu wording in the name rests on the SubMenu
     type in the readable C, since the referrer off_812C2EC is still unidentified.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

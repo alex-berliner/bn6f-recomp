@@ -16,13 +16,13 @@ evidence:
   detail: Calls GetRNG, masks the result with 3, and stores it with strb at eStruct2001010 plus 0xA. Nothing else
     is written.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
 - method: caller-analysis
   date: '2026-12-17'
   detail: Its only listed caller is e_initMinigameEffectSlot2, which clears the effect slot 2 work area and then
     calls this function along with sub_814343A.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143406|e_rollEffectSlot2RandomByte_8143406' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_1.s'

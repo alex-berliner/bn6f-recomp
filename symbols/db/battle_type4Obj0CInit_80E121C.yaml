@@ -46,13 +46,13 @@ evidence:
     words at +0x34, sprite_setPalette, sub_8011420 with r2=1, sprite_setFlip, CurAnim=3+Param4 and CurAnimCopy=0xFF.
     t4_0xc_80E11FC runs a first handler on state 0.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: A result other than 2 branches to loc_80E12B0, which stores CUR_STATE_UPDATE and calls sub_80E12BA.
     The matching path does the sprite setup and then falls through to the same place.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E121C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -60,7 +60,7 @@ evidence:
   detail: The dispatcher t4_0xc_80E11FC runs a first handler on state 0 and refers to this function, which
     ends by moving the state to update.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
 open_questions:
 - What actor the unpacked value 2 stands for, and what sub_8011420 adds to the sprite here.
 sources:

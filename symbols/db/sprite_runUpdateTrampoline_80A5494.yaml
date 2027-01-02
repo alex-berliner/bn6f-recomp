@@ -23,7 +23,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205824);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 14' --file inbox_farm_old_14.c
     sub_80A5494
 - method: difftest
@@ -57,13 +57,13 @@ evidence:
   detail: The body is push {lr}, bl sprite_update, pop {pc} with no register changes, so it only tail-forwards to
     sprite_update.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80A5448 initializes a battle cursor sprite and then enters its per-frame handler, and sub_80A5428
     dispatches per-mode object handlers. Both fit a per-frame sprite update step.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5494|sprite_runUpdateTrampoline_80A5494' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
@@ -88,7 +88,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_scenery.c
 coverage:
 - maps
 - story5

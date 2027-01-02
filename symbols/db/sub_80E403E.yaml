@@ -32,7 +32,7 @@ evidence:
     not a match. CurAction 1 writes CurAnim=7, CurAnimCopy=0xFF, CurAction=0, and CurAction 2 goes to loc_80E40AC.
     That path zeroes the word at the ExtraVars pointer if it is non-null and stores CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldmia and stmia copy three words from RelatedObject1+0x34 to r5+0x34. The header flags byte is copied,
@@ -43,7 +43,7 @@ evidence:
     writes 0 to the word pointed to by ExtraVars if that pointer is nonzero, then stores CUR_STATE_DESTROY in the
     state word.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: ldmia/stmia copy three words from RelatedObject1+0x34 to r5+0x34, and ldrb/strb copy oObjectHeader_Flags.
@@ -53,7 +53,7 @@ evidence:
     0x0A. loc_80E409E writes CurAnim=7, CurAnimCopy=0xFF and CurAction=0. loc_80E40AC zeroes the word at ExtraVars
     if that pointer is nonzero, then stores CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: '`ldmia r0!, {r1-r3}` and `stmia r0!, {r1-r3}` copy 12 bytes from related +0x34 to own +0x34, and the
@@ -62,7 +62,7 @@ evidence:
     which holds 0x0C and 0x0A. loc_80E40AC stores 0 through ExtraVars when it is nonzero, then stores CUR_STATE_DESTROY
     in the state word.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 open_questions:
 - The known description of battle_isBattleOver says 0 means the battle should end, but this code destroys the object
   on a nonzero result. The meaning of related actions 0x0C and 0x0A is not shown.

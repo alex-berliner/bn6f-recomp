@@ -32,12 +32,12 @@ evidence:
     passed in r0/r1 to object_removePanelReserve, followed by object_setCoordinatesFromPanels and object_updateCollisionPanels.
     Ends with strh 3 to StepTimer and strh 8 to HitElement.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: StepTimer is decremented, and bgt returns early while the result is still above 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC86C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
   detail: FuturePanelX and FuturePanelY are written to PanelX and PanelY, and the same r0 and r1 are passed
     to object_removePanelReserve. The coordinate and collision updates follow.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: StepTimer is set to 3 and HitElement to 8. The dispatcher uses HitElement to choose the next
     handler.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

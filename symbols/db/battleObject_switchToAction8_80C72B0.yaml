@@ -13,7 +13,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80C72B0(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
@@ -21,13 +21,13 @@ evidence:
   detail: The function stores 8 into CurAction and writes 0 to the halfword holding CurPhase and PhaseInitialized,
     then returns. It does nothing else.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its only listed caller, sub_80C7250, is a referrer with no description, so the surrounding flow is only
     partly known.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C72B0|battleObject_switchToAction8_80C72B0' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -50,7 +50,7 @@ evidence:
   - when: '1'
     then: only(BattleObject(r5), CurAction, CurPhase, PhaseInitialized, CurState_CurAction)
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/elecman_attacks.c
 open_questions:
 - What action 8 means in game terms, and what sub_80C7250 does before or after the switch.
 sources:

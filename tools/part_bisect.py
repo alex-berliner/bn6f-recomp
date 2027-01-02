@@ -40,7 +40,7 @@ def say(*a: object) -> None:
 
 
 def good_files(ref: str) -> Files:
-    names = subprocess.run(["git", "ls-tree", "--name-only", f"{ref}:cport/src/game"], cwd=ROOT, text=True,
+    names = subprocess.run(["git", "ls-tree", "-r", "--name-only", f"{ref}:cport/src/game"], cwd=ROOT, text=True,
                            capture_output=True, check=True).stdout.split()
     return {n: cformat.reading(subprocess.run(["git", "show", f"{ref}:cport/src/game/{n}"], cwd=ROOT, text=True, capture_output=True,
                                               check=True).stdout) + "\n" for n in names if n.endswith(".c")}
@@ -147,11 +147,12 @@ def run_tree(k: int, files: Files, routes: list[str], tag: str, ref: Path, jobs:
     """Build FILES in worker K's copy and run ROUTES; None when the tree does not build."""
     d = WORK / str(k)
     game = d / "cport/src/game"
-    for f in game.glob("*.c"):
-        if f.name not in files:
+    for f in game.rglob("*.c"):
+        if f.relative_to(game).as_posix() not in files:
             f.unlink()
     for n, t in files.items():
         if not (game / n).exists() or (game / n).read_text() != t:
+            (game / n).parent.mkdir(parents=True, exist_ok=True)
             (game / n).write_text(t)
     env = dict(os.environ, PATH=f"{HOME}/arm13/usr/bin:{os.environ['PATH']}", ROOT=str(ref), WF_REPO=str(ref))
     log = WORK / f"{tag}.log"

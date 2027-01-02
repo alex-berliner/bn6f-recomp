@@ -21,13 +21,13 @@ evidence:
   detail: ldrb r0,[r5,#oBattleObject_CurPhase], then ldr r1,[r1,r0] from off_80E4464 and bx r1. The table holds
     three function pointers. The only referrer listed is battleObject_dispatchFreezeActionStep_80E442C.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads CurPhase, reads the pointer at off_80E4464 plus that value, and calls it. The table holds
     exactly the three named handlers.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4450' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: The only referrer is a freeze action step dispatcher with probable status. The readable C notes that this
     function is marked unreachable dead code.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 open_questions:
 - The readable C says this is marked unreachable in Falzar. The context does not show the check behind that mark.
 sources:

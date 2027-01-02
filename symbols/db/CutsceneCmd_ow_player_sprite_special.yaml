@@ -17,20 +17,20 @@ evidence:
     routine it finds through mov lr, pc and bx r0. It then adds 2 to the script pointer and returns 1, so the command
     ends in one step.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The table entries are all overworld player routines. They cover player lock, interaction lock, wall collision,
     layer override, shadows, visibility, alpha, Copybot and NaVi HP, so the command is a player sprite and state
     helper for cutscenes.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: ReadCutsceneCameraScriptWord is listed as a referrer, which is an odd link for a player sprite command.
     It is recorded as a reference, not a clear call, so it gives only weak support.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_ow_player_sprite_special' bn6f | grep -v
     '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
@@ -73,7 +73,7 @@ evidence:
     then: calls(sprite_hasShadow) + calls(sprite_noShadow) == 1 and calls(MakeOWPlayerVisible) + calls(MakeOWPlayerInvisible)
       == 0
     round: 2
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/cutscene_script.c
 open_questions:
 - The comment says the selector is a multiple of 4, but the code uses the raw byte as the table offset, so valid
   values are not fully known. The reason the caller is a camera word reader is unclear.

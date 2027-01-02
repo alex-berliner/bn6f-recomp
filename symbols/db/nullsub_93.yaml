@@ -23,19 +23,19 @@ evidence:
   detail: The assembly is mov pc, lr followed by alignment padding. The C comment says symbols/coverage-exclude.tsv
     marks it unused, and the context lists no callers or referrers.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is mov pc, lr followed by alignment padding. The lifted C only returns to lr.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_93' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The context lists no callers or referrers. The C comment says symbols/coverage-exclude.tsv marks it unused.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

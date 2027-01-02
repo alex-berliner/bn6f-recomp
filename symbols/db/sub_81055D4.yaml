@@ -25,14 +25,14 @@ evidence:
     else. The flag, collision, flip and free-object code listed after it comes after this return and after a second
     push/pop stub. This function never runs it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The entry is `push {lr}` followed at once by `pop {pc}`. The lifted C body does only that. The instructions
     listed after the `pop {pc}` (flag clear, object freeing and so on) come after the return. No path from this
     entry reaches them. No callers or referrers were found.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: The first two instructions are `push {lr}` and `pop {pc}`, and the lifted C body does only that before
@@ -40,7 +40,7 @@ evidence:
     and no branch from this entry reaches it. No callers or referrers were found, and the C header says the function
     is marked unused.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

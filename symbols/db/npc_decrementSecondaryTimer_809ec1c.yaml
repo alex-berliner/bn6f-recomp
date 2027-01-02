@@ -34,7 +34,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (5 attempt(s), run convert-20261011-002359);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 49' --file inbox_farm_49.c npc_decrementSecondaryTimer_809ec1c
 - method: difftest
   date: '2026-10-11'
@@ -71,7 +71,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/npc.c
+readable_c: cport/src/game/overworld/npc.c
 coverage:
 - story3
 - story4

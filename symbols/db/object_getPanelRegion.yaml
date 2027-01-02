@@ -21,20 +21,20 @@ evidence:
     from object_getAllianceDirection and walks (dx, dy) byte pairs until the 0x7F end marker. Each panel is (x +
     dx * direction, y + dy).
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Each candidate panel goes through object_checkPanelParameters with the required and forbidden flag masks.
     Accepted panels are stored as one byte each, x | (y << 4), at out list + count, and the count is returned in
     r0.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_applyElementToPanelRegion is listed as fetching the panels of a region and applying a per-panel
     effect. That fits this routine supplying the panel list. Several other callers are also listed without descriptions.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getPanelRegion' bn6f | grep -v '// symdb:'
   result: '16 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s'
 - method: runtime
@@ -63,7 +63,7 @@ evidence:
   - when: '1'
     then: out(r0) <= calls(object_checkPanelParameters) and stores() <= out(r0)
     round: 2
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/panel_search.c
 open_questions:
 - Which shape indices exist, what the required and forbidden flags mean in game terms, and how the packed output
   list is consumed by each caller.

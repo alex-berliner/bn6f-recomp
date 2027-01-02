@@ -38,12 +38,12 @@ evidence:
     IsScreenFadeActive to return with Z clear. It sets r5+0x14 and r5+0x26 to 0 and r5+0x2A to 0xFEDC,
     and writes the last two to the camera_copyLinkStateToEnd result at +8 and +0xA.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The 0x18 path also clears r5+0x14 and stores 0x3C at r5+0x28.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E370' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
@@ -51,13 +51,13 @@ evidence:
   detail: The state 4 path clears r5+0x14 and r5+0x26, stores 0xFEDC at r5+0x2A, and writes the last two
     values into the link state entry.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: Result 4 calls sub_812ED58 and result 1 returns. A clear bit 0x10 copies r5+0x26 and r5+0x2A
     to the link entry, and a set bit 8 returns before the record checks.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 open_questions:
 - The meanings of 0xFEDB, 0xFEDC, the r5 fields and the two records are not shown.
 sources:

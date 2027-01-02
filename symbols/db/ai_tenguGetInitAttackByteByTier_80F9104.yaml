@@ -21,13 +21,13 @@ evidence:
   detail: It loads r0 = dword_80F9114 (0x0C121218, bytes 0x18, 0x12, 0x12, 0x0C) and calls sub_800FE28,
     which returns the table byte at the difficulty tier of r5. Its only listed caller is ai_tenguInitAttack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is loaded with the address of dword_80F9114 (0x0C121218, bytes 24, 18, 18, 12) before the
     call to sub_800FE28, and r0 is returned unchanged.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9104' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
     is ai_tenguInitAttack. The C comment calls r5 a tier index, but the sibling code and the callee entry
     treat r5 as the object.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 open_questions:
 - The context does not show what the caller uses the returned byte for.
 sources:

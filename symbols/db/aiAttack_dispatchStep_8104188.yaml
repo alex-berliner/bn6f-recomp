@@ -23,13 +23,13 @@ evidence:
   detail: ldrb r0, [r7]; ldr r1, [r1,r0] with r1 = off_810419C; then mov lr, pc and bx r1. The table holds
     ai_beginSlideAttack, ai_attackArriveAtChosenPanel, sub_8104238, sub_8104258 and ai_attackStateShakeAndSpawnUpdate.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It does ldrb r0 from r7+0, then ldr r1 from off_810419C indexed by r0, then calls r1 through
     bx with lr set. The index is not scaled.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104188' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,12 +37,12 @@ evidence:
   detail: The table holds five step routines. sub_8104238 writes 0xC to r7+0, which selects the fourth
     entry, sub_8104258.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The disassembly labels offset 0 as HitElement, but here it is used as the step selector.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 open_questions:
 - The disassembly names offset 0 oAIAttackVars_HitElement, but here it selects the step. The only listed
   referrer is sub_8103B20, and how it reaches this dispatcher is not shown.

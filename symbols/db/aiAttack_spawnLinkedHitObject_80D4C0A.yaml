@@ -30,7 +30,7 @@ evidence:
   detail: The assembly calls object_spawnType3 with r0=0x7C, returns early if the result is zero, then stores r1
     and r2 into ExtraVars and ExtraVars+4, and stores r1 (HitElement) ANDed with r2 into ExtraVars+8.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4C0A' bn6f | grep -v '// symdb:'
   result: '10 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,13 +38,13 @@ evidence:
   detail: The alliance and direction flip is copied from the parent with ldrh/strh, RelatedObject1Ptr is set to
     r5 (the parent), and the Flags byte gets 0x10 OR'd in. The C does the same steps.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The callers listed include attack step functions such as ai_slideAttackUpdate and ai_chargeAttackStep,
     which fits an attack that spawns a linked hit object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

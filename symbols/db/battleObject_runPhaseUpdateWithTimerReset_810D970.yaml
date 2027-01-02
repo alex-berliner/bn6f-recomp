@@ -21,7 +21,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-095723);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 6' --file inbox_farm_old_6.c
     sub_810D970
 - method: difftest
@@ -56,13 +56,13 @@ evidence:
     battle_ResetObjectTimerTo8_80C4072. It then always calls battle_objectUpdateDispatchPhase_80165C2, which runs
     the object's current phase handler.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: off_810D910 refers to this routine, which fits it being a per-object update entry in the same battle object
     dispatch table.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D970|battleObject_runPhaseUpdateWithTimerReset_810D970'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat31.s'
@@ -87,7 +87,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/battle/enemies/old_stove_ai.c
 coverage:
 - story4
 - story6

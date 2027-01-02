@@ -26,18 +26,18 @@ evidence:
   detail: 'ldrb r0,[r5,#2], then lsr #4 and lsl #4, then add r0, r0, r5. It writes no memory. The readable
     C names the byte at +2 SpriteOffset. The one caller listed is submenu_setSpriteXYFromCursorCell_8118CF4.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldrb r0,[r5,#2]; lsr #4; lsl #4; add r0,r0,r5; mov pc,lr. Its only listed caller is submenu_setSpriteXYFromCursorCell_8118CF4.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is ldrb [r5,#2], lsr #4, lsl #4, add r5 and return, which matches the readable
     C.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118D54' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: The only caller listed is a confirmed submenu sprite positioning function, which supports the
     submenu prefix.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

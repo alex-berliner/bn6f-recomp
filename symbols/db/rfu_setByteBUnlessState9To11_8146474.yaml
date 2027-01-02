@@ -32,20 +32,20 @@ evidence:
   detail: Byte +4 minus 9, compared unsigned against 2, selects values 9 to 11. That path stores 7 at
     +0x14, passes 0xF3 and 1 to the callee and returns 7.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_manager.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146474' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-25'
   detail: The other path stores 1 or 0 at +0xB depending on the argument byte and returns 0.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_manager.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The callee's probable description says it zeroes +0x14 and +0x16 after the callback, so the
     7 written there would not persist past the call.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_manager.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

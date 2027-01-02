@@ -14,13 +14,13 @@ evidence:
   detail: Loads reqBBS_eTextScript as the archive, index 0x12, buffer byte_201CA00, target 0x6003C00, and constants
     8, 1 and dword_86B7AE0, then calls renderTextGfx_8045F8C and returns.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Called by OpenReqBBSMenu813F474, the Request BBS open routine, which also renders request names and applies
     palettes, so this is the text draw step of the menu open.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_81405C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: runtime
@@ -48,7 +48,7 @@ evidence:
   - when: '1'
     then: max(arg(renderTextGfx_8045F8C, 1), arg(renderTextGfx_8045F8C, 2), arg(renderTextGfx_8045F8C, 3)) >= 0x06000000
     round: 2
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - The meaning of index 0x12 in reqBBS_eTextScript and the constants 8 and 1 are not stated in the context.
 sources:

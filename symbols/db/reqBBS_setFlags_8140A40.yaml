@@ -9,12 +9,12 @@ evidence:
   detail: The code calls SetEventFlagRangeFromImmediate twice. The first call sets 13 flags starting at entry 0x16
     with byte index 0xF3, and the second sets 16 flags starting at entry 0x16 with byte index 0xC0.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function returns 0 in r0 and does nothing else, which fits a one-time setup step that marks flags.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of reqBBS_setFlags_8140A40 in bn6f.
@@ -25,7 +25,7 @@ evidence:
   detail: The assembly calls SetEventFlagRangeFromImmediate twice, first with EVENT_16F3 and count 0xD, then with
     EVENT_16C0 and count 0x10, and then sets r0 to 0.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_setFlags_8140A40' bn6f | grep -v '// symdb:'
   result: '12 lines in 4 files: bn6f/asm/reqBBS.s, bn6f/maps/Comps1/data.s, bn6f/maps/Comps2/data.s, bn6f/maps/HomePages/data.s'
 - method: caller-analysis
@@ -33,7 +33,7 @@ evidence:
   detail: The C version has the same two calls and the same return of 0. The comment says these are the ranges the
     request BBS sets on entry, but the purpose of the flags is not shown.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -59,7 +59,7 @@ evidence:
   - when: '1'
     then: out(r0) == 0
     round: 1
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - No caller is found, so it is unknown when this setup runs and what game state these flag ranges represent.
 sources:

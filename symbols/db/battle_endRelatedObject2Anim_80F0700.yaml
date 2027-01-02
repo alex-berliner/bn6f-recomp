@@ -30,7 +30,7 @@ evidence:
   detail: The assembly loads RelatedObject2Ptr into r0, takes beq loc_80F073E when it is zero, and otherwise
     calls battle_EndObjectCurrentAnim_80C44D2 and pops pc.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/player_chip_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0700' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The null path is not a proven no-op. loc_80F073E is described as an entry at a countdown, and
     the readable C only assumes an early return there, marked as not verified.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/player_chip_ai.c
 - method: runtime
   date: '2026-12-31'
   detail: A made-up battle (AI index 1, action 9 on MegaMan, cancelled by a hit) took the null path. The original wrote StepTimer
@@ -46,7 +46,7 @@ evidence:
     sibling handlers do (docs/ORIGINAL_BUGS.md, 1).
   refs:
   - docs/ORIGINAL_BUGS.md
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/player_chip_ai.c
   reproduce: grep -n -A12 '^battle_endRelatedObject2Anim_80F0700:' bn6f/asm/asm31.s
   result: beq loc_80F073E, a label inside aiAttack_windupThenSpawnHitsAhead_80F0728
 sources:

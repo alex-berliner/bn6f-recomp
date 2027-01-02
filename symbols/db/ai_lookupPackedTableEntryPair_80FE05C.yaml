@@ -31,7 +31,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261012-121941);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 28' --file inbox_farm_old_28.c
     sub_80FE05C
 - method: difftest
@@ -66,13 +66,13 @@ evidence:
     table and once with an index into byte_80FE0B4. It keeps the first result in r6, shifts the second left by 16
     and ORs the two together.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller battleObject_attackOpponentAndCachePanel_80FDEC4 calls this function, and the callee battle_aiGetVersionedTableEntry_800FE12
     reads AI parameter tables by AI version, so this is an AI parameter lookup.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE05C|ai_lookupPackedTableEntryPair_80FE05C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -81,7 +81,7 @@ evidence:
   detail: 'The index is multiplied by 8 (mov r2, #8 then mul) and added to the table base loaded from off_80FE084
     (byte_80FE090). The callee battle_aiGetVersionedTableEntry_800FE12 is called, and its result is saved in r6.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE05C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -89,14 +89,14 @@ evidence:
   detail: 'The same index is scaled again and added to off_80FE0A8 (byte_80FE0B4). The second call''s result is
     shifted left 16 (lsl r0, #0x10) and ORed with r6, which matches the packing described.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C names r5 as mode, but the assembly never sets r5 and the callee is described as reading the battle
     object's AI version. The name mode is a guess and the parameter is only passed through. The labels stats and
     constants for the tables are also guesses. The packing itself is confirmed by the assembly.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -169,7 +169,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/diveman_ai.c
 coverage:
 - battle
 - battlesweep

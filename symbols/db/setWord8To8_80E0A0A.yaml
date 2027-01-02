@@ -23,13 +23,13 @@ evidence:
   detail: '`mov r1, #8`, `str r1, [r0,#8]`, then `mov pc, lr`. The bytes after the return are data (off_80E0A10,
     byte_80E0A14) and are not executed by this routine.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The code is mov r1, #8, then str r1, [r0,#8], then mov pc, lr. The bytes that follow it in
     the listing are data, not instructions of this function.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0A0A' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The C marks it as unreachable and no callers were found, so the type of the object and the role
     of the field are not shown.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
 open_questions:
 - No caller or referrer was found, and the readable C marks it as unreachable. The type of the object
   in r0 and the meaning of the field at +8 are not shown.

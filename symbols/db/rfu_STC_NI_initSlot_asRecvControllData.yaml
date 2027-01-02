@@ -32,13 +32,13 @@ evidence:
     +4 = entry+0x2D, +0x14 = 7, +0x1F = 1, +0x2E = 0, +0x1A = slot bit, +0 = 0x8041, and the bit is ORed into byte
     ctrl+5.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_data_transfer.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly picks need 3 or 2 and the counter address from the ctrl mode byte. A nonzero halfword at
     the entry skips everything.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_data_transfer.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_initSlot_asRecvControllData' bn6f | grep -v
     '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
@@ -47,12 +47,12 @@ evidence:
   detail: The success path subtracts the need, stores entry+0x2D at +4, 7 at +0x14 and 0x8041 at +0, and ORs the
     slot bit into ctrl+5. The short path writes 0x49, 0x702 and the bit at +4 of the flags block.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_data_transfer.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The caller rfu_STC_NI_receive_Receiver is described as setting up a receive slot for incoming packets.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_data_transfer.c
 open_questions:
 - The context does not show the unit of the counts, or what the states 0x49, 0x702 and 0x8041 stand for.
 sources:

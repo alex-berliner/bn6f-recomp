@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
     sub_810DB20
 - method: difftest
@@ -62,7 +62,7 @@ evidence:
   detail: ai_targetOrApproach calls sub_810DB20 when no target panel is found ahead, and the caller treats
     the result as a one-panel step closer to the target.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DB20|aiStepPanelTowardTarget_810DB20'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -72,13 +72,13 @@ evidence:
     candidate only if object_checkPanelParameters returns non-zero. It returns (0, y) when neither axis
     gives a valid step.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The panel parameter table lookup uses the battle object's alliance through GetAllianceDependentPanelParamArgs,
     which fits a panel-validity check for movement.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32.c
@@ -96,7 +96,7 @@ changes:
   what: rename sub_810DB20 -> aiStepPanelTowardTarget_810DB20
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/battle/enemies/old_stove_ai.c
 coverage:
 - battlesweep
 - story4

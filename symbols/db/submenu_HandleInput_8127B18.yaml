@@ -26,7 +26,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (4 attempt(s), run convert-20261011-011652);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 66' --file inbox_farm_66.c
     submenu_HandleInput_8127B18
 - method: difftest
@@ -68,7 +68,7 @@ changes:
   what: rename sub_8127B18 -> submenu_HandleInput_8127B18
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/email_menu.c
 coverage:
 - menus3
 - story1
@@ -109,7 +109,7 @@ signature:
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r2: captures: 40 calls, int 0x0'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: submenu_handle_input_8127B18(u32 state) in cport/src/game/asm33_81263D0.c'
+  - 'r5: readable: submenu_handle_input_8127B18(u32 state) in cport/src/game/menu/email_menu.c'
   - 'model minimax/MiniMax-M3: Dropped r2 from upper bound; no code path reads it (own scan finds only r5/r10).'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

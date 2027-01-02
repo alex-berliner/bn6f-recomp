@@ -30,7 +30,7 @@ evidence:
     `str r0, [r5,#0x40]` and `str r0, [r5,#0x44]` with r0 = 0. The byte stores of 8 to +9 and 0 to +0xA are followed
     by `str r0, [r5,#8]` with r0 = 8, which overwrites bytes +8 to +0xB.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dark_mech_shot.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: It returns at once if r0 is 0 or the byte at +9 equals 8. A value of 4 selects str 0 to +0x40, and any
@@ -38,7 +38,7 @@ evidence:
     overwrites both. No callers or referrers are found, and the readable C comment says the coverage list marks
     it unused.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dark_mech_shot.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'cmp r0, #0 and beq return early for a null pointer. After mov r5, r0, ldrb r0, [r5,#9] with cmp r0, #8
@@ -46,7 +46,7 @@ evidence:
     strb 8 to +9 and strb 0 to +0xA are followed by str r0 (8) to [r5,#8]. That word store overwrites bytes +8 to
     +0xB, so the 8 written to +9 does not remain.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dark_mech_shot.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

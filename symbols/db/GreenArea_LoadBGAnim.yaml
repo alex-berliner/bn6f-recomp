@@ -11,22 +11,22 @@ evidence:
     words are passed to SetBGScrollCallbacks, and the fourth word is ORed into the value from GetRenderInfoLCDControl
     before SetRenderInfoLCDControl is called.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The map number also indexes the table at off_8077E3C, and the pointer found there is passed to LoadBGAnimData.
     The scroll entries use nullsub_39, BGScrollCB_BG3Diagonal3to2Scroll and nullsub_38 as callbacks.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: GreenArea_EnterMapGroup calls this function, which fits a map entry setup step. sub_80343B0 is also listed
     as referring to it.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GreenArea_LoadBGAnim' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/GreenArea/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_internet.c
 open_questions:
 - The scroll and animation tables hold identical entries for map numbers 0 and 1, so it is unclear how many maps
   use this path. The meaning of the 0x800 and 0x20 values is not known.

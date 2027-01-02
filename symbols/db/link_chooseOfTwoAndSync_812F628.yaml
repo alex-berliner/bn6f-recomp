@@ -46,7 +46,7 @@ evidence:
     stores 4 or 8 and plays sound 0x81 or 0x83. After link_dispatchModeHandler_803EAE4, results 4 and
     1 branch away. When tst with 0x10 is zero, strh writes [r5,#0x26] to [r0,#8] and 0xFEDB to [r0,#0xa].
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: With r5+3 equal to 0 it calls menu_moveCursorLeftRight_811FA0C on r5+0x15, then tests B and
@@ -58,13 +58,13 @@ evidence:
     and writes 0xFEDC to r5+0x2A. A code below 2 writes 4 to r5+0x26, sets r5+3 to 0xC and calls e_spawnStructsFromTable.
     Code 4 also sets r5+0x28 to 0x3C.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: menu_moveCursorLeftRight_811FA0C moves r5+0x15 between two options. B forces 1 and A confirms,
     then 4 or 8 goes to r5+0x26 with a matching sound.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F628' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: caller-analysis
@@ -72,13 +72,13 @@ evidence:
   detail: After link_dispatchModeHandler_803EAE4, r5+0x26 and 0xFEDB are written to the local record.
     Two 0x10-byte records are then checked before link_getEntryPairCode_81324A8 selects the branch.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: Codes 8 and 2 call SetScreenFade, set r5+2 to 0x14 and store 0xFEDC at r5+0x2A. The stored summary
     is cut off at this point, so its remaining text was not checked.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 open_questions:
 - What the two choices and the pair codes stand for is not shown.
 sources:

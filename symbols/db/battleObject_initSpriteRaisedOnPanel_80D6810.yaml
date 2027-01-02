@@ -23,7 +23,7 @@ evidence:
   detail: sprite_load is called with 0x80, 0x10 and 0x45, then sprite_loadAnimationData and sprite_noShadow
     run. This covers the sprite setup.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6810' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,24 +31,24 @@ evidence:
   detail: CurAnim is set to 1, CurAnimCopy to 0xFF, and header flag 2 is set. This covers the animation
     setup.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_getFlip is passed to sprite_setFlip, and Param3 is passed to sprite_setPalette.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_snapToPanelRaised is called, Timer is loaded from Param1, and sound 0xBD is played through
     PlaySoundEffect.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The state word is set to CUR_STATE_UPDATE before sub_80D685A is called, which matches the move
     into the update state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

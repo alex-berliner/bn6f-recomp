@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c sub_800BDB2
 - method: difftest
   date: '2026-10-11'
@@ -54,14 +54,14 @@ evidence:
     the handler with a mov lr, pc / bx r1 sequence followed by pop {pc}, so the handler's results return to the
     caller.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers sub_80E1808, battleObject_snakeArmStepAction and snakearm_stepCurAction each dispatch a battle
     object's current action through a jump table in the same way, so this is a generic per-state dispatcher for
     battle objects.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BDB2|battleObject_dispatchPhaseHandler_800BDB2'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
@@ -86,7 +86,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/time_freeze.c
 coverage:
 - story9
 open_questions:
@@ -116,7 +116,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 2 calls, struct eT4BattleObject0'
-  - 'r5: readable: dispatch_object_phase(u32 object) in cport/src/game/object.c'
+  - 'r5: readable: dispatch_object_phase(u32 object) in cport/src/game/battle/time_freeze.c'
   - 'model minimax/MiniMax-M3: Only r5 is referenced (oBattleObject_CurPhase); it''s a jump-table dispatcher over
     the object''s phase byte.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

@@ -25,13 +25,13 @@ evidence:
     the loop returns 0. There is no terminator check. No callers or referrers are found, and the C comment
     says coverage-exclude.tsv marks it unused.'
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Each halfword is shifted left then right by 0x17, which keeps the low 9 bits, and is passed
     to getChip8021DA8, which returns the chip data record.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A80C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: Byte +7 of the record is compared with 2. A match returns 1, and after 10 entries without a
     match it returns 0.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

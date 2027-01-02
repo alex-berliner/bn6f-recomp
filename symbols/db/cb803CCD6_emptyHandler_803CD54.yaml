@@ -29,12 +29,12 @@ evidence:
   detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. The only referrer is cb_803CCD6,
     which jumps to one of three handlers based on a state byte.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/comm_error_screen.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The body is only push {r4-r7,lr} and pop {r4-r7,pc}, with no memory access or calls.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/comm_error_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CD54' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: cb_803CCD6 (probable) is described as jumping to one of three handlers by a state byte, the
     third being sub_803CD54.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/comm_error_screen.c
 open_questions:
 - The context does not show why this handler is empty.
 sources:

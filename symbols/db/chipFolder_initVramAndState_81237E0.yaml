@@ -72,8 +72,8 @@ evidence:
     The fields are dropped from the wrappers'' result structs (a field still read would fail to compile). Host object
     code (gcc -O1, the difftest''s flags) is identical before and after.'
   refs:
-  - cport/src/game/asm33.c
-  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
+  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/menu/chip_folder_menu.c
 - method: difftest
   date: '2026-12-06'
   detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.

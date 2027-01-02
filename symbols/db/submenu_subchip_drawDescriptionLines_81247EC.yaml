@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_81247EC
 - method: difftest
@@ -60,12 +60,12 @@ evidence:
   detail: Loops six times over text ids 0x80 to 0x85 from one text script bank, and for each row calls renderTextGfx_8045F8C
     with a fixed destination buffer and screen position.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only caller is submenu_subchip_init_8123F7C, so it runs as part of the sub-chip submenu setup.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81247EC|submenu_subchip_drawDescriptionLines_81247EC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -90,7 +90,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/sub_chip_menu.c
 coverage:
 - battles1
 - fuzz

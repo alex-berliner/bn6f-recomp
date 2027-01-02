@@ -36,7 +36,7 @@ evidence:
   detail: screenFade_resetSecondSlot_80062EC calls sub_80062D0 and then sub_80062D6 in a fixed order, so this function
     is the second half of a full fade-slot reset. The name follows that pair.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062D6|screenFade_clearSecondSlot_80062D6' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -45,7 +45,7 @@ evidence:
   detail: The function sets r0 to 0x20, which is the offset of the second slot in eScreenFade. It then calls screenFade_StopAndFreePalettes_8006330
     on that slot and calls ZeroFillByWord on the 0x20-byte block at the same address.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

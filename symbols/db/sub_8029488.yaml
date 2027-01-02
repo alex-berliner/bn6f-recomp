@@ -29,7 +29,7 @@ evidence:
     the old +0 at +2 and the old +2 at +4. After the stores, byte +0x45 is incremented. There is no loop, so each
     call does at most one rotation.'
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldrb r0,[r4,#0x44]; tst; beq returns. Then +0x45 is compared with ldrb [r5,#6] minus 1, with beq to the
@@ -37,7 +37,7 @@ evidence:
     to -1 branches to loc_80294D8, which stores 0 at +0x44. The old [r3+4] is stored at r3+0, the old [r3+0] at
     r3+2 and the old [r3+2] at r3+4. Then byte +0x45 is incremented.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

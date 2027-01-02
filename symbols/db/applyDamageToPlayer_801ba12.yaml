@@ -31,7 +31,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121225);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/actor_actions.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c applyDamageToPlayer_801ba12
 - method: difftest
   date: '2026-10-12'
@@ -69,7 +69,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/actor_actions.c
 coverage:
 - battle
 - battles1
@@ -118,9 +118,9 @@ signature:
   - 'contract (lifter, refined): may read r5 r6; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5 r6'
   - 'r5: captures: 40 calls, struct eT1BattleObject0'
-  - 'r5: readable: apply_damage_to_player(u32 player) in cport/src/game/asm00_2_801B9E6.c'
+  - 'r5: readable: apply_damage_to_player(u32 player) in cport/src/game/battle/actor_actions.c'
   - 'r6: captures: 40 calls, struct eCollisionData0'
-  - 'r6: readable: apply_damage_to_player(u32 collision) in cport/src/game/asm00_2_801B9E6.c'
+  - 'r6: readable: apply_damage_to_player(u32 collision) in cport/src/game/battle/actor_actions.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

@@ -30,7 +30,7 @@ evidence:
     window, clears AiAttackParam and loads a wait timer. The assembly matches this with mov r0, #0x12 and mov r0,
     #0x1e (30 frames).'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA4FE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,20 +39,20 @@ evidence:
     ai_spawnRandomPatternAttacks and stores the returned panel coordinates. This matches the 'wind up then spawn'
     part of the meaning.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: 'The assembly builds 0x14C with mov r0, #0x4d and add r0, #0xff before calling PlaySoundEffect. The C
     passes the same value, so the sound effect is played when the pattern spawns.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: sub_80FAB2C is called right after the sound and the attack spawns. Its callee description says it spawns
     the collision region that marks the charge area, which fits the 'spawn' part of the meaning. The step is then
     set to 0x0C (AI_ATTACK_STEP_INTRO).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

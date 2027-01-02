@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223249);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c t3_0x20_80C81CC
 - method: difftest
   date: '2026-10-11'
@@ -65,7 +65,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/blastman_attacks.c
 coverage:
 - battlesweep
 - story7
@@ -100,7 +100,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, struct eT3BattleObject2'
-  - 'r5: readable: t3_update_object(u32 object) in cport/src/game/asm31_80C6CE4.c'
+  - 'r5: readable: t3_update_object(u32 object) in cport/src/game/battle/objects/blastman_attacks.c'
   - 'model minimax/MiniMax-M3: Only r5 is in any bound; it is the standard battle-object self pointer dispatched
     through the state jump table.'
   - 'disagreement: r5: T3BattleObject *, captures pointed at T1BattleObject'

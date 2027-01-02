@@ -23,7 +23,7 @@ evidence:
     at ScratchVar, then stores 4 as a halfword at HitElement. The C matches each of these stores, including
     the cleared AttackElement byte that the halfword store covers.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6E0C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,13 +31,13 @@ evidence:
   detail: The value 4 stays in r0 after the strh store, and the Thumb mov that loads it sets the flags.
     The C's SET_FLAGS_NZ(R0) with R0 = 4 reflects that return value.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: sub_80F6DE4 uses sub_80F6E0C as the first entry of its handler table, so this function is the
     reset step that the dispatcher reaches for element 0 in the table layout.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 open_questions:
 - Why HitElement is set to 4 here is not clear from this function alone, since element 4 maps to the hidden
   hitbox handler.

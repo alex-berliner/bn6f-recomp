@@ -29,14 +29,14 @@ evidence:
     strh 8 to HitElement. The caller aiAttack_dispatchHitElementStep_80F09B8 picks a step handler from
     a table by the HitElement value.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first path writes 4 to AttackElement, 0x11 to CurAnim and 0x14 to StepTimer, then calls
     the region spawn, the effect spawn and PlaySoundEffect with 0xB0. It then stores byte 0x10 at ScratchVar+0x10
     only if ScratchVar is nonzero.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0A7A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: The other path decrements StepTimer and, when the result is not greater than 0, stores halfword
     8 to HitElement. The caller picks a step handler from a table using the hit element.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
 open_questions:
 - What ScratchVar points to and what the 0x10 written at its +0x10 means.
 sources:

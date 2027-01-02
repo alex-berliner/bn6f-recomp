@@ -24,7 +24,7 @@ evidence:
   detail: The assembly calls sprite_decompressTemp, sprite_load, sprite_loadAnimationData, sprite_noShadow,
     sprite_setAnimation and sprite_update in turn, which is the sprite and animation setup.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D729C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,20 +32,20 @@ evidence:
   detail: object_getFrontDirection result is multiplied by 3 and shifted into oBattleObject_XVelocity,
     which is the forward velocity.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: If object_createCollisionData returns zero, the code calls object_freeMemory and returns. Otherwise
     it runs object_setupCollisionData and object_presentCollisionData and sets the state to CUR_STATE_UPDATE,
     matching the collision branch.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only caller, t3_0x91_80D7278, is a per-frame hit-reaction handler, which fits the hit-reaction
     wording in the name.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 open_questions:
 - The exact kind of object being spawned, such as an attack or projectile, is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

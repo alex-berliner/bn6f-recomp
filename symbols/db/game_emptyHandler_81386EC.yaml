@@ -28,12 +28,12 @@ evidence:
   detail: The whole body is `push {lr}` then `pop {pc}`. The one listed referrer is game_dispatchStepThenSubstep_81383F4,
     which calls handlers chosen by the bytes at [r5+2] and [r5+3].
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is only push {lr} and pop {pc}. The C helper is empty and returns to the caller.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81386EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: The context lists game_dispatchStepThenSubstep_81383F4 as a referrer. It does not show which
     handler slot points here.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 open_questions:
 - The context does not show which of the two handler tables holds this routine, or at which index.
 sources:

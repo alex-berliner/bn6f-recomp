@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261010-235154);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/battle/battle_setup.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 42' --file inbox_farm_42.c
     battle_spawnNaviOnPanel_800753C
 - method: difftest
@@ -70,7 +70,7 @@ changes:
   what: rename sub_800753C -> battle_spawnNaviOnPanel_800753C
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/battle/battle_setup.c
 coverage:
 - battle
 - battles1
@@ -128,11 +128,11 @@ signature:
   - 'contract (lifter, refined): may read r0 r1 r2 r3; result none'
   - 'liveness: r0 r2, but through a callee it could not narrow'
   - 'r0: captures: 8 calls, int 0x2'
-  - 'r0: readable: spawn_battle_object(u32 panel_x) in cport/src/game/asm00_1_8005C04.c'
+  - 'r0: readable: spawn_battle_object(u32 panel_x) in cport/src/game/battle/battle_setup.c'
   - 'r1: captures: 8 calls, int 0x2'
-  - 'r1: readable: spawn_battle_object(u32 panel_y) in cport/src/game/asm00_1_8005C04.c'
+  - 'r1: readable: spawn_battle_object(u32 panel_y) in cport/src/game/battle/battle_setup.c'
   - 'r2: captures: 8 calls, int 0x0'
-  - 'r2: readable: spawn_battle_object(u32 alliance) in cport/src/game/asm00_1_8005C04.c'
+  - 'r2: readable: spawn_battle_object(u32 alliance) in cport/src/game/battle/battle_setup.c'
   - 'r3: captures: 8 calls, int 0x1'
   - 'model minimax/MiniMax-M3: Lower bound matches upper: all four are required; own code pushes r0-r2 and uses
     r3 (alliance) after popping.'

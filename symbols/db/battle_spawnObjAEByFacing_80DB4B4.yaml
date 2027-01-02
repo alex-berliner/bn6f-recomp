@@ -27,13 +27,13 @@ evidence:
   detail: 'ldrb Alliance, ldrb DirectionFlip, eor, mul by 3, neg, add #5 builds r0. mov r1,#2 and mov
     r2,#0x10 come right before bl battle_initObjAE. No position offset is computed here.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly XORs Alliance with DirectionFlip, multiplies by 3, negates and adds 5. It then
     sets r1 = 2 and r2 = 0x10 and calls battle_initObjAE.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB4B4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: battle_initObjAE is described as spawning and initializing a type 0xAE object. The one caller
     listed only refers to this function, and its description does not show what the r0 values select.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

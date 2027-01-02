@@ -28,14 +28,14 @@ evidence:
     the loop when it is 0. The loop does `ldrb r0, [r4]`, `strb r0, [r1]`, then adds 1 to both pointers
     and to the 8-bit index. sub_81469A8 and sub_81469BC use it to copy 11 bytes into unk_2010150.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly shifts r2 left and then right by 24, so only its low byte is the count. The loop
     does ldrb and strb and advances both pointers upward, and the first compare skips the loop when the
     count is 0.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146A48' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: The descriptions of both callers say they copy 11 bytes into unk_2010150, which agrees with
     a source, destination and count routine. Both callers are still only hypotheses.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

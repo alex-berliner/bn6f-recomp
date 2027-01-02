@@ -31,13 +31,13 @@ evidence:
     added. r2 is loaded from oBattleObject_Element, r6, r0 and r1 are set to 0, 1 and 1, and r3 is not
     written before the bl.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly does lsl r7,r0,#8, adds (0x85 - Alliance) to 0x2D00FF00 in r4, clears r6, loads
     Element into r2, sets r0 and r1 to 1 and calls object_spawnCollisionRegion. r3 is never written.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D476' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: The callers sub_810D414 and sub_810D444 are described as only setting r0 (0x23 and 0x33) before
     calling it, so r0 is a per-caller argument.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 open_questions:
 - The context does not show what object_spawnCollisionRegion does with r0, r1, r4, r6 or r7, so the role
   of the input value is unknown.

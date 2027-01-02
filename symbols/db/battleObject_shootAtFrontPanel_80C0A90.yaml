@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp ea6a29c6; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80C0A90(' -- cport/src/game
   result: ea6a29c6
 - method: assembly-reading
@@ -23,19 +23,19 @@ evidence:
     on the new object, sets Timer to 10 and Timer2 to 3, then calls object_getFrontDirection and sub_80C0D98 with
     the front panel coordinates.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: On later frames it cycles an animation counter, plays sound 0xBF on one frame, counts Timer down, and
     fires at the front panel again each time Timer2 is reduced. When the shots run out it sets the phase to 8.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is reached only through the phase table in sub_80C0A4C, so it is one of the phase handlers of a battle
     object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0A90|battleObject_shootAtFrontPanel_80C0A90' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -59,7 +59,7 @@ evidence:
   - when: BattleObject(r5).PhaseInitialized != 0
     then: changed(BattleObject(r5).Timer) or changed(BattleObject(r5).Timer2)
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/roll_chip.c
 open_questions:
 - The exact game role of the spawned attack object and the meaning of the value 3 or 5 in Param1 are not clear from
   this context.

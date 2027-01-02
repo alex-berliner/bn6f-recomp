@@ -22,7 +22,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_8049770
 - method: difftest
@@ -56,7 +56,7 @@ evidence:
   detail: It is a handler in the chatbox dispatch table called from sub_804971C, so it runs as one state
     of that machine.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049770|sceneEnter_8049770' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -66,12 +66,12 @@ evidence:
     a screen fade with SetScreenFade, zeroes several state bytes in r5, and enables chatbox layers 0 and
     1.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It ends by writing state 4 to the state byte at offset 1, which hands control to the next state.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -89,7 +89,7 @@ changes:
   what: rename sub_8049770 -> sceneEnter_8049770
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/folder_name_scene.c
 coverage:
 - menus3
 related:

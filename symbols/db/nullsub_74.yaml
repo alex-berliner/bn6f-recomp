@@ -22,20 +22,20 @@ evidence:
   date: '2026-12-19'
   detail: The assembly is only mov pc, lr, so the routine does nothing.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_74' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SeasideArea/loader.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: The readable C has an empty body and only calls RETURN_TO_CALLER, which matches the assembly.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: SeasideArea_UnkFunction_80755c4 picks one of three handlers by map number and is described as having all
     three do nothing, which supports this routine being an empty handler.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

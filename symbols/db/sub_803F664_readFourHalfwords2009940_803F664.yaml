@@ -26,13 +26,13 @@ evidence:
     the base as 0x02009940. The caller sub_803F644 is described as comparing each of the four values with
     0xA6C0 and returning them unchanged.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads a base into r7 and does ldrh at offsets 0, 2, 4 and 6 into r0 to r3. The
     only store is the push of r7 and lr to the stack.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F664' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
   detail: The C names the base A_byte_2009940, and the assembly offset comments agree. The '=0x40' note
     on the literal load looks like only the low byte of that address.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The caller sub_803F644 is described as comparing r0 to r3 with 0xA6C0, which fits a four value
     return. That description is only a hypothesis.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 open_questions:
 - The context does not show what the four halfwords hold or who writes them.
 sources:

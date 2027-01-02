@@ -49,13 +49,13 @@ evidence:
     other path (not 0xFF), if the chosen entry''s +0xA is not 0xDC, r5+2 is set to 8, r5+3 to 0, the value
     2 is sent and SetScreenFade(0xC, 0x10) is called.'
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The sub_813040C result is stored at r5+0x2A. When bit 0x10 is clear, r5+0x26 and r5+0x2A are
     written to +8 and +0xA of the block from camera_copyLinkStateToEnd.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F190' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: caller-analysis
@@ -63,14 +63,14 @@ evidence:
   detail: When bit 8 is clear, two entries are matched on +4 and +2. If neither +0xA value exceeds 0x8003,
     e_compareLinkStates picks the path.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: A compare result up to 2 starts the wait timer, sets r5+0x10 and may run script 0x40. A larger
     result other than 0xFF can set r5+2 to 8 and start a screen fade. The tail of the routine is cut from
     the context.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 open_questions:
 - The assembly is cut off, so the targets loc_812F27E, loc_812F284, loc_812F28E and loc_812F290 are not
   shown. The meaning of the exchanged values is not shown.

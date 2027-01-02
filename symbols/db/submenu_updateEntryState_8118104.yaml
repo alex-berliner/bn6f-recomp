@@ -13,7 +13,7 @@ evidence:
   detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
   reproduce: git log -1 --format=%h -S'Next sub_8118104(' -- cport/src/game
   result: 21a582d5
 - method: caller-analysis
@@ -21,7 +21,7 @@ evidence:
   detail: Its callers are submenu_entryDelayTick and submenu_reset, which both handle submenu entries,
     so the function belongs to the submenu subsystem.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118104|submenu_updateEntryState_8118104'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
@@ -31,20 +31,20 @@ evidence:
     at sSubmenu+0x1E. It writes either 0x23 or 1 to the entry's state byte, which reads as a visible or
     hidden flag.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrh r0,[r2,#0x24] is clamped to at most 1, then byte [r5,#4] is added and 2 subtracted. A negative
     result branches to loc_811812C, which stores 1. Otherwise the unclamped unk_24 + byte[r5,#4] - 2 is
     compared with the halfword at sSubmenu+0x1E. bge stores 1, and falling through stores 0x23.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly clamps unk_24 to at most 1, adds byte r5+4, subtracts 2 and branches to store 1
     if the result is negative.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118104' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -52,12 +52,12 @@ evidence:
   detail: It then recomputes with the full unk_24 and stores 1 if the result is at least unk_1E, else
     0x23. The readable C matches.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The callers are submenu routines, which supports the submenu prefix.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
@@ -76,7 +76,7 @@ evidence:
   - when: not (min(SubMenu.CursorB, 1) + u8(r5 + 4) >= 2 and SubMenu.CursorB + u8(r5 + 4) - 2 < SubMenu.EntryCount)
     then: after(u8(r5)) == 1 and stores() <= 1
     round: 2
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/navicust_sprites.c
 open_questions:
 - The context does not show what states 0x23 and 1 do, for example whether they show or hide the entry.
 sources:

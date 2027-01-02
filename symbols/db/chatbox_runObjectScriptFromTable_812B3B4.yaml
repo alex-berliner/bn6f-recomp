@@ -26,7 +26,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261012-004402);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 25' --file inbox_farm_old_25.c
     sub_812B3B4
 - method: difftest
@@ -60,13 +60,13 @@ evidence:
   detail: 'The routine has the same shape as sub_812B39C: it reads the byte at +0x12 of the object in r5, indexes
     dword_812B3C8 with it, and calls chatbox_runScript_803FD9C_on_eTextScript201BA20 with the result.'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Callers include chatbox_runScriptIfSlotsFree, which runs chatbox scripts, and sub_8129B34, a folder-style
     menu tick. This fits a chat line triggered from a menu or text state.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B3B4|chatbox_runObjectScriptFromTable_812B3B4'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm33.s'
@@ -75,7 +75,7 @@ evidence:
   detail: The assembly loads a byte from [r5,#0x12], uses it to index dword_812B3C8, loads the byte found there,
     and passes it to chatbox_runScript_803FD9C_on_eTextScript201BA20. The C does the same.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B3B4' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -83,13 +83,13 @@ evidence:
   detail: The callee is a chatbox wrapper that runs eTextScript201BA20 from a caller-supplied script index, which
     is the role the summary gives it.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The table is a single word 0xD0C, so only index 0 gives a meaningful script id (0x0C). The code does not
     show whether other indices are used, so the table should not be described as a general multi-entry table.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -146,7 +146,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf0c22b
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu_sessions.c
 coverage:
 - menus3
 open_questions:

@@ -36,13 +36,13 @@ evidence:
   detail: 'ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; bx r1 with r1 starting at off_80EED68.
     off_80EED68 holds three Thumb pointers: ai_stepBurrowUndergroundAttack, sub_80EEDDE, ai_attackStateUpdate.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads off_80EED68, reads the byte at oAIAttackVars_HitElement, loads the word at
     that offset and branches to it. The field serves here as a step offset, not as an element.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EED56' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,7 +50,7 @@ evidence:
   detail: The table holds ai_stepBurrowUndergroundAttack, sub_80EEDDE and ai_attackStateUpdate. The first
     is a probable burrow step, which supports the burrow reading.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

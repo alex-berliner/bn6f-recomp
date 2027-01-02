@@ -49,13 +49,13 @@ evidence:
     calls sub_80D7D4C. After object_getPanelParameters, `tst r0, #0x10; bne` returns. Otherwise it calls
     object_clearCollisionRegion and sets CurState to CUR_STATE_DESTROY.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When CurPhase is 0 it writes phase 4 and anim 0xB, stores r0 and r1 from the panel search into
     ExtraVars+4 and +8, and calls sub_80D7D4C.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7BE0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -64,13 +64,13 @@ evidence:
     on the axis picked by Param2. On a crossing it destroys the object if it is on the stored panel, and
     otherwise re-steers.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: After updating panels and collision, a clear bit 0x10 in the panel parameters leads to clearing
     the collision region and setting the destroy state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

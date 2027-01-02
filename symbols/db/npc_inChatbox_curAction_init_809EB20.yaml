@@ -30,7 +30,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (6 attempt(s), run convert-20261010-210645);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 35' --file inbox_farm_35.c npc_inChatbox_curAction_init_809EB20
 - method: difftest
   date: '2026-10-10'
@@ -68,7 +68,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/npc.c
+readable_c: cport/src/game/overworld/npc.c
 coverage:
 - battles1
 - battles2
@@ -115,9 +115,9 @@ signature:
   - 'liveness: r3 r5 r7, but through a callee it could not narrow'
   - 'r3: captures: 9 calls, ram eStruct2001c04_Size+0x2e0, eOverworldNPCObject0_SpriteData_Unk_01, eOverworldNPCObject1_SpriteData_Unk_01,
     eOverworldNPCObject2_SpriteData_Unk_01'
-  - 'r3: readable: chatbox_cur_action_init(u32 r3) in cport/src/game/npc.c'
+  - 'r3: readable: chatbox_cur_action_init(u32 r3) in cport/src/game/overworld/npc.c'
   - 'r5: captures: 9 calls, struct eOverworldNPCObject0, eOverworldNPCObject1, eOverworldNPCObject12, eOverworldNPCObject13'
-  - 'r5: readable: chatbox_cur_action_init(u32 npc_ptr) in cport/src/game/npc.c'
+  - 'r5: readable: chatbox_cur_action_init(u32 npc_ptr) in cport/src/game/overworld/npc.c'
   - 'r7: captures: 9 calls, code npc_inChatbox_curAction_init_809EB20+0x1'
   - 'model minimax/MiniMax-M3: Dropped r3 (passed in calls but never read by the function before the buggy branch
     uses a stale value; it''s a script-related scratch the callers pass but the function itself does not meaningfully

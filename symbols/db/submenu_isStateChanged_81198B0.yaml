@@ -31,7 +31,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261011-001230);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/chip_folder_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 54' --file inbox_farm_54.c
     submenu_isStateChanged_81198B0
 - method: difftest
@@ -73,7 +73,7 @@ changes:
   what: rename sub_81198B0 -> submenu_isStateChanged_81198B0
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/chip_folder_sprites.c
 coverage:
 - battles1
 - battles2

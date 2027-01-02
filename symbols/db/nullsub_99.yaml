@@ -22,13 +22,13 @@ evidence:
   detail: The only instruction is `mov pc, lr`. The alignment padding and the bytes at byte_80E08E4 come after that
     return and are not run by this routine. sub_80042A6 is listed as referring to it, and no callees are listed.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: The only instruction is mov pc, lr. The bytes at byte_80E08E4 that follow are data and are not executed.
     sub_80042A6 is listed as referring to it. The readable C marks it as unreachable dead code.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: T3 object 0x2C/0x2D or T4 object 5/0x4C/0x8D/0x8F,

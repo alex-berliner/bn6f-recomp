@@ -25,12 +25,12 @@ evidence:
   detail: The whole body is mov pc, lr. copyTilemapLayerRowsToWindow_8030892 is listed as referring to it, not as
     calling it.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_tiles.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is a single mov pc, lr, and the readable C body is empty.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_tiles.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_61' bn6f | grep -v '// symdb:'
   result: '11 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: copyTilemapLayerRowsToWindow_8030892 is listed as referring to it. This does not show that the stub does
     any work for that function.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_tiles.c
 open_questions:
 - The context does not show how the referrer uses this address.
 sources:

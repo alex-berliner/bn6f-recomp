@@ -10,19 +10,19 @@ evidence:
   detail: The map index in r1 is scaled by 4 and used to read one entry from the table at off_8077D9C. The selected
     script list pointer is then passed in r0 to LoadGFXAnims.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The table holds lists of GFX animation script pointers, each ending with 0xFFFFFFFF, which matches the
     callee's description of a terminated array of scripts.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of GreenArea_LoadGFXAnims in bn6f.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GreenArea_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/GreenArea/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_internet.c
 open_questions:
 - The only listed caller, copyTilemapLayerRowsToWindow_8030892, is a tilemap copy routine, so the reason it triggers
   this load is unclear. The meaning of the map index passed in r1 is also not shown.

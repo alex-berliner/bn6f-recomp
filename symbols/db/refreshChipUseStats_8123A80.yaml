@@ -23,7 +23,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (4 attempt(s), run convert-20261011-003727);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 50' --file inbox_farm_50.c refreshChipUseStats_8123A80
 - method: difftest
   date: '2026-10-11'
@@ -68,7 +68,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/chip_folder_menu.c
 coverage:
 - battles1
 - battles2
@@ -110,7 +110,7 @@ signature:
   - 'contract (lifter, refined): may read r4 r5 r6 r7; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 2 calls, struct sSubmenu'
-  - 'r5: readable: refresh_chip_stats(u32 me_addr) in cport/src/game/asm33.c'
+  - 'r5: readable: refresh_chip_stats(u32 me_addr) in cport/src/game/menu/chip_folder_menu.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

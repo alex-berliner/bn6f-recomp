@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-115748);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 92' --file inbox_farm_92.c
     sub_8081308
 - method: difftest
@@ -62,7 +62,7 @@ evidence:
   detail: battle_initBGScrollAndAnimForPuzzleField_8080DA0 calls this function while setting up puzzle
     field graphics for the current battle, which fits a status query for the puzzle.
   refs:
-  - cport/src/game/asm21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8081308|getWeatherCompStatus_8081308' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm21.s'
@@ -71,7 +71,7 @@ evidence:
   detail: The function checks the battle settings byte, then the map group and number, looks up a per-map
     weather byte, and scans a map and event flag table with TestEventFlag to return 0x10 or 0x15.
   refs:
-  - cport/src/game/asm21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm21.c
@@ -89,7 +89,7 @@ changes:
   what: rename sub_8081308 -> getWeatherCompStatus_8081308
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm21.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 coverage:
 - battle
 - battles1

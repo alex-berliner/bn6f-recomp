@@ -27,13 +27,13 @@ evidence:
   detail: mov r4,#0xe; mul r4,r0; add r0,r1,r1; add r4,r4,r0; ldrh r0,[byte_802DD88,r4]. The only listed
     caller is battle_initNaviFromStats.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The code computes 14*r0 + 2*r1 and does ldrh from byte_802DD88 at that offset. r4 is pushed
     and popped.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802DD70' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: battle_initNaviFromStats calls it. The context does not show what the rows, columns or values
     stand for.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
 open_questions:
 - The context does not show what the rows, columns or values stand for.
 sources:

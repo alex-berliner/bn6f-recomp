@@ -23,13 +23,13 @@ evidence:
     write through it. ldrb r1, [r5,#0x12] and beq choose sub_812C21C with 0x30 or event_mergeFlagRegions with 0x48.
     Both calls get r0 = unk_2034400. strb 4 to [r5,#3], then str 0 to [r5,#0x40]. r0 is still 0 at return.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly keeps the first call's r0 in r7, branches on byte r5+0x12 to one of two fill routines on
     unk_2034400, then does the two halfword stores through r7.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C0EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -37,13 +37,13 @@ evidence:
   detail: It ends with strb 4 to r5+3, which is the state byte the dispatcher uses, then stores 0 to r5+0x40 and
     leaves r0 as 0.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The context does not show what pointer camera_copyLinkStateToEnd returns, so the record written at +8
     and +0xA is not identified.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 open_questions:
 - What the returned pointer points to, and what 0x30, 0x48 and 0x4321 mean, is not shown.
 sources:

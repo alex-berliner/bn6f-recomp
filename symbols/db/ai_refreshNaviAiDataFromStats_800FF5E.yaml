@@ -20,7 +20,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c sub_800FF5E
 - method: difftest
   date: '2026-10-11'
@@ -55,13 +55,13 @@ evidence:
     then stores stats 0x44 or 0xFF, 4, 5, 0x39 and 7 into the AI data fields. It also writes 0xFF to the BeastOut
     attack power field.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is battleObject_applyStatusEffectOnTurnEnd_80139F6, which runs at turn end on the
     navi's battle object. That fits a per-turn refresh of AI data from stats.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800FF5E|ai_refreshNaviAiDataFromStats_800FF5E' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -86,7 +86,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/player_chip_use.c
 coverage:
 - battle
 - battles1
@@ -127,7 +127,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eT1BattleObject0'
-  - 'r5: readable: refresh_ai_data(u32 battle_object) in cport/src/game/asm00_2.c'
+  - 'r5: readable: refresh_ai_data(u32 battle_object) in cport/src/game/battle/player_chip_use.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

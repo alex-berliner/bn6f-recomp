@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/shot_hits.c
   reproduce: git log -1 --format=%h -S'Next sub_80C518C(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
@@ -24,13 +24,13 @@ evidence:
   detail: It reads Param1, multiplies it by 4, indexes the table at byte_80C50AC, and stores the word into the collision
     data at oCollisionData_ExtraElementDamage.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/shot_hits.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only caller is sub_80C50DC, which calls it right after setting up collision data and before presenting
     it, so it fills in the collision damage field during setup.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/shot_hits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C518C|battleObject_setExtraElementDamage_80C518C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -54,7 +54,7 @@ evidence:
   - when: '1'
     then: out(r0) == u32(byte_80C50AC + 4 * BattleObject(r5).Param1)
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/shot_hits.c
 open_questions:
 - The meaning of the table entries (byte_80C50AC) and what the extra element damage represents in game are not shown
   in the context.

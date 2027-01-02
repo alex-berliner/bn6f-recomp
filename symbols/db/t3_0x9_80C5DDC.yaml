@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-120932);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c t3_0x9_80C5DDC
 - method: difftest
   date: '2026-10-12'
@@ -63,7 +63,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 coverage:
 - story9
 related:
@@ -98,7 +98,7 @@ signature:
   - 'liveness: r5 r8, but through a callee it could not narrow'
   - 'r4: captures: 40 calls, int 0x3, 0x9'
   - 'r5: captures: 40 calls, struct eT3BattleObject0, eT3BattleObject1, eT3BattleObject2'
-  - 'r5: readable: t3_object_stateUpdate(u32 r5) in cport/src/game/asm31.c'
+  - 'r5: readable: t3_object_stateUpdate(u32 r5) in cport/src/game/battle/objects/train_arrow_and_panel_grab.c'
   - 'r7: captures: 40 calls, ram eT3BattleObjects, eT3BattleObject1_LinkedList_Prev, eT3BattleObject2_LinkedList_Prev'
   - 'r8: captures: 40 calls, struct eCollisionData0, eCollisionData5, eCollisionData6'
   - 'model minimax/MiniMax-M3: r4/r7/r8 are not read by own code or callees as arguments (callee object_updateSprite

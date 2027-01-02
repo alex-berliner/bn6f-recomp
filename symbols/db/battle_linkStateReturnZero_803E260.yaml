@@ -28,19 +28,19 @@ evidence:
   detail: 'The body is push {lr}; mov r0, #0; pop {pc}. off_803E248 lists sub_803E260+1 as its first and
     sixth words.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The body is push {lr}, mov r0, #0, pop {pc}, with no memory writes or calls.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E260' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The off_803E248 table in sub_803E234 lists sub_803E260 as its first and sixth entries.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

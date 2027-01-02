@@ -29,7 +29,7 @@ evidence:
     StepTimer, calls battle_setObjectAnim on the temp attack object with 1, and stores 4 in AttackElement. This
     is the setup and wind-up.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECB28' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,14 +38,14 @@ evidence:
     object_getFrontDirection, adds PanelX and PanelY, and calls battle_spawnObject3COnPanel with a row offset of
     0x18 << 16. This matches the camera shake and the strike on the panel in front.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: After each tick StepTimer is incremented. When it reaches 0x12 the code writes 8 to HitElement, which
     matches the exit to the next attack state. The readable C calls this field END_STATE and says it is the first
     halfword, but the assembly writes HitElement, so the field name in the C may be off.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

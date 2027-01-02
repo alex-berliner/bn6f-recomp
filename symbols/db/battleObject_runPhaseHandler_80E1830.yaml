@@ -33,7 +33,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c sub_80E1830
 - method: difftest
   date: '2026-10-11'
@@ -66,7 +66,7 @@ evidence:
   detail: Its caller battleObject_dispatchAction (sub_80E1808) selects this function as the handler for the dim-battle
     action, so it is a sub-dispatcher one level below the action table.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1830|battleObject_runPhaseHandler_80E1830' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -75,13 +75,13 @@ evidence:
   detail: It reads CurPhase from the object in r5, uses it as an index into the table at off_80E1844, and calls
     the selected handler with r0 set to the phase.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The four handlers (sub_80E1854, timefreezeObjectRunFunction_80E1880, sub_80E18DA, sub_80E18F8) are phase
     handlers that run countdowns, timers and phase advances.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c
@@ -103,7 +103,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/time_freeze_runner.c
 coverage:
 - story9
 open_questions:
@@ -134,7 +134,7 @@ signature:
   - 'r3: captures: 40 calls, int 0x0'
   - 'r4: captures: 40 calls, int 0x19'
   - 'r5: captures: 40 calls, struct eT4BattleObject0'
-  - 'r5: readable: run_object_phase_handler(u32 object) in cport/src/game/asm31_80E0F02.c'
+  - 'r5: readable: run_object_phase_handler(u32 object) in cport/src/game/battle/objects/erase_beam.c'
   - 'model minimax/MiniMax-M3: Only r5 is read for the phase dispatch; r2-r4 are captured-call residue, not arguments.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tenguman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B9C9C(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -29,14 +29,14 @@ evidence:
     region if FlagsFromCollision is nonzero. It then indexes a table by CurAction and calls the handler, and finally
     calls object_presentCollisionData.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tenguman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller t1_0xc_80B9C14 is a per-frame dispatcher for type 0xc objects. The action handlers in its table,
     such as battle_objectActPlayAnimAdvance, battle_objLiftOffPhase and battle_updateDashForwardPhase, are animation
     and movement phases, which match a per-frame action runner.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tenguman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9C9C|battleObject_runCurActionAndCollision_80B9C9C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -73,7 +73,7 @@ evidence:
   - when: '1'
     then: calls(object_presentCollisionData) == 1
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/tenguman_chip.c
 open_questions:
 - The exact order of the collision steps and the full action table are only partly visible in the context.
 sources:

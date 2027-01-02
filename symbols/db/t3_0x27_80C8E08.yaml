@@ -30,20 +30,20 @@ evidence:
   detail: off_80C8E20 holds spawn_setupObjectSprite, battleObject_trailEffectUpdate_80C8E6E and battleObject_destroyAndReleaseSlot_80C8F60,
     indexed by the CurState byte. bl object_updateSpritePaused follows the indirect call with no condition.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r0,[r5,#CurState]; ldr r1,[r1,r0]; bx r1. off_80C8E20 lists spawn_setupObjectSprite, battleObject_trailEffectUpdate_80C8E6E
     and battleObject_destroyAndReleaseSlot_80C8F60. bl object_updateSpritePaused follows the handler call with no
     branch. Its known meaning says it steps the sprite even during time stop.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: CurState is used as a byte offset into off_80C8E20, which lists spawn_setupObjectSprite, battleObject_trailEffectUpdate_80C8E6E
     and battleObject_destroyAndReleaseSlot_80C8F60.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x27_80C8E08' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,7 +51,7 @@ evidence:
   detail: The bl to object_updateSpritePaused follows the handler call with no condition, in both the assembly and
     the C.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

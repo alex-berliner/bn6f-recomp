@@ -41,13 +41,13 @@ evidence:
     is called. After object_setPanelsFromCoordinates and object_updateCollisionPanels, `tst r0, #0x10` on the panel
     parameters gates object_clearCollisionRegion and CurState = CUR_STATE_DESTROY.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When CurPhase is 0 it stores 4 there, sets CurAnim to 0xB, clears ExtraVars+8 and calls battle_sweepPanelStep,
     then falls through to the movement code.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2176' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -55,12 +55,12 @@ evidence:
   detail: It adds the velocities to X and Y. If the old coordinate differs from the panel coordinate and that coordinate
     lies between the old and new values, it calls battle_sweepPanelStep again.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: If the panel parameters lack bit 0x10, it calls object_clearCollisionRegion and sets CurState to CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

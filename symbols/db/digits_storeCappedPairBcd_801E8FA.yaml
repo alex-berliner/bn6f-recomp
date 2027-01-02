@@ -28,13 +28,13 @@ evidence:
     After the first bl memory_bcdConvert the code does strh r0, [r5,#0xa]. After the second bl memory_bcdConvert,
     with r0 = r4, the code does strh r2, [r5,#0xc].
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: After bl sub_801EAEC, r2 is saved in r4 and r1 goes to r0 for memory_bcdConvert, followed by
     strh r0, [r5,#0xa].
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E8FA' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
     show what memory_bcdConvert leaves in r2, so the second field is not shown to hold the BCD of the
     second number.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 open_questions:
 - The context does not show what memory_bcdConvert leaves in r2, so it is unknown whether r5+0xC receives
   the second value's BCD.

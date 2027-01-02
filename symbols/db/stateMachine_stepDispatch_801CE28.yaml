@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash+old through the convert workflow (3 attempt(s), run convert-20261012-122106);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 29' --file inbox_farm_old_29.c
     sub_801CE28
 - method: difftest
@@ -59,7 +59,7 @@ evidence:
   detail: battle_dispatchFlaggedUpdates_801BEE0 calls it as one of the per-frame update handlers, which
     fits a per-frame step dispatcher.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801CE28|stateMachine_stepDispatch_801CE28'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -68,13 +68,13 @@ evidence:
   detail: It increments the step byte at byte_2036847, holds the counter at 5 when mode 4 and the sub-phase
     byte are 2 or 4, then indexes a 4-entry jump table by the mode byte and calls the chosen tick handler.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The table entries point to a screen fade step, a text printer step, a word slice clear step
     and a flag dispatch step, so the handlers are per-mode ticks of one state machine.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_2_801B9E6.c
@@ -92,7 +92,7 @@ changes:
   what: rename sub_801CE28 -> stateMachine_stepDispatch_801CE28
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud.c
 coverage:
 - battle
 - battles1

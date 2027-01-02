@@ -24,12 +24,12 @@ evidence:
     #2 on oObjectHeader_Flags. The readable C names this bit OBJECT_VISIBLE_BIT. str CUR_STATE_DESTROY
     to oBattleObject_CurStateActionPhaseAndPhaseInitialized, then bl battle_statusListReleaseSlot_801DD34.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads FuturePanelX and FuturePanelY into r0 and r1 and calls object_removePanelReserve.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7A0E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: It clears bit 0x02 of Flags, which the C names the visible bit. It stores CUR_STATE_DESTROY
     over the state, action and phase word, then calls battle_statusListReleaseSlot_801DD34.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

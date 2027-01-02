@@ -32,7 +32,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c sub_813BC98
 - method: difftest
   date: '2026-10-12'
@@ -69,8 +69,8 @@ evidence:
     the wrappers'' result structs (a field still read would fail to compile). Host object code (gcc -O1, the difftest''s
     flags) is identical before and after.'
   refs:
-  - cport/src/game/asm37_0.c
-  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
+  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/menu/navicust_board.c
 - method: difftest
   date: '2026-12-06'
   detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
@@ -91,7 +91,7 @@ evidence:
     programs. This function is one of those fill steps and writes the rank counter array and the marker array at
     0x2006C88.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BC98|battle_naviCustScanEntriesAndCountRanks_813BC98'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
@@ -101,7 +101,7 @@ evidence:
     to 0x30. Non-empty records are mapped through battleObject_getByIndex_813B780. A type byte of 0 increments a
     per-index counter, and any other type stores entry plus one in the marker array.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm37_0.c
@@ -127,7 +127,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm37_0.c
+readable_c: cport/src/game/menu/navicust_board.c
 coverage:
 - battle
 - battles1
@@ -174,7 +174,7 @@ signature:
   - 'contract (lifter, refined): may read r0; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
   - 'r0: captures: 40 calls, ram unk_200431C'
-  - 'r0: readable: scan_entries_and_count_ranks(u32 rank_array) in cport/src/game/asm37_0.c'
+  - 'r0: readable: scan_entries_and_count_ranks(u32 rank_array) in cport/src/game/menu/navicust_board.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

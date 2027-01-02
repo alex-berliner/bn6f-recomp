@@ -22,13 +22,13 @@ evidence:
   detail: The whole body is the single instruction `mov pc, lr`. It reads and writes no memory and calls nothing.
     The only listed referrer is sub_801469C, described as dispatching through a 25-entry jump table.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The whole body is the single instruction mov pc, lr, and the C only returns to LR. It has no callees and
     no other effects.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_8014722' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: The context lists sub_801469C as a referrer. Its proposed meaning, still a hypothesis, mentions a 25-entry
     jump table, but the table entries are not shown here.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: only in Gregar-transformation slots of a table

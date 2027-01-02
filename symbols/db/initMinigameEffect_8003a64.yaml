@@ -18,14 +18,14 @@ evidence:
     at +1. It reads the table at off_80039F8 indexed by that byte times 0x10, copies the word at entry+8
     to +4 and the byte at entry+0xC to +2, and writes 1 to the bytes at +0 and +3.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/scenario_effect_state.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: MapScriptCutsceneCmd_init_minigame_effect calls it from a map-script command that reads an effect
     ID operand, which fits a script command that starts an effect. e_resetEffectStruct calls it to select
     effect type 5, which matches the index argument.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/scenario_effect_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'initMinigameEffect_8003a64' bn6f | grep -v
     '// symdb:'
   result: '7 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s, bn6f/asm/map_script_cutscene.s'
@@ -62,7 +62,7 @@ evidence:
   - when: '1'
     then: out(r0) == 1 and out(r1) == 0x10
     round: 2
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/overworld/scenario_effect_state.c
 open_questions:
 - What the bytes at +0 and +3 of the effect block mean, and what the table fields at entry+8 and entry+0xC
   hold. The table at off_80039F8 is not described in the context.

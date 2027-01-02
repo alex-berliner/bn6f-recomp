@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 21f6d52a4; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80D63FC(' -- cport/src/game
   result: 21f6d52a4
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: ai_spawnTierScaledAttack calls this routine to place an AI attack at a panel position using
     difficulty-tier parameters, which matches the panel and element arguments here.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D63FC|aiAttack_spawnChildAttackAtPanel_80D63FC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,8 +28,8 @@ evidence:
     to the parent, the damage word, and the parent's AllianceAndDirectionFlip, and sets the same flag
     bit 0x10 as the sibling spawner.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
-readable_c: cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
+readable_c: cport/src/game/battle/objects/chargeman_attacks.c
 open_questions:
 - Which attack the type 0x88 object is, and why it differs from the 0x86 spawner, is not shown in the
   context.

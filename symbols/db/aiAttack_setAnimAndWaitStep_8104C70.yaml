@@ -27,7 +27,7 @@ evidence:
     to StepTimer. Otherwise sub r0,#1 on StepTimer, then bgt returns; else strh 8 to [r7,#oAIAttackVars_HitElement].
     In sub_8104BEA's table, offset 8 is sub_8104C94.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: '`ldrb AttackElement; tst; bne` picks the path. The first path stores 4, then 0x4C to [r5,CurAnim],
@@ -36,14 +36,14 @@ evidence:
     uses the byte at +0 of r7 as a byte offset into a seven-entry table, so storing 8 there changes the
     step.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A zero AttackElement byte leads to the stores of 4, CurAnim 0x4C and StepTimer 0x3C, then a
     return. Otherwise StepTimer is decremented, and bgt skips the final store while the result is above
     0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104C70' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,7 +51,7 @@ evidence:
   detail: The final strh writes 8 at +0 of r7. The caller sub_8104BEA uses the byte at +0 as an offset
     into its step table, so this moves the attack to another step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
 open_questions:
 - The context does not show what animation 0x4C looks like or what the attack is.
 sources:

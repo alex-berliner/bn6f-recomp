@@ -23,13 +23,13 @@ evidence:
   detail: 'The code loads index 0x19, calls getIndexed20ByteTableEntry_80355DE, and stores r0 at [r5, #0x34] before
     returning zero in r0.'
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is called from cutscenescript_809506F, a cutscene tail that restores the player and map state, so the
     stored value is probably used for scene restore.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80950B8|cutscene_loadTableEntry19ToObject_80950B8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
@@ -38,13 +38,13 @@ evidence:
   detail: 'mov r0, #0x19; bl getIndexed20ByteTableEntry_80355DE; str r0, [r5, #0x34]; mov r0, #0. The callee returns
     a pointer to the indexed entry of byte_80984C8. The only listed referrer is the cutscene script cutscenescript_809506F.'
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly loads r0 with 0x19, calls getIndexed20ByteTableEntry_80355DE, stores the result with str
     r0, [r5, #0x34] and then sets r0 to 0.'
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80950B8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
 - method: caller-analysis
@@ -52,7 +52,7 @@ evidence:
   detail: The confirmed callee returns a pointer to an entry of the table at byte_80984C8. The only referrer is
     the cutscene script cutscenescript_809506F. The context does not show what the field or the entry is used for.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 open_questions:
 - The readable C calls the r5 object a cutscene state and +0x34 DefaultScriptTable, but it says this is inferred.
   What the table entry holds is not shown.

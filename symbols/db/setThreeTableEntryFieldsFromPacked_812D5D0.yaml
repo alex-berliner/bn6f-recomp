@@ -26,13 +26,13 @@ evidence:
     9-14 of the original r0. `mov r3, r2` and `mov r2, r1` shift the other two arguments up before the
     call. r4 holds the 9-bit value across the call and is moved back to r0 before the return.'
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: lsl/lsr by 0x17 keeps bits 0-8 in r0. lsl 0x11 then lsr 0x1a on a copy of the original r0 leaves
     bits 9-14 in r1.
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D5D0' bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
 - method: caller-analysis
@@ -40,12 +40,12 @@ evidence:
   detail: The incoming r1 and r2 are moved to r2 and r3 before the call. r4 holds bits 0-8 across the
     call and is copied back to r0.
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The confirmed callee writes a byte and two halfwords into three consecutive table entries.
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

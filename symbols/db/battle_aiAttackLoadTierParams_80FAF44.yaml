@@ -24,7 +24,7 @@ evidence:
     are kept in r0, r1 and r2 and returned, so the function reads and returns three values with no other
     effect.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAF44' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,14 +32,14 @@ evidence:
   detail: The table bytes are 0x12 four times, 0x3 four times and 0xC three times, which is a fixed table
     of tier values.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller battle_aiAttackInit is described as loading the difficulty tier, which fits these
     three returned values. The callee sub_800FE28 is only a hypothesis, so its indexing by the attack
     index is taken from its description and not confirmed here.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 open_questions:
 - The exact meaning of each of the three returned values (likely duration, timer and sub-step) is not
   confirmed by the context.

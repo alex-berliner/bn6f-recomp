@@ -1,6 +1,5 @@
-"""tools/layout.py, the layout of cport/src/game: a function converted on its own lives in the file of
-the bn6f source that defines it (big sources in parts), in address order; inbox files are emptied into
-those files; a part must be self-contained where it lands; symbols/db follows the moves."""
+"""tools/layout.py, the layout of cport/src/game: tools/layout.tsv gives each range of the original's addresses
+a file in a named folder; the functions there are in address order; inbox files are emptied into those files; a part must be self-contained where it lands; symbols/db follows the moves."""
 from pathlib import Path
 from typing import cast
 
@@ -10,11 +9,12 @@ import yaml
 import wf.repo  # noqa: F401  # pyright: ignore[reportUnusedImport]  # puts tools/ on the path
 import layout  # tools/layout.py
 
-# a fake bn6f: two sources, object.s from 0x08001000 and npc.s from 0x08002000, npc.s cut at 0x08002800
+# a fake bn6f and a table of three ranges
 BN6F = layout.Bn6f(symbols={"objA": 0x08001100, "objB": 0x08001200, "npcA": 0x08002100, "npcB": 0x08002900,
                             "npcC": 0x08002904},
                    starts=(0x08001000, 0x08002000), sources=("object.s", "npc.s"))
-TABLE = {"npc": (0x08002800,)}
+TABLE = layout.Table((0x08001000, 0x08002000, 0x08002800), ("engine/object.c", "overworld/npc.c", "overworld/npc_talk.c"),
+                     ("Objects.", "People.", "What they say."))
 
 FARM = ('/*\n * leaves_farm_1.c: small functions from the model farm, set 1.\n */\n'
         '#include "game.h"\n#include "runtime.h"\n\n'
@@ -27,19 +27,19 @@ def plan(files: dict[str, str]) -> layout.Plan:
     return layout.plan(files, b=BN6F, table=TABLE)
 
 
-def test_functions_go_to_their_bn6f_source_in_address_order_and_the_inbox_goes() -> None:
+def test_functions_go_to_the_file_of_their_range_in_address_order_and_the_inbox_goes() -> None:
     p = plan({"leaves_farm_1.c": FARM, "npc_update.c": "Next npcA(void) {\n}\n"})
 
     assert not p.problems
     assert p.files["leaves_farm_1.c"] is None
     assert "npc_update.c" not in p.files                       # a subsystem's own file stays as it is
-    obj = p.files["object.c"]
+    obj = p.files["engine/object.c"]
     assert obj is not None and obj.index("/* ── objA ── */") < obj.index("/* ── objB ── */")
-    assert obj.startswith(layout.header("object.c", BN6F, TABLE) + "\n")
-    npc = p.files["npc_8002800.c"]                              # the second part of npc.s
+    assert obj.startswith(layout.header("engine/object.c", TABLE) + "\n")
+    npc = p.files["overworld/npc_talk.c"]
     assert npc is not None and "#define SPEED 4\nNext npcB(void) {" in npc
-    assert {(m.function, m.new) for m in p.moves} == {("npcB", "npc_8002800.c"), ("objB", "object.c"),
-                                                      ("objA", "object.c")}
+    assert {(m.function, m.new) for m in p.moves} == {("npcB", "overworld/npc_talk.c"), ("objB", "engine/object.c"),
+                                                      ("objA", "engine/object.c")}
 
 
 def test_laying_out_a_laid_out_tree_changes_nothing_and_keeps_each_part_as_it_was() -> None:
@@ -112,11 +112,11 @@ def test_moved_functions_get_their_new_file_in_symbols_db(tmp_path: Path) -> Non
 
 def test_a_neighbours_macro_with_the_headers_value_is_shared(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(layout, "header_macros", lambda: {"SPEED": "4"})
-    laid = plan({"inbox_1.c": "x\n\n/* ── objA ── */\n#define SPEED (0x4u)\nNext objA(void) {\n    R0 = SPEED;\n}\n"}).files["object.c"]
+    laid = plan({"inbox_1.c": "x\n\n/* ── objA ── */\n#define SPEED (0x4u)\nNext objA(void) {\n    R0 = SPEED;\n}\n"}).files["engine/object.c"]
     assert laid is not None
     group = "x\n\n/* ── objB ── */\nNext objB(void) {\n    R0 = SPEED;\n}\n"
 
-    assert not plan({"object.c": laid, "inbox_2.c": group}).conflicts
+    assert not plan({"engine/object.c": laid, "inbox_2.c": group}).conflicts
 
 
 def test_macro_values_compare_integer_constants_by_value() -> None:
@@ -124,3 +124,11 @@ def test_macro_values_compare_integer_constants_by_value() -> None:
     assert layout.macro_value("oFoo + 1") == "oFoo + 1" != layout.macro_value("9")
 
 
+
+
+def test_a_table_with_two_files_of_one_name_or_ranges_out_of_order_stops_the_layout() -> None:
+    wrong = layout.Table((0x08002000, 0x08001000), ("engine/npc.c", "overworld/npc.c"), ("", ""))
+
+    problems = layout.plan({}, b=BN6F, table=wrong).problems
+
+    assert any("does not come after" in p for p in problems) and any("the same last name" in p for p in problems)

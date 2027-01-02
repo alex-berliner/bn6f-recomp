@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (6 attempt(s), run convert-20261010-210645);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 35' --file inbox_farm_35.c NPCCommand_jump_if_flag_clear
 - method: difftest
   date: '2026-10-10'
@@ -59,7 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/npc.c
+readable_c: cport/src/game/overworld/npc_script_commands.c
 coverage:
 - battle
 - battles2
@@ -105,7 +105,7 @@ signature:
   - 'contract (lifter, refined): may read r6; result none'
   - 'liveness: r6, but through a callee it could not narrow'
   - 'r6: captures: 1 calls, code byte_807349E+0x1'
-  - 'r6: readable: npc_jump_if_flag_clear(u32 script_ptr) in cport/src/game/npc.c'
+  - 'r6: readable: npc_jump_if_flag_clear(u32 script_ptr) in cport/src/game/overworld/npc_script_commands.c'
   - 'model minimax/MiniMax-M3: Only r6 is read; upper was just r6, nothing to drop.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

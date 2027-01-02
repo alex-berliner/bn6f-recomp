@@ -24,13 +24,13 @@ evidence:
     object is 0. ldrh/strh at +0x16 copies from the caller''s r5 object to the new one. strb 0 goes to
     +0x0E and str r6 goes to +0x2C.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_thrown_bomb.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 = 0x24 goes to object_spawnType3. Then mov r0, r5 takes the result and sets the flags before
     r5 is popped back to the caller's object, and beq skips all writes when the result is 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_thrown_bomb.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C89AC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,13 +39,13 @@ evidence:
     r6 at +0x2C. No position bytes are copied, so the readable C header comment about copying position
     is not supported.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_thrown_bomb.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only listed caller, sub_80C8A7A, uses the returned r0 as the new object. The C file marks
     this function as unused code.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_thrown_bomb.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: battle_spawnType3Object24ThreeAhead_80C8A7A

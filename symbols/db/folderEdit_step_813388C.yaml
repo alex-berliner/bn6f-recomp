@@ -56,7 +56,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-101418);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 76' --file inbox_farm_76.c folderEdit_step_813388C
 - method: difftest
   date: '2026-10-11'
@@ -101,7 +101,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_menu.c
 coverage:
 - battles1
 - battles2
@@ -151,7 +151,7 @@ signature:
   - 'r2: captures: 40 calls, int 0x0'
   - 'r4: captures: 40 calls, int 0xffff0000, 0xffff0001, 0xffff0020'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: folder_edit_step(u32 folder_obj) in cport/src/game/asm36.c'
+  - 'r5: readable: folder_edit_step(u32 folder_obj) in cport/src/game/menu/folder_edit_menu.c'
   - 'model minimax/MiniMax-M3: r2/r4/r5 are required by callees (sub_8133BB4/sub_8133C0C/sub_811F7F8) and are read
     before being clobbered, so all three are real arguments; r5 is the submenu object.'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'

@@ -30,7 +30,7 @@ evidence:
   detail: The direction offset is Alliance times 8 plus SubStepIndex times 2, read as two signed bytes from byte_80FCF6C.
     The assembly multiplies 0xc8000 by dx and 0x78000 by dy and stores them to XVelocity and YVelocity.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCF36' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,13 +38,13 @@ evidence:
   detail: StepTimer is loaded from byte_80FCF80 at SubStepIndex times 4 and stored as a halfword. The routine returns
     dx in r2 and dy in r3, which matches the C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: Its only caller, sub_80FCB64, uses the velocities and StepTimer right after this call, which fits the
     name.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

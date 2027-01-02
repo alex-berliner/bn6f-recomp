@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-115919);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 26' --file inbox_farm_old_26.c
     sub_803A8B4
 - method: difftest
@@ -58,13 +58,13 @@ evidence:
   detail: The function calls objectStepTable_803A886 with 0x1E and 0x1C, then picks a tile-ID entry from obj+0x1E
     and passes it to CopyBackgroundTiles as a 2x2 block. The row is 1 plus the entry r0 value.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_803A7B8 and battle_moduleInit_803A820 call it during battle scene setup, which fits a routine that
     draws object graphics onto the background.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A8B4|battleObject_stepAndDrawTileBlockAtRow_803A8B4'
     bn6f | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
@@ -89,7 +89,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/chip_choice_scene.c
 coverage:
 - battles2
 - maps

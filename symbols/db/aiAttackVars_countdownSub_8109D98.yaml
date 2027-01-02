@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-235200);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 44' --file inbox_farm_44.c aiAttackVars_countdownSub_8109D98
 - method: difftest
   date: '2026-10-11'
@@ -65,7 +65,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/mettaur_ai.c
 coverage:
 - battles1
 - battles2
@@ -107,7 +107,7 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5 r7'
   - 'r5: captures: 40 calls, struct eT1BattleObject1, eT1BattleObject2, eT1BattleObject3'
   - 'r7: captures: 40 calls, field eAIData1+0xa0, eAIData2+0xa0, eAIData3+0xa0'
-  - 'r7: readable: ai_attack_countdown(u32 vars) in cport/src/game/asm31_80EBE00.c'
+  - 'r7: readable: ai_attack_countdown(u32 vars) in cport/src/game/battle/enemies/mettaur_ai.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

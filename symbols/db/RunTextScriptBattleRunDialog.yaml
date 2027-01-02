@@ -24,7 +24,7 @@ evidence:
   detail: 'The C passes the TextScriptBattleRunDialog archive and the script index from R0 to chatbox_runScript.
     The assembly does the same: it moves r0 to r1, loads the archive address into r0, and calls chatbox_runScript.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RunTextScriptBattleRunDialog' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -32,19 +32,19 @@ evidence:
   detail: The callee chatbox_runScript is confirmed and loads a script entry from a TextScriptArchive by index,
     which is what this wrapper relies on.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The referrer object_drawNextArrowOam starts a dialog script when the chatbox is idle, which fits a wrapper
     that plays one dialog script on request.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The data table after the function (byte_802B5FC) is not used by this wrapper. The battlePickTwoGridItems
     referrer uses it for item weights, so it does not change the meaning here.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 open_questions:
 - Which battle moment uses the Run dialog and what the script says. Whether byte_802B5FC is really text or item
   weights is also unresolved, and it affects how the battlePickTwoGridItems link should be read.

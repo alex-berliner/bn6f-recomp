@@ -24,13 +24,13 @@ evidence:
     bl object_spawnFrontDimmingRegion and add r0, #8. loc_80DF292 is only the loop label. The only listed
     caller is sub_80DF218, described as a timed attack object that fires three volleys.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is shifted left by 2 and used to load a word from off_80DF2CC. A loop with r4 from 0 to 2
     calls object_spawnFrontDimmingRegion and adds 8 to r0 each time.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF288' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The caller sub_80DF218 is described as calling it with steps 0, 1 and 2, which fits r0 being
     a table index.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
 open_questions:
 - The contents of the table's 8-byte records are not shown.
 sources:

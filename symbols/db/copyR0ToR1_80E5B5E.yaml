@@ -30,13 +30,13 @@ evidence:
   date: '2026-12-23'
   detail: 'The whole body is lsl r1, r0, #0 followed by mov pc, lr.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The body is lsl r1, r0, #0 followed by mov pc, lr. No caller or referrer is found, so the context
     shows no purpose beyond this.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5B5E' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: The readable C omits the r1 copy and the flag update, saying they are clobbered by contract.
     The assembly does perform them.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 open_questions:
 - No caller or referrer was found, so it is not shown whether or how this is used.
 sources:

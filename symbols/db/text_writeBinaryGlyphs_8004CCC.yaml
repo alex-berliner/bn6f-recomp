@@ -31,7 +31,7 @@ evidence:
     #1 forces the last bit. After a write, orr r7, #1 keeps later zeros. cmp r1, r5 with bge returns at
     the limit.'
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The mask r4 starts at 0x80000000 and shifts right until zero. While r8 is nonzero it is decremented
@@ -40,13 +40,13 @@ evidence:
     and r4 == 1 forces the last digit. cmp r1, r5 with bge returns before a store. The only listed caller,
     sub_8004CBE, sets r6 = 32, so there the low n bits are written.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r4 starts at 0x80000000 and shifts right until zero. The inner tst/bic loop leaves r3 as 0 or
     1 for the current bit, and r8 counts down the skipped bits.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004CCC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -54,19 +54,19 @@ evidence:
   detail: r3 indexes byte_8004D34, giving 0x30 or 0x31. After subtracting 0x20 this is stored with strh,
     r1 advances by 2, and the function exits when r1 >= r5.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A zero is skipped only when the saved flag bit 0 is clear and r4 is not 1. The first glyph written
     sets that bit, so later zeros are kept.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only caller, sub_8004CBE (probable), is described as using it to write r2 as binary digit
     glyphs. The C header marks the code as unreachable.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
 open_questions:
 - The C comment marks this as dead code. What the text buffer at r1 is used for is not shown.
 sources:

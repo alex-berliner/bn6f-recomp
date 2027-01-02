@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121225);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c sub_80FD31C
 - method: difftest
   date: '2026-10-12'
@@ -62,13 +62,13 @@ evidence:
     object slot list for objects with type 0xD2 on the same panel row. For each match it computes the horizontal
     offset times the facing direction from object_getEnemyDirection and returns 1 when the product equals 1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is sub_80FD158, the BlastMan AI step that rolls for an attack. A threat check like
     this would sit naturally in that decision.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD31C|battle_isPlayerThreatenedByEnemyAttack_80FD31C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -93,7 +93,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/blastman_ai.c
 coverage:
 - battlesweep
 - story7
@@ -129,7 +129,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 8 calls, struct eT1BattleObject1'
-  - 'r5: readable: detect_enemy_attack(u32 player_obj) in cport/src/game/asm31_80EBE00.c'
+  - 'r5: readable: detect_enemy_attack(u32 player_obj) in cport/src/game/battle/enemies/blastman_ai.c'
   - 'result: captures at exit: r0 int 0x0'
   - 'result: readable: detect_enemy_attack returns u32'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

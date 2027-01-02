@@ -23,13 +23,13 @@ evidence:
     and pop {r4-r7,pc}. The callee''s known meaning is that it writes r4 at offset 0x14 and r6 at offset
     0x15 of the selected PET navi.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r4 = 0xD and r6 = 3, calls pet_writeNaviStatPair_813CDD8 between push and
     pop of r4-r7, and does nothing else.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDCC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The offsets come from the callee's entry (status probable). The caller entry describes a NaviCust
     bug dispatch that refers to this function.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - The context does not show what the stat bytes at 0x14 and 0x15 mean, or what the values 13 and 3 stand
   for.

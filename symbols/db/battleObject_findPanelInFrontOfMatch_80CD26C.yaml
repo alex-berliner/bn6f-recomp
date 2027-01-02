@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wind_gusts.c
   reproduce: git log -1 --format=%h -S'Next sub_80CD26C(' -- cport/src/game
   result: 6acee8792
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: battle_objectStepVariant dispatches on ExtraVars[1] to this function, so it is one selectable
     per-step behaviour of a battle object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wind_gusts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD26C|battleObject_findPanelInFrontOfMatch_80CD26C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,8 +28,8 @@ evidence:
   detail: It gets the facing direction, picks a two-word filter from the alliance, calls the closest-match
     panel search, adds the facing offset to the result, and clears X when the panel has flag 0x800000.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
-readable_c: cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wind_gusts.c
+readable_c: cport/src/game/battle/objects/wind_gusts.c
 open_questions:
 - Which attack or AI behaviour uses this lookup, and what the returned row is used for by the caller.
 sources:

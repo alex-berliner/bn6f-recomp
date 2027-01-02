@@ -35,13 +35,13 @@ evidence:
     r3 to PanelX, PanelY, Element, copies AllianceAndDirectionFlip from r5, sets RelatedObject1Ptr=r5,
     stores r6 at DamageAndStaminaDamageCounterDisabler and r7 at ExtraVars+4, then does strb #1 to [r7].'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0x3D before object_spawnType1. The saved r0 to r2 are popped into r1 to r3 and
     stored as PanelX, PanelY and Element.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2F96' bn6f | grep -v '// symdb:'
   result: '9 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
   detail: On success it copies AllianceAndDirectionFlip from r5, sets RelatedObject1Ptr to r5, stores
     r6 and r7 in the child and writes 1 through r7. A null result skips all of this.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

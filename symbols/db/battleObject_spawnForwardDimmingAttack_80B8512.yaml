@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B8512(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -20,17 +20,17 @@ evidence:
     calls battle_findPanelColumnForward and object_spawnDimmingCollisionRegion. It then offsets by object_getFrontDirection,
     converts the panel to coordinates, and calls spawn_t1_0x0_EffectObject and battle_spawnExtraVarsObject.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller battleObject_runTimedAttackAction_80B83C0 is a timed attack action that fires an
     attack effect, so this function is the forward attack step of that action.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B8512|battleObject_spawnForwardDimmingAttack_80B8512'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/colonel_chip.c
 open_questions:
 - The exact gameplay meaning of the dimming region and the extra-vars payload is not shown in the context.
 sources:

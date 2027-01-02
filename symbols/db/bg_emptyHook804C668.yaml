@@ -28,12 +28,12 @@ evidence:
   detail: The assembly is only `push {r4-r7,lr}` followed by `pop {r4-r7,pc}`. drawFullscreenBackgroundTiles
     refers to it, and that caller is described as calling hooks from tables indexed by state bytes.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The body is only push {r4-r7,lr} followed by pop {r4-r7,pc}.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C668' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: drawFullscreenBackgroundTiles refers to it and calls hooks through tables, which fits an empty
     background hook.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 open_questions:
 - The context does not show which hook table slot or state value selects this routine.
 sources:

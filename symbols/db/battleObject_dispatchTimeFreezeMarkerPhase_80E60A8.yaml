@@ -23,7 +23,7 @@ evidence:
   detail: 'The assembly matches sub_80E5FDC: it loads a table pointer, reads oBattleObject_CurAction,
     and calls the selected handler through bx. The C rewrite reflects this faithfully.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E60A8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,7 +32,7 @@ evidence:
     instead of object_applyFacingPanelEffectPhase. That fits the proposed panel marker variant. The time-freeze
     context comes from the probable caller t4_0x4e_80E6088.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 open_questions:
 - Whether t4_0x4e is a separate object kind or a variant of the 0x4d time-freeze object is not shown in
   the context.

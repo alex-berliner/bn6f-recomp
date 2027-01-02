@@ -27,7 +27,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_80CE21C
 - method: difftest
@@ -61,13 +61,13 @@ evidence:
   detail: The body is push {lr}, bl object_freeMemory, pop {pc}, so the function does nothing except release the
     object in r5 and return.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: t3_0x4e_80CE118 dispatches the object's state through a jump table, which fits a state handler that ends
     by releasing the object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE21C|object_releaseSlotAndReturn_80CE21C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -76,13 +76,13 @@ evidence:
   detail: object_freeMemory clears flags, frees the type's bitmap slot, unlinks the object from the active list
     and resets its sprite scaling.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The assembly is push {lr}, bl object_freeMemory, pop {pc}, with no other work. This matches a tail-call
     wrapper that frees memory and returns.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE21C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -90,13 +90,13 @@ evidence:
   detail: The only callee is object_freeMemory, which is confirmed to release the battle object's slot, so the wrapper's
     effect is the slot release.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller t3_0x4e_80CE118 is a confirmed state dispatcher, which fits a helper that ends a state handler
     by releasing the object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -126,7 +126,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/roll_heal_and_throws.c
 coverage:
 - story9
 open_questions:

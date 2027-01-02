@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 0cfcd2565; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: git log -1 --format=%h -S'Next sub_802B734(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -22,13 +22,13 @@ evidence:
   detail: The routine increments a frame counter at offset 0xC of a state block, reads the state byte at offset
     0, indexes a three-entry handler table with it, and calls the chosen handler with the block address in r5.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its callers sub_8026DB0 and sub_80E8E34 invoke it as a per-tick step, and its callees are the three state
     handlers in its table.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B734|stateMachine_updateAndDispatch_802B734' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
@@ -54,7 +54,7 @@ evidence:
   - when: calls(stateMachine_setStateWordTo4_802B75C) == 1
     then: after(u16(word_2036660)) == 4
     round: 2
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/chip_select_list_screen.c
 open_questions:
 - The object or subsystem that owns the state block at word_2036660 is not identified in the context.
 sources:

@@ -36,7 +36,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053938);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file inbox_farm_old_5.c
     sub_811A768
 - method: difftest
@@ -70,13 +70,13 @@ evidence:
   detail: It calls sprite_addCoordinates with a zero y offset, reads the new X with sprite_getCoordinates, and compares
     it to -48. Below that bound it writes 8 to the object at +8 and returns 0, otherwise it returns 1.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller, battleObject_advanceChipAnimFrames_812B318, runs per battle object each frame,
     which suggests a per-frame movement step with an off-screen check.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A768|sprite_stepLeftCheckOffscreen_811A768' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
@@ -147,7 +147,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/link_menu_sprites.c
 coverage:
 - menus3
 open_questions:

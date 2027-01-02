@@ -9,16 +9,16 @@ evidence:
   detail: It reads the map number from the game state through the toolkit pointer in r10, indexes the spawn list
     table pt_8062BE4 with it, and passes the list to SpawnObjectsFromList.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: ExpoSite_EnterMapGroup calls it as the last step of map entry, which fits a routine that places a map's
     objects when the map loads.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ExpoSite_SpawnMapObjectsForMap' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/ExpoSite/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_real_world.c
 open_questions:
 - The other listed referrer, sub_80343B0, is described as a world-map animation routine. The context does not explain
   why it refers to this spawn routine.

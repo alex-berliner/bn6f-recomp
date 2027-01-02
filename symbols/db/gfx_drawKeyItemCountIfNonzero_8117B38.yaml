@@ -32,13 +32,13 @@ evidence:
     bl copyTwoDigitNumberTiles_8117B94 on its result. The readable C shows the digit copy advancing the
     destination in r6, which is returned to the caller.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: cmp r1,#0 with beq returns at once. Otherwise r0 gets 0x90 added, then the trampoline and the
     two-digit tile copy are called in turn.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117B38' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: The test is on r1, not on the returned value, so a returned count of zero is still drawn. The
     caller passes byte +3 of an entry as r1.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

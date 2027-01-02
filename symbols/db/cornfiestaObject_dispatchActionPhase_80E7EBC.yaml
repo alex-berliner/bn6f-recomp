@@ -27,7 +27,7 @@ evidence:
     that byte, and call the handler through bx. The C wrapper does the same thing with the handler address and action
     offset.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7EBC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,14 +35,14 @@ evidence:
   detail: The table has four entries, so the action byte values used are 0, 4, 8 and 12, which the C comment says
     are multiples of 4.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller cornfiestaObject_80E7E9C says state 8 ends the freeze, but in this table index 8 is battleObject_runInitPhaseOrAdvance
     and the undim handler is at index 12. The caller's state labels look wrong or use a different scale, so the
     caller should be checked before relying on its description.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

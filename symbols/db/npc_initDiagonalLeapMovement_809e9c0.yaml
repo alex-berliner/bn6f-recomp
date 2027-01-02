@@ -28,13 +28,13 @@ evidence:
     and strb 0x14 to ActionStep. The field written is ActionStep, not MovementFlag_0a. The caller npc_doHopMovement_809e8cc
     refers to it and picks hop, leap and diagonal leap handlers by ActionStep.'
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The assembly loads MovementSpeed unsigned and MovementDistance signed, shifts each left by 12 and stores
     them to DeltaZ and DeltaY. It then writes 1 to InteractionLocked and 0x14 to ActionStep.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_initDiagonalLeapMovement_809e9c0' bn6f | grep -v
     '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
@@ -43,7 +43,7 @@ evidence:
   detail: The confirmed caller npc_doHopMovement_809e8cc dispatches init and update handlers for hop, leap and diagonal
     leap by ActionStep. This supports the diagonal leap init reading.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
 open_questions:
 - The function writes no X velocity. The context does not show where the diagonal X component comes from.
 sources:

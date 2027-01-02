@@ -33,7 +33,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-002400);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/boomerang_and_rocks.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 52' --file inbox_farm_52.c t3_0x33_80CA544
 - method: difftest
   date: '2026-10-11'
@@ -70,7 +70,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/boomerang_and_rocks.c
 coverage:
 - battles1
 - battles2
@@ -111,7 +111,7 @@ signature:
   - 'liveness: r5 r8, but through a callee it could not narrow'
   - 'r4: captures: 34 calls, int 0x1, 0x3, 0x9'
   - 'r5: captures: 34 calls, struct eT3BattleObject0'
-  - 'r5: readable: dispatch_battle_state(u32 r5) in cport/src/game/asm31_80C6CE4.c'
+  - 'r5: readable: dispatch_battle_state(u32 r5) in cport/src/game/battle/objects/boomerang_and_rocks.c'
   - 'r7: captures: 34 calls, ram eT3BattleObjects'
   - 'r8: captures: 34 calls, struct eCollisionData0'
   - 'model minimax/MiniMax-M3: r4/r7/r8 are not read by own code or required by the single callee (object_updateSprite

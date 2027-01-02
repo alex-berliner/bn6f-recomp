@@ -22,7 +22,7 @@ evidence:
   detail: playerObject_update_80EA484 calls this function with the player object in r5, and the caller list marks
     it as the per-frame driver for the player AI.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/player_control.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'playerAI_update_80EA734' bn6f | grep -v '// symdb:'
   result: '14 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
@@ -31,14 +31,14 @@ evidence:
     calls object_setAttack0 with attack ID 0x49. Otherwise it reads the enemy struct byte at offset 4 and jumps
     through a table, so the attack type is chosen from data.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/player_control.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The branch on battle_isBattleOver's result leads to a cleanup block. That block clears the power-attack
     state and status flags, calls dispatch_801DACC with 0x42, and checks the alliance flag. If the alliance flag
     is set, it sets AiDifficultyTier to 1 and calls object_setAttack0 with 0x4d. Otherwise it clears CurAnim.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/player_control.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -68,7 +68,7 @@ evidence:
   - when: result(battle_isBattleOver,0) != 0 and result(battle_isAllianceActiveAndAiFlag0x4000_802DD2A,0) == 0
     then: after(BattleObject(r5).CurAnim) == 0 and calls(object_setAttack0) == 0
     round: 2
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/ai/player_control.c
 open_questions:
 - The callee note says a 0 return from battle_isBattleOver means the battle should end. The code branches to the
   cleanup path when the return is nonzero, so the sense of that return value needs checking. It is also unclear

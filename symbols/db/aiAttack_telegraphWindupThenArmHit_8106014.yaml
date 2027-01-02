@@ -25,7 +25,7 @@ evidence:
     and then stores 0 to TargetPanelX and TargetPanelY. This matches the windup animation, sound and panel clear
     in the summary.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106014' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -33,14 +33,14 @@ evidence:
   detail: The asm then copies TimerOrCycles to SubStepIndex and stores 0x1E (30) to StepTimer, which matches the
     30 frame timer in the summary.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: Later calls decrement StepTimer and, when the result is not greater than zero, store 4 to HitElement.
     The step is reached through the table in aiAttack_runHitElementStepTable_8105FE6, which is consistent with a
     per-step handler.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

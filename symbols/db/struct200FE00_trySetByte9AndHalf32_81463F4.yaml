@@ -34,19 +34,19 @@ evidence:
     r4 is 0 and byte +0x30 is nonzero. Only that case does mov r0,#5. loc_814641C reads InterruptMasterEnableRegister
     into r1, writes 0, does strb r4 to +9 and strh r5 to +0x32, writes r1 back and returns 0.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_manager.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'The three tests on byte +9, r4 and byte +0x30 must all pass to reach mov r0, #5. Any one failing
     branches to loc_814641C. loc_814641C saves InterruptMasterEnableRegister, writes 0 to it, does strb
     r4 at +9 and strh r5 at +0x32, writes the saved value back and sets r0 = 0.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_manager.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: 'The three tests on byte +9, the r0 byte and byte +0x30 must all pass to reach mov r0, #5.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_manager.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81463F4' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -54,13 +54,13 @@ evidence:
   detail: loc_814641C saves IME, writes 0, does strb at +9 and strh at +0x32, restores IME and returns
     0. The C matches.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_manager.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The C name set_battle_state_guarded says this is battle state, but nothing in the context shows
     that. The proposed name makes no such claim.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_link_manager.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

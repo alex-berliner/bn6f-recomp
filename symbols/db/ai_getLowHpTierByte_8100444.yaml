@@ -24,13 +24,13 @@ evidence:
     of max HP is greater than HP. r0 is added to byte_8100464 and passed to sub_800FE28, which returns
     the table byte at the enemy AI difficulty tier for r5. The table is 4,4,5,6,6,6,8,0xA.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 starts at 0. It becomes 4 only when the signed ble is not taken, which means MaxHP>>1 is
     greater than HP. r0 is then added to byte_8100464 and passed to sub_800FE28.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100444' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The table bytes are 4,4,5,6,6,6,8,0xA. The C comment saying "at or below half" is wrong, since
     equality keeps the first half. The entry's summary states this correctly.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 open_questions:
 - The code shown does not say what the returned byte controls. The caller's description does not say which
   of its stored fields receives it.

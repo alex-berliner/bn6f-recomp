@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80C71C4(' -- cport/src/game
   result: 5b46f4fa0
 - method: caller-analysis
@@ -22,7 +22,7 @@ evidence:
   detail: It is called from t3_0x19_80C71A4, a per-frame state dispatcher, which suggests it is the setup
     state that runs once before the update state takes over.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C71C4|battleObject_initPanelObject_80C71C4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -31,13 +31,13 @@ evidence:
   detail: It snaps the object to its panel, loads and shadows the sprite, clears the panel reservation,
     and sets HP and MaxHP from a byte table indexed by Param1.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: It creates collision data and frees the object if that fails, otherwise it presents the collision,
     plays a sound, sets the can-not-slide flag, and writes CUR_STATE_UPDATE as the new state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -63,7 +63,7 @@ evidence:
   - when: '1'
     then: after(BattleObject(r5).HP) > 0
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/elecman_attacks.c
 open_questions:
 - The exact game object type and the meaning of the HP table are not visible in this context.
 sources:

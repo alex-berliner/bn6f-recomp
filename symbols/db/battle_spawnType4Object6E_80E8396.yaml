@@ -28,13 +28,13 @@ evidence:
     ldrb and strb copy Alliance from r5; str r6 to DamageAndStaminaDamageCounterDisabler; then mov r2,
     #1 and bl setFieldBattleObject_800F614.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r0 = 0x6E, calls object_spawnType4, moves the new object from r5 to r0, restores
     the caller's r2 and r5, and returns early if the object is zero.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8396' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: It then stores r2 to Element, copies Alliance from the r5 object, stores r6 to the damage word,
     and calls setFieldBattleObject_800F614 with r2 = 1. r1 still holds the alliance at that call.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 open_questions:
 - The context does not show what object 0x6E is in game.
 sources:

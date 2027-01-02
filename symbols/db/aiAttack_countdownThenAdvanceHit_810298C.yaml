@@ -22,7 +22,7 @@ evidence:
   detail: The first-call branch copies ScratchVar into StepTimer and writes 4 to AttackElement when AttackElement
     is 0, as the C and assembly both show.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810298C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,7 +31,7 @@ evidence:
     and N is set. The C tests timerBefore == 0 for the same case, so the timeout fires on the tick after the timer
     reaches zero.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

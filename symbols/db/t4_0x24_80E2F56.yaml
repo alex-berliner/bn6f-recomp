@@ -25,12 +25,12 @@ evidence:
     holds battle_shuffleParamByteArray, battle_runRepeatingPanelEffect and battleObject_freeSlotStep_80E2FE0 in
     that order.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly reads CurState, indexes off_80E2F68 with it as a byte offset, and calls the entry with bx.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x24_80E2F56' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The table lists the shuffle, the repeating panel effect and the free step in that order. All three neighbours
     are marked probable and match those roles.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

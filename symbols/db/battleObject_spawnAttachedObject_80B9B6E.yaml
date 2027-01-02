@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/diveman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B9B6E(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -20,17 +20,17 @@ evidence:
     the parent pointer, and the parent's AllianceAndDirectionFlip into the new object. It finally sets
     the byte at r7 to 1 and returns early if no object was created.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/diveman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_802CCAE, and its only callee is object_spawnType1, which spawns
     a battle object. Together these show it creates a linked child object for another object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/diveman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9B6E|battleObject_spawnAttachedObject_80B9B6E'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/diveman_chip.c
 open_questions:
 - The meaning of the spawn parameters and the flag byte at r7 is not clear from this function alone.
 sources:

@@ -35,7 +35,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/screen_effects.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_804C144
 - method: difftest
@@ -70,7 +70,7 @@ evidence:
     up the battle toolkit and HUD graphics that this routine reads from. The existing interface line already
     names it battle_runScreenFlashEffect_804C144.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/screen_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C144|battle_runScreenFlashEffect_804C144'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -81,7 +81,7 @@ evidence:
     with one of eight frame tables. When the timer reaches zero it clears the idle flag and sets render
     mode 4.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/screen_effects.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -99,7 +99,7 @@ changes:
   what: rename sub_804C144 -> battle_runScreenFlashEffect_804C144
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/battle/screen_effects.c
 coverage:
 - story5
 - story6

@@ -12,23 +12,23 @@ evidence:
     init, tile copy, sprite setup, sprite decompression, text archives and map objects. It ends with the map-enter
     cutscene check.'
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Each loader is fed the map group and map number bytes from the game state, and the camera step is fed
     the player position. This shows the function prepares the whole map from the current game state.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The listed referrer copyTilemapLayerRowsToWindow_8030892 is the only entry shown for this function, so
     the caller relationship is only partly clear from the context. The callees' descriptions all fit map loading,
     which supports the name.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'JudgeTreeComp_EnterMapGroup' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/JudgeTreeComp/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The meaning of the warp data table at off_8068CCC and the sprite table at off_806909C is not shown. The exact
   role of copyTilemapLayerRowsToWindow_8030892 as a caller is unclear from the context.

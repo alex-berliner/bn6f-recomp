@@ -29,14 +29,14 @@ evidence:
     Timer, sub #1, strh, then bgt returns early. Otherwise strb 0x20 to CurAction and strh 0 to CurPhaseAndPhaseInitialized.
     battle_dimmingRegionAttackPhaseDispatch is its referrer.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'When PhaseInitialized is 0, strh of 0x1e to Timer and strb of 4 to PhaseInitialized. sub r0, #1, strh
     to Timer, then bgt returns early. Otherwise strb of 0x20 to CurAction and strh of 0 to CurPhaseAndPhaseInitialized.
     The only referrer is battle_dimmingRegionAttackPhaseDispatch.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
 open_questions:
 - The assembly does not show what action 0x20 does next. The readable C names it the dimming region action.
 sources:

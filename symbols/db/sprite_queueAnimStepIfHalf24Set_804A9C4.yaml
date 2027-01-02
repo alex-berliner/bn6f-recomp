@@ -30,12 +30,12 @@ evidence:
     entry says it queues the OAM entry for the current animation frame, then counts down the frame timer
     and advances.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: ldrh r0,[r5,#0x24] with tst and beq skips the call when the halfword is zero.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A9C4' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: r0 is 0xE0 minus (0x1E shifted left by 3), which is -16. The other registers are loaded with
     the listed constants before the bl, and the C matches.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

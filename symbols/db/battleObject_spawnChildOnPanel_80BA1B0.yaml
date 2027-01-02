@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/slashman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BA1B0(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     parent pointer into the new object. It copies the parent's AllianceAndDirectionFlip and sets the collision
     data byte to 1 on success.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/slashman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only listed referrer is sub_802CCAE, which has no description, so the calling context is
     not clear from the listed neighbours.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/slashman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BA1B0|battleObject_spawnChildOnPanel_80BA1B0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/slashman_chip.c
 open_questions:
 - What object type 0xD represents in game, and what sub_802CCAE does with the returned child object.
 sources:

@@ -23,7 +23,7 @@ evidence:
   detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: git log -1 --format=%h -S'Next sub_809A1FC(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
@@ -32,18 +32,18 @@ evidence:
     by that offset. It then runs the entity update handlers and the eStruct sprite update, the same pipeline as
     sub_809A138.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: It checks flag 8 and the Protected BugFrags count against 10. Depending on chatbox_GetState_8045F4C it
     writes 0 or 1 to byte offset 9 and redraws the screen, so the count and chatbox state choose the draw mode.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_809A1FC and its callers and callees in bn6f.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A1FC|ow_bugfragTraderSlideOutStep_809A1FC' bn6f
     | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm28_0.s'
@@ -52,7 +52,7 @@ evidence:
   detail: The assembly subtracts 0x10 from the byte at r5+4 and clamps it at 0. Sprite x is that value minus 48,
     with y 0x58 and id 0, so the screen slides back toward zero each frame.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A1FC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
@@ -60,14 +60,14 @@ evidence:
   detail: The C calls the sprite, entity and eStruct sprite routines in the same order as the assembly, then reads
     the chatbox flag mask 8.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: When the flag bits are clear, the code redraws and returns 1 without changing the mode byte at r5+9. When
     they are set, it stores mode 0 unless the BugFrag count is at least 10 and the chatbox state is 0, which stores
     mode 1. This matches the picks-a-draw-mode part of the summary.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -99,7 +99,7 @@ evidence:
       0) == 0
     then: after(u8(r5 + 9)) == 1
     round: 2
-readable_c: cport/src/game/asm28_0.c
+readable_c: cport/src/game/overworld/trader_scenes.c
 open_questions:
 - Whether this is a slide-out or a reset step is inferred from the subtraction and clamp. The exact meaning of the
   byte at offset 9 is unknown.

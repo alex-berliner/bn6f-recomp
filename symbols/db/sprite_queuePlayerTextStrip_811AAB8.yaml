@@ -38,13 +38,13 @@ evidence:
     sit at the OBJ VRAM addresses 0x06010600, 0x06010800 and 0x06010A00 that sub_811AA4C loads for the
     same slot index.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: byte_811AAEC decodes to y=24, vertical shape, size 0 and x=29, 100 or 171. byte_811AB00 gives
     first tiles 0x30, 0x40 and 0x50.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AAB8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -52,13 +52,13 @@ evidence:
   detail: The loop runs 8 times, adding 8<<16 to the position word and 2 to the tile word, and calls the
     OAM queue thunk with r2=0 and r3=5.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Tiles 0x30, 0x40 and 0x50 sit at 0x06010600, 0x06010800 and 0x06010A00. These are the same VRAM
     addresses that sub_811AA4C loads per slot for its text render, which supports the 'text strip' reading.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

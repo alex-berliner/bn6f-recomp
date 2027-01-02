@@ -18,7 +18,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_80478B8
 - method: difftest
@@ -52,7 +52,7 @@ evidence:
   detail: The existing entry names this function initChapterSlots and describes it as chapter setup, and the caller
     ow_runEventStepFromStateTable runs scripted overworld event steps that would need such setup.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80478B8|initChapterSlots_80478B8' bn6f | grep -v
     '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -61,13 +61,13 @@ evidence:
   detail: The body is four calls to sub_8046696 with slot indexes 0, 1, 2 and 3, then a return, so it does nothing
     except apply that routine to every slot.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee sub_8046696 clears the first byte of an entry in the eStructArr2008450 array and marks its
     sprite unscalable, which is consistent with resetting slots.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -89,7 +89,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/shop.c
 coverage:
 - battles2
 open_questions:

@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-003940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 56' --file inbox_farm_56.c
     chatbox_confirmShopPurchase_8046ED2
 - method: difftest
@@ -69,7 +69,7 @@ changes:
   what: rename sub_8046ED2 -> chatbox_confirmShopPurchase_8046ED2
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/shop.c
 coverage:
 - battles2
 - story2
@@ -107,7 +107,7 @@ signature:
   - 'contract (lifter, refined): may read r5 r11; result none'
   - 'liveness: r11 r5, but through a callee it could not narrow'
   - 'r5: captures: 15 calls, ram eCutsceneCameraInfo_Size'
-  - 'r5: readable: handle_item_selection(u32 ctx) in cport/src/game/asm03_2.c'
+  - 'r5: readable: handle_item_selection(u32 ctx) in cport/src/game/menu/shop.c'
   - 'r11: captures: 15 calls, int 0x0'
   - 'model minimax/MiniMax-M3: Dropped r11 from upper bound: it is never read by the function''s own instructions,
     only ever written (mov r11, #0) by callers as a scratch convention.'

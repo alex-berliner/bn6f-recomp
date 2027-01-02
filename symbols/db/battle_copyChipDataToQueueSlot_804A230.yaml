@@ -29,7 +29,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_804A230
 - method: difftest
@@ -63,13 +63,13 @@ evidence:
   detail: The function takes a chip ID in r0, reads a slot byte from a table indexed by that ID, adds it to unk_2001850
     to form the source, and calls CopyBytes with a fixed length of 0x20 into eS200A290 plus 0x70.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller, sceneUpdate_804A078, is a scene-update hook, so the link to battle code is only
     indirect. The chip data and queue naming comes from the existing entry, not from the callers.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A230|battle_copyChipDataToQueueSlot_804A230' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -94,7 +94,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/ereader_scene.c
 coverage:
 - battles2
 - maps

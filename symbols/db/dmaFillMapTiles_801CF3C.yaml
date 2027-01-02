@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121225);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c
     sub_801CF3C
 - method: difftest
@@ -57,7 +57,7 @@ evidence:
   detail: eBgCounterDrawStep is described as DMA-filling tilemap rows, and it is listed as a caller, which
     matches the name.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801CF3C|dmaFillMapTiles_801CF3C' bn6f |
     grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -66,12 +66,12 @@ evidence:
   detail: It builds a source address from the parameter block bytes at r7+2 to r7+6, then calls sprite_queueOamEntryThunk_802FE28
     five times with the address stepping by 0x20 rows and the count stepping by 8.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: When byte r7+8 equals 1 it makes one more fill call against the BG map base at 0x40000100.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_2_801B9E6.c
@@ -89,7 +89,7 @@ changes:
   what: rename sub_801CF3C -> dmaFillMapTiles_801CF3C
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud.c
 coverage:
 - battle
 - battles1
@@ -135,7 +135,7 @@ signature:
   - 'contract (lifter, refined): may read r7; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r7'
   - 'r7: captures: 40 calls, ram byte_2036841'
-  - 'r7: readable: queue_map_fills(u32 r7) in cport/src/game/asm00_2_801B9E6.c'
+  - 'r7: readable: queue_map_fills(u32 r7) in cport/src/game/battle/hud.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

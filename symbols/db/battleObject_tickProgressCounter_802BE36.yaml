@@ -25,7 +25,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c sub_802BE36
 - method: difftest
   date: '2026-10-11'
@@ -58,12 +58,12 @@ evidence:
   detail: Adds 2 to the object's progress byte at +0x06, clamps it at 3, then sets the state to 4 and clears the
     timer. Unless the mode byte is 2, it calls sub_802C4E8 and sub_802C6EC to refresh the display.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: object_dispatchByStep calls this as a per-step handler, which fits a per-frame tick for one battle object.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802BE36|battleObject_tickProgressCounter_802BE36'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -72,7 +72,7 @@ evidence:
   detail: The callee sub_802C4E8 draws a time value as a timer on the battle BG, and sub_802C6EC renders a 0-11
     counter as digit glyphs, which matches the refresh step.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0_80299B6.c
@@ -94,7 +94,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/chip_select_list_screen.c
 coverage:
 - battles1
 - battles2
@@ -134,7 +134,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eS20364C0'
-  - 'r5: readable: tick_object(u32 obj) in cport/src/game/asm03_0_80299B6.c'
+  - 'r5: readable: tick_object(u32 obj) in cport/src/game/battle/chip_select_list_screen.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

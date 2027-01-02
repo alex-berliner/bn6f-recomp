@@ -10,23 +10,23 @@ evidence:
   detail: The code loads the byte at r4+1, shifts it left by 2 to index a word table at off_8042624, loads the handler
     address, and calls it with blx style call through lr. The table has 22 entries, with NULL for the unused ones.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The table entries point to chatbox handlers that are listed as callees, such as chatbox_processScriptEntry_8042678,
     chatbox_setFlag0x1000AndAdvanceStep_80426E0, and chatbox_stepUpdateAndContinue_8042820. This matches the pattern
     of chatbox_FB_special as a script dispatcher.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is chatbox_clearWorkBuffers_8040DDC, which is described as zero-filling the script
     work area. That does not clearly show when the dispatcher runs, so the trigger for opcode 0xFC is not confirmed.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_FC_interface' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_interfaces.c
 open_questions:
 - Which script or game loop calls this dispatcher, and when the 0xFC opcode is used, is not shown in the context.
   The name interface is vague, but it does not contradict the code.

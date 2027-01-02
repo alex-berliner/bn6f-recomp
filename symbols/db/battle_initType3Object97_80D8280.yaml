@@ -34,13 +34,13 @@ evidence:
     Setup calls sprite_load(0x80, 0x10, 2), object_createCollisionData and object_setupCollisionData with
     0xA, 5, 3, then stores CUR_STATE_UPDATE in the state word. It is referred to by t3_0x97_80D825C.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/candle_and_cube.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It tests the panel parameters against 0x10. When the bit is clear, it stores 0 through ExtraVars
     and into ExtraVars, then calls object_freeMemory.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/candle_and_cube.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8280' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,12 +49,12 @@ evidence:
     success it sets up and presents that data and writes CUR_STATE_UPDATE; on failure it takes the same
     cleanup and free path.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/candle_and_cube.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only referrer is t3_0x97_80D825C, the driver of this battle object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/candle_and_cube.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

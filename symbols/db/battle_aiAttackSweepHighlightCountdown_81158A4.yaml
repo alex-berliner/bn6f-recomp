@@ -31,13 +31,13 @@ evidence:
     strb 3 to CurAnim and strh 0xC to oAIAttackVars_HitElement. ai_attackDispatchByHitElement6 reads HitElement
     to choose a handler.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/cragger_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly compares StepTimer with 0x3C and skips the call when it is lower. It then decrements
     and stores StepTimer on both paths.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/cragger_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81158A4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: On reaching zero it stores 3 to CurAnim and 0xC to HitElement. ai_attackDispatchByHitElement6
     picks handlers by that field, so this likely moves the attack to another step.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/cragger_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

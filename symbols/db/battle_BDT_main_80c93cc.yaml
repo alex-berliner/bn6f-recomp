@@ -37,7 +37,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-001935);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 90' --file inbox_farm_90.c battle_BDT_main_80c93cc
 - method: difftest
   date: '2026-10-12'
@@ -74,7 +74,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/thunder_and_reflector.c
 coverage:
 - battles2
 - story8
@@ -117,7 +117,7 @@ signature:
   - 'liveness: r5 r8, but through a callee it could not narrow'
   - 'r4: captures: 40 calls, int 0x3, 0x9'
   - 'r5: captures: 40 calls, struct eT3BattleObject0, eT3BattleObject1'
-  - 'r5: readable: battle_BDT_main_step(u32 object) in cport/src/game/asm31_80C6CE4.c'
+  - 'r5: readable: battle_BDT_main_step(u32 object) in cport/src/game/battle/objects/thunder_and_reflector.c'
   - 'r7: captures: 40 calls, ram eT3BattleObjects, eT3BattleObject1_LinkedList_Prev'
   - 'r8: captures: 40 calls, struct eCollisionData0'
   - 'model minimax/MiniMax-M3: Upper bound already matches lower bound; object_updateSprite args (r5) get reloaded

@@ -25,19 +25,19 @@ evidence:
   detail: 'ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; mov lr, pc; bx r1. The lifted C reads LD8(r7),
     so the offset is 0. off_80ED8D8 holds two words: ai_woodAttackHandler+1 and aiAttack_chargeCycleTickAndExit_80ED924+1.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; mov lr,pc; bx r1. The readable C reads LD8(r7).
     The table off_80ED8D8 holds ai_woodAttackHandler+1 and aiAttack_chargeCycleTickAndExit_80ED924+1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; mov lr,pc; bx r1. off_80ED8D8 holds ai_woodAttackHandler+1
     and then aiAttack_chargeCycleTickAndExit_80ED924+1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: reached only through off_80117D4 indexes that

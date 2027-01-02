@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm28_0.c, installed by recomp d7d53ba2; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/lottery_scene.c
   reproduce: git log -1 --format=%h -S'Next sub_809ACA4(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     object+0x7C and object+0x80 into setFieldsInThreeTableEntries, and then calls sprite_setPositionForIdRange3
     with fixed coordinates (-48, 88).
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/lottery_scene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is sub_809AA04, which is unnamed, so the wider game context is not visible.
     The reset-and-place sequence is inferred from the callees.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/lottery_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809ACA4|battle_resetObjectAndPlaceSprite_809ACA4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
-readable_c: cport/src/game/asm28_0.c
+readable_c: cport/src/game/overworld/lottery_scene.c
 open_questions:
 - The caller sub_809AA04 is unnamed, so it is unclear which object type or scene uses this reset.
 sources:

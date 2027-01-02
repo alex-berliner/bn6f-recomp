@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm30_0.c
+  - cport/src/game/battle/enemy_ids.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_80AED50
 - method: difftest
@@ -58,13 +58,13 @@ evidence:
     then walks the two-level table at off_80AED74 by actor type and AI index and adds version * 0x20 to
     reach the record.
   refs:
-  - cport/src/game/asm30_0.c
+  - cport/src/game/battle/enemy_ids.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_rollRandomItemDrops_80AA88C uses it at enemy spawn to read each alive opponent's held-chip
     table, so the returned record is the enemy's AI data.
   refs:
-  - cport/src/game/asm30_0.c
+  - cport/src/game/battle/enemy_ids.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AED50|resolveEnemyAiRecord_80AED50' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/asm30_0.s'
@@ -85,7 +85,7 @@ changes:
   what: rename sub_80AED50 -> resolveEnemyAiRecord_80AED50
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm30_0.c
+readable_c: cport/src/game/battle/enemy_ids.c
 coverage:
 - battle
 - battles1

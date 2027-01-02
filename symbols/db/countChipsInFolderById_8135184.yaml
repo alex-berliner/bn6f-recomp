@@ -29,7 +29,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261012-121941);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 28' --file inbox_farm_old_28.c
     sub_8135184
 - method: difftest
@@ -63,7 +63,7 @@ evidence:
   detail: sub_8135080 calls it with a value it then compares against navi limits, so the count feeds the
     chip placement check.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135184|countChipsInFolderById_8135184'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
@@ -73,7 +73,7 @@ evidence:
     word at base + i*0x20 + 0x1C, resolves it with getChip8021DA8 and increments a counter when byte +7
     equals the wanted value.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm36.c
@@ -91,7 +91,7 @@ changes:
   what: rename sub_8135184 -> countChipsInFolderById_8135184
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_chips.c
 coverage:
 - battles2
 open_questions:

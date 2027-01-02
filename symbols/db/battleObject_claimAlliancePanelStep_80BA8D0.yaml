@@ -11,30 +11,30 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/judgeman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BA8D0(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
   date: '2026-12-11'
   detail: It compares ExtraVars+0x14 with ExtraVars+4 each frame and does nothing until they are equal.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/judgeman_chip.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: Once they match it calls battle_claimTypedPanelForAlliance with the object, sets CurAction to
     0x18 and resets CurPhaseAndPhaseInitialized to 0.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/judgeman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_claimTypedPanelForAlliance is known to reassign a panel's alliance with a short timer
     when it has the object's alliance special terrain, which matches a panel claim step.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/judgeman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BA8D0|battleObject_claimAlliancePanelStep_80BA8D0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/judgeman_chip.c
 open_questions:
 - The meaning of the two compared extra variables is not given, and the caller sub_80BA772 has no name
   yet.

@@ -43,7 +43,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-215940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 18' --file inbox_farm_old_18.c
     sub_8128B98
 - method: difftest
@@ -78,19 +78,19 @@ evidence:
     match the previous frame. Otherwise it indexes the eTextScript201BF00 table by the cell coordinates and calls
     chatbox_runScript_803FD78 with that script index.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: When the script index is 0x2C, it calls CheckKeyItem and stores the result in the chatbox structure at
     +0x4C before running the script. The name of the key item check is taken from the callee name.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called from sceneStep_81287DC, a per-frame scene step that snapshots position fields, which fits
     a check that runs only when the cell changes.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128B98|battleObject_runCellTextScriptOnChange_8128B98'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
@@ -115,7 +115,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/key_item_menu.c
 coverage:
 - menus3
 open_questions:

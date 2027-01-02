@@ -30,7 +30,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-013540);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 73' --file inbox_farm_73.c copyOamEntry_80AA004
 - method: difftest
   date: '2026-10-11'
@@ -76,7 +76,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_explosions.c
 coverage:
 - battle
 - battles1
@@ -123,7 +123,7 @@ signature:
   - 'contract (lifter, refined): may read r0; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
   - 'r0: captures: 1 calls, int 0x0'
-  - 'r0: readable: copy_oam_template(u32 index) in cport/src/game/asm29.c'
+  - 'r0: readable: copy_oam_template(u32 index) in cport/src/game/overworld/map_objects_explosions.c'
   - 'result: captures at exit: r0 int 0x0'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

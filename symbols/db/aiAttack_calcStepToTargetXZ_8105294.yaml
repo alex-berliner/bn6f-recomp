@@ -30,13 +30,13 @@ evidence:
     X. The second svc 6 divides |r1 - oBattleObject_Z| by r6. The result is negated unless target Z >
     object Z. It ends with mov r1,r2, mov r0,r4, mov r2,r6.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: AiDifficultyTier times 4 indexes byte_81052EC, whose words are 0x80000, 0xA0000, 0xA0000 and
     0xA0000.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105294' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,13 +44,13 @@ evidence:
   detail: The first svc 6 divides |dX| by the step to get r6. The second divides |dZ| by r6. Each step
     is negated unless the target is greater than the current position.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The exit moves the X step to r0, the Z step to r1 and the count to r2. The callers are described
     as a dash attack and an XZ move step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
 open_questions:
 - The code does not handle a frame count of 0, when |dX| is smaller than the step. The context does not
   show whether callers can cause this.

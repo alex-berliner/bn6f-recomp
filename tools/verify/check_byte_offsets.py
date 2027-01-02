@@ -287,7 +287,7 @@ def main() -> int:
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
     why, count, bad = reasons(), {}, 0
-    for f in a.files or sorted((ROOT / "cport" / "src" / "game").glob("*.c")):
+    for f in a.files or sorted((ROOT / "cport" / "src" / "game").rglob("*.c")):
         for u in uses(f.read_text(errors="replace")):
             v = verdict(u, why)
             count[v] = count.get(v, 0) + 1

@@ -28,13 +28,13 @@ evidence:
     not greater than 0, 8 is stored as a halfword at oAIAttackVars_HitElement. The following store of 0xC sits after
     an unconditional branch and is not reached.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_strikes.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: svc 6 divides SubStepIndex by 3, and only a zero remainder calls sub_8105124 and stores r0 in TargetPanelX.
     TargetPanelY is byte_8104B5C[SubStepIndex], StepTimer is AttackBoost2 and ChargeCycles is cleared.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_strikes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104B04' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: Later calls increment ChargeCycles and call object_highlightPanel only when bit 2 of the counter is clear.
     When StepTimer is not above 0 they store 8 at r7+0; the 0xc store after the branch is unreachable.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_strikes.c
 open_questions:
 - The context does not show what advances SubStepIndex or what the attack does after the highlight.
 sources:

@@ -273,7 +273,7 @@ def cmd_measure(args) -> None:
     for unit in oracle.units():
         _units[unit[0]] = unit
     readable = set(re.findall(r"\bNext\s+(\w+)\s*\(\s*void\s*\)\s*\{", "\n".join(
-        open(os.path.join(GAME, f)).read() for f in os.listdir(GAME) if f.endswith(".c"))))
+        open(os.path.join(d, f)).read() for d, _, fs in os.walk(GAME) for f in fs if f.endswith(".c"))))
     names = sorted(n for n in blocks if n in readable)
     if args.functions:
         names = [n for n in names if n in set(args.functions)]

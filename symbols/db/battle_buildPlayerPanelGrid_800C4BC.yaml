@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261011-003942);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 57' --file inbox_farm_57.c battle_buildPlayerPanelGrid_800C4BC
 - method: difftest
   date: '2026-10-11'
@@ -77,7 +77,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a625223e
   tool: tools/symdoc.py
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/panels.c
 coverage:
 - battle
 - battles1
@@ -128,9 +128,9 @@ signature:
   - 'contract (lifter, refined): may read r0 r1; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1'
   - 'r0: captures: 8 calls, int 0x0'
-  - 'r0: readable: build_battle_panels(u32 arg0) in cport/src/game/object.c'
+  - 'r0: readable: build_battle_panels(u32 arg0) in cport/src/game/battle/panels.c'
   - 'r1: captures: 8 calls, int 0x38'
-  - 'r1: readable: build_battle_panels(u32 col_mask) in cport/src/game/object.c'
+  - 'r1: readable: build_battle_panels(u32 col_mask) in cport/src/game/battle/panels.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

@@ -34,25 +34,25 @@ evidence:
     battleResetObjectActionState, sub_80E85A8 and object_freeMemory. The meaning of sub_80E85A8 says its first run
     spawns type 0x52 objects at panel Y+1, Y-1 and its own panel.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly and C use CurState as a byte offset into off_80E8590 and call the selected handler.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x70_80E857C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The table holds battleResetObjectActionState, sub_80E85A8 and object_freeMemory, in that order.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The three panel spawn comes from the description of sub_80E85A8, which is only probable. It names panel
     Y+1, Y-1 and the object's own panel.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

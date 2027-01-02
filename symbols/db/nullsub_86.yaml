@@ -23,7 +23,7 @@ evidence:
   date: '2026-12-19'
   detail: The assembly is only mov pc, lr, and the readable C body is empty. The routine has no effect and no callees.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_86' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/Undernet/loader.s'
 - method: caller-analysis
@@ -32,7 +32,7 @@ evidence:
     in this build is an empty stub. That fits nullsub_86, though the table itself is not shown in this context,
     so its membership is inferred.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 open_questions:
 - What nullsub_86 does; its entry would settle this label.
 sources:

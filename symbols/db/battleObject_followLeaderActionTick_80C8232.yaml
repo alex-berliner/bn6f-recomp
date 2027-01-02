@@ -47,7 +47,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_80C8232
 - method: difftest
@@ -82,13 +82,13 @@ evidence:
     reads the related object pointer and destroys the object unless that leader's CurAction is 0xB. Otherwise
     it checks battle_isTimeStop and dispatches the current action handler from a table.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: t3_0x20_80C81CC is the per-frame ticker that dispatches to this function by state byte, and
     battleObject_runPhase4AndDestroy_80C8268 is a phase-4 runner that it can reach as a callee-style handler.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8232|battleObject_followLeaderActionTick_80C8232'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -109,7 +109,7 @@ changes:
   what: rename sub_80C8232 -> battleObject_followLeaderActionTick_80C8232
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/blastman_attacks.c
 coverage:
 - battlesweep
 - story7

@@ -36,13 +36,13 @@ evidence:
     goes to halfword +0x20 of the effect. Then r7+0x28 gets the result, r7+0x10 gets byte r7+0xD, PlaySoundEffect(0xBD)
     runs and strh 4 goes to [r7].'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/honey_bomber_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Byte r7+1 guards the one-time setup. Halfword r7+0x10 is decremented on each call and the function
     returns while it is still above zero.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/honey_bomber_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8112CA4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -50,13 +50,13 @@ evidence:
   detail: The panel coordinates go to the effect spawn with r4=0x58 and r3=0xC0000. After that come the
     store to r7+0x28, the timer reload, sound 0xBD and the write of 4 to r7+0.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/honey_bomber_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: sub_8112C80 refers to it as an entry in its step table, indexed by the byte at r7. The C comment
     marks the function as unreachable dead code.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/honey_bomber_ai.c
 open_questions:
 - Which effect 0x58 is, and what the effect's +0x20 field controls, are not shown.
 sources:

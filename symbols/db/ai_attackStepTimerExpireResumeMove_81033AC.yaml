@@ -32,7 +32,7 @@ evidence:
   detail: The assembly does ldrh, sub 1, strh on oAIAttackVars_StepTimer, then bgt to return. The bgt uses the flags
     set by sub, so the branch is taken only while the timer is still above 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81033AC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,14 +41,14 @@ evidence:
     with 1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, and stores 0xC to oAIAttackVars_HitElement. This is the sequence
     the summary describes.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The stored 0xC is a valid offset for the six-entry dispatcher in ai_dispatchAttackHandler, which fits
     the caller relationship. The meaning of flag 0x40 is not shown in this context, so the summary does not claim
     it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

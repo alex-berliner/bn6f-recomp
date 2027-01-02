@@ -33,7 +33,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/pet_select_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c
     battle_initSpriteType23_8116D00
 - method: difftest
@@ -76,7 +76,7 @@ changes:
   what: rename sub_8116D00 -> battle_initSpriteType23_8116D00
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/pet_select_sprites.c
 coverage:
 - battles1
 - battles2
@@ -129,9 +129,9 @@ signature:
   - 'contract (lifter, refined): may read r1 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r1 r5'
   - 'r1: captures: 12 calls, int 0x0'
-  - 'r1: readable: init_battle_sprite_and_run_step(u32 gui_arg) in cport/src/game/asm32.c'
+  - 'r1: readable: init_battle_sprite_and_run_step(u32 gui_arg) in cport/src/game/menu/pet_select_sprites.c'
   - 'r5: captures: 12 calls, ram eStructArr2008450+0x370'
-  - 'r5: readable: init_battle_sprite_and_run_step(u32 obj) in cport/src/game/asm32.c'
+  - 'r5: readable: init_battle_sprite_and_run_step(u32 obj) in cport/src/game/menu/pet_select_sprites.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

@@ -19,7 +19,7 @@ evidence:
   detail: 'The assembly is a plain sequence: push lr, bl navicust_NCP_MegFldr1, bl navicust_NCP_Custom1, pop pc.
     Nothing else happens in the function body.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_FldrPak1' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -27,20 +27,20 @@ evidence:
   detail: The C wrapper does the same two calls in the same order and returns through RETURN_TO_CALLER, so the C
     matches the assembly.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller applyNavicustPrograms_813C684 dispatches this handler from the program jump table, which fits
     a per-program handler that is itself a bundle.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The effects of the two callees are described as a stat byte increment with a cap at 10 (MegFldr1) and
     a counter increment with a cap at 8 (Custom1). Those callee statuses are only probable, so the exact effects
     rest on them.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

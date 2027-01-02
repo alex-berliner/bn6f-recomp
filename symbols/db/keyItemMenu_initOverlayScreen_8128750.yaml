@@ -25,7 +25,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205827);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 15' --file inbox_farm_old_15.c
     sub_8128750
 - method: difftest
@@ -59,7 +59,7 @@ evidence:
   detail: HandleKeyItemMenu8128730 is its caller and dispatches the key item menu, which matches a screen initializer
     for that menu.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128750|keyItemMenu_initOverlayScreen_8128750' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -68,7 +68,7 @@ evidence:
   detail: It clears VRAM and the palette and GFX buffers, applies an overlay palette, resets render info, loads
     screen assets, and calls submenu_buildKeyItemList before starting SetScreenFade.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -90,7 +90,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/key_item_menu.c
 coverage:
 - menus3
 open_questions:

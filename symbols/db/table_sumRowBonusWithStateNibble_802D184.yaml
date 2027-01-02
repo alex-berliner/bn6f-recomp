@@ -27,13 +27,13 @@ evidence:
     and a nonzero result adds 0xa to r7. It is called again with (r4, 7), the result is multiplied by
     2 and added to r7, and r7 is returned in r0.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r7 starts at 0 and gets 10 if battle_getStateByteNibbles_800A832 returns 1 in r0, which is the
     low nibble.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D184' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -41,13 +41,13 @@ evidence:
   detail: table_GetByte16Row_203EAE0_800AB3A is called with the saved input row and column 9, which adds
     10 if nonzero, then with column 7, whose value is doubled and added. The sum is returned in r0.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: No caller or referrer was found. The assembly returns the sum in r0, although the readable C's
     dead-code interface comment says it returns nothing.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

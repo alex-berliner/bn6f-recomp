@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/dat27.c, installed by recomp f8202096; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_8098440(' -- cport/src/game
   result: f8202096
 - method: assembly-reading
@@ -19,18 +19,18 @@ evidence:
     adds 4 and masks with 7, then stores the result at object+6. This is a half turn in an eight direction
     scheme.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: CutsceneScriptEntranceInteract_8098384 refers to this function, so it is used during a cutscene
     triggered by an entrance. GetOWPlayerFacingDirection is listed as a callee and returns the player's
     facing direction.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098440|ow_faceObjectTowardPlayerIfUnset_8098440'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
-readable_c: cport/src/game/dat27.c
+readable_c: cport/src/game/overworld/cutscene_graphics_steps.c
 open_questions:
 - The game-side reason for turning the object to face the player is not shown in the context.
 sources:

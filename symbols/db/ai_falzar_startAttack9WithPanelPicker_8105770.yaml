@@ -29,25 +29,25 @@ evidence:
     sub_8105648` then `strh r0, [r7,#oAIAttackVars_AttackDuration]`. The table sub_8105648 reads holds only 1s.
     `mov r0, #9` then `bl object_setAttack4`. The only caller listed is ai_falzar_advanceTurnAndStartAttack_81054D8.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It stores ai_pickRandomFalzarTargetPanel_8106418+1 into PanelChooseCallback. It then stores the low halfword
     of sub_8105648's result into AttackDuration.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105770' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: It puts 9 in r0 and calls object_setAttack4, which stores the action byte and resets the phase.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only listed caller is the Falzar AI step ai_falzar_advanceTurnAndStartAttack_81054D8 (probable).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

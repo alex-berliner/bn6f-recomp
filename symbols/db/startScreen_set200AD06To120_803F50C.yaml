@@ -38,13 +38,13 @@ evidence:
   detail: ldr r0 =0x78, then b loc_803F516, which does ldr r1 =word_200AD04 and strh r0, [r1,#0x2]. loc_803F512
     loads 0xF0 and falls into the same store. The only listed caller is startScreen_AnimatePressStart_803E978.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r0 is loaded with 0x78, then the shared tail at loc_803F516 stores it with strh at offset 2
     from 0x200AD04. The loc_803F512 entry loads 0xF0 and uses the same tail.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F50C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -52,7 +52,7 @@ evidence:
   detail: The only listed caller is startScreen_AnimatePressStart_803E978 (status probable), which supports
     the start screen prefix. The context does not show what the halfword is used for.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

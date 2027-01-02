@@ -23,7 +23,7 @@ evidence:
   detail: The assembly adds oBattleObject_XVelocity to oBattleObject_X, then calls object_setPanelsFromCoordinates
     and object_updateCollisionPanels, which is the per-frame advance and position refresh.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D73AC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,19 +31,19 @@ evidence:
   detail: The arithmetic shifts X right by 16, adds 0x96, and compares unsigned with 0x96 * 2 using bls, so the
     destroy branch runs only when the pixel X is outside the range on either side.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: On that branch it calls object_clearCollisionRegion and stores CUR_STATE_DESTROY in the state field, matching
     the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The C wrapper, the bounds check and the flag setting match the assembly. The only caller, object_updateDestroyOnHit,
     is probable.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

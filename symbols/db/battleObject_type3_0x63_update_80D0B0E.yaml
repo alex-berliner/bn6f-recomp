@@ -30,13 +30,13 @@ evidence:
     battle_isTimeStop skips only the call through off_80D0B4C indexed by CurAction. object_presentCollisionData
     runs on both of those paths. t3_0x63_80D0AA8 refers to this function.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_panel_trap.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly branches to loc_80D0B36 when r0 from battle_isBattleOver is nonzero. That path
     clears the collision region, stores 0 at [ExtraVars] and writes CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_panel_trap.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0B0E' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,14 +44,14 @@ evidence:
   detail: Otherwise, if battle_isTimeStop sets the flags to not equal, the CurAction call is skipped.
     Both cases reach object_presentCollisionData.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_panel_trap.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The confirmed description of battle_isBattleOver says 0 means the battle should end. That reads
     opposite to this branch, so that callee's polarity should be checked. The meaning here states only
     the return value.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_panel_trap.c
 open_questions:
 - The description of battle_isBattleOver says 0 means the battle should end, but this code destroys the
   object on a nonzero result. The return polarity of that callee needs checking.

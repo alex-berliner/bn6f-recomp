@@ -31,13 +31,13 @@ evidence:
     word. Every path then presents collision data, highlights panels if Param3 is nonzero, and updates
     the sprite if Param1 is 0x10.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/mag_coil_and_movers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Action 0 adds only XVelocity to X. After the first frame, each time the panel centre lies between
     the old and new X it decrements Param4 and ends when that is no longer above 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/mag_coil_and_movers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8172' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
   detail: Nonzero FlagsFromCollision clears the collision region, sets Timer to 10 and sets CurAction
     to 1. In action 1, bit 1 of Timer decides whether flag 0x02 is set.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/mag_coil_and_movers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: An invalid current panel or an expired timer clears flag 0x02 and the region and writes the
     destroy state. The callers describe a spawned attack or projectile object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/mag_coil_and_movers.c
 open_questions:
 - Which attacks use this object. The context does not show that flag 0x02 is the visibility bit.
 sources:

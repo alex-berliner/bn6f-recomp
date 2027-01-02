@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: git log -1 --format=%h -S'Next sub_801216E(' -- cport/src/game
   result: 99d6513c1
 - method: assembly-reading
@@ -18,23 +18,23 @@ evidence:
   detail: The function stores zero to the init flag, charge flag, damage, boost and extra damage fields.
     It then sets AiDifficultyTier to 3, AttackBoost2 to 0x214 and ChipUseDelay to 0x28.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function returns 0x2B in r0 and sets the flags from it, which is the usual return style
     of a step handler.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller battle_dispatchBPwrAtkHandler is the per-step dispatcher for the B plus power attack,
     and sub_80121BC is a sibling reset that the same dispatcher calls.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801216E|aiAttack_resetAttackVarsTier3_801216E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/power_attack_presets.c
 open_questions:
 - Which attack step uses tier 3 and why is not shown in the context.
 sources:

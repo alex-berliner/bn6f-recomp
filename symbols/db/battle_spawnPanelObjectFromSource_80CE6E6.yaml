@@ -15,7 +15,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
   reproduce: git log -1 --format=%h -S'Next sub_80CE6E6(' -- cport/src/game
   result: ea6a29c6
 - method: assembly-reading
@@ -23,13 +23,13 @@ evidence:
   detail: It calls object_spawnType3 with type 0x50, stores panel X, panel Y and element into the new object, copies
     the source's AllianceAndDirectionFlip halfword, and stores the damage disabler word.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: object_scriptedEffectTick repeatedly spawns sub-effects from a script stream, which matches a helper that
     builds one effect object per call from a source object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE6E6|battle_spawnPanelObjectFromSource_80CE6E6'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -66,7 +66,7 @@ evidence:
   - when: result(object_spawnType3, 5) != 0
     then: after(u32(result(object_spawnType3, 5) + 0x2c)) == r6
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/golem_fist_and_yoyo.c
 open_questions:
 - What the type 0x50 object represents, and whether the returned r1, r3 and r5 values are used by the callers.
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''type 0x50 object'':

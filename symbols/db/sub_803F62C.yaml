@@ -32,14 +32,14 @@ evidence:
   detail: r0 starts at 0 and r1 at 0xD. Each pass does ldrb r2, [r5,r1] and adds 1 to r0 when r2 is 1. The loop
     continues while r1 <= 0x10 (ble), then pop {pc} returns with the count still in r0.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: r0 starts at 0 and r1 at 0xD. Each pass does ldrb r2,[r5,r1] and adds 1 to r0 only when r2 is 1. add r1,#1;
     cmp r1,#0x10; ble loops over offsets 0x0D, 0x0E, 0x0F and 0x10. The function then returns with the count in
     r0.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

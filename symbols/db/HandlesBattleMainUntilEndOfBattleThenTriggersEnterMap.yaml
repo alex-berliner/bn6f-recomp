@@ -16,14 +16,14 @@ evidence:
   detail: The code calls battle_main_8007800 and returns early if the result is not zero (battle still going). Otherwise
     it stores 0 into the game state subsystem index. The inline comment says this triggers EnterMap through cbGameState_80050EC.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/game_state.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only caller is cbGameState_80050EC, the top-level game state tick that runs whichever subsystem handler
     the index selects. Writing 0 to that index therefore changes which handler runs on the next frame, which matches
     the comment.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/game_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'HandlesBattleMainUntilEndOfBattleThenTriggersEnterMap'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -48,7 +48,7 @@ evidence:
   - when: '1'
     then: calls(battle_main_8007800) == 1
     round: 2
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/overworld/game_state.c
 open_questions:
 - Whether subsystem index 0 is really the EnterMap handler; this rests on the inline comment and is not checked
   against the jump table here.

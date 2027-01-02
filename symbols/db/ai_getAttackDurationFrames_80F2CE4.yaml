@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp b8accc902; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80F2CE4(' -- cport/src/game
   result: b8accc902
 - method: assembly-reading
@@ -19,13 +19,13 @@ evidence:
   detail: The function takes a base duration from a lookup through sub_800FE28 in a 4-byte table, then adds 0x3C
     frames when object_getFlag returns a value with bit mask 0xA000 set.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its caller ai_selectTurnPhaseAttack is an AI script step that issues attacks, which suggests the returned
     duration is used to time the attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2CE4|ai_getAttackDurationFrames_80F2CE4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -34,14 +34,14 @@ evidence:
   detail: The callee sub_800FE28 is named ai_readDifficultyTierTableByte_800FE28, so the base duration may depend
     on AI difficulty tier, which is not confirmed here.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: 'The C calls sub_800FE28 with the table pointer and the object, takes the returned r0 as the base duration,
     then adds EXTRA_DURATION_FRAMES (0x3C) when object_getFlag(object) & 0xA000 is nonzero. The assembly does the
     same with tst and beq, and adds #0x3c to r4.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2CE4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,14 +49,14 @@ evidence:
   detail: The table at dword_80F2D04 holds 0x3C3C3C3C, so the base duration in this data is also 60 frames. The
     flagged case adds one more second.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only caller, ai_selectTurnPhaseAttack, is a probable attack-selection step, which fits a function
     that supplies an attack's duration.
   refs:
-  - cport/src/game/asm31_80EBE00.c
-readable_c: cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
+readable_c: cport/src/game/battle/enemies/heatman_ai.c
 open_questions:
 - Whether the caller uses the returned value as an attack timer, and what the 0xA000 flag bits represent.
 sources:

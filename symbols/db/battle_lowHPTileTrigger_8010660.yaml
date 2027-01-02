@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261020-173858);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_status.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 111' --file leaves_farm_111.c battle_lowHPTileTrigger_8010660
 - method: difftest
   date: '2026-10-20'
@@ -118,7 +118,7 @@ evidence:
     into R4/R6/R7 (2, 0, 0x17B) and returned with them. The adapter now saves r4/r6/r7 on entry and restores them
     before returning.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_status.c
   reproduce: 'python3 tools/abi/preserves.py --function battle_lowHPTileTrigger_8010660   # reports nothing; before
     the fix it reported r4 r6 r7'
 - method: difftest
@@ -152,7 +152,7 @@ changes:
   what: readable C fixed to leave r4 r6 r7 as the original does (tools/abi/preserves.py)
   where: cport/src/game/asm00_2.c (uncommitted)
   tool: by hand (Claude)
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/object_status.c
 coverage:
 - battle
 - battles1

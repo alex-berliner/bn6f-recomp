@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: git log -1 --format=%h -S'Next sub_8011D54(' -- cport/src/game
   result: 99d6513c1
 - method: assembly-reading
@@ -22,13 +22,13 @@ evidence:
   detail: The function zeroes ChargeReadyFlag, ChipUseDelay and AttackBoost, sets ExtraDamage to 0x8A, and sets
     Damage from battle_beastPwrAtk_addScaledBase_8012642 with base 0x5A and step 0x14.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It shares the same caller, battle_dispatchBPwrAtkHandler, and the same scaling helper as sub_8011C88,
     so it is a sibling attack setup.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011D54|battle_initChargeAttackVars_8011D54' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -37,7 +37,7 @@ evidence:
   detail: The C clears ChargeReadyFlag, ChipUseDelay and AttackBoost to 0, matching the strb and strh zero stores
     in the assembly.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011D54' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -45,18 +45,18 @@ evidence:
   detail: The C sets ExtraDamage from AI_EXTRA_DAMAGE_BEAST_POWER_BASE, which corresponds to the assembly value
     0x8A.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The C calls the scaled helper with 0x5A and 0x14 and stores the result to Damage, matching the assembly.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: InitFlag is set to 0x10 and the function returns 0x1A, both in the assembly and the C. The macro values
     were not checked against the header.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -110,7 +110,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/power_attack_setup.c
 open_questions:
 - The name rests on the charge field names alone. The attack's actual behaviour and the meaning of 0x1A are not
   shown.

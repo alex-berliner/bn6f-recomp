@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 0cfcd2565; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: git log -1 --format=%h -S'Next sub_802B51C(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: The routine loops over 3 rows and 4 columns, storing an incrementing 16-bit tile value into
     the buffer at a fixed offset with a row stride of 0x3C, and shifts the bottom row left by one entry.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: init_eventSceneState resets the BG tile buffer during scene setup, and sub_802A8A4 also calls
     this routine, which fits filling a tilemap block with tile entries.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B51C|tilemap_writeTileBlock4x3_802B51C'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm33.s'
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/chip_select_list_screen.c
 open_questions:
 - The exact on-screen use of the 4 by 3 block (which panel, text box or icon) is not shown in the context.
 sources:

@@ -81,7 +81,7 @@ class Function:
 
     @property
     def key(self) -> str:
-        return f"{self.file}:{self.name}" if self.static or self.kind == "file" else self.name
+        return f"{os.path.basename(self.file)}:{self.name}" if self.static or self.kind == "file" else self.name
 
     def counts(self) -> dict[str, int]:
         return {c: len(v) for c, v in sorted(self.hits.items()) if v}
@@ -219,13 +219,12 @@ def mark_calls(funcs: list[Function], next_names: set[str]) -> None:
 def lint(paths: list[str], reading: bool = False) -> list[Function]:
     """Every function (and file scope) of the hand-written C under PATHS. With READING the lines, offsets and texts are
     those of the reading layout (tools/cformat.py, read()), for tools that match the text with patterns."""
-    if reading:
-        sys.path.insert(0, os.path.join(ROOT, "tools"))
-        import cformat
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import cformat
     files: list[str] = []
     for p in paths:
         if os.path.isdir(p):
-            files += [os.path.join(p, f) for f in sorted(os.listdir(p)) if f.endswith(".c")]
+            files += sorted(os.path.join(d, f) for d, _, fs in os.walk(p) for f in fs if f.endswith(".c"))
         else:
             files.append(p)
     next_names: set[str] = set()
@@ -234,7 +233,7 @@ def lint(paths: list[str], reading: bool = False) -> list[Function]:
     funcs: list[Function] = []
     for path in files:
         text = cformat.read(path) if reading else open(path).read()
-        name = os.path.basename(path)
+        name = cformat.game_name(path)
         if name == "abi_thunks.c" or GENERATED_RE.search("\n".join(text.split("\n")[:3])):
             continue
         funcs += scan_file(name, text)

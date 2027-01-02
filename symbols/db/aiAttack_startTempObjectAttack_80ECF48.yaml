@@ -38,7 +38,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_80ECF48
 - method: difftest
@@ -72,20 +72,20 @@ evidence:
   detail: Adds the attack boost (u16) into the attack damage word, stores target panel X from battle_findFilteredPanelCountAhead
     and fixed row 3, then sets the parent object's animation to 0x0A. This is the setup of an attack action.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Calls spawn_t1_0x5_tempAttackObject_80B8E30 to create an attack child object, then sets object flag 0x400000
     and seeds the sub-step index to 9, the scratch variable to -1 and the hit element to 4. These seed the per-frame
     state that the next handler continues.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80ECF2E calls this function as the state 0 handler, so it is the first step of the attack, and sub_80ECF8E
     is the follow-up step that runs the bouncing panel.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECF48|aiAttack_startTempObjectAttack_80ECF48' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -110,7 +110,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/ai/attack_steps_shots.c
 coverage:
 - story9
 open_questions:

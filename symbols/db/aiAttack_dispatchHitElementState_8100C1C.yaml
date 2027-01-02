@@ -30,7 +30,7 @@ evidence:
   detail: The assembly loads HitElement from the attack vars, uses it as a byte offset into off_8100C30, and calls
     the code address it reads with bx r1. The C does the same through a register call and then restores R7.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100C1C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,13 +38,13 @@ evidence:
   detail: The table off_8100C30 holds six code addresses, which match the callees listed as step handlers (move
     to panel, advance, wind-up, battle sweep, targeted panel attack, and sub_8100DB2).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: 'The function is a pure selector: it does no work of its own beyond the indirect call, so the name describing
     dispatch by hit element fits.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

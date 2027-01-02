@@ -28,7 +28,7 @@ evidence:
     and calls sprite_setAnimation and sprite_loadAnimationData. It then sets palette 0, reads the flip and applies
     it with sprite_setFlip. These are the setup steps the meaning describes.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF5EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,13 +38,13 @@ evidence:
     result goes to loc_80CF64C, which zeroes the extra-vars word and calls object_freeMemory. This matches the collision-or-free
     split.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The existing summary omits that success also sets the state to update. This is a missing detail, not a
     contradiction.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

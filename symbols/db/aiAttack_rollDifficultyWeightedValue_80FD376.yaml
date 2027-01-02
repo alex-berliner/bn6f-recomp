@@ -20,13 +20,13 @@ evidence:
     zero. Otherwise it masks GetPositiveSignedRNG with 0xF, adds the alliance byte shifted left by 4,
     and loads a byte from a 32-entry table.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: caller-analysis
   date: '2026-12-16'
   detail: Its caller sub_80FD158 is the BlastMan AI step that rolls GetPositiveSignedRNG & 0xF to decide
     attacks, so this function supplies the weighted AI value used by that step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD376|aiAttack_rollDifficultyWeightedValue_80FD376'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'

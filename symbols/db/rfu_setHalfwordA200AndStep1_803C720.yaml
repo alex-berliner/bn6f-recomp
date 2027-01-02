@@ -28,13 +28,13 @@ evidence:
     return. The referrer dispatch_803C702 is described as reading the step byte at +2 of the shared RFU
     state and calling a handler from a two-entry table that holds sub_803C720 and rfu_countdownToLinkPhase9.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly does strh of 0xC8 to [r7,#0xA] and strb of 1 to [r7,#2], then clears r0 and r1.
     The C matches.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C720' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
     and rfu_countdownToLinkPhase9. Setting the byte to 1 fits advancing to the second step, and 200 is
     likely its countdown, though that handler's body is not shown.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 open_questions:
 - This function does not show what the 200 at +0xA is for. It may be a count used by the other handler,
   but that code is not in the context.

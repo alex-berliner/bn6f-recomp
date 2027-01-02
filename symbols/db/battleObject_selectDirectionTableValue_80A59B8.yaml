@@ -18,7 +18,7 @@ evidence:
   detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: git log -1 --format=%h -S'Next sub_80A59B8(' -- cport/src/game
   result: ea6a29c6
 - method: caller-analysis
@@ -26,7 +26,7 @@ evidence:
   detail: Its only listed caller is owPlayer_setupPrologue_80A58E0, which runs overworld player direction-animation
     setup, so the returned value is likely an animation or direction setting.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A59B8|battleObject_selectDirectionTableValue_80A59B8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -36,14 +36,14 @@ evidence:
     uses 0x20 or 0xA0 to choose the second table entry, then returns a table word. The alternate case
     is gated by joypad low nibble 2 or event flag 0x1716.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The assembly computes dx and dy from obj+0x24/+0x28 minus obj+0x0C/+0x10, calls calcAngle_800117C,
     and sets the table index to 1 only when the angle is 0x20 or 0xA0. The shift by 2 gives a word offset,
     which matches the C.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A59B8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: caller-analysis
@@ -52,14 +52,14 @@ evidence:
     bne after TestEventFlagFromImmediate, so the alternate table is used when the flag is set. This matches
     the C branch and the str to obj+0x34 on the alternate path.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The confirmed status of calcAngle_800117C (direction from a vector) and TestEventFlagFromImmediate
     (story flag test) supports the angle and flag reading. The caller owPlayer_setupPrologue_80A58E0 is
     overworld code, so the battleObject prefix in the name is not confirmed by the context.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
@@ -91,7 +91,7 @@ evidence:
   - when: '1'
     then: calls(TestEventFlagFromImmediate) == ((Joypad.Held & 0xF) != 2)
     round: 3
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_scenery.c
 open_questions:
 - The exact game meaning of the two tables and of the 0x34 field is not shown in the context.
 sources:

@@ -27,13 +27,13 @@ evidence:
     and object_genericDestroy, in that order. bl object_updateSprite follows the indirect call with no branch, so
     it also runs after the destroy state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly indexes off_80D96BC by CurState and branches to the entry. The table holds the launch init,
     tick and destroy handlers, in that order.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xa1_80D96A4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,13 +41,13 @@ evidence:
   detail: After the handler returns, bl object_updateSprite runs with no condition. That callee does its own pause
     and time stop checks.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The type 3 and index 0xA1 come from the label. The one listed referrer does not show how the object is
     dispatched.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: reached only through off_80117D4 indexes that

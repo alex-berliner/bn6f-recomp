@@ -20,20 +20,20 @@ evidence:
   detail: ldr r0, [r0,#oToolkit_Unk2004334_Ptr]; ldrh r1, [r0]; add r1, r1, r2 with r2 = 0x1F4; strh r1, [r0]. applyNavicustPrograms_813C684
     runs the navicust_jt_NCPs handlers of the active programs. Nothing shows a per-frame call.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the pointer from oToolkit_Unk2004334_Ptr, reads a halfword, adds 0x1F4 (500) and stores
     it back with strh.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_HPPlus500' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The confirmed caller runs this kind of handler for each active NaviCust program, through navicust_jt_NCPs.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - The function does not show what the block at Unk2004334_Ptr is. Reading the halfword as an HP bonus rests on the
   program name.

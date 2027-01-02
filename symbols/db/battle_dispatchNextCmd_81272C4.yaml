@@ -19,7 +19,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c
     battle_dispatchNextCmd_81272C4
 - method: difftest
@@ -61,7 +61,7 @@ changes:
   what: rename sub_81272C4 -> battle_dispatchNextCmd_81272C4
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/megaman_status_menu.c
 coverage:
 - menus3
 - story2
@@ -100,7 +100,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: sub_81272C4_impl(u32 obj_ptr) in cport/src/game/asm33_81263D0.c'
+  - 'r5: readable: sub_81272C4_impl(u32 obj_ptr) in cport/src/game/menu/megaman_status_menu.c'
   - 'result: captures at exit: r0 int 0x10, 0x11, 0x12, 0x20'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

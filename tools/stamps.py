@@ -91,12 +91,15 @@ class Tree:
                     self._index[path] = BlobId(meta.split()[1])
 
     def listdir(self, directory: str, suffix: str) -> list[str]:
-        """Repo-relative paths of the files directly in DIRECTORY ending in SUFFIX."""
+        """Repo-relative paths of the files in DIRECTORY ending in SUFFIX; those of cport/src/game in its folders too."""
+        deep = directory == GAME
         if self.staged:
-            return sorted(p for p in self._index if os.path.dirname(p) == directory and p.endswith(suffix))
+            return sorted(p for p in self._index if (p.startswith(directory + "/") if deep else os.path.dirname(p) == directory) and p.endswith(suffix))
         full = os.path.join(ROOT, directory)
         if not os.path.isdir(full):
             return []
+        if deep:
+            return sorted(os.path.relpath(os.path.join(d, f), ROOT) for d, _, fs in os.walk(full) for f in fs if f.endswith(suffix))
         return sorted(f"{directory}/{f}" for f in os.listdir(full) if f.endswith(suffix))
 
     def blob(self, path: str) -> BlobId | None:

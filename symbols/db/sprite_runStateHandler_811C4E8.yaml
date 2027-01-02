@@ -23,13 +23,13 @@ evidence:
   detail: ldrb r1,[r5,#8]; ldr r0,[r0,r1]; mov lr,pc; bx r0, with r0 = off_811C4FC. The readable C comment says
     this routine is marked unreachable in symbols/coverage-exclude.tsv.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads byte [r5+8], reads a word at off_811C4FC plus that offset, and branches to it with lr set
     to return.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C4E8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -37,12 +37,12 @@ evidence:
   detail: The table holds exactly sprite_initToCenter, sub_811C52C and sub_811C53C. sprite_initToCenter is described
     as setting [r5+8] to 4, which selects the second entry.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C header marks the function as unreachable dead code. This does not change what the code does.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 open_questions:
 - The context does not show which object r5 points to. entity_runStateHandler_8046450 only refers to this routine
   through a table.

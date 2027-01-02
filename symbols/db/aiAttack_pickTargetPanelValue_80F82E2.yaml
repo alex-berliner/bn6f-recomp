@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80F82E2(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
@@ -28,7 +28,7 @@ evidence:
   detail: Its only caller, ai_stepChargeAttack, is the enemy AI charge-then-fire state machine, so the returned
     panel value is the target panel used when the attack fires.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F82E2|aiAttack_pickTargetPanelValue_80F82E2' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -38,7 +38,7 @@ evidence:
     object's panel X with its facing direction. If the product is not positive it returns the target panel, otherwise
     6 for alliance 0 and 1 for others.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -60,7 +60,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/spoutman_ai.c
 open_questions:
 - The exact meaning of the 6 and 1 fallback values is not stated in the context.
 sources:

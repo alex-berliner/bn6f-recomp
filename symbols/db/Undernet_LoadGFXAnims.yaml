@@ -11,16 +11,16 @@ evidence:
     and passes the chosen list to LoadGFXAnims. LoadGFXAnims loads every animation script from a list ended by a
     negative value.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only referrer is copyTilemapLayerRowsToWindow_8030892. Its description covers tilemap row copying,
     so it gives only weak support for the purpose.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Undernet_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/Undernet/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_internet.c
 open_questions:
 - What the variant number represents in the game, and which animations each of the four lists contains, are not
   shown in the context.

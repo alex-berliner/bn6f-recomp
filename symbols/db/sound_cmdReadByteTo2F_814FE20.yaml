@@ -26,20 +26,20 @@ evidence:
   detail: ldr r0,[r1,#0x40], ldrb r0,[r0], then strb r0,[r2] with r2 = r1+0x2f. The pointer is reloaded,
     incremented by 1 and stored back to [r1,#0x40] before bx lr. The only referrer is mplayCommandHandlerTable_81C06C0.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly reads one byte through the pointer at r1+0x40, stores it at r1+0x2F, and writes
     the pointer plus 1 back. r0 holds that new pointer at return.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FE20' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: It is referred to by the music player command handler table (status probable).
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 open_questions:
 - What the byte at +0x2F controls, and which command number selects this handler.
 sources:

@@ -19,7 +19,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c
     sub_80173F4
 - method: difftest
@@ -54,13 +54,13 @@ evidence:
     from r5 and jumps through a four-entry table at off_801740C, which holds the handlers for phases 0,
     4, 8 and 0xC.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: playerObject_update_80EA484 refers to it with the battle object in r5. That fits a per-frame
     update that flashes and then advances the object's phase.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80173F4|battleObject_flashWhiteAndDispatchPhase_80173F4'
     bn6f | grep -v '// symdb:'
   result: '15 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
@@ -71,7 +71,7 @@ evidence:
     (intro ramp). Together they describe a phase-driven lifecycle, so the dispatcher fits as the entry
     point for that lifecycle.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_2_801728E.c
@@ -89,7 +89,7 @@ changes:
   what: rename sub_80173F4 -> battleObject_flashWhiteAndDispatchPhase_80173F4
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_2_801728E.c
+readable_c: cport/src/game/battle/player_states.c
 coverage:
 - battle
 - battlesweep
@@ -125,7 +125,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, struct eT1BattleObject0'
-  - 'r5: readable: flash_white_then_run_phase(u32 battleObject) in cport/src/game/asm00_2_801728E.c'
+  - 'r5: readable: flash_white_then_run_phase(u32 battleObject) in cport/src/game/battle/player_states.c'
   - 'model minimax/MiniMax-M3: Upper and lower bounds both only r5.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge

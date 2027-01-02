@@ -21,7 +21,7 @@ evidence:
   detail: The assembly pushes lr, calls object_genericDestroy directly, and pops pc. Nothing else happens
     in between, so the function is a plain forwarding wrapper around the destructor.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6D10' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
     This matches the destructor's confirmed role of releasing panel reserves, collision data, and the
     object's memory.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller t3_0x8d_80D6BD4 is a per-frame update that refers to this function. It is only probable,
     so it gives weak support that the destroy step is used during object state handling.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
 open_questions:
 - Which state or condition triggers this destroy path.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

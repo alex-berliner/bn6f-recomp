@@ -24,20 +24,20 @@ evidence:
   detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1 calls the table entry selected by CurState.
     bl object_updateSprite follows the handler call with no branch around it. off_80DD364 lists the three handlers.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bass_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads CurState as a byte, reads a word at that offset from off_80DD364 and calls it with
     mov lr, pc and bx r1. The table holds exactly the three named handlers.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bass_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xc1_80DD34C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: After the handler returns, bl object_updateSprite runs with no branch around it.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bass_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

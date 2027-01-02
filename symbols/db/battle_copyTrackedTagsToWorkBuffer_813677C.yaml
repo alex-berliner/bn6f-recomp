@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261020-145905);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 100' --file leaves_farm_100.c sub_813677C
 - method: difftest
   date: '2026-10-20'
@@ -56,13 +56,13 @@ evidence:
   detail: The function loads the source address eBattleState_TrackedObjectTags and the destination unk_2000090,
     sets the count to 8, and calls CopyBytes. Its whole job is one fixed-size block copy.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: navicust_handleBoardConfirm calls it during board confirmation, which suggests the copied block is used
     as a snapshot of battle state. The caller does not confirm what the 8 bytes hold.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813677C|battle_copyTrackedTagsToWorkBuffer_813677C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -71,20 +71,20 @@ evidence:
   detail: The assembly loads the source and destination addresses from literal pools, sets r2 = 8, and calls CopyBytes,
     which matches the C wrapper copy_state_to_work_buffer.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813677C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-11'
   detail: The function takes no arguments and does nothing else, so the copy is its whole behaviour.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The meaning of the 8 bytes (tracked object tags) comes only from the symbol name, not from this code.
     The name is consistent with the source label but is not proven here.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -147,7 +147,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/navicust_menu.c
 coverage:
 - beastsp
 open_questions:

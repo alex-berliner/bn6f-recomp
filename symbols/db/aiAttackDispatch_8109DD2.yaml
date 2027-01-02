@@ -38,7 +38,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-235200);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 44' --file inbox_farm_44.c aiAttackDispatch_8109DD2
 - method: difftest
   date: '2026-10-11'
@@ -83,7 +83,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/mettaur_ai.c
 coverage:
 - battles1
 - battles2
@@ -138,7 +138,7 @@ signature:
   - 'r5: captures: 40 calls, struct eT1BattleObject1, eT1BattleObject3'
   - 'r6: captures: 40 calls, field eAIData1+0x80, eAIData3+0x80'
   - 'r7: captures: 40 calls, field eAIData1+0xa0, eAIData3+0xa0'
-  - 'r7: readable: ai_attack_dispatch_sub_8109DD2(u32 self) in cport/src/game/asm31_80EBE00.c'
+  - 'r7: readable: ai_attack_dispatch_sub_8109DD2(u32 self) in cport/src/game/battle/enemies/mettaur_ai.c'
   - 'model minimax/MiniMax-M3: r2 is a captured constant (0x80) carried by callers, not an input the dispatch reads;
     the result bound is none as the function tail-calls via bx.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

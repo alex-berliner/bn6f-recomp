@@ -23,17 +23,17 @@ evidence:
   detail: 'The whole body is `add r0, #1` then `mov pc, lr`. sprite_queueTileGrid and sprite_shellSortRecordsByField_3006A5E
     only refer to it. The context shows no direct call.'
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/text/glyph_renderer.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'The body is `add r0, #1` then `mov pc, lr`. The C version, increment_value, returns value + 1.'
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/text/glyph_renderer.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'The whole body is add r0, #1 followed by mov pc, lr.'
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/text/glyph_renderer.c
 open_questions:
 - sprite_queueTileGrid and sprite_shellSortRecordsByField_3006A5E refer to this address, but the context does not
   show how they use it. No direct call is listed.

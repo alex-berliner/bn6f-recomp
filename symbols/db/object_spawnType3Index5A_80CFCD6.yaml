@@ -23,13 +23,13 @@ evidence:
     when the new object is 0. str r7 to ExtraVars; ldrh and strh of AllianceAndDirectionFlip from r5 to
     r0. ldrb of oObjectHeader_Flags, orr with 0x10, strb back.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r0 to 0x5A and calls object_spawnType3. It then moves the new r5 into r0,
     restores the parent r5 and skips all writes if the result is 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFCD6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,13 +37,13 @@ evidence:
   detail: On success it stores r7 to ExtraVars, copies the halfword AllianceAndDirectionFlip from the
     parent and ORs 0x10 into the header flags.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C comment says the function is marked unreachable dead code, although sub_80E47F8 (hypothesis)
     is listed as a caller.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 open_questions:
 - The context does not show what object index 0x5A is or what flag bit 0x10 does. The C comment marks
   the function unreachable, although sub_80E47F8 is listed as calling it.

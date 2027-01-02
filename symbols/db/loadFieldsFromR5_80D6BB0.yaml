@@ -24,13 +24,13 @@ evidence:
   detail: ldrb r0,[r5,#0x12]; ldrb r1,[r5,#0x13]; ldrb r2,[r5,#0xe]; ldr r3,[r5,#0x3c]; then pop {r4,r6,r7,pc}.
     r7 = r5+0x64 and r6 = 0 are set, but both registers are restored by the pop before anything uses them.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly has three ldrb and one ldr from r5 into r0 to r3, and no other store than the push
     of r4, r6, r7 and lr.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6BB0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: r6 = 0 and r7 = r5+0x64 are both discarded by the pop. No callers or referrers were found, so
     the purpose of the loaded values is not shown.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

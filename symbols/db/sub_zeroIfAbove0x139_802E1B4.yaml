@@ -25,13 +25,13 @@ evidence:
   detail: 'ldr r2, =0x139; cmp r0, r2; ble returns with r0 untouched. Otherwise mov r0, #0. ble is a signed
     compare, so negative values also pass through unchanged.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The code loads 0x139 into r2, compares r0 with it, and uses ble to skip the mov r0, #0. Negative
     values therefore pass through.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E1B4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The known meaning of sub_802E558 says it uses this function to turn chip id values above 313
     into an invalid result. The function itself is a general threshold filter.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
 open_questions:
 - The function itself does not show what the value is. The caller's proposed name suggests a chip ID,
   but that is only a hypothesis.

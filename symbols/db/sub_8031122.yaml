@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (7 attempt(s), run convert-20261009-010742);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 9' --file leaves_farm_9.c sub_8031122
 - method: difftest
   date: '2026-10-09'
@@ -60,7 +60,7 @@ evidence:
   detail: camera_initAndActivate_803123E calls this function while initializing a camera, which fits a reset step
     before the camera is snapped to its center.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031122|camera_resetFlagsAndWorldToScreen_8031122'
     bn6f | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -69,7 +69,7 @@ evidence:
   detail: It stores zero into two words of the state struct at dword_200F3E0 and then tail-calls sprite_worldToScreenPos_80310EC
     with that struct as the argument.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on story3 (first executed at game frame 8552; null deterministic): return:0: oam@8557 x85,
@@ -147,7 +147,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_triggers.c
 coverage:
 - fuzz
 - maps

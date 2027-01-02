@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-133908);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c sub_8026694
 - method: difftest
   date: '2026-10-20'
@@ -54,13 +54,13 @@ evidence:
   detail: The function loads the constant address byte_8026791 into r0 and tail-calls battle_checkFacingOffsets
     with r4 to r7 unchanged, so it is a thin wrapper around that check.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its caller battle_beastJumpLockOn_8026554 dispatches Beast Out jump lock-on checks by id, which suggests
     this wrapper is one of the variants used for that purpose.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026694|battle_runFixedFacingOffsetCheck_8026694'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -69,7 +69,7 @@ evidence:
   detail: The assembly loads off_8026814 (which points to byte_8026791) into r0 and calls battle_checkFacingOffsets,
     with no other work. The C wrapper confirms that r4-r7 are forwarded unchanged.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026694' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -77,7 +77,7 @@ evidence:
   detail: The assembly uses push {lr}, bl, pop {pc}, so it is a call wrapper rather than a true tail branch. The
     existing summary calls it a tail call, which is a minor wording issue.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -138,7 +138,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/lock_on.c
 coverage:
 - beastsp
 open_questions:

@@ -36,20 +36,20 @@ evidence:
     ai_chargeTargetPanelAttack, ai_attackInitWait and ai_attackWaitState. push {r7,lr} and pop {r7,pc} restore r7
     after the handler.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It loads HitElement as a byte, reads a word from off_80FB40C at that unscaled offset and branches to it.
     It returns with pop {r7,pc}.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB3F8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The table holds six Thumb handler addresses, starting with sub_80FB424 and ending with ai_attackWaitState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

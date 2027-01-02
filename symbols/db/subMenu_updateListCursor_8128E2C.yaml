@@ -33,7 +33,7 @@ evidence:
     is 0xFFFF, e_resetEntryStatus(0) and e_setStructEntryActive(1) are called instead. When the adjust
     call returns 0, IsButtonPressed(JOYPAD_B) leads to SetScreenFade(0xc, 0x10) and strb 8 to [r5,#2].'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: It saves [r5+0x24] to +0x26 and [r5+0x20] to +0x22, calls menu_adjustCursorOrValue_811F7F8 with
@@ -44,13 +44,13 @@ evidence:
     and e_setStructEntryActive(1). When the cursor call returns 0 and JOYPAD_B is pressed, it calls SetScreenFade(0xc,
     0x10) and stores 8 at [r5+2]. Both paths end at chatbox_drawWindow and sprite_queueFixedOamPieceAtObj_812907C.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The old +0x24 and +0x20 values are saved to +0x26 and +0x22, the cursor call runs on the held
     joypad bits, and the old and new values are compared to decide what to redraw.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128E2C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -58,13 +58,13 @@ evidence:
   detail: The entry at index +0x24 plus +0x20 is read. 0xFFFF goes to the two status calls, and any other
     value goes to sub_811C2A8 with slot 0 and battle_loadEnemySprite with r1=1.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When the cursor call returns 0, a B press calls SetScreenFade and stores 8 at r5+2. Both paths
     end in chatbox_drawWindow and sub_812907C.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
 open_questions:
 - Which screen this is remains unclear. The C comment and one callee name say chip select, while another
   callee loads an enemy sprite. The context does not show what the list entries are.

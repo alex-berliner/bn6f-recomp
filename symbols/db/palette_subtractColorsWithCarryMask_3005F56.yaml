@@ -31,13 +31,13 @@ evidence:
     and lsr #0x15 keep bits 5-15. Then add r8 and eor r8. orr r1, r4; orr r0, r4; sub r0, r1, r0 gives
     the result. The only listed caller is palette_addOrSubtractColor.'
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/palette_transforms.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly does mvn, and, lsl 1, eor, and, add, and r3, then lsl 16 and lsr 21, then adds
     r8 and xors with r8. It ORs the result into r1 and r0 and returns r1 minus r0.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/palette_transforms.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005F56' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
   detail: The only listed referrer is palette_addOrSubtractColor, which supports the colour context. The
     values of r2, r3 and r8 are not shown, so clamping behaviour is not established here.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/palette_transforms.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A comment in the readable C says r0 ^ ~r1 gives the bits where a and b differ. It actually gives
     the bits where they are equal. The C expression itself matches the assembly.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/palette_transforms.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

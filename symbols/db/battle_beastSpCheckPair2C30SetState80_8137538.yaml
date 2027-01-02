@@ -24,13 +24,13 @@ evidence:
   detail: ldrb [r7,#2] compared with 0x2c and ldrb [r7,#3] compared with 0x30, each with bne to the exit.
     On a match, strh 0 to [r5,#0xe] and strb 0x80 to [r5]. The only listed referrer is battleObject_runBeastSpFunction_8136DE0.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Two ldrb and cmp pairs each branch to the exit on a mismatch. Only the matching path does strh
     0 to [r5,#0xe] and strb 0x80 to [r5].
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137538' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The only referrer is the Beast SP dialog state machine, which supports the Beast SP and state
     wording in the name.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

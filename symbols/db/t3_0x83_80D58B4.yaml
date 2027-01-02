@@ -24,7 +24,7 @@ evidence:
   detail: The assembly loads a byte from the object at oBattleObject_CurState, uses it to index the table at off_80D58CC,
     and calls the handler through bx r1. It then calls object_updateSpritePaused with bl.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dustman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x83_80D58B4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,7 +32,7 @@ evidence:
   detail: The table holds battle_initSprite, object_frameUpdate and object_genericDestroy, which match the init,
     frame update and destroy roles in the existing summary and the callee descriptions.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dustman_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

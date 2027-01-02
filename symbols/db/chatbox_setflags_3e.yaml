@@ -15,7 +15,7 @@ evidence:
   detail: Written by Hyper glm-5.3-flash through the farm workflow (run farm-batch-20261008-181809; accepted on
     round 0), reviewed by Claude (comments corrected) and integrated through the convert workflow (run convert-20261008-181844).
   refs:
-  - cport/src/game/chatbox_flags.c
+  - cport/src/game/text/chatbox_flags.c
   reproduce: ./wf farm --model hyper/glm-5.3-flash --snapshots build-snapshots chatbox_setflags_3e
 - method: difftest
   date: '2026-10-08'
@@ -52,7 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 2215677f
   tool: tools/symdoc.py
-readable_c: cport/src/game/chatbox_flags.c
+readable_c: cport/src/game/text/chatbox_flags.c
 coverage:
 - battle
 - battles1

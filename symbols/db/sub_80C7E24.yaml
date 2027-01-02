@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/form_change_burst.c
   reproduce: git log -1 --format=%h -S'Next sub_80C7E24(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
@@ -25,13 +25,13 @@ evidence:
     the collision region, decrements the extra-vars counter, and sets the state to DESTROY. Otherwise it calls the
     action handler from the action table, then object_updateSprite and object_presentCollisionData.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/form_change_burst.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: t3_0x1d_80C7D78 is a state dispatcher that calls this routine for its active state and uses the generic
     destroy path for state 2, which fits a hit-triggered destroy step.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/form_change_burst.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7E24|battleObject_updateAndDestroyOnHit_80C7E24'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -41,7 +41,7 @@ evidence:
     and object_clearCollisionRegion, then sets CurStateActionPhaseAndPhaseInitialized to CUR_STATE_DESTROY. This
     matches the burst and destroy part of the existing summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/form_change_burst.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7E24' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,13 +50,13 @@ evidence:
     then object_updateSprite and object_presentCollisionData. The only table entry is object_updateFalling, so the
     otherwise-branch runs that action handler.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/form_change_burst.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: t3_0x1d_80C7D78 calls it for state 1, which matches the update-and-destroy-on-hit role. battleObject_initOnCurrentPanel_80C7D98
     is the state 0 step before it.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/form_change_burst.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -83,7 +83,7 @@ evidence:
     then: calls(spawn_t1_0x0_EffectObject) + calls(object_spawnType4) + calls(object_spawnType1) + calls(object_spawnCollisionEffect)
       >= 1
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/form_change_burst.c
 open_questions:
 - The exact meaning of the extra-vars counter that gets decremented is not clear from this function alone.
 sources:

@@ -30,7 +30,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-003240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 2' --file
     inbox_farm_old_2.c chatbox_initFromScriptEntry_80428C0
 - method: difftest
@@ -72,7 +72,7 @@ changes:
   what: rename sub_80428C0 -> chatbox_initFromScriptEntry_80428C0
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_interfaces.c
 coverage:
 - maps
 - menus3

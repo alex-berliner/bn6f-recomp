@@ -38,26 +38,26 @@ evidence:
     +0x12 and +0x14. ldrb/strb copy record +4 and +5 to +0xF and +0x10. The caller weatherComp_putPlayerBack_808F810
     is described as using +0x12/+0x14 as position, +0xF as animation and +0x10 as facing.'
   refs:
-  - cport/src/game/asm25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: It sets r0 to 2 and falls into the shared body, which picks off_808FB08 with a stride of 6.
     The row is 3 for map group 0x85, else game state byte +5, and the column is player byte +0xE.
   refs:
-  - cport/src/game/asm25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808FA8C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm25.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: The body stores two halfwords to +0x12 and +0x14 and two bytes to +0xF and +0x10 through owPlayerStatePtr.
   refs:
-  - cport/src/game/asm25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The caller weatherComp_putPlayerBack_808F810 is described as using +0x12 and +0x14 as position,
     +0xF as animation and +0x10 as facing. This supports the word placement in the name.
   refs:
-  - cport/src/game/asm25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

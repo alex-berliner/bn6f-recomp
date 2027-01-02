@@ -30,7 +30,7 @@ evidence:
   detail: The assembly calls object_setCoordinatesFromPanels first, then sprite_load, sprite_noShadow, sprite_setAnimation
     and sprite_loadAnimationData, which matches the sprite setup part of the meaning.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEE9C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,20 +38,20 @@ evidence:
   detail: HP and MaxHP are both loaded from byte_80CEE70, indexed by Param1 times 2, which matches the table-based
     HP setup.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: If object_createCollisionData returns zero, the code calls object_freeMemory and returns. Otherwise it
     calls object_setupCollisionData, object_presentCollisionData and sets the state to CUR_STATE_UPDATE. This matches
     the collision success and failure paths.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The C wrapper only calls init_object, so the meaning rests on the assembly and the callee descriptions
     rather than on the C.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

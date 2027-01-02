@@ -21,7 +21,7 @@ evidence:
   detail: The assembly is a bare push lr, bl sprite_update, pop pc. The object in r5 is passed straight
     through, so the function only forwards the update for that object's sprite.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C298' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -30,7 +30,7 @@ evidence:
     the 'advance the object's sprite one step' meaning. The name's 'current object' wording fits the object
     the caller supplies.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 open_questions:
 - The exact game-level event that triggers this update is not visible in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

@@ -24,13 +24,13 @@ evidence:
   detail: 'mov r0, #1; str r0, [r5,#oBattleObject_ExtraVars]; mov pc, lr. The only listed caller or referrer
     is battle_8108F74.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/scarecrow_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The code is only mov r0, #1, then str r0, [r5,#oBattleObject_ExtraVars], then a return. The
     data that follows is not executed by it.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/scarecrow_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811060A' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: battle_8108F74 is listed as its caller or referrer. The context does not show what the stored
     1 is used for.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/scarecrow_ai.c
 open_questions:
 - The context does not show what reads this word or what the value 1 stands for.
 sources:

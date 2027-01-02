@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-120932);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c sub_812B4AC
 - method: difftest
   date: '2026-10-12'
@@ -55,13 +55,13 @@ evidence:
   detail: The first block of the function calls the window-enqueue adapter call_sub_3005EBA twice, with window IDs
     0x10 (4 by 2) and 0x11 (6 by 2), both at column 0x0A on row 2, which is a two-box text window setup.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: bg_LoadFullScreenTilesAndSetup_812AFB0 runs this function as its follow-up setup after filling the background,
     and the reachable code after the window calls initializes the battle scene and the submenu state.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B4AC|battle_submenuOpenTextWindows_812B4AC' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -86,7 +86,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu_sessions.c
 coverage:
 - maps
 - menus3

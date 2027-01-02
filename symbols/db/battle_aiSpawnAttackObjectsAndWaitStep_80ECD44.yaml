@@ -47,26 +47,26 @@ evidence:
     ChargeCycles becomes (ChargeCycles+1) & 0xF, and when it equals 1 PlaySoundEffect gets 0x2C+0xFF. StepTimer
     is incremented and compared with the AttackBoost2 byte; if not less, strh stores 4 at HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The block guarded by AttackElement == 0 adds AttackBoost to Damage, calls both spawners, sets CurAnim
     to 0xA, clears StepTimer and writes 4 to AttackElement so it runs only once.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECD44' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: ChargeCycles is incremented and masked with 0xF, and sound 0x2C + 0xFF = 0x12B plays when it equals 1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: StepTimer is incremented and compared with the AttackBoost2 byte. When it is not less, a halfword 4 is
     stored at HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

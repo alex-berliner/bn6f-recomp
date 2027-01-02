@@ -28,13 +28,13 @@ evidence:
     result is above zero. On expiry it stores 8 in CurAction and a halfword 0 in CurPhaseAndPhaseInitialized.
     battle_dispatchCurPhase refers to this function.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The first path stores 4 to PhaseInitialized and 0x28 to Timer, then returns without counting
     down.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD878' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,13 +42,13 @@ evidence:
   detail: 'The later path does ldrh, sub #1, strh, bgt. When not greater than 0, it stores 8 to CurAction
     and a zero halfword to CurPhaseAndPhaseInitialized.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: battle_dispatchCurPhase refers to it as a phase handler. loc_80BD88A is only a local branch
     target inside this function.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
 open_questions:
 - The context does not show what action 8 does or which object type uses this wait.
 sources:

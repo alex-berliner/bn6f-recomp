@@ -25,20 +25,20 @@ evidence:
     to r1 and r2, and r3 is set to 0. r4 = 0x15 | ((Alliance ^ DirectionFlip) << 8), then bl spawn_t1_0x0_EffectObject.
     The only listed caller is ai_moveToTargetPanelStartAttack.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 and r1 go unchanged to object_getCoordinatesForPanels. The results become r1 and r2 of spawn_t1_0x0_EffectObject,
     and r3 is 0.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81141BC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: r4 is 0x15 ORed with (Alliance XOR DirectionFlip) shifted left by 8.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

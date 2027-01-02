@@ -41,20 +41,20 @@ evidence:
     indexed by CurState. cmp r0, #4; beq loc_80C6DE4 sends Param1 == 4 to object_updateSpriteTimestop. Its known
     meaning is that a time stop can freeze the animation, while object_updateSpritePaused is time-stop immune.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/spoutman_attacks.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r0,[r5,#CurState]; ldr r1,[r1,r0]; bx r1. off_80C6DF0 lists battle_initShadowlessObject, battle_objectUpdateDestroyOrRunAction_80C6E50
     and object_genericDestroy. ldrb r0,[r5,#Param1]; cmp r0,#4; beq goes to bl object_updateSpriteTimestop. Otherwise
     bl object_updateSpritePaused runs.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/spoutman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: CurState is used as a byte offset into off_80C6DF0, which lists battle_initShadowlessObject, battle_objectUpdateDestroyOrRunAction_80C6E50
     and object_genericDestroy in that order.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/spoutman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x17_80C6DCC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -62,7 +62,7 @@ evidence:
   detail: After the handler returns, Param1 is compared with 4. Equal branches to object_updateSpriteTimestop, otherwise
     object_updateSpritePaused is called.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/spoutman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

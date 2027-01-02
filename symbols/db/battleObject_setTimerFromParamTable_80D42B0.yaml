@@ -22,7 +22,7 @@ evidence:
   detail: The assembly stores 0 to CurAnim, reads Param1, loads a byte from dword_80D42C8 at that index,
     and stores it to Timer2. It then stores 0x0C to CurPhaseAndPhaseInitialized. The C does the same steps.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D42B0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: The function makes no calls. It is reached only through the phase table in sub_80D41FC, which
     is the sole caller in the context.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The phase store is a halfword write, so it also clears the phase-initialized byte. The summary
     does not mention this, but it does not contradict the code.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
 open_questions:
 - What the Param1 table values control in game (for example a fuse, blink or hold duration) and which
   object types use this setup.

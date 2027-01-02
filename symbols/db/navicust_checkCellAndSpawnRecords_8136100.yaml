@@ -39,13 +39,13 @@ evidence:
     and +0x32, strb 0x1C to +2, bl battle_spawnEStructRecordsFromTable_80465A0 with byte_8135654, then r7=0x81.
     The only listed caller is the board grid cursor input handler sub_8135FDC.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r7 is preset to 0x69, and beq after the check skips straight to PlaySoundEffect. The fall-through path
     does the two halfword clears, the write of 0x1C to +2 and the spawn, then sets r7 to 0x81.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8136100' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -53,7 +53,7 @@ evidence:
   detail: battle_checkItemFlagFor_813B9B4 reads a byte at offset r0 + r1*7, which fits a grid cell lookup. The caller
     sub_8135FDC is a board grid cursor input handler.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -34,7 +34,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-142756);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80F85D4
 - method: difftest
   date: '2026-10-20'
@@ -67,13 +67,13 @@ evidence:
   detail: It is a trampoline that loads a fixed 4-byte table address (0x10181E26) into r0 and tail-calls sub_800FE28,
     returning that result unchanged.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its caller battle_aiEnemyAiActionHandler_80F8448 chooses an attack script based on HP ratios and difficulty
     tier, and sub_800FE28 is described as a lookup into the AI difficulty tier table.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F85D4|ai_lookupDifficultyTierEntry_80F85D4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -84,20 +84,20 @@ evidence:
     sub_800FE28 is described as returning the table byte at the enemy AI difficulty tier for r5. Its only listed
     caller here is battle_aiEnemyAiActionHandler_80F8448.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r0, =dword_80F85E4 then bl sub_800FE28 then pop {pc}. The word 0x10181E26 is the little-endian bytes
     38, 30, 24, 16. The callee entry says sub_800FE28 returns the table byte at the enemy AI difficulty tier for
     r5. r5 is not changed before the call.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The function loads r0 with the address of dword_80F85E4 (0x10181E26, bytes 38, 30, 24, 16), calls sub_800FE28
     with r5 untouched, and returns.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F85D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -105,7 +105,7 @@ evidence:
   detail: sub_800FE28 (probable) reads the table byte at the AI difficulty tier of r5. The only listed caller is
     an enemy AI action handler that uses difficulty tiers.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -147,7 +147,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/tomahawkman_ai.c
 coverage:
 - battlesweep
 - beastsp

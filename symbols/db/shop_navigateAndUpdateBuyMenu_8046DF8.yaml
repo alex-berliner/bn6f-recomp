@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
     10 more bn6f files)' --file leaves_farm_1.c sub_8046DF8
 - method: difftest
@@ -62,7 +62,7 @@ evidence:
   detail: The caller is ShopControl, the shop state machine dispatcher, so this wrapper is likely one per-frame
     step of the shop phase.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046DF8|shop_runBuyMenuFrameUpdate_8046DF8' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -71,26 +71,26 @@ evidence:
   detail: The function tail-calls battleMenu_navigate_8047950 and then shopBuyMenu_updateFrame_8047134, discards
     their results, and returns r0 = 0.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The body is bl battleMenu_navigate_8047950; bl shopBuyMenu_updateFrame_8047134; mov r0, #0; pop {pc}.
     ShopControl, the shop state dispatcher, refers to this function, and the second callee is the shop buy menu''s
     per-frame update.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The assembly is push lr, bl battleMenu_navigate_8047950, bl shopBuyMenu_updateFrame_8047134, mov r0 #0,
     pop pc. ShopControl, the shop state-machine dispatcher, refers to this function.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly calls battleMenu_navigate_8047950, then shopBuyMenu_updateFrame_8047134, then does mov r0,
     #0 and returns.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046DF8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -98,7 +98,7 @@ evidence:
   detail: ShopControl refers to it. The readable C passes r2, r3 and r5 into the first call and carries r5 into
     the second, so the function is not free of inputs. The C shown also does not set r0 to 0, unlike the assembly.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -182,7 +182,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/shop.c
 coverage:
 - battles1
 - story2

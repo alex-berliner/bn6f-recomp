@@ -22,20 +22,20 @@ evidence:
     table holds sub_803E590, sub_803E598, sub_803E628, sub_803E590, sub_803E6A2 and sub_803E69C. No bounds check
     precedes the load. The link prefix comes from the caller sub_803E200, which is described as a link phase dispatcher.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at r6+2, shifts it left by 2, loads a word from off_803E578 and branches to
     it. It then only does pop {pc}, so the handler's results pass through.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E564' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The table has six words: sub_803E590, sub_803E598, sub_803E628, sub_803E590, sub_803E6A2 and sub_803E69C.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 open_questions:
 - The context does not show what the object in r6 is or what each value of the byte at +2 stands for.
 sources:

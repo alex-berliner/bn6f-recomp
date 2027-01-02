@@ -26,13 +26,13 @@ evidence:
     refers to this routine and picks among sub_802CC10, sub_802CC1A and sub_802CC50 by the byte at r5+2 (0, 4 or
     8).'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly stores 0x3C with strb at [r5,#5] and then 4 at [r5,#2], and returns. The readable C does
     the same two writes.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CC10' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The known meaning of sub_802CBF2 says it uses the byte at r5+2 as an offset into a handler table. The
     context does not show what the byte at r5+5 is used for.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 open_questions:
 - The context does not show what the byte at r5+5 is used for, such as whether it is counted down, or what kind
   of object r5 is.

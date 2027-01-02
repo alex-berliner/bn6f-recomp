@@ -37,13 +37,13 @@ evidence:
     header flags and stores CUR_STATE_DESTROY to the state word. The only listed referrer is t3_0x9e_80D8FC4,
     which runs this as state 1.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero FlagsFromCollision with DirectionAngle equal to 0 writes DirectionAngle = 1, CurAction
     = 4 and clears the phase fields. The nonzero DirectionAngle stops this from happening again.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9024' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,12 +51,12 @@ evidence:
   detail: With bit 0 of the battle flags set, it jumps through off_80D9074 by CurAction and then calls
     object_presentCollisionData. With the bit clear, it clears the region and flag 0x02 and writes CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: t3_0x9e_80D8FC4 runs this function for state 1.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

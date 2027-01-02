@@ -27,7 +27,7 @@ evidence:
     names these PANEL_FILTER_PLAYER_ALLIANCE and PANEL_FILTER_ENEMY_ALLIANCE, and the code matches those
     values.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F61B6' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: object_getEnemyDirection returns the facing step for the attacker (player side +1, enemy side
     -1). The result is passed as the step argument, so the search runs toward the enemy.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: 'object_getFirstPanelInDirectionFiltered walks one row from the start column in steps of 2,
@@ -43,7 +43,7 @@ evidence:
     0 if the walk leaves the board. The tst r0 and mov r0, #0 pair in the assembly matches that return
     value.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 open_questions:
 - The exact meaning of filter types 1 and 6 and of the row argument is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

@@ -29,7 +29,7 @@ evidence:
     sub_81112DC, PlaySoundEffect with 0xB2, and stores 1 to AttackElement. This matches the countdown-and-fire part
     of the name and summary.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/big_hat_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811128C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -38,13 +38,13 @@ evidence:
     it indexes off_81112D8 by the byte at obj+0x69, clears ExtraVars, calls object_clearFlag with 0x40, reloads
     StepTimer from AttackDuration and stores 8 to HitElement. This matches the reset part of the name.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/big_hat_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: ai_sweepAttackDispatch jumps to the next attack step from the HitElement byte. This step writes 8 to HitElement,
     so it hands control back through the dispatcher. The neighbour statuses are consistent with this.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/big_hat_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

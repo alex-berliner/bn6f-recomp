@@ -26,13 +26,13 @@ evidence:
     It then draws a random index with GetPositiveSignedRNG and SWI 6 modulo the count, and returns the packed list
     byte split into low 3 bits and high nibble.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: 'Three CircusMan AI routines reference it: ai_circusManAttackInit and sub_80FEB64 both set up attack state,
     and ai_circusManLoadAttackParams stores attack data, so it is a CircusMan targeting helper.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF614|ai_circusManPickRandomColumnPanel_80FF614'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'

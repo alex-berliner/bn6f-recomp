@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash+old through the convert workflow (3 attempt(s), run convert-20261012-122106);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 29' --file inbox_farm_old_29.c
     sub_803BB2C
 - method: difftest
@@ -58,14 +58,14 @@ evidence:
     0x30 it runs the connection request script. For state 0x4C it chooses a folder name script using sub_8123360.
     Otherwise it runs a default script.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: network_advanceScriptAfterFade calls it with phase 0 during a network state machine update,
     and the callees are chatbox script runners. Together these show it is the network text script selector
     in the chatbox.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BB2C|chatbox_dispatchNetworkScript_803BB2C'
     bn6f | grep -v '// symdb:'
   result: '49 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm36.s'
@@ -86,7 +86,7 @@ changes:
   what: rename sub_803BB2C -> chatbox_dispatchNetworkScript_803BB2C
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/list_drawing.c
 coverage:
 - battles2
 - maps

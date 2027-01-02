@@ -44,14 +44,14 @@ evidence:
     loc_80D583C, a nonzero Param1 makes it store 0 to *ExtraVars. At loc_80D5848 it stores CUR_STATE_DESTROY to
     CurStateActionPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/doll_thunder.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: After the markPanelRow call, Timer is decremented and a result of zero or less branches to the destroy
     path. Otherwise, with Param1 set and *ExtraVars equal to 0, a five entry loop from r5+0x64 writes 1 to +0x20
     of each non-null object and then goes to the destroy path.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/doll_thunder.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderObject_update_80D5806' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -60,7 +60,7 @@ evidence:
   detail: The destroy path zeroes *ExtraVars if Param1 is set, then stores CUR_STATE_DESTROY in the state word.
     The readable C does the same.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/doll_thunder.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

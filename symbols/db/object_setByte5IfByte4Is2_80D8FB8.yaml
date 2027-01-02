@@ -26,13 +26,13 @@ evidence:
   detail: 'ldrb r1, [r0,#4]; cmp r1, #2; bne locret_80D8FC2 skips the store for any other value. mov r1,
     #1; strb r1, [r0,#5] is the only memory write. r0 is not changed.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads the byte at r0+4 into r1, compares it with 2, and only on a match moves 1
     into r1 and stores it at r0+5. The C does the same.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8FB8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The C comment calling state 2 "armed" is an interpretation. Neither the code nor the listed
     caller's description shows what the two bytes mean.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
 open_questions:
 - The context does not show which structure r0 points to, or what the bytes at +4 and +5 stand for.
 sources:

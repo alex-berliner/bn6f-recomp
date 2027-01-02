@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
   reproduce: git log -1 --format=%h -S'Next sub_80BE1DC(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
@@ -23,18 +23,18 @@ evidence:
     and sets Timer to 0x78. Every frame it calls object_spawnDimmingCollisionRegion at a panel offset from object_getFrontDirection,
     then counts Timer down.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: When the timer runs out it may call object_setState8 on a linked object, sets CurAction to 8, and clears
     the phase.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80BE174 runs it as a phase handler on the attack action path, which fits a timed attack phase.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE1DC|battleObject_holdDimmingRegionPhase_80BE1DC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -67,7 +67,7 @@ evidence:
   - when: BattleObject(r5).PhaseInitialized != 0 and changed(BattleObject(r5).CurAction)
     then: BattleObject(r5).Timer <= 1
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/cross_over.c
 open_questions:
 - The calling function sub_80BE174 is only named by a proposal, and the meaning of action 8 is not in the context.
 sources:

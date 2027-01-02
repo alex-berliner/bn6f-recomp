@@ -21,7 +21,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
   reproduce: git log -1 --format=%h -S'Next sub_80C31B0(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
@@ -29,19 +29,19 @@ evidence:
   detail: At timer value 0x2D it clears the extra variable and the animation byte. Each call then decrements the
     timer, and the code only continues when the timer reaches zero.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: On expiry it reads the related object pointer, reads its NameID, calls unpackVerActorTyAndAIIdx_800F29C
     and battle_runObjectTeardownByNameID, clears a flag bit, sets the destroy state, and calls battle_killObjectWithDependents.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is referenced by sub_80C30C2, an action handler, so it is run as part of a battle object action that
     ends with the object being removed.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C31B0|battleObject_tickTimerThenDestroy_80C31B0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -70,7 +70,7 @@ evidence:
   - when: BattleObject(r5).Timer == 0
     then: after(u8(BattleObject(r5).ExtraWord60)) == 0
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/number_ball.c
 open_questions:
 - The exact meaning of the 0x2D timer value and of the extra byte that gets cleared is not shown.
 sources:

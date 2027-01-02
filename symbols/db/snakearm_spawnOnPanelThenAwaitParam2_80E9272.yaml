@@ -31,13 +31,13 @@ evidence:
     stores 4 to PhaseInitialized. All five words of off_80E92B0 are sub_80C2F96+1, whose known meaning
     is spawning a type 1 object 0x3D on a panel. loc_80E92A0: if Param2 == 0, strh 8 to CurPhaseAndPhaseInitialized.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When PhaseInitialized is 0 it loads PanelXY, Element, AllianceAndDirectionFlip, Params and other
     values, swaps r5 to RelatedObject1Ptr, calls the table entry and then sets PhaseInitialized to 4.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9272' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
   detail: If Param2 is 0 it stores the halfword 8 to CurPhaseAndPhaseInitialized. All five table entries
     are sub_80C2F96, described (probable) as spawning a child object on a panel.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 holds the function address at the call, so how sub_80C2F96 reads its panel arguments is not
     fully shown by this context.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 open_questions:
 - What changes Param2 is not shown.
 sources:

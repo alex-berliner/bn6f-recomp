@@ -32,7 +32,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
     sub_8031600
 - method: difftest
@@ -68,13 +68,13 @@ evidence:
     pointer at offset +0 by 4, and writes 0xFE to offsets +6 and +7. This matches the idle/end marker
     described in the existing entry.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: decompressCoordEventData_8030aa4 dispatches a chatbox script section from decompressed coordinate-event
     data, which fits feeding text commands into the printer one at a time.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031600|textPrinter_QueueEndCommand_8031600'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -96,32 +96,32 @@ evidence:
     str r0, [r5]` stores the pointer past that word. `mov r0, #0xfe` is followed by `strb` to offsets
     +6 and +7. The only known caller is decompressCoordEventData_8030aa4.'
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: r5 = 0x2011A20; `ldr r1,[r0]` then `strh r1,[r5,#4]`; `add r0,#4` then `str r0,[r5]`. `mov r0,#0xfe`
     is stored with strb at [r5,#6] and [r5,#7]. The only caller listed is decompressCoordEventData_8030aa4.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: ldr r1,[r0]; strh r1,[r5,#4]; add r0,#4; str r0,[r5]; then strb 0xFE at r5+6 and r5+7, with
     r5 = 0x2011A20. The only listed caller is decompressCoordEventData_8030aa4.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'ldr r1, [r0] then strh r1, [r5,#4] with r5 = 0x2011A20. add r0, #4 then str r0, [r5]. mov r0,
     #0xfe, then strb to r5+6 and r5+7. The only listed caller is decompressCoordEventData_8030aa4, which
     handles the sections of a decompressed coordinate-event record.'
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: r5 holds the address dword_2011A20. The code does ldr r1,[r0], strh r1,[r5,#4], add r0,#4, str
     r0,[r5], then stores 0xFE at offsets 6 and 7.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031600' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -129,13 +129,13 @@ evidence:
   detail: The only listed caller is decompressCoordEventData_8030aa4, which handles coordinate event data.
     This supports the coordEvent prefix.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: Nothing shown supports a text printer or an end command. The older details also say a pointer
     is read from dword_2011A20, but the code only uses that address as a base.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -216,7 +216,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_triggers.c
 coverage:
 - battle
 - battles1

@@ -21,7 +21,7 @@ evidence:
   detail: 'The assembly is a plain tail sequence: push lr, bl ai_attackCleanSubObjects, bl object_genericDestroy,
     pop pc. The order matches the proposed meaning.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/sensor.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA070' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
     cleaned up before the object itself is destroyed. The callee ai_attackCleanSubObjects frees sub-object
     pointers at offsets 0x64 to 0x78, which fits the cleanup step.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/sensor.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_genericDestroy is confirmed as the generic battle-object destructor, so the second step
     is a plain free of the object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/sensor.c
 open_questions:
 - The caller dispatcher only shows the lantern object's states, so the exact state that triggers this
   teardown is not confirmed.

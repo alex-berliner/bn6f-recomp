@@ -36,7 +36,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c
     battle_setAIAttackDamage_80FDFE4
 - method: difftest
@@ -78,7 +78,7 @@ changes:
   what: rename sub_80FDFE4 -> battle_setAIAttackDamage_80FDFE4
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/diveman_ai.c
 coverage:
 - battle
 - battlesweep
@@ -111,9 +111,9 @@ signature:
   - 'contract (lifter, refined): may read r0 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r5'
   - 'r0: captures: 2 calls, int 0x0'
-  - 'r0: readable: store_ai_damage(u32 index) in cport/src/game/asm31_80EBE00.c'
+  - 'r0: readable: store_ai_damage(u32 index) in cport/src/game/battle/enemies/diveman_ai.c'
   - 'r5: captures: 2 calls, struct eT1BattleObject1'
-  - 'r5: readable: store_ai_damage(u32 battle_obj) in cport/src/game/asm31_80EBE00.c'
+  - 'r5: readable: store_ai_damage(u32 battle_obj) in cport/src/game/battle/enemies/diveman_ai.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

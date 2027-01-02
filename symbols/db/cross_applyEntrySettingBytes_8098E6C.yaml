@@ -37,7 +37,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/event_helpers.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_8098E6C
 - method: difftest
@@ -72,7 +72,7 @@ evidence:
     table, so the cross prefix fits. The listed callees ow_cutsceneLoadEntry and camera_setUnk0314 are not clearly
     related to it.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/event_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098E6C|cross_applyEntrySettingBytes_8098E6C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
@@ -81,14 +81,14 @@ evidence:
   detail: It indexes off_8098CFC with the 0x1C stride from the byte at R5+4. Table bytes at +0x18, +0x19 and +0x1A
     are stored to struct bytes 6, 7 and 8 unless they equal 0xFF. It returns 0 with NZ flags set.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/event_helpers.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'The assembly loads [r5, #4] into r1, computes 0x1C * index, and adds it to the table base. It reads entry
     bytes 0x18, 0x19 and 0x1A and compares each to 0xFF with beq before storing to [r7, #6], [r7, #7] and [r7, #8].
     The C matches this exactly.'
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/event_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098E6C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
@@ -96,7 +96,7 @@ evidence:
   detail: 'The function returns with pop {r4-r7, pc} after mov r0, #0. This matches the C''s preservation of r4
     to r7 and its return of 0.'
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/event_helpers.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The listed callees loc_8098E84, loc_8098E8C and loc_8098E94 are local labels inside this function, not
@@ -104,13 +104,13 @@ evidence:
     as bl calls in the assembly, so the function appears to be a leaf. These callee entries look wrong and do not
     support the meaning either way.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/event_helpers.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only confirmed caller is cross_loadEntryFields_8098CCC, which loads a Cross System entry's fixed fields.
     This fits a routine that applies per-entry settings to the work struct.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/event_helpers.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -184,7 +184,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm28_0.c
+readable_c: cport/src/game/overworld/event_helpers.c
 coverage:
 - story2
 - story9

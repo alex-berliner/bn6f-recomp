@@ -35,7 +35,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053938);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_snake_arm_mover.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file inbox_farm_old_5.c
     sub_80C913C
 - method: difftest
@@ -69,7 +69,7 @@ evidence:
   detail: The only caller, battleObject_movingObjectHitStep_80C9074, is a per-frame update for a moving battle object,
     so this routine runs as that object moves across panels.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_snake_arm_mover.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C913C|battleObject_linkRelatedObjectOnPanel_80C913C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -78,7 +78,7 @@ evidence:
   detail: It checks the panel status bits with object_getPanelParameters, looks up an object on the panel for side
     1 minus Alliance, and stores that object in RelatedObject1Ptr and in the globals at dword_203CFB0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_snake_arm_mover.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on story6 (first executed at game frame 14229; null deterministic): return:0: oam@14232
@@ -149,7 +149,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/unused_snake_arm_mover.c
 coverage:
 - battles2
 - story5

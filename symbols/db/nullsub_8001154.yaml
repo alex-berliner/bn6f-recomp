@@ -26,25 +26,25 @@ evidence:
   date: '2026-12-23'
   detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/overworld/new_save_and_pet_state.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: The whole body is `push {r4-r7,lr}` followed by `pop {r4-r7,pc}`.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/overworld/new_save_and_pet_state.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The assembly is only push {r4-r7,lr} followed by pop {r4-r7,pc}. The readable C has an empty
     body and returns to the caller.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/overworld/new_save_and_pet_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001154' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-25'
   detail: chatbox_8043A5C is listed as referring to it. The context does not show how it uses it.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/overworld/new_save_and_pet_state.c
 open_questions:
 - chatbox_8043A5C refers to it, but the context does not show how that reference is used.
 sources:

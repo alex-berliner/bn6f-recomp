@@ -31,13 +31,13 @@ evidence:
     pop {r4-r7,pc}. The callee''s known meaning is that it writes r4 at offset 0x14 and r6 at offset 0x15
     of the selected PET navi.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r4 = 6 and r6 = 1, calls pet_writeNaviStatPair_813CDD8 between push and pop
     of r4-r7, and does nothing else.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDB4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
   detail: The offsets 0x14 and 0x15 come from the callee's entry (status probable), not from this body.
     The caller entry describes a NaviCust bug dispatch that refers to this function.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C names PET_BUG_STAT_SLOT and mode 1 are an interpretation. The code only shows two constants
     passed as a stat pair.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

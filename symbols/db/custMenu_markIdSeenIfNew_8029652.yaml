@@ -19,7 +19,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: git log -1 --format=%h -S'Next sub_8029652(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -27,13 +27,13 @@ evidence:
   detail: The function subtracts 0x140 from the id, uses the result as a bit number in the bitfield at dword_203CA48,
     tests the bit, and sets it. It returns the id when the bit was clear and 0 when it was already set.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is custMenu_matchChipComboPattern, which checks chip combination patterns. That
     fits a one-time check that a combination has not been recorded yet, though the caller does not confirm this.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029652|custMenu_markIdSeenIfNew_8029652' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -42,7 +42,7 @@ evidence:
   detail: The C and the assembly agree. bitNumber = id - 0x140, the byte is at dword_203CA48 + index*4 + (bitNumber
     >> 3), and the mask is 1 << (bitNumber & 7).
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029652' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -50,13 +50,13 @@ evidence:
   detail: If the masked bit is already set, the function returns 0. Otherwise it ORs the bit in, stores the byte
     back and returns the id, which matches the summary.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only caller, custMenu_matchChipComboPattern (probable), works on the selected-chip command queue.
     That is consistent with a seen-id tracker, but the caller does not itself show what the ids are.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -102,7 +102,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen_selection.c
 open_questions:
 - What the tracked ids represent (combos, packs, or flags) and what the bitfield at dword_203CA48 stores is not
   stated in the context.

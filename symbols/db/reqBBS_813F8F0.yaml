@@ -17,7 +17,7 @@ evidence:
   detail: reqBBS_813F7B0 prepares a request and dispatches it through this function, and UpdateReqBBSMenu813F550
     runs it during the menu update, so it is part of the per-request screen loop.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813F8F0' bn6f | grep -v '// symdb:'
   result: '24 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
@@ -26,7 +26,7 @@ evidence:
     helper, in order. It ends by calling object_computeAndQueueOamEntry_811FA98 with fields read from
     the entry at r5 (offsets 0x1e and 0x24) and fixed tile and attribute constants.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: A conditional block reads a byte at offset 7 of the object pointed to by r10+0x1c and compares
@@ -34,7 +34,7 @@ evidence:
     entry state decides whether a highlight or marker is drawn, but the exact effect is not clear from
     this function alone.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
@@ -73,7 +73,7 @@ evidence:
   - when: '1'
     then: calls(reqBBS_anim_814004C) == 1
     round: 3
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - The exact meaning of the state byte checked at r10+0x1c+7 and of the write to entry offset 9 is unknown.
   The fixed OAM tile and palette values are not identified.

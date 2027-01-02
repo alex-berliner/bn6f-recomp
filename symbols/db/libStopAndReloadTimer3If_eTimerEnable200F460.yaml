@@ -22,13 +22,13 @@ evidence:
     is ANDed with 0xFF7F and stored back, then 0xFF7C is stored to Timer3Counter_Reload. Nothing sets the enable
     bit again here. The only caller listed is libSIO814469C.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When the byte is nonzero, the code reads Timer3Control, ANDs it with 0xFF7F and stores it back, which
     clears bit 0x80.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'libStopAndReloadTimer3If_eTimerEnable200F460' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
@@ -37,7 +37,7 @@ evidence:
   detail: It then stores 0xFF7C to Timer3Counter_Reload and does not set the enable bit again. The caller libSIO814469C
     runs it before starting the link transfer.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
 open_questions:
 - The context does not show who sets eTimerEnable200F460.
 sources:

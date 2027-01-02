@@ -24,7 +24,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c sub_8029EF8
 - method: difftest
   date: '2026-10-11'
@@ -58,7 +58,7 @@ evidence:
   detail: battle_initCustomScreen_8026840 is the one-time setup of the custom (chip-select) screen and calls this
     function, which fits building a selectable list for that screen.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029EF8|battle_buildSelectableNaviList_8029EF8' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -68,7 +68,7 @@ evidence:
     and compares the active Navi from GetCurPETNaviStatsByte at byte 0x17 against 6 plus the index. Accepted entries
     are written into the caller's work area.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0_80299B6.c
@@ -90,7 +90,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/custom_screen_cross_window.c
 coverage:
 - battle
 - battles1
@@ -132,7 +132,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 13 calls, struct eS20364C0'
-  - 'r5: readable: list_selectable_candidates(u32 work) in cport/src/game/asm03_0_80299B6.c'
+  - 'r5: readable: list_selectable_candidates(u32 work) in cport/src/game/battle/custom_screen_cross_window.c'
   - 'result: captures at exit: r0 int 0x0'
   - 'result: readable: list_selectable_candidates returns u32'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

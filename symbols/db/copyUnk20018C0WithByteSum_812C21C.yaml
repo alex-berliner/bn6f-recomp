@@ -24,12 +24,12 @@ evidence:
   detail: r7 = r0, then CopyWords(unk_20018C0, r7, 0x28). The loop at loc_812C22E adds ldrb [r7,r1] into
     r4 for r1 from 0 to 0x27. Then str r4 goes to [r7,#0x2C] and 1 goes to [r7,#0x30].
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: CopyWords is called with source unk_20018C0, destination r7 (the incoming r0) and size 0x28.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C21C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -37,12 +37,12 @@ evidence:
   detail: The loop adds the bytes at r7+0 to r7+0x27 into r4. It then stores r4 at +0x2C and 1 at +0x30,
     and the readable C does the same.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller entry for sub_812C0EC says this function is one of two ways it fills unk_2034400.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 open_questions:
 - The context does not show what unk_20018C0 holds or who reads the sum at +0x2C and the 1 at +0x30.
 sources:

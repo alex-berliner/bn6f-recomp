@@ -43,13 +43,13 @@ evidence:
     caller battle_dispatchExitTransitionState_8038B9C picks its handler from the state byte at offset
     2.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/emotion_window_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly returns early while the decremented timer is not zero. Otherwise it does the stores
     of 4, 10 and 0x700 and the call, as described.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/emotion_window_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038BEC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -57,7 +57,7 @@ evidence:
   detail: battle_dispatchExitTransitionState_8038B9C picks a handler by the state byte at offset 2, the
     same byte set to 4 here. The role of sub_8038FB4 as emotion entry setup is still only a hypothesis.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/emotion_window_scene.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

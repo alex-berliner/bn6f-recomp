@@ -23,7 +23,7 @@ evidence:
   detail: The assembly is only `mov pc, lr`, so the routine returns immediately without doing any work. The C wrapper
     calls an empty function and returns.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/Undernet/loader.s'
 - method: caller-analysis
@@ -31,7 +31,7 @@ evidence:
   detail: Undernet_UnkFunction_807cfcc picks a handler from a four-entry table by map number, and its summary states
     that every handler in this build is an empty stub. So calling this one has no effect.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

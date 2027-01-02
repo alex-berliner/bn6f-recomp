@@ -40,7 +40,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (3 attempt(s), run convert-20261010-235203);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 45' --file inbox_farm_45.c
     battle_spawnLinkedObjectType2B_80C97E0
 - method: difftest
@@ -82,7 +82,7 @@ changes:
   what: rename sub_80C97E0 -> battle_spawnLinkedObjectType2B_80C97E0
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/thunder_and_reflector.c
 coverage:
 - battles1
 - battles2

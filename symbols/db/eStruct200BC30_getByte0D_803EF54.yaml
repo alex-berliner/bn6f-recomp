@@ -26,13 +26,13 @@ evidence:
   date: '2026-12-23'
   detail: ldr r1, =eStruct200BC30; ldrb r0, [r1,#0xd]; pop {pc}.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads r1 with eStruct200BC30 and then does ldrb r0, [r1,#0xd]. The C does the same.
     The purpose of the field is not shown.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF54' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis

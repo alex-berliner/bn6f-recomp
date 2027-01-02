@@ -28,13 +28,13 @@ evidence:
   detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. ai_dispatchSweepState refers to
     it. That function is described as picking a state handler from a 4-entry jump table.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/kettle_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}, so no register or memory value
     is changed.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/kettle_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810EAA2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: ai_dispatchSweepState, described as dispatching through a 4-entry handler table, refers to it.
     This supports its use as an empty sweep state.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/kettle_ai.c
 open_questions:
 - The context does not show which AI state selects this entry or why that state does nothing.
 sources:

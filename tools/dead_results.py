@@ -642,7 +642,7 @@ def plans(only: set[str] | None = None, skip: frozenset[str] | set[str] = frozen
     """(file -> its new text, part -> (old, new), reasons)."""
     real = co.all_real_outputs()
     files, parts, why = {}, {}, Counter()
-    for path in sorted(GAME.glob("*.c")):
+    for path in sorted(GAME.rglob("*.c")):
         text = cformat.read(path)
         ms = list(HEAD.finditer(text))
         out = text[:ms[0].start()] if ms else text

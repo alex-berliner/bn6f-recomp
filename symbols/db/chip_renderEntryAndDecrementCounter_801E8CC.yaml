@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003052);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c sub_801E8CC
 - method: difftest
   date: '2026-10-09'
@@ -56,13 +56,13 @@ evidence:
   detail: The function calls chip_renderListEntry with r4 set to 0, then checks whether the entry code passed in
     r0 equals 0x50. If so and the byte at +0xC is nonzero, it subtracts 0x10 from the byte at +2.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is sub_801E914, and its only listed callee is chip_renderListEntry, which builds
     the display line for one chip entry. The chip_ prefix follows from that callee.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E8CC|chip_renderEntryAndDecrementCounter_801E8CC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -83,7 +83,7 @@ evidence:
   detail: The assembly saves r4 with push {r4,lr}, sets r4 to 0, saves r0 on the stack, calls chip_renderListEntry,
     then restores r0 and pops r4. The C wrapper and the R4 restore in the C match this.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E8CC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -92,13 +92,13 @@ evidence:
     r5+0xC, returns if zero, and otherwise does ldrb and strb on r5+2 with a subtraction of 0x10. The C does the
     same with LD8, ST8 and the 0x10 subtraction.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The callee is chip_renderListEntry, which builds the display line for one chip entry, so the render-then-conditional-decrement
     shape fits the name.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -161,7 +161,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud_panels.c
 coverage:
 - chips
 - menus2

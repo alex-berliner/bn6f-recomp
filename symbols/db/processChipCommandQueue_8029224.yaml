@@ -39,7 +39,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-223925);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 39' --file inbox_farm_39.c processChipCommandQueue_8029224
 - method: difftest
   date: '2026-10-10'
@@ -85,7 +85,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen_selection.c
 coverage:
 - battle
 - battles1
@@ -127,7 +127,7 @@ signature:
   - 'contract (lifter, refined): may read r3; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r3'
   - 'r3: captures: 12 calls, ram word_20366C2, word_20366C2+0x2 or NULL'
-  - 'r3: readable: process_chip_command_queue(u32 target_obj) in cport/src/game/asm03_0.c'
+  - 'r3: readable: process_chip_command_queue(u32 target_obj) in cport/src/game/battle/custom_screen_selection.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

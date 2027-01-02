@@ -26,13 +26,13 @@ evidence:
     r4 and lr are pushed and popped around it. No instruction touches r5, and the listed callers and referrers
     are none.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the five constants, calls battle_alignRowCheck_81348DC and returns. r4 is
     pushed and popped around the call, and r5 is not touched.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123CFC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: No callers or referrers are listed, and the readable C marks the function as unused dead code.
     The context does not show what each constant stands for.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

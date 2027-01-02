@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/darkness.c
   reproduce: git log -1 --format=%h -S'Next sub_80BFC28(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: Loads CurPhase, indexes a two-entry table, and calls the chosen handler. The entries are sub_80BFC44,
     which fades alpha down, and objectWait30FramesThenDestroy, which counts 30 frames and destroys the object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/darkness.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_objectDispatchAction calls this function as one of its per-action handlers, which matches a phase
     dispatcher for a fade-and-remove action.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/darkness.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BFC28|battleObject_runFadeOutAndDestroyPhase_80BFC28'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -48,7 +48,7 @@ evidence:
   - when: '1'
     then: calls(objectWait30FramesThenDestroy) == (BattleObject(r5).CurPhase == 4)
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/darkness.c
 open_questions:
 - Whether the fade is always followed by the destroy step for every object that uses this action is not shown in
   the context.

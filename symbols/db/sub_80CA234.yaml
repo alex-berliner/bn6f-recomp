@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_army_and_tornado.c
   reproduce: git log -1 --format=%h -S'Next sub_80CA234(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -19,19 +19,19 @@ evidence:
   detail: The function reads PanelX and PanelY from the object, calls object_getPanelDataOffset to get the panel
     data, and reads the panel Type byte.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_army_and_tornado.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: It walks a table of 3-byte entries (type, value1, value2) until it finds a matching type or the 0xFF default
     entry, then returns value2.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_army_and_tornado.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller battle_initTrapObject sets up a trap object and selects its palette and variant, so a per-panel-type
     lookup for that setup is plausible.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_army_and_tornado.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA234|battleObject_getPanelTypeTableValue_80CA234'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -40,7 +40,7 @@ evidence:
   detail: The C and the assembly both read PanelX and PanelY from the object, call object_getPanelDataOffset, and
     read the panel Type byte from the returned data.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_army_and_tornado.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA234' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -48,21 +48,21 @@ evidence:
   detail: The loop in both versions stops at 0xFF or at a matching type, then returns the byte at entry offset 2.
     The 0xFF entry serves as the default.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_army_and_tornado.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The assembly also loads value1 into r1, but the C and the caller only use r0. The returned value is value2,
     so the name's 'table value' wording is accurate.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_army_and_tornado.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: object_getPanelDataOffset is confirmed as the panel lookup, which supports the panel-under-object reading.
     battle_initTrapObject is the only caller and is probable, so it gives weak support for the trap use of this
     table.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
-readable_c: cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_army_and_tornado.c
+readable_c: cport/src/game/battle/objects/colonel_army_and_tornado.c
 open_questions:
 - What the returned value means for the trap setup, and what the table values represent, is not known from the context.
 sources:

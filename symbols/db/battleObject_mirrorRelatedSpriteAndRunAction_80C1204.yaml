@@ -22,7 +22,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
   reproduce: git log -1 --format=%h -S'Next sub_80C1204(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -31,19 +31,19 @@ evidence:
     sprite getter and setter pairs for color shader, final palette, flip and mosaic/alpha. It also copies DirectionFlip
     from the related object into this object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: It ends by indexing a jump table with oBattleObject_CurAction and calling the selected handler, then calls
     handleRenderBlindForSpecificObjectsMaybe_80169BE.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battle_initSpriteFromRelatedObject is described as copying the palette from its related object, and the
     state handler t1_0x2f_80C11AC calls this routine per frame, which matches a sync-and-dispatch role.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1204|battleObject_mirrorRelatedSpriteAndRunAction_80C1204'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -84,7 +84,7 @@ evidence:
   - when: '1'
     then: calls(battle_linkedDefeatCountdownStep) == (BattleObject(r5).CurAction == 0)
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/earth_dragon.c
 open_questions:
 - The exact meaning of the blind render call and the jump table entries is not fully clear from the context.
 sources:

@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: git log -1 --format=%h -S'Next sub_80C2F76(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: The function loads the pointer stored in the object's second extra var, writes zero to that
     byte, then calls object_freeMemory on the object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: t1_0x3d_80C2A78 is a per-frame router that dispatches on the object's state, so this function
     is probably the removal step reached when the object is finished.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2F76|battleObject_despawnAndFree_80C2F76'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -32,7 +32,7 @@ evidence:
   date: '2026-12-11'
   detail: The wrapper's only real work is the clear-then-free sequence, which matches a despawn routine.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -49,7 +49,7 @@ evidence:
   - when: '1'
     then: calls(object_freeMemory) == 1
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/delta_ray.c
 open_questions:
 - What the cleared byte signals to its owner is not confirmed by the context.
 sources:

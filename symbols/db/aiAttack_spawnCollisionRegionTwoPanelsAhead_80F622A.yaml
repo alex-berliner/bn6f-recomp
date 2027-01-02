@@ -32,13 +32,13 @@ evidence:
     is loaded into r1. ldrb r2, [r7,#oAIAttackVars_HitElementFlags], mov r3, #0, r4 = 0x705FF04, r6 = oAIAttackVars_Damage
     and r7 = 3 are set before bl object_spawnCollisionRegion. r4, r6 and r7 are restored by the pop.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The front direction is multiplied by 2 and added to PanelX for r0, and PanelY goes in r1. The other arguments
     are loaded as described before the call to object_spawnCollisionRegion.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F622A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: The caller ai_attackSpawnEffectStep is described as spawning its attack effect two panels in front of
     the enemy on frame 5 of its timer.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_8133E88
 - method: difftest
@@ -59,13 +59,13 @@ evidence:
     block 1. The second stamps a 60 by 17 layer whose horizontal offset is the negated signed halfword
     at +0x18 of the state struct, which is a parallax scroll.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called from battleObject_submenuFolderEditTick_81338D4, the per-frame tick of the folder-edit
     submenu, so it runs as part of that screen's redraw.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8133E88|bg_redrawScrollingLayers_8133E88'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -86,7 +86,7 @@ changes:
   what: rename sub_8133E88 -> bg_redrawScrollingLayers_8133E88
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_menu.c
 coverage:
 - battles1
 - battles2

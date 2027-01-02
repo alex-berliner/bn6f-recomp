@@ -401,7 +401,7 @@ COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 def parts() -> dict[str, str]:
     """asm function -> its C without comments, wrappers and adapter"""
     out = {}
-    for p in sorted((ROOT / "cport/src/game").glob("*.c")):
+    for p in sorted((ROOT / "cport/src/game").rglob("*.c")):
         for t in PART.split(cformat.read(p)):
             m = re.match(r"/\* ── (\w+) ── \*/", t)
             if not m:

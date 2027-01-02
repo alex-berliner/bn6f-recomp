@@ -15,13 +15,13 @@ evidence:
     On a hit it reads three words at object + 0x34, calls spawn_t1_0x0_EffectObject with them, and then calls PlaySoundEffect
     with SOUND_HIT_BOMB_1.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_attack_basics.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are collision and projectile handlers such as battleObject_resolveCollisionHit, object_stepAfterHit
     and battleObject_thrownProjectileHitHandler. These handlers all run a hit and then need the effect and sound.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_attack_basics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_applyDamage' bn6f | grep -v '// symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,7 +29,7 @@ evidence:
   detail: The assembly calls basicHandleBattleObjectDamage_801156A first and compares r0 with 0. On zero it branches
     straight to the return, so nothing else happens. On nonzero it saves r0 and continues.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_attack_basics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_applyDamage' bn6f | grep -v '// symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,19 +38,19 @@ evidence:
     spawn_t1_0x0_EffectObject. This is the effect spawn from the object's effect block. The callee is described
     as spawning a type-4 object with effect type 0, which matches the r4 = 0 setup.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_attack_basics.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The function then calls PlaySoundEffect with SOUND_HIT_BOMB_1, restores the saved r0 and returns. The
     return value is the damage result, which matches the claim that the result is returned unchanged.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_attack_basics.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Several battle object collision and hit handlers call this function, including battle_objectHitCollisionUpdate,
     object_processCollision and battleObject_resolveCollisionHit. That fits a shared hit step used by those handlers.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_attack_basics.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -78,7 +78,7 @@ evidence:
     then: calls(spawn_t1_0x0_EffectObject) >= 1 and arg(spawn_t1_0x0_EffectObject, 1) == u32(r5 + 0x34) and arg(spawn_t1_0x0_EffectObject,
       2) == u32(r5 + 0x38) and arg(spawn_t1_0x0_EffectObject, 3) == u32(r5 + 0x3c)
     round: 1
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/object_attack_basics.c
 open_questions:
 - 'The name may be wrong: The function does not subtract HP itself. It hands the damage to basicHandleBattleObjectDamage_801156A
   and only adds the hit effect spawn and the sound when that call reports a hit.'

@@ -19,7 +19,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-003940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/game_over_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 56' --file inbox_farm_56.c
     cb_dispatchS200F348State_803FB3C
 - method: difftest
@@ -61,7 +61,7 @@ changes:
   what: rename cb_803FB3C -> cb_dispatchS200F348State_803FB3C
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/game_over_screen.c
 coverage:
 - battle
 - battlesweep

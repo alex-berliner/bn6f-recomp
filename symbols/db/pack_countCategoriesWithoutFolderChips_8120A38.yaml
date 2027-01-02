@@ -25,13 +25,13 @@ evidence:
     and may subtract the result from [sp,#8]. That slot is then overwritten by the category 2 count, so
     the subtraction has no effect on the results.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The calls run in order: remove folder chips, count categories 0, 1, 2 and 5, then add all folder
     chips back. The four stack slots are loaded into r0 to r3.'
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8120A38' bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: GetTotalChipCount(0x137) is subtracted from the stack slot at +8, but the category 2 count then
     overwrites that slot. The subtraction has no effect on the result.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 open_questions:
 - The code does not show what categories 0, 1, 2 and 5 stand for, or why chip 0x137 is queried.
 sources:

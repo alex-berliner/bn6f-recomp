@@ -29,13 +29,13 @@ evidence:
     ldr r1, [off_80C03CC, r0]; bx r1. The table holds battle_objectBlinkTimerTick and sub_80C0404. t1_0x29_80C0334
     refers to this function.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero ZVelocity branches straight to the dispatch. Otherwise battle_isTimeStop is called and bne skips
     to the return.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C03AE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,13 +43,13 @@ evidence:
   detail: The handler is loaded from off_80C03CC, indexed by the CurAction byte. The table holds battle_objectBlinkTimerTick
     and sub_80C0404.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C header comment says the object is on the ground, but the code tests ZVelocity, not Z. The C also
     marks the function as unreachable dead code.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
 open_questions:
 - The coverage notes in the C comment mark it unreachable. The context does not show why a nonzero Z velocity bypasses
   the time-stop test.

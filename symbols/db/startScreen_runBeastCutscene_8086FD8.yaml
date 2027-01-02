@@ -35,7 +35,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261020-180724);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm22.c
+  - cport/src/game/overworld/player_trail_and_swarms.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 112' --file leaves_farm_112.c startScreen_runBeastCutscene_8086FD8
 - method: difftest
   date: '2026-10-20'
@@ -72,7 +72,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 487cf9c6
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm22.c
+readable_c: cport/src/game/overworld/player_trail_and_swarms.c
 coverage:
 - beastsp
 - maps

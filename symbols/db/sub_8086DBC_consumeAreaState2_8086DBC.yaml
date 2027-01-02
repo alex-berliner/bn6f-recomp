@@ -33,13 +33,13 @@ evidence:
     cmp r1, #0x81. Only on a match does it run mov r0, #0x11; bl sound_queueSfxWithVolume. Both paths
     reach loc_8086DDC, which returns 0.'
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly compares byte +9 with 2 and branches to return 1 if it differs. Otherwise it stores
     0 there and returns 0.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086DBC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s'
 - method: caller-analysis
@@ -47,7 +47,7 @@ evidence:
   detail: Before returning 0 it calls sound_queueSfxWithVolume with r0 = 0x11, only when byte +4 of [r10+0x3C]
     equals 0x81.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - The context does not show what state value 2 stands for, or what the value 0x81 identifies. The readable
   C calls it an area ID. r2 is not set here before the sound call.

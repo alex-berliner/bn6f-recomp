@@ -34,13 +34,13 @@ evidence:
     FuturePanelX/Y and PanelX/Y, followed by the coordinate and collision calls, Z16 = 0xFF and HitElement
     = 8. loc_81043AA stores 0 to HasMoved and calls object_exitAttackState_801171C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: While the decremented StepTimer is above 0 it returns. After that, Alliance times 8 indexes
     byte_81043B8 into r2 and r3, r0 gets TargetObjectPtr, and it calls PanelChooseCallback.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104366' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -48,7 +48,7 @@ evidence:
   detail: A nonzero r0 is stored with r1 as both the future and current panel, followed by the coordinate,
     collision and status slot calls and HitElement = 8. A zero r0 clears HasMoved and calls object_exitAttackState_801171C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 open_questions:
 - What the two per-alliance words mean to the callback, and which attack uses this step, are not shown.
 sources:

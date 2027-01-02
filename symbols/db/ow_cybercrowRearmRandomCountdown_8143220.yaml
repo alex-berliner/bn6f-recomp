@@ -58,13 +58,13 @@ evidence:
   detail: Gets the record pointer, takes GetRNG & 0x3F, adds 0x1E and stores the halfword at record +2, then calls
     ow_cybercrowSetCrowRecordState with state 1.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
 - method: caller-analysis
   date: '2026-12-17'
   detail: sub_80A8BBC re-arms the countdown once the crow is roughly lined up with its target. ow_cybercrowWobbleHeadingTick_80A8CCC
     reads the same +2 countdown and acts when it expires.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143220|ow_cybercrowRearmRandomCountdown_8143220'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/asm37_1.s'

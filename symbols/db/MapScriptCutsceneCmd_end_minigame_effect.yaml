@@ -10,17 +10,17 @@ evidence:
   detail: The function calls endMinigameEffectMaybe_8003a90, adds 1 to r7 (the script cursor), sets r0 to 1 as the
     return value, and returns. It reads no script bytes of its own, so the command is one byte long.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: ReadCutsceneCameraScriptWord is the only listed caller. It dispatches cutscene command handlers like this
     one, so this function is one entry in the cutscene command table.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_end_minigame_effect' bn6f | grep
     -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/cutscene_script.c
 open_questions:
 - The body of endMinigameEffectMaybe_8003a90 is cut off in the context, so the exact effect of ending the minigame
   is not confirmed here.

@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-003940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm02.c
+  - cport/src/game/battle/chip_data.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 56' --file inbox_farm_56.c GetChipCountOfCode
 - method: difftest
   date: '2026-10-11'
@@ -63,7 +63,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm02.c
+readable_c: cport/src/game/battle/chip_data.c
 coverage:
 - battles2
 - story2
@@ -98,9 +98,9 @@ signature:
   - 'contract (lifter, refined): may read r0 r1; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1'
   - 'r0: captures: 40 calls, int 0x9, 0xc, 0x13, 0x9b'
-  - 'r0: readable: get_chip_count_of_code(u32 chip_idx) in cport/src/game/asm02.c'
+  - 'r0: readable: get_chip_count_of_code(u32 chip_idx) in cport/src/game/battle/chip_data.c'
   - 'r1: captures: 40 calls, int 0xb, 0xc, 0xd, 0x11'
-  - 'r1: readable: get_chip_count_of_code(u32 search_item) in cport/src/game/asm02.c'
+  - 'r1: readable: get_chip_count_of_code(u32 search_item) in cport/src/game/battle/chip_data.c'
   - 'result: captures at exit: r0 int 0x0'
   - 'result: readable: get_chip_count_of_code returns u8'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

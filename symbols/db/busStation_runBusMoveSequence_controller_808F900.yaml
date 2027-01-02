@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261020-105112);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 93' --file leaves_farm_93.c busStation_runBusMoveSequence_controller_808F900
 - method: difftest
   date: '2026-10-20'
@@ -63,8 +63,8 @@ evidence:
     from the wrappers'' result structs (a field still read would fail to compile). Host object code (gcc -O1, the
     difftest''s flags) is identical before and after.'
   refs:
-  - cport/src/game/asm25.c
-  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/asm25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
+  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/overworld/bus_and_weather_comp.c
 - method: difftest
   date: '2026-12-06'
   detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
@@ -97,7 +97,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c2b402b7
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm25.c
+readable_c: cport/src/game/overworld/bus_and_weather_comp.c
 coverage:
 - beastsp
 open_questions:

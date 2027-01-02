@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80FFE72(' -- cport/src/game
   result: f78f8d01
 - method: assembly-reading
@@ -20,13 +20,13 @@ evidence:
     animation, sets a counter time, and loads a step timer. Later calls decrement the step timer, set HitElement
     to 8 when it expires, and call ai_highlightTargetPanel on some charge cycles.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The caller ai_attackHitElementBranchTable is an attack-state dispatcher that selects one of four handlers
     by the HitElement byte. This matches a multi-phase attack handler.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFE72|aiAttack_armTargetPanelAndTick_80FFE72' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -57,7 +57,7 @@ evidence:
     then: calls(object_highlightPanel) + calls(object_highlightPanelRegion) > 0 and unchanged(AIAttackVars(r7).TargetPanelX,
       AIAttackVars(r7).TargetPanelY)
     round: 2
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/judgeman_ai.c
 open_questions:
 - The exact meaning of the counter time value 0x12 and of the step timer and charge cycle fields is not clear from
   this code alone.

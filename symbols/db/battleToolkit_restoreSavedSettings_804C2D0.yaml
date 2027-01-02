@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/screen_effects.c
   reproduce: git log -1 --format=%h -S'Next sub_804C2D0(' -- cport/src/game
   result: ccf17f17d
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: The only caller, battleToolkit_initHud_804C08C, sets up the toolkit render info and HUD, and
     this routine restores the render info scroll values and Unk2009740 bytes as part of that setup.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/screen_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C2D0|battleToolkit_restoreSavedSettings_804C2D0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -28,8 +28,8 @@ evidence:
     the RenderInfo struct and Unk2009740, keeping the original copy order. It does no computation, so
     it is a plain restore.
   refs:
-  - cport/src/game/asm03_2.c
-readable_c: cport/src/game/asm03_2.c
+  - cport/src/game/battle/screen_effects.c
+readable_c: cport/src/game/battle/screen_effects.c
 open_questions:
 - What the saved buffer holds and when it is written is not shown in this context.
 sources:

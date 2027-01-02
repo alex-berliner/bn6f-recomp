@@ -29,13 +29,13 @@ evidence:
     the four handlers in that order. Its caller t4_0x7c_80E9120 is described as the time-freeze object dispatcher
     and runs this in state 1.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads CurAction from r5, reads a word at off_80E9154 plus that value and calls it with bx.
     The table holds the four functions in the stated order.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9140' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: The caller t4_0x7c_80E9120 (probable) is described as running this function in state 1 of a time-freeze
     object, between starting and ending the freeze.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

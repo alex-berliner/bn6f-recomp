@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223249);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c sub_80273A4
 - method: difftest
   date: '2026-10-11'
@@ -54,13 +54,13 @@ evidence:
   detail: The function loads the context word from [r5+0x40] into r4, reads the mode byte from [r5+2], and indexes
     the jump table off_80273B8 with that byte before calling the entry through mov lr,pc and bx.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: custMenuMainMaybe_8026A88 calls it as the per-frame step of the custom-menu state machine, and its callees
     are five different handlers selected by mode, which fits a generic mode dispatcher.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80273A4|battleObject_dispatchModeHandler_80273A4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -85,7 +85,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen.c
 coverage:
 - battlesweep
 - menus2
@@ -121,7 +121,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eS20364C0'
-  - 'r5: readable: dispatch_battle_object_mode(u32 self) in cport/src/game/asm03_0.c'
+  - 'r5: readable: dispatch_battle_object_mode(u32 self) in cport/src/game/battle/custom_screen.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

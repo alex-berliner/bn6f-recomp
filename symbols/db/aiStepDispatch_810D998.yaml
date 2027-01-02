@@ -35,7 +35,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
     sub_810D998
 - method: difftest
@@ -70,13 +70,13 @@ evidence:
     returns without running a handler. Otherwise it reads the state byte at oAIState_ScriptId and calls
     the matching entry of a 4-entry jump table (sub_810D9C4, sub_810DA00, sub_810DA24, ai_clearScriptId).
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: off_810D910 refers to this routine, and the callees are the enemy AI state handlers, so it is
     the per-tick enemy AI step.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/old_stove_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D998|aiStepDispatch_810D998' bn6f |
     grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat31.s'
@@ -101,7 +101,7 @@ changes:
   what: rename sub_810D998 -> aiStepDispatch_810D998
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/battle/enemies/old_stove_ai.c
 coverage:
 - battlesweep
 - story4

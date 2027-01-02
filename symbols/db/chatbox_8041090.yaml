@@ -10,7 +10,7 @@ evidence:
   detail: chatbox_E6_end calls this routine when advancing or closing the chatbox on opcode 0xE6, and the description
     of that caller says it clears or hides the box when nothing is queued. chatbox_E8_msgbox also refers to it.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041090' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
@@ -19,14 +19,14 @@ evidence:
     and clears transition flags with chatbox_setflags_3e and chatbox_clearFlags_3e. It calls chatbox_resetAndClearBuffers_8045F60
     to wipe the buffers before closing.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The close sequence shrinks BoxY first, then steps OpenState down, and returns 1 only when both are zero
     and the transition flags have been cleared.
   refs:
-  - cport/src/game/chatbox.c
-readable_c: cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
+readable_c: cport/src/game/text/chatbox_commands.c
 open_questions:
 - The routine sets the hide flag again at the end, which is unusual for a close step. What the caller does with
   that flag, and whether the Z result of chatbox_maskFlags_3e means bit set or bit clear, are not shown in the context.

@@ -19,7 +19,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_1_1.c, installed by recomp cc6a9c25; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/inventory.c
   reproduce: git log -1 --format=%h -S'Next sub_803D148(' -- cport/src/game
   result: cc6a9c25
 - method: assembly-reading
@@ -27,14 +27,14 @@ evidence:
   detail: The loop steps through four slots, calls battleObject_getByIndex_813B780 for each, compares the alliance
     byte at offset 3 with r1, and returns table plus index on a match, or 0 if none match.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/inventory.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed callee is battleObject_getByIndex_813B780, which returns a battle object descriptor, so
     the battle object naming fits. The listed callers (GiveNaviCustPrograms, npc_checkKeyItemTrampoline_803D138,
     sprite_playAnimationFrameSfx) do not clearly relate to battle objects, which weakens the match.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/inventory.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803D148|battleObject_findSlotByAlliance_803D148'
     bn6f | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm32.s'
@@ -65,7 +65,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/overworld/inventory.c
 open_questions:
 - Why NaviCust, key item and sound callers use this battle object lookup is unclear, so the subsystem may be broader
   than battle objects.

@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm25.c, installed by recomp ccf17f17d; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
   reproduce: git log -1 --format=%h -S'Next sub_809032C(' -- cport/src/game
   result: ccf17f17d
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: The function calls e_scenarioEffectStateIdIs with ID 1, and only when the result is nonzero
     does it call endScenarioEffectMaybe_8003940. It then sets r0 to 0.
   refs:
-  - cport/src/game/asm25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: ow_initBus calls it while entering an area, which fits clearing a leftover scenario effect when
     the area loads.
   refs:
-  - cport/src/game/asm25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809032C|ow_endScenarioEffect1IfActive_809032C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm25.s'
-readable_c: cport/src/game/asm25.c
+readable_c: cport/src/game/overworld/bus_and_weather_comp.c
 open_questions:
 - The meaning of scenario effect ID 1 is not given in the context, so the exact game event it belongs
   to is unknown.

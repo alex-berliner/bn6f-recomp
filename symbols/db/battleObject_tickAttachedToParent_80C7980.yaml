@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80C7980(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
@@ -20,23 +20,23 @@ evidence:
     into the object's state word. It also reads the parent object at RelatedObject1Ptr and compares its
     CurAction with 0xC, destroying the object if they differ.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: When the parent is still in action 0xC, it checks battle_isTimeStop and returns early if time
     is frozen. Otherwise it indexes a handler table by the object's own CurAction and calls the handler.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is called from the state dispatcher t3_0x1b_80C793C, which handles the object's state, so
     it acts as a per-frame update for a child object tied to a parent.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7980|battleObject_tickAttachedToParent_80C7980'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/elecman_attacks.c
 open_questions:
 - The meaning of parent action 0xC and the exact role of the child object are not stated in the context.
 sources:

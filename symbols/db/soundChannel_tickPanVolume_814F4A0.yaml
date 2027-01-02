@@ -23,7 +23,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-101418);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 76' --file inbox_farm_76.c
     soundChannel_tickPanVolume_814F4A0
 - method: difftest
@@ -66,7 +66,7 @@ changes:
   what: rename sub_814F4A0 -> soundChannel_tickPanVolume_814F4A0
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/engine/sound_driver_control.c
 coverage:
 - battle
 - battles1
@@ -112,7 +112,7 @@ signature:
   - 'contract (lifter, refined): may read r0; result none'
   - 'liveness: not run (a computed jump or a call through an unseen pointer)'
   - 'r0: captures: 40 calls, ram iCgbChannels, unk_3005634+0xc, unk_3005668+0x18, unk_3005668+0x58'
-  - 'r0: readable: sub_814F4A0_impl(u32 channel) in cport/src/game/libs.c'
+  - 'r0: readable: sub_814F4A0_impl(u32 channel) in cport/src/game/engine/sound_driver_control.c'
   - 'model minimax/MiniMax-M3: Only r0 is in the upper bound; it is the channel pointer the function reads immediately.'
   - 'disagreement: r0: u32, captures saw pointers (u8 *)'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_80C0956
 - method: difftest
@@ -56,7 +56,7 @@ evidence:
   detail: sub_80C0912 is the battle-object phase dispatcher that tail-calls this function through its jump table,
     so it is one phase handler among several.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0956|battleObject_runIntroDelayStep_80C0956' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -65,7 +65,7 @@ evidence:
   detail: On the first call it sets animation 2, plays sound 0xBE through PlaySoundEffect, and arms a 5-tick timer.
     Later calls count the timer down, clear the busy flag in the header, and set the phase to 8.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31.c
@@ -87,7 +87,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/roll_chip.c
 coverage:
 - story9
 open_questions:

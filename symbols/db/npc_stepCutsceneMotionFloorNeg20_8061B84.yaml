@@ -35,13 +35,13 @@ evidence:
     The path above the limit does sub r0,r0,r1 with r1 = 3<<15 = 0x18000 on [r5,#0x24]. loc_8061BAE stores
     the limit to [r5,#0x2C] and calls sub_809F904.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r1 is built as -0x20 shifted left by 16, which is -0x200000, and ble takes the clamp path that
     stores it at r5+0x2C and calls sub_809F904.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061B84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SkyTown/data.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
   detail: The other path loads r5+0x24, subtracts 3 shifted left by 15 (0x18000) and stores it back. The
     C does the same.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 open_questions:
 - The context does not show what the object words +0x24 and +0x2C or byte +0x19 stand for.
 sources:

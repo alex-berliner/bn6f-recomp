@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp e12c889ee; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80DC41C(' -- cport/src/game
   result: e12c889ee
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: Its only listed caller, t3_0xb8_80DC3F8, is the per-frame state dispatcher that runs the init handler
     for a battle object, so this function is the init-state handler.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC41C|battleObject_initSpriteOnPanel_80DC41C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,7 +28,7 @@ evidence:
   detail: It recomputes the object's position from its panel, clears Z, loads sprite 0x80 with no shadow, sets the
     visible flag, resets the animation to 0, sets the palette and flip, and then writes the UPDATE state word.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -57,7 +57,7 @@ evidence:
   - when: '1'
     then: after(BattleObject(r5).CurState) == 4
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/elementman_attacks.c
 open_questions:
 - The exact meaning of the sprite load arguments 0x80, 0x14 and 0x14 is not in the context.
 sources:

@@ -10,22 +10,22 @@ evidence:
   detail: The map number is read from the game state, shifted by 2, and used to index pt_806FFF4. The pointer found
     there is passed as the first argument to SpawnObjectsFromList, and the caller's r5 is passed along as the second.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The table has 16 entries, one for each map number, and each points to a separate byte block. The function
     does not check the map group, as the C comment notes.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Comps2_EnterMapGroup calls this function. sub_80343B0 is also listed as a referrer. SpawnObjectsFromList
     spawns each listed object and returns the count, which is left in r0 when this function returns.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps2_SpawnMapObjectsForMap' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Comps2/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The contents of the spawn lists and what the r5 value does for the spawner are not shown. It is also unclear whether
   sub_80343B0 relies on this function to spawn objects.

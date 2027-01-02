@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_snake_arm_mover.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_80C9184
 - method: difftest
@@ -58,7 +58,7 @@ evidence:
   detail: sub_80ECA50 is the AI buster-shot state machine that spawns a damage projectile forward, which
     matches a child object created at a panel with a damage value.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_snake_arm_mover.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C9184|battle_allocChildObject_80C9184'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -68,7 +68,7 @@ evidence:
     the panel X and Y, the damage field, and copies the alliance and direction halfword from the source
     object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_snake_arm_mover.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -86,7 +86,7 @@ changes:
   what: rename sub_80C9184 -> battle_allocChildObject_80C9184
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/unused_snake_arm_mover.c
 coverage:
 - battles2
 - story5

@@ -38,13 +38,13 @@ evidence:
     pass: bl battle_packChipEntryRecord, strb 0x34 to [r5,#2], then chatbox_runScript_803FD9C_on_eTextScript201BA20
     with r0=0x41.'
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: Handler result 4 calls npc_startDialogScript and 1 returns. If bit 0x10 is clear, r5+0x26 goes
     to +8 and 0xFED8 to +0xA of the pointer from camera_copyLinkStateToEnd, and bit 8 set then returns.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F7C8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: caller-analysis
@@ -52,13 +52,13 @@ evidence:
   detail: The loop checks +4 and +2 of two records against the link state and +0xA against 0xFED8. Only
     if all match does it call battle_packChipEntryRecord, write 0x34 to r5+2 and run script 0x41.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The failure value compared with the sub_81323B0 result is a literal that the listing shows as
     0xff.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 open_questions:
 - The context does not show what the 0xFED8 value, the records or script 0x41 stand for in the game.
 sources:

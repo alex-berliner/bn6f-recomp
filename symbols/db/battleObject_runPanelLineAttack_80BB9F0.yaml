@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BB9F0(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -24,14 +24,14 @@ evidence:
   detail: On the first call it calls battle_attackPanelLine, stores its result in ExtraVars and loads a timer of
     0x3C frames. At timer value 0x1E it sets the animation to 0x0F, and at zero it sets CurAction to 8.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The callee battle_attackPanelLine is described as hitting up to five consecutive panels in front of the
     object and spawning an elemental hit per panel, which matches a panel line attack. The caller sub_80BB976 is
     a handler that calls this function.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB9F0|battleObject_runPanelLineAttack_80BB9F0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -65,7 +65,7 @@ evidence:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 31
     then: after(BattleObject(r5).CurAnim) == 15
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/chargeman_chip.c
 open_questions:
 - The meaning of next action 8 and the exact role of sub_80BB976 in the attack sequence are not in the context.
 sources:

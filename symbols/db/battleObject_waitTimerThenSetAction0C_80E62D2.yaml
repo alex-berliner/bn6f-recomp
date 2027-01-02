@@ -24,13 +24,13 @@ evidence:
     0. strb #0xc to CurAction and strh #0 to CurPhaseAndPhaseInitialized. battleObject_dispatchCurPhase
     refers to this function.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly initializes Timer=0x1E and PhaseInitialized=4 only when PhaseInitialized is 0.
     It then decrements Timer and returns while the result is 0 or more.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E62D2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,13 +38,13 @@ evidence:
   detail: On a negative result it writes 0x0C to CurAction and a zero halfword to CurPhaseAndPhaseInitialized.
     battleObject_dispatchCurPhase refers to it from its phase jump table.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The readable C notes that this is marked as unreachable dead code, so the reading rests on the
     code itself.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 open_questions:
 - The context does not show what action 0x0C does. The C file notes that this function is marked as unreachable
   dead code.

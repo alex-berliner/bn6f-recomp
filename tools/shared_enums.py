@@ -439,7 +439,7 @@ def original_tests_zero(part: str, field: str) -> bool:
 # ── commands ──
 
 def load(names: Iterable[str] = ()) -> list[File]:
-    return [File(p.name, p.read_text(encoding="utf-8")) for p in cformat.game_files(names)]
+    return [File(cformat.game_name(p), p.read_text(encoding="utf-8")) for p in cformat.game_files(names)]
 
 
 GENERIC = set("CUR STATE STATES PHASE ACTION ANIM ANIMATION BATTLE OBJECT OBJ VALUE FLAG FLAGS ID THE OF TO AND FIELD INIT SET "
@@ -658,7 +658,7 @@ def cmd_apply(a: argparse.Namespace) -> int:
 
 def cmd_check(a: argparse.Namespace) -> int:
     wanted = {Path(n).name for n in a.files}
-    files = [File(p.name, p.read_text(encoding="utf-8")) for p in sorted(a.game.glob("*.c"))]
+    files = [File(cformat.game_name(p), p.read_text(encoding="utf-8")) for p in sorted(a.game.rglob("*.c"))]
     bad = [(f, u, name) for f, e in edits(files) if not wanted or f.name in wanted for u, name in e.uses]
     for f, u, name in bad:
         print(f"{f.name}:{f.text.count(chr(10), 0, u.span[0]) + 1}: {u.part}: `{u.token}` = {u.value:#x} on {u.field}: use `{name}`")

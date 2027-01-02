@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_803F798
 - method: difftest
   date: '2026-10-08'
@@ -59,18 +59,18 @@ evidence:
   detail: 'The assembly is only `push {r1-r7,lr}`, `mov r4, #0` and `b loc_803F7A2`. The readable C describes r4
     as the start index and says loc_803F7A2 pops the pushed frame itself.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'push {r1-r7,lr}; mov r4, #0; b loc_803F7A2. The C rewrite''s comment says loc_803F7A2 is the rest of
     this function''s body and pops the pushed frame itself.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is only push {r1-r7,lr}, mov r4, #0 and b loc_803F7A2.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F798' bn6f | grep -v '// symdb:'
   result: '13 lines in 8 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm28_0.s, bn6f/asm/asm33.s,
     and 4 more'
@@ -79,7 +79,7 @@ evidence:
   detail: The readable C says loc_803F7A2 is the rest of the body and pops the frame, with r4 as the start index.
     That body's assembly is not in this context, so what the loop does is not shown here.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -118,7 +118,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/net/link_buffers.c
 coverage:
 - battles1
 - menus2

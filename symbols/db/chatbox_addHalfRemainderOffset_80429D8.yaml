@@ -53,7 +53,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-003240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 2' --file inbox_farm_old_2.c
     sub_80429D8
 - method: difftest
@@ -87,7 +87,7 @@ evidence:
   detail: Its only caller is chatbox_F7_move, the chatbox state-machine dispatcher, so it runs as one state step
     of the chatbox text flow.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80429D8|chatbox_advanceTextScriptStep_80429D8' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
@@ -97,27 +97,27 @@ evidence:
     index, stores the result plus the current character index into the chatbox slot at +0x94, and advances the script
     pointer by 3 bytes.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'r7 = 0x79 + 0x33 = 0xAC. r0 = 0xB * ([r4,#2] - 1) + 8 * 2, then r2 = (r7 - r0) >> 1 and mov r8, r2. add
     r3, r2, r1 with r1 = TextScriptCharIdx, then strb r3 to r5+0x94. lsr #1, lsl #1, lsl #2 on r2 is added to oChatbox_TextDrawBitPos.
     add r4, #3 and mov r0, #1 come before the return. chatbox_F7_move refers to this function.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'r7 = 0x79 + 0x33 = 172. r0 = 11*(byte[r4+2]-1) + 8*2, then r2 = (r7 - r0) lsr 1 and mov r8, r2. strb
     r3 to r5+0x94 with r3 = h + TextScriptCharIdx. lsr 1, lsl 1, lsl 2 gives 8*(h>>1), which is added to oChatbox_TextDrawBitPos.
     Then add r4, #3 and mov r0, #1. It is referred to by chatbox_F7_move.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r7 is 0x79 + 0x33 = 172, and r0 is 11*(byte-1) + 16. The difference is shifted right by one and copied
     to r8.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80429D8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -125,13 +125,13 @@ evidence:
   detail: strb writes h plus TextScriptCharIdx to r5+0x94. The shifts give 8*(h>>1), which is added to Unk_7C, followed
     by r4 += 3 and r0 = 1.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: chatbox_F7_move refers to this function, which supports the chatbox context. The context does not show
     what n or the two updated fields stand for on screen.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -203,7 +203,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_interfaces.c
 coverage:
 - fuzz
 - menus3

@@ -29,7 +29,7 @@ evidence:
   detail: ai_falzarAttackRandomPanelStep is described as a per-frame step that repeatedly picks a random target
     panel, and this function is one of its direct callees with the same purpose.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81064F4|aiAttack_pickRandomTargetPanel_81064F4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -39,7 +39,7 @@ evidence:
     gathers candidate panels with object_getPanelsExceptCurrentFiltered, releases the reserve with object_removePanelReserve,
     then calls GetPositiveSignedRNG and a modulo (svc 6) to index the candidate list.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

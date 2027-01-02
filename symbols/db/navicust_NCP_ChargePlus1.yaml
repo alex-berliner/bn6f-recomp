@@ -20,7 +20,7 @@ evidence:
   detail: The assembly calls GetCurPETNaviStatsByte with r1 = 3, adds 1 to the result in r2, and compares it with
     4. If it is greater than 4, r2 is set to 4.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_ChargePlus1' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -28,19 +28,19 @@ evidence:
   detail: The capped value is then passed to SetCurPETNaviStatsByte with r1 = 3, so the stored byte at index 3 is
     raised by one and stops at 4. This matches the entry.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: GetCurPETNaviStatsByte reads one byte of the selected navi's stats at a chosen offset, and SetCurPETNaviStatsByte
     writes one byte, both confirmed.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: loc_813CB26 is only the local branch target inside this function, not a separate callee, so it does not
     change the meaning.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - No readable C or stat definition is given for byte 3. The charge meaning rests only on the name, so the field
   meaning should be checked against the NaviStats layout.

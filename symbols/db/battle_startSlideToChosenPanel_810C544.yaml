@@ -68,13 +68,13 @@ evidence:
     and object_setPanelAllianceTimerLong are called. StepTimer = ScratchVar and ChargeCycles = ScratchVar>>1.
     XVelocity = (0x280000 / ScratchVar, by svc 6) * (TargetPanelX - PanelX), and CurAnim = 4.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: If object_canMove fails or PanelChooseCallback returns 0, it clears HasMoved and calls object_exitAttackState.
     Sound 0xC8 and the collision data update happen before the callback is called.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C544' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
@@ -83,20 +83,20 @@ evidence:
     which reserves the current panel and writes 8 to HitElement. Otherwise loc_810C59C reserves the picked
     panel and writes 4.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: It sets the cannot slide flag and changes the reserved panel's alliance if it differs. It then
     sets StepTimer to ScratchVar, ChargeCycles to half of it, XVelocity to (0x280000 / ScratchVar) times
     the column difference to the picked panel, and CurAnim to 4.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The 4 and 8 written to HitElement look like offsets into the three entry table off_810C538.
     This is an inference, because the dispatcher is not shown.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

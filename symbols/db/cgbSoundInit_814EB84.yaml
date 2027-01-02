@@ -35,7 +35,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-231345);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 40' --file inbox_farm_40.c cgbSoundInit_814EB84
 - method: difftest
   date: '2026-10-10'
@@ -85,7 +85,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9c527435
   tool: tools/symdoc.py
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/engine/sound_driver.c
 coverage:
 - battle
 - battles1
@@ -132,7 +132,7 @@ signature:
   - 'contract (lifter, refined): may read r0; result none'
   - 'liveness: not run (a computed jump or a call through an unseen pointer)'
   - 'r0: captures: 1 calls, ram iCgbChannels'
-  - 'r0: readable: init_cgb_sound(u32 sound_buf) in cport/src/game/libs.c'
+  - 'r0: readable: init_cgb_sound(u32 sound_buf) in cport/src/game/engine/sound_driver.c'
   - 'model minimax/MiniMax-M3: Only r0 (iCgbChannels buffer address) is consumed; r1-r6 are locals set up in the
     function.'
   - 'disagreement: r0: u32, captures saw pointers (u8 *)'

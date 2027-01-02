@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
   reproduce: git log -1 --format=%h -S'Next sub_80C02CA(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: The function skips a null pointer, then writes 4 to the action byte at offset 0x9 and 0 to the phase byte
     at offset 0xA of the object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_80F2290, which has no description, so the game-level reason for the action
     change is not shown.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C02CA|battleObject_switchToAction4_80C02CA' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -33,7 +33,7 @@ evidence:
   detail: On a non-null object the assembly stores 4 at [r0,#9] and 0 at [r0,#0xa], which are the action and phase
     bytes. The C names these CurAction and CurPhase.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C02CA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,14 +41,14 @@ evidence:
   detail: 'On the non-null path r1 ends as 0 because mov r1, #0 runs last, matching the C return value. On the null
     path the branch skips the writes and r1 keeps value_if_null.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller aiAttack_elementStepWaitForFrame_80F2290 is described as switching to a new step on its first
     pass, which is consistent with this reset.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
+readable_c: cport/src/game/battle/objects/unused_linked_actors.c
 open_questions:
 - What action 4 means for the object, and which game event makes sub_80F2290 call this.
 sources:

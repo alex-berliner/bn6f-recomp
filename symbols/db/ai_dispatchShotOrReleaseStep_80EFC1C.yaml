@@ -22,7 +22,7 @@ evidence:
     and calls the handler with mov lr, pc and bx r1. The readable C does the same thing with a byte offset and a
     call to the handler address.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFC1C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: The table holds ai_stepShotAttack+1 at offset 0 and ai_releaseAttackObject+1 at offset 4. The comment
     that 0 steps the shot attack and 4 releases the attack object matches this table.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The neighbour ai_stepShotAttack writes 4 to HitElement at the end of its step. That moves the next call
     from the shot step to the release step, which fits the two-step sequence.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

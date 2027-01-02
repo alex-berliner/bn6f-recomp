@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_80C82D0
 - method: difftest
@@ -55,13 +55,13 @@ evidence:
   detail: A loop steps from 1 up to Param3, computes each target x as PanelX plus frontDir times the step, and calls
     battleObject_spawnLinkedEffect_80CC9FC with the same PanelY, element and related object each time.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its caller battleObject_runPhase4AndDestroy_80C8268 is a phase-4 runner that dispatches Param3 sub-handlers,
     which matches one effect being placed per step.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C82D0|battleObject_spawnAheadPanelEffectLine_80C82D0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -90,7 +90,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/blastman_attacks.c
 coverage:
 - battlesweep
 - story7

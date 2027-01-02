@@ -29,20 +29,20 @@ evidence:
   detail: 'ldrh [r5,#4]; sub #1; strh; bne returns early. On zero it stores 4 at [r5,#4] and 0x2c at [r5,#2].
     The caller battle_dispatchExitTransitionState_8038B9C picks its handler from the byte at +2.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/emotion_window_scene.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'ldrh r0, [r5,#4], sub r0, #1, strh r0, [r5,#4], and bne skips the rest when the result is not
     0. mov r0, #4 / strh r0, [r5,#4], then mov r0, #0x2c / strb r0, [r5,#2]. battle_dispatchExitTransitionState_8038B9C
     refers to it and picks a handler from the state byte at offset 2.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/emotion_window_scene.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: 'ldrh, sub #1, strh and bne on [r5,#4] return early while the result is nonzero. Otherwise the
     code stores 4 at [r5,#4] and 0x2C at byte [r5,#2].'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/emotion_window_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038E48' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -50,7 +50,7 @@ evidence:
   detail: battle_dispatchExitTransitionState_8038B9C (probable) refers to this function and picks handlers
     by the state byte at offset 2, which is the byte written here.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/emotion_window_scene.c
 open_questions:
 - The context does not show what the handler for state 0x2C does.
 sources:

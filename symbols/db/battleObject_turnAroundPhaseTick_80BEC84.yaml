@@ -17,7 +17,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
   reproduce: git log -1 --format=%h -S'Next sub_80BEC84(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
@@ -25,18 +25,18 @@ evidence:
   detail: On first entry (PhaseInitialized zero) it copies FuturePanelXY into PanelXY, XORs DirectionFlip with DirectionAngle,
     sets CurAnim to 3 and a 3-frame Timer, then sets PhaseInitialized to 4.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: Each later frame it decrements Timer and, when the result is not positive, writes phase value 4 to CurPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is called from sub_80BEC68, a phase handler dispatcher, so it is one phase of the battle object state
     machine.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BEC84|battleObject_turnAroundPhaseTick_80BEC84'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -79,7 +79,7 @@ evidence:
     then: after(BattleObject(r5).CurPhase) == 4 and after(BattleObject(r5).PhaseInitialized) == 0 and after(BattleObject(r5).Timer)
       == 0
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/master_cross.c
 open_questions:
 - The name 'turn around' rests on the direction XOR and the flip call; the exact game action that uses this phase
   is not shown in the context.

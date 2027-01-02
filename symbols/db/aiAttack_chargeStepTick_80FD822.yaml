@@ -34,7 +34,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261011-232534);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 21' --file inbox_farm_old_21.c
     sub_80FD822
 - method: difftest
@@ -68,7 +68,7 @@ evidence:
   detail: sub_80FD718 dispatches AI attack steps to this handler, so it is one of the per-step attack
     routines and sits alongside sub_80FD7F2 with the same structure.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD822|aiAttack_chargeStepTick_80FD822'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -78,7 +78,7 @@ evidence:
     (30). Later frames call sub_80FDCA4 with AttackBoost2 whenever timer bit 2 is clear, then count the
     timer down and set HitElement to 0x14 at zero.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -96,7 +96,7 @@ changes:
   what: rename sub_80FD822 -> aiAttack_chargeStepTick_80FD822
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/blastman_ai.c
 coverage:
 - battlesweep
 - story7

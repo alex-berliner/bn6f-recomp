@@ -30,7 +30,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053938);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file inbox_farm_old_5.c
     sub_81298F8
 - method: difftest
@@ -65,13 +65,13 @@ evidence:
     non-zero it returns without changes. Otherwise it writes fixed values to the object's state bytes at offsets
     0x1D, 0x02, 0x03, 0x12 and 0x13.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8129A20 is a thin tail-call wrapper that forwards straight to this function, and sub_81297DC is a
     state dispatcher. The function is therefore reached from the battle state machine as a step handler.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81298F8|battleObject_resetPoseAfterChipAnim_81298F8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
@@ -96,20 +96,20 @@ evidence:
     stores when r0 is nonzero. strb writes 3 to [r5,#0x1d], 4 to [r5,#2], 0x10 to [r5,#3], and 0 to [r5,#0x12] and
     [r5,#0x13].
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: After the call, tst r0, r0 and bne skip all five strb writes when r0 is not zero. The writes are strb
     to [r5,#0x1d], [r5,#2], [r5,#3], [r5,#0x12] and [r5,#0x13]. It is referred to by battleState_dispatchPhaseHandler_81297DC,
     which picks a handler by the byte at r5+3, and it is called by sub_8129A20.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly passes r0 = 3 to the callee, tests r0 and branches past all the stores when it is non-zero.
     The five byte stores match the offsets and values given.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81298F8' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -117,13 +117,13 @@ evidence:
   detail: The dispatcher refers to this function and reads the state byte at r5+3, so the write of 0x10 there likely
     selects a later phase. sub_8129A20 only calls this function.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The code does not show that r0 = 3 means 3 frames or that the bytes are animation or pose fields. The
     comments in the readable C and the older details claim more than is shown.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -203,7 +203,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu.c
 coverage:
 - menus3
 open_questions:

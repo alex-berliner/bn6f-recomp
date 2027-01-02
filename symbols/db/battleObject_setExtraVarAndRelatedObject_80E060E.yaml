@@ -25,13 +25,13 @@ evidence:
     as ExtraWord60. `str r5, [r0,#oBattleObject_RelatedObject1Ptr]` stores r5 as the related object. The
     only listed caller is ai_spawnEffectAtObjectPanel.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly stores 1 to oBattleObject_ExtraVars and r5 to oBattleObject_RelatedObject1Ptr,
     then returns. The readable C does the same two writes, to ExtraWord60 and RelatedObject1Ptr.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E060E' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: ai_spawnEffectAtObjectPanel is listed as its caller and spawns a battle effect object at a battle
     object's panel. This fits linking a new effect to its owner.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

@@ -18,7 +18,7 @@ evidence:
   detail: battle_fillCustGauge adds to the custom gauge each tick and passes the result through SetCustGauge, normally
     using 0x4000. This matches the cap in the code.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SetCustGauge' bn6f | grep -v '// symdb:'
   result: '11 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -26,19 +26,19 @@ evidence:
   detail: battle_stateBattleStart and battle_startIntro zero the custom gauge at battle start. Their use of the
     same gauge slot fits a store function that the battle code calls to set the gauge.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_updateCustGauge_8116720 refreshes the gauge from HP, MaxHP and charge values, so it is another
     writer of the same value.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The routine compares the input against 0x4000 with a signed compare and replaces larger values with 0x4000.
     It then stores the halfword at eStruct2035280 + 0x20 and returns it in r0.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -63,7 +63,7 @@ evidence:
   - when: '1'
     then: stores() <= 2 and unchanged(u16(0x0203529E), u16(0x020352A2))
     round: 3
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud_panels.c
 open_questions:
 - The on-screen meaning of the 0x4000 scale (for example, whether it is a full gauge) is not shown in the context.
 sources:

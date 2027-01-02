@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: git log -1 --format=%h -S'Next sub_80CDB80(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -20,17 +20,17 @@ evidence:
     set it stores 9 into oBattleObject_CurAction, otherwise it calls sub_80CDCBC and stores 2 into CurAction.
     It then clears the phase field.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller sub_80CDAD8 also calls sub_80CDAFC and sub_80CDB50, which share the same timer countdown,
     and sub_80CDCBC is a listed callee that sets up the alternative action path.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CDB80|battleObject_tickWaitTimerPickAction_80CDB80'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/bombs_and_mines.c
 open_questions:
 - What actions 2 and 9 are, and what sub_80CDCBC does, is not described in the context.
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2027-01-02): On timer

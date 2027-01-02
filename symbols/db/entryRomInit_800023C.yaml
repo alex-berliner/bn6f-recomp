@@ -35,7 +35,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (9 attempt(s), run convert-20261010-210643);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/start.c
+  - cport/src/game/engine/main_loop.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 34' --file inbox_farm_34.c entryRomInit_800023C
 - method: difftest
   date: '2026-10-10'
@@ -85,7 +85,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 2535ce16
   tool: tools/symdoc.py
-readable_c: cport/src/game/start.c
+readable_c: cport/src/game/engine/main_loop.c
 coverage:
 - battle
 - battles1

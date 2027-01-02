@@ -36,13 +36,13 @@ evidence:
     halfwords and 1 to +0xC. The other path stores 0 to +0xC. IME is saved in word_2006DFC, cleared, then
     restored. The only listed caller is link_stateMachineRunStep_8144250.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The source is +0x214 + index*2 + row*60 + entry*480, so each entry in a row comes from its own
     8x30 halfword table. The index is byte_200FDF4, which is the address of +0x994 (0x0200F460 + 0x994).
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81444E4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -50,12 +50,12 @@ evidence:
   detail: After the copy, +0x995 is decremented, +0x994 is incremented and reset to 0 above 0x1D, and
     +0xC is cleared. The zero-count path stores 0 to the buffer entries and 1 to +0xC.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only caller is the link state machine step, which supports the link_ prefix.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

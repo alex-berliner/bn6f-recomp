@@ -15,14 +15,14 @@ evidence:
     units) OR'd with the size divided by 4, and calls SWI_CpuSet. It then restores r0 to r3, so the caller sees
     its registers unchanged.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: clearIndexEntryPair_800AAFC and sprite_resetObjVars_800289C fill tables with 0xFFFFFFFF, which is a 32-bit
     word fill. endBattleAndEnterMap_800531C reinitializes battle structures and VRAM, which is consistent with a
     larger block clear.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'WordFill' bn6f | grep -v '// symdb:'
   result: '12 lines in 6 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/asm32.s, and
     2 more'
@@ -49,7 +49,7 @@ evidence:
   - when: r1 >= 4 and r1 % 4 == 0
     then: unchanged(u32(r0 + r1)) and unchanged(u32(r0 - 4))
     round: 1
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/engine/memory_and_numbers.c
 open_questions:
 - The size is divided by 4, so sizes that are not multiples of 4 would be cut short. Callers are assumed to pass
   aligned sizes.

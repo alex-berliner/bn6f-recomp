@@ -26,12 +26,12 @@ evidence:
   date: '2026-12-23'
   detail: The body is only push {lr} and pop {pc}. The only listed referrer is the data block off_812CE40.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is only push {lr} and pop {pc}. The C calls an empty do_nothing and returns.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CEEC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The only referrer shown is the data block off_812CE40. It does not show what role this empty
     entry plays.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 open_questions:
 - The context does not show how or when this pointer is called.
 sources:

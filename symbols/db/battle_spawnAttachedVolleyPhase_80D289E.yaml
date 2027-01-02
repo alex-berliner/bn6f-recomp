@@ -34,7 +34,7 @@ evidence:
   detail: On the first frame (PhaseInitialized zero) the code sets PhaseInitialized to 4, sets CurAnim to CUR_ANIM_STEP_BACK,
     and clears Timer and Timer2, matching the setup block in the assembly.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D289E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,20 +42,20 @@ evidence:
   detail: The target panel is computed as object_getFrontDirection result plus PanelX, combined with PanelY shifted
     left by 4, which matches the 'panel in front of the attacker' wording.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Each spawn calls spawn_battleObjectAttached, resets Timer to BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT, and
     increments Timer2; when the count reaches 3 it sets Param2 to 1, matching the 'three objects' and 'done flag'
     parts of the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80D27E2 dispatches to sub_80D289E through the phase table, so it is an attack phase handler as the
     summary says.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

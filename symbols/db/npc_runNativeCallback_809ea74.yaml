@@ -32,7 +32,7 @@ evidence:
     into r7, calls it with mov lr, pc and bx r7, and then calls npc_runSecondaryScriptMaybe_809ebf8. This
     is the callback-then-script sequence in the summary.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_runNativeCallback_809ea74' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
@@ -41,14 +41,14 @@ evidence:
   detail: The C version reads the same field with LD32(npc + oOverworldNPCObject_NativeCallbackPtr), calls
     it through GUEST_CALL_ADDR, and then makes the secondary script call. It matches the assembly.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The confirmed callee npc_runSecondaryScriptMaybe_809ebf8 runs the NPC's secondary script, which
     is the second step here. The confirmed caller npc_standard_809E5E2 runs this every frame for NPC state
     4, which fits a per-frame NPC update.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

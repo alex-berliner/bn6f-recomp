@@ -37,13 +37,13 @@ evidence:
     The clear path calls battle_collectMatchingPatternTiles with r0 = Param3, r1 = Param4, r2 = 0x10000,
     r3 = 0 and r6 = caller''s Alliance. Both paths use r7 = object + 0x60 and end at strb r0 to Param2.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The spawn result in r5 is moved to r7, and a zero result exits early. Otherwise r1 is stored
     at Timer2.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2FE8' bn6f | grep -v '// symdb:'
   result: '9 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,13 +51,13 @@ evidence:
   detail: 'lsl r0, #0x19 puts bit 7 in carry. The set path shifts the low 7 bits into an 8-byte table
     index and calls the panel filter with r7 = object + 0x60.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The clear path reads Param3 and Param4 of the new object and the Alliance of the caller, then
     calls the pattern collector. Both paths store r0 in Param2.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

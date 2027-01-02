@@ -35,7 +35,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (4 attempt(s), run convert-20261011-003727);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 50' --file inbox_farm_50.c menu_handleStartAndDpad_8125594
 - method: difftest
   date: '2026-10-11'

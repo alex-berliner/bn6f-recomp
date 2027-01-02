@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261009-023333);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 12' --file leaves_farm_12.c sprite_initialize
 - method: difftest
   date: '2026-10-09'
@@ -62,7 +62,7 @@ changes:
   what: moved from cport/src/game/leaves_farm_12.c to cport/src/game/sprite.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
-readable_c: cport/src/game/sprite.c
+readable_c: cport/src/game/engine/sprite.c
 coverage:
 - battle
 - battles1

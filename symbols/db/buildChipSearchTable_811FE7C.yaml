@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-231345);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 40' --file inbox_farm_40.c buildChipSearchTable_811FE7C
 - method: difftest
   date: '2026-10-10'
@@ -69,7 +69,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/menu/chip_folder_data.c
 coverage:
 - battles1
 - battles2
@@ -108,9 +108,9 @@ signature:
   - 'contract (lifter, refined): may read r0 r1; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1'
   - 'r0: captures: 1 calls, ram unk_202A3E0'
-  - 'r0: readable: build_chip_search_table(u32 dest) in cport/src/game/asm32_811CAEC.c'
+  - 'r0: readable: build_chip_search_table(u32 dest) in cport/src/game/menu/chip_folder_data.c'
   - 'r1: captures: 1 calls, int 0x0'
-  - 'r1: readable: build_chip_search_table(u32 mode) in cport/src/game/asm32_811CAEC.c'
+  - 'r1: readable: build_chip_search_table(u32 mode) in cport/src/game/menu/chip_folder_data.c'
   - 'result: readable: build_chip_search_table returns u32'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

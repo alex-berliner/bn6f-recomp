@@ -15,7 +15,7 @@ evidence:
   detail: Readable C in cport/src/game/asm25.c, installed by recomp ccf17f17d; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
   reproduce: git log -1 --format=%h -S'Next sub_808FC34(' -- cport/src/game
   result: ccf17f17d
 - method: assembly-reading
@@ -23,13 +23,13 @@ evidence:
   detail: Loads the overworld player state pointer, reads the byte at offset 0xC as an index, looks up
     a 16-bit flag ID in a table at byte_808FC50, then calls SetEventFlag with that ID and returns 0.
   refs:
-  - cport/src/game/asm25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its caller byte_808F748 is the Mr. Weather event script that sets EVENT_BEF, so this routine
     is the generic step that sets a flag from the player state.
   refs:
-  - cport/src/game/asm25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808FC34|ow_setPlayerStateEventFlag_808FC34'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm25.s, bn6f/data/dat24.s'
@@ -54,7 +54,7 @@ evidence:
   - when: '1'
     then: out(r0) == 0
     round: 3
-readable_c: cport/src/game/asm25.c
+readable_c: cport/src/game/overworld/bus_and_weather_comp.c
 open_questions:
 - The exact meaning of the player state byte at offset 0xC and which flags the table holds are not shown
   in the context.

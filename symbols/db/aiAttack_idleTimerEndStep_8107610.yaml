@@ -23,7 +23,7 @@ evidence:
     still positive. Otherwise it stores 0 to CurAnim and the halfword 0x20 to HitElement. The C follows this path
     exactly.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai_strikes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107610' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,13 +31,13 @@ evidence:
   detail: The strh of 0x20 covers the low byte (HitElement) and high byte (AttackElement), so clearing AttackElement
     in the C matches the halfword store in the assembly.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai_strikes.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The context shows only that animation 0 is set. Calling it idle comes from the existing entry, not from
     the code.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai_strikes.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

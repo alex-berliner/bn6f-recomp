@@ -34,13 +34,13 @@ evidence:
   detail: Reads the byte at object+3 as a state index, loads a handler address from the table off_812C4FC
     at that index, calls it through mov lr, pc / bx r0, and pops r4-r7 afterward.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-20'
   detail: 'Only data blocks refer to it: off_812C2EC lists it as a reference, and off_812C4FC holds the
     handler addresses it dispatches to. No code callers are listed.'
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C4E8|battleObject_runStateHandler_812C4E8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
@@ -49,19 +49,19 @@ evidence:
   detail: ldrb r1, [r5,#3]; ldr r0, [r0,r1]; mov lr, pc; bx r0. off_812C4FC holds sub_812C50C, sub_812C50C,
     sub_812C5D0 and sub_812C708.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r1,[r5,#3] then ldr r0,[r0,r1] with r0=off_812C4FC, followed by mov lr,pc and bx r0. off_812C4FC
     holds sub_812C50C twice, then sub_812C5D0 and sub_812C708.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads the byte at [r5,#3], uses it directly as an offset into off_812C4FC and calls
     that entry, saving r4-r7 around the call.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C4E8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -69,7 +69,7 @@ evidence:
   detail: The table words are sub_812C50C twice, then sub_812C5D0 and sub_812C708. The context does not
     itself show that the r5 struct is a submenu.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

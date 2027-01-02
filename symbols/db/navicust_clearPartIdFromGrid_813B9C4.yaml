@@ -27,7 +27,7 @@ evidence:
   detail: 'The C loops i from 0 to 0x30 (49 entries), compares each byte to id + 1, and stores 0 on a match. The
     assembly does the same: add r0, #1, then a ldrb/cmp/bne/strb loop with the bound 0x31.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813B9C4' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm36.s, bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -35,13 +35,13 @@ evidence:
   detail: The 7x7 grid layout is not visible in the code. Only the 49-entry count supports it, so 'grid' is an inference
     from the count.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Both callers are described as rebuilding or redrawing part and chip lists, which fits clearing a part's
     cells before a rebuild. The callers are only probable or confirmed by context, not shown here.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

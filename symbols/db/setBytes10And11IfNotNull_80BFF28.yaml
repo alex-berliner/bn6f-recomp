@@ -25,13 +25,13 @@ evidence:
     strb r1, [r0,#0x11]. No callers or referrers were found. The C comment says symbols/coverage-exclude.tsv
     marks it unreachable.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/falzar_chip.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly tests r0 and branches to the return when it is zero. Otherwise it stores r1 at
     offset 0x10, sets r1 to 0xFF and stores it at offset 0x11.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/falzar_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BFF28' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: No callers are known and the C comment marks it as unreachable dead code, so the purpose of
     the two bytes is not shown.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/falzar_chip.c
 open_questions:
 - The context does not show what structure r0 points to or what the two bytes mean.
 sources:

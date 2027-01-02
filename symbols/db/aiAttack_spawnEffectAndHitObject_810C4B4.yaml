@@ -26,19 +26,19 @@ evidence:
     and calls spawn_t1_0x0_EffectObject with an effect ID built from alliance XOR direction flip plus
     0x61.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: assembly-reading
   date: '2026-12-16'
   detail: It then calls battle_spawnObject3COnPanel with the damage from the attack vars and writes 8
     to oAIAttackVars_HitElement, which is the hit element that sub_810C448 dispatches on.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: caller-analysis
   date: '2026-12-16'
   detail: It is one of the four entries in the table at off_810C45C, the same table that sub_810C448 uses
     to pick a hit element handler.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C4B4|aiAttack_spawnEffectAndHitObject_810C4B4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
@@ -47,7 +47,7 @@ evidence:
   detail: The assembly sets CurAnim to 2, then computes (Alliance ^ DirectionFlip) << 8 + 0x61 as the
     effect ID, and calls spawn_t1_0x0_EffectObject with the panel coordinates from object_getCoordinatesForPanels.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C4B4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
@@ -56,14 +56,14 @@ evidence:
     it to battle_spawnObject3COnPanel, and then stores 8 into HitElement through the attack vars that
     call returns.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: 'The callee descriptions match the C: object_getCoordinatesForPanels converts panel row and
     column to pixel coordinates, spawn_t1_0x0_EffectObject returns the spawned effect object, and battle_spawnObject3COnPanel
     places a battle object on a panel with a damage field.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 open_questions:
 - What sub_810C4B4 does; its entry would settle this label.
 sources:

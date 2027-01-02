@@ -34,7 +34,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c object_resolveTableEntry_8134558
 - method: difftest
   date: '2026-10-10'
@@ -79,7 +79,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 12fbd516
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_chips.c
 coverage:
 - battles1
 - battles2
@@ -132,15 +132,15 @@ signature:
   - 'contract (lifter, refined): may read r0 r1 r2 r3 r5; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1 r2 r3 r5'
   - 'r0: captures: 40 calls, int 0xe2, 0x182'
-  - 'r0: readable: lookup_object_entry(u32 index) in cport/src/game/asm36.c'
+  - 'r0: readable: lookup_object_entry(u32 index) in cport/src/game/menu/folder_edit_chips.c'
   - 'r1: captures: 40 calls, int 0x1c'
-  - 'r1: readable: lookup_object_entry(u32 sub_id) in cport/src/game/asm36.c'
+  - 'r1: readable: lookup_object_entry(u32 sub_id) in cport/src/game/menu/folder_edit_chips.c'
   - 'r2: captures: 40 calls, int 0x1e, 0x28'
-  - 'r2: readable: lookup_object_entry(u32 attr_a_off) in cport/src/game/asm36.c'
+  - 'r2: readable: lookup_object_entry(u32 attr_a_off) in cport/src/game/menu/folder_edit_chips.c'
   - 'r3: captures: 40 calls, int 0x24, 0x2e'
-  - 'r3: readable: lookup_object_entry(u32 attr_b_off) in cport/src/game/asm36.c'
+  - 'r3: readable: lookup_object_entry(u32 attr_b_off) in cport/src/game/menu/folder_edit_chips.c'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: lookup_object_entry(u32 table_ptr) in cport/src/game/asm36.c'
+  - 'r5: readable: lookup_object_entry(u32 table_ptr) in cport/src/game/menu/folder_edit_chips.c'
   - 'result: captures at exit: r0 int 0xff, 0x102001c, 0x112001c, 0x122001c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

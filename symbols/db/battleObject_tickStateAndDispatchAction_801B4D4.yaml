@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_801728E.c, installed by recomp 0cfcd2565; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/actor_actions.c
   reproduce: git log -1 --format=%h -S'Next sub_801B4D4(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -21,20 +21,20 @@ evidence:
     HP. It then reads and sets object flags, chooses between running the animation handler, stepping the
     animation or shaking the render coordinates when time is stopped.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/actor_actions.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: At the end it clears the sprite colour shader, calls hideSummonsWhenBlind_80181F6 and calls
     the handler at index oBattleObject_CurAction in the table passed in r0, so it is a per-frame state
     dispatcher.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/actor_actions.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only listed caller is sub_80D4D34, which calls this function. The caller has no name, so
     the wider role is only partly confirmed.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/actor_actions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801B4D4|battleObject_tickStateAndDispatchAction_801B4D4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
@@ -43,7 +43,7 @@ evidence:
   detail: If the 0x80 halfword in the collision data is nonzero, the function calls sprite_forceWhitePalette,
     plays SOUND_UNK_85 and calls object_subtractHP. This is the hit flash and HP loss step.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/actor_actions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801B4D4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,25 +51,25 @@ evidence:
   detail: When collision flags show a hit or HP is zero, it sets flag 2 bit 0x1 through object_setFlag2.
     This marks the object as defeated, which matches the death flag step.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/actor_actions.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The animation branch calls battle_runAnimHandler or object_stepAnim. When battle_isTimeStop
     is set, it calls battle_shakeRenderCoords for a nonzero CurAction instead.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/actor_actions.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: At the end it loads the handler table pointer saved from r0, indexes it by oBattleObject_CurAction
     times 4 and calls that handler. This is the action dispatch.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/actor_actions.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The readable C only shows a call to update_object_state with no branching, so it does not show
     these steps. The assembly is the real basis for this meaning.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/actor_actions.c
 changes:
 - date: '2026-12-11'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
@@ -83,7 +83,7 @@ changes:
   what: rename sub_801B4D4 -> battleObject_tickStateAndDispatchAction_801B4D4
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_2_801728E.c
+readable_c: cport/src/game/battle/actor_actions.c
 open_questions:
 - The exact meaning of several flag bits is not known. The caller sub_80D4D34 is unnamed, so the place
   of this function in the frame loop is not confirmed.

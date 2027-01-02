@@ -11,17 +11,17 @@ evidence:
     and calls the function pointer stored at entry+4 if it is nonzero. It then zero-fills 0x48 bytes at 0x2000780
     through ZeroFillByWord.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/scenario_effect_state.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: MapScriptCutsceneCmd_end_scenario_effect calls this function, which fits a map-script command that stops
     a cutscene effect. sub_808FCE4 and sub_809032C also call it, so other game code ends scenario effects the same
     way.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/scenario_effect_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'endScenarioEffectMaybe_8003940' bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm25.s, bn6f/asm/map_script_cutscene.s'
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/overworld/scenario_effect_state.c
 open_questions:
 - What the custom end routines do, and what sub_808FCE4 and sub_809032C are for. The context only lists them as
   callers.

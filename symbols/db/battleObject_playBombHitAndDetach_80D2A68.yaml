@@ -33,13 +33,13 @@ evidence:
     and battle_clearLinkedExtraSelfPtr. `str r0, [r5,#oBattleObject_ExtraVars+8]` stores 0. `ldr r0, [r5,#oBattleObject_ExtraVars+0x1c]`
     then `bl battleObject_freeSlotIfZeroFlag_80E5B6E`.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r1 to r3 are loaded from r5+0x34, r4 is 0 before the spawn call, and the sound and the two clearing
     calls follow in that order.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2A68' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
   detail: str to ExtraVars+8 is +0x68, and ldr from ExtraVars+0x1c is +0x7c, which goes to the last callee
     in r0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'mov r0, #0 sets the Z flag and the later str and ldr keep it. By the callee''s description,
     its free path should therefore be taken for the value from +0x7c.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

@@ -27,13 +27,13 @@ evidence:
     2. ldrb r2, [r5,#0xe]; ldr r6, [r5,#0x2c]; ldr r3, [r5,#0x3c]; bl battle_spawnType52. No callers are
     found, and the C comment says it is marked unused.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It loads r2 from +0xE and r4 from +4, masks r4 with 0xFFFF00FF and adds 0x200. It loads r6 from
     +0x2C and r3 from +0x3C, then calls battle_spawnType52 without changing r0, r1 or r7.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E863E' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: No callers or referrers were found, and the C comment says the coverage exclude list marks it
     as unused.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/yoyo_and_shake_helpers.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

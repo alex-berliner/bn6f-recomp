@@ -28,20 +28,20 @@ evidence:
   detail: The whole body is push {lr}; pop {pc}. The only listed referrer is battleObject_dispatchSubStateTick_8130EDC,
     marked as refers to.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The whole body is push {lr} then pop {pc}. The readable C is an empty hook that returns to the
     caller.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130FC4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: The context lists battleObject_dispatchSubStateTick_8130EDC as its only referrer.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 open_questions:
 - The context does not show how the referrer uses this address, for example whether it is an entry in
   its handler table.

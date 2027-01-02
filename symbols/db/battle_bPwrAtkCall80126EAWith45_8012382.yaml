@@ -21,13 +21,13 @@ evidence:
   detail: 'The assembly is push {lr}, mov r0, #0x45, bl loc_80126EA, pop {pc}. battle_dispatchBPwrAtkHandler
     is its one listed referrer. The C comment says coverage-exclude.tsv marks the function unreachable.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is push {lr}, mov r0, #0x45, bl loc_80126EA, pop {pc}. Nothing changes r0 after
     the call.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012382' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: battle_dispatchBPwrAtkHandler (confirmed) refers to it. loc_80126EA has no description, so the
     role of 0x45 is not shown. The C comment's "step code" reading is not supported.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 open_questions:
 - The context does not show what loc_80126EA does or what 0x45 means to it.
 sources:

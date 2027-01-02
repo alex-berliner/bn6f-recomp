@@ -13,17 +13,17 @@ evidence:
     slot objects and returns early if either is still set. Otherwise it stores 0xFF into both slots and sets the
     phase byte to 8 and the word at controller+2 to 0.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The listed caller is battle_dispatchBeastOutEvent_80148CC, a Beast Out sub-state dispatcher. That places
     this step inside the Beast Out flow.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'activateCrossHappensHere_8014944' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/form_change.c
 open_questions:
 - The context does not say what the two slots hold, or what the cross is. The name hints at a cross-type event,
   but that is not shown in the code.

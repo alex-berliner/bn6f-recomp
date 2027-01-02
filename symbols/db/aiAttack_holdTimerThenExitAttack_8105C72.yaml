@@ -22,7 +22,7 @@ evidence:
   detail: On the first call, AttackElement is 0 and the code sets it to 4, copies AttackBoost2 into StepTimer, and
     returns. This is the timer-start path.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105C72' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: On later calls the code decrements StepTimer and returns while it is still above zero. When it reaches
     zero it writes 0x14 to oBattleObject_CurAnim and calls object_exitAttackState_801171C, which matches the summary.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: 'The assembly confirms the same flow: strb of 4 into AttackElement, ldrb of AttackBoost2 into StepTimer,
     the sub/strh/bgt countdown, mov of 0x14 into CurAnim, then bl to object_exitAttackState_801171C.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

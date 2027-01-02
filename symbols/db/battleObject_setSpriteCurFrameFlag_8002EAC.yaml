@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/sprite.c, installed by recomp 838ee991c; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
   reproduce: git log -1 --format=%h -S'Next sub_8002EAC(' -- cport/src/game
   result: 838ee991c
 - method: caller-analysis
@@ -20,7 +20,7 @@ evidence:
     loads sprite, animation and palette, and battle_initArmPositionObject loads its sprite at a slot position).
     This function runs during that setup and flags the sprite's current frame.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002EAC|battleObject_setSpriteCurFrameFlag_8002EAC'
     bn6f | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/sprite.s'
@@ -30,14 +30,14 @@ evidence:
     base to find the sprite block, then ORs 0x02 into oObjectSprite_CurFrame. It has no callees, so it
     only sets one bit on the sprite record.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The assembly loads the header byte at oObjectHeader_TypeAndSpriteOffset, clears its low nibble
     with lsr and lsl by 4, adds the object base in r5, then ORs 2 into the byte at oObjectSprite_CurFrame
     and stores it back. This matches the C helper set_sprite_cur_frame_flag.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002EAC' bn6f | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/sprite.s'
 - method: caller-analysis
@@ -45,14 +45,14 @@ evidence:
   detail: The C comment says the store writes the high byte back, but the assembly uses strb, so only
     the low byte is written. This is a detail of the rewrite and does not change the meaning.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callers are sprite setup routines for battle objects (train arrow, arm position, type sprite).
     They fit an object that needs a sprite flag set after its sprite is loaded.
   refs:
-  - cport/src/game/sprite.c
-readable_c: cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
+readable_c: cport/src/game/engine/sprite.c
 open_questions:
 - The meaning of bit 0x02 in CurFrame is not in the context, so it is not known whether it requests a
   redraw, a palette upload, or a hide or show state.

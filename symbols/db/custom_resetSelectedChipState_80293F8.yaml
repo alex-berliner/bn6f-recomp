@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121225);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c
     sub_80293F8
 - method: difftest
@@ -60,7 +60,7 @@ evidence:
   detail: custMenuPressOK_8028D3A runs the chosen action when OK is pressed in the Custom Screen menu,
     so this reset fits a step taken when the custom selection is confirmed.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80293F8|custom_resetSelectedChipState_80293F8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -70,13 +70,13 @@ evidence:
     through getLocOfActiveChips_8027E1C, clears the bit-0 firing flag, writes the -1 sentinel to the hit
     counter, and decrements the battle-state active-chip count at offset 0x45.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: For linked chips (type 2) it checks GetBattleMode for standard mode before following the link,
     so the reset depends on the battle mode.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_0.c
@@ -94,7 +94,7 @@ changes:
   what: rename sub_80293F8 -> custom_resetSelectedChipState_80293F8
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen_selection.c
 coverage:
 - battle
 - battles1

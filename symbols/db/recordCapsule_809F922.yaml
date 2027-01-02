@@ -30,7 +30,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053933);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file
     inbox_farm_old_4.c recordCapsule_809F922
 - method: difftest
@@ -72,7 +72,7 @@ changes:
   what: rename sub_809F922 -> recordCapsule_809F922
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/npc.c
+readable_c: cport/src/game/overworld/npc.c
 coverage:
 - maps
 - story9

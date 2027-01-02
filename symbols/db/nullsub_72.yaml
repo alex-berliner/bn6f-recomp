@@ -23,7 +23,7 @@ evidence:
   date: '2026-12-19'
   detail: The assembly is only `mov pc, lr`, and the readable C body is empty, so the routine has no effect.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_72' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/CentralArea/loader.s'
 - method: caller-analysis
@@ -32,7 +32,7 @@ evidence:
     it. nullsub_72 is one of the referenced routines, so it is likely one of the no-op entries, though the context
     does not list which map uses it.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

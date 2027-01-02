@@ -32,7 +32,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-013540);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 73' --file inbox_farm_73.c damage_jitter_80AAA98
 - method: difftest
   date: '2026-10-11'
@@ -99,7 +99,7 @@ changes:
   what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
     from tag archive-2026-12 into build/archive-2026-12 and runs there'
   tool: Claude session (hand edit)
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/random_encounters.c
 coverage:
 - battles1
 - battles2

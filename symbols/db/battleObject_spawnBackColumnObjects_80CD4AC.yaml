@@ -18,7 +18,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wind_gusts.c
   reproduce: git log -1 --format=%h -S'Next sub_80CD4AC(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -26,13 +26,13 @@ evidence:
   detail: A loop runs over rows 1 to 3 at a column chosen from alliance XOR DirectionFlip, calling battle_spawnObject49
     each time and feeding each returned r3 into the next call. It ends by calling PlaySoundEffect with 0xAD.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wind_gusts.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: aiAttack_runTierHandlerStep_80EC39C refers to this function as part of a per-frame attack step, which
     fits an attack that fills a column of the field.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wind_gusts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD4AC|battleObject_spawnBackColumnObjects_80CD4AC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -57,7 +57,7 @@ evidence:
   - when: '1'
     then: calls(PlaySoundEffect) == 1 and arg(PlaySoundEffect, 0) == 0xAD
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/wind_gusts.c
 open_questions:
 - Which attack this is, and what object 49 represents in game terms.
 sources:

@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261020-180724);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 112' --file leaves_farm_112.c
     sub_80EC5EC
 - method: difftest
@@ -66,7 +66,7 @@ changes:
   what: rename sub_80EC5EC -> ai_beastStrikeStep_80EC5EC
   where: bn6f 74910594
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
 coverage:
 - beastsp
 open_questions:

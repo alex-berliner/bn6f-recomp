@@ -22,7 +22,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (3 attempt(s), run convert-20261011-013539);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 72' --file inbox_farm_72.c
     battle_objectInitAction_80E0568
 - method: difftest
@@ -65,7 +65,7 @@ changes:
   what: rename sub_80E0568 -> battle_objectInitAction_80E0568
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/screen_and_arm_effects.c
 coverage:
 - battle
 - battles1
@@ -107,7 +107,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eT4BattleObject0, eT4BattleObject2, eT4BattleObject3, eT4BattleObject4'
-  - 'r5: readable: battle_object_init_action(u32 obj) in cport/src/game/asm31_80C6CE4.c'
+  - 'r5: readable: battle_object_init_action(u32 obj) in cport/src/game/battle/objects/screen_and_arm_effects.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

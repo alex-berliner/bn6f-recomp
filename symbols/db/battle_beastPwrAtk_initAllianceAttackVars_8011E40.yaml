@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: git log -1 --format=%h -S'Next sub_8011E40(' -- cport/src/game
   result: 99d6513c1
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battle_dispatchBPwrAtkHandler calls this function from its B+power attack dispatch, so it is
     part of that attack's setup.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011E40|battle_beastPwrAtk_initAllianceAttackVars_8011E40'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -28,8 +28,8 @@ evidence:
     branch sets damage to 200 and difficulty tier to 6 and calls sub_800F4B2. The other branch sets damage
     to 80 and tier to 0. It returns 0x13 in r0 and the tier in r1.
   refs:
-  - cport/src/game/asm00_2.c
-readable_c: cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
+readable_c: cport/src/game/battle/power_attack_setup.c
 open_questions:
 - What sub_800F4B2 does with its argument of 1 is not known, and the game meaning of the difficulty tier
   values is not confirmed.

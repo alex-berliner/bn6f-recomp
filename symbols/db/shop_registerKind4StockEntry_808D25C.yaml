@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-133908);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm24.c
+  - cport/src/game/overworld/story_area_rules.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c sub_808D25C
 - method: difftest
   date: '2026-10-20'
@@ -55,14 +55,14 @@ evidence:
   detail: 'The body is push lr, bl to shop_addStockEntry_kind4_8048F88, mov r0 #0, pop pc. The function only forwards
     to the callee and clears r0.'
   refs:
-  - cport/src/game/asm24.c
+  - cport/src/game/overworld/story_area_rules.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee's description says it registers a single kind 4 shop stock entry pointing at the item table.
     The wrapper inherits that purpose. The readable C calls the callee an unpacker, which conflicts with the callee's
     description, so the callee's own description was followed.
   refs:
-  - cport/src/game/asm24.c
+  - cport/src/game/overworld/story_area_rules.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808D25C|shop_registerKind4StockEntry_808D25C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm24.s'
@@ -71,7 +71,7 @@ evidence:
   detail: 'The assembly is push {lr}, bl shop_addStockEntry_kind4_8048F88, mov r0, #0, pop {pc}. The function does
     nothing else, so it is a plain wrapper that calls the worker and returns 0.'
   refs:
-  - cport/src/game/asm24.c
+  - cport/src/game/overworld/story_area_rules.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808D25C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm24.s'
 - method: caller-analysis
@@ -79,13 +79,13 @@ evidence:
   detail: The callee is confirmed as registering a single shop stock entry of kind 4, so the wrapper's role as a
     shop-registration step fits its code.
   refs:
-  - cport/src/game/asm24.c
+  - cport/src/game/overworld/story_area_rules.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The readable C comments call the callee a game-state unpacker. That conflicts with the confirmed callee
     meaning and should be corrected, but it does not change what sub_808D25C itself does.
   refs:
-  - cport/src/game/asm24.c
+  - cport/src/game/overworld/story_area_rules.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm24.c
@@ -119,7 +119,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm24.c
+readable_c: cport/src/game/overworld/story_area_rules.c
 coverage:
 - beastsp
 related:

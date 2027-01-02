@@ -21,7 +21,7 @@ evidence:
   detail: Written by opencode/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261012-122117);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 30' --file inbox_farm_old_30.c
     sub_80E3D1A
 - method: difftest
@@ -56,13 +56,13 @@ evidence:
     object_getPanelParameters, then tests bit 0x4000000 for alliance 0 or bit 0x8000000 otherwise. A match stores
     1 into ExtraVars+8.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_objectUpdatePosAndRunAction_80E3BEA calls it once per position update, so it acts as a per-frame
     panel check on the moving object.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3D1A|battle_objectCheckPanelSideAndMark_80E3D1A'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -87,7 +87,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/cursors_and_followers.c
 coverage:
 - battles2
 - battlesweep

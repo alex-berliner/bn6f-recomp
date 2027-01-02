@@ -22,13 +22,13 @@ evidence:
   detail: 'ldrb r0, [r5,#0x13] then cmp r0, #1 and bne to the return. ldrh r1, [r0,#0xa], add r1, #1,
     cmp with 0x3E7, bgt skips the strh. The only caller listed is e_endBeastLinkGateSequence.'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads byte r5+0x13, returns unless it is 1, then loads halfword +0xA from oToolkit_S2001c04_Ptr,
     adds 1, and skips the store if the result is greater than 0x3E7.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B7E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: The readable C does the same. The only listed caller is e_endBeastLinkGateSequence, and nothing
     shown says what the counter counts.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 open_questions:
 - The context does not show what the counter at +0xA counts or what the state byte at r5+0x13 stands for.
 sources:

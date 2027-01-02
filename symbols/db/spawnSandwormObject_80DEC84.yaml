@@ -26,14 +26,14 @@ evidence:
     stores to +0x62, +0x6E, +0x6F, and zero to ExtraVars+0x10 and +0x14. The only caller is sandwormAttack_80DEDE0,
     which is where the sandworm term comes from.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly moves 0xCB into r0, calls object_spawnType3, and pops the saved r0-r2 into r1-r3 to write
     PanelX, PanelY and Element. It then stores the parent, r6, the alliance/flip halfword, the copies at 0x62, 0x6E
     and 0x6F, and two zero words.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnSandwormObject_80DEC84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: The only caller, sandwormAttack_80DEDE0 (probable), is described as spawning a sandworm for each target,
     which supports the name.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
 open_questions:
 - The context does not show what object 0xCB does with the copies at +0x62, +0x6E and +0x6F.
 sources:

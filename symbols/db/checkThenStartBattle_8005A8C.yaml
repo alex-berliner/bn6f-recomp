@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (3 attempt(s), run convert-20261010-235203);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/game_state.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 45' --file inbox_farm_45.c checkThenStartBattle_8005A8C
 - method: difftest
   date: '2026-10-11'
@@ -62,7 +62,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/overworld/game_state.c
 coverage:
 - battle
 - battles1

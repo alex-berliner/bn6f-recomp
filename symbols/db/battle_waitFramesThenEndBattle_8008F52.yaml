@@ -17,7 +17,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_1_800801C.c, installed by recomp 838ee991c; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: git log -1 --format=%h -S'Next sub_8008F52(' -- cport/src/game
   result: 838ee991c
 - method: caller-analysis
@@ -25,7 +25,7 @@ evidence:
   detail: battle_dispatchStateUpdate dispatches update handlers from a battle scene context state byte, so this
     function is one selectable battle state step.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008F52|battle_waitFramesThenEndBattle_8008F52' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -35,7 +35,7 @@ evidence:
     frame, and when the timer reaches zero it sets the done flag, writes BattleEndSubState to 1 in the game state,
     and calls eStruct200A008_setUnk02 with 0.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -65,7 +65,7 @@ evidence:
   - when: calls(eStruct200A008_setUnk02) > 0
     then: arg(eStruct200A008_setUnk02,0) == 0
     round: 2
-readable_c: cport/src/game/asm00_1_800801C.c
+readable_c: cport/src/game/battle/battle_phases.c
 open_questions:
 - The exact game event that triggers this end step is not shown in the context.
 sources:

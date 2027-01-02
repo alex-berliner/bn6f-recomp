@@ -22,7 +22,7 @@ evidence:
   detail: The C first-call branch sets AttackElement to 4, sets battle_object->CurAnim to 0xA and copies AttackDuration
     into StepTimer. The assembly does the same with mov/strb/strh to the same offsets.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103682' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,13 +31,13 @@ evidence:
     the C check time_left <= 0. When the timer has run out, the assembly stores 0x10 to HitElement, matching the
     C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only caller, sub_810359E, is described as dispatching the ten attack step handlers by hit element
     each frame, which fits a step that runs once per frame until its timer ends.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

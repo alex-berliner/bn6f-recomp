@@ -15,7 +15,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_2.c, installed by recomp d7d53ba2; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/engine/gui_objects.c
   reproduce: git log -1 --format=%h -S'Next sub_8046900(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
@@ -23,13 +23,13 @@ evidence:
   detail: The loop walks 5 slots of 0x58 bytes starting at byte_2011860. For each slot whose first byte is non-zero,
     it calls sprite_clearScaleAndMakeUnscalable_80468E0 with the slot pointer in r5.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/engine/gui_objects.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: initWorkArea5_80468BA calls this function as part of setting up work area 5, which fits a one-time reset
     of sprite scaling for that table.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/engine/gui_objects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046900|sprite_clearScaleOfActiveSlots_8046900' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -57,7 +57,7 @@ evidence:
   - when: '1'
     then: out(r5) == r5
     round: 2
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/engine/gui_objects.c
 open_questions:
 - The exact meaning of the slot table at byte_2011860 is not known from this context.
 sources:

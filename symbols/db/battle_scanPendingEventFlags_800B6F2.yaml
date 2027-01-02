@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash+old through the convert workflow (1 attempt(s), run convert-20261011-231414);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 20' --file inbox_farm_old_20.c
     sub_800B6F2
 - method: difftest
@@ -61,13 +61,13 @@ evidence:
   detail: It reads the battle effects mask, returns early on bits 0x8 or 0x80000, then loops over 8-byte rows of
     16-bit entries and calls SetEventFlag for each entry >= 0x100.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called from the battle step, result phase and outcome handlers, which fits an end-of-turn or end-of-battle
     event check.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B6F2|battle_scanPendingEventFlags_800B6F2' bn6f
     | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -92,7 +92,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1_800801C.c
+readable_c: cport/src/game/battle/link_battle_stats.c
 coverage:
 - battles1
 - battles2

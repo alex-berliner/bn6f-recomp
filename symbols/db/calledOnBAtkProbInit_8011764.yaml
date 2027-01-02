@@ -18,7 +18,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (6 attempt(s), run convert-20261020-184851);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 120' --file leaves_farm_120.c calledOnBAtkProbInit_8011764
 - method: difftest
   date: '2026-10-20'
@@ -53,7 +53,7 @@ evidence:
     B-button handler and returned with them (its comment wrongly said the caller pops them). The adapter now saves
     r6/r7 on entry and restores them after the handler.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: 'python3 tools/abi/preserves.py --function calledOnBAtkProbInit_8011764   # reports nothing; before
     the fix it reported r6 r7'
 - method: difftest
@@ -87,7 +87,7 @@ changes:
   what: readable C fixed to leave r6 r7 as the original does (tools/abi/preserves.py)
   where: cport/src/game/asm00_2.c (uncommitted)
   tool: by hand (Claude)
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/power_attack_setup.c
 coverage:
 - battle
 - battles1

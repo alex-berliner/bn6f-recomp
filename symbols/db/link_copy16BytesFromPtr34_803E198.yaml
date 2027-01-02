@@ -31,20 +31,20 @@ evidence:
   detail: ldr r0, [r7,#0x34] loads the source pointer. The loop does ldrh from r0+r2 and strh to r5+r2,
     adding 2 to r2 while r2 < 0x10. It is entries 0 and 5 of the table off_803E180 used by sub_803E16C.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r0, [r7,#0x34] loads the source pointer. The loop does ldrh r3, [r0,r2] and strh r3, [r5,r2],
     stepping r2 by 2 from 0 while it is below 0x10. The readable C types the r7 object as LinkState, and
     the referrer sub_803E16C dispatches to it through a table indexed by the byte at r7+2.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads r0 from [r7,#0x34], then loops ldrh and strh from r0+r2 to r5+r2, with r2 going
     from 0 in steps of 2 while below 0x10.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E198' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -52,7 +52,7 @@ evidence:
   detail: The only referrer, sub_803E16C (probable), is a link copy dispatcher that reaches this handler
     through a table. The readable C types r7 as LinkState.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

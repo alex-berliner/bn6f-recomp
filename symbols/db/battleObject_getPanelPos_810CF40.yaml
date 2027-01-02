@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/dat31.c, installed by recomp 21a582d5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_810CF40(' -- cport/src/game
   result: 21a582d5
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: The function only loads the PanelX and PanelY byte fields of the object in r5 and returns them in r0 and
     r1, with no other work.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is referenced from off_810CFEC, a table that has no description, so the caller context is thin, but
     the read-only panel lookup is clear from the code itself.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CF40|battleObject_getPanelPos_810CF40' bn6f |
     grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat31.s'
@@ -47,7 +47,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 1
-readable_c: cport/src/game/dat31.c
+readable_c: cport/src/game/battle/enemies/champy_ai.c
 open_questions:
 - Which routines in off_810CFEC consume the returned panel coordinates.
 sources:

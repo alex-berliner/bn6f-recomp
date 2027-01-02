@@ -24,13 +24,13 @@ evidence:
     PanelX) * object_getEnemyDirection is tested with bgt. The fallback sets r0 = 6, keeps it when Alliance
     is 0, and otherwise sets r0 = 1. The caller is ai_chargeTargetPanelAttack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is byte 0x12 of TargetObjectPtr and r1 is own PanelY, and both go to object_isValidPanel.
     They are restored after the call.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB886' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,12 +38,12 @@ evidence:
   detail: (targetX - PanelX) times the enemy direction must be greater than 0 to keep targetX. Otherwise
     r0 is 6, replaced by 1 when Alliance is nonzero.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only listed caller is ai_chargeTargetPanelAttack, which aims at a target panel while charging.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

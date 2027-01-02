@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-120932);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c
     sub_8123D98
 - method: difftest
@@ -60,7 +60,7 @@ evidence:
   detail: battleObject_refreshSlotForStatusIndex_8123D70 calls this routine and picks its inputs from
     a status-based index, which fits a slot refresh driven by battle status.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123D98|battle_refreshSpawnSlot_8123D98'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -69,13 +69,13 @@ evidence:
   detail: The slot byte is split into a tier nibble and a kind nibble. The tier is decremented, and when
     it was 1 the slot is refilled through battleObject_advanceAnimTableBy0xFF_8120CC8 and stored back.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battleObject_queueOamFromTableRow_811FAF4 queues the sprite entry for the slot's kind. The refill
     step uses the animation table lookup, so the slot is tied to battle object sprites.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33.c
@@ -97,7 +97,7 @@ changes:
   what: rename sub_8123D98 -> battle_refreshSpawnSlot_8123D98
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/chip_folder_menu.c
 coverage:
 - battles1
 - battles2
@@ -155,19 +155,19 @@ signature:
   - 'contract (lifter, refined): may read r0 r1 r2 r3 r4 r5 r6; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1 r2 r3 r4 r5 r6'
   - 'r0: captures: 9 calls, int 0x0'
-  - 'r0: readable: refresh_spawn_slot(u32 page) in cport/src/game/asm33.c'
+  - 'r0: readable: refresh_spawn_slot(u32 page) in cport/src/game/menu/chip_folder_menu.c'
   - 'r1: captures: 9 calls, int 0x4f'
-  - 'r1: readable: refresh_spawn_slot(u32 offset) in cport/src/game/asm33.c'
+  - 'r1: readable: refresh_spawn_slot(u32 offset) in cport/src/game/menu/chip_folder_menu.c'
   - 'r2: captures: 9 calls, int 0x20'
-  - 'r2: readable: refresh_spawn_slot(u32 table_idx) in cport/src/game/asm33.c'
+  - 'r2: readable: refresh_spawn_slot(u32 table_idx) in cport/src/game/menu/chip_folder_menu.c'
   - 'r3: captures: 9 calls, int 0x12'
-  - 'r3: readable: refresh_spawn_slot(u32 slot_off) in cport/src/game/asm33.c'
+  - 'r3: readable: refresh_spawn_slot(u32 slot_off) in cport/src/game/menu/chip_folder_menu.c'
   - 'r4: captures: 9 calls, rom byte_81233CC'
-  - 'r4: readable: refresh_spawn_slot(u32 fwd_r3) in cport/src/game/asm33.c'
+  - 'r4: readable: refresh_spawn_slot(u32 fwd_r3) in cport/src/game/menu/chip_folder_menu.c'
   - 'r5: captures: 9 calls, struct sSubmenu'
-  - 'r5: readable: refresh_spawn_slot(u32 base) in cport/src/game/asm33.c'
+  - 'r5: readable: refresh_spawn_slot(u32 base) in cport/src/game/menu/chip_folder_menu.c'
   - 'r6: captures: 9 calls, int 0x40000000'
-  - 'r6: readable: refresh_spawn_slot(u32 fwd_r4) in cport/src/game/asm33.c'
+  - 'r6: readable: refresh_spawn_slot(u32 fwd_r4) in cport/src/game/menu/chip_folder_menu.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

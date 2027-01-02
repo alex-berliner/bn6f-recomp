@@ -25,13 +25,13 @@ evidence:
   detail: 'tst r0, r0 and beq skip to the return. Otherwise mov r1, #8 and str r1, [r0,#8] store a full
     word. The caller sub_810AA90 is described as using it on the object in ExtraVars+4, if there is one.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/heady_part.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The assembly does tst r0, r0 and branches to the return when zero. Otherwise it does mov r1,
     #8 and str r1, [r0,#8], with no other writes.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/heady_part.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC3AE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The caller sub_810AA90 is described as writing 8 at +8 of the object in ExtraVars+4 if there
     is one, which matches this helper.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/heady_part.c
 open_questions:
 - The context does not show what the value 8 at +8 makes the object do.
 sources:

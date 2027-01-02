@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: git log -1 --format=%h -S'Next sub_802667C(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: The routine calls battle_checkFacingOffsets with the table at byte_8026781, then calls sub_80265FE
     with the two results from that check.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80265FE is described as checking a panel against the actor's alliance and setting the result
     to 2 when it hits, so this routine chains a facing search into an alliance check.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802667C|battle_checkFacingPanelAlliance_802667C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/lock_on.c
 open_questions:
 - The table at byte_8026781 is not described, and the alliance check result is only known from the neighbouring
   function's description.

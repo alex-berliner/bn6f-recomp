@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (7 attempt(s), run convert-20261011-003728);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_interaction.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 51' --file inbox_farm_51.c projectObjectToScreen_800362C
 - method: difftest
   date: '2026-10-11'
@@ -68,7 +68,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/overworld/object_interaction.c
 coverage:
 - battle
 - battles1

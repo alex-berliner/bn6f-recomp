@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tomahawkman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B97E4(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -20,13 +20,13 @@ evidence:
     7, followed by sprite_loadAnimationData, sprite_hasShadow, sprite_setAnimation with 0, sprite_setPalette with
     0, and sprite_setFlip using object_getFlip. It finishes by writing CUR_STATE_UPDATE to the state word.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tomahawkman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller t1_0xa_80B97C0 is a per-frame state dispatcher that runs an unnamed handler in its first state.
     This function runs once at setup and then hands the object to the update state.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tomahawkman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B97E4|battleObject_initSpriteOnPanel_80B97E4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -61,7 +61,7 @@ evidence:
   - when: '1'
     then: after(BattleObject(r5).CurState) == 4
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/tomahawkman_chip.c
 open_questions:
 - The sprite category 8 and index 7 are not identified in the context, so the sprite it loads is not known.
 sources:

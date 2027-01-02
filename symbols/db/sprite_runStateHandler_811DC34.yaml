@@ -31,13 +31,13 @@ evidence:
     with lr set calls the entry. off_811DC48 holds sub_811DC54, sprite_updateIfFlagSet and sub_811DC80, in that
     order.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/event_scene_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at [r5,#8], uses it unscaled as a byte offset into off_811DC48, and calls
     the loaded address.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/event_scene_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811DC34' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: The table holds sub_811DC54, sprite_updateIfFlagSet and sub_811DC80 in that order, so they match states
     0, 4 and 8.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/event_scene_sprites.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

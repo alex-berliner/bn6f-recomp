@@ -43,13 +43,13 @@ evidence:
     below [r5,#0x34]. The loop adds halfwords at offsets 0 to 0x3A. cmp r1,r2 with beq goes to t3_setStateAndFadeScreen,
     and the fall-through calls npc_eventShowDialogState24. The only listed caller is link_syncStateTickMatchRecord_8130C98.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly does ldrh from [r0,#8], strh to unk_202527C at the offset in [r5,#0x3c], adds 2,
     and returns early while the count is below [r5,#0x34].
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131824' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -58,12 +58,12 @@ evidence:
     beq leads to t3_setStateAndFadeScreen, and the fall through calls npc_eventShowDialogState24. The
     readable C agrees.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only listed caller is a per-frame link state tick, which supports the link_ prefix.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

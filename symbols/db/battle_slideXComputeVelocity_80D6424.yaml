@@ -24,7 +24,7 @@ evidence:
   detail: The assembly computes r2 = PanelX minus r0. If r2 is negative the code keeps r1 as speed, otherwise
     it negates speed. That gives the velocity sign the C describes.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6424' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -33,14 +33,14 @@ evidence:
     16.16 fixed point. The product is divided by speed with svc 6. The quotient goes to r1 and the velocity
     to r0, which matches the C.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The summary says the distance is 'spread over a given number of frames', but the speed is an
     input and the frame count is an output. The name still fits, since the function plans a move toward
     a column.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 open_questions:
 - The meaning of the r0 and r1 inputs is inferred, and the divisor's exact role is not confirmed by the
   context.

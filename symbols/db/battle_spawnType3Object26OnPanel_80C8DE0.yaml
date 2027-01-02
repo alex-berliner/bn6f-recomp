@@ -19,7 +19,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80C8DE0(' -- cport/src/game
   result: 6acee8792
 - method: caller-analysis
@@ -27,7 +27,7 @@ evidence:
   detail: object_checkBreakPanelAtPanel calls it when a panel has the break or hole flag, and battle_scanAdjacentPanels
     calls it for adjacent panels with flag 0x10, so it reacts to panel state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8DE0|battleObject_spawnPanelChildFromParent_80C8DE0'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
@@ -36,7 +36,7 @@ evidence:
   detail: It calls object_spawnType3 with object index 0x26, writes panel X, panel Y and element into
     the new object, copies the parent's AllianceAndDirectionFlip, and sets header flag 0x10.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'push {r0-r2,r5} and then pop {r1-r3,r5} carry the three arguments past object_spawnType3 into
@@ -44,13 +44,13 @@ evidence:
     AllianceAndDirectionFlip from r5, and orr #0x10 updates Flags. beq skips all of these when the spawn
     returns 0.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The pushed r0 to r2 are popped into r1 to r3 and stored as PanelX, PanelY and Element of the
     new object. r6 is stored in the damage word.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8DE0' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -58,13 +58,13 @@ evidence:
   detail: AllianceAndDirectionFlip is copied from the r5 object and 0x10 is ORed into the header flags.
     A zero result from object_spawnType3 skips all writes and r0 stays 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The callers are panel based routines: effects on qualifying panels, break panel checks, hits
     on panels ahead and an adjacent panel scan.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -98,7 +98,7 @@ evidence:
   - when: '1'
     then: out(r0) == result(object_spawnType3, 5) or out(r0) == result(object_spawnType3, 0)
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/heatman_attacks.c
 open_questions:
 - The context does not show what object 0x26 does, or what r3 and r4 mean to the spawn.
 sources:

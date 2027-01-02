@@ -28,13 +28,13 @@ evidence:
   detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. battleObject_beastSP_battlerUpdate_80A7E14
     refers to it.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is only push {r4-r7,lr} followed by pop {r4-r7,pc}. No memory other than the stack
     is written and no result is computed.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8006' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The Beast-SP battle object update dispatcher refers to it, which is consistent with the battleObject
     prefix. The context does not show which state selects it.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
 open_questions:
 - The context does not show which slot of the referring dispatcher, if any, holds this routine.
 sources:

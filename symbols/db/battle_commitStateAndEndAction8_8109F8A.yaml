@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp 67f16611e; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_8109F8A(' -- cport/src/game
   result: 67f16611e
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battle_attackTimerExpireExit calls it when the attack step timer runs out and the object leaves
     the attack state, which fits a state commit and an end-of-action cleanup.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109F8A|battle_commitStateAndEndAction8_8109F8A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,8 +27,8 @@ evidence:
   detail: It calls battle_objectStatePendingCommit, then battle_object_onAction8EndClearExtraVars_8109FA2
     with the object pointer from r5, and does nothing else.
   refs:
-  - cport/src/game/asm31_80EBE00.c
-readable_c: cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
+readable_c: cport/src/game/battle/enemies/mettaur_ai.c
 open_questions:
 - The name of action 8 and the exact fields cleared are not visible in this context.
 sources:

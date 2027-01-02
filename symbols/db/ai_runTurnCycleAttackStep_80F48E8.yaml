@@ -41,13 +41,13 @@ evidence:
     increment comes from byte_80F494C indexed by GetPositiveSignedRNG & 0xF. The table has eight 2s and
     eight 1s.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The branch on TurnCounter < 5 leads to ai_startRandomPanelAttack and the increment of ExtraVars+0x10.
     So five such calls happen before the other path runs on the sixth.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F48E8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -55,7 +55,7 @@ evidence:
   detail: The other path tests AttackCounter against 4 and StepCounter against 2 as described. The table
     at byte_80F494C has eight 2s and eight 1s, indexed by the RNG value masked with 0xF.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

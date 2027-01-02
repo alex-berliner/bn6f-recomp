@@ -24,13 +24,13 @@ evidence:
     1; r6 = 10; then bl sub_8004BFC. r3 is pushed and popped around the sign path, so r3 and r8 reach sub_8004BFC
     as the caller gave them. r0 and r5 to r7 are restored on return.'
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When r2 < 0 and r1 < r5, the code stores 0xD at r1, advances r1 by 2 and negates r2 with mvn/eor and add
     1. When r1 >= r5 it skips the digit call.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004B72' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -38,13 +38,13 @@ evidence:
   detail: The table at byte_8004BA0 decodes to the powers of ten from 1000000000 down to 1. r6 = 10 is passed to
     sub_8004BFC, then r4 is set to 1.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C is marked as dead code, so this reading rests on the instructions and not on a run. That 0xD is
     a minus glyph is inferred from the sign test.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
 open_questions:
 - What character halfword 0xD draws is not shown, though its place before a negated value points to a minus sign.
 sources:

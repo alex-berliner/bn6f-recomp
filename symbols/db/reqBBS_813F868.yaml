@@ -35,7 +35,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (6 attempt(s), run convert-20261020-184851);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 120' --file leaves_farm_120.c reqBBS_813F868
 - method: difftest
   date: '2026-10-20'
@@ -71,8 +71,8 @@ evidence:
     fields are dropped from the wrappers'' result structs (a field still read would fail to compile). Host object
     code (gcc -O1, the difftest''s flags) is identical before and after.'
   refs:
-  - cport/src/game/reqBBS.c
-  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
+  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/menu/request_bbs_menu.c
 - method: difftest
   date: '2026-12-06'
   detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
@@ -94,13 +94,13 @@ evidence:
     r0,#8; bl chatbox_mask_eFlags2009F38; beq loc_813F8A8 skips the state change and SetScreenFade when the masked
     flag is clear. loc_813F8A8 calls reqBBS_813F8F0, then mov r0,#0 and returns.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly compares byte +6 with 0x40, adds 8, stores it, stores it shifted right by 4 at +4, and writes
     0x1B to +9. All three writes are skipped once the byte is 0x40 or more.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813F868' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
@@ -108,13 +108,13 @@ evidence:
   detail: beq skips the transition block when chatbox_mask_eFlags2009F38(8) gives zero. When it is set, the block
     makes the stated calls and writes, then both paths call reqBBS_813F8F0 and set r0 to 0.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: reqBBS_subsystemCotnrol dispatches the Request BBS subsystems and refers to this function. reqBBS_813F8F0
     is described as a per-frame draw routine.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -180,7 +180,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 coverage:
 - beastsp
 - maps

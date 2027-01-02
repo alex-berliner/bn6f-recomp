@@ -37,7 +37,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (3 attempt(s), run convert-20261009-004629);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 7' --file leaves_farm_7.c sub_813399C
 - method: difftest
   date: '2026-10-09'
@@ -70,13 +70,13 @@ evidence:
   detail: The routine reads the byte at [r5+2], looks up a handler in a two-entry table, and calls it. Both table
     entries point to petNavi_perFrameUpdate_81339BC, so the selector has no effect on which function runs.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: After the table call it tail-calls menu_drawSubmenuBox_8134490, and it is called from battleObject_dispatchUpdateByState_8133200,
     a per-frame state dispatcher.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813399C|petNavi_updateAndDrawSubmenuBox_813399C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -118,7 +118,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_menu.c
 coverage:
 - battles1
 - maps

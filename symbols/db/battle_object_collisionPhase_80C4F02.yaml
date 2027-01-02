@@ -50,7 +50,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261010-223922);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/shot_hits.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 38' --file inbox_farm_38.c battle_object_collisionPhase_80C4F02
 - method: difftest
   date: '2026-10-10'
@@ -96,7 +96,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/shot_hits.c
 coverage:
 - battle
 - battles1
@@ -149,7 +149,7 @@ signature:
   - 'liveness: r5 r8, but through a callee it could not narrow'
   - 'r4: captures: 40 calls, int 0x9'
   - 'r5: captures: 40 calls, struct eT3BattleObject0, eT3BattleObject1, eT3BattleObject2'
-  - 'r5: readable: process_collision_phase(u32 obj) in cport/src/game/asm31.c'
+  - 'r5: readable: process_collision_phase(u32 obj) in cport/src/game/battle/objects/shot_hits.c'
   - 'r7: captures: 40 calls, int 0x203cfd0, 0x203d0a8, 0x203d180, 0x80c4c78'
   - 'r8: captures: 40 calls, struct eCollisionData0, eCollisionData1, eCollisionData2, eCollisionData4'
   - 'model minimax/MiniMax-M3: Dropped r4 (collision subsystem handle saved across callees), r7 (output slot for

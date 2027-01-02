@@ -18,7 +18,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223249);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c sub_8047D84
 - method: difftest
   date: '2026-10-11'
@@ -52,14 +52,14 @@ evidence:
     them, multiplies by 8 (the cell entry size), and adds the base of the cell table at byte_2019A00. The result
     is a pointer into that table.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Callers include the per-frame HP and shield bar step (sub_811794C), a table offset helper (sub_8117998),
     and a battle state dispatcher (dispatchStateHandler_81179AE). These are battle-frame routines that need the
     currently highlighted cell.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047D84|battle_getCursorCellAddress_8047D84' bn6f
     | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
@@ -84,7 +84,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/shop.c
 coverage:
 - battles1
 - battles2

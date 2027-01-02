@@ -22,19 +22,19 @@ evidence:
   date: '2026-12-22'
   detail: The whole body is push {lr}; pop {pc}.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_lists.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The whole body is push {lr} followed by pop {pc}.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_lists.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80049F8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: No callers or callees are found, and the readable C marks it unused.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_lists.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

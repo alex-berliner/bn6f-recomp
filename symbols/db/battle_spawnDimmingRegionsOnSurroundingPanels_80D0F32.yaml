@@ -31,7 +31,7 @@ evidence:
     (0, 0). Before the bl: r2 = byte Element, r3 = 0, r4 = 0x0A050301, r6 = word at oBattleObject_DamageAndStaminaDamageCounterDisabler,
     r7 = 0x1201, and r5 is still the object. The function has no compare on the panel coordinates.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: The loop runs r6 from 0 to 7 and reads signed (dx, dy) pairs from byte_80D0F74. The pairs are
@@ -39,13 +39,13 @@ evidence:
     the damage word and the fixed values, then calls object_spawnDimmingCollisionRegion. There is no range
     test on the panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The loop runs 8 times over the offset pairs at byte_80D0F74, which are every (dx, dy) in -1..1
     except (0,0). Each pair is added to PanelX and PanelY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0F32' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -53,7 +53,7 @@ evidence:
   detail: Before each call r2 is Element, r3 is 0, r4 is 0x0A050301, r6 is DamageAndStaminaDamageCounterDisabler
     and r7 is 0x1201. The loop counter is saved around the call.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 open_questions:
 - The context does not show what the fixed values 0x0A050301 and 0x1201 encode.
 sources:

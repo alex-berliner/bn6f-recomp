@@ -22,7 +22,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053938);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/candle_and_cube.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file
     inbox_farm_old_5.c battleObject_respawn_80D84DE
 - method: difftest
@@ -64,7 +64,7 @@ changes:
   what: rename sub_80D84DE -> battleObject_respawn_80D84DE
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/candle_and_cube.c
 coverage:
 - battlesweep
 - story5

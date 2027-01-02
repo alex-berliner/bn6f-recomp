@@ -19,7 +19,7 @@ evidence:
   detail: 'The assembly loads r0=0, r1=7 and r2=0x8b, then calls SetCurPETNaviStatsByte. The C enum gives the same
     values: REFLECT_STAT_FIELD = 7 and REFLECT_STAT_VALUE = 0x8B.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Reflect' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -28,18 +28,18 @@ evidence:
     third is the value. That supports reading offset 7 and value 0x8B this way, though the callee's parameter names
     are not given.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The link to the Reflect effect is not shown by this code. It rests on the program name and the comment
     that 0x8B 'grants Reflect', so the 'probably the reflect effect' part stays a hypothesis.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: applyNavicustPrograms_813C684 is the only caller and dispatches to this handler for active programs.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

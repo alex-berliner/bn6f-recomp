@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (3 attempt(s), run convert-20261010-235203);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 45' --file inbox_farm_45.c ow_spawnObjectFromConfig_80A9B9C
 - method: difftest
   date: '2026-10-11'
@@ -72,7 +72,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_explosions.c
 coverage:
 - battles2
 - maps
@@ -115,9 +115,9 @@ signature:
   - 'contract (lifter, refined): may read r5 r7; result none'
   - 'liveness: r5 r7, but through a callee it could not narrow'
   - 'r5: captures: 14 calls, struct eOverworldMapObject4, eOverworldMapObject5'
-  - 'r5: readable: spawn_ow_object(u32 obj) in cport/src/game/asm29.c'
+  - 'r5: readable: spawn_ow_object(u32 obj) in cport/src/game/overworld/map_objects_explosions.c'
   - 'r7: captures: 14 calls, rom byte_80A9AA0, byte_80A9AA0+0x10'
-  - 'r7: readable: spawn_ow_object(u32 cfg) in cport/src/game/asm29.c'
+  - 'r7: readable: spawn_ow_object(u32 cfg) in cport/src/game/overworld/map_objects_explosions.c'
   - 'model minimax/MiniMax-M3: Upper and lower bounds match exactly; both are read by own code.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

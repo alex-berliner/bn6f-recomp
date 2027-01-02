@@ -28,7 +28,7 @@ evidence:
   detail: The alliance byte selects column 1 or 6 for the first pass and column 2 or 5 for the fallback.
     Alliance 0 uses the lower column and other alliances use the higher one.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5518' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,20 +37,20 @@ evidence:
     after row 3. Only the rows 1 and 3 are checked, so the C comment about corner panels is a guess that
     the code does not confirm.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The fallback column is only checked when the first column gave no candidates. The random index
     comes from GetPositiveSignedRNG and SWI 6, and the result is unpacked into a row from the high nibble
     and a column from the low three bits.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: object_checkPanelParameters and GetPositiveSignedRNG are confirmed callees whose descriptions
     match how they are used here.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 open_questions:
 - The meaning of the two columns per alliance (for example which side is the primary target column) and
   the panel flags tested are not confirmed from this code alone.

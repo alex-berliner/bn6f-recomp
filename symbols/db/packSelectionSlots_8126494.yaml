@@ -23,7 +23,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (4 attempt(s), run convert-20261011-003727);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 50' --file inbox_farm_50.c packSelectionSlots_8126494
 - method: difftest
   date: '2026-10-11'
@@ -68,7 +68,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/library_menu.c
 coverage:
 - maps
 - story2
@@ -103,11 +103,11 @@ signature:
   - 'contract (lifter, refined): may read r0 r1 r2; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1 r2'
   - 'r0: captures: 40 calls, int 0x0'
-  - 'r0: readable: fill_chip_slots(u32 chipIndex) in cport/src/game/asm33_81263D0.c'
+  - 'r0: readable: fill_chip_slots(u32 chipIndex) in cport/src/game/menu/library_menu.c'
   - 'r1: captures: 40 calls, ram unk_201DC20'
-  - 'r1: readable: fill_chip_slots(u32 baseAddr) in cport/src/game/asm33_81263D0.c'
+  - 'r1: readable: fill_chip_slots(u32 baseAddr) in cport/src/game/menu/library_menu.c'
   - 'r2: captures: 40 calls, ram byte_2017A00'
-  - 'r2: readable: fill_chip_slots(u32 slotAddr) in cport/src/game/asm33_81263D0.c'
+  - 'r2: readable: fill_chip_slots(u32 slotAddr) in cport/src/game/menu/library_menu.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

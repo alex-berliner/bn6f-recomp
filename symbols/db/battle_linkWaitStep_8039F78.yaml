@@ -49,14 +49,14 @@ evidence:
     calls chatbox_dispatchNetworkScript_803BB2C and stores 0x4C at [r5,#1]. loc_8039FE6 is reached by
     all paths.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: After t4_dispatchWaitStep, a test of flag 0x10 branches to loc_8039FBA. That path calls clearStatusBits(0x100),
     three reset routines, SetScreenFade, musicGameState_8000784 and PlaySoundEffect, then stores 0x3C
     at r5+1.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F78' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -64,13 +64,13 @@ evidence:
   detail: Otherwise a nonzero wait result leads to sub_803A25C, the sound, and a script chosen by flags
     0x80 and 0x20, then 0x4C is stored at r5+1. A zero result skips straight to loc_8039FE6.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: sub_80399CE dispatches sub-state handlers by the byte at r5+1, which fits this function writing
     that byte as the next step.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 open_questions:
 - What the status flags 0x10, 0x80 and 0x20 and a nonzero wait step result stand for is not shown.
 sources:

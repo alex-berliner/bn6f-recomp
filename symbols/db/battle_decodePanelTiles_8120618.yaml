@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261012-162938);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout
     fixes, qwen'' --file inbox_farm_m_qwen.c sub_8120618'
 - method: difftest
@@ -56,7 +56,7 @@ evidence:
   detail: Its callers are battle_renderChipPackScreenTilemap and battleObject_drawFolderEditScreenGfx_8134310,
     which both render tilemap sections, and menuCopyBackgroundTiles_804A7C0, which copies background tiles.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8120618|battle_decodePanelTiles_8120618'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 4 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm34.s, bn6f/asm/asm36.s'
@@ -66,7 +66,7 @@ evidence:
     at +0x1C, clamps the value at +0x14 to 99, and divides by 10 with SVC 6 to get tens and ones tile
     offsets. It writes two packed words per entry.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32_811CAEC.c
@@ -84,7 +84,7 @@ changes:
   what: rename sub_8120618 -> battle_decodePanelTiles_8120618
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/menu/chip_folder_data.c
 coverage:
 - battles1
 - battles2
@@ -128,15 +128,15 @@ signature:
   - 'contract (lifter, refined): may read r0 r1 r2 r3 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1 r2 r3 r5'
   - 'r0: captures: 40 calls, int 0x0'
-  - 'r0: readable: decode_panels(u32 first) in cport/src/game/asm32_811CAEC.c'
+  - 'r0: readable: decode_panels(u32 first) in cport/src/game/menu/chip_folder_data.c'
   - 'r1: captures: 40 calls, ram unk_202A3E0'
-  - 'r1: readable: decode_panels(u32 table_base) in cport/src/game/asm32_811CAEC.c'
+  - 'r1: readable: decode_panels(u32 table_base) in cport/src/game/menu/chip_folder_data.c'
   - 'r2: captures: 40 calls, field eAIData7+0x20'
-  - 'r2: readable: decode_panels(u32 dst) in cport/src/game/asm32_811CAEC.c'
+  - 'r2: readable: decode_panels(u32 dst) in cport/src/game/menu/chip_folder_data.c'
   - 'r3: captures: 40 calls, int 0xb200'
-  - 'r3: readable: decode_panels(u32 src_base) in cport/src/game/asm32_811CAEC.c'
+  - 'r3: readable: decode_panels(u32 src_base) in cport/src/game/menu/chip_folder_data.c'
   - 'r5: captures: 40 calls, int 0x7'
-  - 'r5: readable: decode_panels(u32 count) in cport/src/game/asm32_811CAEC.c'
+  - 'r5: readable: decode_panels(u32 count) in cport/src/game/menu/chip_folder_data.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

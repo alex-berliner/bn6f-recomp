@@ -26,13 +26,13 @@ evidence:
     by 8 after each mismatch of [r2] with r7. loc_30061C2 sets r0 = [r2,#4] and r3 = 0. loc_30061BE sets
     r0 = 1. The only listed caller is sprite_ensureGfxResident.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/sprite_projection.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop counts r1 down from dword_20093A8, steps r2 by 8 and compares the word at [r2] with
     r7. A match loads [r2,#4] into r0 and clears r3, and running out of entries sets r0 to 1.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/sprite_projection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_30061A8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The only listed caller is sprite_ensureGfxResident (confirmed), which supports the sprite prefix.
     The context does not show what the key or value stand for.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/sprite_projection.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

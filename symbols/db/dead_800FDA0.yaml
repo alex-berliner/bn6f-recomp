@@ -23,20 +23,20 @@ evidence:
     4 is the mask that gets ORed in, so it is bit 2, not bit 4. No callers or referrers are listed, and the C comment
     says the coverage list marks it unused.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'bl battle_findPlayer gets r0 unchanged from entry. add r5, r0, #0 sets the zero flag, and beq skips to
     the return when the result is NULL. Otherwise mov r0, #4 and bl SetAIData_Unk_44_Flag run with r5 holding the
     found object. r1 is saved across the first call and r5 is restored on return.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: 'The result of battle_findPlayer is moved to r5 with add r5, r0, #0, which sets the flags. pop {r1} leaves
     them unchanged, so beq skips the rest when the result is NULL.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dead_800FDA0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: Otherwise r0 is set to 4 and SetAIData_Unk_44_Flag is called with the object in r5. That function ORs
     flag bits into the object's AI flags. No callers or referrers are found.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

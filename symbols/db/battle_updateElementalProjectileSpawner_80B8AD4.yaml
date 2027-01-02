@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/plane_and_blizzard.c
   reproduce: git log -1 --format=%h -S'Next sub_80B8AD4(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -29,21 +29,21 @@ evidence:
     alliance, and clears flag 0x02 again if the search returns 0. It then dispatches through a phase table indexed
     by CurPhase.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/plane_and_blizzard.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: 'The phase table holds two entries: battle_spawnElementalProjectileForward and battle_timerExpireKillSelfAndRelated.
     Those callees describe firing an elemental hitbox and expiring the object on timer, which matches the ''spawn
     or expire'' per-frame role.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/plane_and_blizzard.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: t1_0x4_80B8A18 is a per-frame state dispatcher that runs the handler for an object's current state, and
     battle_mirroredObjectInitSprite_80B8A3C sets up a related battle object. Both fit an object that is ticked every
     frame.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/plane_and_blizzard.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B8AD4|battle_updateElementalProjectileSpawner_80B8AD4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -71,7 +71,7 @@ evidence:
   - when: result(battle_findPlayerByAlliance_800EB6C, 0) != 0 and BattleObject(r5).CurPhase == 0
     then: after(BattleObject(r5).Flags) & 2 == 2
     round: 3
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/plane_and_blizzard.c
 open_questions:
 - The exact meaning of header flag 0x02 is not established here. It may mark the object as active or as tied to
   a living player.

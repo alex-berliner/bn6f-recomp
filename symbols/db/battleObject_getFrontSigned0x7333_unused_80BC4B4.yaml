@@ -25,13 +25,13 @@ evidence:
     svc 6, mov r2,r0 keeps 0x7333. After bl object_getFrontDirection, mul r0,r2 leaves the signed value
     in r0. No callers were found, and the C file notes that symbols/coverage-exclude.tsv marks it unused.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/heady_part.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first svc 6 divides byte_810AA3C[i] shifted left by 16 by byte_810AA54[i]. r0 is then overwritten
     with 0x1B shifted left by 16 before any use.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/heady_part.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC4B4' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,12 +39,12 @@ evidence:
   detail: The second svc 6 divides 0x1B0000 by 0x3C, giving 0x7333. This is kept in r2 and multiplied
     by the result of object_getFrontDirection.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/heady_part.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: No callers or referrers are found, and the C comment says the routine is marked unused.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/heady_part.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

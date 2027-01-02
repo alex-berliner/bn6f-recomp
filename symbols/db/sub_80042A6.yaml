@@ -28,14 +28,14 @@ evidence:
   detail: 'mov r1, r3; add r1, #0x90; str r2, [r1,#0x24] with r2 = 0 stores zero at r3+0xB4. add r3, #0xd8; add
     r0, #1; cmp r0, #0x20; blt sub_80042A6 loops back to the function start.'
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_lists.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: r1 = r3+0x90 and str r2,[r1,#0x24] with r2=0 stores zero at r3+0xB4. add r3,#0xd8; add r0,#1; cmp r0,#0x20;
     blt sub_80042A6 loops back to the entry. The C rewrite calls these battle-object slots, and a literal for eT3BattleObject0
     follows the function. The code itself takes the base address in r3.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_lists.c
 open_questions:
 - No callers are shown, so which array r3 points into and what the word at +0xB4 holds are not shown.
 sources:

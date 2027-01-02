@@ -18,7 +18,7 @@ evidence:
   detail: battle_aiMettaurBeginPanelChoose_810A0D4 installs this routine as the Mettaur panel choose callback,
     so it is the panel selection step for that AI.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A254|battle_findAcceptablePanelInColumn_810A254'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,7 +28,7 @@ evidence:
     the object's panel Y, looks up a parameter entry, and returns the first panel that object_checkPanelParameters
     accepts. It returns zero coordinates if the list runs out.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

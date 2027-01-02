@@ -35,13 +35,13 @@ evidence:
     and beq leaves the loop when object_isValidPanel returns 0. ai_spawnType6aPanelStrike gets r2 = the
     InitFlag byte, r6 = the Damage word, r3 = 0x09000000 and r4 = 0x09054200 ORed with (step-1)*5.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r4 counts from 1 to 6. Each X is the front direction times r4 plus PanelX, and Y is PanelY.
     A zero from object_isValidPanel branches straight to the exit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8E48' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
   detail: Each valid panel calls ai_spawnType6aPanelStrike with r6 loaded from the attack vars Damage
     field and r2 from the byte at InitFlag. r4 carries a packed word whose low byte is (step-1)*5.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

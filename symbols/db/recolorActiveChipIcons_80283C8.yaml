@@ -25,7 +25,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c
     sub_80283C8
 - method: difftest
@@ -61,7 +61,7 @@ evidence:
     the chip grid, and bg_ReloadTileBlock3Screen_80283B0 runs it as a companion setup step. Both fit a
     custom screen refresh.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80283C8|recolorActiveChipIcons_80283C8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -71,7 +71,7 @@ evidence:
     picks one of three palette values, and writes that palette into the top bits of four OBJ attribute
     halfwords per icon.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0.c
@@ -89,7 +89,7 @@ changes:
   what: rename sub_80283C8 -> recolorActiveChipIcons_80283C8
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen_graphics.c
 coverage:
 - battle
 - battles1

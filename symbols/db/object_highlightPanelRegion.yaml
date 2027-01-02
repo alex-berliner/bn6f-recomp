@@ -20,13 +20,13 @@ evidence:
     by the multiplier and each dy byte is added to the panel y. object_highlightPanel is called for each pair until
     the 0x7F terminator.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Many callers (battle_phasePanelHighlight_80CC260, object_highlightOwnPanel, battle_crackPanelAttackPhase
     and others) use it to highlight panels, which fits a region highlight helper.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_highlightPanelRegion' bn6f | grep -v '// symdb:'
   result: '49 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 - method: runtime
@@ -58,7 +58,7 @@ evidence:
   - when: '1'
     then: arg(object_getFlipDirection, 0) == (r3 & 0xFF) and arg(object_getFlipDirection, 1) == (r3 >> 8)
     round: 2
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/panels.c
 open_questions:
 - The contents of the offset lists and which shape numbers the game uses are not shown in this context.
 sources:

@@ -11,16 +11,16 @@ evidence:
     It sets the flag, checks TextScriptState_04, calls the request routine with the byte at offset 2, sets TextScriptState_04
     to 1, and returns 0.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The caller is chatbox_FB_special, the same 0xFB dispatcher that calls its two siblings, so it is one of
     a group of script actions with the same one-time pattern.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80425C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_actions.c
 open_questions:
 - The difference between subsystem_launchReqBBS and subsystem_launchBBS is not described in the context, so it is
   unclear why the game has both.

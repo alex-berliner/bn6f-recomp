@@ -37,19 +37,19 @@ evidence:
     a coordinate table from the byte at +0x07, adds random offsets from GetPositiveSignedRNG, and calls SpawnOverworldMapObject
     with object ID 0x140000.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: A second countdown at +0x28 reloads from +0x06, and when that reload is non-zero the function calls PlaySoundEffect
     with the bomb hit sound ID. This matches the existing summary of puffs and explosion sound.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is reached through battle_dispatchState4Handler_80A4A98, which dispatches the per-frame handler for
     state 4, and battle_objectEnterState4LatchTilePos_80A4AB8 sets that state, so it runs as an object state handler.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A4ACC|ow_explosionSpawnerTick_80A4ACC' bn6f | grep
     -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'

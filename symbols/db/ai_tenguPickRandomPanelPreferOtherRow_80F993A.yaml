@@ -25,17 +25,17 @@ evidence:
   date: '2026-12-16'
   detail: The first search excludes the current row at offset 0x13. The fallback excludes only the current panel.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: assembly-reading
   date: '2026-12-16'
   detail: The RNG remainder selects a candidate. If both searches fail, the function returns the current coordinates.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-16'
   detail: ai_tenguStartPanelAttack references this function as a panel selection callback.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F993A|ai_tenguPickRandomPanelPreferOtherRow_80F993A'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'

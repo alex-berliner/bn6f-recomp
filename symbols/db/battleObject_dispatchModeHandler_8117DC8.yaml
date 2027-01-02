@@ -19,7 +19,7 @@ evidence:
   detail: Written by opencode/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-122412);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file inbox_farm_99.c sub_8117DC8
 - method: difftest
   date: '2026-10-12'
@@ -52,14 +52,14 @@ evidence:
   detail: The routine reads the mode byte at [r5+5], shifts it by 2, loads a handler address from a jump table,
     and calls it with a tail-style return. This is a plain table dispatch keyed on the object's mode.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battleObject_initDmgNumberCounter_8117D4C dispatches into the per-mode update handler after setting up
     the object, and objectStateDispatcher_8117D2C dispatches per-state handlers in the same way. Both are battle
     object dispatchers, which matches the name.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117DC8|battleObject_dispatchModeHandler_8117DC8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
@@ -84,7 +84,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/list_cursor_sprites.c
 coverage:
 - maps
 - menus3
@@ -114,7 +114,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, ram eStructArr2008450, eStructArr2008450+0x58'
-  - 'r5: readable: call_mode_handler(u32 object_ptr) in cport/src/game/asm32.c'
+  - 'r5: readable: call_mode_handler(u32 object_ptr) in cport/src/game/menu/list_cursor_sprites.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

@@ -21,7 +21,7 @@ evidence:
   detail: 'The assembly loads Param3 into r0, stores r0 plus 1 back into Param3, then runs cmp r0, #2. The old value
     is what the comparison tests, so the flags reflect whether the old count was 2.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/honey_bomber_bees.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D200C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,13 +29,13 @@ evidence:
   detail: 'The readable C matches the assembly: it saves the previous Param3 value, writes previous plus 1, and
     sets flags from previous minus 2.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/honey_bomber_bees.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_stepRedirectTowardTargetPanel is confirmed and redirects movement once the step reaches a target
     column. A step counter tested against 2 fits that use, though the context does not show the caller's branch.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/honey_bomber_bees.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

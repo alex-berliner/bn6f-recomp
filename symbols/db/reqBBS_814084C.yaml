@@ -15,7 +15,7 @@ evidence:
   detail: reqBBS_81407D8 calls it with the query byte from eReqBBSGui+0xF and treats a nonzero result as permission
     to continue advancing the request.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_814084C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
@@ -24,7 +24,7 @@ evidence:
     returns 1 if the flag is set and 0 if it is clear. It is the same pattern as reqBBS_dead_8140830 with a different
     offset.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -49,7 +49,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - The flag numbers behind the 0x18 base and the query value passed from the GUI state are not described in the context.
 sources:

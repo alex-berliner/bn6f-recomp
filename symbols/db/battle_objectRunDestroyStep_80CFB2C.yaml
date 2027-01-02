@@ -55,7 +55,7 @@ evidence:
     runs: 0 returns at once, 1 finishes, and any other value first spawns effect 0x14. loc_80CFBB6 clears
     bit 0x02 of the header flags and stores CUR_STATE_DESTROY in the state word.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The function starts with object_clearCollisionRegion, object_removePanelReserve on FuturePanelX/Y,
@@ -65,7 +65,7 @@ evidence:
     battle_buildSpawnAttrsFromObject with r0=4 or battle_objectDestroyBlinkStep. Result 0 returns, 1 skips
     to loc_80CFBB6, and any other value spawns an effect with r4=0x14.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: It first calls object_clearCollisionRegion, object_removePanelReserve on FuturePanelX/Y, battle_dispatchDestroyEvents_802EF5C
@@ -75,13 +75,13 @@ evidence:
     finish. Any other result first spawns an effect with Z+0xC0000 and r4=0x14. loc_80CFBB6 clears bit
     2 of Flags and stores CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The first calls clear the collision region, the reservation at FuturePanelX and Y, and the battle
     list entry, after a destroy event dispatch.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFB2C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -89,13 +89,13 @@ evidence:
   detail: With bit 0x8000 clear it calls battle_spawnType4Object38 twice with jittered coordinates, spawn_t1_0x0_EffectObject
     once, and plays the sound at ExtraVars+4.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: A blink result of 0 returns early. All other paths reach loc_80CFBB6, which clears header flag
     0x02 and stores CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

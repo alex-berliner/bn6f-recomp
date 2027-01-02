@@ -24,7 +24,7 @@ evidence:
   date: '2026-12-19'
   detail: The assembly is only `mov pc, lr`, and the readable C body is empty, so the routine has no effect.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_70' bn6f | grep -v '// symdb:'
   result: '15 lines in 1 files: bn6f/maps/Comps1/loader.s'
 - method: caller-analysis
@@ -33,7 +33,7 @@ evidence:
     table. The neighbour context does not confirm that nullsub_70 is one of those table entries, so that use is
     likely but not shown.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

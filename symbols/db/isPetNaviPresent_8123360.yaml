@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/navi_stat_refresh.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_8123360
 - method: difftest
@@ -59,7 +59,7 @@ evidence:
   detail: ow_renderMapNameHudGfx and pet_menuScreenTick_8126FF0 both call it while drawing or ticking
     PET and overworld HUD screens, which fits a presence check for the PET navi.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/navi_stat_refresh.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123360|isPetNaviPresent_8123360' bn6f
     | grep -v '// symdb:'
   result: '11 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s'
@@ -69,7 +69,7 @@ evidence:
     It returns TRUE directly for map groups 0x80 and up, and otherwise returns the state of the active
     flag.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/navi_stat_refresh.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33.c
@@ -87,7 +87,7 @@ changes:
   what: rename sub_8123360 -> isPetNaviPresent_8123360
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/navi_stat_refresh.c
 coverage:
 - battles1
 - battles2

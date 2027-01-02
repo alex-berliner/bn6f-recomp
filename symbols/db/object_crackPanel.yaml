@@ -15,27 +15,27 @@ evidence:
   detail: The function looks up the panel with object_getPanelDataOffset and returns 0 if no panel is found. It
     also returns 0 unless the solid flag 0x10 is set on the panel.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: If the cracked flag 0x40 is not yet set, the code sets it, clears the 0x3F0F mask, adds 3 to the flags,
     and stores type 3. It then calls PlaySoundEffect with 0x97 and returns 1.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: If the cracked flag is already set, the code returns 0 when any occupied bits from 0x0F880080 are present.
     Otherwise it clears the 0x3F5F mask, adds 1, stores type 1 (broken), plays the same sound, and returns 1. So
     the name covers the crack step, but the same function also breaks panels.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Eight battle routines call this function. They include a projectile landing phase, a bomb flight phase,
     a collision phase, and a destructor. Those callers use it when a battle object lands or dies on a panel, which
     fits a crack or break effect from attacks.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_crackPanel' bn6f | grep -v '// symdb:'
   result: '26 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 - method: runtime
@@ -76,7 +76,7 @@ evidence:
   - when: out(r0) == 1 and PanelData(result(object_getPanelDataOffset, 0)).Type == 3
     then: after(PanelData(result(object_getPanelDataOffset, 0)).Type) == 1
     round: 2
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/panels.c
 open_questions:
 - The meaning of the occupied bits in 0x0F880080 is not given in this context. It is not clear which object states
   block a break.

@@ -38,7 +38,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261009-042015);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 25' --file leaves_farm_25.c decomp_buildInitRefTable_812AF3C
 - method: difftest
   date: '2026-10-09'
@@ -88,7 +88,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu_sessions.c
 coverage:
 - maps
 - story2

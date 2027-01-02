@@ -29,13 +29,13 @@ evidence:
     still copies once. The caller battle_processChipRangeInHand calls it with the slot index of a card whose ID
     is in 0x190..0x19A.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_status.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The loop sets r1 = r0 + 1, calls sub_8010940, adds 1 to r0 and branches back while r0 < 5. sub_8010940
     copies entry r1 to entry r0, so entries move down one place.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801092C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: The caller battle_processChipRangeInHand (probable) scans the hand card list and calls this with the slot
     index of a matching card. This supports the hand reading.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_status.c
 open_questions:
 - This routine does not clear the last entry after the shift. The context does not show whether anything else does.
 sources:

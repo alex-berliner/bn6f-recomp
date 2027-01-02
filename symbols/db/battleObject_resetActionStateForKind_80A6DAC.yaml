@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
   reproduce: git log -1 --format=%h -S'Next sub_80A6DAC(' -- cport/src/game
   result: fec93fb0e
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: battleObject_runActionSubroutineDispatch_80A6A62 is a per-frame action dispatcher for battle
     objects and refers to this function, so it runs as part of the action step handling for a battle object.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6DAC|battleObject_resetActionStateForKind_80A6DAC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -29,13 +29,13 @@ evidence:
     Only for that kind it calls addToWordAt_80A6E70 with 2, and it returns the flag Z clear when that
     call happened.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The C and assembly both zero the byte at object+5 and the word at object+0x28 before any kind
     check.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6DAC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: caller-analysis
@@ -43,26 +43,26 @@ evidence:
   detail: The C compares kind with 0x24. Only when it matches does it call addToWordAt_80A6E70 with r0
     = 2, and then it returns true. Otherwise it returns false, which matches the assembly branch to loc_80A6DC2.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: addToWordAt_80A6E70 is confirmed as adding an addend to a 32-bit word at base plus offset, so
     the add of 2 fits. The exact word it targets is not shown here.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller battleObject_runActionSubroutineDispatch_80A6A62 is a per-frame action dispatcher,
     which fits a reset routine that runs as part of an action step.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The word at +0x28 is called a counter in the existing summary. The C only shows it as a zeroed
     word, so that label is a guess.
   refs:
-  - cport/src/game/asm29.c
-readable_c: cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
+readable_c: cport/src/game/overworld/map_objects_beast.c
 open_questions:
 - The meaning of kind 0x24 and of the word at +0x28 is not known, so the specific game purpose of the
   reset is unclear.

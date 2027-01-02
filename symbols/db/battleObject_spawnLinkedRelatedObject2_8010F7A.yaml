@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 07c94114; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/chip_effects.c
   reproduce: git log -1 --format=%h -S'Next sub_8010F7A(' -- cport/src/game
   result: 07c94114
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: The function sets r4 to 0, calls object_spawnType55Linked with r5 as the owner, and stores the returned
     pointer at oBattleObject_RelatedObject2Ptr of the object in r5.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/chip_effects.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee object_spawnType55Linked is described as spawning a type 0x55 object linked back to its source
     object. The caller sub_8010DF6 is unnamed, so the caller evidence is weak.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/chip_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010F7A|battleObject_spawnLinkedRelatedObject2_8010F7A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -47,7 +47,7 @@ evidence:
   - when: after(BattleObject(r5).RelatedObject2Ptr) != 0
     then: after(BattleObject(BattleObject(r5).RelatedObject2Ptr).RelatedObject1Ptr) == r5
     round: 1
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/chip_effects.c
 open_questions:
 - What the type-55 object does and what sub_8010DF6 uses the RelatedObject2 link for are not in the context.
 sources:

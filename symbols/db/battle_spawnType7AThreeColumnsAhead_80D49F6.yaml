@@ -27,13 +27,13 @@ evidence:
     #0x10 then builds the column part in r0. ldrb r4 PanelY; lsl #0x18; add r4, r4, r0 packs both into
     r4. push {r1-r3} and pop {r1-r3} keep those arguments across the first call.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly multiplies the result of object_getFrontDirection by 3, adds PanelX, shifts left
     16, and adds it to PanelY shifted left 24 in r4.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D49F6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,13 +41,13 @@ evidence:
   detail: r1-r3 are pushed before the direction call and popped before battle_spawnType7AWithAlliance.
     r0 still holds the shifted column at that call.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The callee's description (status probable) says it spawns battle object type 0x7A and copies
     an existing object's alliance and direction.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 open_questions:
 - The context does not show what the spawned object does, or what r1-r3 and r6 hold.
 sources:

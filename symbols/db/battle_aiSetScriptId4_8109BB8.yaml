@@ -21,13 +21,13 @@ evidence:
   detail: 'mov r0, #4; strb r0, [r6,#oAIState_ScriptId]; pop {pc}. The C header says symbols/coverage-exclude.tsv
     marks it unreachable. ai_dispatchStateHandler refers to it.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is only mov r0, #4, then strb r0 to [r6, #oAIState_ScriptId], between push {lr}
     and pop {pc}.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109BB8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: ai_dispatchStateHandler refers to it and selects handlers by the same ScriptId field. The C
     comment says coverage-exclude.tsv marks it unreachable.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
 open_questions:
 - The context does not show what script id 4 stands for.
 sources:

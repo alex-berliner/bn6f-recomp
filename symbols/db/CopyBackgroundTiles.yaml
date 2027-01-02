@@ -15,7 +15,7 @@ evidence:
     through bx, and then restores r6, r7 and lr before returning. The comment in the code says the arguments are
     passed on in r0 to r5 and r10.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callees list describes iCopyBackgroundTiles as copying a rectangle of tile ids into one 32 by 32 background
@@ -23,7 +23,7 @@ evidence:
     the chip name and damage draw, and the preset tile block draw. These all write text or panel tiles into the
     battle background, so the wrapper is used for battle HUD and panel drawing.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CopyBackgroundTiles' bn6f | grep -v '// symdb:'
   result: '217 lines in 15 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_0.s,
     and 11 more'
@@ -32,7 +32,7 @@ evidence:
   detail: bg_scrollToProjectedPos and eBgCounterDrawStep also call it, which shows that it is also used when the
     background scrolls or when a counter is drawn, not only for battle panels.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -69,7 +69,7 @@ evidence:
   - when: '1'
     then: stores() <= 0x800
     round: 2
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/engine/background.c
 open_questions:
 - The exact meaning of each argument (j, i, block index and tile id table) comes from the tool notes. The game-level
   purpose of each caller is only partly known from its summary.

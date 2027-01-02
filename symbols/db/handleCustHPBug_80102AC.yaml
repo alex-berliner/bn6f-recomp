@@ -11,7 +11,7 @@ evidence:
     of it is set. It then reads the CustHPBug navi stat, which is the bug level. A zero level returns early. The
     level indexes the 8-byte table at byte_80102F8 (values 0x28, 0x1E, 0x14, 0xA, 0x5, 0x3, 0x2 with 0 for no bug).
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_status.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The code finds the player object with battle_findPlayer and returns if the result is null or the object
@@ -19,17 +19,17 @@ evidence:
     and returns if the counter is still lower. When the counter reaches the value, the code calls object_subtractHP
     with 1 and resets the counter to 0.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_status.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_update_8007A44 is the only listed caller and calls this function through the battle update path.
     The caller context does not say how often that path runs, so the turn timing is inferred from the counter and
     table only.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'handleCustHPBug_80102AC' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/object_status.c
 open_questions:
 - The counter uses the AI data field named oAIData_SelfDestructTurnCounter, so the name may come from another behavior.
   It is not known how often battle_update_8007A44 runs this check, so the actual unit of a turn is not confirmed.

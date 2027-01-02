@@ -29,7 +29,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
     sub_81279A8
 - method: difftest
@@ -63,7 +63,7 @@ evidence:
   detail: The only caller, sub_80AA322, is a per-frame update for an overworld NPC bound to a cutscene,
     which picks a mode based on cutscene readiness. That fits a yes or no gate check on story progress.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81279A8|story_checkEventGate_81279A8' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/asm33.s'
@@ -72,7 +72,7 @@ evidence:
   detail: The function walks the story-progress byte table, tests each event flag with TestEventFlag,
     and returns 0 when an unset event has attribute bit 0x80. It returns 1 otherwise.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -90,7 +90,7 @@ changes:
   what: rename sub_81279A8 -> story_checkEventGate_81279A8
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/megaman_status_menu.c
 coverage:
 - maps
 - story1

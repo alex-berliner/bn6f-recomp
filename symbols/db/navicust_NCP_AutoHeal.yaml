@@ -23,13 +23,13 @@ evidence:
     PET navi's NaviStats record. applyNavicustPrograms_813C684 refers to it as one of the handlers in navicust_jt_NCPs,
     which run for active programs.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code passes r0 = 0, r1 = 0x36 and r2 = 1 to SetCurPETNaviStatsByte, a confirmed writer of one byte
     in the current PET navi's stats.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_AutoHeal' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: applyNavicustPrograms_813C684 refers to it as a handler for active NaviCust programs. The healing effect
     of byte 0x36 is not shown here and rests on the program's label.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

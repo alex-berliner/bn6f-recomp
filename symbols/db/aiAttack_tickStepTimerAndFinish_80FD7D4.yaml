@@ -37,7 +37,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-095723);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 6' --file
     inbox_farm_old_6.c sub_80FD7D4
 - method: difftest
@@ -71,7 +71,7 @@ evidence:
   detail: sub_80FD718 dispatches AI attack script steps through AIAttackVars+0x00, so this routine is
     one of the step handlers that drives an attack's timing.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD7D4|aiAttack_tickStepTimerAndFinish_80FD7D4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -81,7 +81,7 @@ evidence:
     above zero. On expiry it calls object_clearFlag(0x40), object_setFlag1(currently-moving bit), and
     writes 0x0C to the hit element field.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -99,7 +99,7 @@ changes:
   what: rename sub_80FD7D4 -> aiAttack_tickStepTimerAndFinish_80FD7D4
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/blastman_ai.c
 coverage:
 - battlesweep
 - story7

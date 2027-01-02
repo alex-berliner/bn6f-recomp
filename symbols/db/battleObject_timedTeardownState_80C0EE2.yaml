@@ -24,7 +24,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_80C0EE2
 - method: difftest
@@ -61,7 +61,7 @@ evidence:
     the return that follows it. preserves.py now reports nothing for it; tools/abi/leftovers.py --deep --check still
     passes on the file.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: python3 tools/abi/preserves.py --function sub_80C0EE2
 - method: difftest
   date: '2026-12-06'
@@ -84,19 +84,19 @@ evidence:
   detail: On first entry it may call a setup or cleanup helper on the related object, then sets Timer and PhaseInitialized
     to 4 and decrements Timer each frame until it reaches zero.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: When the timer expires, it clears the object's flag bit 2, runs battle_runObjectTeardownByNameID using
     the related object's NameID, and sets the state to CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is dispatched from the state table in t1_0x2d_80C0E04 and handed off to from battleObject_spawnOrUpdateFromRelated_80C0E24,
     which are both battle object state machines.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0EE2|battleObject_timedTeardownState_80C0EE2'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -121,7 +121,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/roll_chip.c
 coverage:
 - story9
 open_questions:

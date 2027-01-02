@@ -24,25 +24,25 @@ evidence:
     lsl r0, r0, #0x10 then orr r0, r6 packs the second result above the first. The only listed caller
     is ai_gregarInitAttackVars. The C comment says this is Gregar code that no Falzar player runs.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is saved in r4. For each table the code computes base + r0 * 8 and calls battle_aiGetVersionedTableEntry_800FE12.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81040AC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The second result is shifted left by 16 and ORed with the first, which was kept in r6.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only caller listed is ai_gregarInitAttackVars, which supports the Gregar part of the name.
     The C header marks the function as dead code on Falzar.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 open_questions:
 - The context does not show what the two values are used for. The second table holds 10 in every entry.
 sources:

@@ -27,13 +27,13 @@ evidence:
     + byte_8106DA0. Then lsl r0, #0x10 and orr r6, r0. r3 = AIDataPtr + 0xA0, then str r6, [r3, #oAIAttackVars_Damage].
     The C names the field DamageAndExtraDamage and returns r3.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Both calls to battle_aiGetVersionedTableEntry_800FE12 use index * 8 plus a table base. The second
     result is shifted left 16 and ORed into the first.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106CEA' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: The word is stored at AIDataPtr + 0xA0 + oAIAttackVars_Damage. The readable C names this field
     DamageAndExtraDamage, and r3 still holds the vars address on return.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

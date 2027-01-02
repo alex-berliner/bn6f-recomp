@@ -23,7 +23,7 @@ evidence:
   detail: The first-call branch (AttackElement == 0) stores 4 to AttackElement, writes 0x19 to CurAnim, calls PlaySoundEffect
     with 0x94 + 0xFF (0x193) and stores 0x3C to StepTimer. This matches the summary's first-entry behaviour.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105E88' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,14 +31,14 @@ evidence:
   detail: 'Later calls do sub r0, #1 on StepTimer and return while the result is greater than zero (bgt). Otherwise
     they store 4 to HitElement, which matches ''advances the hit element when the countdown ends''.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: PlaySoundEffect is confirmed as the sound-start wrapper, so the sound call fits the step's role. The step
     is reached from ai_attackDispatchByHitElement, which dispatches on HitElement, so the step is part of that dispatch
     chain.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

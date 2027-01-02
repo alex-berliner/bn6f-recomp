@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
     sub_8117764
 - method: difftest
@@ -53,14 +53,14 @@ evidence:
   date: '2026-12-09'
   detail: The function sets r0 to 9, updates the N and Z flags from it, and returns. It has no other effects.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_playObjectTripleSound_81176D0 selects an object-specific attribute through one of three
     getter routines. This function is probably one of those getters, and the constant 9 is likely its
     fixed attribute for one object type.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117764|battle_getFixedSoundAttrValue_8117764'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -69,7 +69,7 @@ evidence:
   detail: The C and assembly both load 9 into r0, set N and Z from it, and return. Nothing else is read
     or written.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117764' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -79,7 +79,7 @@ evidence:
     getter. The function body itself contains no sound logic, so the sound part of the name rests on the
     caller.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -110,7 +110,7 @@ changes:
   what: rename sub_8117764 -> battle_getFixedSoundAttrValue_8117764
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/list_cursor_sprites.c
 coverage:
 - battles1
 - fuzz

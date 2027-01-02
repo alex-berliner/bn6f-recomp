@@ -29,13 +29,13 @@ evidence:
     index and r0 as the destination index, unscaled. The only listed caller, sub_801092C, is described
     as copying entry i+1 into entry i through this function.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_status.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly does five ldrh/strh pairs and two ldrb/strb pairs at these offsets, loading from
     the r1 index and storing to the r0 index.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010940' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: The only caller, sub_801092C, passes r1 = r0 + 1 in a loop, which fits copying one entry of
     a list to another.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_status.c
 open_questions:
 - This function does not show what structure r7 points to or what the seven fields mean. The hand slot
   reading rests only on the caller's proposed name.

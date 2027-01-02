@@ -22,13 +22,13 @@ evidence:
   detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; bx r1, with r1 = off_80EE7E4. off_80EE7E4
     holds ai_beginTelegraphedAttack+1 and aiAttack_tickStepTimerAndExit_80ED998+1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads the byte at r7 (the C shows offset 0), reads a word at off_80EE7E4 plus that
     value, and calls it with bx.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE7D0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: The table holds ai_beginTelegraphedAttack then aiAttack_tickStepTimerAndExit_80ED998. The field
     is labelled HitElement, but here it acts as a step offset.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 open_questions:
 - The context does not clearly show what reaches this function. The only listed referrer is nullsub_105.
 sources:

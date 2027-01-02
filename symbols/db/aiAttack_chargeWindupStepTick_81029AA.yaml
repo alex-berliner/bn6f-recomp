@@ -24,7 +24,7 @@ evidence:
   detail: The assembly tests AttackElement and, if zero, stores 0xE to CurAnim, clears StepTimer, and stores 4 to
     AttackElement. This is the first-entry setup.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81029AA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,19 +32,19 @@ evidence:
   detail: The timer is incremented with ldrh/add/strh, then compared with 7 using blt. Below 7 it returns the timer.
     Otherwise it stores 8 to HitElement and returns 8, which matches the C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C clears AttackElement to 0 on the done path. The assembly comment in the C says the 16-bit store
     also clears the high byte, which I cannot confirm from this listing alone.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller aiAttack_dispatchHitStepTable_8102962 is probable and selects step handlers by HitElement.
     That fits HitElement 8 being a step-done signal.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

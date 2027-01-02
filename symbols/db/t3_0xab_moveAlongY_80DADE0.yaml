@@ -30,13 +30,13 @@ evidence:
     PanelY calls object_setCollisionRegion(1). Timer is decremented. When the result is not above 0, it
     clears the region and stores CUR_STATE_DESTROY to the state word.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When CurPhase is 0 it stores 4, calls battle_applyObjectHopVelocity and plays 0xC7+0xFF if Param3
     is 0, then falls through to the movement in the same frame.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DADE0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,12 +44,12 @@ evidence:
   detail: YVelocity is added to Y. The region is cleared on any collision flag or an invalid panel, and
     set to 1 when PanelY changes on a valid panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Timer is decremented, and when it is not above zero the code clears the region and stores CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 open_questions:
 - What the moving object represents in game terms is not shown.
 sources:

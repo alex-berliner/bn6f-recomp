@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_1_1.c, installed by recomp d7d53ba2; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: git log -1 --format=%h -S'Next sub_803EA98(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
@@ -19,13 +19,13 @@ evidence:
   detail: The function calls battle_clearScratchBuffers_803EFCC, then ZeroFillByHalfword on eStruct200F360
     with size 0x20, then stores 0xA6C0 into dword_200F444. It is a reset routine for scratch state.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only caller is sub_803EA78, a mode dispatcher, so the surrounding purpose is not clear from
     the context.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EA98|battle_resetScratchBuffersAndState_803EA98'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
@@ -34,7 +34,7 @@ evidence:
   detail: The C and the assembly both call battle_clearScratchBuffers_803EFCC first, then ZeroFillByHalfword
     with eStruct200F360 and count 0x20, then store 0xA6C0 to dword_200F444.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EA98' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -42,14 +42,14 @@ evidence:
   detail: The function takes no arguments and returns nothing, and it only makes these three operations,
     so the summary matches the code exactly.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller link_dispatchModeHandlerByByte_803EA78 is confirmed, but it does not change what
     this function does on its own.
   refs:
-  - cport/src/game/asm03_1_1.c
-readable_c: cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
+readable_c: cport/src/game/net/link_buffers.c
 open_questions:
 - It is unclear whether eStruct200F360 and dword_200F444 belong to battle or to link state, since the
   only caller is a link-side dispatcher.

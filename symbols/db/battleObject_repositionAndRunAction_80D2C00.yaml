@@ -23,7 +23,7 @@ evidence:
     the object's CurStateActionPhaseAndPhaseInitialized field, then tail-calls object_callCurActionHandler.
     This matches the proposed meaning step for step.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2C00' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,13 +32,13 @@ evidence:
     field being overwritten with CUR_STATE_UPDATE, so the reset is an inference from the field layout,
     not something the code here shows directly.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller t3_0x72_80D2BDC uses this as its state 0 handler, which fits a one-time entry into
     the update state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
 open_questions:
 - Whether the state write is meant to mark the object as updating for the next frame or only for this
   one.

@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: git log -1 --format=%h -S'Next sub_80122C2(' -- cport/src/game
   result: 99d6513c1
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: battle_dispatchBPwrAtkHandler runs the per-step B+power attack handler and selects this code
     by step id, so this is one of its setup steps.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80122C2|aiAttack_setupBeastPowerVars_80122C2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -28,8 +28,8 @@ evidence:
   detail: The function calls battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 to compute the damage,
     stores it in AIAttackVars Damage, writes 0x8A to ExtraDamage, clears InitFlag, and returns 9.
   refs:
-  - cport/src/game/asm00_2.c
-readable_c: cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
+readable_c: cport/src/game/battle/power_attack_presets.c
 open_questions:
 - The exact meaning of table index 0x12 and of the step id 9 is not shown in the context.
 sources:

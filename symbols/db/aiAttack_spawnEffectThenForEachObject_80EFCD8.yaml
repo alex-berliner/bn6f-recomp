@@ -39,14 +39,14 @@ evidence:
     a negative StepTimer leads to bl battle_forEachBattleObject, StepTimer = 0xB and strh 4 to HitElement.
     The referrer''s table has ai_attackEndTimerTick at offset 4.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The setup runs only while the AttackElement byte is 0 and ends by storing 4 there. It picks
     the animation and the X and Y offsets from NaviStats byte 0x2C, and X is the object X minus the front
     direction times 7 or 3.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFCD8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -54,7 +54,7 @@ evidence:
   detail: After the setup it decrements StepTimer. When the result is negative it calls the sweep, stores
     11 in StepTimer and 4 in HitElement. The dispatcher maps HitElement offset 4 to ai_attackEndTimerTick.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

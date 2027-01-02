@@ -43,13 +43,13 @@ evidence:
     battlePanelObject_stepXAndRecomputePanel_80CF8F8 runs, and object_setCollisionRegion is called with r0=4 only
     if PanelXY differs. object_presentCollisionData follows.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero result from battle_isBattleOver branches to loc_80CF8EA, which clears the collision region and
     stores CUR_STATE_DESTROY in CurState. A hit with Param2 equal to 0 takes the same path.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF8B0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -57,13 +57,13 @@ evidence:
   detail: A hit with Param2 nonzero clears the region and falls through to loc_80CF8D2. That code saves PanelXY,
     calls the X step, sets region 4 only if PanelXY changed, and then presents the collision data.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The listed meaning of battle_isBattleOver says 0 means the battle should end. That conflicts with its
     name and with this branch, so that neighbour entry should be rechecked.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

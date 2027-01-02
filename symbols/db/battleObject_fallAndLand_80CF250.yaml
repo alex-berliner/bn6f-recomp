@@ -35,13 +35,13 @@ evidence:
     PanelY, 0x10, 0xF880080). loc_80CF296 handles a passing check (region 1, sound 0xC0, CurAction 8).
     loc_80CF284 handles either failed test (clear region, HP 0, CurAction 2). Both clear CurPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Z minus ZVelocity is stored, and the function returns while the result is above 0. Otherwise
     Z is set to 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF250' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,13 +49,13 @@ evidence:
   detail: A non-solid panel branches to loc_80CF284. A solid one shakes the camera, then checks flags
     0x10 required and 0xF880080 forbidden.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A passing check goes to loc_80CF296 (region 1, sound 0xC0, CurAction 8). A failing check falls
     into loc_80CF284 (clear region, HP 0, CurAction 2).
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

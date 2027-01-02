@@ -27,12 +27,12 @@ evidence:
     paths reach mov r0,#1 before the return. The referrer battleObject_runUpdateJumpTable_80895A8 reads
     the state byte at [r5] and dispatches on it.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: ldrb from r5+0x13 and tst; only the zero case stores 0x0C to [r5]. Both paths reach mov r0,#1.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80896C4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
     prefix rests only on that probable caller's name, since this code does not show what kind of struct
     r5 is.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
 open_questions:
 - What the byte at +0x13 holds and what state 0x0C does are not shown.
 sources:

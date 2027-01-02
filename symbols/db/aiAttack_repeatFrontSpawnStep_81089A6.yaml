@@ -40,14 +40,14 @@ evidence:
     When StepTimer reaches 0 the halfword 0x28 is stored at HitElement, which the dispatcher uses to pick
     the next step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first-entry block, guarded by AttackElement == 0, sets CurAnim 0x0E, makes the three spawns,
     plays sound 0xAE, and sets StepTimer to 0x5A and ChargeCycles to 3. It then falls through to the countdown
     in the same call.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81089A6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -56,7 +56,7 @@ evidence:
     is written for the two stored objects and RelatedObject2Ptr. When StepTimer runs out, 0x28 is stored
     to HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

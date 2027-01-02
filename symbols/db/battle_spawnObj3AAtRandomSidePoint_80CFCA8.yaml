@@ -24,20 +24,20 @@ evidence:
     left 16. r2 = ((rng >> 25) - 0x40) << 16, r3 = 0x28 << 16 and r4 = 0 go to sub_80E48F8. No position
     field of r5 is read. battle_objectTimedDestroyHandler calls it every 8 frames.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: r1 = (GetRNG & 0x1F) - 0x98, plus 0x110 when Alliance eor DirectionFlip is nonzero, then shifted
     left by 16. r2 = ((rng >> 25) - 0x40) << 16, r3 = 0x28 << 16 and r4 = 0, passed to battle_spawnType4Obj3ACopyAllianceFlip_80E48F8.
     No position field of r5 is read.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: X is (RNG & 0x1F) - 0x98, plus 0x110 when alliance XOR flip is nonzero. Y is (RNG >> 25) - 0x40,
     Z is 0x28, and each is shifted left by 16.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFCA8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
   detail: r5 is read only for alliance and flip, so no caller position is added here. The callee is described
     as spawning type-4 id 0x3A and copying alliance and flip.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The C file marks this routine as dead code (unreachable), so the meaning rests on the assembly
     and the lifted body.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 open_questions:
 - The context does not show what object 0x3A looks like or does. The C file marks this function as unreachable
   dead code, although battle_objectTimedDestroyHandler is listed as calling it.

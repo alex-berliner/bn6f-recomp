@@ -25,13 +25,13 @@ evidence:
     as 0. sprite_load gets r0=0x80, r1=0x10, r2=0x44, followed by sprite_noShadow, sprite_setAnimation(0),
     sprite_setPalette(0) and sprite_setFlip. The last store writes CUR_STATE_UPDATE to the state word.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: t3_0xce_80DF188 runs this function for CurState 0. It ends by storing CUR_STATE_UPDATE into
     the state word.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF1AC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The front direction (+1 or -1) is multiplied by 0x280000, which is 40 in 16.16 fixed point,
     and added to X. The sprite calls and the OR of 2 into the header flags match the meaning.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
 open_questions:
 - The context does not show which sprite (0x10, 0x44) is or what object 0xCE is in game. The project marks
   this code unreachable.

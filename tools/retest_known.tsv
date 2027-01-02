@@ -294,8 +294,6 @@ battleObject_initNaviFromStats_802DB80	nothing	1	dead code (north_star.dead_code
 battleObject_initSpriteAndCollision_80D8C7C	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battleObject_initSpriteAndStartUpdate_80C8850	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battleObject_initSpriteAnimAndFlip_80E5D68	nothing	1	dead code (north_star.dead_code()), no call of it exists
-battleObject_initSpriteFromRelatedObject_80C4848	captured	1	the handler 0x80C493C is handed a leftover r3; the contract says that it reads it, but neither of its two handlers does
-battleObject_initSpriteFromRelatedObject_80C4848	filled	6	the handler 0x80C493C is handed a leftover r3; the contract says that it reads it, but neither of its two handlers does
 battleObject_initSpriteOnPanel_80D8644	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battleObject_initThenWaitStateMachine_80E8E34	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battleObject_initVelocityToTargetPanel_80DA736	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -555,6 +553,7 @@ battle_objectSetStateWord8_80D1A00	nothing	1	dead code (north_star.dead_code()),
 battle_objectSinkIntoGround	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_objectStateWait5FramesThenDestroy	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_objectStepVariant	nothing	1	no call compared: the original takes none of its calls (all out of domain)
+battle_objectTickA	filled	1	the handler 0x80D4888 is handed 0 for a leftover r4; the contract says that it reads it, but its handlers only push it or write it first
 battle_objectTimedDestroyHandler	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_objectTimerWaitState	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_objectWait20FramesUpdate	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -919,6 +918,7 @@ object_initFromRelatedObject	nothing	1	dead code (north_star.dead_code()), no ca
 object_initFrontFacingSprite	nothing	1	dead code (north_star.dead_code()), no call of it exists
 object_initPanelSpriteVariants	nothing	1	dead code (north_star.dead_code()), no call of it exists
 object_initType23Sprite	nothing	1	dead code (north_star.dead_code()), no call of it exists
+object_initVariant	filled	1	snap_fill_7 has Param1 = 0x22, past the 14 entries of the table: the original jumps to the data behind it
 object_isFarPanelAheadValid	nothing	1	dead code (north_star.dead_code()), no call of it exists
 object_lerpCoordinates	nothing	1	dead code (north_star.dead_code()), no call of it exists
 object_lobbedObjectStep	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -1240,3 +1240,5 @@ endMinigameEffectMaybe_8003a90	filled	4	the filled calls set an effect number pa
 TryUpdateEachOWPlayerObject_8003BA2	filled	1	the synthetic state has object index 0xFF, past the single entry of off_8003B48: the original calls a code word
 cb_8048FD4	filled	2	the filled calls have the state byte 0xDC, past the 4 entries of off_8048FF8: the original calls a word of the code behind the table
 mysteryData_lookupForNavi_809FC96	filled	4	the filled calls have map groups without mystery data or map numbers past the group's list: the original reads its entry from a word that is no list
+t1_0x0_80B81EC	filled	3	snap_fill_2, 8 and 9 have ActorType 8 and 0x36, past the 3 entries of off_80B8204: the original jumps to the data behind it
+ai_eventuallyRunsAIAttack_801AF44	filled	6	in the reference applyDamageToPlayer_801ba12 is the C one, which does not set r2 (see its row in difftest.cfg), so a handler gets 0x40; the C passes the original's 0x90

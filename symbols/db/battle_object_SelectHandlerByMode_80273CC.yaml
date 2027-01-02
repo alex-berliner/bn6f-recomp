@@ -15,7 +15,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c battle_object_SelectHandlerByMode_80273CC
 - method: difftest
   date: '2026-10-08'
@@ -50,7 +50,7 @@ evidence:
     mode << 1), which also writes V. It now sets C to bit 30 of the mode byte (always 0) directly; N/Z still come
     from the final mov.'
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: 'python3 tools/abi/preserves.py --function battle_object_SelectHandlerByMode_80273CC   # reports nothing;
     before the fix it reported v'
 - method: difftest
@@ -92,7 +92,7 @@ changes:
   what: readable C fixed to leave v as the original does (tools/abi/preserves.py)
   where: cport/src/game/asm03_0.c (uncommitted)
   tool: by hand (Claude)
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen.c
 coverage:
 - battlesweep
 - menus2

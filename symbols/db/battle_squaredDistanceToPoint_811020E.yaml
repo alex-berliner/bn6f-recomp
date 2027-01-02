@@ -24,13 +24,13 @@ evidence:
     that, and adds the two into r0. The only listed referrer is dead_811019C, which keeps the candidate
     with the smallest result. The readable C says the function is marked unused.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/earth_dragon_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly computes ([r3] - r0) squared plus ([r3+4] - r1) squared with 32-bit mul and add,
     and returns the sum in r0. It writes only r0, r1 and r2.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/earth_dragon_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811020E' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The only referrer, dead_811019C, uses the result to pick the eligible object with the smallest
     distance to r5's panel. The readable C says coverage-exclude.tsv marks the function unused.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/earth_dragon_ai.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: dead_811019C

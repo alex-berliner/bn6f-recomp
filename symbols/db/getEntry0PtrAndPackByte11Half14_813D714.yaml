@@ -22,26 +22,26 @@ evidence:
   detail: 'mov r0, #0 then bl getTableEntryPtr32_802D064. r0 is not written again before pop {pc}. ldrh
     r1,[r0,#0x14], ldrb r2,[r0,#0x11], lsl r2,#0x10, orr r1,r2. The packed value is in r1, not r0.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0 before the call to getTableEntryPtr32_802D064, and r0 keeps the returned address
     until the return.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D714' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: r1 is loaded from halfword +0x14 and ORed with byte +0x11 shifted left by 16.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The readable C matches the assembly and marks the routine as unreachable dead code. Its header
     comment describes the packed value as the return, but that value is in r1 and r0 holds the address.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 open_questions:
 - The meaning of the two fields and any user of r1 are not shown, and the body of sub_813D66C does not
   call this. The C marks it as unreachable dead code.

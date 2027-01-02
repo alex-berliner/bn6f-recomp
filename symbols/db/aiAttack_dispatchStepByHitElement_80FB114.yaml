@@ -22,7 +22,7 @@ evidence:
   detail: The assembly loads a byte from oAIAttackVars_HitElement off r7, loads the handler address from off_80FB128
     indexed by that byte, and calls it with bx, which is the table dispatch the summary describes.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB114' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,19 +30,19 @@ evidence:
   detail: 'The readable C matches this: it reads the HitElement byte, looks up the handler in A_off_80FB128 at that
     offset, and calls it through the guest call helper.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80FB19C is the table entry at offset 4, and it writes HitElement to 8 once its timer runs out, which
     shows the dispatcher drives a step sequence through this field.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: ai_attackStepWaitByDuration is the table entry at offset 8, matching the step that sub_80FB19C advances
     into.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

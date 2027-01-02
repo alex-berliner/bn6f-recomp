@@ -23,21 +23,21 @@ evidence:
   detail: The assembly pushes r4-r7 and lr, then pops them into r4-r7 and pc. No other work is done, so the routine
     has no effect beyond returning.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_804CBA0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: The readable C confirms an empty body wrapped in a register-preserving return, matching the assembly.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: Its caller, bgEffect_tickFullScreenBackground_804CA90, is probably a per-step background effect dispatcher,
     so this routine is likely an unused or disabled step hook. The caller is only probable, so this is supporting
     context, not confirmation.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

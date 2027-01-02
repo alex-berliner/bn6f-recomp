@@ -23,7 +23,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261012-121941);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 28' --file inbox_farm_old_28.c
     sub_80AA322
 - method: difftest
@@ -57,19 +57,19 @@ evidence:
   detail: It sets the mode byte to 3 only when sub_81279A8 and both cutscene position checks return zero, and to
     1 otherwise, then copies three NPC words from eOverworldNPCObjects into the sprite record.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It finishes by calling applyLayerEffectToOWObject, sprite_setPriority and sprite_update, which fits a
     per-frame sprite refresh.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its listed callers are battle_object_dispatchSpriteState3_80AA2D8, a sprite-state dispatcher, and object_initSpriteState3_80AA2F8,
     which sets up the sprite.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA322|ow_npc_updateSpriteForCutscene_80AA322' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
@@ -94,7 +94,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_explosions.c
 coverage:
 - maps
 - story1

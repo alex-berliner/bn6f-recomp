@@ -26,13 +26,13 @@ evidence:
     {pc}. The callee is known to initialise one EmotionData slot with a type byte, a fixed 0x09 tag and
     a flags value. So 0xB is not the tag.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/emotion_window_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads r2=0xB, r0=0x3A and r1=6, makes one call and returns. The C wrapper does
     the same.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/emotion_window_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803916C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The callee (status probable) is described as initialising one EmotionData slot with a type byte,
     a fixed tag and a flags value. The meaning of the three constants is not shown here.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/emotion_window_scene.c
 open_questions:
 - The context does not show which of the three arguments selects the slot, the type byte or the flags
   value, or what the values stand for.

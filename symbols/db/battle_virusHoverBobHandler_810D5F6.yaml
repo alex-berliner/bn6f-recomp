@@ -32,25 +32,25 @@ evidence:
     cmp ExtraVars, #0 with beq guard bl sub_810D4BA. off_810D554, described as a table of virus AI handler
     routines, refers to this routine.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The two branches to loc_810D608 require both PhaseInitialized == 0 and ExtraVars != 0 for the
     clear call. battle_hoverBobObjectUpdate is then called on every path.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D5F6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: After the update, CurAction == 7 or ExtraVars == 0 returns early. Otherwise sub_810D4BA is called.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The virus part of the name rests only on the referring table off_810D554, whose status is hypothesis.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 open_questions:
 - The context does not show what sub_810D4BA does, what action 7 means, or which virus uses this handler.
 sources:

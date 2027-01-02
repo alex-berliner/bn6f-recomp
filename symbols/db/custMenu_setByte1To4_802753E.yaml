@@ -26,13 +26,13 @@ evidence:
   detail: 'mov r0, #4 then strb r0, [r5,#1]; mov r0, #0 then strh r0, [r5,#2]; mov pc, lr. The only listed
     referrer is custMenuMainMaybe_8026A88, described as the custom menu state machine step.'
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly does strb 4 to [r5,#1], then mov r0,#0 and strh r0 to [r5,#2], then returns. The
     C matches, including the 0 left in r0 and the Z flag.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802753E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The only referrer is custMenuMainMaybe_8026A88 (confirmed), which supports the custom menu prefix.
     The context does not show what state 4 means.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 open_questions:
 - The context does not show what state 4 means, or confirm that the byte at +1 is the state the custom
   menu dispatches on.

@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261010-223922);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 38' --file inbox_farm_38.c battle_objectTickTimer_80E05C4
 - method: difftest
   date: '2026-10-10'
@@ -72,7 +72,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/screen_and_arm_effects.c
 coverage:
 - battle
 - battles1
@@ -116,7 +116,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eT4BattleObject0, eT4BattleObject2, eT4BattleObject3, eT4BattleObject6'
-  - 'r5: readable: battle_object_timer_update(u32 object) in cport/src/game/asm31_80C6CE4.c'
+  - 'r5: readable: battle_object_timer_update(u32 object) in cport/src/game/battle/objects/screen_and_arm_effects.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

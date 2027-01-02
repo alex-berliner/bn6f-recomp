@@ -15,7 +15,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
   reproduce: git log -1 --format=%h -S'Next sub_80BD9A2(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
@@ -23,13 +23,13 @@ evidence:
   detail: It calls object_spawnType1 with object index 0x20, then stores panel X, panel Y, element, damage and the
     parent pointer into the new object. It copies the parent's AllianceAndDirectionFlip and sets a header flag bit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battle_initObjectFromParam1Table, a battle object setup routine that copies parent X/Y/Z data, calls this
     spawn routine, which fits creating a child object that belongs to a parent.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/twin_leaders.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD9A2|battleObject_spawnChildOnPanel_80BD9A2' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
@@ -71,7 +71,7 @@ evidence:
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Flags) & 0x10 == 0x10
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/twin_leaders.c
 open_questions:
 - What object 0x20 represents in game terms is not stated in the context.
 sources:

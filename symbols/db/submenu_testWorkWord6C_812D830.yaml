@@ -21,13 +21,13 @@ evidence:
   detail: bl submenu_getWork; ldr r1, [r0,#0x6c]; tst r1, r1; pop {pc}. Nothing after the tst changes
     the flags. No callers or referrers were found. The readable C's header comment says it is marked unused.
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls submenu_getWork, does ldr r1, [r0,#0x6c] and tst r1, r1, then pop {pc}, which
     keeps the flags. Nothing changes r0 after the call.
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D830' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm34.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: No callers are found and the C comment says it is marked unused. Nothing in the context shows
     what the word at +0x6C is for, so a chatbox hide timer reading is not supported.
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

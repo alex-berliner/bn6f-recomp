@@ -26,13 +26,13 @@ evidence:
     sub_80D0B0E and sub_80D0C1C. The only instruction after the handler returns is pop {pc}, so there is no sprite
     update call here.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_panel_trap.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads CurState, indexes the three-entry table off_80D0ABC with it, calls the entry and returns.
     There is no other call.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_panel_trap.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x63_80D0AA8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The table holds spawn_initObjectFromPanel, sub_80D0B0E and sub_80D0C1C, described as the init, update
     and destroy handlers. The readable C comment says the function is dead code.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_panel_trap.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred

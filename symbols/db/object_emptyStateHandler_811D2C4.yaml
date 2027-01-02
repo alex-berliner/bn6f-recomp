@@ -29,13 +29,13 @@ evidence:
     memory outside the stack is written. The only listed referrer is object_runStateHandler, which dispatches
     through a handler table indexed by byte [r5,#4].
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/emotion_scene_sprites.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The whole body is push {lr} then pop {pc}. There are no loads, stores or calls, and the readable
     C is an empty leaf.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/emotion_scene_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D2C4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: object_runStateHandler refers to it and is described as dispatching through a table of state
     handlers indexed by byte [r5,#4]. This supports reading it as an empty state handler.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/emotion_scene_sprites.c
 open_questions:
 - The context does not show which state index or indices select this routine.
 sources:

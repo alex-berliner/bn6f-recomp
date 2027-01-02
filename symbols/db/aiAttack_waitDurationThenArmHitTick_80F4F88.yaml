@@ -23,7 +23,7 @@ evidence:
   detail: The assembly sets AttackElement to 4 and copies AttackDuration into StepTimer when AttackElement is zero.
     This is the first-frame branch.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4F88' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -33,13 +33,13 @@ evidence:
     halfword store clears it. The assembly alone does not show that the halfword write overlaps AttackElement, so
     that part rests on the C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller aiAttack_dispatchStepByHitElement_80F4D1E dispatches on HitElement, so setting HitElement to
     0x1C at expiry fits a hand-off to the next step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

@@ -22,12 +22,12 @@ evidence:
     refers to it, and that function is described as selecting a handler from a jump table by attack step
     id.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The body is push lr, bl battle_setupAiAttackVars, pop pc. It does nothing else.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801263A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: battle_dispatchBPwrAtkHandler refers to it, and its description says it selects per-step handlers
     from a jump table by attack step id. The C comment marks the function as unreachable dead code.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 open_questions:
 - Which attack step id selects this entry is not shown. The readable C header says the code is unreachable
   in Falzar.

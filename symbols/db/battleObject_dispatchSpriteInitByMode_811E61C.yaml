@@ -28,7 +28,7 @@ evidence:
     The index is the raw byte, not scaled by 4, so the byte is used directly as a byte offset into the
     table.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/event_scene_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E61C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -36,19 +36,19 @@ evidence:
   detail: 'The table at off_811E630 holds three handler addresses: object_initSpriteType23, object_initSpriteType23Tail
     and sub_811E698. Each is a Thumb entry point (+1).'
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/event_scene_sprites.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: mov lr, pc followed by bx r0 makes a call with a return to the caller's path, then pop {pc}
     returns. The C models this with the LR save and restore.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/event_scene_sprites.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The callees are all sprite setup routines, so the mode byte chooses which sprite-init step runs
     for the object.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/event_scene_sprites.c
 open_questions:
 - Which caller invokes this dispatch for each mode value, and what the mode values mean in game terms.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

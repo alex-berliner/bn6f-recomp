@@ -30,13 +30,13 @@ evidence:
     bits 5..15. add r4,r8 and eor r4,r1 (r1 = r8) form t. add r0,r0,r1, sub r0,r0,r4 and orr r0,r4 form
     the result. The only listed referrer is palette_addOrSubtractColor.'
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/palette_transforms.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly matches the formula step by step: and, shift, eor, and, add, mask with r3, lsl
     16 then lsr 21, add r8, eor r8, then sub and orr.'
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/palette_transforms.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005F34' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: The only referrer is the confirmed saturating add or subtract palette effect. The mask and r8
     constants come from the caller and are not shown here, so this function alone does not prove the saturation.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/palette_transforms.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

@@ -32,7 +32,7 @@ evidence:
   detail: The assembly loads HitElement with ldrb from r7, loads the table entry with ldr r1, [r1,r0], and calls
     it with mov lr, pc / bx r1. The index is the raw byte, not scaled by 4.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113840' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
   detail: The table entries are step handlers such as ai_windupTimerTick, ai_sweepTimerTick, ai_attackHitTarget
     and battle_aiAttackStepUpdate, which supports a dispatch-by-element step name.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The readable C divides element by sizeof(*off_8113854), which is element / 4. That contradicts the assembly
     and the C's own comment. The C is wrong on this detail, but the dispatch meaning still holds.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

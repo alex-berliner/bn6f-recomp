@@ -26,13 +26,13 @@ evidence:
     to object_removePanelReserve, so the released panel is the destination. It then calls object_setCoordinatesFromPanels
     and object_updateCollisionPanels, and stores StepTimer = 3 and HitElement = 8.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: StepTimer is decremented and the function returns while the result is above zero. Otherwise
     CurAnim is set to 3 and FuturePanelX and FuturePanelY are copied to PanelX and PanelY.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5E70' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
     and object_updateCollisionPanels, and writes StepTimer 3 and HitElement 8. The dispatcher reads HitElement
     as the step offset.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

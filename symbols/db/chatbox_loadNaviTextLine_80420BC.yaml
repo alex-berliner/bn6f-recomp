@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-003940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 56' --file inbox_farm_56.c
     chatbox_loadNaviTextLine_80420BC
 - method: difftest
@@ -63,7 +63,7 @@ changes:
   what: rename chatbox_80420BC -> chatbox_loadNaviTextLine_80420BC
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_actions.c
 coverage:
 - battles1
 - fuzz

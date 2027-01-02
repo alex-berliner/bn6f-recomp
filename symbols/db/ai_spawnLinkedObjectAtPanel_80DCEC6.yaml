@@ -27,7 +27,7 @@ evidence:
   detail: The C calls object_spawnType3 with ID 0xBE and returns early when the returned object pointer is zero.
     The assembly does the same with beq after the call.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCEC6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,19 +35,19 @@ evidence:
   detail: On success the C writes PanelX, PanelY, RelatedObject1Ptr and AllianceAndDirectionFlip into the new object,
     and ORs 0x10 into its header flags. The assembly does the same stores and orr.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The push and pop of r0-r2 and r5 restore the panel and argument registers on failure, which matches the
     C comment about r1-r3 holding the first three arguments.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: ai_targetFrontPanelTwice is the only caller shown. It passes the column in front of the object, which
     fits an AI helper that spawns on a panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

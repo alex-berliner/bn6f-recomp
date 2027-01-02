@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-133908);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c
     sub_804C844
 - method: difftest
@@ -59,7 +59,7 @@ evidence:
     and initialises the battlefield tiles and SFX timer. This routine is called in that setup path and
     sets a timer-like field.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C844|battle_initBackgroundCountdown_804C844'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -68,13 +68,13 @@ evidence:
   detail: The routine is only a store of 0x10 to [r5+0x14] followed by a return with r5 unchanged. The
     field is not named by the context, so the meaning is inferred from the caller.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: 'The C writes 0x10 to obj plus 0x14 and returns obj. The assembly does mov r0, #0x10 then str
     r0, [r5, #0x14], with nothing else in the routine.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C844' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -83,7 +83,7 @@ evidence:
     it initialises the battlefield tiles and SFX timer, which is the only support for reading the field
     as a countdown or timer. The routine itself does not show that.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -109,7 +109,7 @@ changes:
   what: rename sub_804C844 -> battle_initBackgroundCountdown_804C844
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/battle/fullscreen_backgrounds.c
 coverage:
 - beastsp
 open_questions:

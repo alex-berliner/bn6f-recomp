@@ -22,7 +22,7 @@ evidence:
   detail: The assembly is a single `mov pc, lr`, and the C body of do_nothing_8 is empty, so the routine has no
     effect.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/cragger_part.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,7 +30,7 @@ evidence:
   detail: battle_lobbedProjectileUpdate refers to nullsub_8, which fits a placeholder hook called from the lobbed-projectile
     update, though the context does not show the call itself.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/cragger_part.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

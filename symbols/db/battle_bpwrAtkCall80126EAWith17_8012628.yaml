@@ -21,13 +21,13 @@ evidence:
   detail: 'The assembly is push {lr}, mov r0, #0x17, bl loc_80126EA, pop {pc}. battle_dispatchBPwrAtkHandler
     refers to it. The C comment says symbols/coverage-exclude.tsv marks it unreachable.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is only push lr, mov r0 #0x17, bl loc_80126EA, pop pc, and the readable C does
     the same.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012628' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: The confirmed dispatcher refers to it. The C header says it is unreachable. loc_80126EA has
     no description, so what 0x17 selects is not shown.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 open_questions:
 - The context does not show what loc_80126EA does or what the value 0x17 stands for.
 sources:

@@ -28,13 +28,13 @@ evidence:
   date: '2026-12-23'
   detail: 'The body is bl reqBBS_addBBSMessage_813e5dc followed by add r4, #4 and pop {pc}.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The assembly does bl reqBBS_addBBSMessage_813e5dc with no register setup before it, then add r4, #4 and
     returns.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804122C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The confirmed callee records a BBS message. Description only refers to this routine, so the context does
     not show what r4 points to.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
 open_questions:
 - The context does not show what r4 points to or what the arguments passed through to the callee hold.
 sources:

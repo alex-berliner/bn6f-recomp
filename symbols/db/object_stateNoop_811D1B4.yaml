@@ -28,13 +28,13 @@ evidence:
   detail: The whole body is push {lr}; pop {pc}. sub_811D124 lists sub_811D148, sub_811D15C, sub_811D19C
     and sub_811D1B4 as its table handlers.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/emotion_scene_sprites.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is only push {lr} then pop {pc}, and the C body is empty. No register or memory
     result is produced.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/emotion_scene_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D1B4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The caller entry for sub_811D124 (probable) names sub_811D1B4 as one of four table handlers
     picked by the byte at r5+9.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/emotion_scene_sprites.c
 open_questions:
 - The context does not show what the state that selects this handler stands for.
 sources:

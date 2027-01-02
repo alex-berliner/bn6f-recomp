@@ -19,7 +19,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/jack_in_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_811CC3A
 - method: difftest
   date: '2026-10-08'
@@ -52,7 +52,7 @@ evidence:
   detail: The caller sub_811CA94 drives a battle object 7-state dispatch loop and sets bit 1 of a flag based on
     a timer, so this routine plausibly releases that same bit when the state is finished.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/jack_in_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CC3A|battleObject_clearStatusBitAndCount_811CC3A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -61,7 +61,7 @@ evidence:
   detail: The routine loads the byte at r5, clears bit 0x02, stores it back, then calls counter_addU32_r5Plus0C_811CC60
     with r0 = 2 and r5 = the same pointer, returning 1.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/jack_in_sprites.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on scn_battles1_virus (first executed at game frame 12707; null deterministic): return:0:
@@ -99,7 +99,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/overworld/jack_in_sprites.c
 coverage:
 - maps
 - menus2

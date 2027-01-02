@@ -32,20 +32,20 @@ evidence:
     1 if positive and -1 if negative. ldrb from [r3] PanelX or PanelY, add r0, r0, r1, then strb to [r5]
     PanelX or PanelY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: r3 is loaded from [r5, RelatedObject1Ptr]. r1 is 0 if XVelocity is 0, 1 if it is greater than
     0, else -1. PanelX of r3 plus r1 is stored to PanelX of r5. The same sequence repeats with YVelocity
     and PanelY. A still axis keeps the related object's panel coordinate.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly reads RelatedObject1Ptr, turns XVelocity into -1, 0 or +1, adds it to the related
     PanelX and stores it in this object's PanelX. It does the same for Y, and the readable C agrees.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4C3A' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -53,7 +53,7 @@ evidence:
   detail: Both callers handle object collision setup or projectile updates. This fits placing an object
     relative to a moving related object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

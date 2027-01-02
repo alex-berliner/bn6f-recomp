@@ -15,7 +15,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_803E8F8
 - method: difftest
@@ -49,14 +49,14 @@ evidence:
   detail: The function only loads the address of the eLinkState global into r0 and returns. It is a pure
     address getter.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: All listed callers are link or RFU routines that compare or check eLinkState fields, such as
     link_verifyChecksumAndMatchPartner and camera_checkLinkConnectionType, so the global is the link state
     record.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E8F8|link_getELinkStateAddress_803E8F8'
     bn6f | grep -v '// symdb:'
   result: '65 lines in 6 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s,
@@ -78,7 +78,7 @@ changes:
   what: rename sub_803E8F8 -> link_getELinkStateAddress_803E8F8
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/net/link_cable_state.c
 coverage:
 - menus3
 open_questions:

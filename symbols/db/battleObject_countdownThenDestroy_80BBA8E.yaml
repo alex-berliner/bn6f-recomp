@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BBA8E(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -29,13 +29,13 @@ evidence:
     On later frames it decrements the timer, and when it goes below zero it clears the collision Enabled byte and
     writes CUR_STATE_DESTROY to the state word.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_80BB976, which is also unnamed, so the calling context adds little beyond
     the code itself. The routine is called as a per-frame handler, which fits a countdown.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BBA8E|battleObject_countdownThenDestroy_80BBA8E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -63,7 +63,7 @@ evidence:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer >= 1 and BattleObject(r5).Timer < 0x8000
     then: unchanged(BattleObject(r5).CurState, BattleObject(r5).CurAction, BattleObject(r5).CurPhase)
     round: 3
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/chargeman_chip.c
 open_questions:
 - The readable C comment calls it a fade-out, but the code only shows an animation switch, a timer and a destroy
   transition. Which object type uses it, and whether a visual fade happens, is not shown.

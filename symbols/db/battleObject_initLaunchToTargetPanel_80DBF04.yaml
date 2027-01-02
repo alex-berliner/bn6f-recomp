@@ -28,7 +28,7 @@ evidence:
     routine sets flag bit 2, loads the sprite and animation from a table indexed by Param1, and then calls sprite_noShadow,
     sprite_setFlip and object_setCoordinatesFromPanels.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBF04' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,13 +37,13 @@ evidence:
     target is three panels ahead. The X and Z values are then turned into XVelocity and ZVelocity by dividing the
     distance to the target and the height by 16.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: Timer is set to 1, collision data is created and configured, sound 0xC4 plays, and CurState is set to
     CUR_STATE_UPDATE. The caller dispatches this handler first for the state, which fits a launch or init step.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

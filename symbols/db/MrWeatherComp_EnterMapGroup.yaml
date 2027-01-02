@@ -11,16 +11,16 @@ evidence:
   detail: It picks a warp data pointer from the table off_80698DC using the map number and stores it in the toolkit
     warp struct. It then calls each loader in order, and the last call is the map-enter cutscene check.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callees cover every stage of loading a map, including tiles, events, camera, sprites, text, objects
     and the cutscene trigger. That combination fits a map-enter routine.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MrWeatherComp_EnterMapGroup' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/MrWeatherComp/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The only listed caller is copyTilemapLayerRowsToWindow_8030892, tagged as 'refers to', so the real call site is
   unclear. The name says map group, but the code selects its data by map number.

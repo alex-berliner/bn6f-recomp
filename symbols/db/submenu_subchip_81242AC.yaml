@@ -22,13 +22,13 @@ evidence:
     is stored at chatbox+0x4c (TextParam1), then chatbox_runScript201C100_812474C is called with r0=0xA. GameState
     EnterMapFadeParam1 is set to 0xC and EnterMapFadeParam2 to 0xFF. r0 still holds 0xFF at return.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls SetEventFlagFromImmediate for EVENT_1708, stores 0x14 at r5+2, copies the halfword
     at r5+0x10 to chatbox+0x4C and calls chatbox_runScript201C100_812474C with r0 = 0xA.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_81242AC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -36,13 +36,13 @@ evidence:
   detail: It then stores 0xC and 0xFF to EnterMapFadeParam1 and EnterMapFadeParam2 in GameState. The code only sets
     these params and does not show a fade or map change starting here.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only referrer is submenu_subchip_dispatch_8124144 (confirmed), which selects the sub-chip submenu
     step handlers.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
 open_questions:
 - The context does not show what event flag 0x1708 means, what text script 0xA says, or what later reads the fade
   params.

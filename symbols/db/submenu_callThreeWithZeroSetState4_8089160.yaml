@@ -33,20 +33,20 @@ evidence:
     picks a handler from off_8089154 using the byte offset held at r5+0, so the stored 4 selects the table
     entry at offset 4 on a later dispatch with the same r5.'
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly sets r0=0 before each of the three calls, then does mov r0,#4, strb r0,[r5] and
     mov r0,#1.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089160' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: dispatch_8089140 picks its handler from the byte at r5+0, so storing 4 there advances that state.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
 open_questions:
 - The context does not show what the value 0 means to each of the three callees. It also does not show
   which handler sits at offset 4 of off_8089154.

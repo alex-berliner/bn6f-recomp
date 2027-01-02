@@ -34,7 +34,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-235200);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 44' --file inbox_farm_44.c battle_pickAdjacentPanel_80FE4D0
 - method: difftest
   date: '2026-10-11'

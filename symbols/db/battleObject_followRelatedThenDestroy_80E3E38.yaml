@@ -33,13 +33,13 @@ evidence:
     related object''s RelatedObject1Ptr is 0 it stores CurAnim = 3 and CurAction = 2. For other r0 values
     it calls sprite_getFrameParameters and on bit 0x80 stores CUR_STATE_DESTROY to the state word.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When CurAction is 0 it stores 1, clears Timer2 and calls PlaySoundEffect with 0xA0. In action
     1 it copies the related object's X plus or minus 0x100000, and copies its Y.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3E38' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,19 +47,19 @@ evidence:
   detail: The table word 0x20302 gives bytes 2, 3, 2, 0, indexed by Timer2 up to 4. The value is negated
     when Param2 is 0 and added to X16.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A zero RelatedObject1Ptr inside the related object sets CurAnim 3 and CurAction 2. Other actions
     call sprite_getFrameParameters and set CUR_STATE_DESTROY on bit 0x80.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: On the first call, the compare with 1 uses whatever r0 holds after PlaySoundEffect. The context
     does not show which branch that call takes.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 open_questions:
 - On the first call, the value compared with 1 is whatever PlaySoundEffect leaves in r0. The context does
   not show what kind of object this or the related one is.

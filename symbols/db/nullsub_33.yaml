@@ -24,7 +24,7 @@ evidence:
   detail: The assembly is a single instruction, mov pc, lr, and the readable C body is empty, so the routine does
     nothing.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_33' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/JudgeTreeComp/loader.s'
 - method: caller-analysis
@@ -33,7 +33,7 @@ evidence:
     The context does not show that nullsub_33 is one of the table entries, so the placeholder role is only a likely
     reading.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-231345);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 40' --file inbox_farm_40.c
     soundStartChannel_814F44C
 - method: difftest
@@ -66,7 +66,7 @@ changes:
   what: rename sub_814F44C -> soundStartChannel_814F44C
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/engine/sound_driver_control.c
 coverage:
 - battle
 - battles1

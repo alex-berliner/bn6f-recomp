@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
   reproduce: git log -1 --format=%h -S'Next sub_80C21AC(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: The function loads CurAction as a byte offset, reads the matching code address from a table
     of eight handlers, and calls it with the action in r0 and the handler address in r1.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The per-frame router t1_0x34_80C2138 calls it to run the object's current routine, and the table
     entries are phase and action handlers such as the slide, charge and disappear routines.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C21AC|battleObject_runCurActionHandler_80C21AC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/double_beast.c
 open_questions:
 - The exact role of the router caller is only partly known, so the function is a generic dispatcher whose
   name is inferred from its code.

@@ -31,20 +31,20 @@ evidence:
     r0, [r6, ScriptId]; ldr r1, [r1, r0]; mov lr, pc; bx r1. The table off_80FD154 holds sub_80FD158+1.
     The neighbour description of sub_80FD158 calls it a BlastMan AI step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It loads AIDataPtr, forms r6 = AIData+0x80 and r7 = AIData+0xA0, reads ScriptId from r6, loads
     a word from off_80FD154 at that offset and calls it through bx r1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD138' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only table word shown is sub_80FD158+1, which is described as a BlastMan AI step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

@@ -19,7 +19,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: git log -1 --format=%h -S'Next sub_80BB5DC(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -27,13 +27,13 @@ evidence:
   detail: The routine calls spawn_t1_0x0_EffectObject, and if the returned pointer is non-zero it stores
     r7 into the Timer field of that object. It preserves r1 to r3 around the call.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_drawPanelAreaMarkers calls this routine to queue the effect draws for the panel marker
     strip, so the spawned effects are short-lived visual markers whose lifetime is set by the timer.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB5DC|battleObject_spawnTimedEffect_80BB5DC'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
@@ -62,7 +62,7 @@ evidence:
   - when: '1'
     then: out(r1) == r1 and out(r2) == r2 and out(r3) == r3
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/burning_square_and_magnum.c
 open_questions:
 - The callee name says type-1 effect but its description says type-4 battle object, so the exact effect
   kind is not settled.

@@ -21,13 +21,13 @@ evidence:
   detail: The body is push {lr}; ldr r0, =0x17d; bl loc_80126EA; pop {pc}. battle_dispatchBPwrAtkHandler
     refers to this function. The readable C comment says symbols/coverage-exclude.tsv marks it unreachable.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is push lr, ldr r0 = 0x17D, bl loc_80126EA, pop pc. Nothing changes r0 after the
     call.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801245A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: battle_dispatchBPwrAtkHandler refers to this function. loc_80126EA has no description, so the
     role of 0x17D is not shown. The C comment calling it an attack step id is not supported.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 open_questions:
 - What loc_80126EA does and what the value 0x17D means are not shown.
 sources:

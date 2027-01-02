@@ -14,14 +14,14 @@ evidence:
     BasicBattleObjectInitialize, which fills in position, element, related object, and flags. Otherwise it returns
     without initializing.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/corn_shot_and_vulcan.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: 'Five attack AI routines call this helper: ai_spawnAheadRandomHeightPhase, battle_stepRandomColumnAttack,
     ai_fire3RandomOffsetShots, ai_attackChargedRepeatSpawner, and ai_attackFrontStrikeStep. Each one spawns damage
     or hit objects in front of the actor, which fits a helper that creates attack objects.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/corn_shot_and_vulcan.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawn_t3_0x12_80C6ADA' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
@@ -40,7 +40,7 @@ evidence:
   - when: '1'
     then: arg(object_spawnType3, 0) == 0x12
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/corn_shot_and_vulcan.c
 open_questions:
 - The exact visual or gameplay form of object 0x12 (projectile, hit box, or other) is not given in the context.
 sources:

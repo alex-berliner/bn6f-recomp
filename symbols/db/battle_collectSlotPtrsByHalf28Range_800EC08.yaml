@@ -35,13 +35,13 @@ evidence:
     is less than r1 or greater than r2 (signed compares). str r7, [r0]; add r0, #4; add r5, #1 stores
     each match, and r5 is returned in r0.'
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r4 is the BattleState pointer plus r3*0x10 plus 0xd0, and the loop at loc_800EC1A runs 4 times
     in steps of 4 bytes.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EC08' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
   detail: Null entries and halfwords below r1 or above r2 branch to loc_800EC30. Matches are stored at
     r0, which advances by 4, and the count in r5 is returned in r0.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

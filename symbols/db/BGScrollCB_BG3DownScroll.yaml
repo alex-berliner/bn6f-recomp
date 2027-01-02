@@ -10,16 +10,16 @@ evidence:
   detail: The code is the same as the BG1 version except that it writes the BG3 scroll Y field. It reads and writes
     the same eBGScrollCBCounters Counter0 value, so the two callbacks share one counter.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: PavilionComp_LoadBGAnim refers to this function while it loads the BG animation, which suggests a pavilion
     or background scene that scrolls layer 3.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG3DownScroll' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/maps/PavilionComp/loader.s'
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/engine/background.c
 open_questions:
 - Whether BG1 and BG3 ever run together, since they share one counter, and what the pavilion scene looks like on
   screen.

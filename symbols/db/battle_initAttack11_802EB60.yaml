@@ -26,13 +26,13 @@ evidence:
     here. mov r0, #0x11, bl object_setAttack0, then mov r0, #2 before pop {pc}. It fills 12 of the 13
     entries of off_802EA7C, the index 1 table of sub_802E95C. Entry 7 is battle_initAttack2B.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_attack_start.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The strb, strh and str instructions write zero to exactly those offsets of r6. Then r0 = 0x11
     is passed to object_setAttack0 and r0 = 2 is returned.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_attack_start.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802EB60' bn6f | grep -v '// symdb:'
   result: '14 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: It fills 12 of the 13 entries of the index 1 table used by sub_802E95C, which treats a return
     of 2 specially.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_attack_start.c
 open_questions:
 - The context does not show what attack state 0x11 does.
 sources:

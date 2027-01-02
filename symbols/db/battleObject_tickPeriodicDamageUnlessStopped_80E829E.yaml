@@ -22,7 +22,7 @@ evidence:
   detail: The assembly calls battle_isTimeStop, tests r0, and branches to return when it is nonzero, so
     the handler is skipped during time stop.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E829E' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: Otherwise it reads CurPhase from the object in r5, uses it as an offset into the two-entry handler
     table, and calls the selected handler through a register.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The table entries are battle_stateInitPeriodicElementDamage (offset 0) and battle_statePeriodicElementDamage
     (offset 4), which matches the phase comments in the C.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 open_questions:
 - The phase numbering of the table beyond the two listed handlers is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

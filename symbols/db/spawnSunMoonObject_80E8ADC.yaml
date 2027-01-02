@@ -25,7 +25,7 @@ evidence:
     says symbols/coverage-exclude.tsv marks it unreachable. The only referrer listed is a `refers to` entry, not
     a call.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'mov r0, #0x75 then bl object_spawnType4; mov r0, r5 takes the new object pointer and sets the flags that
@@ -33,7 +33,7 @@ evidence:
     stored to PanelX, PanelY and Element. str r5 to RelatedObject1Ptr, ldrb and strb of Alliance, str r6 to the
     damage word and str r7 at oBattleObject_ChipID.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: off_802CCB4 index 2/0x1F/0x21/0x29 (chip

@@ -32,7 +32,7 @@ evidence:
     Before bl sub_80CCC26, r6 = word at DamageAndStaminaDamageCounterDisabler plus Z16Save, and r2 = Element.
     A nonzero result gets 0x10 ORed into its Flags. Timer is then set to 0x0C.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: '''sub r0, #1; strh; bge'' returns early while Timer has not gone below 0. ExtraVars is then
@@ -42,13 +42,13 @@ evidence:
     before sub_80CCC26. A nonzero result gets Flags orr 0x10. loc_80E2C4E stores 0xC to Timer whether
     or not anything was spawned.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly decrements Timer and returns while it stays at 0 or above. It then decrements ExtraVars
     and stores 8 to CurPhaseAndPhaseInitialized when the result is negative.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2C08' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -57,13 +57,13 @@ evidence:
     word plus Z16Save. A nonzero result gets flag 0x10, and Timer is set to 12 even when the panel is
     0.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: sub_80CCC26 is described as spawning a type 3 object at a panel, and sub_80E2BC0 dispatches
     this handler by CurPhase.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 open_questions:
 - The exact use of the two lists at +0x64 and +0x68 inside object_getPanelInFlipDirection is not shown,
   nor what the type 3 object 0x45 made by sub_80CCC26 is.

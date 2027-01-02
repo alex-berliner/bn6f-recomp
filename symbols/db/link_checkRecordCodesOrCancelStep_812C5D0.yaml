@@ -46,13 +46,13 @@ evidence:
     loc_812C6C8 tests JOYPAD_B, then plays SOUND_EXIT_SUBMENU, calls SetScreenFade(0xC,0x10), sets r5+2=0xC,
     r5+0x14=0, r5+0x2A=0xFEDC, r5+0x26=0 and writes these to the link pointer.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: It sets r5+0x10 to 0x13. If handler bit 0x10 is clear, it sends r5+0x26 and r5+0x2A with bit
     15 cleared.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C5D0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -60,19 +60,19 @@ evidence:
   detail: In a matching record, code 0 with ID 0xFEDB runs script 0x40 and rfu_finishCommScreenStep, and
     code 2 returns. Code 8, or code 4 with ID up to 0x3560, is accepted.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: With both records accepted, an e_compareLinkStates result of 2 or less runs script 0x40 and
     sets r5+2 to 0x24. A higher result other than 0xFF calls link_initState10FromTwoHalfwords_812D204.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: On the B button path it starts a fade, sets r5+2 to 0xC and sends code 0 with ID 0xFEDC. If
     handler bit 8 is set, it may instead call npc_runDialog41.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 open_questions:
 - The context does not show what the record codes 0, 2, 4 and 8 or the IDs 0xFEDB and 0x3560 stand for.
 sources:

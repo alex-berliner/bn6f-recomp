@@ -33,13 +33,13 @@ evidence:
     loc_80F4494 adds XVelocity to X and runs object_checkPanelParameters with r2 = 0 and r3 = 0x3800000.
     It then updates the object's panels and collision panels and counts StepTimer down.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first call reserves the object's current panel, sets flags and counter time, and sets XVelocity
     to a speed from byte_80F44D0 times the enemy direction. Only X velocity is set.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F441C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
   detail: The distance is (target PanelX minus own PanelX) times direction, minus 1. A value of zero or
     less gives 0x14. Otherwise StepTimer is distance times 40 pixels divided by the speed.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The setup falls through into the movement code, which adds XVelocity to X and checks the panel
     against mask 0x3800000. A failed check gives 0x18, and an expired timer gives 0x14.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 open_questions:
 - Which panel states the 0x3800000 mask covers, and what the byte written through PanelParamFlags2 does,
   is not shown.

@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: git log -1 --format=%h -S'Next sub_80266E8(' -- cport/src/game
   result: 0cfcd2565
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: battle_beastJumpLockOn_8026554 dispatches a Beast Out jump lock-on check by id for a panel coordinate,
     so this wrapper is one of the routes it can take.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80266E8|battle_beastJumpCheckFacingOffsets_80266E8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -29,13 +29,13 @@ evidence:
     and returns. The callee scans a facing-offset table for candidate positions and tests each against
     the target.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The assembly loads off_8026828 (byte_80267AE) into r0 and calls battle_checkFacingOffsets with
     no other work. The C wrapper forwards r4-r7 unchanged.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80266E8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: The function body does not mention jumps. The Beast Out attribution comes from battle_beastJumpLockOn_8026554,
     which is confirmed and dispatches the lock-on check by id.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
 changes:
 - date: '2026-12-11'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
@@ -57,7 +57,7 @@ changes:
   what: rename sub_80266E8 -> battle_beastJumpCheckFacingOffsets_80266E8
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/lock_on.c
 open_questions:
 - The exact game-level meaning of the offset table at byte_80267AE and which jump id reaches this route
   are not in the context.

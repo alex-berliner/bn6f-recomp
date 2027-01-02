@@ -50,7 +50,7 @@ evidence:
     the call. preserves.py now reports nothing for it; tools/abi/leftovers.py --deep --check still passes on the
     file.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: python3 tools/abi/preserves.py --function battleObject_initDmgNumberCounter_8117D4C
 - method: difftest
   date: '2026-12-06'

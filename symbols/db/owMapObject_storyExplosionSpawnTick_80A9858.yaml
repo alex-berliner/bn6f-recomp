@@ -38,19 +38,19 @@ evidence:
     draws from GetPositiveSignedRNG to jitter X and Y by -7..+8 before calling SpawnOverworldMapObject
     with type 2 and param 0x140000.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: A second countdown at +0x28 (reloaded from byte +6) gates the SOUND_HIT_BOMB_1 call through
     PlaySoundEffect, so the object spawns puffs and occasional bomb sounds.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: sub_80A9824 dispatches story explosion objects by state, and object_storyExplosionBeginPhase4
     runs this update after switching the object to state 4, which fits a per-frame explosion handler.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9858|owMapObject_storyExplosionSpawnTick_80A9858'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'

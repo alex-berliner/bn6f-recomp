@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/mystery_data_object.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c battle_initObject_80DA834
 - method: difftest
   date: '2026-10-10'
@@ -68,7 +68,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 22c74dca
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/mystery_data_object.c
 coverage:
 - fuzz
 - menus3
@@ -108,7 +108,7 @@ signature:
   - 'liveness: r4 r5 r8, but through a callee it could not narrow'
   - 'r4: captures: 1 calls, int 0x1d'
   - 'r5: captures: 1 calls, struct eT3BattleObject0'
-  - 'r5: readable: init_battle_object(u32 obj) in cport/src/game/asm31_80C6CE4.c'
+  - 'r5: readable: init_battle_object(u32 obj) in cport/src/game/battle/objects/mystery_data_object.c'
   - 'r6: captures: 1 calls, struct eGameState'
   - 'r7: captures: 1 calls, ram eT3BattleObjects'
   - 'r8: captures: 1 calls, int 0x0'

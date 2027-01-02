@@ -27,20 +27,20 @@ evidence:
   detail: 'lsl/lsr #0x18 keeps the low byte of r0. ldr r1, =pSTWIWork then ldr r1, [r1] gets the block pointer.
     ldrb r2, [r1,#0x14] reads the old byte, then strb r0, [r1,#0x14] writes the new one.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_serial.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly zero-extends the low byte of r0, loads the pointer in pSTWIWork and does strb at +0x14. The
     old byte is loaded into r2 first and is not used inside the function.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_serial.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_set_MS_mode' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: No callers or callees are listed, so the meaning of the byte as MS mode rests on the name alone.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_serial.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

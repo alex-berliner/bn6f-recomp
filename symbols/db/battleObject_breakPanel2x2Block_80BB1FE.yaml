@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: git log -1 --format=%h -S'Next sub_80BB1FE(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -20,24 +20,24 @@ evidence:
     are offset by the front direction and by one row, visiting start, front, front plus next row, and
     start column plus next row. That is a 2x2 block.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: The panel position comes from the object's ExtraVars at offsets 0x14 and 0x18, and the step
     direction comes from object_getFrontDirection. The function therefore works from the object's own
     panel and facing.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battle_stepVerticalPanelAttackWindup is the only listed caller. It is an attack-phase step,
     so this function is a panel-break action used inside an attack, and the name matches that role.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB1FE|battleObject_breakPanel2x2Block_80BB1FE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/burning_square_and_magnum.c
 open_questions:
 - The caller's name suggests a vertical attack, but the exact attack that uses this 2x2 break is not shown.
   The meaning of the r3 and r4 parameters, and the 0x1E04 constant, are not known.

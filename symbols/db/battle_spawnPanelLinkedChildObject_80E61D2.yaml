@@ -26,7 +26,7 @@ evidence:
   detail: It calls object_spawnType4 with object type 0x4E. If the returned object pointer in r5 is non-zero,
     it stores PanelX, PanelY, Element, RelatedObject1Ptr and Alliance into the new object.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E61D2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,20 +34,20 @@ evidence:
   detail: Alliance is read from the parent object in r5 and written to the new object, which matches the
     claim that it copies the parent's alliance and link data.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The assembly stores r6 into DamageAndStaminaDamageCounterDisabler and r7 into ChipID. The C
     comment says the damage parameter is stored in the new object, but the code actually stores r6 as
     the damage counter disabler, so the comment is slightly off. The summary does not depend on it.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only callee is object_spawnType4, which is confirmed, and the caller object_destroyProcState
     is probable.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 open_questions:
 - The identity of object type 0x4E and the exact trigger for this spawn are not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

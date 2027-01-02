@@ -27,7 +27,7 @@ evidence:
   detail: ai_initBeastOutAttack is the only listed caller and sets up an enemy AI attack that needs a target panel,
     which fits a panel picker.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/quaker_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C2B2|battle_pickRandomPanelNearRow_810C2B2' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -37,13 +37,13 @@ evidence:
     if the first call finds nothing. It rolls GetPositiveSignedRNG modulo the count (svc 6) and reads one stored
     panel entry. If no row has a match, it falls back to sub_8015C48.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/quaker_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The entry byte packs the row in the high nibble and the column in the low 3 bits, so the return values
     are panel coordinates. The existing entry already marks this as a probable panel picker.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/quaker_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -21,7 +21,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 2bc76b990; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80D0868(' -- cport/src/game
   result: 2bc76b990
 - method: caller-analysis
@@ -29,7 +29,7 @@ evidence:
   detail: t3_0x62_80D07CC is described as the per-frame state driver for a battle object that can be time stopped,
     and this function is the body of its per-state handling, so it runs once per frame for the object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0868|battleObject_runCollisionGatedAction_80D0868'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -39,13 +39,13 @@ evidence:
     object_clearCollisionRegion and sets CurState to destroy. Otherwise it skips the action when Param1 is 0 and
     battle_isTimeStop is set, runs the action handler from a jump table indexed by CurAction, then calls object_presentCollisionData.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The jump table targets (battle_countdownPhaseHandler, battle_delayPhaseWait, object_flyOffFieldStep) are
     timed or movement phase handlers, which fits an action step that is gated by collisions and time stop.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -74,7 +74,7 @@ evidence:
       & (0x0A800000 if BattleObject(r5).Alliance else 0x05800000)) == 0 and BattleObject(r5).Param1 != 0
     then: calls(object_presentCollisionData) == 1 and calls(object_clearCollisionRegion) == 0
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/slashman_attacks.c
 open_questions:
 - The exact meaning of the collision flag mask at the table entry indexed by Alliance is not clear from the context.
 sources:

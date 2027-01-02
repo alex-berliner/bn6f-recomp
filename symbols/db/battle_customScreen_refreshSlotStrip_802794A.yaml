@@ -18,7 +18,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 8c9631ed; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: git log -1 --format=%h -S'Next sub_802794A(' -- cport/src/game
   result: 8c9631ed
 - method: caller-analysis
@@ -26,7 +26,7 @@ evidence:
   detail: custMenuMainMaybe_8026A88 calls it as a per-frame step of the custom-menu state machine, and the existing
     description calls it a battle custom screen sprite strip update.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802794A|battle_customScreen_refreshSlotStrip_802794A'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -36,7 +36,7 @@ evidence:
     (highlighting the selected index), loops again calling beastsp_uploadBeastImageAndTiles, and ends with sprite_pushStrip_80289E4
     while incrementing the frame counter at +0x40.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -75,7 +75,7 @@ evidence:
   - when: u8(r5 + 2) != 0
     then: after(u32(r5 + 0x40)) == u32(r5 + 0x40) + 1
     round: 2
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen.c
 open_questions:
 - The exact meaning of the joypad poll in sub_8028A78 is not known from this context.
 sources:

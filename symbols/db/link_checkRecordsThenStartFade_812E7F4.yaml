@@ -39,13 +39,13 @@ evidence:
     or any mismatch returns. After chatbox_mask_eFlags2009F38(8) returns nonzero, the code calls chatbox_8040818
     and SetScreenFade(0xC, 0x10), then does the stores to r5 and to the camera_copyLinkStateToEnd result.'
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly stores 0x13 at r5+0x10, branches on results 4 and 1, then tests masks 0x10 and
     8 of the result. The 0x10 test only decides whether the two halfwords are written first.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E7F4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
@@ -53,13 +53,13 @@ evidence:
   detail: The loop compares word +4 with link state +0x1C and halfword +2 with link state +0xA for two
     records 0x10 apart. A return of 0xFFFFFFFF or any mismatch exits.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: After chatbox_mask_eFlags2009F38(8) returns nonzero, it calls chatbox_8040818 and SetScreenFade(0xC,
     0x10) and does the listed stores.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 open_questions:
 - The context does not show what the two records hold, what the link handler result bits mean, or what
   r5 state 0x14 does.

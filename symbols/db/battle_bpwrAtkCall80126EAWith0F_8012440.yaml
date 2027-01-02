@@ -21,12 +21,12 @@ evidence:
   detail: 'The body is push {lr}, mov r0, #0xf, bl loc_80126EA, pop {pc}. battle_dispatchBPwrAtkHandler
     refers to it. The readable C header says it is marked unreachable.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is push {lr}, mov r0, #0xf, bl loc_80126EA, pop {pc}. The C does the same.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012440' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -34,7 +34,7 @@ evidence:
   detail: The confirmed dispatcher refers to it. loc_80126EA has no description, so calling 0x0F an attack
     step code is not supported. The C header marks this function as unreachable dead code.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 open_questions:
 - loc_80126EA has no description, so what code 0x0F selects or does is not shown.
 sources:

@@ -21,20 +21,20 @@ evidence:
   detail: If battle_isTimeStop returns true, the code sets OBJ_FLAG_HIDDEN (bit 1) in the object flags
     byte. Nothing else touches that bit on this path except the later clear step.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The code returns early unless the object's alliance differs from the player side. For enemy-side
     objects it calls battle_findPlayer with alliance XOR 1 to get the player-side owner, then checks the
     0x2000 bit from object_getFlag. If that bit is set, it clears OBJ_FLAG_HIDDEN.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The function is called from per-frame battle object update routines (object_updateAction and
     battleObject_runCurActionState_801B878), so it runs as part of each object's regular update.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'hideSummonsWhenBlind_80181F6' bn6f | grep -v
     '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -45,7 +45,7 @@ evidence:
     eor 1) is called, and a null result also returns. object_getFlag on that player is tested against
     0x2000. If set, bic #2 is applied to the original object''s flags.'
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: '`bl battle_isTimeStop; bne loc_8018206` skips the `orr` with 2 on oObjectHeader_Flags, so the
@@ -53,7 +53,7 @@ evidence:
     Otherwise battle_findPlayer gets Alliance eor 1. object_getFlag is called with r5 set to the found
     player. If the result has 0x2000, `bic r0, #2` is stored to the original object''s flags.'
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: bl battle_isTimeStop; bne loc_8018206 skips the orr of 2 into oObjectHeader_Flags, so the bit
@@ -61,13 +61,13 @@ evidence:
     eor 1), and it returns if the result is 0. object_getFlag runs with r5 set to that player. If the
     result has 0x2000, bic clears bit 0x02 of the original object's flags.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: bne skips the orr with 2, so the bit is set only when Z is set on return. The context does not
     show whether Z set means that time is stopped or not stopped.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'hideSummonsWhenBlind_80181F6' bn6f | grep -v
     '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -76,13 +76,13 @@ evidence:
   detail: When the alliance differs from PlayerSide, the code calls battle_findPlayer with alliance xor
     1. It does bic with 2 only if that player exists and its object flags include 0x2000.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The callers shown are general battle object update and render routines, so the code is not shown
     to be limited to summons.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -108,7 +108,7 @@ evidence:
       CollisionData(BattleObject(result(battle_findPlayer,0)).CollisionDataPtr).ObjectFlags1 & 0x2000
     then: after(BattleObject(r5).Flags) & 2 == 0
     round: 1
-readable_c: cport/src/game/asm00_2_801728E.c
+readable_c: cport/src/game/battle/player_states.c
 open_questions:
 - The code of battle_isTimeStop is not shown, so whether Z set means time stop is running or not running
   is unconfirmed. The meanings of object flags bit 0x02 (hidden or visible) and of flag 0x2000 are not

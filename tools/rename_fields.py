@@ -105,7 +105,7 @@ def edit(paths, rx: re.Pattern, sub, undo: dict[Path, str]) -> int:
 
 def compile_all(game: Path) -> str:
     env = dict(os.environ, PATH=f"{Path.home()}/arm13/usr/bin:" + os.environ.get("PATH", ""), LC_ALL="C")
-    files = sorted(game.glob("*.c"))
+    files = sorted(game.rglob("*.c"))
 
     def one(job) -> str:
         base, f, host = job

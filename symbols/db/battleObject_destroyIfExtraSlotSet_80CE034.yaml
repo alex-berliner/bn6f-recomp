@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: git log -1 --format=%h -S'Next sub_80CE034(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -19,18 +19,18 @@ evidence:
     the slot index (1 to 4) in Param1, calls object_clearCollisionRegion, sets CurAction to 4, clears
     the phase, and calls battle_destroyObjectWithEffect.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller object_updateOrDestroy is a per-frame update that tears down collision data and handles
     destruction, and the callee battle_destroyObjectWithEffect is documented as tearing down a battle
     object with an optional effect.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE034|battleObject_destroyIfExtraSlotSet_80CE034'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/bombs_and_mines.c
 open_questions:
 - The game meaning of the four ExtraVars slots and of action 4 is not given in the context.
 sources:

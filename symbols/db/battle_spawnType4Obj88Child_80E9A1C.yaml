@@ -24,13 +24,13 @@ evidence:
     r2 in r3. strb r3 to Element, str r5 to RelatedObject1Ptr, str r6 to DamageAndStaminaDamageCounterDisabler,
     and ldrh and strh copy AllianceAndDirectionFlip.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The saved r0 to r2 and r5 are popped into r1 to r3 and r5, so the byte stored at Element is
     the incoming r2.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9A1C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,12 +38,12 @@ evidence:
   detail: On success r5 goes to RelatedObject1Ptr, r6 to the damage counter word, and the parent's AllianceAndDirectionFlip
     halfword is copied. The C matches the assembly.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller sub_80F59FE (a hypothesis) is described as calling this as a child object spawner.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 open_questions:
 - What object 0x88 is or does is not shown here.
 sources:

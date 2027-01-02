@@ -38,13 +38,13 @@ evidence:
     word 'cursor' in the name comes from that neighbour. object_getFrontDirection is called first and
     its result is copied to r4, which this function restores on return.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: dword_80BB094 holds the bytes 5, 2, 1, 6 and is indexed by Alliance and Alliance + 2. The stores
     go to ExtraVars +0x0C, +0x14, +0x10 and +0x18.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB048' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -52,19 +52,19 @@ evidence:
   detail: The code stores 0x12c to Timer2, 6 to Timer and the halfword 4 to CurPhaseAndPhaseInitialized.
     The sound ID is 0xF + 0xFF = 0x10E.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The last call is battle_mirrorTimerStateUpdate, described (probable) as a cursor phase that
     moves every 6 frames and ends after 300 frames. This matches the two timer values.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The front direction is left in r4 across the later calls. The context does not show whether
     a callee reads it.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

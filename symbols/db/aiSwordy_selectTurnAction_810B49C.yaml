@@ -16,7 +16,7 @@ evidence:
   date: '2026-12-20'
   detail: The Swordy AI dispatcher selects this function as an attack handler according to AI version.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B49C|aiSwordy_selectTurnAction_810B49C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -26,7 +26,7 @@ evidence:
     action 14 and resets the counter. Otherwise it selects a panel for action 13 or starts action 9 with
     an 80 tick timer if no panel is available.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related: []

@@ -27,7 +27,7 @@ evidence:
     into r7 and Params into r4 from r5, then calls battleObject_spawnRelatedObject4d_80CE0EC. r1 and r3
     are not changed, so they pass through.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E358C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,14 +35,14 @@ evidence:
   detail: The C wrapper passes the same values in the same registers, including the object address in
     r5, so it matches the assembly.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee is described as spawning a type 0x4D object linked to a related object and copying
     the parent's alliance. This fits the purpose of the forwarding function. battle_dispatchByParam1 is
     listed as the dispatcher that reaches this handler.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 open_questions:
 - The callee's proposed name is not yet confirmed, and the Param1 value that selects this handler is not
   shown.

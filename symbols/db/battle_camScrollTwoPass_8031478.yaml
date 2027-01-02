@@ -44,7 +44,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121225);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c
     sub_8031478
 - method: difftest
@@ -80,18 +80,18 @@ evidence:
     dy set to 0. The second pass runs only when the horizontal delta is not 1, and moves the camera vertically
     with dx set to 0.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: Each pass ORs its delta into the r12 bitmask, which records which axes moved.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callees are all camera scroll, battle object and textbox helpers, which fits a battle transition
     scroll. The existing entry describes it the same way.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031478|battle_camScrollTwoPass_8031478'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -112,7 +112,7 @@ changes:
   what: rename sub_8031478 -> battle_camScrollTwoPass_8031478
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_triggers.c
 coverage:
 - battles1
 - battles2

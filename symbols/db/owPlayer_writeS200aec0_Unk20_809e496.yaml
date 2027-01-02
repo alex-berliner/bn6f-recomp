@@ -27,13 +27,13 @@ evidence:
     - 0x200ace0 gives offset 0x20. The caller CutsceneCmd_write_S200ace0_unk_20 is described as reading a 32-bit
     script word and passing it here.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: '`ldr r1, =eStruct200ace0; str r0, [r1,#oS200ace0_AnimTableOverride]`, then `mov pc, lr`. The caller CutsceneCmd_write_S200ace0_unk_20
     (command 0x44) reads a 32-bit script word and passes it here.'
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 open_questions:
 - The code that reads this field is not shown, so how the value is used is known only from the field name.
 sources:

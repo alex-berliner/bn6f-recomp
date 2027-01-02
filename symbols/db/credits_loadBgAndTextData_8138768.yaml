@@ -33,13 +33,13 @@ evidence:
     to byte_2017A00, comp_86C4680 to 0x06006020 and chatboxTextPalettes_86B7AA0 to byte_3001B00. The caller
     is playCreditsScene_81382D0.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls ZeroFillByEightWords(0x6006000, 0x20), then stores halfword 0x300 from offset
     0x7FE down to 0 at iBGTileIdBlocks_Ptr + 0x800.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138768' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -48,7 +48,7 @@ evidence:
     block goes to VRAM 0x06006020) and palette data. The caller playCreditsScene_81382D0 sets up the credits
     scene.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
     sub_802A00C
 - method: difftest
@@ -69,7 +69,7 @@ evidence:
     as the next placed chip, and customScreen_ExitAction_8029032 handles the chip submenu exit, so the
     check is used in custom screen chip logic.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A00C|customScreen_checkSpecialIdMatch_802A00C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -78,12 +78,12 @@ evidence:
   detail: It masks the argument with 0x1FF and compares it with two literal-pool words, both 0x13F in
     this build, returning 1 on a match and 0 otherwise.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: 'The assembly masks the argument with lsl #0x17 then lsr #0x17, which keeps the low 9 bits.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A00C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -91,18 +91,18 @@ evidence:
   detail: It compares that value against the word at dword_802A02C and the word at dword_802A030, both
     0x13F, and sets r3 to 1 on a match. The return value is moved from r3 to r0.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: 'The C version matches this logic: it masks with 0x1FF, compares to the two special IDs, and
     returns 1 or 0.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Both confirmed or probable custom-screen callers use it, which fits a check on a chip ID.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -133,7 +133,7 @@ changes:
   what: rename sub_802A00C -> customScreen_checkSpecialIdMatch_802A00C
   where: bn6f 29c3f529
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/custom_screen_cross_window.c
 coverage:
 - battle
 - battles1

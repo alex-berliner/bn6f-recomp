@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: git log -1 --format=%h -S'Next sub_81362F8(' -- cport/src/game
   result: afdc958c
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: All five callers are Navi Customizer scene setup, exit, cancel, or placement routines, so this
     helper sets a board or cursor object's display state during those transitions.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81362F8|navicust_setObjPoseFromTable_81362F8'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm36.s'
@@ -28,8 +28,8 @@ evidence:
   detail: It loads byte_8136310[obj+0xF * 2], then writes the two bytes as halfwords to obj+0x28 and obj+0x2C,
     which is a table-driven pose or position set.
   refs:
-  - cport/src/game/asm36.c
-readable_c: cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
+readable_c: cport/src/game/menu/navicust_menu.c
 open_questions:
 - The meaning of the table values and of the object fields at 0x28 and 0x2C is not in the context.
 sources:

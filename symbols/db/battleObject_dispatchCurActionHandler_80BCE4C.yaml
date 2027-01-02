@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
   reproduce: git log -1 --format=%h -S'Next sub_80BCE4C(' -- cport/src/game
   result: 5d3abded4
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: dblHeroObject_t1_0x1f_80BCD14 calls this function as its per-frame state handler, and battle_initDblHeroSprite
     also refers to it, so it is a generic per-object dispatcher.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BCE4C|battleObject_dispatchCurActionHandler_80BCE4C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,8 +28,8 @@ evidence:
     the handler found there, which matches the dispatch pattern of battleObject_dispatchCurPhaseHandler_80BCF3A
     and battle_phaseDispatch.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
+readable_c: cport/src/game/battle/chips/double_hero.c
 open_questions:
 - The exact game meaning of Param1 (which of the two tables it selects) is not stated in the context.
 sources:

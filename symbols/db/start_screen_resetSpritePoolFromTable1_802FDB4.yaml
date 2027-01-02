@@ -29,7 +29,7 @@ evidence:
     calls out through generated wrappers. This function is an entry point: its `Next` adapter reads the registers
     and calls the typed function `start_screen_init_sprite_pool`.'
   refs:
-  - cport/src/game/start_screen.c
+  - cport/src/game/menu/start_screen.c
   reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/subsys_prompt.py
     asm03_0/start_802F544 --file start_screen.c --skip dead_802FA44 --entries startscreen_render_802F544 sub_802FDB0
     copyObjAttributesToIWRAM_802FE0C > build/repro/prompt.txt
@@ -77,13 +77,13 @@ evidence:
     pick table entry 1 (byte_802FD90) and runs the same clearing steps as sub_802FDB0. The readable C wrapper calls
     start_screen_init_sprite_pool(4).
   refs:
-  - cport/src/game/start_screen.c
+  - cport/src/game/menu/start_screen.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The existing entry for sub_802FDB0 describes this label as the second entry reading table 1. The caller
     sub_8005F78 runs two memory clearing helpers in sequence, which fits a reset path.
   refs:
-  - cport/src/game/start_screen.c
+  - cport/src/game/menu/start_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_802FDB4|start_screen_resetSpritePoolFromTable1_802FDB4'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
@@ -148,7 +148,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/start_screen.c
+readable_c: cport/src/game/menu/start_screen.c
 signature:
   c: void loc_802FDB4(void)
   params: []

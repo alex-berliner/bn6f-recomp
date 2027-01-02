@@ -23,18 +23,18 @@ evidence:
     It is called by ai_attackDelayHit and ai_judgeManChargeAttack. Their entries tie this to making a
     hit come out, but this code does not show how +0x50 is read.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: mov r1,#1 / str r1,[r0,#0x50] / pop {pc}. Called by ai_attackDelayHit and ai_judgeManChargeAttack,
     whose descriptions mention making or setting a hit element.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly sets r1 to 1, stores it as a word at [r0,#0x50] and returns.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D29B2' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,14 +42,14 @@ evidence:
   detail: Both listed callers are AI attack states whose descriptions mention making or setting a hit
     element. The code here does not show what the word at +0x50 means.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The readable C writes the value into RelatedObject2Ptr and calls it arming a hit element. Nothing
     shown supports that r0 is a BattleObject with a pointer field used this way, so the C naming should
     not be relied on.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 open_questions:
 - The field at +0x50 is not identified. The readable C calls it RelatedObject2Ptr but marks that as unverified,
   and the code here does not show that it controls the hit element.

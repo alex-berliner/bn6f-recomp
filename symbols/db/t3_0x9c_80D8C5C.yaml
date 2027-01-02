@@ -26,26 +26,26 @@ evidence:
     The three words of off_80D8C70 are battleObject_initSpriteAndCollision_80D8C7C, object_updateFrame and object_genericDestroy,
     in that order. pop {pc} comes straight after the indirect call, so there is no sprite update in this function.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly indexes off_80D8C70 by CurState and branches to the entry. The table holds the init, frame
     update and destroy handlers, in that order.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x9c_80D8C5C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The handler returns straight to pop {pc}, so there is no other work in this function.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The type 3 and index 0x9C come from the label. The one listed referrer does not show how the object is
     dispatched.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: battle entity kinds 4-7 (off_80073A0+0x10..0x1C):

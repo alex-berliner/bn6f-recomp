@@ -12,17 +12,17 @@ evidence:
     Other groups use the real-world table. It then loads a 4-byte handler address at group index times 4 and calls
     it with the table offset, the handler address, and the game state in R0, R2 and R3.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: t4_mapEnterSetupObjectsAndFlags, a per-map entry routine that clears and respawns map objects, calls this
     function. CutsceneCmd_spawn_or_free_ow_map_or_npc_objects also calls it. Both fit a routine that spawns objects
     for the current map.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'mapObject_spawnMapObjectsForMap' bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm23.s, bn6f/asm/map_script_cutscene.s'
-readable_c: cport/src/game/asm03_1_0.c
+readable_c: cport/src/game/overworld/map_events.c
 open_questions:
 - The contents of the two spawn jump tables and the individual handlers are not in the context. It is unknown which
   objects each map group spawns.

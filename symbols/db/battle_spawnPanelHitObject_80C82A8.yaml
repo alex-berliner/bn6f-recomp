@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_80C82A8
 - method: difftest
@@ -59,7 +59,7 @@ evidence:
   detail: The caller sub_80FD852 runs an AI attack wind-up and calls sub_80C82A8 to spawn the hit once the caster's
     attack animation has played, so the function creates the hit object for an attack.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C82A8|battle_spawnPanelHitObject_80C82A8' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -69,7 +69,7 @@ evidence:
     and damage counter disabler into the new object. It copies the alliance halfword from the related object and
     sets flag 0x10 in the header, which is the same setup pattern used for attack objects.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -91,7 +91,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/blastman_attacks.c
 coverage:
 - battlesweep
 - story7

@@ -21,31 +21,31 @@ evidence:
   detail: The code reads PanelX and PanelY from the object and passes them to object_getCoordinatesForPanels, which
     returns world x and y in r0 and r1.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCE18' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: The spawn call receives those coordinates, height 0 in r3, and 0x34 in r4, matching the assembly.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The function saves and restores r4 around the spawn, and the push and pop in the assembly match that.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The word centre appears only in the C comment. The callee summary does not confirm it, so the meaning
     does not claim it.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battle_lungeForwardState calls this function and is described as highlighting the panels it passes, which
     fits panel-level effects. That caller is still only probable.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

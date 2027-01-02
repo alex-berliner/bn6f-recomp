@@ -26,7 +26,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261012-121941);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 28' --file inbox_farm_old_28.c
     sub_8035640
 - method: difftest
@@ -60,18 +60,18 @@ evidence:
   detail: The function reads the info block at object+0x3C, walks a table of {u16 key, u16 event flag} pairs until
     the key matches the u16 at info+4, and stops at a zero key.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: When a matching entry is found, it calls TestEventFlag on that entry's flag and, if the flag is set, calls
     LoadGFXAnims on a fixed animation list.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_8035640 and its callers and callees in bn6f.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8035640|object_loadGfxAnimsIfEventFlagSet_8035640'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/CyberAcademy/data.s'
@@ -90,7 +90,7 @@ evidence:
   detail: 'The assembly loads the info pointer from r10 + 0x3C and compares each table key (ldrh at [r4]) with ldrh
     [r7, #4]. The loop stops on a zero key, which matches the C.'
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8035640' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/CyberAcademy/data.s'
 - method: caller-analysis
@@ -98,18 +98,18 @@ evidence:
   detail: On a match it calls TestEventFlag with the entry's second u16. It calls LoadGFXAnims with the address
     of off_8035688 only when the flag result is nonzero (beq skips the load on zero). The C matches this.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The only calls in the assembly are TestEventFlag and LoadGFXAnims, both confirmed. The neighbour list
     also names navi_updateRealWorldMapFlag_80355EC, but no call to it appears in this code.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The function has no callers in the context, so what the object is (a target or a character) is not shown.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -176,7 +176,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_0.c
+readable_c: cport/src/game/overworld/map_events.c
 coverage:
 - fuzz
 - maps

@@ -15,14 +15,14 @@ evidence:
     mismatch (Z clear), it returns 0. Otherwise it reads the key items pointer from the toolkit and loads the byte
     at that index.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/inventory.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Callers include an overworld interaction check, a key item gate in the NPC trampoline, the coord interaction
     update that drives a cutscene gated by a key item, the key item list builder and the key item menu description.
     Together they show that it answers whether the player holds a given key item.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/inventory.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CheckKeyItem' bn6f | grep -v '// symdb:'
   result: '29 lines in 12 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm28_0.s, bn6f/asm/asm32.s,
     and 8 more'
@@ -31,7 +31,7 @@ evidence:
   detail: buildKeyItemFlagsTable_8124384 snapshots ownership of key items 0x80 to 0x85 by calling this function,
     which matches its role as the ownership lookup.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/inventory.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -60,7 +60,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/overworld/inventory.c
 open_questions:
 - What the checksum failure path does to the game beyond returning 0 is not shown here. The meaning of each key
   item index is also not in the context.

@@ -21,7 +21,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_803BEC0
 - method: difftest
@@ -55,7 +55,7 @@ evidence:
   detail: chatbox_expandWordTable is a thin wrapper that calls this function to expand word-index tables, so the
     function builds the text record table that the chatbox uses.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BEC0|chatbox_buildTextRecordTable_803BEC0' bn6f
     | grep -v '// symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
@@ -64,13 +64,13 @@ evidence:
   detail: init_textScene and chatbox_initNewScreen_8049E28 both set up the chatbox and text-script buffer, which
     matches a one-time table build during screen setup.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The loop walks an entry table of (output pointer, word index) pairs and emits 0x0002 records per script
     byte, ending each script at the 0xE6 end marker.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -92,7 +92,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/list_drawing.c
 coverage:
 - battles2
 - maps

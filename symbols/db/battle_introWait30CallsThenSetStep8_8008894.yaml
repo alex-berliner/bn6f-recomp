@@ -29,13 +29,13 @@ evidence:
     sub #1, strh on [r5,#8]; bgt returns, otherwise strh of 8 to [r5,#2]. battle_introStepDispatch refers
     to it as a handler in its step table.'
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: A zero byte at r5+3 starts the count at 0x1E and sets the byte to 4. The halfword at r5+8 is
     then decremented, and bgt skips the write of 8 to r5+2 while the result is positive.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008894' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: battle_introStepDispatch (probable) refers to this function as a handler picked from its step
     table.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 open_questions:
 - The context does not show what the 30-call wait is for or what value 8 at r5+2 leads to.
 sources:

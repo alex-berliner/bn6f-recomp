@@ -17,13 +17,13 @@ evidence:
     use the second table and a group offset of 4 is added. It then walks the world, group and map tables and returns
     the entry at the end.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Both chatbox_uncompMapTextArchives callers decompress the text archive chosen for the current map. That
     matches a function that returns the map's compressed text archive pointer.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_selectCompTextByMap_8040794' bn6f | grep -v '//
     symdb:'
   result: '4 lines in 1 files: bn6f/asm/chatbox.s'
@@ -54,7 +54,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox.c
 open_questions:
 - What the game progress value is used for after the lookup, and whether the slot address is written back anywhere.
 sources:

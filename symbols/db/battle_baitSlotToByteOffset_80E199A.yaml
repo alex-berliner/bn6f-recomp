@@ -31,7 +31,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205824);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 14' --file inbox_farm_old_14.c
     sub_80E199A
 - method: difftest
@@ -65,7 +65,7 @@ evidence:
   detail: sub_80E192C calls it with a value in r6 and then adds 0x1E0000 to the result to form an effect position,
     which fits a table index to offset conversion. sub_80C0C48 also calls it.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E199A|battle_baitSlotToByteOffset_80E199A' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -74,7 +74,7 @@ evidence:
   detail: The function masks the input with 0x87FF, optionally doubles it when bit 15 is set, and multiplies by
     3, so the result is an offset into 3-byte records.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c
@@ -96,7 +96,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/time_freeze_runner.c
 coverage:
 - story9
 open_questions:

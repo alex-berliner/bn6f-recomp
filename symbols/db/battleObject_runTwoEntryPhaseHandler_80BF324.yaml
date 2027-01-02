@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sun_and_moon.c
   reproduce: git log -1 --format=%h -S'Next sub_80BF324(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
@@ -19,19 +19,19 @@ evidence:
   detail: It reads oBattleObject_CurPhase as a byte offset, loads the handler from a two-word table at
     off_80BF338, and calls it through bx r1 with lr set to return.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sun_and_moon.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: The table holds battleObject_tickRepeatingPanelEffect_80BF340 at offset 0 and battle_objTimedWait
     at offset 4, which are the two handlers it can reach.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sun_and_moon.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battle_dispatchObjectActionUpdate is described as a state-update dispatcher that jumps to the
     handler for the current action, which fits this function as the lookup step.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sun_and_moon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF324|battleObject_runTwoEntryPhaseHandler_80BF324'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -41,7 +41,7 @@ evidence:
     indexed by that byte, and calls it with mov lr, pc and bx r1. The table has exactly two entries, so
     the phase selects one of two handlers.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sun_and_moon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF324' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,8 +50,8 @@ evidence:
     which are the two callees. The dispatcher battle_dispatchObjectActionUpdate is the caller, which fits
     a phase-based dispatch step.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sun_and_moon.c
+readable_c: cport/src/game/battle/chips/sun_and_moon.c
 open_questions:
 - The caller's description says the lookup is by current action, but this code reads CurPhase. The table
   is the same shape as sub_80BEF2C, so the difference in the lookup key is unclear. The name is a placeholder

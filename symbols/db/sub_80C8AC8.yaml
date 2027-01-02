@@ -15,7 +15,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80C8AC8(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
@@ -25,14 +25,14 @@ evidence:
     the front direction, and plays sound effect 0x106 through PlaySoundEffect before setting the state
     to CUR_STATE_UPDATE.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller t3_0x25_80C8AA4 is the state dispatcher for battle object type 3 (id 0x25). This
     routine is the init step for that type, and it takes the same setup path as sub_80C83B8 but with different
     sprite and sound parameters.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8AC8|battleObject_initSpriteAndCollision_80C8AC8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -41,7 +41,7 @@ evidence:
   detail: The assembly calls object_setCoordinatesFromPanels, then sprite_load, sprite_noShadow, sprite_setAnimation,
     sprite_loadAnimationData and sprite_setPalette, which gives the object its sprite.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8AC8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,20 +49,20 @@ evidence:
   detail: object_getFlip feeds sprite_setFlip, and object_getFrontDirection is stored in oBattleObject_Param4,
     which covers the facing part of the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: object_createCollisionData is tested. On zero it calls object_freeMemory and returns. Otherwise
     it calls object_setupCollisionData and object_presentCollisionData, then PlaySoundEffect, then sets
     CurState_CurAction to CUR_STATE_UPDATE.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The only caller, t3_0x25_80C8AA4, is a per-frame state dispatcher for object type 0x25, which
     fits this being an init routine for that object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -97,7 +97,7 @@ evidence:
   - when: result(object_createCollisionData, 0) != 0
     then: after(BattleObject(r5).CurState) == 4
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/heatman_attacks.c
 open_questions:
 - The specific attack or object that this init step serves is not named in the context. The name only
   describes the setup steps. The sound effect's meaning is unknown.

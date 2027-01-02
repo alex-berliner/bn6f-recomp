@@ -32,7 +32,7 @@ directly) it counts as idiomatic, whatever its body. dead_code() lists these uni
 live code.
 
 A function that lives only inside a converted subsystem (a static typed function its file calls directly, with no
-adapter: the title screen, cport/src/game/start_screen.c) is typed C: level 2. internal_typed() lists these.
+adapter: the title screen, cport/src/game/menu/start_screen.c) is typed C: level 2. internal_typed() lists these.
 
 Wireless-adapter code is out of scope (user, 2026-12-20): a lifted unit that symbols/coverage-exclude.tsv marks
 wireless (only a GBA wireless adapter session runs it; tools/wireless_reach.py) counts in neither half. It stays
@@ -307,7 +307,7 @@ def typed_parts() -> dict[str, list]:
         import lint
         _PARTS = {}
         _TEXTS = {}
-        for path in sorted((ROOT / "cport/src/game").glob("*.c")):
+        for path in sorted((ROOT / "cport/src/game").rglob("*.c")):
             text = cformat.read(path, keep_lines=True)
             heads = [(text.count("\n", 0, m.start()) + 1, m[1]) for m in PART_HEADER.finditer(text)]
             if not heads:
@@ -317,7 +317,7 @@ def typed_parts() -> dict[str, list]:
             starts = [m.start() for m in PART_HEADER.finditer(text)] + [len(text)]
             for i, (_, part) in enumerate(heads):
                 _TEXTS[part] = code[starts[i]:starts[i + 1]]
-            for fn in lint.scan_file(path.name, text):
+            for fn in lint.scan_file(cformat.game_name(path), text):
                 if not judged(fn):
                     continue
                 i = bisect.bisect_right(lines, fn.line) - 1

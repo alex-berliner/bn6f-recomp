@@ -22,7 +22,7 @@ evidence:
   detail: Written by opencode/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261012-122117);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/chip_folder_sprites.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 30' --file inbox_farm_old_30.c
     sub_8118FE4
 - method: difftest
@@ -56,7 +56,7 @@ evidence:
   detail: The caller sprite_dispatchUpdate_8118FC0 runs a per-object update and then advances the animation, which
     matches this per-frame routine.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/chip_folder_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118FE4|battleObject_tickStateAndRefreshAnim_8118FE4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -66,7 +66,7 @@ evidence:
     id at +4 with the cached id at +0xC. On a change it stores the new id and calls sprite_setAnimation, sprite_loadAnimationData,
     sprite_noShadow and sub_81190E0.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/chip_folder_sprites.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32.c
@@ -88,7 +88,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/chip_folder_sprites.c
 coverage:
 - battles1
 - battles2

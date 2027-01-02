@@ -33,13 +33,13 @@ evidence:
   detail: r7 = oBattleObject_AIDataPtr, r6 = r7 + 0x80, r7 += 0xA0. ldrb r0,[r6,#oAIState_ScriptId], ldr
     r1,[r1,r0] from off_81054D4, then mov lr,pc and bx r1. off_81054D4 has the single word ai_falzar_advanceTurnAndStartAttack_81054D8+1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It loads AIDataPtr, forms r6 and r7 at +0x80 and +0xA0, reads ScriptId as a byte, loads the
     word from off_81054D4 at that offset and calls it with bx.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81054B8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,7 +47,7 @@ evidence:
   detail: The Falzar part of the name rests only on the single table entry, a neighbour with probable
     status. The listed referrer only refers to this function and does not show its purpose.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

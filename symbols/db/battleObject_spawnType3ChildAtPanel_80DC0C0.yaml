@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp e12c889ee; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
   reproduce: git log -1 --format=%h -S'Next sub_80DC0C0(' -- cport/src/game
   result: e12c889ee
 - method: assembly-reading
@@ -24,13 +24,13 @@ evidence:
   detail: The function calls object_spawnType3 with ID 0xB5. If a child slot is returned, it stores panel X and
     Y, element, damage, and the parent's alliance into the child, then ORs flag 0x10 into the child's header flags.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller battleObject_tickRepeatingPanelEffect_80BF340 places a panel effect on the object's panel on
     a timer, which matches spawning a child at a panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC0C0|battleObject_spawnType3ChildAtPanel_80DC0C0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -65,7 +65,7 @@ evidence:
   - when: result(object_spawnType3, 5) != 0
     then: after(BattleObject(result(object_spawnType3, 5)).Flags) & 0x10 == 0x10
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
 open_questions:
 - The meaning of object type 0xB5 and the flag 0x10 is not stated in the context.
 sources:

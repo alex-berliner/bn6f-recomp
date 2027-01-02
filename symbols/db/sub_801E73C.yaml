@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_801E73C
 - method: difftest
   date: '2026-10-08'
@@ -53,13 +53,13 @@ evidence:
   detail: The function loads 0x8000 into r0 and tail-calls flags_clearBits_20352C4_801BEC2, which clears the mask
     bits in the flag word at eStruct2035280+0x44. It does nothing else.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is dispatch_801DACC, which takes a flags argument, so this is a single-bit clear
     step in a flag dispatch.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E73C|flags_clearBit15_801E73C' bn6f | grep -v
     '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -81,7 +81,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud_panels.c
 coverage:
 - battle
 - battles1

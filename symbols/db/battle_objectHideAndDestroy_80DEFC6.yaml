@@ -25,26 +25,26 @@ evidence:
   detail: ldrb Flags, bic with 2, strb; then str CUR_STATE_DESTROY to CurStateActionPhaseAndPhaseInitialized.
     The readable C names bit 0x02 HEADER_FLAG_VISIBLE. battle_objectRunActionHandler refers to it.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly uses bic with mask 2 on the header Flags byte. The readable C names this bit as
     the visible flag.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DEFC6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: A single word store of CUR_STATE_DESTROY covers CurState, CurAction, CurPhase and PhaseInitialized.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: battle_objectRunActionHandler refers to this function, which is consistent with it being one
     of the object's action handlers.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/hook_and_sand_worm.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

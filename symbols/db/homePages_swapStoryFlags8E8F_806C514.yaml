@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/loader.c, installed by recomp ccf17f17d; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: git log -1 --format=%h -S'Next sub_806C514(' -- cport/src/game
   result: ccf17f17d
 - method: assembly-reading
@@ -18,14 +18,14 @@ evidence:
   detail: The function returns early when both r0 and r1 are zero. Otherwise it calls ClearEventFlagFromImmediate
     with EVENT_8E and SetEventFlagFromImmediate with EVENT_8F, the same flag pair the other two functions use.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: HomePages_UnkFunction_806c4b0 calls it before dispatching the current map handler, and its description
     says it sets 0x8E and clears 0x8F. The function itself does the reverse, so the caller's description and the
     code do not fully agree on which flag is cleared.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806C514|homePages_swapStoryFlags8E8F_806C514' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/HomePages/loader.s'
@@ -51,7 +51,7 @@ evidence:
   - when: r0 == 0 and r1 == 0
     then: stores() == 0
     round: 1
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The meaning of the story flags 0x8E and 0x8F is not known, and the description disagrees with the code on which
   flag is cleared and which is set.

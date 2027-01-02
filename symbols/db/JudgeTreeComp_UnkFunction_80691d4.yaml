@@ -12,18 +12,18 @@ evidence:
     to it with lr set to return. Before and after the call it leaves r5 (game state), r6 (table offset) and r7 (handler
     address) in place.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function saves and restores r4 to r7 with push and pop, so the handler may clobber them.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is sub_80343B0, whose description concerns a per-frame world-map animation table
     advance. That relation is not clear enough to pin the purpose down.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'JudgeTreeComp_UnkFunction_80691d4' bn6f | grep -v '//
     symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/JudgeTreeComp/loader.s'
@@ -32,14 +32,14 @@ evidence:
   detail: Its listed callees are nullsub_31, nullsub_32 and nullsub_33, all empty placeholders. In the context shown,
     the table entries for these maps do nothing.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The assembly reads oToolkit_GameStatePtr, then the byte at oGameState_MapNumber, shifts it left by 2,
     loads from off_80691EC, and calls with bx r7. This is the same pattern as the Graveyard hook and matches the
     summary.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'JudgeTreeComp_UnkFunction_80691d4' bn6f | grep -v '//
     symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/JudgeTreeComp/loader.s'
@@ -49,14 +49,14 @@ evidence:
     nullsub naming. This supports the summary's point that the per-map routines are not doing real work for this
     map group.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only caller shown is ow_worldMapAnimTableAdvance_80343B0, the same confirmed routine that calls the
     Graveyard hook. The two hooks have the same shape, which suggests they are both called from the world-map loop,
     but the context does not show the caller directly for the JudgeTree case.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -80,7 +80,7 @@ evidence:
   - when: calls(nullsub_31) == 1
     then: arg(nullsub_31, 7) == u32(off_80691EC + GameState.MapNumber * 4)
     round: 2
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The name only says Unk. The real handlers behind the table are not visible here, so the per-map purpose is unknown.
   Only empty stubs were seen. A name such as a per-map handler dispatcher would describe it better, but no real

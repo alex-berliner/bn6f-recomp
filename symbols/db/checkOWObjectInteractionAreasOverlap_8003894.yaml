@@ -18,7 +18,7 @@ evidence:
   detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks (captured
     calls + random inputs), then reviewed against the assembly and integrated by Claude.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_interaction.c
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on random inputs.
@@ -129,7 +129,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf0c22b
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/overworld/object_interaction.c
 coverage:
 - battle
 - battles1

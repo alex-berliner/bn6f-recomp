@@ -22,7 +22,7 @@ evidence:
   detail: The assembly loads HitElement from the AI attack vars with ldrb, then reads a handler address from the
     three-word table at off_80EE2B4 indexed by that byte, and calls it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE2A0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,19 +30,19 @@ evidence:
   detail: The table holds initAiAttackVars at offset 0, ai_chargeShotUpdate at offset 4 and battle_clearTempAttackObject
     at offset 8, which matches the setup, charge update and teardown phases in the proposed summary.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The readable C gives the same steps in its comment and passes the table offset and handler address through
     to the call, so the dispatch logic is confirmed by both forms.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: nullsub_105 is the only caller and sits in the same attack jumptable region, which fits this being one
     of the attack state handlers.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

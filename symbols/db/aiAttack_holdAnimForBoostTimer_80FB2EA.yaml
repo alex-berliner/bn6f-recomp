@@ -22,7 +22,7 @@ evidence:
   detail: The C and the assembly agree. The first call stores 4 into AttackElement, stores 0x10 into the object's
     CurAnim, and copies AttackBoost2 into StepTimer.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB2EA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: Later calls decrement StepTimer with a signed compare. When the result is not greater than zero, HitElement
     is set to 0xC, which advances the attack step as the existing summary says.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only listed caller is the HitElement dispatcher ai_attackHandlerDispatch, which fits a state handler
     that the dispatcher selects by HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

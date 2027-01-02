@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80F7BBE(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
@@ -24,7 +24,7 @@ evidence:
   detail: Its caller ai_dispatchAttackState_80F7AD2 dispatches AI attack-state handlers, so this is one such state
     handler.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7BBE|aiAttack_elementSetupTick_80F7BBE' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -33,7 +33,7 @@ evidence:
   detail: If AttackElement is zero, it sets AttackElement to 4 and StepTimer to 30 and returns. Otherwise it decrements
     StepTimer and, when the result is not positive, stores 0x10 into HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -61,7 +61,7 @@ evidence:
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
     then: after(AIAttackVars(r7).HitElement) == 0x10 and after(AIAttackVars(r7).AttackElement) == 0
     round: 2
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/spoutman_ai.c
 open_questions:
 - What element value 4 means and which attack uses this setup are not shown in the context.
 sources:

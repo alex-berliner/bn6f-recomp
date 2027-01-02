@@ -13,7 +13,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80CC918(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -22,13 +22,13 @@ evidence:
     stores the parent pointer and a damage word, copies the parent's AllianceAndDirectionFlip halfword, and sets
     bit 0x10 in the new object's header flags.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: ai_attackTwoPatternPanels is an AI attack step that launches an attack on chosen panels, which fits spawning
     a child attack object at a panel. sub_80F55D4 also calls this function.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC918|battleObject_spawnChildType43_80CC918' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -54,7 +54,7 @@ evidence:
   - when: result(object_spawnType3, 5) != 0
     then: after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/slashman_attacks.c
 open_questions:
 - The exact game role of object type 0x43 is not stated in the context.
 sources:

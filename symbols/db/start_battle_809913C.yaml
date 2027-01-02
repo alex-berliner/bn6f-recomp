@@ -15,14 +15,14 @@ evidence:
     with mode 1 and the start argument. It then reads the halfword at +4 again and calls handleDriveOutEvents_803522E,
     and it checks the byte at +7 to decide whether to call SetScreenFade with 0x2C and 0x10.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/event_helpers.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The StartBattle callee is described as starting a battle from the overworld, which matches the call order
     here. The handleDriveOutEvents_803522E callee sets story flags, which fits the drive-out step that runs before
     the fade.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/event_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'start_battle_809913C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
@@ -30,7 +30,7 @@ evidence:
   detail: sub_8098E6C refers to this function, but the context does not say how its entry settings relate to the
     battle start.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/event_helpers.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -60,7 +60,7 @@ evidence:
   - when: '1'
     then: calls(SetScreenFade) <= 1
     round: 2
-readable_c: cport/src/game/asm28_0.c
+readable_c: cport/src/game/overworld/event_helpers.c
 open_questions:
 - The effect IDs 0x2C and 0x10 for the fade are not named. It is also unclear whether the second read of the info
   pointer depends on StartBattle returning r5 as the C wrapper claims, or whether r5 is simply left unchanged by

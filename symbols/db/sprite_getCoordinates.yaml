@@ -16,14 +16,14 @@ evidence:
     signed halfwords at base+0xC and base+0xE. It only reads and does not write, and it returns X, Y and the base
     in r0, r1 and r3.
   refs:
-  - cport/src/game/sprite_8002F2C.c
+  - cport/src/game/engine/sprite.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Eight callers use it to get a sprite's position before moving or clamping it. sprite_updatePositionAndClamp_811A57C
     adds to the coordinates afterwards, and battle_moveSpriteLeftUntilX170_8116D90 compares X against a fixed threshold,
     which fits an X/Y read.
   refs:
-  - cport/src/game/sprite_8002F2C.c
+  - cport/src/game/engine/sprite.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_getCoordinates' bn6f | grep -v '// symdb:'
   result: '20 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/sprite.s'
 - method: runtime
@@ -49,7 +49,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/sprite_8002F2C.c
+readable_c: cport/src/game/engine/sprite.c
 open_questions:
 - The meaning of the nibble in the byte at +2 is not known. It likely selects a sub-block or parent of the sprite,
   but the context does not say what that block is.

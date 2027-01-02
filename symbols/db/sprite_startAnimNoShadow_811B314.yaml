@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_811B314
 - method: difftest
@@ -59,13 +59,13 @@ evidence:
   detail: The function looks up a sprite struct, returns early if the lookup fails or the first byte has
     bit 0x08 set, then calls sprite_setAnimation, sprite_loadAnimationData and sprite_noShadow in turn.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8123574 drives a battle object into a new mode while a fade or sfx runs, which fits starting
     an animation on an object's sprite as part of that step.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B314|sprite_startAnimNoShadow_811B314'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
@@ -86,7 +86,7 @@ changes:
   what: rename sub_811B314 -> sprite_startAnimNoShadow_811B314
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/link_menu_sprites.c
 coverage:
 - battles1
 - battles2

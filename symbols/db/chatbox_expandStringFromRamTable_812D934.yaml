@@ -27,20 +27,20 @@ evidence:
     the caller''s value. Callers include t4_restoreBgTilemapAfterBattle and code in the routines sub_812C884,
     sub_812CC44 and sub_812D204.'
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly shifts r1 left by 2, loads r2 from off_812D94C at that offset, sets r3 to 0xA and
     copies r0 to r4 before the call.
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D934' bn6f | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The table holds exactly unk_202DFA0 and unk_202DFC0. r4 is pushed on entry and popped on return.
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

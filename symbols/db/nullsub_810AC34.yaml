@@ -25,26 +25,26 @@ evidence:
     the stack. The readable C header says symbols/coverage-exclude.tsv marks it unreachable. ai_attackEndResetState
     is listed as referring to it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heady_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The whole body is `push {lr}` followed by `pop {pc}`. The readable C says symbols/coverage-exclude.tsv
     marks it unreachable. ai_attackEndResetState is listed as referring to it, not as calling it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heady_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The whole body is push {lr} then pop {pc}. It has no callees and writes nothing except the stack
     slot.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heady_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810AC34' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: ai_attackEndResetState refers to it. The readable C notes that the project marks it unreachable.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heady_ai.c
 open_questions:
 - The context does not show how ai_attackEndResetState refers to it, or what the routine was meant for.
 sources:

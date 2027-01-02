@@ -37,13 +37,13 @@ evidence:
     0x14 and add byte [r4]. r4 is byte_8118E70 + 2 * byte [r6,#0xf]. ldrh [r6,#0x2c]: r2 is 0x14 if the
     value is below 5, else -0x1e. It is added to value * 0x14 + byte [r4,#1].'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The pointer from npc_getAttachedSubRecordPtr_8118E78 is kept in r7. The results are stored with
     strh at r7+0xC and r7+0xE.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118E24' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -51,12 +51,12 @@ evidence:
   detail: The halfword at r6+0x28 becomes 1 if zero and 5 if 6 or more, then is multiplied by 20. The
     table byte_8118E70 is indexed by r6[0xF]*2.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The row at r6+0x2C is multiplied by 20. The extra term is 20 below 5 and -30 otherwise.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

@@ -17,7 +17,7 @@ evidence:
   date: '2026-10-08'
   detail: Readable replacement (the original recurses per chained player; the readable one only for locking).
   refs:
-  - cport/src/game/m4a_mplay.c
+  - cport/src/game/engine/m4a_mplay.c
 - method: difftest
   date: '2026-10-08'
   detail: 'Host difftest: hand-written version against the lifted original on random inputs.'
@@ -67,7 +67,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 13c00f01
   tool: tools/symdoc.py
-readable_c: cport/src/game/m4a_mplay.c
+readable_c: cport/src/game/engine/m4a_mplay.c
 coverage:
 - battle
 - battles1
@@ -112,7 +112,7 @@ signature:
   - 'contract (lifter, refined): may read r0 r1 r4 r5 r6 r7 r8 r9 r11 r12; result r0:r1'
   - 'liveness: r0 r1 r11 r12 r4 r5 r6 r7 r8 r9, but through a callee it could not narrow'
   - 'r0: captures: 40 calls, ram unk_2010490, unk_20104D0, byte_2010510, byte_2010550'
-  - 'r0: readable: run_chain(u32 mp) in cport/src/game/m4a_mplay.c'
+  - 'r0: readable: run_chain(u32 mp) in cport/src/game/engine/m4a_mplay.c'
   - 'r1: captures: 40 calls, int 0x0'
   - 'r4: captures: 40 calls, int 0x0'
   - 'r5: captures: 40 calls, ram eUnusedExtraToolkitPtrsOffset, eToolkitExtraPtrsMemory'

@@ -23,13 +23,13 @@ evidence:
     ow_eventStepChatboxCleanup+1 and ow_eventInitSceneOnMenuDone_812BFAC+1. The listed referrer is sub_812B80C,
     described as running one frame of the link comm menu.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads r5+3, reads a word at off_812BF80 plus that value without scaling, and calls
     it with mov lr, pc and bx r0.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812BF6C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The table has exactly two entries. ow_eventStepChatboxCleanup writes 4 to r5+3, which selects
     the second entry next.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 open_questions:
 - The link prefix rests only on the referrer's existing description.
 sources:

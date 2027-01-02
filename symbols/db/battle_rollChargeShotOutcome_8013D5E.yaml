@@ -36,7 +36,7 @@ evidence:
   detail: Both callers, megamanChargeShotBPwrAtk_init_8011A26 and battle_chargeShotSetup, are charge shot setup
     code. Each uses the returned 0, 1 or 2 to choose a charge shot branch.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8013D5E|battle_rollChargeShotOutcome_8013D5E' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
@@ -46,7 +46,7 @@ evidence:
     It builds a 16-slot table filled with 1s and 2s, then picks one slot with GetRNG & 0xF. The result is a weighted
     random pick.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

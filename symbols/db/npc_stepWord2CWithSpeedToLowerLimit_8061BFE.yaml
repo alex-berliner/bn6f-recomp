@@ -33,13 +33,13 @@ evidence:
   detail: 'ldr r7, [r7,#0x10] from r10; sub r1, r1, r2; str r1, [r7,#0x74]; add r0, r0, r1; str r0, [r5,#0x2c].
     mov r1, #0x20; neg; lsl #0x10 builds -0x200000. The ble branch stores it to [r5,#0x2c] and calls sub_809F904.'
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly does r1 = [+0x74] - [+0x78], writes it back to +0x74, adds it to [r5+0x2C] and
     stores the sum.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061BFE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SkyTown/data.s'
 - method: caller-analysis
@@ -47,7 +47,7 @@ evidence:
   detail: The limit is built as -0x20 shifted left by 16, which is 0xFFE00000. The signed ble path stores
     the limit at +0x2C and calls sub_809F904.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 open_questions:
 - What the word at +0x2C represents and what byte +0x19 controls.
 sources:

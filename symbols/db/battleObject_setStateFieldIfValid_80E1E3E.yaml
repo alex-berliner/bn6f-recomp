@@ -23,7 +23,7 @@ evidence:
     then ''str r1, [r0,#8]''. The C matches this: it returns prior_value on null and OBJECT_STATE_WORD_VALUE
     otherwise.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1E3E' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,7 +32,7 @@ evidence:
     and battle_actionVanish runs for the vanish action, so both callers fit a state-setting role. Context
     does not confirm that state 8 is specifically teardown, so the teardown label stays unverified.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 open_questions:
 - Which field sits at offset 8 and what value 8 represents in the state machine.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

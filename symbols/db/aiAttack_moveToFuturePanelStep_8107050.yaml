@@ -28,14 +28,14 @@ evidence:
     StepTimer is set to 0xd. `ldr r0, [r7,#oAIAttackVars_ScratchVar]` guards the call to battle_resetObjectPhaseCounter_80B8E58.
     loc_810709A decrements the timer and calls object_exitAttackState when the result is not above 0.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When the byte at AttackElement is 0 it is set to 4, object_removePanelReserve is called on PanelX/Y,
     FuturePanelX/Y is copied into PanelX/Y and released too, then coordinates and collision panels are
     updated.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107050' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: It clears flag 0x40, sets the currently-moving flag and StepTimer 13. Later calls decrement
     StepTimer and call object_exitAttackState once it is no longer above 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 open_questions:
 - The context does not show what ScratchVar points to or what flag 0x40 means. The C header says the function
   is marked unreachable.

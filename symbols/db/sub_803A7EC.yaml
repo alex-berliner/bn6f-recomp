@@ -23,7 +23,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-003240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 2' --file inbox_farm_old_2.c
     sub_803A7EC
 - method: difftest
@@ -57,13 +57,13 @@ evidence:
   detail: The call sequence matches sub_803A7B8 step for step. The only difference is that sub_803BAE2 receives
     1 here and 0 in sub_803A7B8.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: submenu_guestLibraryFrameUpdate and sub_80498F8 both drive the chip-select submenu state machine. This
     variant is likely the enabled-mode setup for that screen.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A7EC|battle_initSceneAudioDisplayEnabled_803A7EC'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
@@ -72,7 +72,7 @@ evidence:
   detail: sub_803BAE2 advances an animation-phase counter, so the argument plausibly selects whether that animation
     is active.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on menus3 (first executed at game frame 10802; null deterministic): return:0: vram_bg@10804
@@ -105,7 +105,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/chip_choice_scene.c
 coverage:
 - menus3
 open_questions:

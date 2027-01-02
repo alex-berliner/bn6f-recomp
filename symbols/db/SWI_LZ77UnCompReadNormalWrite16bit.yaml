@@ -13,13 +13,13 @@ evidence:
   detail: The function body is just svc 0x12 followed by bx lr, so it passes r0 (source) and r1 (destination) straight
     to the BIOS. The name matches the SWI number and its 16-bit write mode.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/system_calls.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: loadSceneGfx_80075CA clears a tile buffer, queues VRAM and palette transfers, and LZ77-decompresses a
     tile set into VRAM. A 16-bit write mode fits filling VRAM.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/system_calls.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SWI_LZ77UnCompReadNormalWrite16bit' bn6f | grep -v '//
     symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/libs.s'
@@ -45,7 +45,7 @@ evidence:
   - when: '1'
     then: r1 >= 0x6000000 and r1 < 0x6018000
     round: 1
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/engine/system_calls.c
 open_questions:
 - The context does not show which callers use this variant versus the 8-bit one, so the split between VRAM and RAM
   targets is only inferred.

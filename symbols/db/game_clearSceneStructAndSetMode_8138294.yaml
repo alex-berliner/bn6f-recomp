@@ -20,7 +20,7 @@ evidence:
   date: '2026-12-15'
   detail: The C and assembly both call sub_8138750 first, then ZeroFillByWord with size 0x24 on the returned block.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138294' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -28,18 +28,18 @@ evidence:
   detail: The assembly loads oToolkit_MainJumptableIndexPtr from the toolkit in r10 and stores 0x38 into that byte,
     which matches setting the main mode index.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: ZeroFillByWord is a confirmed callee that zero-fills a buffer, which fits the clear step.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller clear_gameStateForNewScene does a full reset on scene transition, which supports the 'when
     a new scene starts' wording.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 open_questions:
 - The purpose of sub_8138750 and the exact meaning of the 0x24-byte block are unknown, and mode 0x38 is not identified.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

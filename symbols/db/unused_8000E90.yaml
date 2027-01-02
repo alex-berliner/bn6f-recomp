@@ -32,14 +32,14 @@ evidence:
     pass while r1 counts down. loc_8000EAA stores 0xFF through r7 until r7 equals r5, which is r0 + r1. The loop
     tests r1 only after sub, so 0 wraps. The push saves only r5, r6 and lr, but r7 is written.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: loc_8000E98 reads through r6 and copies each byte that is not 0xFF to r7, advancing r7 only then. It counts
     r1 down with sub and bne, with no check before the first pass. loc_8000EAA stores 0xFF at r7 until r7 equals
     r5, which is r0 + r1 from the start. push {r5,r6,lr} does not include r7, yet mov r7, r0 overwrites it.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

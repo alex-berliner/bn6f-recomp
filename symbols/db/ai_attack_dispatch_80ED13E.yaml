@@ -30,7 +30,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-235200);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 44' --file inbox_farm_44.c ai_attack_dispatch_80ED13E
 - method: difftest
   date: '2026-10-11'
@@ -75,7 +75,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/ai/attack_steps_ground_and_water.c
 coverage:
 - battles1
 - battles2
@@ -116,11 +116,11 @@ signature:
   - 'contract (lifter, refined): may read r5 r6 r7; result none'
   - 'liveness: r5 r7, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, struct eT1BattleObject0'
-  - 'r5: readable: ai_attack_dispatch_sub_80ED13E(u32 r5) in cport/src/game/asm31_80EBE00.c'
+  - 'r5: readable: ai_attack_dispatch_sub_80ED13E(u32 r5) in cport/src/game/battle/ai/attack_steps_ground_and_water.c'
   - 'r6: captures: 40 calls, field eAIData0+0x80'
-  - 'r6: readable: ai_attack_dispatch_sub_80ED13E(u32 r6) in cport/src/game/asm31_80EBE00.c'
+  - 'r6: readable: ai_attack_dispatch_sub_80ED13E(u32 r6) in cport/src/game/battle/ai/attack_steps_ground_and_water.c'
   - 'r7: captures: 40 calls, field eAIData0+0xa0'
-  - 'r7: readable: ai_attack_dispatch_sub_80ED13E(u32 ai_vars) in cport/src/game/asm31_80EBE00.c'
+  - 'r7: readable: ai_attack_dispatch_sub_80ED13E(u32 ai_vars) in cport/src/game/battle/ai/attack_steps_ground_and_water.c'
   - 'model minimax/MiniMax-M3: All three upper-bound registers (r5, r6, r7) are read by the function itself or passed
     as live arguments into the dispatched callee, so none are dropped.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

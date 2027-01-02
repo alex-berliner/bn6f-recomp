@@ -21,13 +21,13 @@ evidence:
     return address. The only listed referrer is sub_80DF574, whose known meaning is a dispatcher that indexes a
     handler table by the object's action number.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_buster_turret.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is only push {lr} and pop {pc}. No register other than sp is changed in net terms, and no
     game memory is written apart from the stack slot.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_buster_turret.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF5A0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: sub_80DF574 is listed as referring to it and picks handlers from the six-entry table off_80DF588. The
     table contents are not shown, so its slot is not known.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_buster_turret.c
 open_questions:
 - The context does not show sub_80DF574's table, so which action number selects this empty routine is not shown.
 sources:

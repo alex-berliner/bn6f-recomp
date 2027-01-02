@@ -31,7 +31,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_801DB78
 - method: difftest
   date: '2026-10-08'
@@ -66,7 +66,7 @@ evidence:
     readable version built the flags with SET_FLAGS_ADD, which also writes V. It now sets N/Z (SET_FLAGS_NZ) and
     C directly with the same values, leaving V as the caller had it.'
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: 'python3 tools/abi/preserves.py --function sub_801DB78   # reports nothing; before the fix it reported
     v'
 - method: difftest
@@ -90,13 +90,13 @@ evidence:
   detail: The function builds the constant 2 as 1 shifted left by 1, then tail-calls flagSetBits_eStruct2035280_801BEB8,
     which ORs its argument into the flag word.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: dispatch_801DA48 calls this wrapper with a routine bit mask, so this is the set-side counterpart of the
     clear wrappers sub_801DB54 and sub_801DB6C.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DB78|flags_setBitMaskTwo_801DB78' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -105,19 +105,19 @@ evidence:
   detail: 'The assembly builds the constant 2 with mov r0, #1 and lsl r0, r0, #1, then calls flagSetBits_eStruct2035280_801BEB8
     and returns with pop {pc}.'
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DB78' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-11'
   detail: The confirmed callee ORs r0 into the flag word at eStruct2035280+0x44, so passing 2 sets bit 1.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The readable C passes 1u << 1 to the wrapper and writes nothing back, which matches a pure tail-call wrapper.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -180,7 +180,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud_panels.c
 coverage:
 - battle
 - battles1

@@ -30,7 +30,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_80C81A6
 - method: difftest
@@ -64,7 +64,7 @@ evidence:
   detail: sub_80FD6A6 is a battle AI attack step machine that launches a hit at the panel in front of the object,
     which matches spawning a projectile at a panel from a source object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C81A6|battleObject_spawnProjectileAtPanel_80C81A6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -74,13 +74,13 @@ evidence:
     and damage counter into the new object, copies the AllianceAndDirectionFlip halfword from the source, and sets
     flag bit 0x10.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The assembly pushes r0 to r2 and r5, calls object_spawnType3 with r0 = 0x1F, then pops them back. If the
     spawn succeeded, it stores the panel X, panel Y and element into the new object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C81A6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -88,19 +88,19 @@ evidence:
   detail: It stores r6, the value returned by object_spawnType3, as the DamageAndStaminaDamageCounterDisabler field.
     It copies AllianceAndDirectionFlip from the source object and ORs 0x10 into the new object's flags.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The readable C matches this. On the failure path (newObj == 0) it returns with r1 set to the panel X and
     writes nothing else.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Calling type 0x1F a projectile is inferred from the caller aiAttack_windupAndFireAtFrontPanel_80FD6A6,
     which launches a hit at the panel. The context does not show what type 0x1F is.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -172,7 +172,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/blastman_attacks.c
 coverage:
 - battlesweep
 - story7

@@ -17,14 +17,14 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: git log -1 --format=%h -S'Next sub_801230C(' -- cport/src/game
   result: 99d6513c1
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_dispatchBPwrAtkHandler selects this routine by attack step id, alongside sub_80122F2.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801230C|aiAttack_initTenDamageVarsAlt_801230C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -33,20 +33,20 @@ evidence:
   detail: The body is identical to sub_80122F2 (Damage 10, ExtraDamage 0, InitFlag 0, boost and timer
     6). Only the returned step id differs, 0xC instead of 0xB.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r0, #0xa; strh to oAIAttackVars_Damage, then zeroes to ExtraDamage and InitFlag, and 6
     to AttackBoost2 and TimerOrCycles. mov r0, #0xc before pop {pc} sets the return value. battle_dispatchBPwrAtkHandler,
     a jump-table dispatcher for B+power attack steps, refers to this routine.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly stores 0xA, 0, 0, 6 and 6 into the named oAIAttackVars fields through r7, then
     returns with r0 = 0xC.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801230C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -54,7 +54,7 @@ evidence:
   detail: battle_dispatchBPwrAtkHandler refers to it and selects per-step handlers from a jump table.
     This fits an attack setup step, though the meaning of step 0xC is not shown.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -80,7 +80,7 @@ evidence:
   - when: '1'
     then: out(r0) == 0xC
     round: 1
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/power_attack_presets.c
 open_questions:
 - The context does not show which attack or navi uses this setup, or what step 0xC is.
 sources:

@@ -27,13 +27,13 @@ evidence:
     by 1 and stored back. The only referrer is mplayCommandHandlerTable_81C06C0, described as the jump
     table of music track command handlers.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads the pointer at r1+0x40, reads one byte, stores it at r1+0x2D, then writes
     the pointer plus 1 back to r1+0x40.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FDF8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: It is referred to by the music player command handler table (status probable), which supports
     reading r1 as the track and +0x40 as its script pointer.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 open_questions:
 - The context does not show what the track byte at +0x2D controls.
 sources:

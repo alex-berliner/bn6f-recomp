@@ -41,7 +41,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053933);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file inbox_farm_old_4.c
     sub_8049808
 - method: difftest
@@ -75,13 +75,13 @@ evidence:
   detail: It calls submenu_chipSelectCursorMove, indexes the dword table at dword_804982C by the returned button
     value, and calls that handler only when the Z flag is clear, then calls sub_803A7B8 and sub_803BC7C(0).
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callee submenu_chipSelectCursorMove moves the chip-select grid cursor, and sub_804971C dispatches
     the chatbox state machine that calls this function.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049808|submenu_runChipSelectAndDispatch_8049808'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -108,7 +108,7 @@ evidence:
     and entries 1 to 5 are Thumb function pointers, starting with handleExitSubmenu_803AA24. loc_804981C runs `bl
     sub_803A7B8`, then `mov r0, #0; bl submenu_drawOverlayFrameTiles_803BC7C`, then returns.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r0, #0; bl submenu_chipSelectCursorMove; beq loc_804981C skips the table call. Otherwise r0 is shifted
@@ -117,13 +117,13 @@ evidence:
     sub_803AB94. loc_804981C calls sub_803A7B8, then submenu_drawOverlayFrameTiles_803BC7C with r0 = 0. chatbox_dispatchStateHandler_804971C
     refers to this function.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r0 to 0, calls submenu_chipSelectCursorMove, and on a nonzero result (beq not taken)
     loads dword_804982C[r0 * 4] and calls it with mov lr, pc and bx r0.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049808' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -131,7 +131,7 @@ evidence:
   detail: Both paths reach loc_804981C, which calls sub_803A7B8 and then submenu_drawOverlayFrameTiles_803BC7C with
     r0 = 0. The table has a zero entry 0 and five handlers.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -216,7 +216,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/folder_name_scene.c
 coverage:
 - menus3
 open_questions:

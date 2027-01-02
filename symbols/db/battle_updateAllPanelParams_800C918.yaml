@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/object.c, installed by recomp 478e2c83; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
   reproduce: git log -1 --format=%h -S'Next sub_800C918(' -- cport/src/game
   result: 478e2c83
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: Loads the Thumb entry of object_updateAllPanelParameters from a literal and calls it through a register,
     with no other work.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only caller is sub_800C8F0, which the battle init path reaches, so it is a pass-through to the full
     panel recompute.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800C918|battle_updateAllPanelParams_800C918' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/object.s'
@@ -41,7 +41,7 @@ evidence:
   - when: '1'
     then: calls(object_updateAllPanelParameters) >= 1
     round: 1
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/panels.c
 open_questions:
 - The exact arguments and side effects of object_updateAllPanelParameters are described only briefly in the context.
 sources:

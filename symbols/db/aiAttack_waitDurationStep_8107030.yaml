@@ -26,13 +26,13 @@ evidence:
     return, else mov r0, #0x18 and strh r0 to oAIAttackVars_HitElement. aiAttack_runHitElementStepHandler_8106ECE
     reads the HitElement byte and calls a handler from a table of seven.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The zero path stores 4 in AttackElement and copies AttackDuration to StepTimer. The other path
     subtracts 1 and uses bgt to skip the 0x18 store while the timer is still positive.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107030' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The caller (probable) picks a step handler from the HitElement byte. So in this code the field
     acts as a step selector, not as an element, despite its struct name.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 open_questions:
 - The field names AttackElement and HitElement come from the disassembly, but here they act as a first-entry
   flag and a step selector. The context does not show which handler value 0x18 selects, or whether the

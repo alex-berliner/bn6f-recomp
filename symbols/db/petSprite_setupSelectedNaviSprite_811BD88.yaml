@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261011-232534);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 21' --file inbox_farm_old_21.c
     sub_811BD88
 - method: difftest
@@ -54,7 +54,7 @@ evidence:
   detail: submenu_runModeHandler_811BD64 dispatches to this function as one of the submenu mode handlers, so it
     belongs to the PET submenu screen.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BD88|petSprite_setupSelectedNaviSprite_811BD88'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -64,7 +64,7 @@ evidence:
     0x17), with 0x17 added when the 0x200AD04 byte is nonzero and EVENT_163 is not set. The function then stores
     the frame at +0xC, calls petSprite_setVisualForSelectedNavi_811BE1C, sets the handler id to 4, and calls sprite_dispatchObjectUpdate_811BDCC.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32_8119438.c
@@ -86,7 +86,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/link_session_sprites.c
 coverage:
 - menus3
 - story2

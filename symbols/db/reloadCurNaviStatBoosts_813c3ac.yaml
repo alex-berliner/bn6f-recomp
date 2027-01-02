@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c reloadCurNaviStatBoosts_813c3ac
 - method: difftest
   date: '2026-10-10'
@@ -59,7 +59,7 @@ evidence:
     change r6 and r7. Fix: the Next adapter saves r6, r7 on entry and puts them back before returning. preserves.py
     now reports nothing for it; tools/abi/leftovers.py --deep --check still passes on the file.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: python3 tools/abi/preserves.py --function reloadCurNaviStatBoosts_813c3ac
 - method: difftest
   date: '2026-12-06'
@@ -87,7 +87,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm37_0.c
+readable_c: cport/src/game/menu/navicust_board.c
 coverage:
 - battle
 - battles1

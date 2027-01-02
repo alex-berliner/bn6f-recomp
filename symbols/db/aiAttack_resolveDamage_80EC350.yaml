@@ -38,7 +38,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_80EC350
 - method: difftest
@@ -73,14 +73,14 @@ evidence:
     damage values, then reads the alliance entry through byte_203CF00_getEntryPtr_800BF5C. It calls battle_queueEffectRequest
     only when the entry flag word is zero, and then calls object_exitAttackState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its listed caller is nullsub_105, which sits in the AI attack jumptable region. That places
     this function among the per-state AI attack handlers, and the callee object_exitAttackState ends the
     attack state.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC350|aiAttack_resolveDamage_80EC350'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -101,7 +101,7 @@ changes:
   what: rename sub_80EC350 -> aiAttack_resolveDamage_80EC350
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
 coverage:
 - story9
 open_questions:

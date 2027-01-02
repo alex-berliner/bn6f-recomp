@@ -42,6 +42,12 @@ REPAIRS: list[tuple[int, int, list[int], list[int]]] = [
     (83, 0x0810A226,
      [0x7CC0, 0x7CE9, 0x4288, 0xD002, 0xDB03, 0x3101, 0xE002, 0x2000, 0xE00C],
      [0xD014, 0x7CC0, 0x7CE9, 0x1A40, 0xD010, 0xDB02, 0x3101, 0xE001, 0x46C0]),
+    # object_setupVariantSprite: r2 still holds the side (times 4) where the code tests r6
+    (100, 0x0811D84A, [0x4236], [0x4212]),                      # tst r2, r2 for tst r6, r6
+    # battle_runPwrAtkStep: load the AI data from the object again. Room: r1 is 1 already, so `strb r1` needs no `mov r0, #1`
+    (101, 0x080EADBC,
+     [0x8CA0, 0x2101, 0x4208, 0xD001, 0x2001, 0x7138],
+     [0x6DA8, 0x8C80, 0x2101, 0x4208, 0xD000, 0x7139]),
 ]
 
 

@@ -15,14 +15,14 @@ evidence:
     0x10 block at (5, 3) into tile block 2 using tileIds_813EF4C. The second copies a 0x1e by 0x14 block from the
     table read at menu+0x28 then +0x28 into tile block 1.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: OpenReqBBSMenu813F474 is the screen bring-up routine and is listed as a caller, which fits a one-time
     background draw on open. The other callers are per-frame or object routines on the same screen, so this function
     is likely reached from the screen setup path.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813FEB0' bn6f | grep -v '// symdb:'
   result: '11 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: runtime
@@ -51,7 +51,7 @@ evidence:
   - when: '1'
     then: any_arg(call_sub_3005EBA, 3, 0)
     round: 1
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - What sub_3005EBA does with the value 0 over tile block 3, and what the fixed 23x16 panel shows in the game. The
   tile block meanings are not confirmed by the context.

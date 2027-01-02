@@ -26,7 +26,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205827);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 15' --file inbox_farm_old_15.c
     sub_8127990
 - method: difftest
@@ -60,13 +60,13 @@ evidence:
   detail: The routine saves r0, calls pet_prepareMenuOnReturn_811F6C0, and if the saved pointer is nonzero writes
     1 to sSubmenu+0xD.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only callee is pet_prepareMenuOnReturn_811F6C0, which re-enters the PET menu, so this wrapper prepares
     the menu and marks the submenu to be drawn on return.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127990|pet_markSubmenuPendingOnReturn_8127990' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm33.s'
@@ -86,7 +86,7 @@ evidence:
     branches past the store when it is zero. The store writes 1 to byte sSubmenu+0xD, matching the flag named in
     the proposal.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127990' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -96,13 +96,13 @@ evidence:
     the saved caller r0 value in r4. The summary''s description of the saved pointer being non-NULL matches the
     assembly, so the C comment is slightly loose on which r4 is meant.'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The only callee is pet_prepareMenuOnReturn_811F6C0, which the neighbour context describes as re-entering
     the PET menu and restoring the cursor, which fits the name's prepare-on-return part.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -132,7 +132,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8a6fba13
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/megaman_status_menu.c
 coverage:
 - story8
 open_questions:

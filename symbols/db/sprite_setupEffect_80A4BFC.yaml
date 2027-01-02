@@ -52,7 +52,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (5 attempt(s), run convert-20261011-002359);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 49' --file inbox_farm_49.c sprite_setupEffect_80A4BFC
 - method: difftest
   date: '2026-10-11'
@@ -97,7 +97,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_scenery.c
 coverage:
 - menus2
 - story4
@@ -131,7 +131,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 39 calls, struct eOverworldMapObject2, eOverworldMapObject3, eOverworldMapObject4'
-  - 'r5: readable: setup_effect_sprite(u32 obj) in cport/src/game/asm29.c'
+  - 'r5: readable: setup_effect_sprite(u32 obj) in cport/src/game/overworld/map_objects_scenery.c'
   - 'model minimax/MiniMax-M3: Only r5 is read from the bounds; all callees consume r5 as the object pointer.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

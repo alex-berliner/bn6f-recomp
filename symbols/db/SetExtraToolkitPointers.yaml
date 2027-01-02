@@ -34,7 +34,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (5 attempt(s), run convert-20261011-000854);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 47' --file inbox_farm_47.c SetExtraToolkitPointers
 - method: difftest
   date: '2026-10-11'
@@ -72,7 +72,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/engine/save_encryption.c
 coverage:
 - battle
 - battles1

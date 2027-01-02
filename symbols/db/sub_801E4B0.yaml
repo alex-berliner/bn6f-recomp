@@ -52,7 +52,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c sub_801E4B0
 - method: difftest
   date: '2026-10-11'
@@ -87,13 +87,13 @@ evidence:
     8, and calls call_sub_3005EBA twice per slot with modes 0 and 3. It ends by calling flags_clearBits_20352C4_801BEC2
     with bit 13.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is dispatch_801DACC, which passes flags and also calls the neighbouring bit-14
     thunks, so it sits in a small flag-driven dispatch group.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E4B0|chip_runCustomSlotTable_801E4B0' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -174,7 +174,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud_panels.c
 coverage:
 - battle
 - battles1
@@ -225,7 +225,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 8 calls, struct eStruct2035280'
-  - 'r5: readable: run_slot_table(u32 owner) in cport/src/game/asm00_2_801B9E6.c'
+  - 'r5: readable: run_slot_table(u32 owner) in cport/src/game/battle/hud_panels.c'
   - 'result: captures at exit: r0 int 0x2000'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

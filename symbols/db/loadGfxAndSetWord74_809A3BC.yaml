@@ -26,12 +26,12 @@ evidence:
     through the r5 that sub_809A334 returns, since that call may change r5. The callee entry for sub_809A334 says
     it loads data through decompAndCopyData.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The assembly is bl sub_809A334, then str of 0x20 to [r5,#0x74], then mov r0, #0.'
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A3BC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: sub_809A334 pushes and pops r4-r7, so the store uses the caller's r5. The context does not show what the
     word at +0x74 means.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 open_questions:
 - The context does not show what the word at +0x74 means. The claim that the graphics belong to the BugFrag trader
   comes only from the callee's proposed entry.

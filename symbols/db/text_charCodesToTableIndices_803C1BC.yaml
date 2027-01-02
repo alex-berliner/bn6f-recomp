@@ -36,13 +36,13 @@ evidence:
     table entry, stepping by 8. strb r4,[r0] writes the index. r0 advances by 1, r1 by 2, and sub r2,#1
     with bgt repeats the loop.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: Four str instructions clear r0 to r0+0xF. r7 is eCharCodeBuffer+2, and the inner loop steps
     r4 by 8, comparing halfwords until a match or an entry byte of 0xE6.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C1BC' bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -50,12 +50,12 @@ evidence:
   detail: The path for a zero byte or no match sets r4 to 0x108, so the shift and subtract give 0x20.
     A match gives its entry index, and sub r2 with bgt runs the body at least once.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: Both callers use it to turn halfword code lists into table index bytes.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 open_questions:
 - The context does not show what the table entries hold beyond the leading halfword, or what the index
   bytes are used for.

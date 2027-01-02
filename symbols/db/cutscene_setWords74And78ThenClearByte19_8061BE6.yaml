@@ -33,13 +33,13 @@ evidence:
     entry says it clears byte +0x19 of the object in r5 and returns 0. The referrer sub_8061422 is described
     as subtracting the word at +0x78 from the word at +0x74.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly stores 0 (0 shifted left by 16) at +0x74 and 0x8000 (1 shifted left by 15) at +0x78
     of CutsceneStatePtr, then calls sub_809F904. The C does the same.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061BE6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SkyTown/data.s'
 - method: caller-analysis
@@ -47,7 +47,7 @@ evidence:
   detail: sub_809F904 is described as clearing byte +0x19 of the r5 object and returning 0. The caller
     sub_8061422 is described as using the words at +0x74 and +0x78 in a motion step.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 open_questions:
 - The context does not show what the values at +0x74 and +0x78 represent, or what byte +0x19 controls.
 sources:

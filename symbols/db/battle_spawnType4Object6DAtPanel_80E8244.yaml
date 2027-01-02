@@ -26,13 +26,13 @@ evidence:
     the PanelX, PanelY and Element offsets used by the twin sub_80E81B4. str r5 to +0x4C, byte at [r5,#0x16]
     copied to +0x16, str r6 to +0x2C, str r7 to +0x30.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0x6D before bl object_spawnType4, and beq skips the writes when the returned r5
     is zero.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8244' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,12 +40,12 @@ evidence:
   detail: The restored caller values are stored at 0x12, 0x13, 0x0E and 0x4C. The byte at 0x16 is copied
     from the caller's r5 object, and r6 and r7 go to 0x2C and 0x30.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: No callers or referrers are listed, and the readable C marks it as unused dead code.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

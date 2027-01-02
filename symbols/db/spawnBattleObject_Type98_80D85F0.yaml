@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/candle_and_cube.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_80D85F0
 - method: difftest
@@ -61,7 +61,7 @@ evidence:
   detail: spawnMetalCube_800748A calls this function when it spawns a MetalCube object on a hole panel,
     so it is a spawn helper for a specific battle object type.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/candle_and_cube.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D85F0|spawnBattleObject_Type98_80D85F0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
@@ -70,7 +70,7 @@ evidence:
   detail: It calls object_spawnType3 with type 0x98, then stores panel X and Y, element, alliance, damage
     counter and extra vars into the new object, and sets the 0x14 bits in its header flags.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/candle_and_cube.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -88,7 +88,7 @@ changes:
   what: rename sub_80D85F0 -> spawnBattleObject_Type98_80D85F0
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/candle_and_cube.c
 coverage:
 - battlesweep
 - story5

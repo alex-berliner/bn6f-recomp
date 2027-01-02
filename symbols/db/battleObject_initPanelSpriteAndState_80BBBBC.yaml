@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/groundman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BBBBC(' -- cport/src/game
   result: 5d3abded4
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: t1_0x17_80BBB98 runs it on state 0 of its per-frame dispatcher, which is the usual place for
     one-time object initialization.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/groundman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BBBBC|battleObject_initPanelSpriteAndState_80BBBBC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -29,14 +29,14 @@ evidence:
     sprite_hasShadow, sprite_setAnimation, sprite_setPalette, and sprite_setFlip using object_getFlip,
     and finally stores the update state word into CurStateActionPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/groundman_chip.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: The function clears the Z value and the CurAnim bytes to 0, so it resets the object before it
     enters the update state.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/groundman_chip.c
+readable_c: cport/src/game/battle/chips/groundman_chip.c
 open_questions:
 - The meaning of the sub_8010DF6 call with arguments 2, 9, 1 is not known from the context, and the sprite
   load arguments 0x80, 8, 9 are not described.

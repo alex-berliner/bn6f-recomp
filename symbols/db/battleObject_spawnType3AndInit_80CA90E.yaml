@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/boomerang_and_rocks.c
   reproduce: git log -1 --format=%h -S'Next sub_80CA90E(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -22,13 +22,13 @@ evidence:
   detail: The function loads 0x34 as the object id, calls object_spawnType3, and calls BasicBattleObjectInitialize
     only when the returned object pointer is non-zero, so the spawn is conditional on a free slot.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/boomerang_and_rocks.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: ai_attackStepSpawnColumnHit spawns hit objects on a timer step, which fits a small spawn-and-initialize
     helper for an attack effect.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/boomerang_and_rocks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA90E|battleObject_spawnType3AndInit_80CA90E' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
@@ -54,7 +54,7 @@ evidence:
   - when: result(object_spawnType3, 5) != 0
     then: after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/boomerang_and_rocks.c
 open_questions:
 - The meaning of object type 0x34 and the exact attack effect it represents are not shown in the context.
 sources:

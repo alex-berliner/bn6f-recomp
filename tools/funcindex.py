@@ -147,12 +147,10 @@ def readable_functions(directory: str = GAME_DIR) -> dict[str, str]:
     out: dict[str, str] = {}
     if not os.path.isdir(directory):
         return out
-    for f in sorted(os.listdir(directory)):
-        if f.endswith(".c"):
-            path = os.path.join(directory, f)
-            with open(path, encoding="utf-8", errors="replace") as fh:
-                for name in readable_in(fh.read()):
-                    out[name] = path
+    for path in sorted(os.path.join(d, f) for d, _, fs in os.walk(directory) for f in fs if f.endswith(".c")):
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            for name in readable_in(fh.read()):
+                out[name] = path
     return out
 
 

@@ -23,7 +23,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-205830);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 16' --file inbox_farm_old_16.c
     reqBBS_81409D0
 - method: difftest
@@ -99,7 +99,7 @@ changes:
   what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
     from tag archive-2026-12 into build/archive-2026-12 and runs there'
   tool: Claude session (hand edit)
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 coverage:
 - story5
 - story6

@@ -25,20 +25,20 @@ evidence:
   detail: r3 is loaded with 0x270F. For each of r1 and r2, cmp then ble skips the mov from r3. The only
     caller, sub_801E8FA, is described as BCD-converting both values after this call.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r3 is loaded with 0x270F (9999), and each of r1 and r2 is replaced by r3 only when the signed
     ble is not taken.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EAEC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: The only caller shown, sub_801E8FA, uses the capped r1 and r2 as inputs to BCD conversion.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 open_questions:
 - The context does not show what the two values are in game terms.
 sources:

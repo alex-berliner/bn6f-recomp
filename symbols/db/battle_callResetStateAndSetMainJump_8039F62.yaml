@@ -28,13 +28,13 @@ evidence:
     effects on byte_2009790 and the main jumptable index come from the callee's known meaning. sub_8039ECC,
     a link phase handler dispatcher, refers to this function.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is push {r4-r7,lr}, one bl to battle_resetStateAndSetMainJump_803CCC0, then pop
     {r4-r7,pc}. It does nothing else.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F62' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The zero fill and the 0x20 write come from the callee's description (status probable), not from
     this body. sub_8039ECC refers to this function.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 open_questions:
 - The context does not show which main mode index 0x20 selects, or which link result leads here.
 sources:

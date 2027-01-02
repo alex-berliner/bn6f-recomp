@@ -27,13 +27,13 @@ evidence:
     ai_attackRunHitElementPhase_80FD8D4 refers to this function, and it picks a handler by the HitElement
     byte.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly tests AttackElement. On 0 it writes 4 there, 0 to CurAnim and 0x14 to StepTimer.
     Otherwise it subtracts 1 and branches away with bgt while the result is above 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD9AA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,13 +42,13 @@ evidence:
     The caller ai_attackRunHitElementPhase_80FD8D4 uses HitElement as the jump table offset, so 0x10 selects
     the next phase.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C constant name AI_ATTACK_STEP_MOVE is not supported by the context. Nothing shows what
     phase 0x10 does.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

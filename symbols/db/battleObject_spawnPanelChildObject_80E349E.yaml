@@ -27,7 +27,7 @@ evidence:
   detail: The assembly sets r0 to 0x29 and calls object_spawnType4. It then copies the returned object
     (in r5) into r0 and restores the parent into r5 with the pop, so the stores go to the new object.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E349E' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,19 +35,19 @@ evidence:
   detail: If the spawn returned nothing (beq), the function exits. Otherwise it stores panel X, panel
     Y and element into the object, and stores the parent pointer into RelatedObject1Ptr.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The alliance is read from the parent (r5) and stored into the new object. The r6 and r7 values
     are stored into the damage word and ChipID fields, matching the C version.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_spawnType4 is marked confirmed in the neighbour list, and battle_clearPhaseFlagByte4_802CCAE
     is listed as a referrer, which does not contradict the meaning.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 open_questions:
 - The caller sub_802CCAE is unnamed, so it is unclear which attack or effect uses this spawn.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

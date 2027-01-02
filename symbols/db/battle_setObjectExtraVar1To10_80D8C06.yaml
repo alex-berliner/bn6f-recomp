@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-142756);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c
     sub_80D8C06
 - method: difftest
@@ -62,7 +62,7 @@ changes:
   what: rename sub_80D8C06 -> battle_setObjectExtraVar1To10_80D8C06
   where: bn6f 5cdd5c2c
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/air_spin.c
 coverage:
 - beastsp
 open_questions:

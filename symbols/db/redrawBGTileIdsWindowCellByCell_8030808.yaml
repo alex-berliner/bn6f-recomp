@@ -18,7 +18,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (2 attempt(s), run convert-20261008-212520); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_tiles.c
   reproduce: ./wf convert --subsystem 'BG tile-map full redraw' --file bg_redraw.c redrawBGTileIdsWindowCellByCell_8030808
     redrawBGTileMapWholeWindow_803086C copyTilemapLayerRowsToWindow_8030892
 - method: difftest
@@ -63,7 +63,7 @@ changes:
 - date: '2026-12-23'
   what: moved from cport/src/game/bg_redraw.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py (typed C in the layout's part form; the function's text unchanged)
   tool: tools/layout.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_tiles.c
 coverage:
 - battle
 - battles1

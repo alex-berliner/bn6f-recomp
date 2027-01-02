@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-012758);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/engine/save.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 10' --file leaves_farm_10.c save_CommitWorkBufferToGamePak_803FB04
 - method: difftest
   date: '2026-10-09'
@@ -71,7 +71,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 96780ce4
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/engine/save.c
 coverage:
 - battles1
 - menus2

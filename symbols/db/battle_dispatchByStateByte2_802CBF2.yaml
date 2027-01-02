@@ -27,13 +27,13 @@ evidence:
     sub_802CC1A+1 and sub_802CC50+1 in that order. The only referrer listed is sub_802CBAC, which dispatches on
     the byte at r5+1 and has sub_802CBF2 as one of its handlers.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The code loads the byte at r5+2, reads a word at off_802CC04 plus that byte, and calls it through bx.
     The table holds the three handlers in the stated order, and there is no bounds check.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CBF2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: sub_802CC10 writes 4 to r5+2, which matches this byte selecting the next handler. sub_802CBAC refers to
     this function as one of its own dispatch targets.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 open_questions:
 - The context does not show what kind of object r5 points to.
 sources:

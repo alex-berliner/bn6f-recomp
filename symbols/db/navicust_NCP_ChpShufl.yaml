@@ -23,7 +23,7 @@ evidence:
   detail: The assembly loads r0 = 0, r1 = 0x60 and r2 = 1, then calls SetCurPETNaviStatsByte. The C wrapper does
     the same and labels the offset NAVI_STAT_CHIP_SHUFFLE.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_ChpShufl' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -31,13 +31,13 @@ evidence:
   detail: The caller applyNavicustPrograms_813C684 runs this handler for each active NaviCust program, which supports
     the 'while the program is active' part of the summary.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The callee SetCurPETNaviStatsByte is confirmed and writes one byte into the stats of the navi selected
     in the PET, which matches the 'currently selected navi' wording.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - The name suggests the Chip Shuffle program, but the context has no named constant for offset 0x60 and does not
   show what the byte controls. The mapping to Chip Shuffle is not confirmed.

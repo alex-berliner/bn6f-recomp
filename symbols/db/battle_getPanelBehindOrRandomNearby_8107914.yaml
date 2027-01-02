@@ -27,7 +27,7 @@ evidence:
     r5+0x16 and output buffer sp+8. A zero count exits with r0=0. GetPositiveSignedRNG and svc 6 give
     an index modulo the count. The chosen byte is split into r1 = byte>>4 and r0 = byte&7.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai_strikes.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: r4=r0 supplies panel X (+0x12) and Y (+0x13). `object_getFrontDirection` is negated and added
@@ -37,13 +37,13 @@ evidence:
     a stack list. A count of 0 exits with r0=0. Else RNG modulo the count (`svc 6`) picks a byte, giving
     r0 = byte & 7 and r1 = byte >> 4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai_strikes.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: X is byte 0x12 of the r0 object minus the front direction, and Y is byte 0x13. A nonzero result
     from object_checkPanelParameters branches to the exit with that pair restored.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai_strikes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107914' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,13 +51,13 @@ evidence:
   detail: On failure it calls object_getPanelRegion with r4=5 and the alliance from r5+0x16. A zero count
     exits with r0=0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai_strikes.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: Otherwise the RNG value modulo the count (svc 6) picks a packed byte. It is split into r0 =
     low 3 bits and r1 = high nibble.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai_strikes.c
 open_questions:
 - The context does not show what panels region shape 5 covers. It also does not show whether the r0 object
   can differ from the r5 object.

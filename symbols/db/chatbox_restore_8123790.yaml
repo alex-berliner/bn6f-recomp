@@ -31,7 +31,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-095723);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 6' --file
     inbox_farm_old_6.c sub_8123790
 - method: difftest
@@ -66,13 +66,13 @@ evidence:
     copies 0x80 bytes from r5 into unk_2037780, calls sub_8049DDC with the slot byte at +0xC, and zero-fills
     the 0x80-byte object.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its listed caller is battleObject_runUpdateHandlerByType_8123514, the per-frame object update
     dispatcher, which fits a per-frame chatbox check during a fade.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123790|chatbox_restore_8123790' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -93,7 +93,7 @@ changes:
   what: rename sub_8123790 -> chatbox_restore_8123790
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/chip_folder_menu.c
 coverage:
 - battles2
 - maps

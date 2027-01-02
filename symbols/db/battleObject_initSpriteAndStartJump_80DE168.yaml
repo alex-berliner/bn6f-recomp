@@ -26,7 +26,7 @@ evidence:
   detail: The assembly calls sprite_load with 0x80, 4 and 0x10, then sprite_noShadow, which matches the sprite setup
     part of the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE168' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,31 +34,31 @@ evidence:
   detail: It sets the current animation and its copy to 7, calls sprite_setAnimation and sprite_loadAnimationData,
     and sets the palette from 3 times Param1.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: It calls object_getFlip and sprite_setFlip, then object_setCoordinatesFromPanels, which covers the flip
     and panel position part of the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: It subtracts 0x24 from oBattleObject_Z16, then calls battle_initVariantJumpMotion. This supports the jump
     start in the name, and the Z lowering is an extra detail the summary leaves out.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: It writes CUR_STATE_UPDATE to the state field and calls battle_objectRunAction before returning. The summary
     does not mention these last two steps.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The only caller is t3_0xc8_80DE13C, a per-frame state machine for battle objects, which fits a setup routine
     that runs once when a state begins.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

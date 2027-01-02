@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261011-232534);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 21' --file inbox_farm_old_21.c
     sub_80E18F8
 - method: difftest
@@ -56,7 +56,7 @@ evidence:
   detail: sub_80E1830 dispatches per-phase handlers by CurPhase, and this function is one of them. An
     existing interface line already names this function runBattleObjectPhaseTimer.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E18F8|runBattleObjectPhaseTimer_80E18F8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -66,7 +66,7 @@ evidence:
     it calls sub_80E1332 with argument 0, seeds the timer with 0x1E, and sets PhaseInitialized to 4. When
     the timer runs out it writes 0x10 to CurAction and clears the phase field.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c
@@ -84,7 +84,7 @@ changes:
   what: rename sub_80E18F8 -> runBattleObjectPhaseTimer_80E18F8
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/time_freeze_runner.c
 coverage:
 - story9
 related:

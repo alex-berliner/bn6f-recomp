@@ -32,7 +32,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003052);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c sub_801DDD8
 - method: difftest
   date: '2026-10-09'
@@ -65,13 +65,13 @@ evidence:
   detail: The function calls call_sub_3005EBA with fixed arguments (6, 0, 3, 0, 0x12, 2), which look like a window
     or textbox descriptor. It then calls flags_clearBits_20352C4_801BEC2 with mask 0x10 to clear one flag bit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is dispatch_801DACC, which is itself unnamed, so the context does not show the
     game-level situation that triggers this setup.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DDD8|battle_setupTextWindowClearFlag_801DDD8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -96,26 +96,26 @@ evidence:
     r0,r1 give mask 0x10, passed to flags_clearBits_20352C4_801BEC2. dispatch_801DACC refers to it as one of its
     battle screen update handlers.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads exactly those six values before bl call_sub_3005EBA. That callee passes the registers
     on to sub_3005EBA unchanged.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DDD8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: It then builds 1 << 4 = 0x10 in r0 and calls flags_clearBits_20352C4_801BEC2, which clears those bits.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: dispatch_801DACC refers to it as one of the battle screen update handlers. The context does not show what
     sub_3005EBA draws, so the window setup reading in the C comment is not established.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -195,7 +195,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud_panels.c
 coverage:
 - battle
 - battles1

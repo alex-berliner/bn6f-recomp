@@ -21,14 +21,14 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80C8E6E(' -- cport/src/game
   result: 6acee8792
 - method: caller-analysis
   date: '2026-12-11'
   detail: t3_0x27_80C8E08 is the per-frame dispatcher for object type 0x27 and runs this as one of its handlers.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8E6E|battleObject_trailEffectUpdate_80C8E6E' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -38,7 +38,7 @@ evidence:
     is set, and otherwise jumps through a table to sub_80C8EAC, object_slideToTargetPanelY or battle_trailEmitterUpdate.
     If the battle is over or the owner moved on, it sets the state to destroy.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -62,7 +62,7 @@ evidence:
   - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop,0) == 0 and BattleObject(r5).CurAction == 0
     then: calls(battleObject_advanceActionAfterPhaseInit_80C8EAC) == 1
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/heatman_attacks.c
 open_questions:
 - The meaning of owner action 0xC and the exact visual of the trail are not given in the context.
 sources:

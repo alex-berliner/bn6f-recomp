@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp f8202096; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_heal_and_barrier.c
   reproduce: git log -1 --format=%h -S'Next sub_80E3A92(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: The only listed caller, battle_spawnRowPanelEffect, spawns row-panel visual effects along a facing direction,
     which fits an object placed on a panel and tied to its source.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_heal_and_barrier.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3A92|battle_spawnAndPlacePanelObject_80E3A92'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,7 +27,7 @@ evidence:
   detail: The function calls object_spawnType4 with type 0x2E, then stores panel X and Y, the related object pointer,
     and the alliance word from the source, and sets header flag 0x10 on success. It returns the source object unchanged.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_heal_and_barrier.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -60,7 +60,7 @@ evidence:
   - when: result(object_spawnType4, 5) != 0
     then: after(BattleObject(result(object_spawnType4, 5)).RelatedObject1Ptr) in [r0, r1, r2, r3, r4, r5, r6, r7]
     round: 2
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/chip_starts_heal_and_barrier.c
 open_questions:
 - The exact visual or gameplay role of object type 0x2E is not shown in the context.
 sources:

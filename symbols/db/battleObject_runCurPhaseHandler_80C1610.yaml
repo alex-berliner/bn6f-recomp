@@ -17,7 +17,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
   reproduce: git log -1 --format=%h -S'Next sub_80C1610(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -25,13 +25,13 @@ evidence:
   detail: Reads the byte oBattleObject_CurPhase, uses it as an offset into a table of handler pointers, and jumps
     to that handler via a register call.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Called by battle_updateObjectSpriteByAction, and the table entry battle_waitFlaggedFrameThenPlayAnim4
     is one of its phase handlers, so it dispatches phases for battle objects.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1610|battleObject_runCurPhaseHandler_80C1610'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -59,7 +59,7 @@ evidence:
   - when: BattleObject(r5).CurPhase != 8
     then: calls(sub_80C1698) == 0
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/summon_black.c
 open_questions:
 - What the phase 0 and phase 8 handlers (sub_80C1630, sub_80C1698) do in game terms.
 sources:

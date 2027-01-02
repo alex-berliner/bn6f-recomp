@@ -11,16 +11,16 @@ evidence:
     the result as the BG scroll Y value in the toolkit's render info. That matches a slow downward drift of one
     pixel every 4 steps.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_setupBackgroundAssets installs the BG scroll callbacks while it sets up the battle background,
     which fits a background that drifts during battle.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG1DownScroll' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm21.s'
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/engine/background.c
 open_questions:
 - Which battle backgrounds use this callback, and whether the counter is reset anywhere else.
 sources:

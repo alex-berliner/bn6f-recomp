@@ -45,7 +45,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-120932);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c
     sub_80C9CDA
 - method: difftest
@@ -79,13 +79,13 @@ evidence:
   detail: It sets r0 to 0x2F and calls object_spawnType3 with the caller's r1 to r4 passed through, then
     branches on the spawn result and calls BasicBattleObjectInitialize only when the spawn produced something.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_objectCountdownFireAttackTick_80C9CA2 and battle_object_aiSnakeArmUpdate_80ED154 both
     call it, and both are battle object attack or AI routines that create a helper object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C9CDA|battle_spawnAndInitObject2F_80C9CDA'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -106,7 +106,7 @@ changes:
   what: rename sub_80C9CDA -> battle_spawnAndInitObject2F_80C9CDA
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/thunder_and_reflector.c
 coverage:
 - battles1
 - battles2

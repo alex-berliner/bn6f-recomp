@@ -25,13 +25,13 @@ evidence:
     then beq loc_813E3EA skips the 2009740 writes, the state store of 0x0C at [r5] and the second set of six writes.
     Both paths reach bl reqBBS_813E534, followed by mov r0, #0.'
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly stores 0x1A, 0x36, 0, 0xFF, 0x50 and 0x50 at offsets 9, 0xA, 3, 2, 7 and 6 of the 200F3A0
     block. The same stores repeat on the path where beq is not taken.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E398' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
@@ -39,13 +39,13 @@ evidence:
   detail: 'After beq, the code writes 0xF7, 0 and 0 to the 2009740 block and 0x0C to [r5]. Both paths reach bl reqBBS_813E534
     and then mov r0, #0.'
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: reqBBS_cb_draw_813E0A4 refers to it as a draw handler chosen by the state byte. The context does not settle
     whether Z clear means a fade is running, so the C comment saying so is not relied on.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 open_questions:
 - What the fields of the 200F3A0 and 2009740 blocks control is not shown, nor which fade condition leaves Z clear.
 sources:

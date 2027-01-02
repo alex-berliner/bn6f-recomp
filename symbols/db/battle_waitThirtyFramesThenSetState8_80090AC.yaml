@@ -29,13 +29,13 @@ evidence:
     strh on +8; bgt returns while the result is positive, otherwise strh of 8 to +2. The caller battle_dispatchMainStateHandler_8009058
     selects its handler by the byte at r5+2.'
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly sets the timer to 0x1E and r5+3 to 4 only when r5+3 is 0. It then subtracts 1 from
     r5+8 on every call, and when bgt is not taken it stores halfword 8 at r5+2.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80090AC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
     that dispatcher selects handlers by the state byte at r5+2. This supports reading the write as a state
     change. That one call equals one frame is not shown directly.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 open_questions:
 - The context does not show what the delay is for or what state 8 does. The name assumes one call per
   frame, which is not shown here.

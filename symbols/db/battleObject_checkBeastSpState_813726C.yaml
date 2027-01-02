@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm36.c, installed by recomp ed49c5496; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
   reproduce: git log -1 --format=%h -S'Next sub_813726C(' -- cport/src/game
   result: ed49c5496
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battleObject_runBeastSpFunction_8136DE0 runs the Beast SP dialog state machine each frame and
     is the only caller, so this function is one step of that per-frame logic.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813726C|battleObject_checkBeastSpState_813726C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -28,14 +28,14 @@ evidence:
     picks a path by object byte +2 (value 4 or 8) and a halfword at +0x20 or +0x28/+0x2c. Each path shows
     a dialog (0x1A, 0x1B or 0x1C) and writes a state byte (0x54 or 0x58) to the state pointer.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: Callees include clearBeastSpState, which resets the beast SP state record, and battle_checkItemFlagFor_813B9B4,
     which reads a per-item flag. These fit a check-then-prompt routine for Beast SP.
   refs:
-  - cport/src/game/asm36.c
-readable_c: cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
+readable_c: cport/src/game/menu/navicust_dialogs.c
 open_questions:
 - The exact meaning of the state values 0x54 and 0x58 and of object byte +2 value 4 versus 8 is not stated
   in the context.

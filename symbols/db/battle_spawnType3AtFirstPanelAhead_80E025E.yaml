@@ -26,13 +26,13 @@ evidence:
     no panel is found. Otherwise r2, r4 and r6 are restored and battleObject_spawnTypeThreeAndInit_80E0248
     is called.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The front direction goes into r4 as the step. r2 and r3 come from byte_80E029C indexed by alliance
     times 8, which gives (0x20, 0) or (0, 0x20).
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E025E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
   detail: A zero result skips the spawn. Otherwise r2, r4 and r6 are restored from the stack and the spawner
     is called with the found column still in r0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: ai_beastSpAttackStep only refers to this function, and the C comment marks it as unreachable
     code.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 open_questions:
 - The context does not show what the spawned object 0xD4 is, or what panel flag 0x20 means.
 sources:

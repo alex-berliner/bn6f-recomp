@@ -14,7 +14,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205824);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 14' --file inbox_farm_old_14.c
     sub_80AAE98
 - method: difftest
@@ -48,13 +48,13 @@ evidence:
   detail: The function multiplies the index by 0x28 and adds the base address of byte_80AAEA8, returning
     a pointer into a table of 0x28-byte rows.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_collectRewardRarityMask reads the rarity values from an enemy's reward row, and battle_pickChipAttr_80AA910
     uses this lookup while selecting rewards.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AAE98|battle_getRewardTableRow_80AAE98'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm29.s'
@@ -79,7 +79,7 @@ changes:
   what: rename sub_80AAE98 -> battle_getRewardTableRow_80AAE98
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/random_encounters.c
 coverage:
 - battles1
 - battles2

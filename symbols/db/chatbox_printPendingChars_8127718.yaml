@@ -49,7 +49,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_8127718
 - method: difftest
@@ -83,19 +83,19 @@ evidence:
   detail: The routine reads the first and one-past-last pending character indices from the print state
     at +0x24 and +0x26, returns if they match, and otherwise loops over glyph bytes from the text buffer.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Each glyph is passed to chatbox_renderGlyph_8127580 with a VRAM offset that advances by 0x200,
     stopping after offset 0x600, so at most four characters are drawn per call.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The PET Navi display init and update routines call this routine, which fits a text printing
     step used by the display scene.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127718|chatbox_printPendingChars_8127718'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
@@ -116,7 +116,7 @@ changes:
   what: rename sub_8127718 -> chatbox_printPendingChars_8127718
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/megaman_status_menu.c
 coverage:
 - menus3
 - story2

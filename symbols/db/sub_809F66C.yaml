@@ -37,13 +37,13 @@ evidence:
     r7,#0xd8 and sub r3,#1. A match branches to loc_809F680, which returns r7 in r0. If the count runs out, mov
     r7,#0 makes the result 0.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'mov r3, #0x10 sets the count; r7 starts at eOverworldNPCObjects and advances by add r7, #0xd8. ldrb r1,
     [r7,#0x10]; cmp r1, r0; beq exits with r7. If the count runs out, mov r7, #0. Then mov r0, r7.'
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

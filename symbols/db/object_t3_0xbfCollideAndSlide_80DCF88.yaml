@@ -30,14 +30,14 @@ evidence:
     entry is battle_slideObjectByXVelocity. Both paths then call object_presentCollisionData. t3_0xbf_80DCEF4
     refers to this function.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A blt after the damage handler, or a tst of FlagsFromCollision against the per-alliance word
     (0x05800000 or 0x0A800000), branches to the path that spawns effect 0xE at X/Y/Z, clears the collision
     region and sets CurState to destroy.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCF88' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,14 +45,14 @@ evidence:
   detail: battle_isTimeStop gates only the CurAction jump table, whose single entry is battle_slideObjectByXVelocity.
     object_presentCollisionData runs on both sides of that gate.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero result from battle_isBattleOver goes straight to the destroy path without effect 0xE.
     The callee's description says 0 means the battle is over, which conflicts with its name and this branch,
     so that description should be rechecked.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 open_questions:
 - The context does not show what the two collision flag masks or effect 0xE stand for. The description
   of battle_isBattleOver's return value seems to conflict with its name.

@@ -24,13 +24,13 @@ evidence:
   date: '2026-12-22'
   detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. Its one listed caller is battle_initMultiEnemyAIAndTick.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}, and the readable C is an empty
     function.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143F1C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_1.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The only listed caller is battle_initMultiEnemyAIAndTick, which is the only support in the context
     for the battle_ prefix.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 open_questions:
 - The context does not show why the empty routine is called.
 sources:

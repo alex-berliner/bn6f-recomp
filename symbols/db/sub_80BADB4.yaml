@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BADB4(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -19,19 +19,19 @@ evidence:
   detail: On its first call it sets PhaseInitialized to 4 and Timer to 0x14 (20 frames). On each later call it decrements
     Timer.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: When Timer reaches 5 it writes animation 8 to CurAnim. When Timer reaches 0 it writes action 0x18 to CurAction
     and clears the phase.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only listed caller is sub_80BAB00, which has no name yet, so the game-level purpose of the phase is
     not confirmed.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BADB4|battle_runTimedAnimPhase_80BADB4' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -40,7 +40,7 @@ evidence:
   detail: On the first frame the assembly sets PhaseInitialized to 4 and Timer to 0x14 (20), then returns, as the
     C does.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BADB4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -48,13 +48,13 @@ evidence:
   detail: Each later frame decrements Timer and compares it with 5. When it equals 5 the code jumps to loc_80BADDE,
     which stores 8 to CurAnim and returns.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: When the timer is zero or below, the code stores 0x18 to CurAction and clears CurPhaseAndPhaseInitialized,
     matching the C end of the countdown.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -77,7 +77,7 @@ evidence:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
     then: after(BattleObject(r5).CurAction) == 0x18
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/elementman_chip.c
 open_questions:
 - What the animation change and the follow-up action 0x18 mean in game terms, and what sub_80BAB00 does, is unknown.
 sources:

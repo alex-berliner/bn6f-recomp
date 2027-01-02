@@ -29,7 +29,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (3 attempt(s), run convert-20261010-235203);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 45' --file inbox_farm_45.c
     battle_aiBusterAttackTick_80EBE54
 - method: difftest
@@ -71,7 +71,7 @@ changes:
   what: rename sub_80EBE54 -> battle_aiBusterAttackTick_80EBE54
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
 coverage:
 - battles1
 - battles2
@@ -117,9 +117,9 @@ signature:
   - 'liveness: r5 r7, but through a callee it could not narrow'
   - 'r2: captures: 40 calls, int 0x0'
   - 'r5: captures: 40 calls, struct eT1BattleObject0'
-  - 'r5: readable: ai_buster_attack_tick(u32 r5) in cport/src/game/asm31_80EBE00.c'
+  - 'r5: readable: ai_buster_attack_tick(u32 r5) in cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c'
   - 'r7: captures: 40 calls, field eAIData0+0xa0'
-  - 'r7: readable: ai_buster_attack_tick(u32 atk) in cport/src/game/asm31_80EBE00.c'
+  - 'r7: readable: ai_buster_attack_tick(u32 atk) in cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c'
   - 'model minimax/MiniMax-M3: Dropped r2 from upper bound: captured value is constant 0, not a real argument.'
   - 'disagreement: drops r2, which it passes unchanged to PlaySoundEffect (an argument there)'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

@@ -22,7 +22,7 @@ evidence:
   detail: The assembly loads ExtraVars and ExtraVars+4 and stores them with strb into FuturePanelX and
     FuturePanelY, so only the low byte of each word is kept.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F650A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: It loads AIDataPtr and writes the halfword 1 to AIData CollisionFreezeTimer. The C returns the
     AIData pointer in r1 and sets r0 to 1 with NZ flags.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller battleObject_runTableDrivenAiTick_80F2354 is the navi battle object dispatch that
     refers to this routine, which fits a state step that reserves a saved panel and freezes collision.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 open_questions:
 - The exact meaning of the freeze timer value 1 and whether the extra variables are always panel coordinates
   is not confirmed by the context.

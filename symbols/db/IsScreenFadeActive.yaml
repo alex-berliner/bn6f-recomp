@@ -12,7 +12,7 @@ evidence:
     tears the scenario down once the fade is no longer active. battle_init waits for a fade that is still active
     before starting the battle.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'IsScreenFadeActive' bn6f | grep -v '// symdb:'
   result: '231 lines in 22 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_0.s,
     and 18 more'
@@ -22,7 +22,7 @@ evidence:
     with 1. The comparison sets the flags for the caller. The sibling isScreenFadeActive_80062FC does the same check
     on the second slot.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -52,7 +52,7 @@ evidence:
   - when: u8(eScreenFade) == 0
     then: out(r0) == 0 and out(Z) == 0
     round: 1
-readable_c: cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/engine/screen_fade.c
 open_questions:
 - The exact meaning of the 1 comparison value is taken from the callers, not confirmed. The caller list for the
   first slot is partly truncated in the context.

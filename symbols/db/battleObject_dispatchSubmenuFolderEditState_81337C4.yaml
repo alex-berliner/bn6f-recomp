@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-120932);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c sub_81337C4
 - method: difftest
   date: '2026-10-12'
@@ -56,13 +56,13 @@ evidence:
   detail: The routine reads the byte at [r5+3], indexes a four-entry table of handler pointers, and calls the chosen
     handler with mov lr, pc and bx r0, then pops pc. It is a pure trampoline with no logic of its own.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its four callees are all folder-edit or submenu handlers (input handler, folder-edit step, folder-edit
     tick, submenu loop step), and it is called from the battle object dispatcher.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81337C4|battleObject_dispatchSubmenuFolderEditState_81337C4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -87,7 +87,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_menu.c
 coverage:
 - battles1
 - battles2
@@ -129,7 +129,7 @@ signature:
   - 'r2: captures: 40 calls, int 0x0'
   - 'r4: captures: 40 calls, int 0xffff0000, 0xffff0001, 0xffff0010'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: folder_edit_dispatch(u32 state_ptr) in cport/src/game/asm36.c'
+  - 'r5: readable: folder_edit_dispatch(u32 state_ptr) in cport/src/game/menu/folder_edit_menu.c'
   - 'r6: captures: 40 calls, int 0xfc00, 0xfc01, 0xfc10'
   - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
   - 'r8: captures: 40 calls, int 0x0'

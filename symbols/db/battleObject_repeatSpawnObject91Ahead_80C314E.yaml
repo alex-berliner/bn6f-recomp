@@ -45,7 +45,7 @@ evidence:
     and the routine returns while it stays above 0. Then Timer2 is decremented: nonzero clears PhaseInitialized
     to fire again, zero sets Timer = 0x3C, CurAction = 8 and CurPhaseAndPhaseInitialized = 0.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'When PhaseInitialized is 0 it sets it to 1, writes 0xFF to CurAnimCopy and sets Timer to 0x12. It then
@@ -55,13 +55,13 @@ evidence:
     When it runs out, Timer2 is decremented: a nonzero result clears PhaseInitialized to fire again, and zero sets
     Timer=0x3C, CurAction=8 and CurPhaseAndPhaseInitialized=0.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When PhaseInitialized is 0 it sets Timer to 0x12 and calls battle_spawnObjectId91 at PanelX plus the front
     direction, same PanelY, with the object's element and damage.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C314E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -69,7 +69,7 @@ evidence:
   detail: When Timer runs out it decrements Timer2. A nonzero result clears PhaseInitialized to fire again. Zero
     sets Timer to 0x3C, CurAction to 8 and the phase halfword to 0.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

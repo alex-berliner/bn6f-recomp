@@ -31,13 +31,13 @@ evidence:
     panel, r7+0x1A was set to 1, timer r7+0x10 is 6 and byte r7+1 is 4. loc_80EB2BC decrements r7+0x10
     and, when it is no longer positive, does strh 4 to [r7].
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/attack_steps_buster.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The byte at r7+1 selects setup or countdown. Setup clears flag bit 22, then goes to object_exitAttackState
     if object_canMove or battle_getTargetPanelByMode returns zero.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/attack_steps_buster.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EB254' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,18 +45,18 @@ evidence:
   detail: The target is stored as the future panel and reserved. The differences between future and current
     panel are multiplied by 0x12492 and 0xAF8A into +0x40 and +0x44.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/attack_steps_buster.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The bytes at r7+0x16 and r7+0x17 first get the target and are then overwritten with the current
     panel. The timer is set to 6 and the phase byte to 4.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/attack_steps_buster.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When the countdown expires, the halfword at r7+0 is set to 4.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/attack_steps_buster.c
 open_questions:
 - The context does not show what flag 1<<22 or the byte at r7+0x1A means. The code that applies the deltas
   at +0x40/+0x44 is not shown.

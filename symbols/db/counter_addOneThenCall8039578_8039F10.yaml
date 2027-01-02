@@ -25,13 +25,13 @@ evidence:
     to the halfword at 0x2006776, each limited to 999. `mov r0, #0x50`, `ldrb r1, [r5,#0x15]`, `add r0, r0, r1`,
     `bl loc_8039578`.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly sets r0=1 and calls sub_803C3B6, then adds 0x50 to the byte at [r5+0x15] and calls loc_8039578
     with the sum.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F10' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -39,12 +39,12 @@ evidence:
   detail: sub_803C3B6 (status hypothesis) adds 1 to the halfword at 0x2006774 and r0 to the one at 0x2006776, capping
     both at 999. With r0=1, both rise by 1.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: What loc_8039578 does with the value is not established by this context.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 open_questions:
 - The context does not show what the two counters track, what the byte at r5+0x15 means, or what loc_8039578 does
   with the value 0x50 plus that byte.

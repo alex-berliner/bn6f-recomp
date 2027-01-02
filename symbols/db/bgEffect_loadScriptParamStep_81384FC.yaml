@@ -24,7 +24,7 @@ evidence:
     at [r5,#4], strb stores 8 at [r5,#2], bl loc_81385F0 runs the helper, add r3,#2 and str r3 store the
     next position at [r5,#0x18], and mov r0,#1 returns 1.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81384FC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -33,14 +33,14 @@ evidence:
     +0x18 slot and calls the matching handler. That fits this function being one of its opcode handlers
     that advances the script by two bytes.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C uses the original script value after the call, but the assembly adds 2 to whatever r3
     holds when loc_81385F0 returns. The two agree only if loc_81385F0 preserves r3. The callee has no
     entry, so this cannot be confirmed.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 open_questions:
 - The meaning of the field at [r5+4], the state value 8, and the helper loc_81385F0 are not known from
   the context.

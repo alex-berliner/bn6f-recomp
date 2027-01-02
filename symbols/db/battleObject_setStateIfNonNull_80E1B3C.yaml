@@ -25,7 +25,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205824);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 14' --file inbox_farm_old_14.c
     sub_80E1B3C
 - method: difftest
@@ -59,13 +59,13 @@ evidence:
   detail: Tests r0 for zero, returns early if it is null, and otherwise stores the immediate 8 into [r0 + 8]. It
     has no other side effects.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_runObjects_80C8368 dispatches per-slot updates over the battle object slots, so this small guarded
     setter is likely a state transition applied to a slot object.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1B3C|battleObject_setStateIfNonNull_80E1B3C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -74,7 +74,7 @@ evidence:
   detail: 'The assembly tests r0 and branches to the return when it is zero. Otherwise it stores r1 = 8 to [r0,
     #8] and returns. This matches the summary and the C null check.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1B3C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -82,14 +82,14 @@ evidence:
   detail: The C writes the word at oBattleObject_CurState. Its value is not shown in the context, so the link between
     offset +8 and the current state field depends on that symbol being defined as 8.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The confirmed caller battle_runObjects_80C8368 dispatches updates to battle object slots, which fits a
     per-object state setter. The context does not show what state 8 means, so no meaning such as destroy is claimed
     here.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -150,7 +150,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/blink_and_panel_change.c
 coverage:
 - battlesweep
 - story7

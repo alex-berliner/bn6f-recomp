@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/overworld/warps.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c
     sub_8005F78
 - method: difftest
@@ -61,7 +61,7 @@ evidence:
   detail: The only referrer is initBattleStructsAndVram_80071D4, which is an init routine that sets up
     battle structures and VRAM, so this wrapper is part of that setup path.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/overworld/warps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8005F78|init_clearAllWorkMemory_8005F78'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -70,20 +70,20 @@ evidence:
   detail: The body is a plain call to loc_802FDB4 followed by a call to cleareMemory_802FF2C, and cleareMemory_802FF2C
     resets a state word and zeroes a 0x180-byte buffer.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/overworld/warps.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The body is push {r4-r7,lr}, bl start_screen_resetSpritePoolFromTable1_802FDB4, bl cleareMemory_802FF2C,
     pop {r4-r7,pc}. cleareMemory_802FF2C is described as resetting a global state word and zeroing a 0x180-byte
     work buffer. The only listed caller is initBattleStructsAndVram_80071D4.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/overworld/warps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is only push {r4-r7,lr}, two bl calls and pop {r4-r7,pc}. The C does the same two
     calls.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/overworld/warps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8005F78' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -91,13 +91,13 @@ evidence:
   detail: cleareMemory_802FF2C (confirmed) resets a state word and zeroes a 0x180-byte buffer. The sprite
     pool reset rests on the first callee's name, since its body and status are not shown.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/overworld/warps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only caller is initBattleStructsAndVram_80071D4, which supports a battle setup context by
     its name.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/overworld/warps.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -164,7 +164,7 @@ changes:
   what: rename sub_8005F78 -> battle_resetSpritePoolAndClearWorkBuffer_8005F78
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/overworld/warps.c
 coverage:
 - battle
 - battles1

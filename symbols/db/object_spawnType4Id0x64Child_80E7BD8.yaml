@@ -31,13 +31,13 @@ evidence:
     flag that beq tests after pop {r5} restores the caller''s r5. str r5, [r0, RelatedObject1Ptr], then
     ldrh and strh copy AllianceAndDirectionFlip from r5 to r0.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r0 to 0x64, calls object_spawnType4 and moves the returned r5 into r0. It
     then restores the caller's r5 and skips the writes if the result is 0.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7BD8' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: For a nonzero result it stores r5 at RelatedObject1Ptr and copies the AllianceAndDirectionFlip
     halfword from r5. The readable C does the same.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

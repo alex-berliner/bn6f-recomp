@@ -45,13 +45,13 @@ evidence:
     column in r0. Its byte 0 is stored to [r7,#4] of the panel data before object_updatePanelParameters
     is called.'
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r7 starts as r0 >> 1 and r6 advances by 8 before each bit test, so bit n selects entry n and
     bit 0 is ignored. The selected entry gets the three stores.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800C878' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
 - method: caller-analysis
@@ -59,13 +59,13 @@ evidence:
   detail: The nested loop runs r5 from 0 to 4 and r4 from 0 to 7. It passes only the column to battle_getPanelEntry_800C8C2,
     stores that byte at panel data +4 and then calls object_updatePanelParameters with column and row.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: No callers are listed, so the context does not show when this runs or what the mask and value
     stand for.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

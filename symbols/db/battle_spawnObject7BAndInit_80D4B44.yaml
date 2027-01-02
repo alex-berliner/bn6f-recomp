@@ -46,7 +46,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-142756);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c
     sub_80D4B44
 - method: difftest
@@ -83,7 +83,7 @@ evidence:
     object_spawnType3 (only this function calls it) saves r5, takes the new object into its result and puts r5 back.
     preserves.py now reports nothing for it; tools/abi/leftovers.py --deep --check still passes on the file.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
   reproduce: python3 tools/abi/preserves.py --function battle_spawnObject7BAndInit_80D4B44
 - method: difftest
   date: '2026-12-06'
@@ -115,7 +115,7 @@ changes:
   what: rename sub_80D4B44 -> battle_spawnObject7BAndInit_80D4B44
   where: bn6f 5cdd5c2c
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/tuby_and_statues.c
 coverage:
 - battlesweep
 - beastsp

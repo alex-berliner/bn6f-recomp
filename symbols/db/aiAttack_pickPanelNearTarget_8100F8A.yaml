@@ -17,7 +17,7 @@ evidence:
   detail: ai_bossInitAttack0 initializes a boss attack step, and this function is used in the same boss
     attack setup to select a panel.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100F8A|aiAttack_pickPanelNearTarget_8100F8A'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,7 +27,7 @@ evidence:
     and if that fails collects valid panels above and below. It then picks one at random with GetPositiveSignedRNG
     and calls object_removePanelReserve on the actor.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

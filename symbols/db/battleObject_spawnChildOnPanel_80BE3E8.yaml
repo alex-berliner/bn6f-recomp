@@ -15,7 +15,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
   reproduce: git log -1 --format=%h -S'Next sub_80BE3E8(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
@@ -24,13 +24,13 @@ evidence:
     pointer and extra variables on the new object. It also copies the parent's AllianceAndDirectionFlip and sets
     header flag 0x10.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_initializeLifeObject and sub_80BDBC8 both call it, which fits a helper that places a child attack
     object on a panel for a parent object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE3E8|battleObject_spawnChildOnPanel_80BE3E8' bn6f
     | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
@@ -74,7 +74,7 @@ evidence:
   - when: result(object_spawnType1, 5) != 0
     then: after(BattleObject(result(object_spawnType1, 5)).Flags) & 0x10 == 0x10
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/cross_over.c
 open_questions:
 - The exact game role of object type 0x21 is not stated in the context.
 sources:

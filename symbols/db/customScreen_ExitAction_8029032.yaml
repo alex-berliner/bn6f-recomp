@@ -32,7 +32,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-223925);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 39' --file inbox_farm_39.c customScreen_ExitAction_8029032
 - method: difftest
   date: '2026-10-10'
@@ -77,7 +77,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen_selection.c
 coverage:
 - battles1
 - battles2
@@ -135,7 +135,7 @@ signature:
   - 'r2: captures: 4 calls, int 0xffff'
   - 'r4: captures: 4 calls, ram unk_20365C0, unk_20365C0+0xc, unk_20365C0+0x18 (stride 0xc)'
   - 'r5: captures: 4 calls, struct eS20364C0'
-  - 'r5: readable: custom_screen_exit_action(u32 state_ptr) in cport/src/game/asm03_0.c'
+  - 'r5: readable: custom_screen_exit_action(u32 state_ptr) in cport/src/game/battle/custom_screen_selection.c'
   - 'r6: captures: 4 calls, int 0xfc00'
   - 'model minimax/MiniMax-M3: All four bound registers are used; r6 is held as a constant across calls and not
     dropped.'

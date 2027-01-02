@@ -27,20 +27,20 @@ evidence:
   detail: mov r3, r10; ldr r3, [r3,#oToolkit_S2001c04_Ptr]; ldr r0, [r3,#0x18]; mov pc, lr. The only listed
     caller is playCreditsScene_81382D0.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads r3 from the toolkit's S2001c04 pointer through r10, loads r0 from [r3+0x18]
     and returns. It writes no memory.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8000E28' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: playCreditsScene_81382D0 calls it. The context does not show what the field at +0x18 means.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/memory_and_numbers.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

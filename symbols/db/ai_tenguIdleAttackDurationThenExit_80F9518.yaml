@@ -23,7 +23,7 @@ evidence:
   detail: The first call sets AttackElement to 4, sets CurAnim to 0 (the idle pose) and loads StepTimer from AttackDuration.
     This matches 'holds in idle pose for the attack duration'.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9518' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,13 +31,13 @@ evidence:
   detail: Later calls decrement StepTimer and call object_exitAttackState only once it is no longer positive. The
     C and assembly agree on this branch, so the 'then ends the attack' part is supported.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee object_exitAttackState is described as ending the current AI attack by setting animation 0
     and clearing attack data. This supports the exit step, though its status is only probable.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

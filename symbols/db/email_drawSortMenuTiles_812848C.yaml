@@ -24,7 +24,7 @@ evidence:
   detail: The assembly loads j=9, i=1, tileBlock32x32=0, tile_ids=unk_2028590, j_size=8, i_size=0xB and calls CopyBackgroundTiles,
     which the call comments label as copying a rectangle of tile ids into a 32 by 32 block.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812848C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -32,13 +32,13 @@ evidence:
   detail: The caller emailMenu_sortMenuInputTick_8127BE4 is described as the e-mail sort menu input handler, so
     the tile block drawn here is consistent with a sort menu redraw.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C wrapper preserves r4 and r5 around the call and the assembly pushes r4, r5 and lr, which matches
     the rest of the sub's behaviour as a small drawing helper.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

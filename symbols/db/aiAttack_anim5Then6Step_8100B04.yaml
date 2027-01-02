@@ -25,13 +25,13 @@ evidence:
     StepTimer and, when it is not above 0, stores 6 to CurAnim and halfword 0xC to HitElement. The caller
     aiAttack_runHitElementStepHandler_8100A2C uses the HitElement byte as an index into a handler table.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: On the first call it stores 4 in AttackElement as the started byte, 5 in CurAnim and 0x13 in
     StepTimer.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100B04' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: Later calls decrement StepTimer. At 0 or less they store 6 in CurAnim and halfword 0xC at HitElement,
     which the caller uses to choose the next handler.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

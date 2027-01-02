@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261010-223922);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 38' --file inbox_farm_38.c battle_object_dispatchSpriteState3_80AA2D8
 - method: difftest
   date: '2026-10-10'
@@ -68,7 +68,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_explosions.c
 coverage:
 - maps
 - story1
@@ -106,7 +106,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, struct eOverworldMapObject4'
-  - 'r5: readable: dispatch_sprite_state3(u32 obj) in cport/src/game/asm29.c'
+  - 'r5: readable: dispatch_sprite_state3(u32 obj) in cport/src/game/overworld/map_objects_explosions.c'
   - 'model minimax/MiniMax-M3: Upper and lower bounds match; only r5 is read by the dispatch.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

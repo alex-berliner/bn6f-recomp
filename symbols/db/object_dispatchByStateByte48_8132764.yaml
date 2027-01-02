@@ -30,20 +30,20 @@ evidence:
     sub_81327E8, sub_8132810. The only caller, sub_812A1C4, is described as running one step of the link
     communication state machine, which supports the elink prefix.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/area_scene.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldrb r1,[r5,#0x48], then ldr r0,[r0,r1] from jt_8132778, then bx r0 with lr set so that the
     handler returns here. The table holds five code pointers, for 813278C, 81327A0, 81327B0, 81327E8 and
     8132810 in that order.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/area_scene.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: ldrb reads r5+0x48 into r1, ldr r0,[r0,r1] loads from jt_8132778 with no scaling or bounds check,
     and mov lr, pc with bx r0 calls it.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/area_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132764' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -51,7 +51,7 @@ evidence:
   detail: The table has five entries in the order listed. The neighbour descriptions show handlers setting
     r5+0x48 to later offsets such as 4, which fits a state byte.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/area_scene.c
 open_questions:
 - The context does not show what kind of object r5 points to.
 sources:

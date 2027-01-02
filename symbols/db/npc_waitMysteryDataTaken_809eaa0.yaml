@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (6 attempt(s), run convert-20261010-210645);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 35' --file inbox_farm_35.c npc_waitMysteryDataTaken_809eaa0
 - method: difftest
   date: '2026-10-10'
@@ -56,8 +56,8 @@ evidence:
     callee''s contract returns none of them and this function''s contract has outputs r5 r10 r11 only, so ScriptResult
     keeps r5 and lr. Host object code (gcc -O1, the difftest''s flags) is identical before and after.'
   refs:
-  - cport/src/game/npc.c
-  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
+  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/overworld/npc.c
 - method: difftest
   date: '2026-12-06'
   detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
@@ -80,7 +80,7 @@ evidence:
     command''s handler with it in r7 (and the handlers may change r4), and the readable version returned with them.
     The adapter now saves r4/r7 on entry and restores them before returning.'
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
   reproduce: 'python3 tools/abi/preserves.py --function npc_waitMysteryDataTaken_809eaa0   # reports nothing; before
     the fix it reported r7 (and r4)'
 - method: difftest
@@ -114,7 +114,7 @@ changes:
   what: readable C fixed to leave r7 (and r4) as the original does (tools/abi/preserves.py)
   where: cport/src/game/npc.c (uncommitted)
   tool: by hand (Claude)
-readable_c: cport/src/game/npc.c
+readable_c: cport/src/game/overworld/npc.c
 coverage:
 - battles1
 - fuzz

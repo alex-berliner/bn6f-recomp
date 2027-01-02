@@ -32,7 +32,7 @@ evidence:
   detail: The assembly reads MapGroup from the game state and branches on a comparison with INTERNET_MAP_GROUP_START.
     Below the threshold it jumps straight to the pop and returns, so those groups do nothing.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'LoadBGAnimForMapGroup' bn6f | grep -v '// symdb:'
   result: '6 lines in 4 files: bn6f/asm/asm03_1_0.s, bn6f/asm/map_script_cutscene.s, bn6f/include/bytecode/cutscene_script.inc,
     bn6f/include/bytecode/map_script.inc'
@@ -41,14 +41,14 @@ evidence:
   detail: At or above the threshold it indexes InternetLoadBGAnimJumptable by (MapGroup - INTERNET_MAP_GROUP_START)
     * 4 and calls the loader found there. The C mirrors this exactly in load_bg_anim_for_map_group and call_internet_bg_anim_loader.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller is described as reloading the background animation for the map the player is on, using the
     map group and map number from the game state. This fits the meaning. The summary's phrase 'real-world groups'
     is not shown by the context, so the wording should stay at the threshold level.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

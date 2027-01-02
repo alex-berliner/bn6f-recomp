@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: git log -1 --format=%h -S'Next sub_8011ED0(' -- cport/src/game
   result: 99d6513c1
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battle_dispatchBPwrAtkHandler is the B+power attack dispatcher that calls this function, so
     it runs as part of setting up that attack.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011ED0|aiAttack_initBeastPowerVars_8011ED0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -28,8 +28,8 @@ evidence:
     to 20, extra damage to 20, damage to 40, and InitFlag to the beast power setup value, then clears
     the timer, substep and step indexes.
   refs:
-  - cport/src/game/asm00_2.c
-readable_c: cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
+readable_c: cport/src/game/battle/power_attack_setup.c
 open_questions:
 - The meaning of the 0x32 return value is not shown in the context.
 sources:

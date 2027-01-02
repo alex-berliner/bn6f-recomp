@@ -35,7 +35,7 @@ evidence:
   detail: The assembly calls object_setCoordinatesFromPanels first, then loads Z16 from a halfword table indexed
     by Param1. This covers the placement step.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/killer_eye_beam.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D937C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,27 +44,27 @@ evidence:
     by Param1, sprite_loadAnimationData, sprite_setPalette with 0, and sprite_setFlip with the result of object_getFlip.
     These match the sprite and animation loading in the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/killer_eye_beam.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_createCollisionData is called. If it returns 0, the code clears the first word of ExtraVars and
     calls object_freeMemory. This matches the free-on-failure path.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/killer_eye_beam.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: On success, the code calls object_setupCollisionData, object_setCollisionHitEffect, object_setCollisionStatusEffect1,
     object_clearCollisionRegion and object_presentCollisionData, then sets Timer from Param2 and writes CUR_STATE_UPDATE.
     The summary omits the timer and the hit and status effect setup, but nothing contradicts it.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/killer_eye_beam.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The readable C for this function is only the wrapper that calls init_battle_object_sub_80D937C, so the
     body was checked against the assembly. The caller t3_0xa0_80D9350 runs this as its state 0 handler, which fits
     a setup state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/killer_eye_beam.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

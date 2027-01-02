@@ -26,7 +26,7 @@ evidence:
   detail: The assembly reads oAIAttackVars_HitElement as a byte offset, loads the handler from the table at off_80EE648,
     and calls it with mov lr, pc and bx r1. This is the same table dispatch pattern as sub_80EE55E.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE634' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,13 +34,13 @@ evidence:
   detail: 'The table holds ai_initAttackAnim14, sub_80EE66E and ai_attackBackstepTick. The C comment names the same
     three phases: init animation, sub_80EE66E, and backstep tick.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80EE66E is still a hypothesis, so the launch phase in the summary depends on an unconfirmed meaning.
     The dispatch itself is supported by the table and the probable callees.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

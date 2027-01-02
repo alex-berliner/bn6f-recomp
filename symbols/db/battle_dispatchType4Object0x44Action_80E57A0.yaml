@@ -22,13 +22,13 @@ evidence:
     The table words are battle_updateTossedBouncingObject+1 then battle_objectInitPhaseWithSfx+1. There
     is no range check.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It loads the CurAction byte, reads a word from off_80E57B4 at that byte offset and branches
     to it with a return address set.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E57A0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: The table holds exactly battle_updateTossedBouncingObject and battle_objectInitPhaseWithSfx.
     The code has no bounds check.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 open_questions:
 - Where CurAction is changed for this object is not shown.
 sources:

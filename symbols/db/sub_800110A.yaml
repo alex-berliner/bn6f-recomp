@@ -26,14 +26,14 @@ evidence:
     once and continues down to offset 0. Each of the four nibbles indexes byte_8001144 and goes back to the same
     position. The table is the identity except that entries 4, 8 and 0xC are 0.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/overworld/new_save_and_pet_state.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: '`sub r5, r1, #2` sets the first offset; `ldrh`/`strh` at [r7,r5], then `sub r5, #2` and `bge` loop down
     to offset 0. Each of the four nibbles indexes byte_8001144, which maps every value to itself except 4, 8 and
     0xC, which map to 0.'
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/overworld/new_save_and_pet_state.c
 open_questions:
 - No callers are known, so what the buffer holds is not shown.
 sources:

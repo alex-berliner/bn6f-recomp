@@ -26,12 +26,12 @@ evidence:
   date: '2026-12-23'
   detail: The only instruction is mov pc, lr. Its one listed referrer is battle_beginTurnForSide.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is the single instruction mov pc, lr, and the C body is empty before returning to the caller.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_47' bn6f | grep -v '// symdb:'
   result: '13 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The context lists battle_beginTurnForSide as its only referrer. It shows a reference, not how the routine
     is used there.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: hangs only on the bl sites 0x08017BF2 and 0x08017C06

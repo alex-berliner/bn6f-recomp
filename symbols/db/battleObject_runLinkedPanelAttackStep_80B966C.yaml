@@ -13,7 +13,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/spoutman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B966C(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -22,13 +22,13 @@ evidence:
     the panel coordinates and object+0x60, and loads a timer of 0x42. Later frames decrement the timer and branch
     on 0x39 (animation switch), 0x1B (signal linked object at ExtraVars + 0xB), and 0 (end, set CurAction to 0x14).
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/spoutman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only listed caller is sub_80B951E, an action handler that passes the battle object in r5, which fits
     a per-frame action step. The spawn callee creates a linked battle object of type 0x2D on a panel.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/spoutman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B966C|battleObject_runLinkedPanelAttackStep_80B966C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -63,7 +63,7 @@ evidence:
     then: arg(battle_spawnLinkedPanelObject, 0) == BattleObject(r5).PanelX and arg(battle_spawnLinkedPanelObject,
       1) == BattleObject(r5).PanelY
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/spoutman_chip.c
 open_questions:
 - The exact meaning of the 0x2D linked object and of action 0x14 is not in the context.
 sources:

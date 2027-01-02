@@ -21,7 +21,7 @@ evidence:
   detail: Its listed caller is customScreen_shuffleAnimationTick, the per-frame tick for the custom screen
     shuffle animation. That tick runs the final step after the shuffle has finished.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802983C|customScreen_refillFolderFromShuffle_802983C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -31,7 +31,7 @@ evidence:
     it copies halfwords from word_2036660 into eBattleFolder, and it returns the leftover count in r3.
     It also calls getLocOfActiveChips_8027E1C.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 6)
 related:

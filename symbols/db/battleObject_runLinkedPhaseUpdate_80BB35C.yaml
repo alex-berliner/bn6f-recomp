@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: git log -1 --format=%h -S'Next sub_80BB35C(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -29,20 +29,20 @@ evidence:
     returns 0 for the object's alliance. This matches the stated purpose of showing the object only while the player
     exists.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: The function reads CurPhase, looks up a handler in the table off_80BB388, and calls it through a register
     jump. The table entries are sub_80BB398, battle_phasePeriodicSoundWait, battleObject_tickFieldBreakWindup_80BB42E,
     and battle_decrementAndDespawnObjectOnTimerExpiry.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callers are t1_0x14_80BB2A0, a per-frame state driver for a second kind of object, and battleObject_initLinkedSpriteAndPanels_80BB2C4,
     which sets up that object. This fits a per-frame update for a linked object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB35C|battleObject_runLinkedPhaseUpdate_80BB35C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -72,7 +72,7 @@ evidence:
   - when: BattleObject(r5).CurPhase == 0
     then: calls(battleObject_beginPanelAttackWait_80BB398) == 1
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/burning_square_and_magnum.c
 open_questions:
 - The handler table has four entries. Only the first and the last are fully described in the context. The exact
   meaning of the player lookup result is not confirmed.

@@ -40,13 +40,13 @@ evidence:
     advances only while the step count r7 is below 3. That stack slot is the saved r4, so the pop returns it. The
     assembly source labels the function 'fire hit'.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The start column is PanelX plus the front direction. The loop exits when object_isValidPanel sets Z or
     the spawn call returns nonzero, and otherwise adds the direction to the column.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFE08' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -54,13 +54,13 @@ evidence:
   detail: The trailing column in sp+0x18 is the saved r4 slot. It advances only while the counter is below 3, so
     at most twice, and the pop returns it in r4.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The fire label rests on the assembly comment on the function. The code shown does not itself identify
     an element.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -21,7 +21,7 @@ evidence:
   detail: The C and assembly both call battle_getAiDifficultyTier_800FE36 first, which maps the enemy's
     AI data to a tier from 0 to 2.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810694C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,13 +29,13 @@ evidence:
   detail: The tier indexes the byte table at off_8106960 (byte_8080404) with ldrb, and the result is stored
     with strb to oAIState_ScriptId in r6.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller ai_dispatchScriptStep selects its per-enemy handler by oAIState_ScriptId, which is
     the value this function writes.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 open_questions:
 - The contents of the table at byte_8080404 are not shown, so the exact script ids are unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

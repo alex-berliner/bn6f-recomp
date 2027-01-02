@@ -32,13 +32,13 @@ evidence:
     whose r0 and r1 are passed on to the spawn. r6 = Damage | ExtraDamage<<16. r4 = Version_16 byte | Alliance<<8
     | DirectionFlip<<16. r2 = 0x1C0000, r3 = InitFlag, r5 = TargetObjectPtr, then bl battle_spawnAdvancingAttacker.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The front direction is added to PanelX, PanelY is kept, and the panel is turned into coordinates in r0
     and r1 for battle_spawnAdvancingAttacker.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113BAC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -46,13 +46,13 @@ evidence:
   detail: r6 is Damage with ExtraDamage in the high half. r4 packs Version_16, Alliance shifted by 8 and DirectionFlip
     shifted by 16. r2 is 0x1C0000, r3 is InitFlag and r5 is TargetObjectPtr.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller ai_windupTimerTick is described as launching the enemy's attack when its wind-up timer expires,
     which fits this spawn.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -30,13 +30,13 @@ evidence:
     and r1 = 0x3E7. The same sequence at offset 6 uses add r2,r2,r0. The callers shown pass 1 (sub_8039F10)
     or 0 (sub_8039F24, sub_8039F38, sub_8039F48) in r0.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r3 is word_2006770. The halfword at offset 4 gets plus 1 and the halfword at offset 6 gets plus
     r0. Each is compared with 0x3E7 (signed ble) and clamped before the store.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3B6' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: At return r2 holds the second result and r3 still holds the base. The listed callers pass 0
     or 1 as r0, which fits an amount added to the second counter. What the counters count is not shown.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 open_questions:
 - The context does not show what the two counters count.
 sources:

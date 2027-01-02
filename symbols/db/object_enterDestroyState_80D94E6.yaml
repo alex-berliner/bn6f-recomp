@@ -26,7 +26,7 @@ evidence:
   detail: The C and assembly both call object_clearCollisionRegion on the object in r5, then store CUR_STATE_DESTROY
     into oBattleObject_CurStateActionPhaseAndPhaseInitialized. The function does nothing else.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/killer_eye_beam.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D94E6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime

@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
   reproduce: git log -1 --format=%h -S'Next sub_804ADD0(' -- cport/src/game
   result: ccf17f17d
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: The only caller, submenu_stageEntry, is a menu A-button handler that copies entries into slots,
     so clearing slots beforehand is plausible.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804ADD0|submenu_resetS2001c04Slots_804ADD0'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -27,13 +27,13 @@ evidence:
   detail: The function loads the S2001c04 pointer from the toolkit and writes 0xFF to offsets 0 and 2,
     which is an empty marker.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The assembly loads the toolkit's S2001c04 pointer from r10 and stores 0xFF with strb at offsets
     0 and 2. The C reset_s2001c04_slots does the same two ST8 writes.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804ADD0' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -41,14 +41,14 @@ evidence:
   detail: The reading of those bytes as 'empty' slots comes from the C comment ('presumably the empty
     / none value'). The writes themselves are confirmed, but the meaning of the value is an inference.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller submenu_stageEntry is described as indexing a different structure (unk_202A3E0 by
     +0x28), so it does not directly confirm the S2001c04 use.
   refs:
-  - cport/src/game/asm03_2.c
-readable_c: cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
+readable_c: cport/src/game/menu/chip_trader.c
 open_questions:
 - What the S2001c04 block holds and whether 0xFF really means empty in this context.
 sources:

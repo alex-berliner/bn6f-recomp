@@ -52,7 +52,7 @@ evidence:
     0x280000 (40 pixels in 16.16 fixed point) by r1. So Timer2 is the number of frames that the flight of 40 pixels
     takes, and it is positive in both facing directions.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/risky_honey_and_air_raid.c
 open_questions:
 - The meaning of the other table values and of the effect type spawned on failure is unknown.
 sources:

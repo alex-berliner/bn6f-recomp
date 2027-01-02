@@ -21,7 +21,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_80C0D98
 - method: difftest
@@ -55,13 +55,13 @@ evidence:
   detail: The function sets fixed parameters (Z 0, Y offset 0x140000, a sprite attribute value, and type 3) and
     passes the object's DamageAndStaminaDamageCounterDisabler field, then calls object_spawnDimmingCollisionRegion.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is sub_80C0A90, and the callee name states that it spawns a collision region object,
     which matches the wrapper's purpose.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0D98|battleObject_spawnDimmingCollisionRegion_80C0D98'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
@@ -86,7 +86,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/roll_chip.c
 coverage:
 - story9
 open_questions:

@@ -28,13 +28,13 @@ evidence:
     add r1, r0, r1; mov r0, r1 forms the address and returns it. The only load is the literal pool word.
     The one listed caller is ow_syncJackInPairTableFromOverworld.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'lsl #0x18 then lsr #0x15 gives the low byte times 8. This is added to unk_2009750 and moved
     to r0, with no load or store to the table.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81466E4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The caller ow_syncJackInPairTableFromOverworld rewrites jack-in pair table slots, which is consistent
     with a slot address getter.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 open_questions:
 - The function itself does not show what the entries hold or how many there are.
 sources:

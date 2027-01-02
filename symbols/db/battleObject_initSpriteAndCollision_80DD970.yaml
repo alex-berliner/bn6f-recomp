@@ -28,7 +28,7 @@ evidence:
     by Param1, then adds a facing-scaled step of 8 to X using object_getFrontDirection. This matches placing
     the object on its panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD970' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
     a table indexed by Param1, and calls sprite_setAnimation, sprite_loadAnimationData, sprite_setPalette
     and sprite_setFlip. This matches loading the sprite and animation.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The assembly calls object_createCollisionData and branches. On failure it calls object_freeMemory.
@@ -45,13 +45,13 @@ evidence:
     Param2, and stores the update state. The summary leaves out these details, but they do not contradict
     it.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The readable C is only a wrapper around init_object_80DD970, whose body is not shown. The judgement
     rests on the assembly and on the confirmed callees.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 open_questions:
 - The exact game role of this object type and the meaning of the table values at dword_80DD9FC and dword_80DDA04
   are not known.

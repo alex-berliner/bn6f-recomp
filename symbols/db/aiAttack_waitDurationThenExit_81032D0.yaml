@@ -26,12 +26,12 @@ evidence:
     to StepTimer. loc_81032E2 subtracts 1 from StepTimer and returns on bgt. Otherwise it stores 0 to
     CurAnim and calls object_exitAttackState.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When AttackElement is 0, the code stores 4 there, copies AttackDuration to StepTimer and returns.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81032D0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: Otherwise it decrements StepTimer and returns while the result is above zero. After that it
     sets CurAnim to 0 and calls object_exitAttackState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 open_questions: []
 sources:
 - tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical

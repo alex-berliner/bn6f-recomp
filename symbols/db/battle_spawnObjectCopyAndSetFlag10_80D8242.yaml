@@ -22,13 +22,13 @@ evidence:
   detail: 'bl spawnType3CopyOfObject; cmp r0, #0; beq skips the rest. ldrb r1, [r0]; orr r1 with 0x10;
     strb r1, [r0] sets bit 0x10 in byte 0 of the returned object.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/mag_coil_and_movers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly does bl spawnType3CopyOfObject, skips on r0 == 0, then loads byte [r0], ORs it
     with 0x10 and stores it back.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/mag_coil_and_movers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8242' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: The type 0x96 and the copied panel, element and alliance come from the callee's entry, which
     is only probable. The C comment says the function is dead code, and no callers or referrers were found.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/mag_coil_and_movers.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

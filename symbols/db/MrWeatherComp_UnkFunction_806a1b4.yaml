@@ -11,14 +11,14 @@ evidence:
     and loads a function pointer from the table at A_off_806A1CC. It then calls that pointer with bx r7 and restores
     r4-r7 on return.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only caller listed is sub_80343B0, which is described as a per-frame world-map animation advance.
     That suggests this dispatch runs while the world map is updating, but the listing does not confirm the exact
     call context.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MrWeatherComp_UnkFunction_806a1b4' bn6f | grep -v '//
     symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/MrWeatherComp/loader.s'
@@ -27,8 +27,8 @@ evidence:
   detail: The callees shown are nullsub_67, nullsub_68 and nullsub_69, which are empty stubs. They are likely entries
     in the per-map table, but the real per-map routines are not part of this context.
   refs:
-  - cport/src/game/loader.c
-readable_c: cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - What the per-map handlers actually do is unknown, since the table entries shown here are only empty stubs. It
   is also unclear whether the name MrWeatherComp is the comp that owns this table or only the label of the file

@@ -48,7 +48,7 @@ evidence:
     with r0=3 and PlaySoundEffect with r0=0xEE. loc_810CC3C calls sprite_getFrameParameters and tests bit 0x80.
     loc_810CC46 stores CurAnim=0, StepTimer=AttackDuration and HitElement=0x1C.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldrb AttackElement; bne loc_810CC26. Otherwise cmp AttackVariant with 1; ble loc_810CC46. The fall-through
@@ -56,7 +56,7 @@ evidence:
     5 it calls the region spawn with r0=3, then PlaySoundEffect with 0xEE. sprite_getFrameParameters, then tst r0,#0x80.
     loc_810CC46 stores CurAnim=0, StepTimer=AttackDuration and HitElement=0x1C.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 open_questions:
 - What the 0x1C written to HitElement means (the C rewrite treats that offset as a step and init flag), and what
   animation 4 shows.

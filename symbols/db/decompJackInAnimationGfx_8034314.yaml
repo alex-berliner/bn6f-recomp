@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261011-013438);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 70' --file inbox_farm_70.c decompJackInAnimationGfx_8034314
 - method: difftest
   date: '2026-10-11'
@@ -64,7 +64,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 12ebc85b
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_0.c
+readable_c: cport/src/game/overworld/jack_in.c
 coverage:
 - maps
 - menus2
@@ -98,7 +98,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 1 calls, ram byte_2011A40'
-  - 'r5: readable: jack_in_animation_gfx(u32 obj) in cport/src/game/asm03_1_0.c'
+  - 'r5: readable: jack_in_animation_gfx(u32 obj) in cport/src/game/overworld/jack_in.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

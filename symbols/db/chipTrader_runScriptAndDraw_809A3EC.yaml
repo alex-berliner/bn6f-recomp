@@ -27,13 +27,13 @@ evidence:
     the index is read from, not the index itself. ldr r0, [r5,#0x74]; bl menu_drawTraderTilesAndText_809A80C;
     mov r0, #0; pop {r4-r7,pc}.'
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The assembly loads r0 with TextScriptChipTrader86C580C and r1 with [r5,#8], then calls chatbox_runScript,
     which takes an archive and a script index.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A3EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
@@ -41,13 +41,13 @@ evidence:
   detail: It then loads r0 from [r5,#0x74], calls menu_drawTraderTilesAndText_809A80C and sets r0 to 0
     before returning.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The readable C calls r5 a battle object, but nothing in the assembly or the neighbours shows
     what structure r5 points to.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 open_questions:
 - The context does not show what structure r5 points to or what the word at +0x74 holds. The only referrer
   listed is mysteryData_gatherForNavi, and how it uses this function is not shown.

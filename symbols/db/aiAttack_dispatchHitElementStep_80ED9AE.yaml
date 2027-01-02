@@ -22,7 +22,7 @@ evidence:
   detail: The assembly loads the table base into r1, reads HitElement with ldrb from r7, loads the handler word
     with ldr r1,[r1,r0], and calls it with mov lr,pc / bx r1. That is a plain jump-table dispatch on HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED9AE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,14 +30,14 @@ evidence:
   detail: The table holds three handlers. sub_80ED9CC is at offset 0, the step that sets HitElement to 4 at the
     end of its countdown, so the chain 0 to 4 to 8 follows from the table layout.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The C comment calls the table a barrage attack, and the spawn step is a barrage step, but sub_80ED9CC
     is not a barrage step. The table is a general step dispatcher for this attack, and only one handler runs per
     call. The C comment overreaches, but the existing meaning does not.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

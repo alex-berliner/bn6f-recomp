@@ -18,7 +18,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-003940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_tutorials.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 56' --file inbox_farm_56.c
     battle_getObjectStatusCode_8029AAA
 - method: difftest
@@ -60,7 +60,7 @@ changes:
   what: rename sub_8029AAA -> battle_getObjectStatusCode_8029AAA
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/battle_tutorials.c
 coverage:
 - battlesweep
 - menus2
@@ -88,7 +88,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 3 calls, struct eS20364C0'
-  - 'r5: readable: get_battle_object_status_code(u32 obj_ptr) in cport/src/game/asm03_0_80299B6.c'
+  - 'r5: readable: get_battle_object_status_code(u32 obj_ptr) in cport/src/game/battle/battle_tutorials.c'
   - 'result: captures at exit: r0 int 0x9, 0xe, 0x10'
   - 'result: readable: get_battle_object_status_code returns u32'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

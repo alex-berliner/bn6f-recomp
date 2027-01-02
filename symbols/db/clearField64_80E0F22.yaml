@@ -19,7 +19,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205824);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_and_charge.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 14' --file inbox_farm_old_14.c
     sub_80E0F22
 - method: difftest
@@ -53,7 +53,7 @@ evidence:
   detail: battle_objectCleanup tears down a battle object's transient state before removal, which fits
     resetting a per-object word at offset 0x64 during cleanup.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_and_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0F22|clearField64_80E0F22' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -62,7 +62,7 @@ evidence:
   detail: The function is a single store of zero to the word at offset 0x64 of the pointer in r0, with
     r1 set to zero as the return value.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_and_charge.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c
@@ -80,7 +80,7 @@ changes:
   what: rename sub_80E0F22 -> clearField64_80E0F22
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/barrier_and_charge.c
 coverage:
 - story9
 open_questions:

@@ -42,7 +42,7 @@ evidence:
   detail: The first path tests [r5,#9], loads [r5,#0xc], stores it at [r5,#0x12] and writes 1 to [r5,#9].
     A zero duration returns without changes.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/emotion_scene_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CD60' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -50,7 +50,7 @@ evidence:
   detail: r2 stays 2 only when timer bit 1 is clear, and it is XORed into [r5]. The timer is then decremented,
     and 8 is stored at [r5,#8] when it reaches zero.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/overworld/emotion_scene_sprites.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

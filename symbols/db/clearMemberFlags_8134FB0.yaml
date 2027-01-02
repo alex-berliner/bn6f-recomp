@@ -46,7 +46,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-115919);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 26' --file inbox_farm_old_26.c
     sub_8134FB0
 - method: difftest
@@ -81,13 +81,13 @@ evidence:
     mask from the status word at obj+0x4C using BIC. After the loop it tests the 0x60 bits and calls sub_8134FE0
     if they are not both set.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called from the folder UI functions sub_8134ADC and folder_moveChipEntry, which fits a
     flag update during a folder edit or move.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134FB0|clearMemberFlags_8134FB0' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
@@ -108,7 +108,7 @@ evidence:
     the matching mask from byte_8135030 is cleared from +0x4C using bic, which matches the C status and
     ~key form.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134FB0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -116,25 +116,25 @@ evidence:
   detail: After the loop, the assembly compares status and 0x60 with 0x60 and returns early on equality.
     Otherwise it calls the reset routine, which matches the summary's condition.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C comment notes that the mask replaces the key for the next slot. This happens only on a
     match, and the assembly reloads r0 only in that branch, so the C is faithful.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The callee battleObject_resetSlotFieldsAndFlags_8134FE0 is only probable and its name suggests
     a reset rather than a refresh. The summary's wording of the re-update is vague but not contradicted.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: Both callers are folder routines (folder_moveChipEntry is confirmed), which fits a member-id
     clear used during chip moves between folder slots.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm36.c
@@ -160,7 +160,7 @@ changes:
   what: rename sub_8134FB0 -> clearMemberFlags_8134FB0
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_chips.c
 coverage:
 - battles1
 - battles2

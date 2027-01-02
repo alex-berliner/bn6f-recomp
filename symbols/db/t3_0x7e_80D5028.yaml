@@ -23,21 +23,21 @@ evidence:
     After bx r1, bl handleRenderBlindForSpecificObjectsMaybe_80169BE and bl object_updateSpritePaused run with no
     test or branch before them.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: ldrb r0, [r5,#CurState]; ldr r1, [r1,r0]; bx r1 calls through off_80D5044, whose three entries are the
     setup routine, sub_80D50C6 and object_genericDestroy. The two bl instructions after the handler returns have
     no condition, so they also run after the destroy handler.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldrb r0, [r5,#oBattleObject_CurState], ldr r1, [r1,r0] from off_80D5044, then bx r1 with lr set to return
     here. After the handler returns, two bl instructions call handleRenderBlindForSpecificObjectsMaybe_80169BE and
     object_updateSpritePaused with no branch around them.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
 open_questions:
 - handleRenderBlindForSpecificObjectsMaybe_80169BE has no description, so what it draws or changes for this object
   is not shown.

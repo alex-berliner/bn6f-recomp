@@ -31,7 +31,7 @@ evidence:
   detail: sub_80FD158 is a BlastMan AI step that decides whether to attack, and this picker is the panel selection
     it relies on for targeting.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDA62|aiAttack_pickRandomPanelTarget_80FDA62' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -41,13 +41,13 @@ evidence:
     and falls back to object_getPanelsInRowFiltered when the first list is empty, then releases the reservation
     with object_removePanelReserve.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It uses GetPositiveSignedRNG modulo the candidate count to choose one entry, then decodes that byte into
     a column (high nibble) and row (low 3 bits).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

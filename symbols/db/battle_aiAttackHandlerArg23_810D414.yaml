@@ -27,7 +27,7 @@ evidence:
   detail: 'The assembly is only push lr, mov r0 #0x23, bl battle_spawnCollisionRegionWithArgShl8_810D476,
     pop pc.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D414' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: The only listed referrer is the table aiDifficultyAttackHandlers_810D3B8, which holds handler
     pointers for each AI difficulty tier.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 open_questions:
 - What sub_810D476 does and what the value 0x23 means to it.
 sources:

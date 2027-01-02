@@ -30,14 +30,14 @@ evidence:
     Ends with battle_dispatchSpawnHelperByKind_8010DF6 (r0=2, r1=1, r2=1) and str CUR_STATE_UPDATE to
     CurStateActionPhaseAndPhaseInitialized. The only referrer is the state dispatcher t1_0x7_80B9078.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/heatman_chip.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls object_setCoordinatesFromPanels, stores 0 to Z16, calls sprite_load with
     r0=0x80, r1=8, r2=1, then sprite_hasShadow. It sets CurAnim and CurAnimCopy to 0, palette 0, and passes
     object_getFlip into sprite_setFlip.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/heatman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B909C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: It ends by calling the spawn helper with 2, 1, 1 and storing CUR_STATE_UPDATE to the state word.
     The state dispatcher t1_0x7_80B9078 refers to it, which fits an init handler.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/heatman_chip.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

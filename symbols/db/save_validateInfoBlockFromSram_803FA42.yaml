@@ -38,7 +38,7 @@ evidence:
   detail: startScreen_initGfx_802F574 is the title screen setup and init_textScene is a scene initializer.
     Both are plausible points for validating saved data at startup, which fits the function's role.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/engine/save.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803FA42|save_validateInfoBlockFromSram_803FA42'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s'
@@ -48,13 +48,13 @@ evidence:
     the InfoText string, and compares a byte sum against a stored checksum. A match sets event flag 0x1737
     and returns 0. A mismatch clears the flag, calls initStateBlock_803C352 and returns 1.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/engine/save.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The callees SetEventFlagFromImmediate, ClearEventFlagFromImmediate and initStateBlock_803C352
     are all called only on the match or mismatch branches of this check.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/engine/save.c
 coverage:
 - battle
 - battles1

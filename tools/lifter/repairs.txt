@@ -17,3 +17,7 @@
 # 92: battle_applyNaviStartupState_8013892 leaves the number of the starting barrier in its caller's r4
 08013892 | 080138E2: | const u32 caller_r4 = r4; {}
 08013892 | 080138F0: | {} r4 = caller_r4;
+# 100: object_setupVariantSprite decides on the flip by r6, which it never set; r2 still holds the side there
+0811D7D0 | 0811D84A: | if (r2 == 0) goto L_0811D850;
+# 101: battle_runPwrAtkStep reads the button through r4, which the attack that it ran may have changed
+080EAD9C | 080EADBC: | r0 = LD16(LD32(r5 + oBattleObject_AIDataPtr) + oAIData_JoypadPressed);

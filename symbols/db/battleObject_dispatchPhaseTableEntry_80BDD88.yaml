@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
   reproduce: git log -1 --format=%h -S'Next sub_80BDD88(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: Reads CurPhase from the object at r5, indexes a three-entry word table (off_80BDD9C) with it,
     and calls the selected handler through bx r1.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battle_dispatchActionPhase calls it to run the object's current action, and the three table
     targets are phase handlers (timer tick, enemy shot, timed self destruct).
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/cross_over.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BDD88|battleObject_dispatchPhaseTableEntry_80BDD88'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/cross_over.c
 open_questions:
 - The exact name of the table it indexes is not in the context, so the table's role is inferred from its
   targets.

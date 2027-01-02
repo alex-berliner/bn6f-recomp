@@ -23,7 +23,7 @@ evidence:
     #1 and lsl r0, r0, #0x12 give 0x40000, passed to flags_clearBits_20352C4_801BEC2. dispatch_801DACC
     refers to it. The C comment marks it as unreachable dead code.'
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'Both bl call_sub_3005EBA calls load the same registers except r2, which is 3 and then 0. mov
@@ -31,13 +31,13 @@ evidence:
     dispatch_801DACC refers to it. The call_sub_3005EBA entry says many BG tile drawing routines use that
     hop.'
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly and the C show both calls with these register values, then r0 = 1 << 0x12 passed
     to flags_clearBits_20352C4_801BEC2.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EB50' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -45,12 +45,12 @@ evidence:
   detail: call_sub_3005EBA is a hop noted as used by BG tile drawing routines. The context does not show
     whether these two calls draw or clear tiles.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C comment says the function is marked unreachable. dispatch_801DACC only refers to it.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 open_questions:
 - sub_3005EBA is not shown, so what the two calls draw or clear is unknown. The readable C marks this
   function as unreachable in Falzar.

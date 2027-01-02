@@ -26,13 +26,13 @@ evidence:
     r1 = r7. ldrb r1, [r0,#2]; cmp r1, r4; add r5, #1 on a match. It ends with mov r0, r5, so the count is returned,
     although the C comment says there are no outputs.'
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r6 runs from 1 to 6 inside r7 from 1 to 3. Each pair goes to object_getPanelDataOffset, and r5 is incremented
     when byte +2 equals r4, the incoming r0.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_dead_getPanelsTypeCount' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
 - method: caller-analysis
@@ -40,12 +40,12 @@ evidence:
   detail: The assembly ends with mov r0, r5, so the count is returned. The readable C discards it and says there
     are no outputs, which does not match the assembly here.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: No caller or referrer was found, which agrees with the dead tag in the name.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
 open_questions:
 - No caller or referrer was found. The assembly returns the count, but the C rewrite discards it.
 sources:

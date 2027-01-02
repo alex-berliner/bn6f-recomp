@@ -52,7 +52,7 @@ evidence:
     gets the object's PanelX and PanelY, InitFlag, record word +0x50, Damage and 0x181. battle_queueEffectRequest
     then gets r0 = Alliance, r1 = 1, r2 = that result, and 0x1C is stored to HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: Null record or byte +0xB equal to 1 branches to strh 0x18 at HitElement; byte equal to 0 goes
@@ -61,7 +61,7 @@ evidence:
     = InitFlag, r3 = record +0x50, r4 = the packed pair, r6 = Damage, r7 = 0x181. Its r0 becomes r2 of
     battle_queueEffectRequest with r1 = 1 and r0 = Alliance, then strh 0x1C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'tst r0, r0 and ldrb r1, [r0,#0xb] with cmp r1, #1 select among storing 0x18 to HitElement,
@@ -71,13 +71,13 @@ evidence:
     battle_queueEffectRequest with r0 = Alliance and r1 = 1. The caller sub_810359E uses the byte at HitElement
     as an offset into its handler table, so the values 0x18 and 0x1C stored there are step numbers.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly branches on a null record and on byte +0xB being 0, 1 or another value. It writes
     0x18 to HitElement on the null and 1 paths.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81036F0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -85,13 +85,13 @@ evidence:
   detail: The main path calls object_setFlag1 with 0x1000 and passes record word +0x50 to sub_8103B20.
     It stores r0 and r1, and passes them packed in r4 to sub_80E56D0 with r3 set to the same word.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The sub_80E56D0 result goes to r2 of battle_queueEffectRequest with r1 = 1 and r0 = Alliance,
     then HitElement is set to 0x1C. sub_810359E uses that byte as the step offset.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

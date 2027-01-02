@@ -23,12 +23,12 @@ evidence:
   date: '2026-12-22'
   detail: 'The whole body is `push {r4-r7,lr}`, `mov r2, #0xc6`, `b loc_812D532`.'
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is only push {r4-r7,lr}, mov r2, #0xc6 and b loc_812D532.'
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D528' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: loc_812D532 has no description, so what the shared code does with 0xC6 is not shown. The C file
     marks itself as unverified.
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
 open_questions:
 - The body at loc_812D532 is not shown, so what 0xC6 selects and what the routine does or returns are
   unknown.

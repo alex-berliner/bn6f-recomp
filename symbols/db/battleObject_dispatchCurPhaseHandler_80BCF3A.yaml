@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
   reproduce: git log -1 --format=%h -S'Next sub_80BCF3A(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: It loads CurPhase, indexes the table at off_80BCF4C with it, and calls the handler through mov
     lr, pc and bx r1. The table holds three handlers at offsets 0, 4 and 8.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only caller, sub_80BCE4C, is the action handler that runs the phase layer, and the three
     callees are phase handlers for wait, buster shot and spawn replacement that fit the table.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BCF3A|battleObject_dispatchCurPhaseHandler_80BCF3A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/double_hero.c
 open_questions:
 - The full list of phases in the table beyond the three handlers shown is not in the context.
 sources:

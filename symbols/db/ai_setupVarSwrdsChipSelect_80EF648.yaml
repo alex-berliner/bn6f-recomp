@@ -22,7 +22,7 @@ evidence:
   detail: The assembly stores 0x30 into ChargeCycles, which matches the 48-frame hold window described
     for ai_pickAttackChip.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF648' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,19 +30,19 @@ evidence:
   detail: It reads DirectionFlip, multiplies by 0x14 and adds it to off_80EF670 to pick a panel-choose
     table entry, then stores that in PanelChooseCallback. This is the facing-dependent setup the C describes.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: It clears ScratchVar and AiAttackParam, sets HitElement to 4, then tail-calls ai_pickAttackChip
     with bl. This is the setup-then-pick sequence in the summary.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The 'VarSwrds' part of the name rests on the callee's description, since the code itself only
     names the chip picker.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 open_questions:
 - The meaning of hit element 4 and the panel callback data tables is not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

@@ -20,13 +20,13 @@ evidence:
   date: '2026-12-22'
   detail: The whole body is push {lr}; pop {pc}. pet_processPETNaviStatSlots_813CBCC refers to it.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The whole body is push {lr} followed by pop {pc}, with no calls or memory writes apart from
     the stack.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE8C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -34,7 +34,7 @@ evidence:
   detail: The only referrer is the confirmed bug dispatcher, so a no-op table entry is a likely role.
     The table contents are not shown here.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - The table slots that point to it are not shown. The readable C says it is marked unreachable.
 sources:

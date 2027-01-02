@@ -18,7 +18,7 @@ evidence:
   detail: reqBBS_addRangeRequests calls it once for each id in a range, registering 96 requests in total. Script
     commands and chat code also call it, which fits adding requests from game events.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_addRequest_813F9A0' bn6f | grep -v '// symdb:'
   result: '7 lines in 4 files: bn6f/asm/asm00_0.s, bn6f/asm/chatbox.s, bn6f/asm/map_script_cutscene.s, bn6f/asm/reqBBS.s'
 - method: assembly-reading
@@ -28,7 +28,7 @@ evidence:
     and stores the low 6 bits of the slot index at the block''s current fill count. The per-block u32 counter at
     reqBBS_numRequestsSent + block*4 is then incremented.'
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -56,7 +56,7 @@ evidence:
   - when: after(u32(reqBBS_numRequestsSent)) != u32(reqBBS_numRequestsSent)
     then: after(u8(reqBBS_requestEntriesList + u32(reqBBS_numRequestsSent) - 1)) < 64
     round: 2
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - The assembly sets r1=2 before the first SetEventFlag call, but the readable wrapper only passes r0, so the meaning
   of that second argument is not shown. The meaning of the two flag ranges is also unknown.

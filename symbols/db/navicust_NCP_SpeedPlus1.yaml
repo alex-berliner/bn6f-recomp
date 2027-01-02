@@ -12,13 +12,13 @@ evidence:
   detail: The function reads stat byte 2, adds 1, clamps to 4 with a signed compare, and writes the result back
     to byte 2 through SetCurPETNaviStatsByte. The readable C comment also says byte 2 holds the speed value.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: applyNavicustPrograms_813C684 calls this handler from its per-program dispatch table, so it applies when
     the Speed+1 part is active.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_SpeedPlus1' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: runtime
@@ -37,7 +37,7 @@ evidence:
   - when: GameState.CurPETNavi == 0
     then: after(NaviStats(Toolkit.NaviStatsPtr).Speed) <= 4
     round: 1
-readable_c: cport/src/game/asm37_0.c
+readable_c: cport/src/game/menu/navicust_programs.c
 open_questions:
 - The stat meaning comes from the comment in the readable C, not from a separate struct definition. Whether the
   speed byte is used the same way by the battle code is not shown here.

@@ -16,14 +16,14 @@ evidence:
     ID, and zeroes the object pointer. Each slot is oMapObject_Size bytes apart, so the returned r5 points at the
     chosen slot. If the loop runs out, r5 is set to 0.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_lists.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Several callers spawn groups of objects in one go, such as spawnSevenOverworldMapObjects (type 0x1C at
     0,0,0), spawnOverworldMapObjects1aLoop (type 0x1A in a loop), and the map group spawners sub_8086F18 and spawnOverworldMapObjects_808CBA0.
     This fits a function that is called once per object to place it.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_lists.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SpawnOverworldMapObject' bn6f | grep -v '// symdb:'
   result: '40 lines in 11 files: bn6f/asm/asm00_1.s, bn6f/asm/asm22.s, bn6f/asm/asm24.s, bn6f/asm/asm25.s, and 7
     more'
@@ -59,7 +59,7 @@ evidence:
   - when: out(r5) != 0
     then: after(OverworldMapObject(out(r5)).SpawnParams) == r4
     round: 1
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/overworld/object_lists.c
 open_questions:
 - What the flag bits and the index byte mean in game terms, and whether callers ever check the returned r5 for 0.
 sources:

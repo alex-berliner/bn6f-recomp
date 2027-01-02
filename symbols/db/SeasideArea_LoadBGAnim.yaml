@@ -10,22 +10,22 @@ evidence:
   detail: The function reads the map number from the game state, multiplies it by 16, and uses that to index a table
     of 16-byte setup records. It passes the first three words to SetBGScrollCallbacks.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It reads the current LCD control value, ORs in the setup record's LCD bits at offset 0xC, and writes the
     result back. It then loads BG animation data from a table indexed by the map number.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: SeasideArea_EnterMapGroup calls this function, which fits a map-entry setup step. The callee BGScrollCB_BG3Diagonal3to2Scroll
     is a BG3 scroll callback, which matches the scroll setup.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SeasideArea_LoadBGAnim' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/SeasideArea/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_internet.c
 open_questions:
 - The byte layout of the setup records looks partly misaligned in the disassembly, so the exact meaning of the third
   argument and the LCD bits is not fully clear. The role of sub_80343B0 as a caller is also unclear.

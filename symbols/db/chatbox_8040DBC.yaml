@@ -10,7 +10,7 @@ evidence:
   detail: Four chatbox functions (chatbox_8042D68, chatbox_8043164, chatbox_804330C and chatbox_80438EC) call this
     routine, which suggests a shared text-buffer reset step.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8040DBC' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: 'The loop runs from row 0 to 13 (cmp r2, #0xd and ble), calls ZeroFillByWord with r0 set to the row address
     and r1 set to 0x40, and adds 0x60 to the row address each pass.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The routine pushes r0 through r5 and lr on entry and pops them on return, so the caller sees the same
     register values it passed in.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -49,7 +49,7 @@ evidence:
     then: out(r0) == r0 and out(r1) == r1 and out(r2) == r2 and out(r3) == r3 and out(r4) == r4 and out(r5) == r5
       and out(r6) == r6 and out(r7) == r7
     round: 1
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox.c
 open_questions:
 - The context does not show what each of the four callers does before or after the clear, so the exact reason for
   the reset in each case is unknown.

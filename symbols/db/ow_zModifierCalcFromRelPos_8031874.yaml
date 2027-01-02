@@ -31,13 +31,13 @@ evidence:
     `add` and `asr #1` form the result. `mov r1, #2` and `lsr r1, r3` set r1. The C maps the header''s
     signed byte 0, byte 2 and byte 1 to r0, r1 and r3. The only referrer is checkZCoordModifiers_8031612.'
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly adds r0 and r1 from the header read, subtracts 8 asr r3, doubles, adds [rel+4]
     asr r3 and halves arithmetically. It then returns r1 = 2 lsr r3.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031874' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: checkZCoordModifiers_8031612 finds the Z modifier record for a grid cell, runs the handler it
     names and returns its result, and it refers to this function.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 open_questions:
 - Which coordinate the word at +4 is, what shape the modifier describes, and how the caller uses r1 are
   not shown.

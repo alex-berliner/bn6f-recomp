@@ -16,14 +16,14 @@ evidence:
     plus id times 0x10. It copies a word and a byte from that entry into the state, then sets the active flag and
     a second flag to 1.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/scenario_effect_state.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: MapScriptCutsceneCmd_init_scenario_effect reads a one-byte effect id from a map script and passes it here,
     so the function starts a scripted cutscene effect. weatherComp_init_808FDC0 also calls it during weather setup,
     which hints that some effects are weather related, but the context does not confirm this.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/scenario_effect_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'initScenarioEffect_8003914' bn6f | grep -v '// symdb:'
   result: '6 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm25.s, bn6f/asm/chatbox.s, bn6f/asm/map_script_cutscene.s'
 - method: runtime
@@ -56,7 +56,7 @@ evidence:
   - when: '1'
     then: after(u8(0x02000780)) == 1 and after(u8(0x02000783)) == 1
     round: 3
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/overworld/scenario_effect_state.c
 open_questions:
 - The contents of the effect table and what each effect id does on screen are not known. The meaning of the state
   bytes beyond the active flag is also unclear.

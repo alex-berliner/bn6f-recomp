@@ -32,14 +32,14 @@ evidence:
     sprite attribute flags so the sprite renders without a shadow. CutsceneCmd_ow_player_sprite_special refers to
     this function.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: r5 is loaded from r10's GameStatePtr, then from oGameState_OverworldPlayerObjectPtr, followed by bl sprite_noShadow.
     r5 is pushed and popped around this. The callee sprite_noShadow sets sprite attribute flags so the sprite renders
     without a shadow.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 open_questions:
 - The context does not show why the label says AttachedShadow, or which cutscene selector value reaches this.
 sources:

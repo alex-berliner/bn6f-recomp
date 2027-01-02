@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/spoutman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B95AC(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -29,13 +29,13 @@ evidence:
     and once it is spent they compare PanelX with a limit of 2 for alliance 0 or 5 otherwise, then write action
     8 or 0x10 and reset the phase.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/spoutman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its listed caller sub_80B951E is the action dispatcher, so this function is one of the action handlers
     picked by the object's CurAction value.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/spoutman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B95AC|battleObject_waitThenPickColumnAction_80B95AC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -63,7 +63,7 @@ evidence:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
     then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/spoutman_chip.c
 open_questions:
 - What actions 8 and 0x10 do in the game, and which column rule the game intends, since the context does not name
   those handlers.

@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121225);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c
     sub_8046E84
 - method: difftest
@@ -54,20 +54,20 @@ evidence:
   detail: Reads the joypad pressed word through the toolkit pointer and tests bit 1 (B). On B it plays
     SOUND_UNSELECT_68 and takes the default exit path.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: Without B, it checks flag 0x20 and the chatbox state. A non-idle state runs script 1, and the
     default path sets flag 0x40 and runs script 3 before setting the state byte to 0x0C.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The existing entry already gives the interface chatbox_tickBAndExit_8046E84, so this name follows
     that entry. The callee set (chatbox_runScript, chatbox_GetState_8045F4C, the eFlags accessors) is
     all chatbox code.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046E84|chatbox_tickBAndExit_8046E84' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -88,7 +88,7 @@ changes:
   what: rename sub_8046E84 -> chatbox_tickBAndExit_8046E84
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/shop.c
 coverage:
 - battles1
 - battles2

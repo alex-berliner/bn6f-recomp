@@ -41,13 +41,13 @@ evidence:
     At loc_80DE5D8: +0x64 is eored with 1, YVelocity is negated, X is set from object_getCoordinatesForPanels(PanelX,
     PanelY), +0x62 = 0 and CurAction = 0. loc_80DE5FC calls object_updateCollisionPanels on both paths.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The running path computes CurAnim from the sub_810FA4C result, using two tables indexed by byte
     +0x64. It then adds XVelocity to X and calls the sine motion and panel functions.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE594' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -55,12 +55,12 @@ evidence:
   detail: The end path does eor 1 on byte +0x64, negates YVelocity, stores the x result of object_getCoordinatesForPanels
     into X, and zeroes the timer and CurAction.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Both paths reach object_updateCollisionPanels at loc_80DE5FC.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

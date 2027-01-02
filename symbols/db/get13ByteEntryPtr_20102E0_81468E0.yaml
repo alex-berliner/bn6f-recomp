@@ -30,13 +30,13 @@ evidence:
   detail: 'lsl #0x18 then lsr #0x18 keeps the low byte of r0. It is multiplied by 0xD and added to unk_20102E0,
     and the result is returned by bx lr.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: lsl and lsr by 24 keep the low byte of r0. It is then multiplied by 13 and added to unk_20102E0,
     with no loads from the table and no compare.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81468E0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/libs.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: The only caller listed is sub_812A2EC, a hypothesis link result handler. The context does not
     show what the 13-byte entries hold.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 open_questions:
 - The context does not show what the 13-byte entries at 0x020102E0 hold. The one caller listed is a routine
   tentatively read as showing a link result message.

@@ -30,7 +30,7 @@ evidence:
   detail: The first-call branch sets AttackElement to 4, CurAnim to 5, calls object_setCounterTime with r0 = 0x12
     and r5 = the battle object, and sets StepTimer to 0x13. This matches the assembly argument setup.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100EC0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,13 +38,13 @@ evidence:
   detail: Later calls decrement StepTimer. When the result is 0 or below, CurAnim is set to 6 and HitElement is
     written as a halfword with value 4, which the C writes as HitElement = 4 and AttackElement = 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller aiAttack_dispatchHitElementPhase_8100E9C is a phase dispatcher that reads HitElement, which
     fits this function being one phase of that dispatch.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

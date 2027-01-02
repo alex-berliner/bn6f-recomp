@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261009-024946);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 13' --file leaves_farm_13.c tryStartNotificationCutscene_8035054
 - method: difftest
   date: '2026-10-09'
@@ -65,7 +65,7 @@ evidence:
     random-input difftest is out of domain for it (the event flags are reached through r10), and no captured call
     or oracle state had a neighbouring flag set with this flag clear.'
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   - 'bn6f/asm/asm03_0.s (TestEventFlag: r0 = byte, Z = !(byte & mask))'
   - tools/traces/story4.trace
   - tools/traces/story5.trace
@@ -81,7 +81,7 @@ evidence:
 
     #    tryStartNotificationCutscene_8035054 (the first bisect, on story4 at 32905, found the same)
 
-    grep -n -A2 ''GUEST_CALL(TestEventFlag'' cport/src/game/*.c   # the sweep for the same mistake
+    grep -rn -A2 ''GUEST_CALL(TestEventFlag'' cport/src/game   # the sweep for the same mistake
 
     '
   result: 'before: story4 and story5 diverged (palette from game frame 32905 / 1120); after the fix (recomp 67673ff):
@@ -95,7 +95,7 @@ evidence:
     class of recomp 67673ff, TestEventFlag). Fixed to test ZERO_FLAG(), as the original does. Found by tools/abi/leftovers.py,
     the leftover-read lint (review item R1-A21).'
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   - tools/abi/leftovers.py
   reproduce: 'mkdir -p build/repro/before && git show e988740^:cport/src/game/leaves_farm_13.c > build/repro/before/leaves_farm_13.c
 
@@ -138,7 +138,7 @@ changes:
   what: moved from cport/src/game/leaves_farm_13.c to cport/src/game/asm03_1_0.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
-readable_c: cport/src/game/asm03_1_0.c
+readable_c: cport/src/game/overworld/map_events.c
 coverage:
 - battle
 - battles1

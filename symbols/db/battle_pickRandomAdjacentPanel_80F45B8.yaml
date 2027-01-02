@@ -36,13 +36,13 @@ evidence:
     list. GetPositiveSignedRNG modulo the count picks the entry, which is unpacked as r0 = low 3 bits
     and r1 = byte >> 4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The table at byte_80F4650 holds the pairs (-1,0), (0,-1), (1,0), (0,1). Each is added to PanelX
     and PanelY of r5 and tested by object_checkPanelParameters with the saved r2 and r3.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F45B8' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,7 +51,7 @@ evidence:
     +0x13 of the r0 struct. The differing list is used first, and the RNG value modulo the count picks
     the entry.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

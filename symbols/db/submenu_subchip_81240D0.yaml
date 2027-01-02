@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c submenu_subchip_81240D0
 - method: difftest
   date: '2026-10-12'
@@ -60,7 +60,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/sub_chip_menu.c
 coverage:
 - battles1
 - fuzz
@@ -101,15 +101,15 @@ signature:
   - 'contract (lifter, refined): may read r2 r4 r5 r6 r7; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r2: captures: 39 calls, int 0x0'
-  - 'r2: readable: submenu_subchip_handle(u32 r2_in) in cport/src/game/asm33.c'
+  - 'r2: readable: submenu_subchip_handle(u32 r2_in) in cport/src/game/menu/sub_chip_menu.c'
   - 'r4: captures: 39 calls, int 0xffff0000, 0xffff0001, 0xffff0002'
-  - 'r4: readable: submenu_subchip_handle(u32 r4_in) in cport/src/game/asm33.c'
+  - 'r4: readable: submenu_subchip_handle(u32 r4_in) in cport/src/game/menu/sub_chip_menu.c'
   - 'r5: captures: 39 calls, struct sSubmenu'
-  - 'r5: readable: submenu_subchip_handle(u32 state) in cport/src/game/asm33.c'
+  - 'r5: readable: submenu_subchip_handle(u32 state) in cport/src/game/menu/sub_chip_menu.c'
   - 'r6: captures: 39 calls, int 0xfc00'
-  - 'r6: readable: submenu_subchip_handle(u32 r6_in) in cport/src/game/asm33.c'
+  - 'r6: readable: submenu_subchip_handle(u32 r6_in) in cport/src/game/menu/sub_chip_menu.c'
   - 'r7: captures: 39 calls, int 0x0, 0x1, 0x2, 0x3'
-  - 'r7: readable: submenu_subchip_handle(u32 r7_in) in cport/src/game/asm33.c'
+  - 'r7: readable: submenu_subchip_handle(u32 r7_in) in cport/src/game/menu/sub_chip_menu.c'
   - 'model minimax/MiniMax-M3: r2/r4/r6/r7 are callee-saved registers preserved across the call (used by callees
     as saved-state), not arguments to this function.'
   - 'disagreement: drops r4, which it passes unchanged to menu_moveCursorUpDown_811FA22 (an argument there)'

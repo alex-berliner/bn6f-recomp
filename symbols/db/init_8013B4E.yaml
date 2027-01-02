@@ -11,14 +11,14 @@ evidence:
     stats pointer is read from the toolkit at oToolkit_NaviStatsPtr plus that offset. The code then branches to
     loc_8013B6E, the shared tail, with r4 set to the r1 argument.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_initSlotsOrderPhaseB_80133EC calls it for seven battle slots in a fixed order, so it runs once
     per battle slot. battle_refreshPETNaviStats_8136C24 calls it when it reapplies PET Navi stat initialization,
     which suggests it is also used for PET Navis.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'init_8013B4E' bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm32.s, bn6f/asm/asm36.s'
 - method: runtime
@@ -55,7 +55,7 @@ evidence:
   - when: r0 == 1
     then: unchanged(NaviStats(Toolkit.NaviStatsPtr).MaxHP, NaviStats(Toolkit.NaviStatsPtr).CurHP, NaviStats(Toolkit.NaviStatsPtr).Mood)
     round: 2
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/navi_status.c
 open_questions:
 - What the side selector means in game terms (player side versus enemy side, or a slot group) is not shown in the
   context.

@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c GetAIData_Unk_44_Flag
 - method: difftest
   date: '2026-10-08'
@@ -59,19 +59,19 @@ evidence:
   detail: 'ldr r3, [r5,#oBattleObject_AIDataPtr] then ldr r0, [r3,#oAIData_AIFlags], then mov pc, lr. No bit is
     masked or tested. The readable C returns both values: R0 = info.flags and R3 = info.ai_data.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'ldr r3, [r5, #oBattleObject_AIDataPtr]; ldr r0, [r3, #oAIData_AIFlags]; mov pc, lr. It tests and writes
     no memory or bits. It returns the whole word, not one flag.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'ldr r3, [r5,#oBattleObject_AIDataPtr] then ldr r0, [r3,#oAIData_AIFlags] then mov pc, lr. Nothing is
     written to memory. The C returns both values: R0 = info.flags and R3 = info.ai_data.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -110,7 +110,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/player_chip_use.c
 coverage:
 - battle
 - battles1

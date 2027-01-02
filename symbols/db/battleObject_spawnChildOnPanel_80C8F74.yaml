@@ -13,7 +13,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80C8F74(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -21,19 +21,19 @@ evidence:
   detail: The function calls object_spawnType3 with id 0x27, then on success stores panel X, panel Y, element, the
     parent pointer, a damage word and an owner slot pointer into the new object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: It copies the parent's AllianceAndDirectionFlip halfword onto the child and ORs flag 0x10 into the child's
     header flags, so the child matches the parent's side and facing.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only listed caller, ai_stepRowAttackSweep, is an AI attack state handler that sets a column, panel
     Y and element for the attack, which matches a spawn placed on a panel by an attacking parent.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/heatman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8F74|battleObject_spawnChildOnPanel_80C8F74' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -56,7 +56,7 @@ evidence:
   - when: result(object_spawnType3, 5) != 0
     then: after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/heatman_attacks.c
 open_questions:
 - The meaning of object id 0x27 and of the damage and owner slot arguments is not given in the context.
 sources:

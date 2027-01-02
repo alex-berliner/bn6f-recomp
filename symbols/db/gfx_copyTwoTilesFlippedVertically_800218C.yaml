@@ -28,26 +28,26 @@ evidence:
     are stored to [r5,#0x3c] down to [r5,#0x20]. buildGFXAnimFrame_8001CFC refers to it and builds graphics
     tiles in a scratch buffer.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: Source offsets 0 to 0x1c go to destination offsets 0x1c down to 0. Source offsets 0x20 to 0x3c
     go to destination offsets 0x3c down to 0x20.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800218C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: The words are stored unchanged, so there is no horizontal mirroring.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The only referrer builds animation frames from tiles. The reading as two 4bpp tiles fits the
     32-byte halves.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
 open_questions:
 - The context does not show how buildGFXAnimFrame_8001CFC selects this routine. r0 is left holding the
   last word copied, and no use of it is shown.

@@ -26,12 +26,12 @@ evidence:
   detail: 'ldr r0, =byte_200AC20; mov r1, #1; strb r1, [r0,#0x7]; mov pc, lr. The only listed caller is
     sub_803EC54, whose proposed name is link_buildAndQueueTransferBuffer_803EC54.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads byte_200AC20 into r0 and 1 into r1, stores the byte at offset 7, and returns.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EFFC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The only listed caller is sub_803EC54 (probable), whose proposed name places it in link transfer
     code. This gives some support to the link prefix.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 open_questions:
 - No reader of the byte is shown, so its purpose is unknown. The link_ prefix rests only on the caller's
   proposed name.

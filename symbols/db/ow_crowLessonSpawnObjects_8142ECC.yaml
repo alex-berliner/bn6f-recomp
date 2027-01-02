@@ -32,13 +32,13 @@ evidence:
     when the first byte is nonzero. reqBBS_processCompletedRewards and ClearEventFlagFromImmediate(EVENT_960)
     follow.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The ID from ow_crowLessonGetTextId is passed to TestEventFlag, and a set flag skips straight
     to returning 0. EVENT_960 or a change of map group or number leads to clearCybercrowLesson.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142ECC' bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/asm/asm24.s, bn6f/asm/asm37_1.s, bn6f/maps/GreenArea/data.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
     r0 of ow_getEventFlagIds, the second tests r1 and sets bit 8 in the index. sub_81433C2 is called between
     them.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop over 8 records of 0x14 bytes spawns type 0x18 when the first byte is nonzero. reqBBS_processCompletedRewards
     and the clearing of EVENT_960 follow.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
 open_questions:
 - What object types 0x16 and 0x18 are, what sub_81433C2 does with its byte, and what EVENT_960 stands
   for are not shown.

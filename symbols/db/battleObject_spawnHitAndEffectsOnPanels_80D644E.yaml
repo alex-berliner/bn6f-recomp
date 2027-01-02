@@ -26,7 +26,7 @@ evidence:
   detail: The first lines index a word table by Param2 times 4 and pass the result to PlaySoundEffect,
     so the sound depends on the variant.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D644E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,26 +34,26 @@ evidence:
   detail: The object's PanelX and PanelY are converted to screen coordinates and passed with its Z value
     to spawn_t1_0x0_EffectObject, giving the effect on the object's own panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The code only continues when Param2 equals 2. It then walks a byte table of eight (dx, dy) pairs
     covering all neighbouring panels, tests each with object_isValidPanel, and for valid ones calls object_spawnCollisionRegion
     and spawns an effect there.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The damage value comes from a Param1-indexed table (0x1E, 0x32, 0x64, 0x64), which matches a
     damage setting for the spawned hit regions.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80D62E8 is the caller, a per-frame hit handler that spawns hit effects, which fits this
     role.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 open_questions:
 - The unnamed caller sub_80D62E8 was not given a name, so the attack's game-level identity is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

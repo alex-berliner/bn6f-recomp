@@ -15,7 +15,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/chip_effects.c
   reproduce: git log -1 --format=%h -S'Next sub_801131C(' -- cport/src/game
   result: 99d6513c1
 - method: assembly-reading
@@ -23,13 +23,13 @@ evidence:
   detail: Loads the constant 0x109 into r0 and tail-calls battle_spawnObj56StoreRelatedObject2 with the parent object
     in r5.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/chip_effects.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The callee stores the new object into the owner's RelatedObject2Ptr, and the caller dispatchMode_8011268
     is a mode dispatcher, which suggests this is one spawn variant among several.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/chip_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801131C|battle_spawnObj56Variant109_801131C' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -60,7 +60,7 @@ evidence:
   - when: after(BattleObject(r5).RelatedObject2Ptr) != 0
     then: after(BattleObject(BattleObject(r5).RelatedObject2Ptr).RelatedObject1Ptr) == r5
     round: 2
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/chip_effects.c
 open_questions:
 - The meaning of parameter 0x109 and of object type 0x56 is not known beyond the callee's description.
 sources:

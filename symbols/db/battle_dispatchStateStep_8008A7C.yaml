@@ -31,7 +31,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-133908);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c
     sub_8008A7C
 - method: difftest
@@ -73,7 +73,7 @@ changes:
   what: rename sub_8008A7C -> battle_dispatchStateStep_8008A7C
   where: bn6f 4f2b973a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_1_800801C.c
+readable_c: cport/src/game/battle/battle_phases.c
 coverage:
 - beastsp
 open_questions:

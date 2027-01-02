@@ -107,7 +107,7 @@ or comments (check exits 2 then).
 |---|---|
 | `tools/lifter/lift.py` | The lifter: bn6f (assembly + ELF) to C. Each function's header comment gives its register contract (`inputs`, `outputs`, `clobbers`). |
 | `cport/src/lifted/` | Generated lifted C (not committed). |
-| `cport/src/game/*.c` | Readable C. A `Next NAME(void)` here replaces the lifted function; the lifted original stays as `L_NAME` for testing. A subsystem converted as a whole has its own file (`npc_update.c`); a function converted on its own (the model farm) is in the file of the bn6f source that defines it (`object.c` for `bn6f/asm/object.s`; big sources in parts named by their first address, `asm00_2_8012BA2.c`), in address order. `tools/layout.py` lays the files out (the split addresses: `tools/layout.txt`), the convert workflow puts a farm group's functions there (its `--file` is only an inbox), and the commit gate checks that laying out the tree gives back the same tree. |
+| `cport/src/game/` | Readable C, in folders named by purpose (`battle/`, `overworld/`, `menu/`, `net/`, `text/`, `engine/`, `minigames/`). A `Next NAME(void)` here replaces the lifted function; the lifted original stays as `L_NAME` for testing. `tools/layout.tsv` gives each range of the original's addresses a file, because the original was compiled module by module; `tools/layout.py` moves the functions there, in address order, and `tools/layout.py --where NAME` tells the file. A subsystem converted as a whole has its own file without a row (`engine/m4a_mixer.c`). No two files share a last name, and the tools name a file by its path inside this folder. New functions go through an inbox file (`inbox_*.c`), which the layout empties. The commit gate checks that laying out the tree gives back the same tree. |
 | `cport/include/game.h`, `cpu.h` | Macros readable code uses (below). `bn6f_syms.h`, `bn6f_equates.h`, `lifted.h` and (for the difftest) `lifted_originals.h` and `difftest_pairs.h` are generated. |
 | `cport/src/gba/` | Boot (`boot.c`), IRQ entry, debug (`rt_fatal` turns the screen magenta). |
 | `cport/src/runtime/swi.c` | BIOS services: the GBA build calls the **real BIOS**; the host test build uses C versions that follow the BIOS routines register for register. |
@@ -745,7 +745,7 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   only touches the header takes `ObjectHeader *`, its callers pass `(ObjectHeader *)obj`). A RAM instance
   (`eToolkit`, 362 of them from `ewram.s`, `iwram.s`, `iwram_data.s`) is `extern` on the GBA, placed by absolute
   linker symbols (no allocation: `.text` and the ROM are byte-identical with and without the header), and a `*G(T, addr)`
-  macro in the host build. A struct a game file still defines for itself (`StartScreen` in start_screen.c) is left to
+  macro in the host build. A struct a game file still defines for itself (`StartScreen` in menu/start_screen.c) is left to
   that file until its copy is deleted; a register the file defines itself is skipped; `LCDControl` and `MosaicSize`
   (bn6f_equates.h constants that are also field names) are `#undef`ed. Check: `make -C cport` (full build, `./build.sh`
   to relift), then compare `arm-none-eabi-objcopy -O binary -j .text` of the elf before and after.

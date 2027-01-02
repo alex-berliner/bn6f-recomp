@@ -10,20 +10,20 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp ccf17f17d; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: git log -1 --format=%h -S'Next sub_802B766(' -- cport/src/game
   result: ccf17f17d
 - method: assembly-reading
   date: '2026-12-11'
   detail: The routine only sets r0 to 1 and returns, with no other work or memory access.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_802B734 lists this routine as the third entry in its state handler table, so it is one selectable
     state action that reports true.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B766|stateMachine_alwaysTrueHandler_802B766' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -32,7 +32,7 @@ evidence:
   detail: 'The assembly is only mov r0, #1 followed by a return, and the C shows the same constant return through
     always_true().'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B766' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: It has no callees, so it performs no work. Its only role shown is being referenced by sub_802B734, the
     per-frame dispatcher, which is probable.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -78,7 +78,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9fd1e43d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/chip_select_list_screen.c
 open_questions:
 - Which state uses this handler and what the caller does with the returned 1 are not shown in the context.
 sources:

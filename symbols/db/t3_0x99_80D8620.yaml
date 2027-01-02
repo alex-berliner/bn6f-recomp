@@ -23,12 +23,12 @@ evidence:
     follows the handler call with no branch. That callee itself skips the animation step when paused, without a
     sprite, or frozen by time stop.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_front_hits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls the handler from off_80D8638 indexed by CurState, then always calls object_updateSpriteTimestop.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_front_hits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x99_80D8620' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: The table holds sub_80D8644 (sprite init), sub_80D868E (CurAction dispatcher) and object_genericDestroy.
     The readable C comment says the function is dead code.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_front_hits.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred

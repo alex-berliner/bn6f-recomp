@@ -37,12 +37,12 @@ evidence:
     at once by ldrb of Param2, so object_setCollisionHitEffect gets 0 or 1. CUR_STATE_UPDATE is then stored
     to the state word and sub_80DB5E8 is called.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A zero result from object_createCollisionData leads to object_freeMemory and an early return.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB590' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,13 +50,13 @@ evidence:
   detail: 'Param2 selects r3 (1 or 3) for the setup call and r0 (0 or 1) for the hit effect. The mov r0,
     #0xa is overwritten by the next load and has no effect.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: After placement and presentation, Param2 nonzero stores 1 through ExtraVars+4. The state word
     is then set to CUR_STATE_UPDATE and sub_80DB5E8 is called.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

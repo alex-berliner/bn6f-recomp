@@ -19,7 +19,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tenguman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80CCED0(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -28,19 +28,19 @@ evidence:
     value, and stores the x and y velocities and a frame timer. Later calls add the velocity to the position and
     recompute the panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tenguman_attacks.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: It stops when the timer runs out or the next panel is not valid, and then sets CurAction to 0xC. It checks
     the panel's status flags for bit 0x10 once the object has moved.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tenguman_attacks.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is called from object_runCollisionHandler, and its callees are all panel and collision helpers, which
     fits a movement step on the battlefield grid.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tenguman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCED0|battleObject_slideAcrossPanels_80CCED0' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -73,7 +73,7 @@ evidence:
       != 0 and (after(BattleObject(r5).PanelX) != BattleObject(r5).PanelX or after(BattleObject(r5).PanelY) != BattleObject(r5).PanelY)
     then: any_arg(object_setCollisionRegion, 0, 1)
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/tenguman_attacks.c
 open_questions:
 - The meaning of the 0x10 panel flag and the name of action 0xC are not given in the context.
 sources:

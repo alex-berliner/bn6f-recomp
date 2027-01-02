@@ -24,7 +24,7 @@ evidence:
     (the AIState block) and r7 to the AI data plus 0xA0 (the variable area), then reads ScriptId from
     the state byte.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F48C8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -33,13 +33,13 @@ evidence:
     the address found there through bx. The only table entry shown is sub_80F48E8, which is listed as
     a callee.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The referrer ai_spawnEffectOnFrontPanel_80F4778 is listed as referring to this routine, which
     fits the routine being part of the AI script dispatch.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 open_questions:
 - Only one table entry is visible, so the full set of script states handled by this dispatcher is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

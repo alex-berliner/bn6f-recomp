@@ -13,13 +13,13 @@ evidence:
   detail: The routine loads from [r5] at offsets 0x00-0x18 and 0x1C and stores into a fixed base at unk_2000AC0.
     Bytes 0x06 and 0x0F/0x10 are moved to 0x1E/0x1F, and halfwords and words go to 0x20-0x2C.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Two callers, loc_8083E08 and loc_8083F28, invoke it with r5 as the source record. Its counterpart struct_copy_8084120
     copies the staging buffer back out, so this one is the load-into-staging half of a pair.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'struct_copy_80840C4' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat21.s'
 - method: runtime
@@ -38,13 +38,13 @@ evidence:
     Bytes 0x6 and 0x11 are not read. Both listed callers, loc_8083E08 and loc_8083F28, are inside cutscene_runIntroStateMachine_8083DF0.
     At return r1 holds the word from +0x1C and r0 still holds the buffer address.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The ldrb/strb, ldrh/strh and ldr/str pairs match each listed source and destination offset. Byte 0x6 and
     byte 0x11 are not copied.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'struct_copy_80840C4' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat21.s'
 - method: caller-analysis
@@ -52,13 +52,13 @@ evidence:
   detail: The destination is loaded from the literal unk_2000AC0 and the source is r5. Both callers are labels inside
     cutscene_runIntroStateMachine_8083DF0.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C comment calls this a 0x1D-byte battle object, but the code reads up to offset 0x1F. The context
     does not confirm the record type, and the summary does not claim it.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -89,7 +89,7 @@ evidence:
   - when: '1'
     then: after(u32(unk_2000AC0+0x28)) == u32(r5+0x18) and after(u32(unk_2000AC0+0x2C)) == u32(r5+0x1C)
     round: 1
-readable_c: cport/src/game/dat21.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - What kind of record r5 points to and what reads unk_2000AC0. The BattleObject typing in the C is not shown by
   the assembly or callers.

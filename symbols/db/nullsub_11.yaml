@@ -27,19 +27,19 @@ evidence:
   detail: The whole body is `mov pc, lr`. The one listed referrer is battle_runObjectPhaseHandler, described as
     dispatching through a 3-entry jump table.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The only instruction is mov pc, lr, and the readable C body is empty.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_11' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: The one listed referrer is battle_runObjectPhaseHandler, which dispatches through a 3-entry jump table.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
 open_questions:
 - The context does not show the jump table, so which phase value selects this routine, if any, is unknown.
 sources:

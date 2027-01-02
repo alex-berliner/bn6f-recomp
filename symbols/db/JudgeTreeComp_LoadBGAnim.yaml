@@ -11,18 +11,18 @@ evidence:
     The first three words go to SetBGScrollCallbacks, and the fourth word is ORed into the value from GetRenderInfoLCDControl
     before SetRenderInfoLCDControl writes it back.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It then indexes a pointer table (off_80691AC) by map number times 4 and passes the result to LoadBGAnimData.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: 'JudgeTreeComp_EnterMapGroup calls it, which fits a map-entry setup step. The callees match the setup
     role: a scroll callback installer, LCD control access, and an animation data loader.'
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'JudgeTreeComp_LoadBGAnim' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/JudgeTreeComp/loader.s'
 - method: assembly-reading
@@ -30,8 +30,8 @@ evidence:
   detail: One callee, BGScrollCB_BG3UpScroll, is a BG3 scroll callback, which is consistent with a scrolling background
     being installed here.
   refs:
-  - cport/src/game/loader.c
-readable_c: cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The contents of the BG animation data and the exact visual effect of each map's scroll callbacks are not shown
   in this context.

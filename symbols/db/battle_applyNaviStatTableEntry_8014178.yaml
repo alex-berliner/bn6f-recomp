@@ -19,7 +19,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (10 attempt(s), run convert-20261009-035817);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 24' --file leaves_farm_24.c battle_applyNaviStatTableEntry_8014178
 - method: difftest
   date: '2026-10-09'
@@ -69,7 +69,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0673b3be
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/navi_status.c
 coverage:
 - battle
 - battles1

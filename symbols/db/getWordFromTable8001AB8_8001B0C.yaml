@@ -29,20 +29,20 @@ evidence:
   detail: 'ldr r1, =off_8001AB8; lsl r0, r0, #2; ldr r0, [r1,r0]. There is no compare or branch before
     the load.'
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: It loads the address off_8001AB8 into r1, shifts r0 left by 2 and loads r0 from r1 + r0. There
     is no compare or branch.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001B0C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: No callers are found, so the context does not show what the table entries are for.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

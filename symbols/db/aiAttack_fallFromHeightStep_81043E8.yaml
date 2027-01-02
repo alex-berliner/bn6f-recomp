@@ -25,13 +25,13 @@ evidence:
     and StepTimer = 7. loc_810440A subtracts ZVelocity from Z, decrements StepTimer and, when the result
     is not greater than 0, stores 0x10 to oAIAttackVars_HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly stores exactly these constants on the first path. The later path lowers Z by ZVelocity,
     decrements StepTimer, and stores 0x10 to HitElement when the result is 0 or less.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81043E8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: aiAttack_dispatchHitElementStep_810430E picks a step by the HitElement byte, so writing 0x10
     fits a move to another step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 open_questions:
 - Which attack uses this step, and what step value 0x10 selects, are not shown. The code is the same as
   sub_8104258.

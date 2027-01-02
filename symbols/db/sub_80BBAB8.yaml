@@ -26,14 +26,14 @@ evidence:
   detail: r1 is loaded from oBattleObject_CollisionDataPtr, and strb writes 0 to oCollisionData_Enabled. mov r0,#CUR_STATE_DESTROY
     is followed by a word store to oBattleObject_CurStateActionPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'ldr r1, [r5,#oBattleObject_CollisionDataPtr] then strb of 0 to oCollisionData_Enabled. mov r0, #CUR_STATE_DESTROY
     then str r0 to oBattleObject_CurStateActionPhaseAndPhaseInitialized. The small immediate leaves the upper three
     bytes 0.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
 open_questions:
 - The context does not show which game object this is. It is only referred to by battleObject_runCurActionPhaseHandler_80BB976.
 sources:

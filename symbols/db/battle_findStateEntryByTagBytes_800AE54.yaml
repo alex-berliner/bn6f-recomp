@@ -37,7 +37,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_800AE54
 - method: difftest
@@ -71,7 +71,7 @@ evidence:
   detail: sub_80C913C looks up another battle object sharing a panel with this routine, and battle_panelHasTargetableObject
     checks objects on a panel. Both are lookups by panel side and key, which matches a keyed search.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800AE54|battle_findStateEntryByTagBytes_800AE54'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
@@ -81,7 +81,7 @@ evidence:
     and walks it. For each non-zero pointer it compares byte 0x12 with the first key and byte 0x13 with
     the second key, returning the first match.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_1_800801C.c
@@ -99,7 +99,7 @@ changes:
   what: rename sub_800AE54 -> battle_findStateEntryByTagBytes_800AE54
   where: bn6f f71d1d03
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_1_800801C.c
+readable_c: cport/src/game/battle/battle_state.c
 coverage:
 - battles2
 - story5

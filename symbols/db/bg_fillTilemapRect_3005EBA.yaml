@@ -34,13 +34,13 @@ evidence:
     has bits above bit 4. Otherwise strh r3 goes to offset (y<<6)+(x<<1). Both loops compare at the bottom
     with blt, so the body runs once even for a zero width or height.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The base is loaded from r10+0x28 and r2<<11 is added. The halfword r3 is stored at offset (y<<6)+(x<<1)
     only when (x|y) has no bits above bit 4.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005EBA' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm38.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
     is tested even for a zero size. The C names the +0x28 field iBGTileIdBlocks_Ptr, and the caller's
     description mentions BG tile drawing routines.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

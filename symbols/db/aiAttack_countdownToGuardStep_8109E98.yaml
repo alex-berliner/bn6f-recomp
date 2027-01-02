@@ -15,7 +15,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_8109E98(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
@@ -23,7 +23,7 @@ evidence:
   detail: battle_aiAttackDispatch_8109E7A dispatches the AI attack step through a 3-entry handler table, so this
     is one of the attack state handlers.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109E98|aiAttack_countdownToGuardStep_8109E98' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -32,13 +32,13 @@ evidence:
   detail: On first entry it sets AttackElement to 1, CurAnim to 2 and StepTimer to 0x22. Each call decrements StepTimer,
     and at zero it sets CurAnim to 3, calls object_setFlag1 with OBJECT_FLAGS_GUARD and sets HitElement to 4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The assembly stores 1 to AttackElement, 2 to CurAnim and 0x22 to StepTimer when AttackElement is 0, which
     matches the arming step in the C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109E98' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,13 +46,13 @@ evidence:
   detail: Each call decrements StepTimer. When it reaches zero the code sets CurAnim to 3, calls object_setFlag1
     with OBJECT_FLAGS_GUARD and stores 4 to HitElement, as the C and assembly both show.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The callee object_setFlag1 is confirmed and the caller battle_aiAttackDispatch_8109E7A is confirmed, so
     the function is a state step of the AI attack dispatcher.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -82,7 +82,7 @@ evidence:
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
     then: after(AIAttackVars(r7).HitElement) == 4
     round: 2
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/mettaur_ai.c
 open_questions:
 - The game meaning of the guard flag and the animation numbers is not given in the context, so the name only describes
   the timer and guard steps.

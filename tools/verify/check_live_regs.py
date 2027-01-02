@@ -194,7 +194,7 @@ def nonzero_writes(fn: Fn) -> set[str]:
 def load_c(game_dir: str) -> tuple[dict[str, tuple[str, set[str]]], dict[str, str]]:
     wrappers: dict[str, tuple[str, set[str]]] = {}
     texts: dict[str, str] = {}
-    for path in sorted(glob.glob(os.path.join(game_dir, "*.c"))):
+    for path in sorted(glob.glob(os.path.join(game_dir, "**/*.c"), recursive=True)):
         with open(path, encoding="utf-8", errors="replace") as fh:
             texts[path] = fh.read()
         for m in WRAP.finditer(texts[path]):

@@ -24,7 +24,7 @@ evidence:
     r0. The known meaning of sub_80DB03E is that it spawns battle effect 0 at the object's position and
     writes 8 to the byte at +8.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: r4 starts at 0 and steps by 4 while cmp r4,#4 / ble holds. It also exits when r4 >= AttackBoost2
@@ -32,13 +32,13 @@ evidence:
     call for a zero word, otherwise bl sub_80DB03E. There is no store back to r7. The callee's entry says
     it spawns battle effect 0 at the object in r0 and writes 8 to its byte at +8.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop steps r4 by 4 from 0 while r4 is below AttackBoost2 times 4 and at most 4, so it checks
     no more than two slots.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1500' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,13 +46,13 @@ evidence:
   detail: Each word at r7+0x30+r4 is loaded into r0 and passed to sub_80DB03E only if it is non-zero.
     The function has no store to those slots.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The description of sub_80DB03E says it spawns effect 0 at the object's position and writes 8
     to the object's byte at +8.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 open_questions:
 - The context does not show what the two stored objects are or what state 8 means for them.
 sources:

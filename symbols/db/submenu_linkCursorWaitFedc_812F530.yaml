@@ -39,13 +39,13 @@ evidence:
     calls SetScreenFade(0xc, 0x10) and stores 1. Otherwise it passes the fade check, calls battle_drawFolderScreen
     and the other redraw routines and stores 4 to r5+2.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: It writes 0x13 to r5+0x10, passes the pressed keys, 7, 1 and the cursor to menu_moveCursorUpDown_811FA22,
     and stores a changed cursor. Link result 4 calls npc_startDialogScript and result 1 returns.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F530' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: caller-analysis
@@ -53,14 +53,14 @@ evidence:
   detail: After the bit 0x10 and bit 8 gates, both records must match the link state at +4 and +2. A compare
     result of 4 calls camera_beginLinkPan.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: Otherwise the selected record must hold 0xFEDC at +0xA. With r5+3 equal to 0 it plays the exit
     sound, starts a fade and sets r5+3=1. Later, when the fade check passes, it loads and draws the folder
     screen and sets r5+2=4.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 open_questions:
 - What the record value 0xFEDC and the result bits 8 and 0x10 mean.
 sources:

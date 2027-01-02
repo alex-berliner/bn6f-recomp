@@ -29,13 +29,13 @@ evidence:
     r1, [byte_200AF80,#4]`. A value above 0xE5 returns 4. Otherwise bit 7 set (`lsl #0x18`, negative)
     returns 3. Otherwise a value above 0x19 returns 2, else 1. The only listed caller is battleObject_setupCustomChipCursorState_803C59C.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The assembly loads the pointer in dword_2010CC0, adds 0xA and the byte at byte_200AF80+4, and
     reads one byte there.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146BB8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
 - method: caller-analysis
@@ -43,13 +43,13 @@ evidence:
   detail: It returns 4 above 0xE5, then 3 if bit 7 is set, then 1 if the byte is at most 0x19, else 2.
     The readable C does the same.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The one listed caller is the chip cursor setup function. The context does not show what the
     four classes stand for.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 open_questions:
 - The context does not show what the table bytes or the four classes stand for.
 sources:

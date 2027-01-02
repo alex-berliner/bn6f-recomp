@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-235200);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 44' --file inbox_farm_44.c
     aiAttackTimer_tick_8109E4A
 - method: difftest
@@ -69,7 +69,7 @@ changes:
   what: rename sub_8109E4A -> aiAttackTimer_tick_8109E4A
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/mettaur_ai.c
 coverage:
 - battles1
 - battles2
@@ -112,9 +112,9 @@ signature:
   - 'contract (lifter, refined): may read r5 r6 r7; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5 r7'
   - 'r5: captures: 40 calls, struct eT1BattleObject3'
-  - 'r5: readable: tick_ai_attack_timer(u32 r5) in cport/src/game/asm31_80EBE00.c'
+  - 'r5: readable: tick_ai_attack_timer(u32 r5) in cport/src/game/battle/enemies/mettaur_ai.c'
   - 'r7: captures: 40 calls, field eAIData3+0xa0'
-  - 'r7: readable: tick_ai_attack_timer(u32 r7) in cport/src/game/asm31_80EBE00.c'
+  - 'r7: readable: tick_ai_attack_timer(u32 r7) in cport/src/game/battle/enemies/mettaur_ai.c'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

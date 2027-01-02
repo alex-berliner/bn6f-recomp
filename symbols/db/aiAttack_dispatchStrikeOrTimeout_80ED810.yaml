@@ -23,7 +23,7 @@ evidence:
   detail: The assembly loads the table address, reads ldrb r0 from oAIAttackVars_HitElement, loads the handler word
     at [table + r0], and calls it with mov lr, pc and bx r1. This is a jump-table dispatch on the hit element.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED810' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,14 +31,14 @@ evidence:
   detail: 'The table holds two Thumb handler addresses: ai_attackStrikeFrontPanel+1 and ai_attackTimeoutExit+1.
     The C rewrite gives the same two entries, which supports the strike-or-timeout reading.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The C comment says the handler receives the step offset in r0. The assembly matches that, since r0 holds
     the HitElement byte. The comment also says r1 holds the handler's own address, but the assembly leaves the handler
     address in r1. This does not change the meaning of the dispatcher.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

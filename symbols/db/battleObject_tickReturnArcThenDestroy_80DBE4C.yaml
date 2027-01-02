@@ -27,7 +27,7 @@ evidence:
   date: '2026-12-15'
   detail: On the first frame it sets PhaseInitialized to 1 and Timer to 7, then returns.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBE4C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,13 +35,13 @@ evidence:
   detail: While Timer is 4 or less, it subtracts XVelocity from X and adds ZVelocity to Z. This reverses the fall
     step in sub_80DBDBC, so the object moves back along its arc.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The timer counts down each frame, and when it reaches zero the code writes CUR_STATE_DESTROY to the state
     word, which matches the switch to the destroy state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

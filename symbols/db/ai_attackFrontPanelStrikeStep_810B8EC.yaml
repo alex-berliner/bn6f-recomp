@@ -63,13 +63,13 @@ evidence:
     counts down. At 0 it calls ai_attackHitClearState8 and battle_setAnimFromAttackBoost, zeroes StepTimer, clears
     object flag 0x40 and calls object_exitAttackState_801171C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/killer_eye_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: With AttackElement at 0, StepTimer counts down. At zero it sets the phase to 1, loads a timer from byte_810BBE0
     by version, calls object_setCounterTime and ai_attackHitFrontPanel, and stores the result at r5+0x64.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/killer_eye_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B8EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -78,7 +78,7 @@ evidence:
     StepTimer from byte_810BBE8, sets HitElement to 4 and resets the phase. Otherwise the timer runs down, then
     flag 0x40 is cleared and the attack state is exited.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/killer_eye_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

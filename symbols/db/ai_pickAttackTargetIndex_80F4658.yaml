@@ -38,7 +38,7 @@ evidence:
     at 3 and drops to 1 when the ratio is not less than the limit. The roll is compared with the threshold, which
     is the random roll and ratio check described in the summary.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4658' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,14 +46,14 @@ evidence:
   detail: When the roll is at or above the threshold, the routine calls sub_80F4728 with the target pointer. A nonzero
     result is returned directly, which matches the random occupied row picker.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The fallback reads the panel bytes at +0x12 and +0x13, calls object_isValidPanel, and on success moves
     r1 (the Y value) into r0 and returns it. On failure it returns 0. So the returned value is a row, not an object
     index.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

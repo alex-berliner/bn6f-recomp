@@ -32,7 +32,7 @@ evidence:
     r0, Y in r1, Element in r2, Param3 | Param4<<24 in r4 and the damage word in r6. r0 and r1 are saved
     across the call and returned.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: '`ldr r1, [r5,#oBattleObject_ExtraVars]` then `ldrb` at +0x12 and +0x13 gives the first panel.
@@ -42,13 +42,13 @@ evidence:
     r0 = 0. object_spawnAttackObject gets X, Y, Element in r2, Param3 and Param4 packed into r4 and the
     damage word in r6. r0 and r1 are pushed and popped around the call.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Alliance * 8 indexes byte_80E9DE0 to get the two masks for object_checkPanelParameters. The
     ExtraVars panel is used only if it passes and differs from FuturePanelX/Y in X or Y.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9D2A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -56,13 +56,13 @@ evidence:
   detail: Otherwise the loops over x 1..6 and y 1..3 skip FuturePanelX/Y and collect passing panels. One
     is picked with the RNG modulo the count (svc 6), and a count of 0 returns r0 = 0.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: object_spawnAttackObject gets the panel, Element, a word built from Param3 and Param4, and the
     damage word. r0 and r1 are saved across the call, and the caller sub_80E9CD6 stores them in FuturePanelX/Y.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 open_questions:
 - The context does not show what the ExtraVars pointer refers to, or what the panel flag bits 0x20 and
   0x10000 mean.

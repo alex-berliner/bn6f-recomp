@@ -31,13 +31,13 @@ evidence:
     to the return of 0. The result of sub_800A29A(0) is pushed. If GetBattleEffects AND 8 is nonzero, sub_800A29A(1)
     is called. The pushed value is then ORed into r0.'
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: Each of the first three checks branches to loc_800A296, which returns 0, unless the result is r0 = 1,
     Z set and r0 = 0 in turn. The two +0x50 bytes are ORed, and a nonzero result also returns 0.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A244' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -45,14 +45,14 @@ evidence:
   detail: The result of sub_800A29A(0) is pushed. When GetBattleEffects has bit 0x8, sub_800A29A(1) is called and
     ORed with it, otherwise the value ORed in is 0.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The known meaning of battle_isBattleOver says 0 means the battle should end, and this code continues only
     on 0. So the gate should not be described as 'battle still running', and the comment in the readable C may have
     this reversed.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
 open_questions:
 - The meaning of byte +0x50 and of the returned bits is not shown here. The existing description of battle_isBattleOver
   reads 0 as 'battle should end', yet this code continues only on 0.

@@ -21,20 +21,20 @@ evidence:
   detail: The C calls sub_800FE28 with the table pointer A_dword_80FBD50 and the incoming index, then
     returns the first result byte. The assembly matches this exactly.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBD40' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: The table word 0x06080A0C gives bytes 0x0C, 0x0A, 0x08, 0x06, a different table from sub_80FBD18.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller ai_initProtoManPanelAttack rolls attack parameters, which fits a difficulty-scaled
     read, though the parameter's meaning is not shown here.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 open_questions:
 - Which attack parameter this table entry controls is not shown. The name is a placeholder for that parameter.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_1_800801C.c, installed by recomp 838ee991c; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: git log -1 --format=%h -S'Next sub_8008764(' -- cport/src/game
   result: 838ee991c
 - method: assembly-reading
@@ -29,19 +29,19 @@ evidence:
     into the battle state, plays the loser song if the battle effects flag allows it, and starts a kind 0x18 battle
     effect. Later frames decrement a countdown at +8.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: Once the countdown reaches zero and comm_checkCrossNetBattleReady returns 0, it writes substate 2 to oGameState_BattleEndSubState
     and calls eStruct200A008_setUnk02 with 1. This is the hand-off to the next end-of-battle phase.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller sub_80084F0 is unnamed, but sub_8008928 is called from battle_processBattleResultPhase, which
     shows the function belongs to the battle result sequence.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008764|battle_endSequenceLoserStep_8008764' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -68,7 +68,7 @@ evidence:
   - when: changed(GameState.BattleEndSubState)
     then: after(GameState.BattleEndSubState) > GameState.BattleEndSubState
     round: 2
-readable_c: cport/src/game/asm00_1_800801C.c
+readable_c: cport/src/game/battle/battle_phases.c
 open_questions:
 - The name is a loser-only step, but the winner path and the exact role of sub_80084F0 are not in this context.
 sources:

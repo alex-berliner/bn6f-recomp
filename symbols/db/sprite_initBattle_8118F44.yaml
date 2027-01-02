@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/chip_folder_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c
     sprite_initBattle_8118F44
 - method: difftest
@@ -67,7 +67,7 @@ changes:
   what: rename sub_8118F44 -> sprite_initBattle_8118F44
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/chip_folder_sprites.c
 coverage:
 - battles1
 - battles2
@@ -110,7 +110,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 3 calls, ram eStructArr2008450, eStructArr2008450+0x268'
-  - 'r5: readable: init_battle_sprite(u32 sprite) in cport/src/game/asm32.c'
+  - 'r5: readable: init_battle_sprite(u32 sprite) in cport/src/game/menu/chip_folder_sprites.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

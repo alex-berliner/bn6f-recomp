@@ -57,13 +57,13 @@ evidence:
     r5+0x2C and is 0 does it run the calls with 1, 0x3C and 6, set [r5,#2] to 0x28, and store 0xFEDC to
     [r5,#0x2a] and [r0,#0xa].'
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The two ldrh loads at r4+0xA and r4+0x1A are stored in either order, chosen by the tst on the
     result of sub_803DD60.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812FFA0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: caller-analysis
@@ -71,7 +71,7 @@ evidence:
   detail: The extra path runs only when r5+0x2A equals r5+0x2C and the value is 0. It then makes the listed
     calls, sets state byte 0x28 and writes 0xFEDC.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

@@ -49,7 +49,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261011-232534);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 21' --file inbox_farm_old_21.c
     sub_812B218
 - method: difftest
@@ -84,13 +84,13 @@ evidence:
     if it is already nonzero. Otherwise it calls battle_initEmotionTableEntry_8046670, ORs the returned handle with
     0x80000000, stores it in the slot, and increments the index byte.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_dealChipsOnFadeIn allocates the next chip entry while a slot is free, and object_allocResourcesStepStateFade
     loops calling this routine once per slot. Both match a per-slot allocation step.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B218|battle_allocNextEmotionSlot_812B218' bn6f
     | grep -v '// symdb:'
   result: '10 lines in 1 files: bn6f/asm/asm33.s'
@@ -115,20 +115,20 @@ evidence:
     to unk_20251A0[index], and byte +0x1E is incremented. The caller object_allocResourcesStepStateFade is described
     as calling this in a loop, [r5+0x20] times.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldrb r4,[r5,#0x1e], lsl #2, then ldr r0,[r6,r4] with r6=unk_20251A0; tst r0,r0 and bne skip everything
     when the word is nonzero. r0=0x1C, r1=index+1, r2 is built from index<<16, 1<<24 and 1, and r3=1 before the
     bl. The result is ORed with 1<<31 and stored to unk_20251A0[index], then byte r5+0x1E is incremented.'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads unk_20251A0[[r5+0x1E]] and returns at once if it is nonzero. Otherwise it builds r2
     from the index, 1<<24 and 1, with r0=0x1C, r1=index+1 and r3=1.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B218' bn6f | grep -v '// symdb:'
   result: '10 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -136,13 +136,13 @@ evidence:
   detail: The returned r0 is ORed with 0x80000000, stored in the same slot, and the index byte is incremented. The
     readable C does the same.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Callers such as battle_dealChipsOnFadeIn and object_allocResourcesStepStateFade use it to fill slots one
     at a time.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -216,7 +216,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu_sessions.c
 coverage:
 - menus3
 related:

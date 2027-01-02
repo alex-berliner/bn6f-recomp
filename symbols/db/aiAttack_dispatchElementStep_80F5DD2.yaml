@@ -32,7 +32,7 @@ evidence:
   detail: The assembly reads HitElement with ldrb, loads off_80F5DE4[HitElement] with ldr r1, [r1,r0], and calls
     it through mov lr, pc and bx r1. The C matches this exactly, including the unscaled byte offset.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5DD2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,19 +40,19 @@ evidence:
   detail: The 13 table entries cover wind-up, panel move, timer, wood element, line attack and null tick steps.
     This fits the attack state machine as a whole rather than one element.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The step_offset is passed in R0 and the handler address in R1, as the C wrapper states, so the handler
     receives its own offset.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The only caller shown is ai_spawnIllusionOfSelf. Its step table is the generic AI attack dispatch, not
     illusion-only.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

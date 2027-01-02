@@ -27,13 +27,13 @@ evidence:
   detail: r0 = chatboxTileGraphics_86A4A40, r1 = 0x6017F80, r2 = 0x80, then bl QueueEightWordAlignedGFXTransfer.
     0x6017F80 + 0x80 = 0x6018000, which is the end of GBA VRAM.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads r0 = chatboxTileGraphics_86A4A40, r1 = 0x06017F80 and r2 = 0x80, then calls QueueEightWordAlignedGFXTransfer
     and returns.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80409C8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: 0x06017F80 plus 0x80 is 0x06018000, which is the end of VRAM. The callee entry (probable) says it queues
     the copy and does not perform it at once.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

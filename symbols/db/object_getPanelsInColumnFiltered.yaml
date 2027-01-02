@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/deepseek-v4.1-flash+old through the convert workflow (1 attempt(s), run convert-20261011-215930);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 17' --file inbox_farm_old_17.c
     object_getPanelsInColumnFiltered
 - method: difftest
@@ -60,7 +60,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/panel_search.c
 coverage:
 - battlesweep
 - chips

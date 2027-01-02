@@ -28,13 +28,13 @@ evidence:
     r2, [r5,#0x15]; mov r0, #0x44; strb r0, [r5,#1]. sub_80399CE refers to this function and selects a
     handler from off_80399E8 by the byte at r5+1.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: After the call, bne skips to the return. Otherwise r1 is stored at [r5+0x14], r2 at [r5+0x15]
     and 0x44 at [r5+1].
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039EBA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: sub_80399CE refers to this function and picks a handler from a table using the byte at r5+1,
     so writing 0x44 selects a later step.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 open_questions:
 - The context does not show what Z set means on return from battle_main_8007800, or what the two stored
   bytes are used for.

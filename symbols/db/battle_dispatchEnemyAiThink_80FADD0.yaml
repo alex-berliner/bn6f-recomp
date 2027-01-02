@@ -24,7 +24,7 @@ evidence:
     +0x80 and the work block at +0xA0, reads the ScriptId byte, and loads the routine with ldr r1, [r1,
     r0] from the table, then calls it with bx r1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FADD0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,7 +32,7 @@ evidence:
   detail: The only callee shown in the table is battle_enemyAiThink, so the table here has one visible
     entry. The dispatch reading is correct, but only one routine is confirmed from this snippet.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 open_questions:
 - Why the table has only one entry, and whether other script ids exist that route elsewhere.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

@@ -87,15 +87,15 @@ def load(game: Path) -> list[Fn]:
     _NEWLINES.clear()
     m = sp.model()
     fns: list[Fn] = []
-    for path in sorted(game.glob("*.c")):
+    for path in sorted(game.rglob("*.c")):
         text = cformat.read(path, keep_lines=True)
         b = sp.blank(text)
-        for f in lint.scan_file(path.name, text):
+        for f in lint.scan_file(cformat.game_name(path), text):
             if f.kind not in ("typed", "next"):
                 continue
             b0, b1 = f.body[0], f.body[1]
             sig_start = max(b.rfind(";", 0, b0), b.rfind("}", 0, b0), b.rfind("\n#", 0, b0), -1) + 1
-            fn = Fn(path.name, f.name, f.kind, b, text, b0, b1, sig_start, f.exception)
+            fn = Fn(cformat.game_name(path), f.name, f.kind, b, text, b0, b1, sig_start, f.exception)
             sig = b[sig_start:b0]
             pm = re.search(r"\(([^()]*)\)\s*$", sig)
             if not pm:
@@ -627,7 +627,7 @@ def write(game: Path = GAME, path: Path = OUT) -> list[dict]:
 
 def fingerprint(game: Path) -> str:
     h = hashlib.sha1()
-    for p in sorted(game.glob("*.c")):
+    for p in sorted(game.rglob("*.c")):
         s = p.stat()
         h.update(f"{p.name}{s.st_size}{s.st_mtime_ns}".encode())
     return h.hexdigest()

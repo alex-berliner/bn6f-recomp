@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp fa7f30c62; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
   reproduce: git log -1 --format=%h -S'Next sub_80E091C(' -- cport/src/game
   result: fa7f30c62
 - method: caller-analysis
@@ -28,7 +28,7 @@ evidence:
   detail: Its only listed caller, t4_0x6_80E08FC, is a per-frame state machine for an effect object attached to
     an actor's arm, so this function is the setup step of that machine.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E091C|battle_initArmAttachedEffectObject_80E091C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -38,7 +38,7 @@ evidence:
     mode 0x80. It then sets the visible bit 0x02 in the object flags, applies the facing from object_getFlip through
     sprite_setFlip, sets the state to CUR_STATE_UPDATE, and calls battle_updateArmAttachedEffectObject.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -70,7 +70,7 @@ evidence:
   - when: '1'
     then: after(BattleObject(r5).CurState) == 4
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/screen_and_arm_effects.c
 open_questions:
 - The exact name of the state in t4_0x6_80E08FC that calls this function is not in the context, so the 'first-frame'
   wording rests on the C comment and the state setup.

@@ -24,13 +24,13 @@ evidence:
     holds the byte at +3 at the call. SpawnBattleObjectUsingBattleEntityConfig_8007368 refers to it. The type 41
     spawn comes from the known meaning of sub_80E5368. The readable C notes this routine is marked unreachable.'
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/battle/battle_setup.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code sets r4 to 1, shifts it by 8, adds the byte at r6+2, shifts by 8 again, adds the byte at r6+3
     and calls sub_80E5368.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/battle/battle_setup.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80074C8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: SpawnBattleObjectUsingBattleEntityConfig_8007368 refers to it and spawns entities from a setup list through
     per-type handlers. The type 41 part rests only on the hypothesis entry of sub_80E5368.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/battle/battle_setup.c
 open_questions:
 - The context does not show how sub_80E5368 reads the packed value in r4, or what object type 41 is.
 sources:

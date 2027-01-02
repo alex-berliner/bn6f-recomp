@@ -121,7 +121,7 @@ evidence:
   detail: mysteryData_processMapGroups_809F9DC resolves type-5 mystery data entries and calls this function,
     and sub_809FD70 calls it to roll the gold record, so it is the shared mystery data roll step.
   refs:
-  - cport/src/game/asm28_1.c
+  - cport/src/game/overworld/mystery_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FA68|mysteryData_rollPlacementAndContents_809FA68'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm28_1.s'
@@ -131,7 +131,7 @@ evidence:
     on each, and skips the first pick when the placement table is NULL. The second table's weights are
     zeroed for indexes found in the exclusion list.
   refs:
-  - cport/src/game/asm28_1.c
+  - cport/src/game/overworld/mystery_data.c
 related:
 - mysteryData_processMapGroups_809F9DC
 - pickWeightedIndex_8000E3A

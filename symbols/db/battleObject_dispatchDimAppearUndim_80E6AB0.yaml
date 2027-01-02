@@ -23,13 +23,13 @@ evidence:
     off_80E6AC4. The only referrer is t4_0x55_80E6A90. The C comment says the coverage exclusion list
     marks this function unreachable.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/vanish_and_panel_patterns.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads CurAction, reads a word from off_80E6AC4 at that byte offset and calls it
     with mov lr, pc and bx. There is no compare before the load.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/vanish_and_panel_patterns.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6AB0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The table holds exactly those three functions in that order. t4_0x55_80E6A90 refers to this
     function as its middle step.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/vanish_and_panel_patterns.c
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

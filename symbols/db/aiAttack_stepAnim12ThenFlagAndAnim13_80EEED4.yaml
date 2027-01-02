@@ -24,13 +24,13 @@ evidence:
     << 22)`, `object_setAnimation(0x13)`, and strh 8 to [r7,#oAIAttackVars_HitElement]. The caller sub_80EEE60
     is described as indexing a handler table with that field.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly compares StepTimer with 8 before calling object_setAnimation(0x12), then decrements
     the timer and returns while it is still above zero.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEED4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: On expiry it stores 0x14 in StepTimer, calls object_setFlag1 with 1 << 22 and object_setAnimation(0x13),
     and writes halfword 8 at AIAttackVars+0. The caller sub_80EEE60 uses that byte to pick the step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 open_questions:
 - The context does not show which attack this belongs to or what flag bit 22 means. The C comment says
   this is dead code in Falzar (marked gregar).

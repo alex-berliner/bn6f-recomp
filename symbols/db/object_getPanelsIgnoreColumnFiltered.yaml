@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261011-003942);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 57' --file inbox_farm_57.c object_getPanelsIgnoreColumnFiltered
 - method: difftest
   date: '2026-10-11'
@@ -59,7 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/panel_search.c
 coverage:
 - battle
 - battlesweep
@@ -98,13 +98,13 @@ signature:
   - 'contract (lifter, refined): may read r0 r2 r3 r7; result r0:r1'
   - 'liveness: r0 r2 r3 r7, but through a callee it could not narrow'
   - 'r0: captures: 6 calls, int 0x2, 0x3'
-  - 'r0: readable: scan_panels_filtered(u32 ignore_row) in cport/src/game/object.c'
+  - 'r0: readable: scan_panels_filtered(u32 ignore_row) in cport/src/game/battle/panel_search.c'
   - 'r2: captures: 6 calls, int 0x30'
-  - 'r2: readable: scan_panels_filtered(u32 param_a) in cport/src/game/object.c'
+  - 'r2: readable: scan_panels_filtered(u32 param_a) in cport/src/game/battle/panel_search.c'
   - 'r3: captures: 6 calls, int 0xf880080'
-  - 'r3: readable: scan_panels_filtered(u32 param_b) in cport/src/game/object.c'
+  - 'r3: readable: scan_panels_filtered(u32 param_b) in cport/src/game/battle/panel_search.c'
   - 'r7: captures: 6 calls, ram end_file_3007B00+0x278'
-  - 'r7: readable: scan_panels_filtered(u32 buf) in cport/src/game/object.c'
+  - 'r7: readable: scan_panels_filtered(u32 buf) in cport/src/game/battle/panel_search.c'
   - 'result: captures at exit: r0 int 0x5, 0x6'
   - 'result: readable: scan_panels_filtered returns s32'
   - 'model minimax/MiniMax-M3: Upper bound has r1, but own code immediately overwrites r1 (mov r1,#1); r1 is a loop

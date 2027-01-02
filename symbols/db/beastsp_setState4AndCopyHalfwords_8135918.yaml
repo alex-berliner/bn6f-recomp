@@ -26,13 +26,13 @@ evidence:
     from +0x24 and +0x20 is stored with strh to +0x3A and +0x38. loc_8135930 stores 0 at r5+0x13 on both
     paths. The only referrer is beastsp_dispatchHandler_81357C4.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: tst and bne on [r5,#0xd] skip the store of 4, both halfword copies and the clear of +0x10. The
     clear of +0x13 at loc_8135930 runs on both paths.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135918' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The only referrer is beastsp_dispatchHandler_81357C4, which supports the beastsp prefix. The
     struct field names in the C do not show what these fields mean.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

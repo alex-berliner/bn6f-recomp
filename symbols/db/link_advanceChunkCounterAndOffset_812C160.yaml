@@ -31,13 +31,13 @@ evidence:
   detail: 'ldrh, add #1 and strh on [r5,#0x2e] run unconditionally. r2 = 0x48, replaced by 0x30 if [r5,#0x12]
     is nonzero. cmp r1, r2 and bge skip the str to [r5,#0x40] when the sum reaches the limit.'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly increments r5+0x2E every time, picks 0x48 or 0x30 into r2 from byte r5+0x12, and
     skips the store to r5+0x40 on bge.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C160' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: The chunk reading fits sub_812C140, which uses r5+0x2E in its header and r5+0x40 as its source
     offset, and sub_812C0EC, which clears r5+0x40 and uses the same two sizes.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

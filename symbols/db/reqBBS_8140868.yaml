@@ -15,13 +15,13 @@ evidence:
   detail: The code adds the caller's r0 to a word at reqBBS_textualPointers+0x14, passes the result to TestEventFlag,
     and returns 1 when the zero flag is clear and 0 when it is set.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: reqBBS_81408F0 is a BBS request that validates slot availability and chatbox state before it sets flags.
     It uses this check as one of its gates, which fits a yes or no story-progress test.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_8140868' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
@@ -29,7 +29,7 @@ evidence:
   detail: reqBBS_813F65C also calls this function, so it is a shared test used in more than one place in the request
     BBS code.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -50,7 +50,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - Which story flags the text indexes map to, and what the flag values mean in the game, is not shown in this context.
 sources:

@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (3 attempt(s), run convert-20261010-235203);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 45' --file inbox_farm_45.c
     battle_loadFolderChipGfx_8120390
 - method: difftest
@@ -68,7 +68,7 @@ changes:
   what: rename sub_8120390 -> battle_loadFolderChipGfx_8120390
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/menu/chip_folder_data.c
 coverage:
 - battles1
 - battles2
@@ -121,17 +121,17 @@ signature:
   - 'contract (lifter, refined): may read r0 r1 r2 r3 r4 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1 r2 r3 r4 r5'
   - 'r0: captures: 40 calls, int 0x0'
-  - 'r0: readable: load_folder_chip_gfx(u32 first_entry) in cport/src/game/asm32_811CAEC.c'
+  - 'r0: readable: load_folder_chip_gfx(u32 first_entry) in cport/src/game/menu/chip_folder_data.c'
   - 'r1: captures: 40 calls, ram unk_201D220, word_202A020'
-  - 'r1: readable: load_folder_chip_gfx(u32 entry_array) in cport/src/game/asm32_811CAEC.c'
+  - 'r1: readable: load_folder_chip_gfx(u32 entry_array) in cport/src/game/menu/chip_folder_data.c'
   - 'r2: captures: 40 calls, ram unk_201D7C0, unk_2034538'
-  - 'r2: readable: load_folder_chip_gfx(u32 dest) in cport/src/game/asm32_811CAEC.c'
+  - 'r2: readable: load_folder_chip_gfx(u32 dest) in cport/src/game/menu/chip_folder_data.c'
   - 'r3: captures: 40 calls, rom byte_8123394, byte_813317C'
-  - 'r3: readable: load_folder_chip_gfx(u32 template_src) in cport/src/game/asm32_811CAEC.c'
+  - 'r3: readable: load_folder_chip_gfx(u32 template_src) in cport/src/game/menu/chip_folder_data.c'
   - 'r4: captures: 40 calls, vram 0x6007200'
-  - 'r4: readable: load_folder_chip_gfx(u32 gfx_slots) in cport/src/game/asm32_811CAEC.c'
+  - 'r4: readable: load_folder_chip_gfx(u32 gfx_slots) in cport/src/game/menu/chip_folder_data.c'
   - 'r5: captures: 40 calls, int 0x5, 0x7'
-  - 'r5: readable: load_folder_chip_gfx(s32 count) in cport/src/game/asm32_811CAEC.c'
+  - 'r5: readable: load_folder_chip_gfx(s32 count) in cport/src/game/menu/chip_folder_data.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

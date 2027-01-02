@@ -22,7 +22,7 @@ evidence:
   detail: 'The assembly loads a table base through off_81030B0, reads ldrb r0 from [r7, #oAIAttackVars_HitElement],
     loads the handler with ldr r1, [r1, r0], and calls it with bx r1 after setting lr. This matches the C routine.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81030A0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: The table holds three .word entries (ai_startPanelLunge+1, ai_attackStepAdvanceFuture3+1, sub_810313C+1),
     so offsets 0, 4 and 8 select those three handlers.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The routine pushes and pops r7 and lr around the indirect call, so the attack vars pointer is preserved,
     as the C comment says.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/colonel_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

@@ -37,7 +37,7 @@ evidence:
     strb 0x0C to CurAction and strh 0 to CurPhaseAndPhaseInitialized. The caller battleObject_dispatchFreezeAction_80E2B08
     lists this among dim screen, draw chip name and undim screen handlers.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r3, #5; add r3, r3, r5; strb r4(=1), [r3] sets the byte at +5, and r3 still holds its address
@@ -45,7 +45,7 @@ evidence:
     clear while Param2 is nonzero. The proposed name of sub_80E2ACA says it spawns type-4 object 0x1F
     on the given panel.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: ldrb r0, [r5,#oBattleObject_PhaseInitialized]; bne loc_80E2B4A skips the setup when it is not
@@ -54,14 +54,14 @@ evidence:
     0, 0x0C goes to CurAction and a halfword 0 goes to CurPhaseAndPhaseInitialized. battleObject_dispatchFreezeAction_80E2B08
     lists it as one of its four handlers, and sub_80E2ACA is described as spawning type-4 object 0x1F.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly stores 1 at r5+5, calls sub_80E2ACA with r0=PanelX, r1=PanelY, r3=r5+5 and r4=Param1,
     then writes 4 to PhaseInitialized. sub_80E2ACA is described as spawning type-4 object 0x1F on that
     panel.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2B2C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -69,7 +69,7 @@ evidence:
   detail: When Param2 reads 0, it writes 0x0C to CurAction and a zero halfword to CurPhaseAndPhaseInitialized.
     The dispatcher runs it as one of its action handlers.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

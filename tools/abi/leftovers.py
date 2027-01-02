@@ -557,7 +557,7 @@ def scan(paths: list[str], contracts: Contracts, deep: bool = False) -> list[Sit
     a `return` expression count (`GUEST_CALL(F); return R0 != 0;`, a helper's TestEventFlag bug)."""
     files: list[str] = []
     for p in paths:
-        files += sorted(glob.glob(os.path.join(p, "*.c"))) if os.path.isdir(p) else [p]
+        files += sorted(glob.glob(os.path.join(p, "**/*.c"), recursive=True)) if os.path.isdir(p) else [p]
     sites: list[Site] = []
     for path in files:
         raw = open(path).read()
@@ -593,7 +593,7 @@ def reads_after_calls(function: str, contracts: Contracts | None = None,
     contracts = contracts or load_contracts()
     files: list[str] = []
     for p in paths:
-        files += sorted(glob.glob(os.path.join(p, "*.c"))) if os.path.isdir(p) else [p]
+        files += sorted(glob.glob(os.path.join(p, "**/*.c"), recursive=True)) if os.path.isdir(p) else [p]
     out: dict[str, set[str]] = {}
     for path in files:
         raw = open(path).read()

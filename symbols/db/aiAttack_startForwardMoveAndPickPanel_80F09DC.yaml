@@ -40,7 +40,7 @@ evidence:
     later-call case it runs object_setPanelsFromCoordinates and object_updateCollisionPanels and leaves
     the step halfword unchanged.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'When AttackElement is 0: it is set to 4, Damage += AttackBoost, CurAnim = 0x10, FuturePanel
@@ -50,13 +50,13 @@ evidence:
     panel''s centre X, and is skipped if that centre equals XVelocity. loc_80F0A70 calls object_setPanelsFromCoordinates
     and stores 4 in HitElement. The other later-call path also calls object_updateCollisionPanels.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: With AttackElement 0 it sets it to 4 and does the setup. XVelocity is 0x50000 times object_getFrontDirection,
     and the linked object pointer is stored in ScratchVar.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F09DC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -64,13 +64,13 @@ evidence:
   detail: Later calls add XVelocity to X. The range check tests whether the current panel's pixel X lies
     between the new X and the velocity value, unless that pixel X equals the velocity.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero pick reaches loc_80F0A70, which sets the panels from coordinates and stores 4 in HitElement.
     On later calls without it, the panels and collision panels are updated.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
 open_questions:
 - The range check uses XVelocity as one bound, not the old X, so whether it really detects reaching the
   panel centre is not clear. What the picked panel is used for is not shown here.

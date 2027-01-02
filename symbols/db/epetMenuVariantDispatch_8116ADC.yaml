@@ -18,7 +18,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/pet_select_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
     sub_8116ADC
 - method: difftest
@@ -53,14 +53,14 @@ evidence:
   detail: The routine reads the byte at object+8, indexes a 3-entry jump table at off_8116AF0, loads the
     ePETMenuData pointer into r7, and calls the selected handler through mov lr, pc and bx r0.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/pet_select_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The existing entry for this address already names it epetMenuVariantDispatch, and the three
     targets are a navigation arrow init, a variant update, and another handler, which matches a per-variant
     menu dispatcher.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/pet_select_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116ADC|epetMenuVariantDispatch_8116ADC'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
@@ -81,7 +81,7 @@ changes:
   what: rename sub_8116ADC -> epetMenuVariantDispatch_8116ADC
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/pet_select_sprites.c
 coverage:
 - battles1
 - battles2
@@ -128,7 +128,7 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, ram eStructArr2008450+0x58, eStructArr2008450+0xb0, eStructArr2008450+0x108,
     eStructArr2008450+0x160 (stride 0x58)'
-  - 'r5: readable: epet_menu_dispatch(u32 battle_obj) in cport/src/game/asm32.c'
+  - 'r5: readable: epet_menu_dispatch(u32 battle_obj) in cport/src/game/menu/pet_select_sprites.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

@@ -31,7 +31,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (3 attempt(s), run convert-20261012-121931);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file inbox_farm_97.c t3_0x36_80CAB68
 - method: difftest
   date: '2026-10-12'
@@ -68,7 +68,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/diveman_attacks.c
 coverage:
 - battle
 - battlesweep
@@ -100,7 +100,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, struct eT3BattleObject0'
-  - 'r5: readable: battle_object_update_state(u32 object_addr) in cport/src/game/asm31_80C6CE4.c'
+  - 'r5: readable: battle_object_update_state(u32 object_addr) in cport/src/game/battle/objects/diveman_attacks.c'
   - 'model minimax/MiniMax-M3: Only r5 is read; it is the object this state-update dispatches on.'
   - 'disagreement: r5: T3BattleObject *, captures pointed at T1BattleObject'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

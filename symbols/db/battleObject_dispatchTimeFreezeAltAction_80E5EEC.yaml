@@ -26,7 +26,7 @@ evidence:
   detail: 'The assembly is the same table dispatch as sub_80E5E20: it reads CurAction from r5, indexes the table
     at off_80E5F00, and calls the entry through bx r1 with lr set to the return address.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5EEC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,13 +35,13 @@ evidence:
     of ai_waitAndCheckFrontPanelPhase. The summary's note about a different middle handler is correct, and the front
     panel wait is the same kind of step.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller t4_0x4b_80E5ECC is described as a state dispatcher using the same begin, middle and end pattern
     as the 0x4a variant, which supports the dispatcher role.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

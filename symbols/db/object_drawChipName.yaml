@@ -32,7 +32,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261012-162938);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
     qwen'' --file inbox_farm_m_qwen.c object_drawChipName'
 - method: difftest
@@ -70,7 +70,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/time_freeze.c
 coverage:
 - chips
 - menus2
@@ -107,7 +107,7 @@ signature:
   - 'contract (lifter, refined): may read r4 r5 r6 r7; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eT4BattleObject2'
-  - 'r5: readable: chip_name_dispatch(u32 obj) in cport/src/game/object.c'
+  - 'r5: readable: chip_name_dispatch(u32 obj) in cport/src/game/battle/time_freeze.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

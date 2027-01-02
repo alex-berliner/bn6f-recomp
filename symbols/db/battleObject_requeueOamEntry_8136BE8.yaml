@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: git log -1 --format=%h -S'Next sub_8136BE8(' -- cport/src/game
   result: afdc958c
 - method: caller-analysis
@@ -24,7 +24,7 @@ evidence:
   detail: The caller sub_8136AE8 passes a camera and toolkit and calls this routine on a battle object, which fits
     a per-object sprite refresh step.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8136BE8|battleObject_requeueOamEntry_8136BE8' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -34,7 +34,7 @@ evidence:
     then stores the returned OAM slot back into object+0x15. This is a queue-and-store pattern. It also skips kind
     0x28 when the byte at 0x2009390 is 0x84 or more, which is a budget check.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -63,7 +63,7 @@ evidence:
   - when: u8(r5) == 0x28 and u8(byte_2009390) >= 0x84
     then: calls(battleObject_queueOamFromTableRow_811FAF4) == 0 and stores() == 0
     round: 2
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/navicust_menu.c
 open_questions:
 - The meaning of object kind 0x28, the OAM budget byte, and the attribute values is not described in the context.
 sources:

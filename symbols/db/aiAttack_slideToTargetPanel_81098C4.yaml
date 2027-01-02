@@ -26,7 +26,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_81098C4
 - method: difftest
@@ -60,7 +60,7 @@ evidence:
   detail: It is called by sub_8109820 right after the destination panel is reserved and the cannot-slide flag is
     set, which fits a slide setup step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81098C4|aiAttack_slideToTargetPanel_81098C4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -69,14 +69,14 @@ evidence:
   detail: It computes the row delta from the target panel Y and the object's panel Y, and uses it for Y velocity.
     If the row delta is zero it uses the column delta for X velocity, and zeroes the other axis.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It divides a fixed value (0x18 or 0x28 in 16.16 form) by the per-attack speed through the BIOS divide
     call. It stores the result as the step timer and half of it as the charge cycles. If both deltas are zero it
     stops the object and sets both timers to 1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -98,7 +98,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/virus_ai_common.c
 coverage:
 - battlesweep
 - story4

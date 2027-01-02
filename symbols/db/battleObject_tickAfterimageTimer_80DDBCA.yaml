@@ -23,20 +23,20 @@ evidence:
     it does mov r0, #5, stores it to ExtraVars+4 and does bl object_spawnAfterimage. The only listed caller
     is sub_80DDB24, a per-frame update.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/launched_hits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads ExtraVars+4, subtracts 1 and stores it back. bgt skips the rest while the result
     is above 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/launched_hits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DDBCA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: Otherwise it stores 5 in the same word and calls object_spawnAfterimage.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/launched_hits.c
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

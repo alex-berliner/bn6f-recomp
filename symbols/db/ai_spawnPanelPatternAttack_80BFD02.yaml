@@ -21,7 +21,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/darkness.c
   reproduce: git log -1 --format=%h -S'Next sub_80BFD02(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -30,13 +30,13 @@ evidence:
     by the facing direction, adds the user's PanelX and PanelY, and calls ai_spawnPanelAttackHit_80D07A0 for each
     entry. It also sets a header flag on each spawned object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/darkness.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only listed caller is battle_objectGroundShakeUpdate, which calls it as a helper during a timed phase.
     The callee ai_spawnPanelAttackHit_80D07A0 spawns the hit objects, which fits the name.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/darkness.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BFD02|ai_spawnPanelPatternAttack_80BFD02' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -71,7 +71,7 @@ evidence:
     then: arg(ai_spawnPanelAttackHit_80D07A0, 6) == BattleObject(r5).Damage + (BattleObject(r5).StaminaDamageCounterDisabler
       << 16)
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/darkness.c
 open_questions:
 - The caller is a camera shake and rumble routine, so it is unclear which attack this pattern belongs to. The meaning
   of the pattern index and variant values is not known.

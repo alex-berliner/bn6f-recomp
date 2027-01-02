@@ -28,12 +28,12 @@ evidence:
     no memory is changed apart from the stack slot. game_dispatchSequenceOpcodes_813842C is listed as
     its one referrer.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The whole body is push {lr} followed by pop {pc}, with no other instructions.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138580' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: game_dispatchSequenceOpcodes_813842C refers to it and dispatches script opcodes to handlers,
     which supports reading it as a no-op handler. The context does not show which opcode maps to it.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 open_questions:
 - The context does not show which opcode value or table slot leads to this stub.
 sources:

@@ -22,7 +22,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c HandleChipFolderMenu8123434
 - method: difftest
   date: '2026-10-11'
@@ -59,7 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/chip_folder_menu.c
 coverage:
 - battles1
 - battles2
@@ -113,7 +113,7 @@ signature:
   - 'r2: captures: 40 calls, int 0x0'
   - 'r4: captures: 40 calls, int 0xffff0000'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: handle_chip_folder_menu(u32 menu) in cport/src/game/asm33.c'
+  - 'r5: readable: handle_chip_folder_menu(u32 menu) in cport/src/game/menu/chip_folder_menu.c'
   - 'r6: captures: 40 calls, int 0xfc00'
   - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
   - 'model minimax/MiniMax-M3: Dropped r2 (always passed as 0 by callers) since the function itself never reads

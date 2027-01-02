@@ -34,7 +34,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053938);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file inbox_farm_old_5.c
     sub_81296A0
 - method: difftest
@@ -76,13 +76,13 @@ evidence:
   detail: The routine tests chatbox flag 0x8 and, if set, writes 8 to r5+3 and calls sub_812B3FC. Otherwise it tests
     flags 0x20 and 0x110 and, if both are set, writes 0x20 to r5+2 and calls SetScreenFade(0xC, 0x10).
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8129658 calls it as the phase-4 state handler of the chatbox, and it reads the same chatbox flag word
     that chatbox_mask_eFlags2009F38 reads.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81296A0|chatbox_tickPhase4_81296A0' bn6f | grep -v
     '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -151,7 +151,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu.c
 coverage:
 - menus3
 open_questions:

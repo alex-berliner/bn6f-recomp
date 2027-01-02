@@ -37,13 +37,13 @@ evidence:
     is also written with 0. loc_812E8F4 reloads byte r5+0x1F, compares it with 4, and on a match calls
     submenu_loadSelectedEntry then sub_812EFD4.'
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly compares the handler result with 4 and 1, then tests bits 0x10 and 8 of it. Each
     set bit skips the matching block.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E898' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
@@ -51,13 +51,13 @@ evidence:
   detail: At loc_812E8C6 a nonzero r5+0x28 is decremented. At zero, unless getLinkState returns 0xC, r5+0x1F
     is stored to r5+2 and chatbox_8040818 is called, which the C shows hides the chatbox.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: All branches reach loc_812E8F4, which checks r5+0x1F against 4 before the two calls. When r5+0x1F
     is 0x10, r5+0x28 is also cleared, but it is already zero there.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 open_questions:
 - The context does not show what the result values of the link handler mean, or what the fields at r5
   hold.

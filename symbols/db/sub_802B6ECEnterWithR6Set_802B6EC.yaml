@@ -21,13 +21,13 @@ evidence:
   detail: 'The whole body is push {r4-r7,lr}, mov r6, #1, b loc_802B6F6. The C comment says symbols/coverage-exclude.tsv
     marks it unreachable. sub_80E8E34 is listed as a caller.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is only push {r4-r7,lr}, mov r6, #1 and b loc_802B6F6, which is exactly what the
     entry says.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B6EC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,14 +35,14 @@ evidence:
   detail: loc_802B6F6 has no description, so the context does not show what r6 = 1 selects. The C header's
     reading of a first-frame flag with one-time setup is not supported by this code.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C header marks this as unreachable dead code, but sub_80E8E34 is listed as calling it. That
     is worth checking. sub_80E8E34 is only a hypothesis, and its proposed name should not be carried over
     to this function.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 open_questions:
 - loc_802B6F6 is not shown, so what r6 = 1 selects and what the shared code does are unknown.
 sources:

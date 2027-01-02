@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/chip_use_decision.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_8012C34
 - method: difftest
   date: '2026-10-08'
@@ -61,7 +61,7 @@ evidence:
   detail: Its only listed caller is useChipRelated_80127C0, so it is a small helper used while a chip is being used.
     The caller context does not say what the returned flags do.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/chip_use_decision.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012C34|battle_mergeLayerEnableBits_8012C34' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -70,19 +70,19 @@ evidence:
   detail: It tests bit 1 of the selector and ORs in 0x4000, then tests bit 2 and ORs in 0x2000, and returns the
     merged value. The port comment calls these BG layer enable bits, but nothing in the context confirms that.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/chip_use_decision.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: r2 = 0x4000; mov r3,#2; tst r1,r3; orr r0,r2 when nonzero. r2 = 0x2000; mov r3,#4; tst r1,r3; orr r0,r2
     when nonzero. Then mov pc,lr. The only listed caller is useChipRelated_80127C0.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/chip_use_decision.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: tst r1 with 2 guards orr r0 with 0x4000. tst r1 with 4 guards orr r0 with 0x2000. r3 is last loaded with
     4.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/chip_use_decision.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012C34' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -90,13 +90,13 @@ evidence:
   detail: r2 is also overwritten and ends as 0x2000. The entry's interface does not list this, and the readable
     C does not set R2.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/chip_use_decision.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The readable C comment calls these BG layer enable bits. Neither the code nor the chip-use caller shows
     that.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/chip_use_decision.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -169,7 +169,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/chip_use_decision.c
 coverage:
 - battles1
 - battlesweep

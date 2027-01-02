@@ -27,13 +27,13 @@ evidence:
   detail: 'mov r0, #4 then str r0, [r5] is a 32-bit store, followed by pop {pc}. battle_updatePhaseState,
     which runs the battle sub-state machine, refers to this function.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The body is only mov r0, #4 and str r0, [r5]. A 32-bit little-endian store of 4 sets byte 0
     to 4 and clears the next three bytes.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CBA4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: battle_updatePhaseState refers to it. The context does not show what the value 4 means there,
     and the name does not claim it.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 open_questions:
 - The context does not show what address r5 holds or what state value 4 stands for.
 sources:

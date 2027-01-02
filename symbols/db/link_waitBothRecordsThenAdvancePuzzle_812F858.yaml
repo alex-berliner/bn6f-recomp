@@ -37,13 +37,13 @@ evidence:
     with r0 = r4. Before the checks, camera_copyLinkStateToEnd runs when bit 0x10 of the status is clear,
     and sub_81306F0 runs when bit 8 is clear. A return of 0xFFFFFFFF from sub_81323B0 exits.'
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The loop checks two records: +4 against link state +0x1C, +2 against +0xA, and +0xA against
     0xFED9 plus r5+0x2E. Any mismatch exits without changes.'
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F858' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: caller-analysis
@@ -51,13 +51,13 @@ evidence:
   detail: On a full match it adds 2 to r5+0x40, adds 1 to r5+0x2E and passes the record base in r0 to
     npc_verifyCodePuzzleEntry.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: It also calls camera_copyLinkStateToEnd when bit 0x10 is clear, and calls sub_81306F0 before
     reading the records. The puzzle wording rests on the callee's name.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 open_questions:
 - What r5 points to and what the counters at r5+0x2E and r5+0x40 stand for.
 sources:

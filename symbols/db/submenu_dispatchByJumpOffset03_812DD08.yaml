@@ -29,20 +29,20 @@ evidence:
   detail: ldrb r1, [r5,#3]; ldr r0, [r0,r1]; mov lr, pc; bx r0. off_812DD1C holds sub_812DD2C+1 twice, then sub_812DDE8+1
     and sub_812DF00+1. The C version types the r5 object as SubMenu.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads r1 from r5+3, loads the word at off_812DD1C plus r1 and calls it with bx. The readable
     C does the same.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812DD08' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The table holds sub_812DD2C twice, then sub_812DDE8 and sub_812DF00.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

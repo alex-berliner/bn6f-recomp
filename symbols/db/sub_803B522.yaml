@@ -31,7 +31,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_803B522
 - method: difftest
@@ -65,13 +65,13 @@ evidence:
   detail: The function stores four context words into the toolkit state, indexes a 16-byte table by state*0x10,
     and branches on index compared with 0xA to choose between sub_8045FC6 and loc_8045FE4.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Callers are battle setup and init routines (sub_803A740 loops over battler slots 4 to 9, sub_803A7B8 bootstraps
     a battle scene), so the routine runs during battle setup and is not clearly limited to tutorials.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803B522|battle_runTutorialScriptEntry_803B522' bn6f
     | grep -v '// symdb:'
   result: '12 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
@@ -82,7 +82,7 @@ evidence:
     +4, r7 = word +8, r3 = word +0xC, r6 = byte_86ACD60. cmp r0, #0xa; bge loc_803B562 selects loc_8045FE4, else
     sub_8045FC6, both with r0 = TextScript87E36F8.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'str r1, r2, r3, r4 go to [r7,#8] through [r7,#0x14], where r7 is the Unk200a220 pointer and r4 holds
@@ -91,7 +91,7 @@ evidence:
     word +0xC is a 0x0600xxxx address. cmp r8, #0xa with bge selects loc_8045FE4, otherwise sub_8045FC6 is called.
     Both get r0 = TextScript87E36F8.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'mov r4, r8 before mov r8, r0 means str r4, [r7,#0x14] stores the caller''s r8. r1 to r3 are stored at
@@ -99,7 +99,7 @@ evidence:
     r4 = byte1, r5 = byte2, r6 = chatboxFontGlyphTiles_86ACD60, r7 = word +8. cmp r0, #0xa; bge loc_803B562 selects
     loc_8045FE4 for r0 of 10 or more, and sub_8045FC6 otherwise.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -137,7 +137,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/list_drawing.c
 coverage:
 - battles2
 - maps

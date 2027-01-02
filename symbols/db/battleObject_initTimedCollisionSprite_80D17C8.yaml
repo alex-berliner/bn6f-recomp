@@ -26,7 +26,7 @@ evidence:
   detail: The assembly calls object_setCoordinatesFromPanels, then sets Z16 from a table indexed by Param1, and
     shifts X by the front direction times 8 pixels.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D17C8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,21 +34,21 @@ evidence:
   detail: It loads a sprite, turns off the shadow, sets the object's header flag 2, and sets the animation from
     a table indexed by Param1. It then loads the animation data and sets the palette and flip.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: It calls object_createCollisionData. If that returns zero, it calls object_freeMemory and exits. Otherwise
     it sets up the collision data, status effect, and hit effect, presents the collision data, sets Timer from Param2,
     and sets the state to update.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The C shown is only a thin wrapper around init_object_sub_80D17C8, so the body is visible only in the
     assembly. The fallback that frees the object when no collision slot is available is not mentioned in the summary
     but is a minor detail.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

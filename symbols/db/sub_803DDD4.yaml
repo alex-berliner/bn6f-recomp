@@ -28,13 +28,13 @@ evidence:
   detail: 'ldrh r0, [r7,#0xe] with r7 = eLinkState, then cmp r0, #2 and blt. ldrh zero-extends, so only 0 and 1
     take the branch. r1 is set to 1, cleared to 0 when the branch is not taken, then copied to r0 before pop {r7,pc}.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'ldrh r0, [r7,#0xe] with r7 = eLinkState, then cmp r0, #2; blt keeps r1 = 1, otherwise r1 = 0. mov r0,
     r1 returns the flag. The function writes no memory apart from its stack push.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

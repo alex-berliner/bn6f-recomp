@@ -1143,7 +1143,7 @@ def guilty_parts(error: str) -> set[str]:
     """The parts of cport/src/game that the compiler's messages ERROR are in."""
     import layout
     out = set()
-    for file, line in re.findall(r"src/game/(\w+\.c):(\d+):", error):
+    for file, line in re.findall(r"src/game/([\w/]+\.c):(\d+):", error):
         above = (GAME / file).read_text().splitlines()[:int(line)]
         out |= {next((p[1] for x in reversed(above) if (p := layout.PART.match(x))), "")}
     return out

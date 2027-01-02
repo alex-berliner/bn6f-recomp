@@ -30,7 +30,7 @@ evidence:
   detail: chipTraderRollReward calls this function to choose the chip reward entry and rarity tier, which matches
     the group selection done here.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804BE88|chipTrader_pickRandomGroupEntry_804BE88'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -39,7 +39,7 @@ evidence:
   detail: The function walks a group priority list and picks the first group whose enable byte is nonzero, copies
     that group's entries into a buffer, then uses GetRNG modulo the match count to choose one entry.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

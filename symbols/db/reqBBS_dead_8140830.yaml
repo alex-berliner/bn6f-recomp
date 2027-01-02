@@ -24,13 +24,13 @@ evidence:
     r0, #0 and the fall-through does mov r0, #1. The C shows that Z is set when the flag is clear. No callers or
     referrers were found.'
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads the word at reqBBS_textualPointers+0x10, adds it to r0 and calls TestEventFlag. beq
     leads to r0 = 0, and the other path sets r0 = 1.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_dead_8140830' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
@@ -38,13 +38,13 @@ evidence:
   detail: TestEventFlag is confirmed as testing one event flag. The C wrapper agrees that Z set means the flag is
     clear.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: No callers or referrers are found, which fits the 'dead' in the name. The context does not show what the
     added word represents.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

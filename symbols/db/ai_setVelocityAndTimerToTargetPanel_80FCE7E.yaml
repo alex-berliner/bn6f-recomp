@@ -34,13 +34,13 @@ evidence:
     is then |dY|*0x180000 divided by the StepTimer just stored, with the sign toward the target row. The
     caller ai_chargeAttackStep is described as sliding the attacking object toward a reserved target panel.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: If PanelX equals TargetPanelX, it stores 0 in XVelocity, plus or minus 0x90000 in YVelocity,
     and |dy| * 0x180000 / 0x90000 in StepTimer.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCE7E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -48,12 +48,12 @@ evidence:
   detail: Otherwise it stores plus or minus 0x90000 in XVelocity and |dx| * 0x280000 / 0x90000 in StepTimer.
     YVelocity is |dy| * 0x180000 divided by that timer, with the sign toward the target row.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: ai_chargeAttackStep calls it, and its description is a slide toward a reserved target panel.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

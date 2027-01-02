@@ -36,7 +36,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (6 attempt(s), run convert-20261010-210645);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 35' --file inbox_farm_35.c owPlayer_809E0C8
 - method: difftest
   date: '2026-10-10'
@@ -74,7 +74,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/ow_player.c
+readable_c: cport/src/game/overworld/player.c
 coverage:
 - battle
 - battles1

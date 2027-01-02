@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80FE330(' -- cport/src/game
   result: f78f8d01
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     table off_80FE344, and calls the step address found there. The table holds four attack step routines
     in order.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The four callees are per-frame attack steps (wood windup, charge shake, DiveMan wave, attack-state
     timer), so the dispatcher selects among attack behaviours by element.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE330|aiAttack_runHitElementStep_80FE330'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/diveman_ai.c
 open_questions:
 - The exact set of callers that reach this dispatcher is not shown beyond sub_80FDCA4.
 sources:

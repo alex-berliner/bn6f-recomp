@@ -17,13 +17,13 @@ evidence:
     is recentred on 0x80, multiplied by 32, and then the offset from GetSoulWeaponCursorCameraOffsetForMap is subtracted.
     Finally 0x10 is added and the result is shifted left by 16.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The Beast SP init and update functions, and the cursor direction helpers, all use these coordinates to
     place and aim the cursor. That supports reading the output as a screen or camera position for the cursor.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetSoulWeaponCursorCameraCoords' bn6f | grep -v '// symdb:'
   result: '11 lines in 3 files: bn6f/asm/asm29.s, bn6f/asm/asm37_1.s, bn6f/asm/map_script_cutscene.s'
 - method: caller-analysis
@@ -31,7 +31,7 @@ evidence:
   detail: GetSoulWeaponCursorCameraOffsetForMap is the only listed callee. The name of this function matches its
     role as the source of the per-map camera offset that is subtracted here.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -60,7 +60,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/asm37_1.c
+readable_c: cport/src/game/overworld/soul_weapons.c
 open_questions:
 - What the 0x10 offset is for, and what the packed tile pair encodes on the caller side.
 sources:

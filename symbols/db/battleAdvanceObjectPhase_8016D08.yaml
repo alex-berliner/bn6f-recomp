@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261011-011541);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/actor_states.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 64' --file inbox_farm_64.c
     battleAdvanceObjectPhase_8016D08
 - method: difftest
@@ -70,7 +70,7 @@ changes:
   what: rename sub_8016D08 -> battleAdvanceObjectPhase_8016D08
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/actor_states.c
 coverage:
 - battles1
 - battles2
@@ -114,7 +114,7 @@ signature:
   - 'liveness: r4 r5, but through a callee it could not narrow'
   - 'r4: captures: 2 calls, struct eAIData2, eAIData3'
   - 'r5: captures: 2 calls, struct eT1BattleObject2, eT1BattleObject3'
-  - 'r5: readable: battle_phase_advance(u32 obj) in cport/src/game/asm00_2_8012BA2.c'
+  - 'r5: readable: battle_phase_advance(u32 obj) in cport/src/game/battle/actor_states.c'
   - 'model minimax/MiniMax-M3: r4 and r5 match both bounds; r2 is set inside the function via a callee return, not
     read as input.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

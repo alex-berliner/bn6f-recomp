@@ -29,13 +29,13 @@ evidence:
     result of object_getFlip, and sprite_setUnk0x2c with the word at r4+4. Stores CUR_STATE_UPDATE to the state
     word and calls sub_80EA1BC, which follows RelatedObject1Ptr and tests its barrier fields.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_follower.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls sprite_load with 0x80, 8, 0, then sprite_noShadow, sets header flag bit 1, writes 0x26
     to CurAnim and CurAnimCopy, and sets palette 0.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_follower.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EA170' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,12 +44,12 @@ evidence:
     and calls sub_80EA1BC. The barrier part of the name comes from that callee, which reads the parent's Barrier
     and BarrierHP.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_follower.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C comment says this is dead code that is marked unreachable.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_follower.c
 open_questions:
 - What r4 points to on entry, and what sprite 0x80, 8 with animation 0x26 looks like.
 sources:

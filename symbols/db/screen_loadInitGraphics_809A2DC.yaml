@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: git log -1 --format=%h -S'Next sub_809A2DC(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     table holds a ROM source, a work-RAM destination and a size, plus a VRAM destination at 0x600D000
     with size 0x220.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_809A02C, which returns a flag, so this is a one-shot setup step
     called from a screen init path.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A2DC|screen_loadInitGraphics_809A2DC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
-readable_c: cport/src/game/asm28_0.c
+readable_c: cport/src/game/overworld/trader_scenes.c
 open_questions:
 - Which screen owns sub_809A02C and its init refs list is not shown.
 sources:

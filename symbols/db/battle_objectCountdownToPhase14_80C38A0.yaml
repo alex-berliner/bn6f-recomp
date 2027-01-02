@@ -38,20 +38,20 @@ evidence:
     to CurPhaseAndPhaseInitialized. It is referred to by battle_objectRunCurPhaseHandler, which dispatches
     on the object''s current phase.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/hand_stealers.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'ldrb DirectionAngle, tst, bne to the return. ldrh Timer, sub #1, strh Timer, bne to the return.
     At zero: strb 3 to CurAnim and strh 0x14 to CurPhaseAndPhaseInitialized, which writes both the phase
     byte and the initialized byte.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/hand_stealers.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: A nonzero DirectionAngle branches straight to the return. Otherwise Timer is loaded, reduced
     by 1 and stored back, and bne returns while the result is not zero.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/hand_stealers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C38A0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -59,7 +59,7 @@ evidence:
   detail: At zero it stores 3 to CurAnim and the halfword 0x14 to CurPhaseAndPhaseInitialized, which sets
     the phase to 0x14 and clears the initialized byte.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/hand_stealers.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

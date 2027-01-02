@@ -26,13 +26,13 @@ evidence:
     Otherwise mask & 0x80 nonzero sets r6 = 8. Otherwise r6 = 2. The function ends with mov r0, r6. On
     the r6 = 2 path: mov r0, #4; bl link_getSlotHalfwordByMode; tst r1, r1; if r1 is zero, bl t3_debounceInputValue.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is pushed before ho_803E114 and popped before rfu_getLinkSlotMask. The mask is tested with
     0x7F and then 0x80, which sets r6 to 4, 8 or 2, and r6 is moved to r0 on return.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E018' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: Only the r6 = 2 path calls link_getSlotHalfwordByMode with r0 = 4. t3_debounceInputValue runs
     only when r1 is 0 after that call, and the returned code stays 2.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

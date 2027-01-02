@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003921);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c sub_800B428
 - method: difftest
   date: '2026-10-09'
@@ -59,7 +59,7 @@ evidence:
   detail: battle_waitForResultScreenSync waits until both players' tracked ids equal 0x1f2f3f4f. This routine writes
     that same value, so it is the marker a side sets to announce it is ready.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B428|battle_resetResultRecordForLinkSync_800B428'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -68,13 +68,13 @@ evidence:
   detail: Several link-battle sync and results handlers call this routine. That fits a step that prepares the result
     record for a link exchange.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The routine calls sub_802C8FA on the record at dword_203CBE4, stores the marker in dword_203CBE0, then
     calls battle_requestSetBattleMode_80200A4 with mode 4.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on story7 (first executed at game frame 6440; null deterministic): return:0: oam@6449 x111,
@@ -151,7 +151,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1_800801C.c
+readable_c: cport/src/game/battle/link_battle_stats.c
 coverage:
 - battles1
 - story2

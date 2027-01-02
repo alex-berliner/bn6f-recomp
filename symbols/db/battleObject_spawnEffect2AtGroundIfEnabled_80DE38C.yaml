@@ -30,12 +30,12 @@ evidence:
     8 and ORed with 2 into r4. r1 and r2 load +0x34 and +0x38, and r3 is set to 0. Callers are sub_80DE1F4
     and battle_stepSlideMovement.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: tst r0 and beq skip everything when r0 is zero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE38C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: r1 and r2 are loaded from offsets 0x34 and 0x38, r3 is forced to 0, and r4 is 2 ORed with the
     XOR of bytes 0x16 and 0x17 shifted left by 8.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

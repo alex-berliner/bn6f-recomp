@@ -34,7 +34,7 @@ evidence:
   detail: The assembly loads HitElement (a byte) from the AI attack vars in r7, indexes the table at off_8115CEC
     with it, and calls the handler with bx. Then it restores r4-r7 and returns. The readable C matches this.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115CD8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -42,13 +42,13 @@ evidence:
   detail: The table entries are ai_chargedAttackUpdate at offset 0, ai_attackOnFlagFrame at offset 4, and genericAI_exitAttackStateAffterDelay_81097B4
     at offset 8. The table offsets 0, 4 and 8 match the C comment about the phase byte.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: ai_attackOnFlagFrame sets HitElement to 8 after the flagged frame, which hands control to the exit handler
     on the next tick. This supports the phase progression in the summary.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

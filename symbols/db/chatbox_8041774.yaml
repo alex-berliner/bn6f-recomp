@@ -18,13 +18,13 @@ evidence:
     0xFF, the handler calls chatbox_config_80408D0 with that byte and returns 1. If it is 0xFF, the handler adds
     6 to r4 and returns 1.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_conditions.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: chatbox_EF_checkflag dispatches this handler from the chatbox script opcode at work-area offset 1, the
     same path as chatbox_8041670.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_conditions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041774' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: runtime
@@ -53,7 +53,7 @@ evidence:
   - when: '1'
     then: out(r0) == 1
     round: 3
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_conditions.c
 open_questions:
 - The C wrapper takes r4 from the callee on the play path, but the assembly leaves r4 unchanged there. How the dispatcher
   uses the result is not shown. The contents of the off_8043C64 table and the meaning of the entry fields are not

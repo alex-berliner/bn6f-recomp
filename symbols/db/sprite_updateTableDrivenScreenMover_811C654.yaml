@@ -33,13 +33,13 @@ evidence:
     the halfword at +0xa, which returns +0xb to 0. All paths end with sprite_advancePointersByVelocity,
     sub_811C7A0 and sprite_update. No path here hides the sprite.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: State 0 increments +0x13 and wraps it at 6. It indexes a 10-byte record, stores four halfwords
     to +0x1a, +0x1e, +0x14 and +0x16, sets the animation from the fifth, and writes 1 to +0xb.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C654' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -48,12 +48,12 @@ evidence:
     of +9 and +0xa/+0xb. The first record starts at Y = -48, which fits a sprite that enters from off
     screen.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: All paths end in sprite_advancePointersByVelocity, sub_811C7A0 and sprite_update.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 open_questions:
 - The context does not show what value +8 = 8 selects, or what object this sprite is. The flag result
   of sprite_isWithinScreenBounds is read from its description, not its code. The coverage list marks the

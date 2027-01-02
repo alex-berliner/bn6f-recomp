@@ -33,12 +33,12 @@ evidence:
     0x40 and adds 0x200A010. It then calls sub_803F1C0 with r0 = original base and r1 = that slot, and returns its
     r0.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r7 starts at 0x20. A zero tag, or an offset above 0xC after 0xFE tags, exits with that value.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F17C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -46,13 +46,13 @@ evidence:
   detail: On the other path r0 is restored from r6, the original base and not the advanced offset. r1 is 0x200A010
     + ((byte 0x200AC33 - 1) & 7) * 0x40, and the result of sub_803F1C0 is returned.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The caller rfu_prepareLinkState dispatches on the returned mask, which supports the link context of the
     name.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 open_questions:
 - The context does not show what the tags or slots hold. Calling slot index - 1 the previous one assumes 0x200AC33
   is the current slot index.

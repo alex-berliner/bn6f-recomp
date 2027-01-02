@@ -42,13 +42,13 @@ evidence:
     is the first decrement, calls object_setCollisionRegion with r0 = 1. When Timer is 0 or less it writes
     4 to CurAction and 0 to PhaseInitialized.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When PhaseInitialized is 0 it stores 4 there, calls object_spawnElementCollisionAtPanel, plays
     sound 0x94 and sets Timer to 0x1E.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2714' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -56,7 +56,7 @@ evidence:
   detail: Later runs decrement Timer. At 0x1D it calls object_setCollisionRegion with 1, and at 0 or less
     it sets CurAction to 4 and clears PhaseInitialized.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp f8202096; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
   reproduce: git log -1 --format=%h -S'Next sub_80D2B8E(' -- cport/src/game
   result: f8202096
 - method: assembly-reading
@@ -25,13 +25,13 @@ evidence:
     direction halfword, and the related object pointer into the new object. It also writes the damage disabler and
     extra-vars words.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callers battle_initSpawnObjectCollision, ai_windupAndFireAttack and sub_80ED3B6 are all attack-object
     setup or AI attack steps, so this routine is the shared helper that creates a linked attack object for them.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2B8E|battle_spawnLinkedType71Object_80D2B8E' bn6f
     | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
@@ -68,7 +68,7 @@ evidence:
   - when: result(object_spawnType3, 5) != 0 and r7 != 0
     then: after(u32(r7)) == result(object_spawnType3, 5)
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/drill_arm_and_snakes.c
 open_questions:
 - The exact game meaning of object type 0x71 and of the extra-vars back-reference is not stated in the context.
 sources:

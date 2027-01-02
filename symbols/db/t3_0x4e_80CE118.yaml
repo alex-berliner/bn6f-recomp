@@ -30,7 +30,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223249);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/roll_heal_and_throws.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c t3_0x4e_80CE118
 - method: difftest
   date: '2026-10-11'
@@ -67,7 +67,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/roll_heal_and_throws.c
 coverage:
 - story9
 open_questions:
@@ -100,9 +100,9 @@ signature:
   - 'contract (lifter, refined): may read r2 r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r2: captures: 40 calls, ram byte_2036778'
-  - 'r2: readable: dispatch_object_state_t3_0x4e_80CE118(u32 r2v) in cport/src/game/asm31_80C6CE4.c'
+  - 'r2: readable: dispatch_object_state_t3_0x4e_80CE118(u32 r2v) in cport/src/game/battle/objects/roll_heal_and_throws.c'
   - 'r5: captures: 40 calls, struct eT3BattleObject1'
-  - 'r5: readable: dispatch_object_state_t3_0x4e_80CE118(u32 objPtr) in cport/src/game/asm31_80C6CE4.c'
+  - 'r5: readable: dispatch_object_state_t3_0x4e_80CE118(u32 objPtr) in cport/src/game/battle/objects/roll_heal_and_throws.c'
   - 'model minimax/MiniMax-M3: Pure dispatcher that only reads self (r5) for the state byte and dispatches via table;
     r2 is preserved across the call as caller context.'
   - 'disagreement: r2: u32, captures saw pointers (u8 *)'

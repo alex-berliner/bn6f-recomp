@@ -35,13 +35,13 @@ evidence:
     and calls the code address found there with mov lr, pc and bx r0. It is a generic indexed dispatch
     with no game-specific work of its own.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-20'
   detail: The only referrers are data blocks off_812DB10 and off_812E278, not named functions, so the
     calling subsystem is not visible in this context.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E264|dispatch_callHandlerFromRecordByte_812E264'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
@@ -50,13 +50,13 @@ evidence:
   detail: 'ldr r0,=off_812E278; ldrb r1,[r5,#3]; ldr r0,[r0,r1]; mov lr,pc; bx r0. off_812E278 holds two
     words: sub_812E280+1 and sub_812E370+1.'
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads off_812E278 through off_812E274, reads the byte at r5+3, loads the word at
     table plus that byte with no scaling, and calls it with bx.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E264' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
@@ -64,7 +64,7 @@ evidence:
   detail: The table holds sub_812E280+1 then sub_812E370+1, so offsets 0 and 4 select them. The readable
     C does the same.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

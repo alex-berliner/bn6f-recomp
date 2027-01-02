@@ -23,7 +23,7 @@ evidence:
   detail: The readable C is only a wrapper that calls init_enemy_object(R5, R8, R9, R11, R12) and returns. It does
     not show the logic, so the verdict rests on the assembly.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF0F0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -33,20 +33,20 @@ evidence:
     object_getFlip with sprite_setFlip, and object_setCoordinatesFromPanels. This covers the sprite and the panel
     placement.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: HP and MaxHP are read from entry offset 4, and Timer is read from entry offset 6. Timer2 and ExtraVars+4
     are set to 1. The Z height is set to 0xA00000 and ZVelocity to 0x80000.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: object_createCollisionData is called first. If it fails, object_freeMemory runs and the function returns.
     On success it calls object_setupCollisionData with 0x13, 0x14 and 3, then object_clearCollisionRegion and object_presentCollisionData,
     and sets CurState to the update state before calling battle_updateEnemyObjectFrame.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

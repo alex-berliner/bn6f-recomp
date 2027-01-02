@@ -524,7 +524,7 @@ def shape(s: Source):
 # ── all rules ──
 
 def load(game: Path) -> list[Source]:
-    return [Source(p, p.read_text()) for p in sorted(game.glob("*.c"))]
+    return [Source(p, p.read_text()) for p in sorted(game.rglob("*.c"))]
 
 
 def protected_names(names: Names) -> re.Pattern:

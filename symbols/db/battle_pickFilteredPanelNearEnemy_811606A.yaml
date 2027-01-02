@@ -23,7 +23,7 @@ evidence:
   detail: The C calls battleObject_findClosestEnemyBattleObject_80103F8 with Alliance XOR 1, so the target
     is the closest enemy.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811606A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -31,19 +31,19 @@ evidence:
   detail: The pattern index is read from object offset 0x68 and used to pick an entry from off_81160E0.
     Panel X and Y come from the enemy object at offsets 0x12 and 0x13.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: GetAllianceDependentPanelParamArgs supplies two parameter words from A_byte_8116190, keyed by
     the object's alliance, which matches the alliance-dependent part of the summary.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The routine itself only gathers inputs and calls panelFlagCheck_8015D80. The picking happens
     there, per the project note describing it as the filtered random relative panel picker.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 open_questions:
 - The exact meaning of the state byte at offset 0x68 and the flag test inside panelFlagCheck_8015D80 are
   not known from this context.

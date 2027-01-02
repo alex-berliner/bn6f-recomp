@@ -11,17 +11,17 @@ evidence:
     and passes it as the only argument to LoadGFXAnims. The table holds three lists, one per area, and each list
     ends in 0xFFFFFFFF.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: LoadGFXAnims is described as loading every GFX animation script from a terminated array of script pointers.
     That matches the terminated lists in the table. The only listed referrer, copyTilemapLayerRowsToWindow_8030892,
     is a tilemap copy routine, so it is a weak link and does not confirm the purpose by itself.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'AquariumComp_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/AquariumComp/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - All three area lists are identical, and the scripts they point to are not named here. It is unclear what the animated
   graphics actually are. The caller relationship is loose and should be checked.

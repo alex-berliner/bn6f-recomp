@@ -97,7 +97,7 @@ def name_counts(names: list[str]) -> dict[str, int]:
 
 def readable_at(commit: str) -> int:
     """funcindex's READABLE count over cport/src/game's .c files at COMMIT (bodies may span lines, so not git grep)."""
-    paths = [p for p in git("ls-tree", "--name-only", commit, "cport/src/game/").splitlines() if p.endswith(".c")]
+    paths = [p for p in git("ls-tree", "-r", "--name-only", commit, "cport/src/game/").splitlines() if p.endswith(".c")]
     if not paths:
         return 0
     blobs = subprocess.run(["git", "cat-file", "--batch"], cwd=ROOT, input="".join(f"{commit}:{p}\n" for p in paths).encode(),
@@ -107,7 +107,7 @@ def readable_at(commit: str) -> int:
 
 def db_entries_at(commit: str) -> int:
     try:
-        return sum(1 for p in git("ls-tree", "--name-only", commit, "symbols/db/").splitlines() if p.endswith(".yaml"))
+        return sum(1 for p in git("ls-tree", "-r", "--name-only", commit, "symbols/db/").splitlines() if p.endswith(".yaml"))
     except subprocess.CalledProcessError:
         return 0
 

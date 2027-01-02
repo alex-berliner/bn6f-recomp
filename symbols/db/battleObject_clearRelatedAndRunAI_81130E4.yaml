@@ -20,7 +20,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205824);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 14' --file inbox_farm_old_14.c
     sub_81130E4
 - method: difftest
@@ -54,14 +54,14 @@ evidence:
   detail: The function calls sub_8113114 and then battleObject_initAndRunAI_8016B02 with the same register arguments,
     then returns.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8113114 is described as clearing the battle object's RelatedObject1Ptr, and battleObject_initAndRunAI_8016B02
     is a per-frame handler that initializes and runs the object's AI. Its only caller is ai_8113038, an attack state
     tick.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81130E4|battleObject_clearRelatedAndRunAI_81130E4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -70,7 +70,7 @@ evidence:
   detail: The assembly is push lr, bl to the clear routine, bl to the AI routine, pop pc. There is no other logic,
     so the two-step sequence in the name is accurate.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81130E4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -78,14 +78,14 @@ evidence:
   detail: The confirmed callee battleObject_clearRelatedObject1Ptr_8113114 clears RelatedObject1Ptr to 0, which
     matches the first step.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The confirmed caller ai_8113038 handles attack-state updates for a battle object, which fits this wrapper
     running the AI after clearing. The C wrapper's assumption that the first callee preserves r4, r5, r7 and r8
     is not verified here, and the hypothesis interface lists r10 instead of r7 and r8.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -146,7 +146,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9fd1e43d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/battle/enemies/gunner_ai.c
 coverage:
 - battles2
 - battlesweep

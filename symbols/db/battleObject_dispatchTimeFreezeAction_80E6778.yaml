@@ -23,7 +23,7 @@ evidence:
   detail: The assembly loads CurAction as a byte, uses it as an offset into the jump table at off_80E678C, and calls
     the handler through lr. The C does the same with action / 4 over four entries.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6778' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,13 +31,13 @@ evidence:
   detail: The four table entries are object_dimScreen, object_drawChipName, battle_spawnGuardianAheadUpdate and
     object_undimScreen, which matches the proposed summary's order of steps.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller t4_0x52_80E6758 is a state dispatcher for a time freeze object with the same begin and end
     handlers as the 0x50 variant, which fits the name's time freeze part.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

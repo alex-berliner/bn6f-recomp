@@ -40,7 +40,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223249);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c
     sub_80C829C
 - method: difftest
@@ -74,13 +74,13 @@ evidence:
   detail: The function calls battle_runObjects_80C8368 and then object_genericDestroy on the same object
     in r5, with no other work in between.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: t3_0x20_80C81CC uses this function as one of its three state handlers for a battle object's
     per-frame tick, which fits a final run-then-destroy state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C829C|battleObject_runOneFrameAndDestroy_80C829C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -101,7 +101,7 @@ changes:
   what: rename sub_80C829C -> battleObject_runOneFrameAndDestroy_80C829C
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/blastman_attacks.c
 coverage:
 - battlesweep
 - story7
@@ -129,7 +129,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 2 calls, struct eT3BattleObject2, eT3BattleObject3'
-  - 'r5: readable: sub_80C829C_body(u32 object) in cport/src/game/asm31_80C6CE4.c'
+  - 'r5: readable: sub_80C829C_body(u32 object) in cport/src/game/battle/objects/blastman_attacks.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

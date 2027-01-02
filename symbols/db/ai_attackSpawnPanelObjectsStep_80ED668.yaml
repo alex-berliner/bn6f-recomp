@@ -41,13 +41,13 @@ evidence:
     == 1 it calls it again with (0,-1) and (0,1). StepTimer is decremented each call. When the result
     is negative it is set to 0xF and strh writes 4 to HitElement, which also clears AttackElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first-entry block runs only while AttackElement is 0 and ends by storing 4 there, so that
     byte acts as an initialised flag.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED668' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -55,13 +55,13 @@ evidence:
   detail: At StepTimer 0xD the code spawns with r0 = front direction and r1 = 0. When AiDifficultyTier
     is 1 it spawns twice more with r0 = 0 and r1 = -1, then r1 = 1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: StepTimer is decremented on every call. Once it goes negative it is reset to 0xF and 4 is stored
     to HitElement, which the caller uses to select its handler.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

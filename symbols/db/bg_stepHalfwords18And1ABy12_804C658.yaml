@@ -32,13 +32,13 @@ evidence:
     by the pop. drawFullscreenBackgroundTiles is listed as referring to this function, which is the basis
     for the bg_ prefix.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The assembly does ldrh, sub #0xc, strh on [r4,#0x1a], then ldrh, add #0xc, strh on [r4,#0x18].
     The readable C matches.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C658' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: drawFullscreenBackgroundTiles refers to it, which fits the bg prefix. The context does not show
     what the two fields represent.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/battle/fullscreen_backgrounds.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

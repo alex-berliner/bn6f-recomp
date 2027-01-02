@@ -21,7 +21,7 @@ evidence:
   detail: The C and assembly both skip id 0, load a halfword from byte_8117B78 at index id * 2, store it at the
     cursor, and advance the cursor by 2 bytes.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117B4A' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -29,7 +29,7 @@ evidence:
   detail: sub_8117AB4 calls it in a loop with the slot's colour index, and sub_8117B5C is a palette writer that
     shares the same output buffer, which supports the palette reading of the summary.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

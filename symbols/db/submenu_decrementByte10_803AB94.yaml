@@ -35,7 +35,7 @@ evidence:
     the byte is 0. The other path does `strb r0, [r5,#0x10]`, calls the list routine, does `strb 0, [r5,#0x13]`,
     then `PlaySoundEffect(SOUND_CUR_MOVE_80)`. submenu_chipSelectFrameUpdate refers to this function.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldrb r0, [r5,#0x10]; sub r0, #1; blt skips to the return, so a zero byte causes no store and
@@ -43,13 +43,13 @@ evidence:
     r1 = 0x30, strb 0 to [r5,#0x13], and PlaySoundEffect(SOUND_CUR_MOVE_80). The callers include submenu_chipSelectFrameUpdate,
     a per-frame update of the in-battle chip select menu.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'ldrb, sub #1 and blt skip everything when the byte was zero. Otherwise the new value is stored
     back to r5+0x10.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803AB94' bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -57,7 +57,7 @@ evidence:
   detail: The nonzero path calls the reclaim function with 0x10 and 0x30, stores 0 to r5+0x13 and plays
     SOUND_CUR_MOVE_80. The readable C does the same.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

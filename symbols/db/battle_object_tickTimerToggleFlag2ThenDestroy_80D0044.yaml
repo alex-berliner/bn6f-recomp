@@ -40,19 +40,19 @@ evidence:
     str CUR_STATE_DESTROY at oBattleObject_CurStateActionPhaseAndPhaseInitialized. On the nonzero path,
     tst r0 with #2 chooses between orr #2 and bic #2 on the byte at oObjectHeader_Flags.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'ldrh Timer, sub #1, strh Timer. When the result is zero it does str CUR_STATE_DESTROY to CurStateActionPhaseAndPhaseInitialized.
     Otherwise tst with 2 picks orr or bic of 2 on the byte at oObjectHeader_Flags.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The code does ldrh, sub 1, strh, and on a zero result stores CUR_STATE_DESTROY as a word to
     CurStateActionPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0044' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -60,7 +60,7 @@ evidence:
   detail: Otherwise it tests the new value with 2 and uses orr or bic with 2 on the header Flags byte.
     The readable C does the same.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

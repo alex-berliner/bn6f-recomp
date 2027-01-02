@@ -25,13 +25,13 @@ evidence:
   detail: ldr r4,[r5,#0x44]; lsl and lsr by 0x18 give r0 the low byte; lsr r1,r4,#8 gives r1 the rest.
     r4 is pushed and popped. e_beastLinkGateFrameHandler is the only referrer.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads [r5,#0x44], makes r0 with lsl 24 then lsr 24, and makes r1 with lsr 8. It
     has no store besides the push of r4 and lr, and the C does the same.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B758' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The only referrer is e_beastLinkGateFrameHandler, which supports the Beast Link gate context.
     It does not show what the two returned parts stand for.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/net/beast_link_gate.c
 open_questions:
 - The context does not show what the two parts of the word stand for, or how the referrer uses them.
 sources:

@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80C3CA0(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
@@ -18,19 +18,19 @@ evidence:
   detail: It gets the front direction (+1 or -1), offsets the object's x position by 0x14 in that direction, raises
     the z position by 0x22, and applies a random variance of 0xF to x and z.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: It builds the effect parameter from alliance XOR direction flip in the high byte and effect id 0x57 in
     the low byte, then calls spawn_t1_0x0_EffectObject.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller bassChipObject_80C3B54 is a Bass chip attack routine that spawns an attack summon, so this
     effect is likely a visual part of that attack.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3CA0|battleObject_spawnFrontEffect0x57_80C3CA0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -64,7 +64,7 @@ evidence:
     then: after(BattleObject(result(spawn_t1_0x0_EffectObject, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
       and after(BattleObject(result(spawn_t1_0x0_EffectObject, 5)).Alliance) == BattleObject(r5).Alliance
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/bass_chip.c
 open_questions:
 - The name of effect 0x57 and whether other attack routines use the same effect are not shown in the context.
 sources:

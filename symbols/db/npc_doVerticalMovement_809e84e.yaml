@@ -18,7 +18,7 @@ evidence:
   date: '2026-10-08'
   detail: Hand-written readable replacement.
   refs:
-  - cport/src/game/npc_actions.c
+  - cport/src/game/overworld/npc_actions.c
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on random inputs.
@@ -53,7 +53,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 3996e43c
   tool: tools/symdoc.py
-readable_c: cport/src/game/npc_actions.c
+readable_c: cport/src/game/overworld/npc_actions.c
 coverage: []
 related:
 - npc_standard_809E5E2

@@ -28,13 +28,13 @@ evidence:
   detail: ldr r2, =word_200DCF0; ldrh r1, [r2,#0xa]; add r1, r1, r0; strh r1, [r2,#0xa]. It returns with mov pc,
     lr. r1 and r2 are not changed after the store, and r0 is never written.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/navi_stat_refresh.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldr r2, =word_200DCF0; ldrh r1, [r2,#0xa]; add r1, r1, r0; strh r1, [r2,#0xa]. The function ends with
     mov pc, lr and never writes r0. It makes no calls.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/navi_stat_refresh.c
 open_questions:
 - The context does not show what the halfword at +0xA holds. battle_getCurNaviStatDelta_8121198 is listed as referring
   to this function, but how it uses it is not shown.

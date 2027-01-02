@@ -22,7 +22,7 @@ evidence:
   detail: The spawn index 0x1A is loaded into r0 and object_spawnType4 is called. The inputs r1 to r4
     are passed through, matching the C wrapper's five-argument form.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2244' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,19 +31,19 @@ evidence:
     from r5 into the new object. This matches the summary's link back to the calling object and the flag
     copy.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: A beq after the spawn skips the writes when no object is created. The C checks child != 0 to
     do the same.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80FD9CE is a caller that uses this helper during a charge or windup phase. That supports
     the idea that it is a child-spawn helper, though its exact role is hypothesis.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 open_questions:
 - What the type 0x1A object does and when sub_80FD9CE chooses to spawn it are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

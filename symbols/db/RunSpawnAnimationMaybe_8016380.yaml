@@ -11,14 +11,14 @@ evidence:
     byte. A zero value calls battle_object_runPhaseHandler_8016396. A nonzero value calls object_spawnAnimPhaseDispatch.
     Both paths return the same register set.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/actor_states.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers include AI routines such as ai_spawnIllusionOfSelf, ai_attackSpawnPanelLine and battle_spawnBlockerIfPanelAheadSolid,
     and playerObject_update_80EA484. So it is a shared per-object update step used across battle objects, not only
     a spawn helper.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/actor_states.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RunSpawnAnimationMaybe_8016380' bn6f | grep -v '// symdb:'
   result: '68 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
 - method: runtime
@@ -38,7 +38,7 @@ evidence:
     --frames 120
   result: 'skip: oam@11093 x118, palette@11093 x99, vram_bg@11093 x114, vram_obj@11093 x114, display_io@11093 x976,
     sound_io@11093 x204, screen@22 x59'
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/actor_states.c
 open_questions:
 - 'The name may be wrong: The name says it runs the spawn animation. The code only does that when the disable-counter
   byte is nonzero. The usual path runs the generic phase handler, so spawn animation is the less common branch.'

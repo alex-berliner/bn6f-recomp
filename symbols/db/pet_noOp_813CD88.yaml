@@ -21,13 +21,13 @@ evidence:
   detail: The whole body is `push {lr}` followed by `pop {pc}`. pet_processPETNaviStatSlots_813CBCC is
     listed as referring to it, and that routine calls entries of the table byte_813CC18.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is only push {lr} and pop {pc}, and the C matches. It has no callees and writes
     nothing beyond its own stack slot.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD88' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -35,12 +35,12 @@ evidence:
   detail: The only listed referrer is pet_processPETNaviStatSlots_813CBCC, which dispatches through the
     table byte_813CC18. The context does not show which table slots hold this address.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C header says symbols/coverage-exclude.tsv marks it unreachable.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - The context does not show which table slots hold this address. The C header says coverage-exclude.tsv
   marks it unreachable.

@@ -11,17 +11,17 @@ evidence:
     table at that offset and passes it to LoadGFXAnims. The table has five entries, each a list of script pointers
     ending in 0xFFFFFFFF.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed callee is LoadGFXAnims, which loads every script from a terminated array of GFX animation
     script pointers. This fits the animated tile script role in the name. The listed caller copyTilemapLayerRowsToWindow_8030892
     is a tilemap function and does not clearly match this one.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SeasideTown_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/SeasideTown/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_real_world.c
 open_questions:
 - Which map index values are passed in and by whom. The caller link is not well explained by the listed description.
 sources:

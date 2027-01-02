@@ -23,13 +23,13 @@ evidence:
   detail: The routine sets r0 to 1, calls palette_copyTableRow_80AA104, then sets r0 to 0 and returns. Its only
     job is one palette row copy with a fixed index.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is referenced from cutscenescript_8095A70 and byte_8095AC2, which are cutscene scripts. The copy is
     therefore a cutscene-side palette step, though the exact visual effect is not shown.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8095B0C|cutscene_copyPaletteRow1_8095B0C' bn6f |
     grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat27.s'
@@ -38,7 +38,7 @@ evidence:
   detail: 'The C calls call_palette_copyTableRow_80AA104_sub_8095B0C(1) and returns 0. The assembly matches: mov
     r0,#1, bl palette_copyTableRow_80AA104, then mov r0,#0 and return.'
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8095B0C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat27.s'
 - method: caller-analysis
@@ -46,13 +46,13 @@ evidence:
   detail: The callee palette_copyTableRow_80AA104 is confirmed to copy one 8-byte palette row, selected by index
     0 to 2, from a fixed ROM table into byte_20018B0. Index 1 therefore means row 1 is copied.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller cutscenescript_8095A70 is a probable cutscene script. It fits the name's cutscene prefix but
     does not prove it on its own.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 open_questions:
 - What sub_8095B0C does; its entry would settle this label.
 sources:

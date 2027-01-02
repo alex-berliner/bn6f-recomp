@@ -12,7 +12,7 @@ evidence:
   detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: git log -1 --format=%h -S'Next sub_81335D8(' -- cport/src/game
   result: afdc958c
 - method: assembly-reading
@@ -20,13 +20,13 @@ evidence:
   detail: It tests flag 0x80 through chatbox_mask_eFlags2009F38 and returns early when the flag is clear.
     Otherwise it stores 4 at obj+2 and copies obj+0xD into obj+3.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its caller battle_dispatchModeHandler_8133540 is a battle-side mode dispatcher, which suggests
     the object is a battle object, but the context does not confirm that.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81335D8|battle_updateObjStateOnChatboxFlag_81335D8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -36,26 +36,26 @@ evidence:
     result skips both stores. `strb r0, [r5,#2]` stores 4, then `ldrb r0, [r5,#0xd]` and `strb r0, [r5,#3]`
     copy the byte.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls chatbox_mask_eFlags2009F38(0x80) and then uses bne to skip both writes. The
     writes happen only when the masked result is zero.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81335D8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The writes are strb 4 to [r5,#2] and a byte copy from [r5,#0xd] to [r5,#3].
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C code also returns early when the result is nonzero. Its comment says it does nothing when
     the flag is clear, which is backwards.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -78,7 +78,7 @@ evidence:
   - when: '1'
     then: arg(chatbox_mask_eFlags2009F38,0) == 0x80
     round: 1
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_menu.c
 open_questions:
 - What flag 0x80 stands for and what bytes +2, +3 and +0xD of this object mean. The readable C comment
   says the opposite of the branch, but its code agrees with the assembly.

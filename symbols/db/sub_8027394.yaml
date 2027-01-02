@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_8027394
 - method: difftest
   date: '2026-10-08'
@@ -54,13 +54,13 @@ evidence:
   detail: The function stores the constant 4 into the byte at [r5+1] and zero into the halfword at [r5+2], with
     no other work, which is a plain state reset.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its only known caller is chatbox_dispatchStateHandler_802728C, a battle chat window dispatcher that selects
     state handlers by a state byte, so the reset likely belongs to the same state machine.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027394|battleState_resetIndexAndPhase_8027394' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -132,7 +132,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9fd1e43d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen.c
 coverage:
 - battlesweep
 - menus2

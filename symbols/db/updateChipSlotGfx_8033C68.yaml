@@ -33,7 +33,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-004614);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/overworld_hud.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 58' --file inbox_farm_58.c updateChipSlotGfx_8033C68
 - method: difftest
   date: '2026-10-11'

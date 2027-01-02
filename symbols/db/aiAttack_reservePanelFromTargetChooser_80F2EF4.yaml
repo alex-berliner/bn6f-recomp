@@ -31,13 +31,13 @@ evidence:
     StepTimer=4, strh 4 to HitElement. loc_80F2F30 writes AttackDuration=0x1E, StepTimer=1 and 8 to HitElement.
     The caller ai_dispatchHitElementUpdate_80F2ED4 uses that byte as an offset into its step table.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is loaded from TargetObjectPtr and r1 from PanelChooseCallback, then bx r1 is called with
     r2 and r3 from byte_80F2F44 indexed by Alliance. A zero r0 branches to the failure path.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2EF4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
   detail: On success r0 and r1 go to FuturePanelX and FuturePanelY, followed by object_reservePanel, object_setFlag1(CANNOT_SLIDE),
     CurAnim 4, StepTimer 4 and a halfword 4 at HitElement. The failure path writes 0x1E, 1 and 8.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller uses the HitElement byte as an offset into its step handler table, so the values
     4 and 8 act as step selectors.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 open_questions:
 - The meaning of the two alliance table words and which panel the callback picks are not shown.
 sources:

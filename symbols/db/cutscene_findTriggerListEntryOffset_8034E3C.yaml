@@ -23,7 +23,7 @@ evidence:
   detail: Written by opencode/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261012-122117);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 30' --file inbox_farm_old_30.c
     sub_8034E3C
 - method: difftest
@@ -57,7 +57,7 @@ evidence:
   detail: The only listed caller is cutscene_runTriggeredOverworldCutscene_8034DB0, which picks a cutscene from
     the overworld interaction value. This matches a lookup that maps a trigger value to a list position.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8034E3C|cutscene_findTriggerListEntryOffset_8034E3C'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_1_0.s'
@@ -66,7 +66,7 @@ evidence:
   detail: The function selects a 0xFFFF-terminated u16 list by index, compares each entry with the halfword at record+4,
     and returns the byte offset of the match or the terminator position, setting Z when nothing is found.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_1_0.c
@@ -88,7 +88,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_0.c
+readable_c: cport/src/game/overworld/map_events.c
 coverage:
 - fuzz
 - maps

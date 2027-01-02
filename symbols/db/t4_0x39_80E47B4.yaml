@@ -22,13 +22,13 @@ evidence:
     object_timefreezeBegin, object_customScreenRunAction and object_timefreezeEnd, in that order. The C header says
     symbols/coverage-exclude.tsv marks the function unreachable.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads CurState with ldrb, uses it unscaled in ldr r1, [r1,r0] on off_80E47C8, and branches
     to the result.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x39_80E47B4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,13 +36,13 @@ evidence:
   detail: The table holds exactly object_timefreezeBegin, object_customScreenRunAction and object_timefreezeEnd,
     in that order.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The readable C header says symbols/coverage-exclude.tsv marks it unreachable, so only its interface is
     typed.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred

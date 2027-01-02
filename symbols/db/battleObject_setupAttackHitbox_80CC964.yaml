@@ -42,7 +42,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash+old through the convert workflow (1 attempt(s), run convert-20261011-231414);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 20' --file inbox_farm_old_20.c
     sub_80CC964
 - method: difftest
@@ -76,7 +76,7 @@ evidence:
   detail: Its caller t3_0x44_80CC944 dispatches type 0x44 battle objects by state, and this function is the setup
     step that the type 0x44 objects run before their update phase.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC964|battleObject_setupAttackHitbox_80CC964' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -85,13 +85,13 @@ evidence:
   detail: It calls object_createCollisionData and, if that returns nothing, object_freeMemory. Otherwise it fills
     the hit effect, damage and optional status effect from the object's Param fields, then sets the state to CUR_STATE_UPDATE.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It copies the spawn timer from ExtraVars+8 into oBattleObject_Timer, which matches a hitbox that lasts
     for a set time after it is created.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -113,7 +113,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/blastman_attacks.c
 coverage:
 - battlesweep
 - story7

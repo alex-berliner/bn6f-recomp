@@ -19,7 +19,7 @@ evidence:
   detail: The assembly loads r0=0, r1=0x25 and r2=1, then calls SetCurPETNaviStatsByte. The C wrapper apply_ncp_humor
     passes the same values, so the function writes the constant 1 to that offset and nothing else.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Humor' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -28,13 +28,13 @@ evidence:
     is confirmed as the dispatcher that runs this handler for each active program. Together they support that this
     handler runs only when Humor is active.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The code does not show what the field at 0x25 controls. The meaning only says it is a flag, which fits
     a 0 or 1 value but is not proven by this function alone.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - The game meaning of the field at 0x25 is not known from this code. The name Humor is taken as given and not verified.
 sources:

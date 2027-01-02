@@ -30,7 +30,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_811A2EC
 - method: difftest
@@ -65,7 +65,7 @@ evidence:
     The existing interface line already names it menu_setStateSpriteAttrField, which matches the state-driven
     attribute update.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A2EC|menu_setStateSpriteAttrField_811A2EC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -75,7 +75,7 @@ evidence:
     It either ORs in 0x1FC0 and clears one bit, or clears 0x1FC0 and ORs in 0xF80, and then writes the
     result back with sprite_setUnk0x2c.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32_8119438.c
@@ -93,7 +93,7 @@ changes:
   what: rename sub_811A2EC -> menu_setStateSpriteAttrField_811A2EC
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/status_and_library_sprites.c
 coverage:
 - story2
 open_questions:

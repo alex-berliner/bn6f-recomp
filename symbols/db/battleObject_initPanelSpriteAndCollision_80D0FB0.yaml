@@ -27,7 +27,7 @@ evidence:
     then sprite_load, sprite_noShadow, sprite_setAnimation, sprite_loadAnimationData and sprite_setFlip. This sequence
     matches the sprite and position setup in the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0FB0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,19 +35,19 @@ evidence:
   detail: If object_createCollisionData returns zero, the code calls object_freeMemory and returns. Otherwise it
     sets up collision data, sets a hit effect, presents the collision data, and continues.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: HP and MaxHP are loaded as halfwords from a table indexed by Param1 times two, then CurStateActionPhaseAndPhaseInitialized
     is set to CUR_STATE_UPDATE. This matches the summary's table and update-state claims.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: t3_0x65_80D0F8C is a per-frame dispatcher that calls this routine as the handler for one state, and sub_80D1182
     calls it. Both callers are consistent with an init routine.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

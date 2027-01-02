@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 2bc76b990; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
   reproduce: git log -1 --format=%h -S'Next sub_80CF332(' -- cport/src/game
   result: 2bc76b990
 - method: assembly-reading
@@ -19,18 +19,18 @@ evidence:
     collect candidate panels, then uses GetPositiveSignedRNG and a BIOS divide to choose one index from
     the list.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its caller sub_80CF2B4 is the enemy object spawn and hit region tick, which would need a random
     free panel to place a spawned or moving object on. The callee object_getPanelsExceptCurrentFiltered
     is described as collecting filtered panels excluding the object's own panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF332|battleObject_pickRandomOtherPanel_80CF332'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/anubis_and_meteors.c
 open_questions:
 - The exact filter bitmasks for each alliance and the specific use made by the caller are not shown in
   the context.

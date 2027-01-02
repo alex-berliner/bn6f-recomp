@@ -38,7 +38,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-215940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 18' --file inbox_farm_old_18.c
     sub_8129B34
 - method: difftest
@@ -72,19 +72,19 @@ evidence:
   detail: The routine returns early when IsScreenFadeActive reports a fade. It reads the joypad pressed mask, calls
     menu_moveCursorUpDown_811FA22 on the cursor at r5+0x12, and checks A and B with IsButtonPressed.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: On A it plays a menu select sound and calls battle_selectTarget_812B414. On B it plays an exit sound and
     sets the state byte at r5+3 to 0xC, clearing the two fields at +0x1C and +0x1E and setting bit 0 of +0x1B.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8129A98 dispatches to this routine as the phase 2 handler in its six-entry table, so it is one per-phase
     step of the opponent's battle menu.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129B34|battle_submenuTickInput_8129B34' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -109,7 +109,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu.c
 coverage:
 - menus3
 open_questions:

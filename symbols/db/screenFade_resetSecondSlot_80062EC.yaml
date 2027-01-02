@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_80062EC
 - method: difftest
   date: '2026-10-08'
@@ -53,19 +53,19 @@ evidence:
   detail: The function is only push lr, bl sub_80062D0, bl sub_80062D6, pop pc. It adds no logic of its own, so
     its effect is that of its two callees in sequence.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: sub_80062D6 stops, frees the palettes of, and zero-fills the second screen fade slot, and sub_80062D0
     is a stub that jumps into the same shared routine.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_pauseAndFadeOut and battle_showCommError both call it, which fits a screen fade reset used during
     battle transitions and aborts.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062EC|screenFade_resetSecondSlot_80062EC' bn6f
     | grep -v '// symdb:'
   result: '7 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/main.s'
@@ -74,7 +74,7 @@ evidence:
   detail: The whole assembly is push {lr}, bl sub_80062D0, bl sub_80062D6, pop {pc}. It adds no logic beyond chaining
     the two calls.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062EC' bn6f | grep -v '// symdb:'
   result: '7 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/main.s'
 - method: caller-analysis
@@ -82,19 +82,19 @@ evidence:
   detail: The readable C returns only the r2 and r5 left by sub_80062D6, which matches the sequencing meaning. The
     interface text mentions r1 and the flags, which the C does not return, but this does not change the meaning.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The callee sub_80062D6 is described as stopping, freeing and zero-filling the second screen-fade slot,
     which supports the name resetSecondSlot.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The callers battle_pauseAndFadeOut and battle_showCommError are both battle-state functions with probable
     status, and one of them starts a screen fade, which is consistent with a screen-fade context.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -137,7 +137,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 459ec84d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/engine/screen_fade.c
 coverage:
 - battle
 - battles1

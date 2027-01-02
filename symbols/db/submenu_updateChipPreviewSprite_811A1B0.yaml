@@ -43,7 +43,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261011-001230);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 54' --file inbox_farm_54.c submenu_updateChipPreviewSprite_811A1B0
 - method: difftest
   date: '2026-10-11'
@@ -88,7 +88,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/status_and_library_sprites.c
 coverage:
 - story2
 open_questions:

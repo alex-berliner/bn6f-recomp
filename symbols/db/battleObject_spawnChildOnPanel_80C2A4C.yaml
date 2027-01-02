@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80C2A4C(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -25,13 +25,13 @@ evidence:
     the parent's alliance and direction flip, the parent pointer, a damage value, and a flag pointer that it sets
     to 1.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_802CCAE calls it, and the spawn plus parent link pattern suggests a child effect or attack object
     created for a parent.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2A4C|battleObject_spawnChildOnPanel_80C2A4C' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
@@ -69,7 +69,7 @@ evidence:
   - when: result(object_spawnType1, 5) != 0
     then: after(BattleObject(result(object_spawnType1, 5)).ExtraWord64) == r7 and after(u8(r7)) == 1
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/protoman_chip.c
 open_questions:
 - Which attack or effect uses object index 0x3C, and what sub_802CCAE does with the returned object, are not shown
   in the context.

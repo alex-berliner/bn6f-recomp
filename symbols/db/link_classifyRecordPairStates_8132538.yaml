@@ -26,13 +26,13 @@ evidence:
     at r4 first and the zero path tests the record at r4+0x10 first. Both set r7 to 1, 2, 3 or 4 from
     compares with 8, 4 and 0x84, and end with mov r0, r7.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop runs twice (r0 and r0+0x10) and counts halfwords at +8 above 2 in r3. A count of zero
     skips the call and returns r7, which was set to 0xFF.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132538' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The two branches after sub_803DD60 run the same tests with the record order swapped. They give
     1, 2, 3, 4 or leave 0xFF, as the entry says.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 open_questions:
 - The context does not show what the records are or what the values 4, 8 and 0x84 stand for.
 sources:

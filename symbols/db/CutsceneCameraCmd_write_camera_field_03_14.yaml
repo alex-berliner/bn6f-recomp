@@ -15,7 +15,7 @@ evidence:
   date: '2026-12-09'
   detail: RunCutsceneCameraCommand dispatches to this handler from the camera script opcode table.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_camera.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_write_camera_field_03_14' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
@@ -24,13 +24,13 @@ evidence:
   detail: It reads a 32-bit word at offset 1 and passes it to camera_writeUnk03_14_80301b2 with r0 = 1. The callee
     writes a byte and a word into the camera struct, so this command sets a camera value.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_camera.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It returns r0 = 1 and advances the script position by 5, which matches an opcode followed by one 32-bit
     argument.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_camera.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -59,7 +59,7 @@ evidence:
   - when: '1'
     then: out(r0) == 1
     round: 2
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/cutscene_camera.c
 open_questions:
 - The callee is still named with 'Unk' and its target field is not identified, so the exact camera parameter being
   set is unknown. The '03_14' in the name is likely the opcode or field id, but that is not confirmed by this context.

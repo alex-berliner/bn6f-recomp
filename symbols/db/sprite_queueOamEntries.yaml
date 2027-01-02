@@ -16,7 +16,7 @@ evidence:
   date: '2026-10-08'
   detail: Hand-written readable replacement; its file header and comments record the structures.
   refs:
-  - cport/src/game/sprite_oam.c
+  - cport/src/game/engine/sprite_oam.c
 - method: difftest
   date: '2026-10-08'
   detail: 'Host difftest: hand-written version against the lifted original on random inputs (registers compared:
@@ -78,7 +78,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 13c00f01
   tool: tools/symdoc.py
-readable_c: cport/src/game/sprite_oam.c
+readable_c: cport/src/game/engine/sprite_oam.c
 coverage:
 - battle
 - battles1
@@ -114,8 +114,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read r0 r1; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1'
-  - 'r0: readable: queue_entries(u32 buf) in cport/src/game/sprite_oam.c'
-  - 'r1: readable: queue_entries(s32 count) in cport/src/game/sprite_oam.c'
+  - 'r0: readable: queue_entries(u32 buf) in cport/src/game/engine/sprite_oam.c'
+  - 'r1: readable: queue_entries(s32 count) in cport/src/game/engine/sprite_oam.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

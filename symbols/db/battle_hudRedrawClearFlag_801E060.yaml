@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_801B9E6.c, installed by recomp 0cfcd2565; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: git log -1 --format=%h -S'Next sub_801E060(' -- cport/src/game
   result: 0cfcd2565
 - method: caller-analysis
@@ -20,7 +20,7 @@ evidence:
     menu, and this function is one of those handlers. The caller summary is cut short, so the HUD link
     is only a guess.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E060|battle_hudRedrawClearFlag_801E060'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -29,13 +29,13 @@ evidence:
   detail: It calls call_sub_3005EBA with fixed arguments (0x18, 0, 3, 0, 6, 2), then calls flags_clearBits_20352C4_801BEC2
     with mask 1 shifted left 23, so it clears one flag bit after the draw.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The assembly sets r0 to 1 and shifts it left by 0x17, giving mask 0x800000 (bit 23), then calls
     flags_clearBits_20352C4_801BEC2. This matches the claim that it clears bit 23.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E060' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -43,19 +43,19 @@ evidence:
   detail: The fixed-argument call to call_sub_3005EBA comes first, and the C wrapper shows the same six
     arguments, so the sequence matches the summary.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The word draw in the summary is an inference. The neighbour note only says that many BG tile
     drawing routines use call_sub_3005EBA, so the draw part is probable rather than confirmed.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller dispatch_801DACC runs battle screen update handlers that redraw parts of the HUD
     and menus. This supports the HudRedraw part of the name.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 changes:
 - date: '2026-12-11'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
@@ -69,7 +69,7 @@ changes:
   what: rename sub_801E060 -> battle_hudRedrawClearFlag_801E060
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud_panels.c
 open_questions:
 - What sub_3005EBA draws and what flag bit 23 controls are not shown in the context.
 sources:

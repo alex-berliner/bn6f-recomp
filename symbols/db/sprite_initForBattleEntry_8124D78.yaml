@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
     sub_8124D78
 - method: difftest
@@ -60,19 +60,19 @@ evidence:
     and +0x24 slots, then calls menu_tickInput_81255F8 with r0 = 0xA, which is the entry animation type
     named in the existing description.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Ends by queuing a battle OAM entry with sprite_queueBattleOamEntry, so the sprite is made visible
     after its setup.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is sub_8124C30, a battle-phase dispatcher, which fits a one-time setup
     step run when a sprite enters the battle.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8124D78|sprite_initForBattleEntry_8124D78'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -93,7 +93,7 @@ changes:
   what: rename sub_8124D78 -> sprite_initForBattleEntry_8124D78
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/library_menu.c
 coverage:
 - story2
 open_questions:
@@ -130,7 +130,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: sub_8124D78_impl(u32 base) in cport/src/game/asm33.c'
+  - 'r5: readable: sub_8124D78_impl(u32 base) in cport/src/game/menu/library_menu.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

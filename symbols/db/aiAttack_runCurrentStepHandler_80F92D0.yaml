@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp eeaac6ece; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80F92D0(' -- cport/src/game
   result: eeaac6ece
 - method: assembly-reading
@@ -18,14 +18,14 @@ evidence:
   detail: It loads the HitElement byte from the attack vars at r7, uses it as an offset into a three-entry
     handler table, and calls the selected handler through its code address.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The three handlers in the table are sub_80F92F0, aiAttack_commitMoveToReservedPanel_80F9358
     and ai_attackStepDurationIdleExit, which are the steps of one attack sequence (choose and reserve
     a panel, commit the move, count down and exit).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F92D0|aiAttack_runCurrentStepHandler_80F92D0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -34,8 +34,8 @@ evidence:
   detail: It is called from battle_highlightFrontPanel, so it is the common entry for stepping the attack
     from the battle loop.
   refs:
-  - cport/src/game/asm31_80EBE00.c
-readable_c: cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
+readable_c: cport/src/game/battle/enemies/tenguman_ai.c
 open_questions:
 - Whether the table has more than three entries in other attack types is not visible in this context.
 sources:

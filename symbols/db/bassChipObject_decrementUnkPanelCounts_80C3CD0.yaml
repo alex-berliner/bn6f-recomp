@@ -22,7 +22,7 @@ evidence:
   detail: The assembly loads each byte from extraVars and subtracts 1. If the result is negative (the byte was 0),
     it skips the store, so zero counters stay at zero. Otherwise it stores the decremented value.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'bassChipObject_decrementUnkPanelCounts_80C3CD0' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -31,14 +31,14 @@ evidence:
   detail: The loop index starts at BASS_CHIP_EV_UNK_PANEL_COUNTS_LAST_ENTRY and runs down to 0 (bpl), so all entries
     are visited once, matching the C loop.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller bassChipObject_80C3ACA is a timed phase routine for the same chip object. The neighbour description
     does not mention panel counters, so the link between the caller and this countdown is only inferred from the
     call.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
 open_questions:
 - What the per-panel counts track is not shown. The Unk in the name suggests the meaning was never identified, and
   the game effect of these counts is unknown.

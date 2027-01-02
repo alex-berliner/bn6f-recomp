@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261011-232534);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 21' --file inbox_farm_old_21.c
     sub_80E1B1E
 - method: difftest
@@ -62,19 +62,19 @@ evidence:
   detail: Calls object_spawnType4 with type 0x12, then stores the panel X and Y bytes into the new object, writes
     the hook slot into its ExtraVars, and writes the object pointer back into the hook slot.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Copies the AllianceAndDirectionFlip halfword from the source object (r5) into the new object, so the spawned
     object inherits the parent's alliance and facing.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80C832E walks panels in a battle object's facing direction and fills per-distance target lists, which
     fits placing a panel-bound object on each panel it finds.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1B1E|battle_spawnPanelObjectAndLink_80E1B1E' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -99,7 +99,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/blink_and_panel_change.c
 coverage:
 - battlesweep
 - story7

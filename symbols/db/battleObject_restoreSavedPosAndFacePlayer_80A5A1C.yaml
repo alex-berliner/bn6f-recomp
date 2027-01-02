@@ -38,7 +38,7 @@ evidence:
   detail: Its caller battleObject_initPlayerBeastOutShrine_80A57D0 initializes the player battle object
     of a Beast-Out shrine, which fits restoring and orienting that object.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5A1C|battleObject_restoreSavedPosAndFacePlayer_80A5A1C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -48,7 +48,7 @@ evidence:
     +0xC to +0x14 and +0x24 to +0x2C. It then calls ReadOWPlayerObjectCoords, takes the octant from battle_calcAngleOctant_800118A,
     and passes it to loc_80A598C.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 coverage:
 - beastsp
 open_questions:

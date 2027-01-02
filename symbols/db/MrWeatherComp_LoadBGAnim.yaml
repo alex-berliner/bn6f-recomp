@@ -11,16 +11,16 @@ evidence:
     ORs a fourth word into the value from GetRenderInfoLCDControl, and then loads a per-map animation pointer from
     off_806A18C into LoadBGAnimData.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: MrWeatherComp_EnterMapGroup calls it as its first loading step, which fits a per-map background setup.
     sub_80343B0 also lists it as a referrer.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MrWeatherComp_LoadBGAnim' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/MrWeatherComp/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The sub_80343B0 link is tagged 'refers to' and does not clearly show a call. What the installed scroll callbacks
   do for each map is not known from this context.

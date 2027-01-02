@@ -28,13 +28,13 @@ evidence:
   detail: ldrb r1,[r5,#0xc]; ldr r0,[r0,r1]; bx r0, with r0 loaded from altStateDispatchTablePtr_812E664, which
     points to off_812E668. bl sub_812EFE4 follows the indirect call, then pop {pc}.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads the byte at r5+0xC into r1, reads the handler with ldr r0,[r0,r1] without scaling,
     and calls it through bx. It then does bl sub_812EFE4.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E650' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: 'The table off_812E668 holds four entries: sub_812AC14, sub_812E678, sub_812E6CC and sub_812E714. The
     readable C matches this.'
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 open_questions:
 - The context does not show what object r5 is or what the states stand for.
 sources:

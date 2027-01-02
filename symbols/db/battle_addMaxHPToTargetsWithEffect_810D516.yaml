@@ -30,7 +30,7 @@ evidence:
   detail: The loop loads r1 to r3 from target+0x34, calls spawn_t1_0x0_EffectObject with r4 = 6, then
     calls object_addHP with the target's MaxHP in r0 and the target in r5.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D516' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: PlaySoundEffect with sound 0x8A runs after the loop, and a zero count branches past both the
     loop and the sound.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 open_questions:
 - The name range argument is not set in this function. The context does not show which effect number 6
   is, or whether object_addHP caps HP at MaxHP.

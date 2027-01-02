@@ -35,7 +35,7 @@ evidence:
   detail: The assembly calls object_setCoordinatesFromPanels first, which places the object on its panel, then zeroes
     its Z16 field before calling battle_sinkObjectByParam2, which lowers it below the floor.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAEC4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,19 +43,19 @@ evidence:
   detail: sprite_load is called with 0x80, 0x10 and 0x54, followed by sprite_noShadow, sprite_setAnimation, sprite_loadAnimationData,
     sprite_setPalette and sprite_setFlip, so the sprite and palette are loaded as the summary says.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: If Param1 is 0, the code sets CurAction to 4 (paused). Otherwise it sets CurAction to 0 (animate). Both
     paths set CurState to UPDATE, which matches the Param1 split in the meaning.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The readable C enum names EMERGE_ACTION_PAUSED = 4 and EMERGE_ACTION_ANIMATE = 0, which agrees with the
     assembly.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

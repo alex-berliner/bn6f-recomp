@@ -32,7 +32,7 @@ evidence:
     on 40 calls captured from the original on tools/traces/wander.trace and on random inputs; reviewed and integrated
     by Claude (offset enums, LDS16 for ldrsh).
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 findFirstEntryWithId_8030B1E
 
     ./wf farm --model hyper/glm-5.3-flash --snapshots build/repro/snaps findFirstEntryWithId_8030B1E   # accepted
@@ -149,7 +149,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_triggers.c
 coverage:
 - battle
 - battles1

@@ -24,13 +24,13 @@ evidence:
     r2*12. It indexes the word loaded from off_801D92C. r2 is set to 0x14 and reduced by 8 when r3 >=
     0xC. r1 is left untouched as the destination for QueueWordAlignedGFXTransfer.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r3 starts at 0, gains 4 if r0 is 60 or less and 4 more if 25 or less, then adds 12 times r2.
     The word at off_801D92C plus r3 is loaded into r0.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801C3EE' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -38,13 +38,13 @@ evidence:
   detail: r2 is 0x14, reduced to 0xC when r3 is at least 0xC. r1 is left unchanged and reaches QueueWordAlignedGFXTransfer
     as the destination.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: battle_drawSideCounters calls it. The C header calls it unreachable dead code, and nothing here
     shows what the graphics depict.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
 open_questions:
 - The context does not show what the table graphics are or what r0 counts. The C header says the function
   is marked unreachable.

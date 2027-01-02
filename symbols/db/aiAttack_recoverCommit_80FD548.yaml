@@ -29,7 +29,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261011-232534);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 21' --file inbox_farm_old_21.c
     sub_80FD548
 - method: difftest
@@ -63,7 +63,7 @@ evidence:
   detail: sub_80FD4C8 dispatches enemy AI attacks by attack index, so this function is one step of an
     attack state machine. Its existing name aiAttack_recoverCommit matches the code.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD548|aiAttack_recoverCommit_80FD548'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -73,13 +73,13 @@ evidence:
     is positive. On expiry it sets the animation to 3, copies the future panel X and Y into the current
     panel fields, then calls object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: After the commit it reloads the step timer with 4 and the hit element with 8, which sets up
     the next phase.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -97,7 +97,7 @@ changes:
   what: rename sub_80FD548 -> aiAttack_recoverCommit_80FD548
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/blastman_ai.c
 coverage:
 - battlesweep
 - story7

@@ -27,26 +27,26 @@ evidence:
     ORed and rotated by 16, which reverses its bytes. Each ldr from [r4,#n] is paired with a str to [r5,#n],
     for n from 0 to 0x3c. buildGFXAnimFrame_8001CFC refers to this function.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: Each word is split with 0xFF00FF00 and its complement, the bytes are swapped within each halfword,
     then ror 16 swaps the halfwords. The result is a full byte reversal.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002042' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: Sixteen loads at offsets 0 to 0x3c are each stored to the same offset in r5. No words are reordered.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The only referrer builds animation frames in a per-tile scratch buffer. The code alone does
     not show which pixel format the 64 bytes hold.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
 open_questions:
 - The context does not show how the caller uses the reversed block, for example whether it is part of
   a tile flip.

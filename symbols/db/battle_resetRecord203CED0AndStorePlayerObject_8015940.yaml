@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c
     sub_8015940
 - method: difftest
@@ -58,7 +58,7 @@ evidence:
   detail: Its only caller, battle_initCustomScreen_8026840, is a one-time-per-run init of the chip-select
     screen that resets battle state words. This fits a reset of the player slot state at setup.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8015940|battle_resetPlayerSlotsAndStoreObject_8015940'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
@@ -67,7 +67,7 @@ evidence:
   detail: It writes 0xFF to the byte at byte_203CED0 and to the byte at dword_203CED4. It then calls battle_preUpdateAndGetPlayerObject_80103EC
     and stores the returned pointer at byte_203CED8.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on scn_battles1_virus (first executed at game frame 11143; null deterministic):
@@ -85,12 +85,12 @@ evidence:
   detail: 'mov r1, #0xff; strb r1, [r5]; strb r1, [r5,#0x4]. Both are byte stores. bl battle_preUpdateAndGetPlayerObject_80103EC;
     str r0, [r5,#0x8]. This is a word store of the returned value. The one caller listed is battle_initCustomScreen_8026840.'
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: strb writes 0xFF at offsets 0 and 4 of byte_203CED0. str writes r0 at offset 8 after the call.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8015940' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -98,18 +98,18 @@ evidence:
   detail: The confirmed callee runs a pre-battle-update routine and returns the player's battle object
     pointer. The only listed caller is the custom screen init.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Check the declared types in the readable C. If dword_203CED4 is 32 bits, its assignment is wider
     than the strb. If byte_203CED8 is 8 bits, it cuts off the pointer that str writes in full.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The readable C comment about two empty player slots is not shown by the code.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -175,7 +175,7 @@ changes:
   what: rename sub_8015940 -> battle_resetRecord203CED0AndStorePlayerObject_8015940
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/form_change.c
 coverage:
 - battle
 - battles1

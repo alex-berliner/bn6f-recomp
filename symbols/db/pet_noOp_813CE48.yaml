@@ -21,13 +21,13 @@ evidence:
     the stack save of lr. pet_processPETNaviStatSlots_813CBCC refers to it. The caller's entry describes
     a dispatch through the table byte_813CC18.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The whole body is push {lr} then pop {pc}. No register other than sp changes and nothing else
     is called.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE48' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
     The context does not show which category or count slot points here. The readable C marks the function
     unreachable.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - The context does not show which table entries point to this function. The readable C header marks it
   as unreachable dead code.

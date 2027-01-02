@@ -38,7 +38,7 @@ evidence:
     The C follows this with its 'if (... == 0)' guard. The callee's own description says 0 means the battle
     should end, which conflicts with this branch. The branch logic is what this summary relies on.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4242' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: A sound timer in ExtraVars+8 counts down. When it hits zero, it reloads from params+3 and calls
     PlaySoundEffect with a halfword from byte_80D42A8 indexed by Param1 times 2.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: A spawn timer in ExtraVars+4 counts down. When it hits zero, it reloads from params+1 and calls
@@ -54,14 +54,14 @@ evidence:
     sub_80D4392, battle_spawnCollisionHitRegion, and battle_spawnPanelCollisionRegion, so the attack type
     decides between invulnerability and hit-region actions.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The lifetime counter in Timer2 is decremented each frame. When it reaches zero, the phase is
     set to 8 (PHASE_END) and the function returns that value. Otherwise it returns the remaining lifetime.
     sub_80D41FC is the caller.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

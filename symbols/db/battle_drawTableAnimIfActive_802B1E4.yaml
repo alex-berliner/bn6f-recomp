@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 0cfcd2565; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
   reproduce: git log -1 --format=%h -S'Next sub_802B1E4(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -19,13 +19,13 @@ evidence:
   detail: The function tests the halfword at +0x1E of the structure in r5 and only then calls sub_802B20C
     with a fixed parameter set and the byte_802A840 table, so it acts as a gated wrapper.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is called from battlePickTwoGridItems, the same grid submenu that calls sub_802B15C, so it
     draws part of that menu's on-screen display.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B1E4|battle_drawTableAnimIfActive_802B1E4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -35,7 +35,7 @@ evidence:
     it sets r0 to 2, r1 to 0x12, r2 to 0x20, r3 to 0xc, r4 to byte_802A840, r5 to the object, and r6 and
     r7 to the two constants before calling sub_802B20C.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B1E4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -43,13 +43,13 @@ evidence:
   detail: The readable C has the same test and the same call, and it returns the structure address in
     r5. The saved r4, r6 and r7 are restored, matching the pop in the assembly.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The callee sub_802B20C is described as queuing the object's table-driven animation frame and
     counting down its timer, which matches a draw step. The caller battlePickTwoGridItems calls this function.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
 changes:
 - date: '2026-12-11'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
@@ -67,7 +67,7 @@ changes:
   what: rename sub_802B1E4 -> battle_drawTableAnimIfActive_802B1E4
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/target_placement_screen.c
 open_questions:
 - The meaning of the flag at +0x1E and of the byte_802A840 table is not known from the context.
 sources:

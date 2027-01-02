@@ -56,13 +56,13 @@ evidence:
     & IE without it is written to IE. With nothing pending, r12 stays 0x34, so the table entry for bit
     13 is still called. After return the CPU goes back to IRQ mode and restores IE, IME and SPSR.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: It reads IE/IF at 0x4000200, IME and SPSR, ANDs IE with IF, tests the bits in a fixed order,
     writes the chosen bit to IF and writes 0x20C8 AND (IE without that bit) to IE.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005B00' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/start.s'
 - method: caller-analysis
@@ -71,13 +71,13 @@ evidence:
     to it, then returns to IRQ mode and restores the saved values. For bit 0x2000 it does strneb to 0x4000084
     and loops on itself.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: When dword_3001D60 is 0, VCount is tested first and runs with IME off. With nothing pending,
     the code falls through and still calls the entry at offset 0x34.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/interrupts.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

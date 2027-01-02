@@ -31,14 +31,14 @@ evidence:
     is incremented, r6 (the slot) is stored at +0x28, r0+3 at +0x2C, and r0 returns the slot. +0x30 of
     byte_200A220 is incremented at entry. The code shows no bounds check on the slot index or the length.'
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/text/glyph_renderer.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Byte 2 times 8 indexes byte_8043B54, giving the source at +0 and the length at +4. The destination
     is byte_200DD20 plus the value at byte_200A220+0x34 shifted left by 6, and CopyBytes is called with
     source, destination and length.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/text/glyph_renderer.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006DC8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: The counter at +0x30 is incremented before the copy and the one at +0x34 after it. The slot
     goes to +0x28, r0+3 goes to +0x2C, r0 returns the slot, and r1 to r7 are restored.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/text/glyph_renderer.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

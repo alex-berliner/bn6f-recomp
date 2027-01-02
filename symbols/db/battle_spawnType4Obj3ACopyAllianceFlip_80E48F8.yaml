@@ -23,13 +23,13 @@ evidence:
     pop {r5} then restores the caller''s r5. beq skips when the new object is 0. Otherwise ldrh r1, [r5,#AllianceAndDirectionFlip]
     and strh r1, [r0,#AllianceAndDirectionFlip] copy it.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r0 to 0x3A, calls object_spawnType4, moves the returned r5 into r0 and restores
     the caller's r5. The beq skips the copy when the result is 0.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E48F8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,14 +37,14 @@ evidence:
   detail: On success, ldrh from [r5] and strh to [r0] copy the AllianceAndDirectionFlip halfword from
     parent to child.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller entry for sub_80CFCA8 describes using this to spawn a 0x3A child. The readable C
     marks the function as unreachable dead code, and its typed wrapper does not list r0 as a result, although
     the assembly leaves the object there.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 open_questions:
 - What object id 0x3A is. The C header marks this routine unreachable dead code, although sub_80CFCA8
   is listed as a caller.

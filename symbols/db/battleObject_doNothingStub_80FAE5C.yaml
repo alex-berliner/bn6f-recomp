@@ -10,24 +10,24 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp eeaac6ece; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80FAE5C(' -- cport/src/game
   result: eeaac6ece
 - method: assembly-reading
   date: '2026-12-15'
   detail: The body is only push lr and pop pc, identical in form to sub_80FAE54.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battleObject_runTableDrivenAiTick_80F2354 references it through its AI action tables, the same
     caller as sub_80FAE54, so both are likely no-op table entries.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAE5C|battleObject_doNothingStub_80FAE5C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/dustman_ai.c
 open_questions:
 - Whether this stub and sub_80FAE54 are meant to be distinct entries or the same placeholder is not shown.
 sources:

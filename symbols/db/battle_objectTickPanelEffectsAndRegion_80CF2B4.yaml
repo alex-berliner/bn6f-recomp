@@ -47,7 +47,7 @@ evidence:
     At <= 0 it reloads from byte 2 of the record at ExtraVars and calls object_spawnCollisionRegion with
     PanelX, PanelY, r2=5, r3=Z, r4=byte_80CF31C[Alliance], r6=0x00810001, r7=0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: bne loc_80CF30C after the battle check stores 2 to CurAction and 0 to CurPhaseAndPhaseInitialized.
@@ -56,14 +56,14 @@ evidence:
     it is reloaded from byte +2 of the pointer in ExtraVars. object_spawnCollisionRegion then gets the
     object's panel, r2=5, Z, a word from byte_80CF31C picked by alliance, r6=0x00810001 and r7=0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The bne right after battle_isBattleOver leads to CurAction = 2 and a zeroed phase halfword.
     The C reads this path as battle over, although the callee's description of its return value seems
     to say the opposite and is worth checking.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF2B4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -71,13 +71,13 @@ evidence:
   detail: The word at ExtraVars+4 counts down and reloads to 0x10. A nonzero panel pick is turned into
     coordinates and passed to sub_80E1D7A.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When Timer2 runs out it reloads from byte 2 of the record that ExtraVars points to. It then
     spawns a region on the object's own panel with a word chosen by alliance.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/anubis_and_meteors.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

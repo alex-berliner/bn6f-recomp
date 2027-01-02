@@ -29,13 +29,13 @@ evidence:
     #6 with ble skips the sub r0, #5, so only values of 7 or more are reduced. The routine writes no memory
     and calls nothing.'
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The assembly loads the GameStatePtr from the toolkit in r10, reads the CurPETNavi byte, and
     does ''cmp r0, #6; ble'' around ''sub r0, #5''. The readable C does the same.'
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E520' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/ow_player.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: No callers or referrers were found, so the context does not show what the adjusted value is
     used for. The table after the return is data and not part of this logic.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 open_questions:
 - Why values above 6 are shifted down by 5 and what the result is used for. No callers or referrers were
   found.

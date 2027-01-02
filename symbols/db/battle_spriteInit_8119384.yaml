@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-235200);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/chip_folder_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 44' --file inbox_farm_44.c battle_spriteInit_8119384
 - method: difftest
   date: '2026-10-11'
@@ -69,7 +69,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/chip_folder_sprites.c
 coverage:
 - battles1
 - battles2
@@ -113,7 +113,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 12 calls, ram eStructArr2008450, eStructArr2008450+0x58, eStructArr2008450+0xb0 (stride 0x58)'
-  - 'r5: readable: init_battle_sprite_sub_8119384(u32 obj) in cport/src/game/asm32.c'
+  - 'r5: readable: init_battle_sprite_sub_8119384(u32 obj) in cport/src/game/menu/chip_folder_sprites.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

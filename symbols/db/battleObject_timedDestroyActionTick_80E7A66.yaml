@@ -23,7 +23,7 @@ evidence:
     and Timer to 0xE. The C does the same with BATTLE_OBJECT_PHASE_WAIT, CUR_ANIM_ANIM_WAIT and the fourteen-frame
     constant.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7A66' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,13 +31,13 @@ evidence:
   detail: The timer is decremented with sub and stored back with strh. The bgt branch returns while the
     timer is positive, and otherwise it writes CUR_STATE_DESTROY. This matches the C.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: sub_80E79CE reaches this function through the action jump table, which is the caller that makes
     it a per-tick action.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 open_questions:
 - Whether the animation 3 and phase 4 match a visible fade or a plain pause is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

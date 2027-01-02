@@ -28,12 +28,12 @@ evidence:
     byte at r5+0x48 as a byte offset into jt_8132778, and sub_813278C is the first function it calls through
     that table.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/area_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly sets r0 = 0 and r1 = 1, calls sub_811AE7C, then stores 4 at r5+0x48 with no branch.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/area_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813278C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -41,12 +41,12 @@ evidence:
   detail: sub_8132764 dispatches on the byte at r5+0x48 and entry 0 is this function, so the store moves
     on to entry 4, sub_81327A0.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/area_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The slot icon wording comes only from sub_811AE7C, whose status is hypothesis.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/area_scene.c
 open_questions:
 - The context does not show which screen or object r5 is, or what the second argument 1 to sub_811AE7C
   means.

@@ -22,7 +22,7 @@ evidence:
   detail: The assembly reads HitElement from r7, uses it as a byte offset into off_8100860 (four 4-byte entries),
     and calls the handler with mov lr, pc and bx r1. The offsets 0, 4, 8 and 12 map to the four listed handlers.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810084E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,14 +30,14 @@ evidence:
   detail: The C comment says charge-attack step, but the four handlers include wind-up, cycle and hold behaviour
     too. The comment is narrower than the code, though the dispatch itself is correct.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The dispatch structure is the same as sub_810075C (same push, table load, indirect call and pop), and
     the only caller shown is sub_8100144, the JudgeMan picker, so this is a sibling dispatcher for a different attack
     set.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

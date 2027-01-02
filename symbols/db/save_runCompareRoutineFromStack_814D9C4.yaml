@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/libs.c, installed by recomp 51c76471; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/system_calls.c
   reproduce: git log -1 --format=%h -S'Next sub_814D9C4(' -- cport/src/game
   result: 51c76471
 - method: assembly-reading
@@ -20,14 +20,14 @@ evidence:
     then calls rfu_dispatchCallFromCallback with the buffer address in r3. Before that it sets the GamePak
     wait state bits to 3.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/system_calls.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: 'Its callers are save writers and verifiers: save_writeAndVerifyEWRAMToSRAM, saveInfoTextBlockToSram,
     save_BackupToGamePakWithRetry, and copy_saveWriteVerify3. All of them write to SRAM or the GamePak
     and then check the result.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/system_calls.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814D9C4|save_runCompareRoutineFromStack_814D9C4'
     bn6f | grep -v '// symdb:'
   result: '11 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s, bn6f/data/dat37.s'
@@ -36,13 +36,13 @@ evidence:
   detail: The copied routine is the compare function, so the dispatched code runs a buffer comparison
     from RAM.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/system_calls.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: set_gamepak_waitstate_low_bits reads GamePakWaitstateControl, clears bits 0-1 (mask 0xFFFC)
     and sets them to 3, matching the assembly at the start of the function.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/system_calls.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814D9C4' bn6f | grep -v '// symdb:'
   result: '11 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: caller-analysis
@@ -51,21 +51,21 @@ evidence:
     with the count taken from the distance to sub_814D9C4. The assembly loop at loc_814DA00 does the same
     copy.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/system_calls.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The copied code's Thumb address (buffer + 1) is passed in r3 to rfu_dispatchCallFromCallback_814DA6C,
     which branches to r3. So the stack copy is what runs.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/system_calls.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: copy_saveWriteVerify3 calls this function to verify writes, and the other callers are SRAM save
     paths. This supports the SRAM verification use in the meaning, though the function itself only runs
     the copied code.
   refs:
-  - cport/src/game/libs.c
-readable_c: cport/src/game/libs.c
+  - cport/src/game/engine/system_calls.c
+readable_c: cport/src/game/engine/system_calls.c
 open_questions:
 - The callback dispatcher's target is not named in the context, so the exact verification step is inferred
   from the copied compare routine and the callers.

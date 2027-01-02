@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80F8014(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: ai_attackDispatchStep_80F7EA6 is the AI attack dispatcher that tail-calls the attack handlers,
     so this function is one of those per-frame attack steps.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8014|aiAttack_runTimedHitStep_80F8014'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -29,14 +29,14 @@ evidence:
     flag, and loads 6 into StepTimer. Later calls count StepTimer down and store 0x18 into HitElement
     when it reaches zero.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: object_setFlag1 ORs flag bits into the object's collision flags, which matches the cannot-slide
     lock applied during the attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
-readable_c: cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
+readable_c: cport/src/game/battle/enemies/spoutman_ai.c
 open_questions:
 - The meaning of the 0x18 hit element value and of anim 4 is not stated in the context.
 sources:

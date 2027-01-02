@@ -26,20 +26,20 @@ evidence:
     and a nonzero result stores StepTimer = 0x10 and AttackElement = 4. loc_80F8C3E decrements the halfword
     StepTimer, and if it is not above 0, does strh #0x10 to HitElement.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The AttackElement test splits the two paths. A zero result from object_trySetState2 changes
     nothing, so the call is tried again the next time this runs with AttackElement still 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8C22' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The other path decrements StepTimer and, once bgt is not taken, stores halfword 0x10 at HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

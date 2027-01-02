@@ -31,7 +31,7 @@ evidence:
     sprite_loadAnimationData, sprite_setPalette, sprite_setFlip with object_getFlip, and object_createCollisionData.
     This covers the sprite, shadow, animation, palette, flip and collision parts of the meaning.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2058' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,19 +39,19 @@ evidence:
   detail: Param1 indexes byte_80D202C (halfword, shifted by 1) to set both oBattleObject_HP and oBattleObject_MaxHP.
     This is the HP part of the meaning.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The function also writes ExtraVars+4 from a second table indexed by Param1 shifted by 2, and sets CurState
     to CUR_STATE_UPDATE. The existing summary omits these, but they do not contradict it.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: If object_createCollisionData returns zero, the code branches to object_freeMemory. This failure path
     is not in the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/judgeman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

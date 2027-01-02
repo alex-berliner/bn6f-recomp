@@ -44,7 +44,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_81245D4
 - method: difftest
@@ -79,13 +79,13 @@ evidence:
     chatbox script 6. From 0x80 up it indexes a jump table by the object's script id and tail-calls the
     chosen handler.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callees are all chatbox and NPC dialog routines, such as npc_runBeastOutDialog and npc_showTextByStoryFlag,
     which fits an object interaction dispatcher that picks the dialog to show.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81245D4|mapObj_interactDispatch_81245D4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -106,7 +106,7 @@ changes:
   what: rename sub_81245D4 -> mapObj_interactDispatch_81245D4
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/sub_chip_menu.c
 coverage:
 - battles1
 - fuzz

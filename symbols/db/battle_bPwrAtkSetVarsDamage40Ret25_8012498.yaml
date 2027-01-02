@@ -23,13 +23,13 @@ evidence:
     8 to AttackBoost2, strb 1 to InitFlag. mov r0, #0x25 comes just before pop {pc}. battle_dispatchBPwrAtkHandler
     refers to this function. The readable C comment says symbols/coverage-exclude.tsv marks it unreachable.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly stores 0x28, 0xA, 1, 8 and 1 into the named r7 fields, then sets r0 = 0x25 before
     returning. It makes no calls.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012498' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: battle_dispatchBPwrAtkHandler refers to this function. The code does not show what 0x25 means
     to the caller.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 open_questions:
 - How the returned 0x25 is used is not shown.
 sources:

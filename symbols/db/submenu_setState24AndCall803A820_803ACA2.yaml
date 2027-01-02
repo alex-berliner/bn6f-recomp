@@ -26,12 +26,12 @@ evidence:
     The referrer submenu_dispatchStateHandler_803A690 uses the byte at r5+1 as a byte offset into its
     handler table at 0x803A6A4.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The assembly stores 0 at [r5,#8] and 0x24 at [r5,#1], then calls battle_moduleInit_803A820.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803ACA2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: battle_runStateHandler_803A690 uses the byte at r5+1 as a byte offset into its handler table,
     so 0x24 selects entry 9 counting from 0.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/chip_choice_scene.c
 open_questions:
 - The context does not show what the byte at r5+8 holds or what state 0x24 stands for.
 sources:

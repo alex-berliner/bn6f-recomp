@@ -24,13 +24,13 @@ evidence:
     strh r0, [r3,#0x36]. No compare or branch comes between the call and the load, although battle_findPlayer
     can return NULL.'
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls battle_findPlayer with r0 untouched, loads r3 from [r0,#0x58], and stores
     a zero halfword at [r3,#0x36]. There is no compare or branch on the returned pointer.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8014482' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: battle_findPlayer (status probable) returns the player actor on the given side, or NULL if none
     matches. No callers were found, and nothing shows what the field at +0x36 is for.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

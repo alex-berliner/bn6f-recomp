@@ -45,13 +45,13 @@ evidence:
     and battle_slideToTargetPanelTick. loc_80D15CA does `str #0, [ExtraVars+8 pointer]` and `strb CUR_STATE_DESTROY,
     [r5, CurState]`.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero result from battle_isBattleOver, or a related CurAction other than 0x0B, branches to loc_80D15CA.
     That path stores 0 through ExtraVars+8 and writes CUR_STATE_DESTROY to CurState.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D15A4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -59,13 +59,13 @@ evidence:
   detail: A nonzero time stop result returns at once. Otherwise CurAction indexes off_80D15DC, whose two entries
     are the highlight countdown and the panel slide.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The description of battle_isBattleOver says 0 means the battle should end, but this code keeps running
     on 0. The meaning therefore states only the return value, and that callee description should be rechecked.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -27,7 +27,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261012-004402);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 25' --file inbox_farm_old_25.c
     sub_812B39C
 - method: difftest
@@ -61,13 +61,13 @@ evidence:
   detail: The routine reads the byte at +0x12 of the object in r5, uses it as an index into the table at dword_812B3B0,
     and passes the looked-up script id to chatbox_runScript_803FD9C_on_eTextScript201BA20.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers sub_812982C and sub_8129870 are battle menu and state routines, which fits a helper that shows
     a chat line for the current object.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B39C|chatbox_runVariantScriptForObject_812B39C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
@@ -92,7 +92,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu_sessions.c
 coverage:
 - menus3
 open_questions:

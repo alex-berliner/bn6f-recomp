@@ -22,12 +22,12 @@ evidence:
   detail: The only instruction is `mov pc, lr`, and no callees are listed. object_updateFrame is listed as referring
     to it.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The whole function is mov pc, lr, and the lifted C body only returns. There are no callees.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_97' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: object_updateFrame is listed as referring to it, but the context does not show what that reference is
     used for.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: battle entity kinds 4-7 (off_80073A0+0x10..0x1C):

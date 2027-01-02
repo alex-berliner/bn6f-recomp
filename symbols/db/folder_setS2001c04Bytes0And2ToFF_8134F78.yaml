@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map
     scripts and 10 more bn6f files)' --file leaves_farm_1.c sub_8134F78
 - method: difftest
@@ -60,7 +60,7 @@ evidence:
   detail: 'Both callers are folder UI code: sub_8134ADC works on the folder edit menu, and folder_moveChipEntry
     handles chip moves between or within folders. The function is called in that same flow.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134F78|folder_markMoveResultNone_8134F78'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm36.s'
@@ -69,7 +69,7 @@ evidence:
   detail: It loads the S2001c04 buffer pointer from the toolkit struct, stores 0xFF to bytes 0 and 2,
     and returns 0xFF in r1. This is a marker-style write with no other logic.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on menus3 (first executed at game frame 2313; null deterministic): return:0:
@@ -86,19 +86,19 @@ evidence:
   detail: It loads oToolkit_S2001c04_Ptr through r10, then does strb of 0xFF at offsets 0 and 2. r1 is
     left as 0xFF. Both listed callers are folder chip-move functions.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r0, r10; ldr r0, [r0,#oToolkit_S2001c04_Ptr]; mov r1, #0xff; strb r1, [r0]; strb r1, [r0,#2].
     Both listed callers are folder chip-move functions: folder_moveSelectedChip_8134ADC and folder_moveChipEntry.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads oToolkit_S2001c04_Ptr through r10 and does strb 0xFF at offsets 0 and 2 only.
     Both callers are folder chip-move functions.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134F78' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -106,7 +106,7 @@ evidence:
   detail: The code does not show what 0xFF means, such as done or no selection. It also does not show
     that r1 is used as a return value, as the interface and details suggest.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -178,7 +178,7 @@ changes:
   what: rename sub_8134F78 -> folder_setS2001c04Bytes0And2ToFF_8134F78
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_chips.c
 coverage:
 - battles1
 open_questions:

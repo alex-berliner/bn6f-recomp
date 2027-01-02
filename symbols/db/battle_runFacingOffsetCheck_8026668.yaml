@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: git log -1 --format=%h -S'Next sub_8026668(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: The routine only loads the table pointer for byte_8026761 into r0 and calls battle_checkFacingOffsets,
     passing r4 to r7 through unchanged.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_beastJumpLockOn_8026554 dispatches Beast Out jump lock-on checks by id, and this routine
     is one of its panel check entry points.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026668|battle_runFacingOffsetCheck_8026668'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/lock_on.c
 open_questions:
 - The contents of the offset table at byte_8026761 and the exact meaning of the r4 to r7 inputs are not
   in the context.

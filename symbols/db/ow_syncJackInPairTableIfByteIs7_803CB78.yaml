@@ -25,13 +25,13 @@ evidence:
     It is called by sub_80399CE and sub_8049080, both described as dispatching a handler and then calling
     this.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads the byte at eS200BC50, compares it with 7, and reaches the bl to ow_syncJackInPairTableFromOverworld
     only when they are equal. There are no other effects in this body.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CB78' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: sub_80399CE and sub_8049080 (both probable) call it. The context for sub_8049080 shows the call
     comes after its state handler.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 open_questions:
 - The context does not show what the byte at eS200BC50 represents or what the value 7 means.
 sources:

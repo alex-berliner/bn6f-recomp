@@ -36,7 +36,7 @@ evidence:
   detail: If bit 0x10 is clear, r5+0x26 and r5+0x2A are written to +8 and +0xA of the link state copy.
     Bit 8 set returns, and the records must match +4 and +2 of the link state.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F920' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
     using link_checkModeByteOrStateBits_803DD60, tests 0xFEDC and IsScreenFadeActive, then calls SetScreenFade
     and battle_drawFolderScreen.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 open_questions:
 - The meaning of markers 0xFEDB and 0xFEDC, of the link handler's result bits, and of state value 0x18
   is not shown.

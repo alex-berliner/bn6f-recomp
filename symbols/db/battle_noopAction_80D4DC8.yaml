@@ -24,19 +24,19 @@ evidence:
   detail: The whole body is push {lr}; pop {pc}. off_80D4D60, which sub_80D4D34 passes to the action dispatcher,
     lists sub_80D4DC8+1 as its ninth word.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The body is only push {lr} and pop {pc}, and the readable C is an empty hook.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4DC8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: In off_80D4D60, sub_80D4DC8+1 is the ninth word, so its index is 8.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 open_questions:
 - The context does not show whether this action is ever selected.
 sources:

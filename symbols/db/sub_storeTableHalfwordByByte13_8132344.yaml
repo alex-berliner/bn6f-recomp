@@ -29,7 +29,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-205830);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 16' --file inbox_farm_old_16.c
     sub_8132344
 - method: difftest
@@ -63,13 +63,13 @@ evidence:
   detail: The routine reads the byte at r5+0x13, doubles it to index the halfword table at byte_8132354, and stores
     the value at r2+0xA. The code is nearly identical to sub_8132330, differing only in the table.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is reached through the same state dispatcher sub_8132310 as sub_8132330, so it is one of the state
     handlers in this menu or object code.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132344|menu_copyTableHalfwordToField_8132344' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -88,19 +88,19 @@ evidence:
   detail: 'ldrb r0, [r5,#0x13], lsl r0, r0, #1 and ldrh r0, [r1,r0] read a u16 from byte_8132354, whose bytes are
     0x10, 0x0, 0x11, 0x0. strh r0, [r2,#0xa] is the only store. There is no bounds check on the index.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r0,[r5,#0x13]; lsl r0,#1; ldrh r0,[byte_8132354,r0]; strh r0,[r2,#0xa]. byte_8132354 is 10 00 11
     00, so index 0 gives 0x10 and index 1 gives 0x11. The code does no bounds check.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at r5+0x13, doubles it, loads a halfword from byte_8132354 and stores it at
     r2+0xA. The table holds 0x0010 and 0x0011.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132344' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -109,7 +109,7 @@ evidence:
     C are not shown to apply to these objects by any neighbour, and nothing shows a 2-bit field or a battle or chip
     role.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -173,7 +173,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/net/link_match.c
 coverage:
 - menus3
 open_questions:

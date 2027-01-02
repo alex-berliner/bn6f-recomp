@@ -35,13 +35,13 @@ evidence:
     indexed by the CurState byte offset. After the handler, ldrb r0, [r5,#oBattleObject_Param3]; cmp r0, #0; beq
     selects object_updateSpriteTimestop for zero and falls through to object_updateSpritePaused otherwise.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls the word at byte offset CurState in off_80DD964, which holds the init routine, sub_80DDA08
     and object_genericDestroy.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xc3_80DD940' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
   detail: It then reads Param3 and compares it with 0. Zero branches to object_updateSpriteTimestop, and nonzero
     falls through to object_updateSpritePaused.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

@@ -23,7 +23,7 @@ evidence:
   detail: The assembly is a single instruction, mov pc, lr, and the readable C body is empty, so the routine does
     nothing.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_35' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm21.s'
 - method: caller-analysis
@@ -31,7 +31,7 @@ evidence:
   detail: The caller battle_setupBackgroundAssets installs BG scroll callbacks. An empty routine would fit as a
     no-op callback, but the context does not show exactly how the caller uses nullsub_35.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

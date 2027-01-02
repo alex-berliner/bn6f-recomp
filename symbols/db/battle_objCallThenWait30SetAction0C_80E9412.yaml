@@ -27,13 +27,13 @@ evidence:
     then strh #0x1e to Timer. Otherwise Timer is decremented and bgt returns. On fall-through, strb #0xc
     to CurAction and strh #0 to CurPhaseAndPhaseInitialized.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When PhaseInitialized is 0, the assembly stores 4 there, calls sub_80E1332 with r0 = RelatedObject1Ptr
     and r1 = 0, then stores 0x1E in Timer.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9412' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: Otherwise it subtracts 1 from Timer and returns while the result is greater than 0. If not,
     it stores 0xC in CurAction and 0 in the CurPhaseAndPhaseInitialized halfword.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

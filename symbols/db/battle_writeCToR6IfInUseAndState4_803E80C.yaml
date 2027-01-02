@@ -33,13 +33,13 @@ evidence:
     [toolkit BattleStatePtr] is compared with 4, then tst r2, r2 with bne to the exit, then strb of 0xC
     to [r6]. push {r0-r7,lr} and pop {r0-r7,pc} restore all low registers.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly returns early on beq after the call, on a BattleState byte other than 4, and on
     nonzero r2. Otherwise it stores 0x0C at [r6], and push/pop restores r0-r7.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E80C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
   detail: The C comment says the write happens when no subsystem is in use, but its own code and the assembly
     return early in the Z set case. That comment appears inverted.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The C treats r2 as the callee's in_use_bit. The context does not show which value r2 holds,
     or whether it can be 0 when Z is clear.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

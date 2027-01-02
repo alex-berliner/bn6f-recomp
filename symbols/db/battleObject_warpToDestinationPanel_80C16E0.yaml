@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
   reproduce: git log -1 --format=%h -S'Next sub_80C16E0(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -20,17 +20,17 @@ evidence:
     panel X and Y, and clears the visible flag bit. A timer of 2 then counts down, after which the visible
     bit is set and the phase becomes 4.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller battleObject_runPhaseHandlerByCurPhase steps the object through its phase handlers,
     and object_setCoordinatesFromPanels recomputes pixel position from the panel grid after the move.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C16E0|battleObject_warpToDestinationPanel_80C16E0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/summon_black.c
 open_questions:
 - Whether sub_80C1820 is the panel release or claim step is not confirmed, and the purpose of the destination
   fields at 0x65 and 0x66 is not known.

@@ -14,7 +14,7 @@ flags as results, `GUEST_CALL` between functions — even between two readable f
 About 9% of readable code (20–25% in `npc_actions`, `npc_commands`, `ow_objects`,
 `event_flags`, `sprite_api`) only exists to reproduce leftover registers and flags.
 
-Example, `setBGTileIdsBlocks1And2_8030628` (`cport/src/game/ow_objects.c:38`): its real
+Example, `setBGTileIdsBlocks1And2_8030628` (`cport/src/game/overworld/ow_objects.c:38`): its real
 interface is `(tileId1, tileId2, col, row)` with r10 = toolkit, but it sets r0/r2/r6/r7/flags
 "for callers". Reading the five callers (`sub_803066E`, `sub_80306C8`, `sub_8030722`, its
 sibling, `sub_8030808`, all via `MapTilesState200be70.UnkCallback_18`) shows none reads them.
@@ -227,7 +227,7 @@ everything), `SoundMainRAM_iwram_03005700` (callers unknown).
 Allowed only with `convention: registers` and a stated reason:
 - **Non-local control flow:** returns somewhere other than its caller (`may_unwind`),
   pops or shares a caller's frame (e.g. `menu_moveCursorUpDown_811FA22` / `menu_moveCursor_811FA36`
-  in `asm32_811CAEC.c`).
+  in `menu/submenu_helpers.c`).
 - **Temporary:** a still-lifted caller reads a computed leftover that cannot sensibly be
   produced in the adapter — convert that caller next instead of keeping it.
 - **Measured hot paths** where the adapter costs speed (`tools/speed.sh`), e.g. the m4a

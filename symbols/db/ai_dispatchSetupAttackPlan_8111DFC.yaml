@@ -32,13 +32,13 @@ evidence:
   detail: ldrb r0,[r6,#oAIState_ScriptId]; ldr r1,[r1,r0]; mov lr,pc; bx r1, with r1 starting at off_8111E10.
     off_8111E10 holds only ai_setupAttackPlan+1. The function does push {r4,r6,lr} and pop {r4,r6,pc}.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/bomb_corn_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads ScriptId from r6 into r0, reads r1 from off_8111E10 plus r0 with no shift,
     and calls it with bx r1.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/bomb_corn_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8111DFC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: off_8111E10 shows only ai_setupAttackPlan. The push and pop of r4 and r6 keep both across the
     call.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/bomb_corn_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

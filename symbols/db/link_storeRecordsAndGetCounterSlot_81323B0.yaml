@@ -42,13 +42,13 @@ evidence:
     = slot address. An invalid second record branches to loc_8132420, which adds 1 to [r5,#0xf] and returns
     -1. A mismatch branches to loc_8132426 and returns -1 without adding.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Each record is tested with (byte0 & 0xFC) == 0xFC and copied with CopyWords, size 0x10, to unk_2033800
     + (byte1 & 0xF) * 0x20, plus 0x10 for the second record.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81323B0' bn6f | grep -v '// symdb:'
   result: '60 lines in 5 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s, bn6f/data/dat34.s,
     and 1 more'
@@ -58,13 +58,13 @@ evidence:
     byte. r6 starts at -1 and becomes the slot address only on a match. loc_8132420 increments the counter,
     and a mismatch skips it.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The descriptions of callers such as sub_812AD04 and sub_812B8DC mention 16-byte link packets
     or records, which supports the link prefix.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

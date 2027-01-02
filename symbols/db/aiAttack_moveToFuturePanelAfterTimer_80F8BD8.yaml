@@ -27,13 +27,13 @@ evidence:
     at HitElement also writes 0 to the next byte, AttackElement. The dispatcher aiAttack_dispatchHitElementTick_80F8B44
     uses HitElement as a table offset.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: StepTimer is decremented and stored, and bgt returns early while it is still positive. Otherwise
     FuturePanelX and FuturePanelY are copied to PanelX and PanelY.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8BD8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: The three callees release the panel reservation, recompute coordinates and sync collision panels.
     The halfword store of 8 at HitElement selects a later step for the dispatcher and also clears AttackElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 open_questions:
 - What animation 3 shows and which attack uses this step are not shown.
 sources:

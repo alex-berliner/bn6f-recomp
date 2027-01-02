@@ -33,7 +33,7 @@ evidence:
     The shift r2 starts at 0x1c and drops by 4 while the output shift r4 rises by 8. The first loop covers shifts
     28 to 16 and the second covers 12 to 0, so the highest digit lands in the lowest byte.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: r5 is loaded from r10 + oToolkit_ChatboxPtr, so both stores go into the chatbox struct. The first loop
@@ -41,7 +41,7 @@ evidence:
     the word at +0x54. The second loop continues with shifts 12, 8, 4 and 0, builds a word the same way and stores
     it at +0x58.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

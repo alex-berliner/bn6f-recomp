@@ -19,13 +19,13 @@ evidence:
     as a bit mask. Otherwise it is an exact frame compare. A match calls npc_enableScript0x19_809f516. Every path
     ends by calling npc_runSecondaryScriptMaybe_809ebf8.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: npc_standard_809E5E2 calls this every frame while the NPC is in state 4, which fits a wait that is polled
     each frame until the animation reaches the target.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_waitAnimFrame_809ea3c' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: runtime
@@ -61,7 +61,7 @@ evidence:
   - when: '1'
     then: calls(npc_runSecondaryScriptMaybe_809ebf8) == 1
     round: 2
-readable_c: cport/src/game/npc.c
+readable_c: cport/src/game/overworld/npc.c
 open_questions:
 - What the movement flag value 4 means in the wider NPC state machine, what Unk_80 holds for each NPC, and which
   animation events the target frames correspond to.

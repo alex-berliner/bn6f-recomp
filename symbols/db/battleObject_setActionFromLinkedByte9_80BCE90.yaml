@@ -21,7 +21,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
   reproduce: git log -1 --format=%h -S'Next sub_80BCE90(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -29,18 +29,18 @@ evidence:
   detail: Loads a linked pointer from ExtraVars plus 0x10, reads byte 9 of that block, and compares it with 4 and
     0xC to choose the new CurAction (4 or 8).
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: On state 0xC it also resets the phase bytes of CurPhaseAndPhaseInitialized to 8, and on state 4 it calls
     sub_80BCEB2 right away.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is entry 0 of the Param1 == 0 handler table in sub_80BCE4C, so it runs as an action handler each frame.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BCE90|battleObject_syncActionFromLinkedState_80BCE90'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -50,13 +50,13 @@ evidence:
     does strb 8 to CurAction and strh 8 to CurPhaseAndPhaseInitialized, so the low byte (phase) is 8 and the high
     byte is 0. The 4 path does strb 4 to CurAction and then bl battleObject_runArmChargeReleaseAction_80BCEB2.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads the pointer at ExtraVars+0x10, reads byte 9 and compares it with 4 and 0xC. Any other value
     goes straight to the return.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BCE90' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -64,12 +64,12 @@ evidence:
   detail: For 4 it stores 4 in CurAction and calls battleObject_runArmChargeReleaseAction_80BCEB2. For 0xC it stores
     8 in CurAction and writes the halfword 8 to CurPhaseAndPhaseInitialized, which clears the high byte.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: battleObject_dispatchCurActionHandler_80BCE4C refers to this function.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -93,7 +93,7 @@ evidence:
   - when: u8(BattleObject(r5).ExtraWord70 + 9) not in [4, 0xC]
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/double_hero.c
 open_questions:
 - The context does not show what the linked block is or what its byte +9 means.
 sources:

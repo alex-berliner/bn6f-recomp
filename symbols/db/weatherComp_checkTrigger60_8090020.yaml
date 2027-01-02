@@ -35,7 +35,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-154316);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 101' --file leaves_farm_101.c weatherComp_checkTrigger60_8090020
 - method: difftest
   date: '2026-10-20'
@@ -70,7 +70,7 @@ evidence:
     back; the readable version returned the result in R4. It now returns it in R0 with N/Z from it and leaves R4
     alone (the only caller, weatherComp_pickScript_8090104, branches on the flags only).'
   refs:
-  - cport/src/game/asm25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
   reproduce: 'python3 tools/abi/preserves.py --function weatherComp_checkTrigger60_8090020   # reports nothing;
     before the fix it reported r4'
 - method: difftest
@@ -104,7 +104,7 @@ changes:
   what: readable C fixed to leave r4 as the original does (tools/abi/preserves.py)
   where: cport/src/game/asm25.c (uncommitted)
   tool: by hand (Claude)
-readable_c: cport/src/game/asm25.c
+readable_c: cport/src/game/overworld/bus_and_weather_comp.c
 coverage:
 - beastsp
 open_questions:

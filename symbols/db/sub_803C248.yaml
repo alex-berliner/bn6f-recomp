@@ -29,7 +29,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-003240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 2' --file inbox_farm_old_2.c
     sub_803C248
 - method: difftest
@@ -63,13 +63,13 @@ evidence:
   detail: The loop skips 0xE5 and 0x00 bytes in 2-byte steps, returns 1 on reaching 0xE6, and clears the result
     to 0 on any other byte.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Both callers are pet accessory menu handlers that branch to success or failure paths, which fits a check
     of whether a slot range is free.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C248|isSlotRangeEmpty_803C248' bn6f | grep -v
     '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
@@ -106,7 +106,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/list_drawing.c
 coverage:
 - battles2
 - maps

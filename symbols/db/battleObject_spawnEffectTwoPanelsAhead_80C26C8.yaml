@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
   reproduce: git log -1 --format=%h -S'Next sub_80C26C8(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -18,18 +18,18 @@ evidence:
   detail: Doubles the front direction value from object_getFrontDirection, adds it to PanelX, and converts the result
     to screen coordinates with object_getCoordinatesForPanels.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: Spawns with effect type 0x59 and writes timer 0x1E, which is 30 frames, into the new object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller battle_phaseChargeSpawnAttack runs during a charge phase, which fits an effect shown ahead
     of the object before an attack.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C26C8|battleObject_spawnEffectTwoPanelsAhead_80C26C8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -53,7 +53,7 @@ evidence:
   - when: result(spawn_t1_0x0_EffectObject, 5) != 0
     then: after(BattleObject(result(spawn_t1_0x0_EffectObject, 5)).Timer) == 30
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/double_beast.c
 open_questions:
 - The meaning of effect 0x59 is not known from the context.
 sources:

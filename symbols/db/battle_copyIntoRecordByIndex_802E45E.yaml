@@ -24,13 +24,13 @@ evidence:
     kept in r5. HalfwordFill(r5+6, 0x3C, 0xFFFF), then ldrh/strh at offsets 0, 2 and 4, then CopyHalfwords(r4+6,
     r5+6, 0x36).
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 goes unchanged into the record lookup and r1 is saved in r4 as the source. HalfwordFill is
     called with record+6, 0x3C and 0xFFFF, which reaches the end of a 0x42-byte record.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E45E' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -39,13 +39,13 @@ evidence:
     record+6 and 0x36. The assembly comment calls this a halfword count, but 0x36 halfwords would pass
     the record end, so the unit is likely bytes and should be checked.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only caller listed builds loopback link packets, which suggests the source is a link packet.
     The C header marks this function as unreachable.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
 open_questions:
 - The assembly comment calls the CopyHalfwords count a halfword count. The 0x42-byte record size suggests
   it is a byte count, but the callee body is not shown. The context does not show what the record holds.

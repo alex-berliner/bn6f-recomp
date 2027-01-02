@@ -26,7 +26,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (1 attempt(s), run convert-20261011-234704);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/pet_select_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 89' --file inbox_farm_89.c sub_8116CE0
 - method: difftest
   date: '2026-10-12'
@@ -60,14 +60,14 @@ evidence:
   detail: The routine reads the byte at offset 8 of the battle object (the behavior step), uses it to index a 3-entry
     jump table, and tail-calls the matching handler in Thumb mode.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/pet_select_sprites.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its callees include battle_objectRunBehaviorStep_8116D6C, which runs one behavior step of a battle object,
     and battle_initSpriteType23_8116D00, an initializer, so the table is a set of per-step handlers. The caller
     entity_runStateHandler_8046450 dispatches entities by state in the same way.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/pet_select_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116CE0|battleObject_dispatchBehaviorStep_8116CE0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
@@ -92,7 +92,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/pet_select_sprites.c
 coverage:
 - battles1
 - battles2
@@ -136,7 +136,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, ram eStructArr2008450+0x370'
-  - 'r5: readable: dispatch_behavior_step(u32 object_ptr) in cport/src/game/asm32.c'
+  - 'r5: readable: dispatch_behavior_step(u32 object_ptr) in cport/src/game/menu/pet_select_sprites.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

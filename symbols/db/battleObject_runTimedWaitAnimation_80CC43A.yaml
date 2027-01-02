@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tomahawkman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80CC43A(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -20,17 +20,17 @@ evidence:
     Later calls count Timer down, set CurAnim to 0 when the timer reaches 0x19, and clear CurAction and
     the phase when it goes below zero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tomahawkman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: It is reached through battleObject_dispatchCurPhaseHandler_80CC3B8, which runs the handler for
     the object's current phase, so it is one phase step of a battle object's state machine.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tomahawkman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC43A|battleObject_runTimedWaitAnimation_80CC43A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/tomahawkman_attacks.c
 open_questions:
 - The meaning of animation 3 and of the Z16 field is not given in the context, so the exact visual effect
   is unclear.

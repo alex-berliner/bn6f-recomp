@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
   reproduce: git log -1 --format=%h -S'Next sub_80BEF48(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
@@ -26,14 +26,14 @@ evidence:
     and object_spawnDimmingCollisionRegion on the panel one step ahead, then spawns extra vars. It counts Timer
     down and moves to phase 4 when it expires.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80BEF2C dispatches this handler through the phase table, so it is one of the battle object's phase
     handlers. The callee object_spawnDimmingCollisionRegion and the callee update_dimming_attack in its wrapper
     both point to a dimming attack.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BEF48|battleObject_tickDimmingAttackPhase_80BEF48'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -76,7 +76,7 @@ evidence:
   - when: calls(object_spawnDimmingCollisionRegion) > 0
     then: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/master_cross.c
 open_questions:
 - The meaning of the 0x1002A and 0x405FF04 parameters, and whether the panel in front is the attack target, are
   not confirmed by the context.

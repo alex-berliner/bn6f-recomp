@@ -27,12 +27,12 @@ evidence:
   detail: The whole body is mov pc, lr, with no reads, writes or calls. sub_801469C is listed as referring to it.
     Its meaning says it picks a handler from a 25-entry table by NaviStats byte 0x2C (Transformation).
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is only mov pc, lr, and the C body does nothing.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_5' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: sub_801469C, its only listed referrer, is described as calling handlers from a 25-entry table chosen by
     the Transformation byte. The context does not show which entries point here.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 open_questions:
 - The context does not show the table itself, so which transformation indices lead to this routine is unknown.
 sources:

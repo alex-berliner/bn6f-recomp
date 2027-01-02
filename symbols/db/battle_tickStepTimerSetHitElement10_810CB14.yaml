@@ -48,13 +48,13 @@ evidence:
     #0x10 and strh r0, HitElement. The cmp r0, #0xa / bne targets the very next instruction, so both paths
     do the same thing. An old value of 0 wraps to a nonzero result and does not write HitElement.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'ldrh, sub #1 and strh update StepTimer. The bne uses the flags from sub, so 0x10 is written
     to HitElement only when the old value was 1.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CB14' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
@@ -62,7 +62,7 @@ evidence:
   detail: 'The initial cmp #0xA and bne have no effect because both paths reach loc_810CB1C. A timer of
     0 wraps to 0xFFFF and writes nothing to HitElement.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

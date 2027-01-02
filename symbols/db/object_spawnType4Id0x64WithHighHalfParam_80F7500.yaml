@@ -26,13 +26,13 @@ evidence:
     r4, r0 leave r4 = r0 << 16. bl sub_80E7BD8 is the only call. It is wrapped in push {r4,lr} and pop
     {r4,pc}. The callee''s entry says it spawns a type 4 object with id 0x64 and stores r5 in its RelatedObject1Ptr.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly zeroes r4 and r3, ORs r0 shifted left by 16 into r4, calls sub_80E7BD8, then pops
     r4. The OR of the shifted r3 adds nothing.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7500' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The type 4, id 0x64 spawn behaviour comes from the callee's entry, which has probable status.
     The code here does not show what the high halfword means.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

@@ -40,7 +40,7 @@ evidence:
     but every exit shown goes to loc_812DDB6. At loc_812DDB6, a Z result from IsScreenFadeActive returns.
     Otherwise r5+3 picks between the writes of 8 and 4, or battle_restoreMapBackground, r5+3=4 and SetScreenFade(8,0x10).
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: cmp r0,#4 goes to loc_812DDB0, which calls sub_812ED58 and branches to loc_812DDCC (battle_restoreMapBackground,
@@ -49,13 +49,13 @@ evidence:
     beq after IsScreenFadeActive returns. Then ldrb r5+3 is compared with 4 to choose between the two
     updates.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: Result 4 branches to loc_812DDB0, which calls submenu_setState1cAndRunScript_812ED58 and joins
     the battle_restoreMapBackground, r5+3 = 4, SetScreenFade(8, 0x10) path. Result 1 returns.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812DD2C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
@@ -63,18 +63,18 @@ evidence:
   detail: Bit 0x10 clear copies r5+0x26 and r5+0x2A to record +8 and +0xA. Bit 8 set with eStruct200BC30_getJumpOffset00
     returning 0 calls chatbox_runScript41AndSetState30_812F000(8).
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The two-record check has no effect on the outcome. Every failure and the full pass (r3 is shifted
     down to 0) end at loc_812DDB6, the IsScreenFadeActive test.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The existing summary is cut off in the context, so only its visible part was checked.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 open_questions:
 - What r5+3, r5+0x26 and r5+0x2A stand for, and what the handler's result bits mean, are not shown.
 sources:

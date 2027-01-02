@@ -41,7 +41,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-120932);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c sub_809F5B0
 - method: difftest
   date: '2026-10-12'
@@ -75,7 +75,7 @@ evidence:
   detail: npc_nonCutsceneMovementInit_809E704 and npc_nonCutsceneMovementUpdate_809E7D8 both call it while an NPC
     walks, so it refreshes the NPC's collision area after each step.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809F5B0|npc_rebuildInteractionArea_809F5B0' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/npc.s'
@@ -84,7 +84,7 @@ evidence:
   detail: It checks the disable-collision flag, computes the NPC center from the next position plus signed center
     offsets, calls createOWObjectInteractionArea_80037ac, and then zeroes the interaction area pointer.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/npc.c
@@ -106,7 +106,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/npc.c
+readable_c: cport/src/game/overworld/npc.c
 coverage:
 - battle
 - battles1

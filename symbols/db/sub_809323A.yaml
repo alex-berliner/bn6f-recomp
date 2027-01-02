@@ -25,13 +25,13 @@ evidence:
   detail: The routine subtracts start from target on each axis, divides by the step count using BIOS Div (svc 6),
     and stores the quotients at motion+4 and motion+8 before calling sub_80931FA.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its callers include sub_8093074, which passes a tile-to-tile target and a step count of 0xA, so the routine
     is used to set up a stepped movement.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809323A|motion_setupLinearVelocity_809323A' bn6f
     | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/data/dat26.s'
@@ -40,26 +40,26 @@ evidence:
   detail: The assembly subtracts start X from target X, divides by the step count r4 with svc 6, and stores the
     quotient at [r7,#4].
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809323A' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: It does the same for Y and stores the result at [r7,#8], then sets r0 to the step count and calls sub_80931FA.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C setup_linear_motion matches this sequence exactly, including the BIOS Div returning the quotient
     in r0.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller sub_8093074 passes the player's start position and the tile-ahead target position with a step
     count of 10, which fits a linear motion setup.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 open_questions:
 - What sub_809323A does; its entry would settle this label.
 sources:

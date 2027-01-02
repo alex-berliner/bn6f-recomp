@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_tutorials.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_8029D80
 - method: difftest
   date: '2026-10-08'
@@ -54,7 +54,7 @@ evidence:
   detail: Its three callers are a scroll strip update, a chip-select overlay tick, and a battle ending background
     update. All of them deal with background tile block work.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_tutorials.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029D80|bg_redrawTileBlockDefaults_8029D80' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -63,7 +63,7 @@ evidence:
   detail: It only loads the constants 0xF, 4, 3, 0, 7 and 2 into registers and calls call_sub_3005EBA, which is
     described as a pass-through used by many BG tile drawing routines.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_tutorials.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on scn_battles1_virus (first executed at game frame 11280; null deterministic): return:0:
@@ -80,12 +80,12 @@ evidence:
     The callee entry says call_sub_3005EBA passes the registers unchanged to sub_3005EBA and that many BG tile drawing
     routines use it. This is the basis for the bg prefix.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_tutorials.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the six constants, calls call_sub_3005EBA, and pops r4, r5 and pc.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_tutorials.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029D80' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -93,7 +93,7 @@ evidence:
   detail: call_sub_3005EBA passes the registers unchanged to sub_3005EBA. The callers do background tile work, which
     supports the bg prefix, but the meaning of each argument is not shown.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_tutorials.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -167,7 +167,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 364f9d25
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/battle_tutorials.c
 coverage:
 - battle
 - battles1

@@ -33,13 +33,13 @@ evidence:
     bit 0 must be clear. _object_getPanelDataOffset on r7 bytes +0xA and +0xB, Type compared with 7, then
     _object_setPanelType with r2=2 and strb #0x50 to [r7,#0x11].'
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/battle/collision_damage.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly checks element == 2, the 0xC000000 mask on r7+0x30 (must be set) and on r6's self
     type flags (must be clear), r7+0x28 == 0, and r6 FlagsFromCollision bit 0 clear.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/battle/collision_damage.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3007460' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: caller-analysis
@@ -47,7 +47,7 @@ evidence:
   detail: It reads the panel type at r7's +0xA and +0xB position, requires 7, calls _object_setPanelType
     with 2, then stores 0x50 at r7+0x11. battle_processCollisionHit calls it.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/battle/collision_damage.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

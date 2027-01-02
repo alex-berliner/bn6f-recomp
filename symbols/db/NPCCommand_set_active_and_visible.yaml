@@ -19,7 +19,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-231243);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 4' --file leaves_farm_4.c NPCCommand_set_active_and_visible
 - method: difftest
   date: '2026-10-08'

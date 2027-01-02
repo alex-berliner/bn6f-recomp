@@ -33,12 +33,12 @@ evidence:
     with r4 still 1. After and with 0x7F, a nonzero result reaches mov r4,#0 only if halfword +0xC is
     below 8. A zero result reaches it only if that halfword is 0.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r4 starts at 1. Either byte +1 or byte +0 differing from 8 branches to the exit with 1.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DDEC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -46,13 +46,13 @@ evidence:
   detail: The word at +0x48 goes to rfu_getLinkSlotMask and the result is ANDed with 0x7F. A nonzero value
     requires halfword +0xC below 8 to clear r4, and a zero value requires it to be exactly 0.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: rfu_getLinkSlotMask is only marked probable, so reading the masked value as connected link slots
     rests on that status.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

@@ -11,29 +11,29 @@ evidence:
   detail: The sub-command byte is reduced by 16 and compared against 0, 1 and 2. Those cases branch to the give,
     take and set-quantity code, which call GiveChips, TakeChips and pack_setChipQuantity respectively.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The give case reads a 16-bit chip id from bytes 2 and 3, and it substitutes the chatbox parameter when
     the id is 0xFFFF. It also substitutes a parameter when the chip code byte is 0xFF. Quantity comes from byte
     5.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The default path plays the sound effect, calls sub_811FFC0, advances the script by 2 bytes and returns
     1. The give, take and set cases each advance the script by 6 bytes.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: chatbox_F4_unk calls this function, and the callees' descriptions (GiveChips adds chips to the pack, TakeChips
     removes them, pack_setChipQuantity sets the stock) match the sub-command names in the readable C.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041DF4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_actions.c
 open_questions:
 - What sub_811FFC0 does and why the default case calls it. The meaning of chatbox_F4_unk, the caller, is also not
   yet documented, so the place of this command in the wider script is unclear.

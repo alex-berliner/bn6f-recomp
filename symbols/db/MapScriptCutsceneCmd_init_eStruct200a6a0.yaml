@@ -17,14 +17,14 @@ evidence:
     them as r0, r1 and r2. It then adds 0xD to the cursor in r7. Offsets 1, 5 and 9 with a final advance of 13 bytes
     fit one opcode byte followed by three 32-bit words.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: ReadCutsceneCameraScriptWord is the listed caller, so this command sits in the cutscene camera script
     dispatch. The callee Initialize_eStruct200a6a0 zeroes the 0x50-byte struct at 0x200A6A0 and stores the three
     parameters in it, which matches the name's init and eStruct parts.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_init_eStruct200a6a0' bn6f | grep
     -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
@@ -60,7 +60,7 @@ evidence:
   - when: '1'
     then: out(r0) == 1
     round: 2
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/cutscene_script.c
 open_questions:
 - What the 0x200A6A0 struct controls during the cutscene (camera, actor or event state) is not shown in this context.
   The meaning of the three parameters is also unknown.

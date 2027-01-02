@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c
     battle_copyStateSlotsAndZeroNext_813527C
 - method: difftest
@@ -65,7 +65,7 @@ changes:
   what: rename sub_813527C -> battle_copyStateSlotsAndZeroNext_813527C
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_chips.c
 coverage:
 - battles1
 - battles2
@@ -106,11 +106,11 @@ signature:
   - 'contract (lifter, refined): may read r0 r1 r2; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1 r2'
   - 'r0: captures: 1 calls, ram byte_202A3FC+0x4'
-  - 'r0: readable: copy_then_zero_fill(u32 src) in cport/src/game/asm36.c'
+  - 'r0: readable: copy_then_zero_fill(u32 src) in cport/src/game/menu/folder_edit_chips.c'
   - 'r1: captures: 1 calls, ram unk_202A3E0'
-  - 'r1: readable: copy_then_zero_fill(u32 dst) in cport/src/game/asm36.c'
+  - 'r1: readable: copy_then_zero_fill(u32 dst) in cport/src/game/menu/folder_edit_chips.c'
   - 'r2: captures: 1 calls, int 0x1'
-  - 'r2: readable: copy_then_zero_fill(u32 count) in cport/src/game/asm36.c'
+  - 'r2: readable: copy_then_zero_fill(u32 count) in cport/src/game/menu/folder_edit_chips.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

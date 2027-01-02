@@ -24,20 +24,20 @@ evidence:
   detail: bl sub_81312EC returns &unk_2037780. ldrb r0,[r1,#0xc] reads the byte, then orr r0,r2 with r2
     = 0x80 << 8. The only listed caller is e_linkMatchObjectUpdate.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It calls sub_81312EC, loads a byte at offset 0xC from the returned address, and ORs it with
     0x80 shifted left by 8. The readable C shows the same.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81312D8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: sub_81312EC only returns the address of unk_2037780.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

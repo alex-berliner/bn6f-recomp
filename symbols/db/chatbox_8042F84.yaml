@@ -22,12 +22,12 @@ evidence:
   date: '2026-12-23'
   detail: The whole body is push {lr} followed by pop {pc}. chatbox_FE_numberinput is listed as its only referrer.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is only push {lr} and pop {pc}, and the readable C is an empty no-op.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042F84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: chatbox_FE_numberinput is listed as a referrer. It dispatches number input operations by the chatbox state
     byte.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 open_questions:
 - The context does not show which state or table slot of chatbox_FE_numberinput leads here.
 sources:

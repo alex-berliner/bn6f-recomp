@@ -35,14 +35,14 @@ evidence:
     at +4+2*i, and str writes -1 at +0x1C+4*i. The only listed caller is sub_802AD84, a battle step that
     removes slot objects.'
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The last halfword entry is split so that the high byte is a byte offset into SpritePointersList
     and the low byte is a word index in that table. The function returns early if the count is 0 or the
     pointer is not negative.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002ADE' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/sprite.s'
 - method: caller-analysis
@@ -51,7 +51,7 @@ evidence:
     byte, and stores 0x7FFF at +4+2*i and 0xFFFFFFFF at +0x1C+4*i. The code does not show what the subtracted
     amount measures.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
 open_questions:
 - The code does not show what bit 31 of a sprite pointer marks, or what the total at +0x4C measures.
 sources:

@@ -31,13 +31,13 @@ evidence:
     as column | row<<4. GetPositiveSignedRNG modulo the count (`svc 6`) picks one, and `mov r0, #0` covers
     the empty case.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The front direction is negated and added to PanelX. PanelY is used unchanged for the first check,
     and a nonzero result exits with that column and row.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5484' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
   detail: Otherwise rows minus 1 and plus 1 are checked and passing panels are stored as bytes. The remainder
     of the RNG value divided by the count picks one, and an empty list gives r0 = 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The comment in the readable C says a blocked own panel is returned, but a nonzero check result
     means the panel passed the parameter test. The entry's wording agrees with the assembly.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 open_questions:
 - The callers are listed only as references, so which object is passed in r0 and which masks are passed
   in r2 and r3 are not shown.

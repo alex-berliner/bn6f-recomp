@@ -31,12 +31,12 @@ evidence:
     3 is incremented, then `GetPositiveSignedRNG; and #0xf; cmp #8; blt loc_81069A8`, else ai_initAttack.
     At 3 or more it is zeroed and aiAttack_initVarsAndStartAttack_8106C0E is called.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero result from the flag check branches straight to aiAttack_initPanelTargetAttack_8106C34.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106964' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,19 +44,19 @@ evidence:
   detail: TurnCounter below 5 is incremented and leads to aiAttack_setupRandomPanelAttack_8106BB8. Otherwise
     it is cleared and AttackCounter is compared with 3.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Below 3, AttackCounter is incremented and GetPositiveSignedRNG & 0xF below 8 selects the panel-target
     attack, else ai_initAttack. At 3 or more it is cleared and aiAttack_initVarsAndStartAttack_8106C0E
     runs.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: ai_dispatchScriptStep refers to this function as one of its per-enemy script handlers.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 open_questions:
 - Which enemy uses this handler is not shown.
 sources:

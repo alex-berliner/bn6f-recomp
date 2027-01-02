@@ -37,13 +37,13 @@ evidence:
     this halfword also covers AttackElement, so the started mark is cleared. It is called by battle_dispatchHitElementHandler
     through a jump table.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When AttackElement is 0 it stores 4 there, loads a pointer through ScratchVar, writes 2 at offset
     0xB and sets StepTimer to 0xA.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3E7A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,13 +51,13 @@ evidence:
   detail: Otherwise it decrements StepTimer, and when the result is not greater than zero it stores the
     halfword 8 at HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It is referred to by a dispatcher that selects a handler by hit element. The context does not
     show what the linked byte means.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

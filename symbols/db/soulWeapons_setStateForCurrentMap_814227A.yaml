@@ -27,7 +27,7 @@ evidence:
   detail: The routine calls GetSoulWeaponsMapIndex, shifts the returned index left by 2, loads a word from byte_8142294
     at that offset, and stores it at r5+0x10 (dword_2000790).
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814227A' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -36,18 +36,18 @@ evidence:
     listed. The routine does not check for 0xFF, so it reads past the table in that case. This is a detail worth
     noting, not a contradiction.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The table is declared with .byte entries but read with 32-bit loads at a stride of 4. The C treats it
     as u32 entries, which matches the code.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: clearSoulWeaponsMapState conditionally calls sub_814227A, which fits a routine that sets the per-map state.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

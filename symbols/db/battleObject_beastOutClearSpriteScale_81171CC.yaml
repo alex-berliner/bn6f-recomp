@@ -20,7 +20,7 @@ evidence:
   detail: The readable C passes r5 (the object) to clear_sprite_scaling, which calls the sprite routine.
     The assembly confirms the same single call with no other work.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81171CC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -28,7 +28,7 @@ evidence:
   detail: The beast-out attribution depends on battleObject_dispatchBeastOutAction_8117110, which is only
     probable, so that part is not yet confirmed.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 open_questions:
 - Its identical body to sub_8116FD4 suggests both are the same helper reused in two dispatchers. The beast-out
   name is only one possible context.

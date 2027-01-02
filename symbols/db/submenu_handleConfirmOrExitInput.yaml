@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261020-180724);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 112' --file leaves_farm_112.c submenu_handleConfirmOrExitInput
 - method: difftest
   date: '2026-10-20'
@@ -63,7 +63,7 @@ evidence:
     entry and puts it back before returning. preserves.py now reports nothing for it; tools/abi/leftovers.py --deep
     --check still passes on the file.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: python3 tools/abi/preserves.py --function submenu_handleConfirmOrExitInput
 - method: difftest
   date: '2026-12-06'
@@ -91,7 +91,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 487cf9c6
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_menu.c
 coverage:
 - beastsp
 open_questions:

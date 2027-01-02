@@ -49,7 +49,7 @@ evidence:
     chatbox_8040818 and reqBBS_813E834, writes 0x14 to r5+0, 6 to r5+8 and 0xF7, 4, 0x40 to Unk2009740 +0, +4, +6,
     and calls reqBBS_813E534 and reqBBS_813E890.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'Byte +6 of Unk2009740 gets +8 while below 0x40, byte +4 gets that value >> 4, and byte +9 of Unk200f3a0
@@ -59,13 +59,13 @@ evidence:
     reqBBS_813E834, writes 0x14 to [r5] and 6 to [r5+8], sets Unk2009740 bytes +0, +4 and +6 to 0xF7, 4 and 0x40,
     and calls reqBBS_813E534 and reqBBS_813E890.'
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Byte +6 of the Unk2009740 block grows by 8 while below 0x40, and its value shifted right by 4 goes to
     byte +4.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E2AC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
@@ -73,13 +73,13 @@ evidence:
   detail: On the flag path, the request at PagePos plus CursorPos has its event flag tested and cleared. Then chatbox_8040818
     and reqBBS_813E834 run and 0x14 is stored to the state byte at r5.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The flag path ends with reqBBS_813E534 and reqBBS_813E890. The other path calls reqBBS_813E534 and reqBBS_813ED40.
     Both set r0 to 0.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

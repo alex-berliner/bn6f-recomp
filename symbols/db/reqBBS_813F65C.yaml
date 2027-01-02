@@ -23,27 +23,27 @@ evidence:
     and clears that flag when it is set. It then calls chatbox_8040818, which is the only other step before the
     text script call.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: After the flag step it calls reqBBS_8140868 and picks script index 2 when the result is nonzero, otherwise
     0x11. It passes the reqBBS_eTextScript archive and the reqBBS_textualShades tiles to chatbox_reqBBS_80404C0,
     then writes 0x40 to the state byte at +0. The tail calls reqBBS_813F8F0 and two more helpers.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Before the bit test, it advances the animation byte at +6 of the toolkit block by 8 while the value is
     below 0x40. When it does, it also writes 0x1b to byte +9 of the second toolkit block. The text describes the
     chatbox state, so this is most likely the opening animation of the chatbox.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: reqBBS_subsystemCotnrol refers to this function, and the three sibling handlers 813F80C, 813F8B0 use the
     same toolkit and entry layout, so this is probably one of several per-state BBS handlers.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813F65C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: runtime
@@ -84,7 +84,7 @@ evidence:
   - when: '1'
     then: arg(chatbox_mask_eFlags2009F38, 0) == 8
     round: 2
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - What chatbox flag bit 8 means and what reqBBS_8140868 checks. The meaning of 0x1b and of the 0x11 and 2 script
   indices is unknown. The clear path writes back the same byte (add 0), which may be a leftover. The code after

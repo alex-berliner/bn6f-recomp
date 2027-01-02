@@ -26,7 +26,7 @@ evidence:
     If r3 is nonzero, both r7 and r6 are negated. r2 and r3 are restored by the pop. A zero r7 branches straight
     to loc_803109C.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The loop at loc_8031092 subtracts r7 from r6 and counts in r2 while r6 >= r7. r3 is inverted once for
@@ -34,7 +34,7 @@ evidence:
     to r2 when r6 >= r7. With divisor 1 this compares remainder 0 with 0 and adds 1. A zero divisor branches straight
     here.'
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'The loop at loc_8031092 does sub r6, r6, r7 and add r2, #1 while r6 >= r7. Then lsr r7, r7, #1, cmp r6,
@@ -42,7 +42,7 @@ evidence:
     each negative operand. If r3 is not 0, both r7 and r6 are negated. r2 and r3 are pushed and popped. cmp r7,
     #0 / beq loc_803109C skips the sign handling and the loop. r7 stays 0, so r2 becomes 1 only when r6 >= 0.'
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; no referrer

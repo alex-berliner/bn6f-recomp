@@ -21,20 +21,20 @@ evidence:
     Y, element and the damage disabler into the new object, then copies the alliance and direction flip from the
     template in r5.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/shot_hits.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Splits the color argument in r7 into four bytes and writes them to the extra vars at offsets 0, 4, 8 and
     0xC, then zeroes the slot at 0x10. The color is therefore stored as per-object visual data.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/shot_hits.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Nine callers include landing and attack routines, a timed spawner, and two collision region spawners (object_spawnDimmingCollisionRegion
     and object_spawnCollisionRegionByParam3). Those callers spawn collision regions on panels, so the name matches
     how the game uses it.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/shot_hits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_spawnCollisionRegion' bn6f | grep -v '// symdb:'
   result: '119 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
 - method: runtime
@@ -74,7 +74,7 @@ evidence:
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).ExtraWord70) == 0
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/shot_hits.c
 open_questions:
 - The code does not show a collision data block being created. The collision role rests on the caller descriptions,
   and the meaning of the color bytes in the extra vars is not described in the context.

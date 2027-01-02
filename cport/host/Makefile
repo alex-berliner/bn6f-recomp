@@ -11,7 +11,7 @@ CFLAGS  := -O1 -g0 -DTARGET_FLAT -DDIFFTEST -I../include -I. -fno-strict-aliasin
 HOOKS   := -fsanitize=kernel-address -fasan-shadow-offset=0 --param asan-instrumentation-with-call-threshold=0 \
            --param asan-stack=0 --param asan-globals=0
 LIFTED  := $(wildcard ../src/lifted/*.c)
-SRCS    := $(LIFTED) $(wildcard ../src/game/*.c) ../src/runtime/cpu.c ../src/runtime/swi.c \
+SRCS    := $(LIFTED) $(sort $(shell find ../src/game -name "*.c")) ../src/runtime/cpu.c ../src/runtime/swi.c \
            ../src/runtime/reloc.c memmap.c difftest.c difftest_gen.c
 OBJS    := $(patsubst ../%.c,$(BUILD)/%.o,$(filter ../%,$(SRCS))) $(BUILD)/host/memmap.o $(BUILD)/host/difftest.o $(BUILD)/host/difftest_gen.o
 # Each object's real header dependencies ($(BUILD)/**/*.d), so a changed header

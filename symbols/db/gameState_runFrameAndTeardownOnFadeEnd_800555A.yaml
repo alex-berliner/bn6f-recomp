@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_1.c, installed by recomp 838ee991c; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/game_state.c
   reproduce: git log -1 --format=%h -S'Next sub_800555A(' -- cport/src/game
   result: 838ee991c
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: cbGameState_80050EC is the top-level game-state tick that runs the active subsystem handler,
     so this function is one of those per-state handlers.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/game_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800555A|gameState_runFrameAndTeardownOnFadeEnd_800555A'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -31,8 +31,8 @@ evidence:
     of type 0x21, resets graphics and the work area, clears state, re-randomizes pointers, and writes
     0x24 to the main jumptable index, which is a state change.
   refs:
-  - cport/src/game/asm00_1.c
-readable_c: cport/src/game/asm00_1.c
+  - cport/src/game/overworld/game_state.c
+readable_c: cport/src/game/overworld/game_state.c
 open_questions:
 - The exact game state that the 0x24 index leads to is not shown in the context, and the teardown calls
   are only partly named.

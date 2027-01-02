@@ -50,19 +50,19 @@ evidence:
     and PanelY, and sets the step timer to 4. Otherwise it decrements the timer and writes 0xC to HitElement when
     the timer expires.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: assembly-reading
   date: '2026-12-16'
   detail: The first-call branch calls object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels,
     then clears flag 0x40 and sets the currently-moving flag, so it begins a move to a new panel.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-16'
   detail: sub_8105970 is described as running the attack step handler selected by the hit element, so this routine
     is one of the attack step handlers in that dispatch.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105A2C|aiAttack_startMoveAndArmHitTimer_8105A2C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'

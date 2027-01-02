@@ -47,14 +47,14 @@ evidence:
     to reqBBS_static_813EC6C and the direction path. ldrh r0, [r7,#4] is tested against 0x3C0, then mov
     r1, #8, r2=0, r3=0, bl menu_adjustCursorOrValue_811F7F8 and strb r7, [r5,#0xb].'
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The pressed halfword is tested with 2 (B) for the close call. After the check that [r5+0x1E]
     is nonzero, it is tested with 1 (A) for reqBBS_static_813EC6C. The C comment has the A and B labels
     swapped.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_static_813EC10' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
@@ -62,7 +62,7 @@ evidence:
   detail: The halfword at joypad+4 is masked with 0x3C0, which covers Up, Down, R and L. The code then
     calls the adjuster and does strb r7, [r5,#0xb].
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

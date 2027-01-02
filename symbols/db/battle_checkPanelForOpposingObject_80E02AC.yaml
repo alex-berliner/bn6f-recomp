@@ -25,13 +25,13 @@ evidence:
     and Alliance eor 1. A zero result returns 0. object_getFlag runs with r5 set to the found object.
     `tst r0, #6` returns 0 if either bit is set, else 1.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The panel flags are tested against 0x05800000 or 0x0A800000, chosen by the caller's alliance.
     No common bit returns 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E02AC' bn6f | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The lookup uses the panel coordinates and alliance XOR 1. A missing object, or any bit of mask
     6 in its flag word, returns 0, and otherwise the result is 1.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 open_questions:
 - The context does not show what the panel mask bits or the object flag bits 0x2 and 0x4 mean.
 sources:

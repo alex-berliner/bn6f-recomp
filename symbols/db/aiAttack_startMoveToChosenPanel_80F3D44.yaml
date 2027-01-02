@@ -32,13 +32,13 @@ evidence:
     and StepTimer. It then calls aiAttack_advanceMoveAndArrive_80F3DC0 and object_setFlag1 with OBJECT_FLAGS_CANNOT_SLIDE,
     and stores 4 to HitElement. The fail path stores 8.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A zero result from object_canMove, or R0 = 0 from the callback in PanelChooseCallback, branches
     to loc_80F3D92, which stores 8 at HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3D44' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
     AiDifficultyTier, and stores XVelocity, YVelocity and StepTimer. It then runs the move tick, sets
     OBJECT_FLAGS_CANNOT_SLIDE and stores 4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller dispatches on the HitElement byte, so 4 and 8 act as the next step of the attack.
     The result of object_reservePanel is not checked.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 open_questions:
 - Which panels the callback picks, and what the two alliance table words select, is not shown.
 sources:

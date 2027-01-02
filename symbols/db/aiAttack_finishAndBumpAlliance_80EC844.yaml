@@ -32,7 +32,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-095723);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 6' --file
     inbox_farm_old_6.c sub_80EC844
 - method: difftest
@@ -67,14 +67,14 @@ evidence:
     to battleObject_applyHPAndHandleSpecial_800E2FC, then adds 5 to the alliance byte with saturation
     via tableAddSaturatedByte_800AB46.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It ends by calling object_exitAttackState, so it is the closing step of an attack rather than
     a mid-attack state. Its callees show HP application and a saturating counter, which fits an attack
     finishing with a bonus.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC844|aiAttack_finishAndBumpAlliance_80EC844'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -99,7 +99,7 @@ changes:
   what: rename sub_80EC844 -> aiAttack_finishAndBumpAlliance_80EC844
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
 coverage:
 - battles2
 - battlesweep

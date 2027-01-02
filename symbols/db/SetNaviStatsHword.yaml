@@ -20,13 +20,13 @@ evidence:
   detail: 'cmp r0, #0 / beq skips mov r0, #1, so any nonzero r0 becomes 1. r0 is multiplied by oNaviStats_Size and
     added to [r10+oToolkit_NaviStatsPtr], then strh r2, [r3,r1] stores the value.'
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_stats.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'cmp r0, #0 / beq / mov r0, #1 reduces r0 to 0 or 1, and mul by oNaviStats_Size turns it into the entry
     offset. ldr r3, [r3,#oToolkit_NaviStatsPtr], then add r3, r3, r0 and strh r2, [r3,r1] do the halfword store.'
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_stats.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

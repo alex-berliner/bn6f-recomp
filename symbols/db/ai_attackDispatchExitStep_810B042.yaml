@@ -26,13 +26,13 @@ evidence:
     The byte is not scaled. off_810B054 holds a single word, ai_attackStepExitOnScratch+1. push {r6,lr}
     and pop {r6,pc} wrap the call.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads the byte at oAIAttackVars_HitElement, uses it unscaled to load from off_810B054,
     and calls that address with push and pop of r6 around it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B042' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: off_810B054 holds one word, ai_attackStepExitOnScratch+1. genericAI_exitAttackStateOnStepTimer
     refers to this dispatcher.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

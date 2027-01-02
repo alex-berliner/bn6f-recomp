@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_80C0A0E
 - method: difftest
@@ -53,7 +53,7 @@ evidence:
   date: '2026-12-09'
   detail: sub_80C0912 is the battle-object phase dispatcher that tail-calls this phase handler from its jump table.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0A0E|battleObject_runSpawnEffectDelay_80C0A0E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -63,13 +63,13 @@ evidence:
     and calls spawn_t1_0x0_EffectObject with effect id 0x26. It then sets the visible flag and marks the phase initialized.
     Later passes count the timer down and, at zero, set CurAction to 8 and clear the phase.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: spawn_t1_0x0_EffectObject is the spawner called on the first pass, which fits a one-time effect that runs
     before the object moves on.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31.c
@@ -91,7 +91,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/roll_chip.c
 coverage:
 - story9
 open_questions:

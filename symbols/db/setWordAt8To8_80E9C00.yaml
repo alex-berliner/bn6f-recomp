@@ -24,13 +24,13 @@ evidence:
   detail: 'The whole body is mov r1, #8; str r1, [r0,#8]; mov pc, lr. No callers or referrers are listed.
     The C comment says symbols/coverage-exclude.tsv marks it unused.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The whole body is mov r1, #8, then str r1, [r0,#8], then mov pc, lr. The C does the same with
     ST32(r0 + 8, r1).'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9C00' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The context lists no callers or callees, and the C comment says coverage-exclude.tsv marks it
     unused. Nothing shows what structure r0 points to.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

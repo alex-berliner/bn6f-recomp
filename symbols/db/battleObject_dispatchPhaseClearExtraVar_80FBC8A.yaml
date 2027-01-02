@@ -28,7 +28,7 @@ evidence:
   detail: The assembly calls battleObject_dispatchPhaseByPaused_80170C4 first, then loads CurAnim from r5 and compares
     it with 2. If equal, it loads ExtraVars+4 and, if nonzero, stores 0 there and returns 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBC8A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: 'The readable C matches the assembly: it returns phase.r1 on the other paths and 0 only after clearing
     the word. The callee is a phase dispatcher, which fits the name''s ''dispatchPhase'' part.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

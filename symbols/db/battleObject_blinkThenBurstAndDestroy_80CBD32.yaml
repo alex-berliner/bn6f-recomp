@@ -33,13 +33,13 @@ evidence:
     sound 0x10F. loc_80CBDC2 calls battle_dispatchDestroyEvents_802EF5C, clearEntryOfBattleStateBattleObjectList_800F656
     and object_clearCollisionRegion, then stores CUR_STATE_DESTROY.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_panel.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Bit 2 of Timer selects 0 or 0x12 from byte_80CBDE4 for sprite_setColorShader. Timer is then decremented
     and the function returns while it is nonzero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_panel.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CBD32' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
   detail: With Param1 equal to 0, the panel's Alliance is XORed with 1 and stored in the object, then a collision
     region, sub_80E2FE8 and the camera shake follow. The other path spawns a collision region and panel effects.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_panel.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Both paths reach loc_80CBDC2, which clears the list entry and collision region and writes CUR_STATE_DESTROY
     to the state word.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_panel.c
 open_questions:
 - Which attack or obstacle this is in game terms, and what the values passed to sub_80E2FE8 select.
 sources:

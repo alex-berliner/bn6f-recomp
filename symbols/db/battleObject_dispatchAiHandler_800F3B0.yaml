@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/actor_dispatch.c
   reproduce: git log -1 --format=%h -S'Next sub_800F3B0(' -- cport/src/game
   result: 99d6513c1
 - method: assembly-reading
@@ -20,17 +20,17 @@ evidence:
     tail-calls indexByActorTypeAndAIIdxThenDispatch_800F420 with it, so it is a thin wrapper around the
     table lookup and call.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/actor_dispatch.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_objectStatePendingCommit and battle_recoverToPanelPhase are both battle object phase
     handlers that call this function to run the object's AI, which fits a dispatch-to-AI-handler role.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/actor_dispatch.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800F3B0|battleObject_dispatchAiHandler_800F3B0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/actor_dispatch.c
 open_questions:
 - The exact contents of the three handler tables and what each actor type means are not shown in this
   context.

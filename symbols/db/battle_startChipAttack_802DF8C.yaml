@@ -28,13 +28,13 @@ evidence:
     +0xA, +2, +0xC, +3, +5, and +0 and +4 are zeroed. Ends with object_setAttack0(record byte +0xB) and
     dispatch_801DACC(0x40), then returns. It has no counter calls, unlike sub_802DF34.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly stores the chip ID, r1, r2 and the record fields into the block and clears +0 and
     +4. It passes record byte +0xB to object_setAttack0 and 0x40 to dispatch_801DACC.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802DF8C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: It returns right after the dispatch call, with no counter or table updates. No callers are known,
     and the C comment marks the code unused.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6b; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/spoutman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80C92CC(' -- cport/src/game
   result: ea6a29c6b
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     the damage counter disabler and AllianceAndDirectionFlip from the related object, sets RelatedObject1Ptr,
     and sets flag bit 0x10.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/spoutman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Both callers, battle_aiAttackStep_80F16E0 and battle_aiAttackFormationTick_80F7FC2, are AI attack
     step and formation routines, so the spawned child is probably an attack piece of the AI attack.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/spoutman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C92CC|battleObject_spawnType29Child_80C92CC'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/spoutman_attacks.c
 open_questions:
 - What the type 0x29 object does in game is not known from this context.
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2027-01-02): ''copying

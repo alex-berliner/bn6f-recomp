@@ -33,7 +33,7 @@ evidence:
   detail: The first-frame branch (AttackElement equal to zero) stores 4 into AttackElement, 0x12 into CurAnim, 0xC0000
     into ZVelocity, and 10 into StepTimer, then returns.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF42E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,13 +41,13 @@ evidence:
   detail: Later frames add ZVelocity to Z, decrement StepTimer, and return while the timer is positive. When it
     reaches zero, the branch on AttackStepIndex chooses hit element 0x20 or 0x1C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C names animation 0x12 as CUR_ANIM_PANEL_MOVE, which is a plausible jump animation but is not confirmed
     by the context. The caller sub_80FF248 dispatches on the hit element, consistent with the landing step selection.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

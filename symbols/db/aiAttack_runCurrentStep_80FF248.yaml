@@ -36,13 +36,13 @@ evidence:
     unscaled as a byte offset. push {r7,lr} and pop {r7,pc} keep r7 across the handler call. The table holds 10
     code addresses, including charge, burrow, dive and windup steps.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly does ldrb r0 from r7 at oAIAttackVars_HitElement, then ldr r1 from [off_80FF25C + r0], then
     bx r1 with lr set. r7 is pushed and popped around the call.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF248' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,7 +50,7 @@ evidence:
   detail: The table holds 10 Thumb handlers, and the described ones are AI attack steps. The only listed referrer,
     battle_highlightTargetColumns, is marked as a reference and does not show a direct call.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -28,13 +28,13 @@ evidence:
   detail: 'bl reqBBS_addRequest_813F9A0, then add r4, #4, then pop {pc}. r0 is not changed before the call. The
     callee is known to set event flags for the request and append its slot number to the matching 64-slot block.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The assembly does bl reqBBS_addRequest_813F9A0 with no register setup before it, then add r4, #4 and
     returns.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041238' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The callee, with status probable, registers one BBS request. Description only refers to this routine,
     so the context does not show what r4 points to.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
 open_questions:
 - What r4 points to is not shown. The only referrer is an undescribed table or entry named Description.
 sources:

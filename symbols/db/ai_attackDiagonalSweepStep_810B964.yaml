@@ -36,13 +36,13 @@ evidence:
     StepTimer. At 0 it copies AttackDuration into StepTimer, calls battle_setAnimFromAttackBoost, ai_attackFreeAuxObjects
     and object_clearFlag(0x40), and writes 0xc to HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/killer_eye_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: With AttackElement at 0, StepTimer counts down, then ai_attackDiagonalPanelSweep is called and
     sound 0x9B+0xFF is played. StepTimer is set to 0x78 and the phase to 1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/killer_eye_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B964' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,7 +50,7 @@ evidence:
   detail: The second stage starts counting in the same call as the sweep. At zero it copies AttackDuration
     to StepTimer, sets the animation, frees aux objects, clears flag 0x40 and writes 0xC to HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/killer_eye_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

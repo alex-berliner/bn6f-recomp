@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_812674C
 - method: difftest
@@ -57,7 +57,7 @@ evidence:
   detail: battle_drawIntroScene calls this routine each frame while it blits the progressive intro tile graphic,
     so the routine belongs to the battle intro draw path.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812674C|battle_queueIntroRevealOamEntries_812674C'
     bn6f | grep -v '// symdb:'
   result: '12 lines in 1 files: bn6f/asm/asm33.s'
@@ -67,13 +67,13 @@ evidence:
     attribute, then compares a lookup value against the limit at +0xE to decide whether to queue the right-part
     entry at x=0xE2.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Each queue step goes through battle_queueAnimatedOamEntry, which queues one animated sprite OAM entry,
     so the routine only builds the entry list.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -95,7 +95,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/library_menu.c
 coverage:
 - maps
 - story2

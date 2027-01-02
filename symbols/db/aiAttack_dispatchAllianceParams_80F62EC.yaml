@@ -27,7 +27,7 @@ evidence:
   detail: The assembly reads Alliance, shifts it left by one to index two-byte entries at dword_80F630C, and loads
     the two bytes into r0 and r1. Those are passed as the first two arguments to sub_80D16D6.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F62EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,13 +35,13 @@ evidence:
   detail: It loads AIAttackVars InitFlag into r2, AiDifficultyTier into r4 and AiAttackParam into r6 before the
     call. r3 is not set here, so it is passed through from the caller, as the C wrapper shows.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The C comment that the table values are panel column and row is an inference from the table value 0x01060101.
     The assembly only shows two bytes per alliance.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

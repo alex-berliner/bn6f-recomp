@@ -27,7 +27,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (8 attempt(s), run convert-20261011-013710);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 3' --file inbox_farm_old_3.c
     sprite_clearSlot_8002BCC
 - method: difftest
@@ -73,7 +73,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/sprite.c
+readable_c: cport/src/game/engine/sprite.c
 coverage:
 - story9
 open_questions:

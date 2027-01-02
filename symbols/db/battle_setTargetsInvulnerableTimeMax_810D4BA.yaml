@@ -31,7 +31,7 @@ evidence:
   detail: It passes a 0x20 byte stack buffer to the search and skips everything when the returned count
     is zero.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D4BA' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: Otherwise it stores 1 to AiAttackParam, then loops over the list, loading each pointer into
     r5 and calling object_setInvulnerableTime with 0xFFFF.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 open_questions:
 - The name range argument is not set in this function. The context does not show what the value 1 in AiAttackParam
   is used for.

@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tenguman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80CCFAC(' -- cport/src/game
   result: 6acee8792
 - method: caller-analysis
@@ -22,7 +22,7 @@ evidence:
   detail: ai_spawnStrikePanelPattern places boss attack strikes on panels, and this function is its only listed
     caller, so it is the per-panel spawn step for those strikes.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tenguman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCFAC|ai_spawnStrikeAttackChild_80CCFAC' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -31,7 +31,7 @@ evidence:
   detail: It calls object_spawnType3 with fixed type 0x47, stores panel X, panel Y, element and the parent pointer
     into the new object, copies the parent's alliance and direction flip, and sets flag 0x10 on the child.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tenguman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -57,7 +57,7 @@ evidence:
     then: after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip and
       after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/tenguman_attacks.c
 open_questions:
 - The exact meaning of object type 0x47 and of the damage word stored in the child is not in the context.
 sources:

@@ -10,12 +10,12 @@ evidence:
   detail: It reads the map number from the game state, multiplies it by 4, and loads a spawn-list pointer from the
     table off_8069218. It then calls SpawnObjectsFromList with that pointer in r0 and r5 unchanged.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: JudgeTreeComp_EnterMapGroup calls it during map entry, which fits a step that places the map's objects.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'JudgeTreeComp_SpawnMapObjectsForMap' bn6f | grep -v '//
     symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/JudgeTreeComp/loader.s'
@@ -24,8 +24,8 @@ evidence:
   detail: The only callee, SpawnObjectsFromList, spawns each object from a list of spawn records, so the purpose
     of this function is the same as its name.
   refs:
-  - cport/src/game/loader.c
-readable_c: cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The contents of the spawn lists and which object types appear on each Judge Tree map are not shown in this context.
 sources:

@@ -25,7 +25,7 @@ evidence:
     argument in r0 is nonzero, multiplies it by a speed word, and stores the result to XVelocity. This
     matches the velocity part of the summary.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106774' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -33,20 +33,20 @@ evidence:
   detail: The speed word is read from byte_81067B8 indexed by AiDifficultyTier shifted left by 2, so the
     difficulty tier selects the speed. This supports the 'AI difficulty tier' wording.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The target column is read from dword_81067CC using Alliance*2 plus the reverse flag. The absolute
     difference from PanelX is the distance, and the step timer is (distance * 0x280000) divided by the
     speed through BIOS Div (svc 6), then stored to StepTimer.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller ai_attackSlideUpdate is a per-frame update for a sliding enemy attack, which fits
     the 'slide' name.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 open_questions:
 - The exact meaning of the target panel table and the svc 6 division result is not fully clear from this
   context.

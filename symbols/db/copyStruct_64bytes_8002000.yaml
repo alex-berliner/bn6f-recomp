@@ -14,7 +14,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (5 attempt(s), run convert-20261011-000854);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 47' --file inbox_farm_47.c copyStruct_64bytes_8002000
 - method: difftest
   date: '2026-10-11'
@@ -59,7 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/engine/graphics_animations.c
 coverage:
 - fuzz
 - maps
@@ -96,9 +96,9 @@ signature:
   - 'contract (lifter, refined): may read r4 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r4 r5'
   - 'r4: captures: 30 calls, rom dword_850D034, dword_850D034+0x40, dword_850D034+0x80, dword_850D034+0xc0'
-  - 'r4: readable: copy_64_bytes(u32 src) in cport/src/game/asm00_0.c'
+  - 'r4: readable: copy_64_bytes(u32 src) in cport/src/game/engine/graphics_animations.c'
   - 'r5: captures: 30 calls, ram unk_200DF40, unk_200DF40+0x40, unk_200DF40+0x80, unk_200DF40+0xc0 (stride 0x40)'
-  - 'r5: readable: copy_64_bytes(u32 dst) in cport/src/game/asm00_0.c'
+  - 'r5: readable: copy_64_bytes(u32 dst) in cport/src/game/engine/graphics_animations.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

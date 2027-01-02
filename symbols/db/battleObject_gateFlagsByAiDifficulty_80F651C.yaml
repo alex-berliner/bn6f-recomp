@@ -23,7 +23,7 @@ evidence:
   detail: The assembly loads the collision data pointer, then reads a halfword at offset 0x80. If it is
     zero, the function returns at once. This is the collision value the summary refers to.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F651C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,26 +31,26 @@ evidence:
   detail: For a non-zero value, the code calls object_clearFlag2 with 0x100, then battle_getAiDifficultyTier_800FE36,
     then indexes off_80F6550 by tier * 4 to get a threshold.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: A signed compare (cmp / bge) against the threshold picks the branch. Below the threshold it
     calls sub_800EABA. Otherwise it calls object_setFlag2 with r0 = 4. This is the 'sets or clears' behaviour
     the summary describes.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: All four entries of the threshold table are 0x28, so the difficulty tier does not change the
     result with the current data. The name still fits the code's structure.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The only caller in the context is battleObject_runTableDrivenAiTick_80F2354, which is probable.
     It is consistent with a gate run each AI tick.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 open_questions:
 - The meaning of the collision halfword at offset 0x80 and the threshold table values are not known from
   this context.

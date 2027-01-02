@@ -18,7 +18,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/pet_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c
     sprite_repackAndQueueTiles_811F5DC
 - method: difftest
@@ -61,7 +61,7 @@ changes:
   what: rename sub_811F5DC -> sprite_repackAndQueueTiles_811F5DC
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/menu/pet_menu.c
 coverage:
 - battles1
 - battles2
@@ -112,13 +112,13 @@ signature:
   - 'contract (lifter, refined): may read r0 r1 r2 r3; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1 r2 r3'
   - 'r0: captures: 40 calls, ram unk_200BEA0, unk_200C0E0, unk_200C2A0, byte_200C620'
-  - 'r0: readable: transfer_tiles(u32 src) in cport/src/game/asm32_811CAEC.c'
+  - 'r0: readable: transfer_tiles(u32 src) in cport/src/game/menu/pet_menu.c'
   - 'r1: captures: 40 calls, ram byte_200C920, byte_200CC20, byte_200CF20, byte_200D220'
-  - 'r1: readable: transfer_tiles(u32 dst) in cport/src/game/asm32_811CAEC.c'
+  - 'r1: readable: transfer_tiles(u32 dst) in cport/src/game/menu/pet_menu.c'
   - 'r2: captures: 40 calls, vram 0x6015000, 0x6015240, 0x6015400, 0x6015780'
-  - 'r2: readable: transfer_tiles(u32 width) in cport/src/game/asm32_811CAEC.c'
+  - 'r2: readable: transfer_tiles(u32 width) in cport/src/game/menu/pet_menu.c'
   - 'r3: captures: 40 calls, int 0x6, 0x7, 0x9, 0xc'
-  - 'r3: readable: transfer_tiles(u32 height) in cport/src/game/asm32_811CAEC.c'
+  - 'r3: readable: transfer_tiles(u32 height) in cport/src/game/menu/pet_menu.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

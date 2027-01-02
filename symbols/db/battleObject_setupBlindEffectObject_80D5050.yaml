@@ -28,7 +28,7 @@ evidence:
     then calls sprite_load, sprite_noShadow, sprite_setAnimation, sprite_loadAnimationData and sprite_setPalette.
     This matches the sprite and placement steps in the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5050' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,14 +38,14 @@ evidence:
     state field. On failure it calls battle_clearExtraSelfRef and object_freeMemory. This matches the
     summary's update-or-free branch.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The word "blind" does not come from this code. It comes from the caller t3_0x7e_80D5028, which
     is described as drawing the blind effect. The name is supported by that caller description, not by
     the body alone.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
 open_questions:
 - The blind effect link comes only from the caller description. The exact sprite index 0x4e and the meaning
   of the collision hit effect value 0xff are not confirmed.

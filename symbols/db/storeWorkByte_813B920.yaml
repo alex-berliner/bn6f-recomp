@@ -18,7 +18,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-154316);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 101' --file leaves_farm_101.c
     sub_813B920
 - method: difftest
@@ -60,7 +60,7 @@ changes:
   what: rename sub_813B920 -> storeWorkByte_813B920
   where: bn6f 211139a1
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm37_0.c
+readable_c: cport/src/game/menu/navicust_board.c
 coverage:
 - beastsp
 open_questions:

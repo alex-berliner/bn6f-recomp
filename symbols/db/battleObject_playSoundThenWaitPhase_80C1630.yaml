@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
   reproduce: git log -1 --format=%h -S'Next sub_80C1630(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -23,13 +23,13 @@ evidence:
     frames decrement the timer, and when it reaches zero it stores animation 5, plays sound 0x143 and sets the phase
     to 4.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only listed caller, sub_80C1610, is a phase handler that passes the battle object in r5, so this function
     is one step of a per-object phase sequence.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1630|battleObject_playSoundThenWaitPhase_80C1630'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -64,7 +64,7 @@ evidence:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
     then: unchanged(BattleObject(r5).CurAnim)
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/summon_black.c
 open_questions:
 - The game event that triggers this sequence is not shown, so the name only describes the mechanics.
 sources:

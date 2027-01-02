@@ -10,17 +10,17 @@ evidence:
   detail: It takes the map number in r1, multiplies it by 4 to index a table of five pointers, and passes the chosen
     pointer to LoadGFXAnims. Each list is a set of GFX animation script pointers ended by 0xFFFFFFFF.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee LoadGFXAnims loads every GFX animation script from a terminated array, which matches the per-map
     lists in the table. The only listed referrer is copyTilemapLayerRowsToWindow_8030892, which is a tilemap routine
     and only weakly related.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GreenTown_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/GreenTown/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_real_world.c
 open_questions:
 - The exact animation effects of each script are unknown. The caller that passes the map number is not identified
   beyond the listed referrer.

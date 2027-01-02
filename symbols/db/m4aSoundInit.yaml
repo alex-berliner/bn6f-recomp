@@ -20,7 +20,7 @@ evidence:
   date: '2026-10-08'
   detail: Readable replacement.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: difftest
   date: '2026-10-08'
   detail: 'Host difftest: hand-written version against the lifted original on random inputs.'
@@ -73,7 +73,7 @@ changes:
 - date: '2026-12-23'
   what: moved from cport/src/game/m4a_init.c to cport/src/game/libs.c by tools/layout.py (typed C in the layout's part form; the function's text unchanged)
   tool: tools/layout.py
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/engine/sound_driver.c
 coverage:
 - battle
 - battles1

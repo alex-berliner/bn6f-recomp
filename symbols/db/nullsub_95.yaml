@@ -22,20 +22,20 @@ evidence:
   detail: The only instruction is `mov pc, lr`. The bytes at byte_80C9818 come after that return and are not run
     by this routine. No callers, referrers or callees are listed.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only instruction is mov pc, lr, and the lifted C only returns through LR. The bytes after it, at byte_80C9818,
     are labelled data and not code that this routine runs.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_95' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The context lists no callers, referrers or callees.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; no referrer

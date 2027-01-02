@@ -15,19 +15,19 @@ evidence:
     animation, tile state, coordinate events, camera init, tile decompression, sprite setup, sprite decompression,
     chatbox text, map objects, and finally the cutscene trigger.'
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Every callee is a setup or load step keyed on MapGroup, MapNumber or the player position from the game
     state, so the routine prepares a whole map from GameState.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The cutscene trigger at the end checks whether the map changed on entry, which matches the name EnterMapGroup.
     copyTilemapLayerRowsToWindow_8030892 is listed as a referrer, but its description does not explain the call.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps2_EnterMapGroup' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/Comps2/loader.s'
 - method: runtime
@@ -60,7 +60,7 @@ evidence:
   - when: '1'
     then: calls(decompAndCopyMapTiles_8030472) == 1
     round: 2
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The exact meaning of the warp data table and the coordinate event sections is not in the context. The link to
   copyTilemapLayerRowsToWindow_8030892 is unexplained.

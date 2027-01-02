@@ -23,13 +23,13 @@ evidence:
     word at eStruct2035280+0x44. dispatch_801DA48 refers to it among its battle scene setup routines.
     sub_801E44C clears the same bit.'
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly builds r0 = 1 << 12 and calls flagSetBits_eStruct2035280_801BEB8, with no other
     work.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E468' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The confirmed callee ORs r0 into eStruct2035280+0x44. dispatch_801DA48 refers to this function
     among its battle scene setup routines.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

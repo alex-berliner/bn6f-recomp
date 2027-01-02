@@ -24,24 +24,24 @@ evidence:
     described as jumping on navi stat byte 0x2C. The C comment says symbols/coverage-exclude.tsv marks it gregar,
     so no Falzar player runs it.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is only mov pc, lr, and the lifted C body is only RETURN(lr).
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_50' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C comment says symbols/coverage-exclude.tsv marks it gregar, so no Falzar player runs it.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: battle_dispatchTransformationAiHandler_8014536 is its only listed referrer.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: only in Gregar-transformation slots of a table

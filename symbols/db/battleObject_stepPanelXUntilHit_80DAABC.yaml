@@ -33,13 +33,13 @@ evidence:
     ORs 0x10 into the child's flags, calls camera_initShakeEffect_80302a8(1, 0x14), clears the collision
     region, sets CurAction = 4 and zeroes the phase halfword.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/corn_fiesta_shots.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: If FlagsFromCollision is zero, it adds XVelocity to PanelX, updates coordinates and collision
     panels, then checks that the panel is valid.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/corn_fiesta_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAABC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,14 +47,14 @@ evidence:
   detail: An invalid panel clears the collision region and sets the state to CUR_STATE_DESTROY. A valid
     panel decrements ExtraVars and returns while the result is above 1.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/corn_fiesta_shots.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero collision flag skips the move and goes straight to the hit path. That path spawns
     the child at the current panel, sets bit 0x10 in its flags, shakes the camera and sets CurAction to
     4 with the phase zeroed.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/corn_fiesta_shots.c
 open_questions:
 - The context does not show what the spawned child is, what CurAction 4 does, or which object uses this
   step.

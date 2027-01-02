@@ -36,7 +36,7 @@ evidence:
   detail: The C and assembly both read a 4-byte step record from byte_80D1774, indexed by alliance times 8 plus
     step times 4. Each alliance has two steps.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D172C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,12 +45,12 @@ evidence:
     it multiplies the step direction by the speed in ExtraVars+4, stores the result in XVelocity and YVelocity,
     and increments ExtraVars.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller battle_slideToTargetPanelTick is a per-frame slide update, which fits the waypoint check.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -31,13 +31,13 @@ evidence:
     in r1. The first table word is written as .word byte_8080C0C, but sub_800FE28 reads it as bytes. Little-endian
     0x08080C0C gives 0x0C, 0x0C, 0x08, 0x08. The next word is 0x1E1E1E1E.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls sub_800FE28 on off_8107FB0 and then on off_8107FB0+4, and returns the first
     result in r0 and the second in r1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107F94' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
   detail: The first table word is written as .word byte_8080C0C, but it is byte data. The value 0x08080C0C
     is stored little endian as 0C 0C 08 08. The second word is 1E 1E 1E 1E.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: ai_initTargetedPanelAttack_81080A6 calls it while setting up an attack. The context does not
     show what the two values are used for.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-003940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/logo_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 56' --file inbox_farm_56.c
     logoScreen_init_803D1FC
 - method: difftest
@@ -63,7 +63,7 @@ changes:
   what: rename sub_803D1FC -> logoScreen_init_803D1FC
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/logo_screen.c
 coverage:
 - battle
 - battles1
@@ -116,7 +116,7 @@ signature:
   - 'contract (lifter, refined): may read r5 r6 r7; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 1 calls, struct eLogoScreenState'
-  - 'r5: readable: logoScreen_init(u32 state) in cport/src/game/asm03_1_1.c'
+  - 'r5: readable: logoScreen_init(u32 state) in cport/src/game/menu/logo_screen.c'
   - 'r6: captures: 1 calls, int 0x0'
   - 'r7: captures: 1 calls, int 0x1'
   - 'model minimax/MiniMax-M3: r5 is the worked-on object; r6 and r7 are declared by the lifter but go unused by

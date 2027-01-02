@@ -36,13 +36,13 @@ evidence:
     with linkState+0xA, and record+0xA with 0x8003. r3 starts at 8 and is halved twice per passing record.
     `mov r0, #8` / `strb r0, [r5,#3]` runs only when r3 reaches 0.'
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: Handler result 4 calls npc_startDialogScript and 1 returns. Bit 0x10 skips the record write
     and bit 8 skips the checks.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F494' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: caller-analysis
@@ -50,7 +50,7 @@ evidence:
   detail: The loop covers two records, comparing +4 with link state +0x1C, +2 with link state +0xA, and
     +0xA with 0x8003. Only when both pass is 8 stored at r5+3.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 open_questions:
 - The context does not show what the handler result values and bits mean, what the two records hold, or
   what step 8 at r5+3 does.

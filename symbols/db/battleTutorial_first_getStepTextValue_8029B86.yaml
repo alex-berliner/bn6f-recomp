@@ -32,13 +32,13 @@ evidence:
     be 0 or 2, then r0 = r0*5+5. Its caller battleTutorial_first_checkTextStep_8029B1C asks a per-step
     checker whether a chatbox script should play.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_tutorials.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly rejects a selector of 0 or above 2, reads the byte at r5+0x47+selector, accepts
     only 0 or 2, and computes selector*5+5. All other paths go to loc_8029BA8, which returns 0.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_tutorials.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029B86' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: The only caller is the confirmed first battle tutorial text trigger, which asks a per-step checker
     whether a chatbox script should play. This supports reading the result as a text step value.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_tutorials.c
 open_questions:
 - The function itself does not show that 10 and 15 are chatbox script numbers, or what the bytes at r5+0x48
   and r5+0x49 record.

@@ -22,12 +22,12 @@ evidence:
   detail: The only instruction is mov pc, lr. The words after it are data, not code that runs. The readable C marks
     it as dead code, unreachable according to symbols/coverage-exclude.tsv.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only instruction is mov pc, lr. The words after it are literal data that it does not run.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_28' bn6f | grep -v '// symdb:'
   result: '15 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: battle_runAllianceHook is listed as referring to it. The context does not show when or whether that reference
     leads to a call.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred

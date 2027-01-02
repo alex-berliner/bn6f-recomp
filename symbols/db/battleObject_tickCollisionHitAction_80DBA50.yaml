@@ -31,7 +31,7 @@ evidence:
     with ldrb from r5 and indexes the table at off_80DBA78, which holds battle_updateSlidingAttackerStep, calls
     that handler, and finishes with object_presentCollisionData. The C follows the same order.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/snowball.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBA50' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: 'The C comment says CurAction is a byte offset into the handler table, and the assembly matches this:
     ldrb loads the offset and ldr reads the handler pointer from the table.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/snowball.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battle_updateSlidingAttackerStep is a confirmed callee in the table, and the caller t3_0xb2_80DB994 is
@@ -47,7 +47,7 @@ evidence:
     The status of battle_updateSlidingAttackerStep is only probable, so the sliding attacker detail rests partly
     on that.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/snowball.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

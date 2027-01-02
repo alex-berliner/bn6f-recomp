@@ -25,13 +25,13 @@ evidence:
   detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; mov lr, pc; bx r1, with r1 starting at off_80ED570.
     The words at off_80ED570 are sub_80ED57C+1, ai_attackStepFire+1 and ai_attackWaitTempObject+1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at HitElement into r0, reads a pointer from off_80ED570 + r0 and calls it
     with bx. The table holds exactly the three handlers named.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED55C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: sub_80ED57C stores 4 in the same field, which selects ai_attackStepFire next. So the field works as a
     step offset here, despite its name.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

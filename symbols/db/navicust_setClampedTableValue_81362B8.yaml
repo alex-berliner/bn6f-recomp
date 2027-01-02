@@ -32,13 +32,13 @@ evidence:
     the table byte. cmp r0,#4 then mov r0,#3 caps the value. cmp r0,r1; blt; else mov r0,r1; sub r0,#1;
     strh r0,[r5,#0x20] stores the result. The only listed caller is navicust_exitScreen.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly indexes byte_81362E0 by [r5+0xF] shifted left by 3 plus [r5+0x2C]. It replaces
     values of 4 or more with 3, then stores either the value or [r5+0x1E] minus 1 with strh to [r5+0x20].
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81362B8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: The only listed caller is navicust_exitScreen, which supports the navicust prefix. The context
     does not show what the table values or these fields stand for.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

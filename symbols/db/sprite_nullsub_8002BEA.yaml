@@ -29,13 +29,13 @@ evidence:
     loads or stores other than the stack save and restore. The words and debug strings after the pop are
     data placed after the return. No instruction in this function reads them.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The only instructions are push {r4-r7,lr} and pop {r4-r7,pc}. What follows is padding and data.
     No callers or referrers were found.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002BEA' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/sprite.s'
 open_questions:

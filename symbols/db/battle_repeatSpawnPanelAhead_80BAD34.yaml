@@ -19,7 +19,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BAD34(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -27,19 +27,19 @@ evidence:
   detail: 'The routine keeps a step counter in Param3 and a 15-frame delay in Timer. Each time the delay runs out
     it calls sub_80BAEDC with Param3, and it stops after five steps (cmp r0, #5).'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: sub_80BAEDC spawns an element panel object (distance + 1) panels ahead of the object, but only if that
     panel is solid. The stepper therefore repeats this spawn five times at a fixed interval.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_stepDispatchPanelPhase dispatches the current phase of a battle object through a jump table, so
     this routine is one phase handler of that table.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/elementman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BAD34|battle_repeatSpawnPanelAhead_80BAD34' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -67,7 +67,7 @@ evidence:
     then: after(BattleObject(r5).Param3) == BattleObject(r5).Param3 + 1 and after(BattleObject(r5).Timer) == 15
       and unchanged(BattleObject(r5).CurAction)
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/elementman_chip.c
 open_questions:
 - The exact attack or move this phase belongs to is not shown in the context.
 sources:

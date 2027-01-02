@@ -27,13 +27,13 @@ evidence:
     to PanelX, PanelY and Element, str r5 to RelatedObject1Ptr, a halfword copy of AllianceAndDirectionFlip,
     and str of r6 and r7.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The entry r0 to r2 and r5 are pushed, then popped into r1 to r3 and r5 after the spawn. They
     are stored to PanelX, PanelY, Element and RelatedObject1Ptr only if the new object is nonzero.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E59C6' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,13 +41,13 @@ evidence:
   detail: The halfword AllianceAndDirectionFlip is copied from r5, r6 is stored to the damage word, and
     r7 is stored as a word at ChipID.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The listed referrer, battle_clearPhaseFlagByte4_802CCAE, has a description that does not show
     how or why this function is used.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 open_questions:
 - The context does not show what object 0x45 is. The one listed referrer, battle_clearPhaseFlagByte4_802CCAE,
   does not show how or whether this function is called.

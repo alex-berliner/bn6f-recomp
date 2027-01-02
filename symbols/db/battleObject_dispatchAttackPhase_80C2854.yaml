@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80C2854(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -18,23 +18,23 @@ evidence:
   detail: It loads CurPhase from the object, indexes a table of four handler addresses with it, and calls
     the handler through a register. This is a standard jump-table dispatch.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: The table entries are the handlers for find forward move panel, wait 3 frames, step back one
     panel, and spawn attack and effect, which together form one attack sequence.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_updateByAction calls this function as part of its per-frame update, and the four callees
     are the phase steps of an attack.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/protoman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2854|battleObject_dispatchAttackPhase_80C2854'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/protoman_chip.c
 open_questions:
 - None significant.
 sources:

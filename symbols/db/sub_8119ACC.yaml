@@ -39,7 +39,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003052);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c sub_8119ACC
 - method: difftest
   date: '2026-10-09'
@@ -73,14 +73,14 @@ evidence:
     0, 4 and 8 jump to buildPetStatusIconSprite_8119AEC, sprite_applyComputedPaletteAndUpdate_8119BD0 and sub_8119BE0.
     It is a tail dispatcher.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callee buildPetStatusIconSprite_8119AEC builds a PET-Navi status icon sprite, and sprite_applyComputedPaletteAndUpdate_8119BD0
     updates a sprite palette. The caller sub_8046450 is a generic per-state entity dispatcher, so this routine selects
     the icon state handler.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/status_and_library_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119ACC|sprite_dispatchPetIconByState_8119ACC' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
@@ -121,7 +121,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/status_and_library_sprites.c
 coverage:
 - story2
 open_questions:

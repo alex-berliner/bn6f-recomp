@@ -26,7 +26,7 @@ evidence:
   detail: The assembly loads the table base, reads ldrb r0 from oAIAttackVars_HitElement, loads the word at table+r0,
     and calls it with blx-style mov lr, pc / bx r1. This is an indirect call selected by the HitElement byte.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED25C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,13 +34,13 @@ evidence:
   detail: The table at off_80ED270 holds exactly two code addresses, ai_attackStepSpawnColumnHit and aiAttack_tickTimerAndExitWhenDone_80ECA0C.
     The C comment's offsets 0 and 4 match the byte values used as indices.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: 'The readable C performs the same steps: it reads attackVars->HitElement, loads the handler from the table,
     and calls it through the guest address. Nothing else is done, so the function is a pure dispatcher.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

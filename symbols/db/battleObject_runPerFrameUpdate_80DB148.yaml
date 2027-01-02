@@ -33,7 +33,7 @@ evidence:
   detail: The assembly starts by OR-ing bit 2 into the header flags byte at oObjectHeader_Flags, which the C comment
     identifies as the visible bit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB148' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,13 +42,13 @@ evidence:
     object_updateAction (with the table off_80DB174), object_updateSprite and object_presentCollisionData. This
     is the sequence the proposed summary describes.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The action table off_80DB174 holds sub_80DB198 and battleObject_initAndRunAI_8016B02 among its entries,
     so the AI runs through the action dispatch rather than as a separate direct call.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

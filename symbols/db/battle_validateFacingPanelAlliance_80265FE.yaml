@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 8c9631ed; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: git log -1 --format=%h -S'Next sub_80265FE(' -- cport/src/game
   result: 8c9631ed
 - method: caller-analysis
@@ -22,7 +22,7 @@ evidence:
   detail: battle_runFacingOffsetCheck_802665A runs the facing-offset check and then post-processes its result through
     this function, so it acts on the facing check output.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80265FE|battle_validateFacingPanelAlliance_80265FE'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -31,13 +31,13 @@ evidence:
   detail: The function calls object_checkEnemyOrAllyPanel_800E680 with a fixed second argument of 2 and returns
     r0 unchanged, changing r1 to 2 only when the panel check is nonzero.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The assembly sets r1 to 2 and passes it to object_checkEnemyOrAllyPanel_800E680. The 2 is a fixed argument,
     not the actor alliance.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80265FE' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -45,19 +45,19 @@ evidence:
   detail: On a nonzero result, the pop restores r0 and leaves r1 at 2, and bne skips the restore of the saved inputs.
     On zero, r0 and r1 are restored from r6 and r7, which matches the C.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The alliance lookup happens inside object_checkEnemyOrAllyPanel_800E680 (confirmed). This function only
     passes the call through and tags the result.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_runFacingOffsetCheck_802665A (confirmed) calls this function as a post-processing step, which fits
     a facing check result marker.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/lock_on.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -79,7 +79,7 @@ evidence:
   - when: r1 != 2 and out(r1) == 2
     then: result(object_checkEnemyOrAllyPanel_800E680, 0) != 0
     round: 1
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/lock_on.c
 open_questions:
 - The exact meaning of the value 2 in r1 and of the alliance check result is not stated in the context.
 sources:

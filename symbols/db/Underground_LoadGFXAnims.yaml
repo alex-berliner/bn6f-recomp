@@ -21,7 +21,7 @@ evidence:
   detail: The assembly shifts r1 left by 2, loads the table base off_80793AC, reads the entry at [base + r1], and
     calls LoadGFXAnims with that pointer. The C does the same lookup and call, so the code matches the summary.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Underground_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/Underground/loader.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
     own script list. This supports the 'one of two fixed variants' wording. The lookup has no bounds check, so an
     index of 2 or more would read past the table.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: LoadGFXAnims is confirmed and its meaning is to load every GFX animation script from a pointer array,
     which fits the claim that this function starts the animations for the map.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 open_questions:
 - What r1 represents (map number, game state, or a variant flag) and which routine really calls this function.
 sources:

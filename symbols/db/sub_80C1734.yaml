@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
   reproduce: git log -1 --format=%h -S'Next sub_80C1734(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: The function sets the phase-initialized byte to 1 if it was 0, stores animation 1 in CurAnim, and writes
     phase 8 to the combined phase halfword, with no waiting or branching beyond that.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller battleObject_runPhaseHandlerByCurPhase steps the object through its phase handlers, so this
     is one simple transition in that sequence.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1734|battleObject_startAnim1AndAdvancePhase_80C1734'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -33,7 +33,7 @@ evidence:
   detail: The assembly loads PhaseInitialized, and if it is zero stores 1 to it. It then stores 1 to CurAnim, stores
     8 with strh to CurPhaseAndPhaseInitialized, and returns. The C matches this.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1734' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,14 +41,14 @@ evidence:
   detail: The final strh writes the same field that holds the initialized flag. The C comment says this clears the
     initialized byte, so the flag set just before is overwritten. This matches the assembly as written.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller battleObject_runPhaseHandlerByCurPhase is probable and described as running the handler for
     the object's current phase. That fits this routine being one such handler that advances the phase.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
+readable_c: cport/src/game/battle/chips/summon_black.c
 open_questions:
 - The meaning of animation 1 and phase 8 in the game is not shown in the context.
 sources:

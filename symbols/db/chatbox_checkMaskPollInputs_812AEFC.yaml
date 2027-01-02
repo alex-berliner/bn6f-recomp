@@ -30,7 +30,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261012-004402);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 25' --file inbox_farm_old_25.c
     sub_812AEFC
 - method: difftest
@@ -64,13 +64,13 @@ evidence:
   detail: It tests flag 0x80 with chatbox_mask_eFlags2009F38. If that flag is clear it calls sub_8132614.
     If it is set, it tests flag 0x08 and calls sub_8132614 only when that flag is set.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_812AEE0 is its only listed caller, and the existing entry names it as a chatbox poll with
     interface chatbox_checkMaskPollInputs_812AEFC.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AEFC|chatbox_checkMaskPollInputs_812AEFC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -91,7 +91,7 @@ changes:
   what: rename sub_812AEFC -> chatbox_checkMaskPollInputs_812AEFC
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu_sessions.c
 coverage:
 - menus3
 open_questions:

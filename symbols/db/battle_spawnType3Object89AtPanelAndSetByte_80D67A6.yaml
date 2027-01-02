@@ -26,13 +26,13 @@ evidence:
     mov r1, #1; strb r1, [r7]; then orr with 0x10 into oObjectHeader_Flags. The caller battle_runPhasePanelAttackIfFoeAdjacent
     calls it after counting adjacent panels of the other alliance.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code pushes r0-r2 and r5, calls object_spawnType3 with r0 = 0x89, then pops them into r1-r3
     and r5. It stores these as PanelX, PanelY and Element only when the returned r5 is nonzero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D67A6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
   detail: It stores r6 as the damage word, copies the halfword AllianceAndDirectionFlip from r5, stores
     r7 as RelatedObject1Ptr, writes 1 to [r7] and ORs 0x10 into the header flags.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller battle_runPhasePanelAttackIfFoeAdjacent calls it after finding adjacent foes, which
     fits a battle object spawn.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/circle_gun_and_elec_pulse.c
 open_questions:
 - What object 0x89 does, what the byte at r7 is used for and what flag 0x10 means are not shown.
 sources:

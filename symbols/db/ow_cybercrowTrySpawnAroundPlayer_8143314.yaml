@@ -33,7 +33,7 @@ evidence:
   date: '2026-12-19'
   detail: The overworld Cybercrow lesson handler calls this function each frame.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143314|ow_cybercrowTrySpawnAroundPlayer_8143314'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_1.s'
@@ -43,7 +43,7 @@ evidence:
     timers. It uses a random angle and sine and cosine tables to position the crow around the player before spawning
     map object 0x18.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

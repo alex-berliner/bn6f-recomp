@@ -41,13 +41,13 @@ evidence:
     battle_loadEnemySprite(id, 1) and strb 1 to [r5,#3]. bl IsScreenFadeActive; beq skips the store of
     4 to [r5,#2]. It always ends with chatbox_drawWindow and sprite_queueFixedOamPieceAtObj_812907C.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When [r5,#3] is 0, the halfword at byte_201BDB8 is passed to sub_811C2A8 (r1=0) and battle_loadEnemySprite
     (r1=1), then [r5,#3] is set to 1.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128DF4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -56,12 +56,12 @@ evidence:
     compares the active flag with 1, so this should mean the fade has ended. The C function comment that
     says 'fade is running' looks wrong.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Both the chatbox_drawWindow and OAM piece calls run on every path.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/event_scene_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

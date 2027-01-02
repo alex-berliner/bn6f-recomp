@@ -19,7 +19,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-004616);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_tutorials.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 59' --file inbox_farm_59.c
     firstBattleTutorial_step_8029A56
 - method: difftest
@@ -61,7 +61,7 @@ changes:
   what: rename sub_8029A56 -> firstBattleTutorial_step_8029A56
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/battle_tutorials.c
 coverage:
 - battlesweep
 - menus2
@@ -98,7 +98,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 10 calls, struct eS20364C0'
-  - 'r5: readable: driver_step(u32 obj) in cport/src/game/asm03_0_80299B6.c'
+  - 'r5: readable: driver_step(u32 obj) in cport/src/game/battle/battle_tutorials.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

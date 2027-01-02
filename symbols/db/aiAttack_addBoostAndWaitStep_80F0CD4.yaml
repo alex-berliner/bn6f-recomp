@@ -25,13 +25,13 @@ evidence:
     strb 0x12 to CurAnim and strh 0x14 to StepTimer. loc_80F0CFA decrements StepTimer and on a result
     of 0 or less does strh 4 to HitElement. The function makes no calls.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first path adds the AttackBoost halfword to Damage, stores 0 to ScratchVar and 0x40000 to
     AiAttackParam, then writes 0x12 to CurAnim and 0x14 to StepTimer.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0CD4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The other path decrements StepTimer and stores 4 to HitElement once it is not greater than 0.
     The function calls nothing, so it deals no hit itself.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
 open_questions:
 - What reads AiAttackParam 0x40000 and what the step selected by value 4 does.
 sources:

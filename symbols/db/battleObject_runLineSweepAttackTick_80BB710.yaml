@@ -35,7 +35,7 @@ evidence:
   detail: It is reached from battle_objectDispatchCurActionPhaseHandler, which dispatches per-frame phase handlers
     for the object's current action.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/eraseman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB710|battleObject_runLineSweepAttackTick_80BB710'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -44,13 +44,13 @@ evidence:
   detail: On the first frame it sets the phase, selects the next sweep phase, calls battle_sweepLinePanels, plays
     a sound and loads a 0x168 frame timer. Later frames decrement the timers and sweep again when the interval ends.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/eraseman_chip.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: When battle_isTimeStopMirrorActive reports the A press or the timer expires, it sets CurAction to 0xC,
     which ends the attack.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/eraseman_chip.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

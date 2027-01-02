@@ -31,7 +31,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261010-235154);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/game_state.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 42' --file inbox_farm_42.c gamestate_OnMapUpdate_8005268
 - method: difftest
   date: '2026-10-11'
@@ -69,7 +69,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/overworld/game_state.c
 coverage:
 - battle
 - battles1
@@ -129,7 +129,7 @@ signature:
   - 'liveness: r11 r12 r4 r5 r6 r8 r9, but through a callee it could not narrow'
   - 'r4: captures: 40 calls, int 0xffff0000'
   - 'r5: captures: 40 calls, struct eGameState'
-  - 'r5: readable: map_update_body(u32 game_state) in cport/src/game/asm00_1.c'
+  - 'r5: readable: map_update_body(u32 game_state) in cport/src/game/overworld/game_state.c'
   - 'r6: captures: 40 calls, int 0xfc00'
   - 'r8: captures: 40 calls, int 0x0, 0x1'
   - 'r9: captures: 40 calls, ram sub_3005FFA+0x1'

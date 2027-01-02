@@ -24,12 +24,12 @@ evidence:
   detail: 'The body is only mov r0, #0 and mov pc, lr. battle_dispatchByParam1 is listed as referring
     to it. That function dispatches through the table at off_80E3574.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is mov r0, #0 then a return, and the readable C matches.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E359E' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: battle_dispatchByParam1 refers to it. The context does not show the table contents or how the
     returned 0 is used.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 open_questions:
 - The context does not show which table slot points here or how the returned 0 is used.
 sources:

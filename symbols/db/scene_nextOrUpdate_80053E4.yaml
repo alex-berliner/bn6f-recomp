@@ -33,7 +33,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261010-235154);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/game_state.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 42' --file inbox_farm_42.c
     scene_nextOrUpdate_80053E4
 - method: difftest
@@ -75,7 +75,7 @@ changes:
   what: rename sub_80053E4 -> scene_nextOrUpdate_80053E4
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/overworld/game_state.c
 coverage:
 - maps
 - menus2
@@ -131,7 +131,7 @@ signature:
   - 'liveness: r11 r4 r5 r6 r7, but through a callee it could not narrow'
   - 'r4: captures: 3 calls, int 0xffff0000, 0xffff0002'
   - 'r5: captures: 3 calls, struct eGameState'
-  - 'r5: readable: scene_update(u32 gamestate) in cport/src/game/asm00_1.c'
+  - 'r5: readable: scene_update(u32 gamestate) in cport/src/game/overworld/game_state.c'
   - 'r6: captures: 3 calls, int 0xfc00, 0xfc02'
   - 'r7: captures: 3 calls, int 0x0, 0x3, 0x4'
   - 'r9: captures: 3 calls, ram sub_3005FC0+0x1'

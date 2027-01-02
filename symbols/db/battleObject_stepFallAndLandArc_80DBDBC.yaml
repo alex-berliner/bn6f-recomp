@@ -36,37 +36,37 @@ evidence:
   detail: The assembly adds XVelocity to X and adds a gravity term (loaded from a table by Param2) to ZVelocity,
     then subtracts ZVelocity from Z.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBDBC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: If Z stays nonnegative, the code stores the new Z and returns, so the object is still in the air.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: On landing it sets CurAction to 4, resets the phase, and calls object_getCoordinatesForPanels with AddRandomVarianceToTwoCoords
     for a landing position. Then it calls spawn_t1_0x0_EffectObject, which spawns the landing effect.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: It calls battle_spawnObjectElementRegion and object_getPanelParameters. For Param2 zero it may skip the
     crack based on flag 0x40 or a random bit. Otherwise it calls object_crackPanel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: If the panel flags include 0x10, it calls camera_initShakeEffect_80302a8 with magnitude 1 and duration
     5. Finally it stores Z as 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C wrapper calls falling_object_step, which is not in the context, so the check relies on the assembly.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

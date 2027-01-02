@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c sub_81296D8
 - method: difftest
   date: '2026-10-12'
@@ -56,19 +56,19 @@ evidence:
   detail: Reads the pressed joypad bits, calls menu_moveCursorUpDown_811FA22 with max index 3 and wrap, and stores
     a new cursor index at r5+0xE when it changes.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: When the cursor is unchanged, A plays the menu select sound and sets the sub-state to 0xC. B plays an
     exit sound, sets state 0x18 and starts a screen fade.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8129658 dispatches the battle AI sub-state to this handler and the other sub-state handlers, so it
     is one of several state handlers in the same flow.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81296D8|menu_submenuHandleCursorAndButtons_81296D8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -93,7 +93,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu.c
 coverage:
 - menus3
 open_questions:
@@ -123,11 +123,11 @@ signature:
   - 'contract (lifter, refined): may read r5 r6 r7; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: submenu_cursor_and_buttons(u32 menu) in cport/src/game/asm33_81263D0.c'
+  - 'r5: readable: submenu_cursor_and_buttons(u32 menu) in cport/src/game/menu/comm_menu.c'
   - 'r6: captures: 40 calls, int 0xfc00, 0xfc80'
-  - 'r6: readable: submenu_cursor_and_buttons(u32 r6) in cport/src/game/asm33_81263D0.c'
+  - 'r6: readable: submenu_cursor_and_buttons(u32 r6) in cport/src/game/menu/comm_menu.c'
   - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
-  - 'r7: readable: submenu_cursor_and_buttons(u32 r7) in cport/src/game/asm33_81263D0.c'
+  - 'r7: readable: submenu_cursor_and_buttons(u32 r7) in cport/src/game/menu/comm_menu.c'
   - 'model minimax/MiniMax-M3: Dropped r6 and r7 (upper-bound scratch from dispatcher; not read by own code or callees
     as args; menu_moveCursorUpDown args r6/r7 are scratch).'
   - 'disagreement: drops r6, which it passes unchanged to menu_moveCursorUpDown_811FA22 (an argument there)'

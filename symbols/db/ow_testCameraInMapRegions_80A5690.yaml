@@ -45,7 +45,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-115748);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 92' --file inbox_farm_92.c sub_80A5690
 - method: difftest
   date: '2026-10-12'
@@ -78,19 +78,19 @@ evidence:
   detail: The code reads the map group byte from the game state, picks one of three region tables, loops over the
     entries, and returns 1 when the camera distances are within the per-axis thresholds, otherwise 0.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It calls owMap_getHotspotBoundaryForMapGroup_80A5724 for each region to get the axis thresholds, which
     matches a hotspot containment test.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: reqBBS_updateBobbingCameraAndPlayChime_80A55D4 is a BBS overworld per-frame step that drifts the camera,
     which suggests this test decides whether the camera is over a request hotspot.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5690|ow_testCameraInMapRegions_80A5690' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -115,7 +115,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_scenery.c
 coverage:
 - story5
 - story6

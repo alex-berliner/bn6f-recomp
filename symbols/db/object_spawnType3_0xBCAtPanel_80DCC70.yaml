@@ -33,13 +33,13 @@ evidence:
     stores r1, r2, r3 to PanelX, PanelY, Element and r6 to DamageAndStaminaDamageCounterDisabler, copies
     the AllianceAndDirectionFlip halfword from r5, and ORs 0x10 into oObjectHeader_Flags.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly saves r0-r2 and r5, calls object_spawnType3 with r0 = 0xBC, moves the returned
     r5 into r0 and pops the saved values into r1-r3 and r5. It skips all setup when the spawn failed.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCC70' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
   detail: On success it stores PanelX, PanelY, Element and the damage word, copies the AllianceAndDirectionFlip
     halfword from the parent, and ORs 0x10 into the header flags.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller ai_falzarAttackHitTargetPanel_8106590 is described as passing target panel coordinates
     and damage, which agrees with this use.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

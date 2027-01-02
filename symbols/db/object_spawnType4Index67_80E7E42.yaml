@@ -27,13 +27,13 @@ evidence:
     +0x12, +0x13, +0x0E writes the caller''s r0, r1, r2, and r5 is the caller''s r5 again. str r5, [r0,#0x4c];
     ldrh r1, [r5,#0x16] and strh r1, [r0,#0x16]; str r6, [r0,#0x2c]; str r7, [r0,#0x30].'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0x67 before object_spawnType4. The saved r0-r2 are popped into r1-r3, and the Z
     flag from mov r0, r5 skips all the stores when no object was made.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7E42' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: No callers or referrers were found, and the C comment marks it as unused code. What object 0x67
     does is not shown.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_summons.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

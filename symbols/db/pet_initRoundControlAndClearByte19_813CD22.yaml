@@ -23,13 +23,13 @@ evidence:
     then `pop {pc}`. The callee meanings say the first call initializes the round-control data at NaviStats
     +0x12 to 0, and the second writes 0 to +0x13.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is bl pet_initCurNaviStatsRoundControl, mov r2, #3, bl pet_clearCurNaviStatsByte19,
     then return. This matches the entry step for step.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD22' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -37,13 +37,13 @@ evidence:
   detail: The effect on byte +0x13 rests on the callee's meaning, which is only probable. The context
     does not show what r2 = 3 controls.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The comment in the readable C says stats byte 0x19, but the offset is 19 decimal, which is 0x13.
     That comment is wrong.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - The context does not show whether pet_clearCurNaviStatsByte19 reads the 3 in r2. It also does not make
   clear how many bytes the first call's '3-byte write' covers.

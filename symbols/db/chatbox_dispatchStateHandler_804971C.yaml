@@ -43,7 +43,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223249);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/net/wireless_scene.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 82' --file inbox_farm_82.c sub_804971C
 - method: difftest
   date: '2026-10-11'
@@ -76,7 +76,7 @@ evidence:
   detail: cb_8048FD4 is a subsystem tick callback that drives this dispatcher, so it sits in the per-frame chatbox
     loop.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/net/wireless_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804971C|chatbox_dispatchStateHandler_804971C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -85,13 +85,13 @@ evidence:
   detail: It loads the state byte at offset 1 of the work area in r5, indexes a 16-entry Thumb handler table at
     off_8049730, and calls the handler with mov lr, pc and bx r0.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/net/wireless_scene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The handler table holds chatbox state routines such as sub_8049770, sub_80497D0, chatbox_inputHandler_8049888
     and chatbox_stepState_8049984, which fits a chatbox state machine.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/net/wireless_scene.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -113,7 +113,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/net/wireless_scene.c
 coverage:
 - menus3
 open_questions:
@@ -150,7 +150,7 @@ signature:
   - 'r2: captures: 40 calls, int 0x0'
   - 'r4: captures: 40 calls, int 0xffff0000'
   - 'r5: captures: 40 calls, ram eS200A290'
-  - 'r5: readable: chatbox_dispatch(u32 ctx) in cport/src/game/asm03_2.c'
+  - 'r5: readable: chatbox_dispatch(u32 ctx) in cport/src/game/net/wireless_scene.c'
   - 'r6: captures: 40 calls, int 0xfc00'
   - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
   - 'r8: captures: 40 calls, rom mugshotMegaMan+0x673, mugshotMegaMan+0x6f5 or NULL'

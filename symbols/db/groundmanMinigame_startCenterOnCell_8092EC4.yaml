@@ -26,7 +26,7 @@ evidence:
   detail: The callee sub_8143DEA is described as returning the GroundMan grid cell the player is facing,
     so the routine works on the facing panel.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092EC4|groundmanMinigame_faceTowardPlayerPanel_8092EC4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
@@ -36,13 +36,13 @@ evidence:
     of 0x10, computes an angle with calcAngle_800117C, quantizes it to 8 directions, and passes the result
     to owPlayer_setS200ace0_fixedAnimationSelect_809e13c.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: It plays SOUND_MENU_SELECT and writes 4 to the state byte at [r5], then returns 1, which suggests
     a menu-style step that ends a state.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: '`bl ow_groundmanMinigameGetFacingGridCell_8143DEA; str r0, [r7]` saves the faced cell. The
@@ -52,7 +52,7 @@ evidence:
     It ends with PlaySoundEffect(SOUND_MENU_SELECT), `mov r0, #4; strb r0, [r5]` and `mov r0, #1`. off_8092E90
     refers to it.'
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: str r0,[r7] follows ow_groundmanMinigameGetFacingGridCell_8143DEA. sub_809323A gets the current
@@ -60,13 +60,13 @@ evidence:
     and playerY-cellY. The result is rounded, reduced to 0..7, offset by 8 and passed to owPlayer_setS200ace0_fixedAnimationSelect_809e13c.
     PlaySoundEffect(SOUND_MENU_SELECT), strb 4 to [r5], mov r0,#1.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The result of the facing cell call is stored at [r7]. The player coords and the current cell's
     map coords are then passed to sub_809323A with r4 = 0x10.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092EC4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
@@ -74,12 +74,12 @@ evidence:
   detail: The difference between the cell and player coords goes to calcAngle_800117C. The result is rounded,
     reduced to 0 to 7 and offset by 8 to pick the animation.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The function ends by playing SOUND_MENU_SELECT, storing 4 at [r5] and returning 1.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 open_questions:
 - The context does not show which code applies the motion to the player, or what the faced cell stored
   at [r7] is used for in this step.

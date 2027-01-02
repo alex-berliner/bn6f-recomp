@@ -39,7 +39,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/chip_effects.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_8011450
 - method: difftest
@@ -75,14 +75,14 @@ evidence:
     by AI index and calls the handler with the RelatedObject2 pointer in r0. The table entries are mostly
     battle_EndObjectCurrentAnim_80C44D2 or nullsub_43.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/chip_effects.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Callers are the per-turn cycle battleObject_initMoveStep_80178D4, the flinch handler battleObject_actionFlinch_80174FE,
     and the timer routine battleObject_tickTimer_8017A38. These are all places where an object's action
     is being ended or reset, which fits an end-of-action dispatcher.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/chip_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011450|battle_RunObjectActorEndHandler_8011450'
     bn6f | grep -v '// symdb:'
   result: '11 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
@@ -103,7 +103,7 @@ changes:
   what: rename sub_8011450 -> battle_RunObjectActorEndHandler_8011450
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/chip_effects.c
 coverage:
 - battle
 - battles1

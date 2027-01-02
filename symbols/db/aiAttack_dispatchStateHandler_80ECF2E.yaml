@@ -40,7 +40,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c sub_80ECF2E
 - method: difftest
   date: '2026-10-11'
@@ -73,14 +73,14 @@ evidence:
   detail: Loads the byte at oAIAttackVars_HitElement from the attack vars in r7, uses it to read a word from the
     table at off_80ECF40, then does mov lr, pc and bx r1. This is a plain indirect dispatch on a state value.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its two callees are the two attack state handlers, sub_80ECF48 (starts a temporary attack object) and
     sub_80ECF8E (bounces a target panel). The dispatcher only picks between them, so its purpose is to run the current
     attack step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECF2E|aiAttack_dispatchStateHandler_80ECF2E' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -89,7 +89,7 @@ evidence:
   detail: nullsub_105 is listed as sitting at the start of the same AI attack jump table region, so the dispatcher
     belongs to the AI attack state machine.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -111,7 +111,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/ai/attack_steps_shots.c
 coverage:
 - story9
 open_questions:
@@ -155,7 +155,7 @@ signature:
   - 'r5: captures: 40 calls, struct eT1BattleObject0'
   - 'r6: captures: 40 calls, field eAIData0+0x80'
   - 'r7: captures: 40 calls, field eAIData0+0xa0'
-  - 'r7: readable: ai_attack_dispatch(u32 vars) in cport/src/game/asm31_80EBE00.c'
+  - 'r7: readable: ai_attack_dispatch(u32 vars) in cport/src/game/battle/ai/attack_steps_shots.c'
   - 'model minimax/MiniMax-M3: Upper and lower bounds identical; all four registers are real arguments per the 40
     captured calls.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

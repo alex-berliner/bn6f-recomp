@@ -43,12 +43,12 @@ evidence:
     r4 and r4+0x10. It then stores 8 to r5+3. A return of 0xFFFFFFFF from sub_81323B0 or any failed test skips the
     store.'
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: With result bit 0x10 clear it stores r5+0x26 to record+8 and r5+0x2A with bit 15 cleared to record+0xA.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812DF00' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
@@ -56,7 +56,7 @@ evidence:
   detail: The loop compares +4 and +2 of two 0x10-byte records with the link state and requires +0xA to be at most
     0x814C. Only when both pass does it store 8 to r5+3.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 open_questions:
 - The context does not show what the two records, the limit 0x814C or the value 8 in r5+3 stand for.
 sources:

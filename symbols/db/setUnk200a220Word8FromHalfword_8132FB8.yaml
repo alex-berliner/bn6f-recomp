@@ -35,7 +35,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/save_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
     10 more bn6f files)' --file leaves_farm_1.c sub_8132FB8
 - method: difftest
@@ -68,7 +68,7 @@ evidence:
   date: '2026-12-09'
   detail: Its caller saveMenu_8132D9C renders the save menu UI, which places it in the save menu subsystem.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/save_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132FB8|saveMenu_loadTableHalfwordToField8_8132FB8'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm36.s'
@@ -77,38 +77,38 @@ evidence:
   detail: It loads a halfword at table plus index and writes it as a 32-bit value to offset +8 of the structure
     behind the toolkit's Unk200a220 pointer. It has no other effects.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/save_menu.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: '`ldrh r0,[r1,r0]` loads from r1+r0 with no scaling of r0. `ldr r2,[r10,#oToolkit_Unk200a220_Ptr]` then
     `str r0,[r2,#8]`. The only listed caller is saveMenu_8132D9C.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/save_menu.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: mov r2,r10; ldr r2,[r2,#oToolkit_Unk200a220_Ptr]; ldrh r0,[r1,r0]; str r0,[r2,#8]. The only listed caller
     is saveMenu_8132D9C, which is described as rendering the save-menu UI.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/save_menu.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: ldr r2, [r2,#oToolkit_Unk200a220_Ptr] with r2 = r10; ldrh r0, [r1,r0]; str r0, [r2,#8]. The only listed
     caller is saveMenu_8132D9C.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/save_menu.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads the toolkit's Unk200a220 pointer through r10, does ldrh r0, [r1,r0], then str r0, [r2,#8].
     Nothing else is written apart from the saved registers on the stack.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/save_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132FB8' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: saveMenu_8132D9C calls it. The context does not show what the stored word is used for.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/save_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -183,7 +183,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/save_menu.c
 coverage:
 - battles1
 - fuzz

@@ -35,13 +35,13 @@ evidence:
   detail: ldrb r0, [r5,#oBattleObject_CurState], then ldr r1, [r1,r0] from off_80EA378, then bx r1. off_80EA378
     holds sub_80EA384+1, sub_80EA3A4+1 and object_freeMemory+1.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_follower.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Both the C and the assembly index off_80EA378 by CurState and call the entry. The table holds sub_80EA384,
     sub_80EA3A4 and object_freeMemory.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_follower.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x90_80EA364' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
   detail: The callee entries describe an init that hides the object and a countdown update. object_freeMemory is
     confirmed.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_follower.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

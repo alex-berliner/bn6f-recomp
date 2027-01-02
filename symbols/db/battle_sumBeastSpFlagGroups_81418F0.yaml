@@ -22,7 +22,7 @@ evidence:
     and stores the byte with strb r0 at [r5,#0x16]. The C matches this: it sums count0, count1 and count2
     and stores (u8)total at eStruct2001010+0x16.'
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81418F0' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/asm37_1.s'
 - method: caller-analysis
@@ -30,7 +30,7 @@ evidence:
   detail: The C sets C and V flags from the final add of the partial sum and count0, as the ADDS in the
     original does, so the flag behaviour matches too.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battle_checkBeastSpTrigger_80A7BC0 (confirmed) calls this function, and sub_814189A calls it
@@ -38,7 +38,7 @@ evidence:
     of eStruct2001010 as the battle state struct is an assumption not shown in the context, so the wording
     should stay general.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
 open_questions:
 - The exact meaning of the three groups and of the stored byte is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003921);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c sub_8126554
 - method: difftest
   date: '2026-10-09'
@@ -62,14 +62,14 @@ evidence:
     wrappers, then calls battle_queueAnimatedOamEntry and pops r4-r7. It differs from the other two only in the
     third argument.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called from battle_runIntro_812508C_812509C and from battle_transitionTick_8125170, which drives
     a battle visual transition. Both are scene-level callers that would queue an overlay element during a transition
     or intro.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126554|battle_queueFixedAnimOamSize60_8126554' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
@@ -79,20 +79,20 @@ evidence:
     r5 is never written here. It differs from sub_8126524 only in r2: 0x3C here and 0x28 there. The callers are
     battle_runIntro_812508C_812509C and battle_transitionTick_8125170.'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: mov r0,#0x5a; mov r1,#0x20; mov r2,#0x3c; mov r3,#0xc; ldr r4,=byte_8124A84; ldr r6,=0x40000000; ldr r7,=dword_8124A94;
     bl battle_queueAnimatedOamEntry. push {r4-r7,lr} and pop {r4-r7,pc} restore r4-r7. The callers are battle_runIntro_812508C_812509C
     and battle_transitionTick_8125170.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly matches the constants one for one. It differs from sub_8126524 only in r2, which is 0x3C
     instead of 0x28.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126554' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -100,7 +100,7 @@ evidence:
   detail: The callee is described as queuing one sprite OAM entry, and both callers are battle intro or transition
     routines.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -175,7 +175,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/library_menu.c
 coverage:
 - story2
 open_questions:

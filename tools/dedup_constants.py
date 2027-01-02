@@ -282,7 +282,7 @@ def retire() -> None:
         target = names(field, value)
         if not target or target == name:
             sys.exit(f"{name}: no bn6f name for {field} = {value:#x}")
-        for f in sorted(constants.ROOT.joinpath("cport/src/game").glob("*.c")):
+        for f in sorted(constants.ROOT.joinpath("cport/src/game").rglob("*.c")):
             text = cformat.read(f)
             new = re.sub(rf"\b{name}\b", target, text)
             if new != text:

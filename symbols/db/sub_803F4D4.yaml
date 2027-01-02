@@ -36,14 +36,14 @@ evidence:
     is nonzero, ldrb of [word_200AD04] is tested and bne skips the mov r2, #1. The final tst r2, r2 sets the Z flag
     from the result.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: r2 starts at 0. ldrb r1,[r0,#1] then beq loc_803F4E6 sets r2 to 1 when the byte at 0x200AD05 is zero.
     Otherwise ldrb r1,[r0] then bne loc_803F4E8 skips the mov r2,#1 only when the byte at 0x200AD04 is nonzero.
     tst r2,r2 before pop {pc} sets the Z flag from the result.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

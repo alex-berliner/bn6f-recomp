@@ -17,7 +17,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm28_1.c
+  - cport/src/game/overworld/mystery_data.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
     10 more bn6f files)' --file leaves_farm_1.c sub_809FE36
 - method: difftest
@@ -51,13 +51,13 @@ evidence:
   detail: The routine loads the halfword at byte_2000210+6, compares it with r4, and adds 1 to r0 only when they
     match. Otherwise it returns r0 as it was.
   refs:
-  - cport/src/game/asm28_1.c
+  - cport/src/game/overworld/mystery_data.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: mysteryData_registerNpcVisit is the only listed caller, and it uses the result as a count that depends
     on matching a selection value.
   refs:
-  - cport/src/game/asm28_1.c
+  - cport/src/game/overworld/mystery_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FE36|bumpCounterIfMatchesWord2000210_6_809FE36'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_1.s'
@@ -66,20 +66,20 @@ evidence:
   detail: 'The assembly loads a halfword from byte_2000210 plus 6, compares it with r4, and runs add r0, #1 only
     on equal. This matches the C and the summary.'
   refs:
-  - cport/src/game/asm28_1.c
+  - cport/src/game/overworld/mystery_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FE36' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_1.s'
 - method: caller-analysis
   date: '2026-12-11'
   detail: The push and pop of r4-r7 and lr keep those registers intact, which is consistent with the stated contract.
   refs:
-  - cport/src/game/asm28_1.c
+  - cport/src/game/overworld/mystery_data.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller mysteryData_registerNpcVisit is the only referrer, so the wider role of the value at byte_2000210+6
     is not shown beyond this one use.
   refs:
-  - cport/src/game/asm28_1.c
+  - cport/src/game/overworld/mystery_data.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -137,7 +137,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm28_1.c
+readable_c: cport/src/game/overworld/mystery_data.c
 coverage:
 - maps
 - story1

@@ -20,19 +20,19 @@ evidence:
   detail: The function first tests event flag EVENT_1731. If the flag is clear, it calls IsCutsceneScriptNonNull
     and returns early when the result is greater than 1. Otherwise it draws the name.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/overworld_hud.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It gets the map's BGM id, passes it with the map name text script to renderTextGfx, and copies the map
     name palette. It then places a border of tiles at row 0x1E minus the number of text rows returned.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/overworld_hud.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Six HUD redraw and update functions call it, both in the real-world overworld and in the Internet overworld.
     That fits a per-frame map name display.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/overworld_hud.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RenderMapName_8033EE8' bn6f | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm03_1_0.s'
 - method: runtime
@@ -70,7 +70,7 @@ evidence:
   - when: calls(IsCutsceneScriptNonNull) >= 1
     then: calls(renderTextGfx_8045F8C) == (signed(result(IsCutsceneScriptNonNull, 0), 32) <= 1)
     round: 2
-readable_c: cport/src/game/asm03_1_0.c
+readable_c: cport/src/game/overworld/overworld_hud.c
 open_questions:
 - The meaning of the event flag EVENT_1731 and of the text script arguments (the BGM id and the buffer at unk_2027400)
   is not shown in this context.

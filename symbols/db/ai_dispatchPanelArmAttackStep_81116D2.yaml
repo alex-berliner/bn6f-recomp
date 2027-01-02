@@ -23,13 +23,13 @@ evidence:
     loc_81116E4 loads the byte at r5+0x69, shifts it left by 2, loads from off_8111704 and calls it with
     bx. The table holds ai_resetAttackTimerAheadPanel and ai_pickRandomPanelArmAttackCycle_8111726.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/big_hat_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls object_getFlag, tests the result against 0xA000 (dword_81118FC), and when
     a bit is set calls ai_pickRandomPanelArmAttackCycle_8111726 and returns.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/big_hat_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81116D2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: Otherwise it loads the byte at r5+0x69, shifts it left by 2 and calls the entry of off_8111704,
     which holds ai_resetAttackTimerAheadPanel and then the random pick. The readable C does the same.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/big_hat_ai.c
 open_questions:
 - The context does not show what flag bits 0xA000 mean.
 sources:

@@ -13,7 +13,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: git log -1 --format=%h -S'Next sub_8011C88(' -- cport/src/game
   result: 99d6513c1
 - method: assembly-reading
@@ -21,13 +21,13 @@ evidence:
   detail: The function calls battle_beastPwrAtk_addScaledBase_8012642 with 0x28 and 0x14, stores the result as Damage,
     then sets AttackBoost to 0, ExtraDamage to 0x94, AiDifficultyTier to 1 and InitFlag to 0x20.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_dispatchBPwrAtkHandler is the B+power attack step dispatcher, which is the context where attack
     variables are prepared.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011C88|battle_initBeastPwrAttackVars_8011C88' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -53,7 +53,7 @@ evidence:
   - when: AIAttackVars(r7).Damage == 0
     then: stores() > 2
     round: 1
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/power_attack_setup.c
 open_questions:
 - The exact meaning of the returned 0x3F and of the InitFlag value is not shown.
 sources:

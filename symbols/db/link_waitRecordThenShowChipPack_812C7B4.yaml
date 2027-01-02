@@ -40,13 +40,13 @@ evidence:
     SetScreenFade(8, 0x10), record reset, sub_812D528, sub_812D378, battle_renderChipPackScreenTilemap,
     submenu_drawScreenElement, battle_scrollChipPackScreen(0), then strb 4 to r5+2.'
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The pressed keys and the byte at r5+0x14 go to menu_moveCursorUpDown_811FA22, and a changed
     value is stored back. link_dispatchModeHandler_803EAE4 follows.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C7B4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -54,13 +54,13 @@ evidence:
   detail: Result bit 0x10, when clear, lets r5+0x26 and r5+0x2A be copied to +8 and +0xA of the block
     from camera_copyLinkStateToEnd. Result bit 8 returns early.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: Two 0x10-byte records are compared with the link state at +0x1C and +0xA. sub_803DD60 picks
     the record, and 0xFEDC at +0xA leads to SetScreenFade, the chip pack redraw calls and r5+2 = 4.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 open_questions:
 - The context does not show what the values 0x13 and 0xFEDC, the fields r5+0x26 and r5+0x2A, or the link
   records stand for.

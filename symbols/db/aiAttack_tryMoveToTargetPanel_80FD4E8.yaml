@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121225);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c sub_80FD4E8
 - method: difftest
   date: '2026-10-12'
@@ -60,7 +60,7 @@ evidence:
   detail: sub_80FD4C8 dispatches to this routine as one of the enemy attack states, so it is the movement step of
     that attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD4E8|aiAttack_tryMoveToTargetPanel_80FD4E8' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -70,7 +70,7 @@ evidence:
     X and Y into the object, calls object_reservePanel and object_setFlag1, and sets the animation and timers on
     success.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -92,7 +92,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/blastman_ai.c
 coverage:
 - battlesweep
 - story7
@@ -127,9 +127,9 @@ signature:
   - 'contract (lifter, refined): may read r5 r7; result none'
   - 'liveness: r5 r7, but through a callee it could not narrow'
   - 'r5: captures: 24 calls, struct eT1BattleObject1'
-  - 'r5: readable: do_attack_move(u32 object) in cport/src/game/asm31_80EBE00.c'
+  - 'r5: readable: do_attack_move(u32 object) in cport/src/game/battle/enemies/blastman_ai.c'
   - 'r7: captures: 24 calls, field eAIData1+0xa0'
-  - 'r7: readable: do_attack_move(u32 ai_vars) in cport/src/game/asm31_80EBE00.c'
+  - 'r7: readable: do_attack_move(u32 ai_vars) in cport/src/game/battle/enemies/blastman_ai.c'
   - 'model minimax/MiniMax-M3: No result (fall-through strh writes only); callees consume r5 and r7.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

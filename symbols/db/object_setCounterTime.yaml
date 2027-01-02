@@ -19,14 +19,14 @@ evidence:
     and tests bit 3. If the bit is clear it returns without writing. Otherwise it stores r0 as a byte at offset
     0xD of the collision data.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: object_setDefaultCounterTime calls it with the default value 0x10, so the stored value is a frame count
     for a counter window. The attack handlers ai_stepRowAttackSweep and ai_stepAttackWindup also set counter windows
     through it, which fits a timed counter.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_setCounterTime' bn6f | grep -v '// symdb:'
   result: '101 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s, and
     1 more'
@@ -54,7 +54,7 @@ evidence:
   - when: AIData(BattleObject(r5).AIDataPtr).ActorType == 2 and (result(GetBattleEffects, 0) & 8) == 0
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/object_basics.c
 open_questions:
 - The exact meaning of the byte at collision offset 0xD and what the game does when the counter runs out are not
   in the context.

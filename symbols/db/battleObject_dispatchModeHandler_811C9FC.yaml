@@ -32,7 +32,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (1 attempt(s), run convert-20261011-234704);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/overworld/jack_in_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 89' --file inbox_farm_89.c sub_811C9FC
 - method: difftest
   date: '2026-10-12'
@@ -65,7 +65,7 @@ evidence:
   detail: sub_8046450 dispatches an entity to its per-state handler through a table indexed by a state byte, the
     same pattern used here, so this is a generic per-object state dispatcher.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/overworld/jack_in_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C9FC|battleObject_dispatchModeHandler_811C9FC'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
@@ -74,7 +74,7 @@ evidence:
   detail: The function loads the byte at [r5+8], uses it as an index into off_811CA10, and calls the selected handler
     with bx r0 before popping lr. The three targets are install_object_state_handler_811CA1C, sub_811CA94 and sub_811CAE4.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/overworld/jack_in_sprites.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32_8119438.c
@@ -96,7 +96,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/overworld/jack_in_sprites.c
 coverage:
 - maps
 - menus2
@@ -134,7 +134,7 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, ram eStructArr2008450, eStructArr2008450+0x58, eStructArr2008450+0xb0, eStructArr2008450+0x108
     (stride 0x58)'
-  - 'r5: readable: dispatch_mode_handler(u32 ctx) in cport/src/game/asm32_8119438.c'
+  - 'r5: readable: dispatch_mode_handler(u32 ctx) in cport/src/game/overworld/jack_in_sprites.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

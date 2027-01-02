@@ -22,7 +22,7 @@ evidence:
   detail: The loop runs 20 times over the table in 8-byte steps and skips slots whose tile at +4 is zero,
     so only active entries are counted.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142ADA' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s'
 - method: caller-analysis
@@ -31,19 +31,19 @@ evidence:
     and passes it with the entry tile to get_isAdjacentPos. The count goes up only when the result is
     non-zero (the assembly's beq skips the increment on zero, and the C's !z test matches).
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: get_isAdjacentPos also returns 1 when the two positions are identical, so an entry on the player's
     own tile is counted too. The name 'adjacent' is close enough, but the same-tile case is included.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The final tst sets the flags from the count, and r4 to r7 are restored by the pop, matching
     the C's pass-through of r5 and r7.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 open_questions:
 - What the entries in byte_2006670 represent is not established by this context, so the purpose of the
   count is uncertain.

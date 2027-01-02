@@ -25,13 +25,13 @@ evidence:
   date: '2026-12-23'
   detail: ldr r0, =byte_2010480; ldrb r0,[r0]; bx lr.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The code loads the address of byte_2010480, reads it with ldrb and returns it in r0. No callers
     are known, so what the byte stands for in the game is not shown.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146B64' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis

@@ -37,7 +37,7 @@ evidence:
     Y to PanelX and Y, calls object_removePanelReserve and object_setCoordinatesFromPanels, clears flag 0x40, calls
     object_setFlag1 with the CURRENTLY_MOVING_1 bit, stores HasMoved = 1 and CurAnim = 0, and calls object_exitAttackState.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: tst with 0xC000000 guards the store of PanelXY to ScratchPointerOrPanel and object_clearCollisionRegion.
@@ -47,7 +47,7 @@ evidence:
     object_setCoordinatesFromPanels, object_updateCollisionPanels, object_clearFlag(0x40), object_setFlag1(1 <<
     OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT), object_setCollisionRegion(1), object_updateCollisionData and object_exitAttackState.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 open_questions:
 - The context does not show which attack uses this step, or what collision flags 0x0C000000 and object flag 0x40
   mean.

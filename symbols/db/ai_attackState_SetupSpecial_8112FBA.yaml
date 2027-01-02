@@ -34,7 +34,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (3 attempt(s), run convert-20261011-013539);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/gunner_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 72' --file inbox_farm_72.c ai_attackState_SetupSpecial_8112FBA
 - method: difftest
   date: '2026-10-11'
@@ -83,7 +83,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d20a8fa3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/battle/enemies/gunner_ai.c
 coverage:
 - battles2
 - battlesweep

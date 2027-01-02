@@ -11,7 +11,7 @@ evidence:
   detail: airspinObject_80D88E0 is the per-frame tick that dispatches to init, update, or destroy by state. This
     function is the init entry, which matches the AirSpin name.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'airspinObject_init_80D8908' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
@@ -22,8 +22,8 @@ evidence:
     X velocity to the facing direction times 0x40000. It sets Timer2 to 4, NameID to 0xE5, HP and MaxHP to 0x190,
     steps to the front panel, sets the palette from Param1, plays sound 0x120, and sets CurState to the update state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
-readable_c: cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
+readable_c: cport/src/game/battle/objects/air_spin.c
 open_questions:
 - What the panel flag masks (0x10 and 0x3800000) represent in game terms is not known, so the removal branch is
   only described, not explained. The C lift calls airspin_init, which is not in the context, so it was not used

@@ -28,13 +28,13 @@ evidence:
     = byte_80F9BD4 + r6*2, r0 and r1 are loaded from it, r0 becomes 7-r0 if Alliance != 0, and r2 = r6.
     The pairs are (0,1), (2,4), (2,0), (0,3).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly reads PanelX and PanelY from r0 at offsets 0x12 and 0x13. It branches on r1 between
     the PanelY==3 test and a loop over indices 0 to 6 of byte_80F9BB8.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9B4C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The chosen index times 2 addresses byte_80F9BD4. x is mirrored by alliance, and r0 to r3 return
     x, y, index and the entry address.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 open_questions:
 - What the returned pair is used for. Whether it is a panel position is not shown here.
 sources:

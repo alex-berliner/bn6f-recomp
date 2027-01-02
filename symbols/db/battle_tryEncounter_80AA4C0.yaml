@@ -45,7 +45,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221355);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 36' --file inbox_farm_36.c battle_tryEncounter_80AA4C0
 - method: difftest
   date: '2026-10-10'

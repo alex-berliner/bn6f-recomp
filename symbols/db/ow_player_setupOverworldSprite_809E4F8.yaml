@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash+old through the convert workflow (1 attempt(s), run convert-20261011-231414);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 20' --file inbox_farm_old_20.c
     sub_809E4F8
 - method: difftest
@@ -61,7 +61,7 @@ evidence:
   detail: owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00 spawns the story entry map object and centers the
     camera on the player, so this routine is part of setting up the player on the overworld.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E4F8|ow_player_setupOverworldSprite_809E4F8' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm28_0.s, bn6f/asm/ow_player.s'
@@ -70,7 +70,7 @@ evidence:
   detail: The routine reads the player object from the toolkit game state, loads sprite 0x80 with layout 0x18, sets
     the animation from the byte at +0x14, loads animation data, disables the shadow, and updates the sprite.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/ow_player.c
@@ -92,7 +92,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/ow_player.c
+readable_c: cport/src/game/overworld/player.c
 coverage:
 - story5
 open_questions:

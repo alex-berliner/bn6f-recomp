@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80C3D9C(' -- cport/src/game
   result: 5b46f4fa0
 - method: caller-analysis
@@ -24,7 +24,7 @@ evidence:
   detail: t1_0x50_80C3CE8 is a state dispatcher that runs the handler for the object's current state, so this function
     is one such per-frame step for a battle object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3D9C|battleObject_runActionAndDestroyIfOffPanel_80C3D9C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -34,7 +34,7 @@ evidence:
     calls object_isCurrentPanelValid. If the panel check fails, it writes CUR_STATE_DESTROY into the object's state
     word.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -62,7 +62,7 @@ evidence:
   - when: result(object_isCurrentPanelValid, 0) != 0
     then: unchanged(BattleObject(r5).CurState)
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/bass_chip.c
 open_questions:
 - The exact meaning of the handler table entries is not confirmed beyond the two callees listed.
 sources:

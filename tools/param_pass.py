@@ -173,7 +173,7 @@ def objects(jobs: int, ref: str) -> None:
         for h in (ROOT / "cport/include").glob("*.h"):          # the generated headers are not tracked
             if not (Path(d) / "cport/include" / h.name).exists():
                 (Path(d) / "cport/include" / h.name).write_text(h.read_text())
-        files = sorted(f.name for f in GAME.glob("*.c"))
+        files = sorted(cformat.game_name(f) for f in GAME.rglob("*.c"))
         work = [(f, (Path(d) / "cport/src/game" / f).read_text(), f"{d}/cport/include") for f in files]
         work += [(f, (GAME / f).read_text(), str(ROOT / "cport/include")) for f in files]
         with cf.ThreadPoolExecutor(jobs) as ex:

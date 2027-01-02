@@ -20,19 +20,19 @@ evidence:
   detail: 'push {r4-r7,lr}; mov r0, #0; pop {r4-r7,pc}. off_803E578 lists sub_803E590+1 as its first and fourth
     words.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The body is push {r4-r7,lr}, mov r0, #0, pop {r4-r7,pc}. There are no other stores and no calls.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E590' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The table off_803E578 lists sub_803E590 at index 0 and index 3.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 open_questions:
 - The context does not show why two state values use this empty handler.
 sources:

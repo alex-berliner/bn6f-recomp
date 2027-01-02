@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_801B9E6.c, installed by recomp 07c94114; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
   reproduce: git log -1 --format=%h -S'Next sub_801CF9E(' -- cport/src/game
   result: 07c94114
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: It is called from state_dispatchHandler_801CF0E alongside sub_801CF3C, which also queues OAM entries through
     sprite_queueOamEntryThunk_802FE28.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801CF9E|sprite_queueObjectOamParts_801CF9E' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -28,14 +28,14 @@ evidence:
   detail: It reads a part count at obj+9 and loops that many times, queueing an entry and stepping the position
     by 0x80000 each time. It then conditionally queues extra parts keyed by the bytes at obj+0xA, obj+0xB and obj+0xC.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The readable C builds the attribute word from obj+2, obj+3 and obj+6, then loops obj+9 times calling the
     queue thunk and adding 0x80000 each time. The assembly shows the same loop (ldrb r4,[r7,#9], add r0,r5 with
     r5 = 0x80000, sub r4 until zero).
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801CF9E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -43,19 +43,19 @@ evidence:
   detail: The three extra parts are gated by the bytes at +0xA, +0xB and +0xC, with the placement rule and attribute
     bit replacement matching the C and the assembly.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: sprite_queueOamEntryThunk_802FE28 is a confirmed callee that forwards r0 to r3 into sprite_queueOamEntry,
     which is consistent with a queue operation.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller state_dispatchHandler_801CF0E is a confirmed state-machine dispatcher, which fits a handler
     that draws the current object each frame.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -81,7 +81,7 @@ evidence:
     then: calls(sprite_queueOamEntryThunk_802FE28) == u8(r7 + 9) + (u8(r7 + 0xA) != 0) + (u8(r7 + 0xB) != 0) + (u8(r7
       + 0xC) != 0)
     round: 2
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud.c
 open_questions:
 - What the object at r7 represents in game terms, and what the extra parts depict, are not shown in this code.
 sources:

@@ -34,7 +34,7 @@ evidence:
   detail: The listed caller sub_800B428 is a result-record reset routine that runs for link sync, so this
     function is the step that fills the record for that flow.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802C8FA|battle_fillBattleResultRecord_802C8FA'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
@@ -43,13 +43,13 @@ evidence:
   detail: The code writes a mode byte from the battle effects bit 8, the busting level from the battle
     state, a time value from battle_getStateUnk40_800A704, and a count of nonzero rewards.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Reward 1 and reward 2 come either from sub_80AA8E0 on the effects path or from battle_rollRandomChipDrop
     otherwise, and both are stored into the record at fixed offsets.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

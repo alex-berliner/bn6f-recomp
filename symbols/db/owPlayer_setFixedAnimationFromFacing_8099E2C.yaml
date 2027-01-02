@@ -25,20 +25,20 @@ evidence:
   detail: 'bl GetOWPlayerFacingDirection; add r0, #0; bl owPlayer_setS200ace0_fixedAnimationSelect_809e13c.
     The direction value is passed on unchanged. mov r0, #0 before pop {r4-r7, pc}.'
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/event_helpers.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: '`bl GetOWPlayerFacingDirection`, `add r0, #0`, then `bl owPlayer_setS200ace0_fixedAnimationSelect_809e13c`
     passes the returned value on unchanged. `mov r0, #0` sets the return value to 0. The callee''s meaning
     says it stores the id in eStruct200ace0 and raises EVENT_1719.'
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/event_helpers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The assembly calls GetOWPlayerFacingDirection and passes r0 unchanged (add r0, #0) to the fixed
     animation setter. It then sets r0 to 0 and returns.'
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/event_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8099E2C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: The callee entries, both confirmed, show that the first returns the facing direction and the
     second stores the id and raises EVENT_1719.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/event_helpers.c
 open_questions:
 - The context does not show who runs this function or whether each direction value matches a specific
   animation. The only referrer listed, camera_followOverworldPlayer, is not shown calling it.

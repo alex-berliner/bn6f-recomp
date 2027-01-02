@@ -30,13 +30,13 @@ evidence:
     +0x12 and +0x13, does orr with y<<4, stores with strb r0, [r7,r6], and returns r6. Callers pick a
     random opposing panel from the list and build opposing panel markers.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/random_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code indexes byte_801636C by r0*4 (words 0x80 and 0x90), adds that to BattleStatePtr and
     loops over 4 pointers.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/random_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801632C' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,13 +44,13 @@ evidence:
   detail: For each non-null pointer it loads bytes +0x12 and +0x13, packs them as x | y<<4, stores the
     byte at r7+r6 and increments r6, which is returned.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/random_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Both callers are described as building or using a panel list for the opposing side, which agrees
     with this.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/random_panels.c
 open_questions:
 - The function itself does not show which side each list index holds. Table entries 2 to 4 are 0.
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2027-01-02): Says

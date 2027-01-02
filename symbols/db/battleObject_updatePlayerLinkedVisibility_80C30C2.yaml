@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
   reproduce: git log -1 --format=%h -S'Next sub_80C30C2(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
@@ -28,19 +28,19 @@ evidence:
   detail: The function sets the visible bit in the object flags, calls battle_findPlayerByAlliance_800EB6C with
     the object's alliance, and clears the visible bit when the lookup returns zero.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: It then indexes a three-entry handler table with CurAction and calls the chosen handler through a code
     address.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: t1_0x45_80C3000 is a per-frame lifecycle handler that picks a state handler and calls this function, and
     the callees sub_80C3100, sub_80C314E and sub_80C31B0 are the action handlers it dispatches to.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C30C2|battleObject_updatePlayerLinkedVisibility_80C30C2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -49,7 +49,7 @@ evidence:
   detail: battle_findPlayerByAlliance_800EB6C is described as returning whether the opposing alliance has a player
     who is blinded, which fits the visibility test.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/number_ball.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -76,7 +76,7 @@ evidence:
   - when: BattleObject(r5).CurAction == 8
     then: calls(battleObject_tickTimerThenDestroy_80C31B0) == 1
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/number_ball.c
 open_questions:
 - The description of battle_findPlayerByAlliance_800EB6C suggests a blinded-player check, so the name may need to
   reflect that more closely. The three action handlers are not yet named.

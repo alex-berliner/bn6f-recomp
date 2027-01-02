@@ -10,29 +10,29 @@ evidence:
   detail: The signed offset byte is shifted left by 16 bits and added to the player's Z coordinate. The X, Y and
     modified Z values are written to the stack and passed to checkCoordinateTrigger_8031a7a.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: If the first return value r0 is zero, the code uses the second return value r1 for the comparison. This
     matches the header comment. The result is then compared with the script byte.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: On a match, the destination word becomes the new script position. Otherwise the script position advances
     by 7 bytes, which matches the opcode, signed byte, byte and word operands.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is ReadCutsceneCameraScriptWord. This is the same odd caller as the chip count
     command, so the caller evidence adds little.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_coordinate_trigger_equals_cmd_8035afa'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/map_script.c
 open_questions:
 - What the coordinate trigger ids and test results mean is not covered by this context. The meaning of the signed
   Z offset in game terms is also unknown. The readable C is cut off, so the rest of its logic is not checked here.

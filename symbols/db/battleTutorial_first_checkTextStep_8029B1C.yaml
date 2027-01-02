@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (3 attempt(s), run convert-20261010-235203);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_tutorials.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 45' --file inbox_farm_45.c
     battleTutorial_first_checkTextStep_8029B1C
 - method: difftest
@@ -67,7 +67,7 @@ changes:
   what: rename sub_8029B1C -> battleTutorial_first_checkTextStep_8029B1C
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/battle_tutorials.c
 coverage:
 - battles1
 - battles2
@@ -110,7 +110,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 4 calls, struct eS20364C0'
-  - 'r5: readable: tutorial_text_update(u32 work) in cport/src/game/asm03_0_80299B6.c'
+  - 'r5: readable: tutorial_text_update(u32 work) in cport/src/game/battle/battle_tutorials.c'
   - 'result: captures at exit: r0 int 0x0'
   - 'result: readable: tutorial_text_update returns u32'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'

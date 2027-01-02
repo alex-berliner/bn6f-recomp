@@ -11,13 +11,13 @@ evidence:
     them to StartCutscene as the script and the parameter. It advances the cursor by 9 and returns 1, matching the
     command body described in the header comment (ptr1 and word5).
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee StartCutscene is described as initializing the Toolkit cutscene state with a new script and
     parameter, which matches the role of this command. No callers are listed, so the dispatch context is not confirmed.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/map_script.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_start_cutscene' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: runtime
@@ -45,7 +45,7 @@ evidence:
   - when: '1'
     then: calls(ReadMapScriptWord) == 2
     round: 1
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/map_script.c
 open_questions:
 - No callers are listed, so it is unclear which script opcode table dispatches this command or which cutscenes use
   it.

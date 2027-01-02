@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 0cfcd2565; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/random_panels.c
   reproduce: git log -1 --format=%h -S'Next sub_8016004(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -21,17 +21,17 @@ evidence:
     low bits, row in the high nibble), and compares the object's panel X with the chosen column to set
     the notPast and side outputs.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/random_panels.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only caller listed is sub_80EE996, which has no description. Its use of an opposing-side
     random panel pick is consistent with the code, but it is not confirmed.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/random_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8016004|battle_pickRandomOpposingPanel_8016004'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/random_panels.c
 open_questions:
 - The caller sub_80EE996 is unnamed, so the game-level purpose of the random opposing panel choice is
   not confirmed. The meaning of the side and notPast outputs depends on that caller.

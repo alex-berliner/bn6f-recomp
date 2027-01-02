@@ -24,20 +24,20 @@ evidence:
     column then row. The returned r0 and r1 move to r1 and r2. r3 = 0x78 << 16 and r4 = 0x1E, then bl
     spawn_t1_0x0_EffectObject. mov r0,#0xa5; bl PlaySoundEffect. The only listed caller is battle_aiPlayerUseChipAction_8017AB4.'
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: eor r0 with 1, mul by 3, add 2, mov r1,#4, then bl object_getCoordinatesForPanels. The returned
     r0 and r1 move to r1 and r2, r3 = 0x78 << 16, r4 = 0x1E, then bl spawn_t1_0x0_EffectObject. mov r0,#0xa5
     then bl PlaySoundEffect. The caller is battle_aiPlayerUseChipAction_8017AB4.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code does eor with 1, multiplies by 3 and adds 2 for the column, and passes row 4 to object_getCoordinatesForPanels.
     The returned x and y go to the spawn in r1 and r2.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B8EE' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
     that calls these x and y is wrong, since x and y are in r1 and r2, and nothing shown makes this a
     hit effect.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
 open_questions:
 - The context does not show what r0 stands for, what the effect looks like, or what r3 and r4 control.
 sources:

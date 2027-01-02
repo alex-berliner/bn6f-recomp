@@ -34,13 +34,13 @@ evidence:
     no range check is made. off_80F8810 holds seven handlers, from aiAttack_pickAndReservePanel_80F882C to ai_attackCooldownTick.
     push {r7,lr} and pop {r7,pc} restore r7 after the handler returns.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly does ldrb of HitElement, then ldr r1,[r1,r0] with no scaling, then bx r1 with lr set. It
     pushes and pops r7 around the call.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F87FE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -48,13 +48,13 @@ evidence:
   detail: The seven table targets (all probable) are attack stages such as panel pick, move, highlight, launch and
     cooldown. This suggests the byte selects the current step, whatever the field is called.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The one listed referrer, aiAttack_pickTargetPanelValue_80F82E2, only refers to this function. The context
     does not show a direct call.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

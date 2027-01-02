@@ -22,13 +22,13 @@ evidence:
   detail: The body is push {lr}; ldr r0, =0x11e; bl loc_80126EA; pop {pc}. battle_dispatchBPwrAtkHandler
     is listed as referring to it.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads 0x11e from off_80126E0 into r0, calls loc_80126EA and returns. The lifted
     C does the same.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801257C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: The only referrer is battle_dispatchBPwrAtkHandler (confirmed). loc_80126EA has no entry, so
     the role of 0x11E is unknown. The C file marks the function as unreachable dead code.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 open_questions:
 - loc_80126EA has no description, so what the value 0x11E selects or means is not shown.
 sources:

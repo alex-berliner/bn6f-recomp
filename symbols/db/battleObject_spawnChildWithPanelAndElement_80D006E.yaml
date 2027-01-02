@@ -24,7 +24,7 @@ evidence:
   detail: The assembly sets r0 to 0x5C and calls object_spawnType3, then moves the returned object (r5)
     into r0 before the pop restores the parent into r5. This matches the C, where object = spawned.r5.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D006E' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,19 +32,19 @@ evidence:
   detail: After the beq check, the code stores r1, r2 and r3 into PanelX, PanelY and Element, then copies
     the parent's AllianceAndDirectionFlip with ldrh and strh. This matches the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The assembly also stores r6 into DamageAndStaminaDamageCounterDisabler. The existing summary
     omits this, but the C shows it, so the summary is incomplete rather than wrong.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80D008C calls this function and then sets a flag bit on the object it returns, so the returned
     object is the child that gets spawned.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 open_questions:
 - What object type 0x5C is, and what the r6 value stored at DamageAndStaminaDamageCounterDisabler means
   for the child.

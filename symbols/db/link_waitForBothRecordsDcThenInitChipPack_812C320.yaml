@@ -37,14 +37,14 @@ evidence:
     the code stores 4 to r5+2, 0 to r5+0x14 and 0xDC to r5+0x2A, then calls submenu_initChipPackScreen_812D298
     and submenu_clearSelectedFieldElements.'
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: It clears r5+0x1B and sets r5+0x10 to 0xC. Handler result 4 calls t4_transitionToTextState1C
     and result 1 returns. If bit 0x10 is clear, it zeroes r5+0x26 and writes 0 and 0xDC to +8 and +0xA
     of the pointer from camera_copyLinkStateToEnd.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C320' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -52,13 +52,13 @@ evidence:
   detail: If bit 8 is clear, it loops over two 0x10-byte records. It compares +4 and +2 with the link
     state and requires 0xDC at +0xA.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: After the fade check it sets r5+2 to 4, r5+0x14 to 0 and r5+0x2A to 0xDC, then calls submenu_initChipPackScreen_812D298
     and submenu_clearSelectedFieldElements.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 open_questions:
 - The context does not show what the value 0xDC or the handler's result bits 8 and 0x10 stand for.
 sources:

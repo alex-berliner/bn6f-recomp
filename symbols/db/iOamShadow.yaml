@@ -11,7 +11,7 @@ evidence:
   date: '2026-10-08'
   detail: Established while writing and verifying the readable code that uses it (lockstep-identical).
   refs:
-  - cport/src/game/oam_build.c
+  - cport/src/game/engine/oam_build.c
 open_questions: []
 sources:
 - Claude Code sessions 2026-10-07/08 (recomp repo history)

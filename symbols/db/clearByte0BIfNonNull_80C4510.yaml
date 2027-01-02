@@ -24,13 +24,13 @@ evidence:
   detail: 'tst r0, r0 and beq locret_80C4518 skip the store when r0 is 0. mov r1, #0 then strb r1, [r0,#0xb]
     writes a zero byte at offset 0xB.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/linked_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly does tst r0, r0 and beq to the return, then mov r1, #0 and strb r1, [r0,#0xb].
     The C has the same guard and ST8(r0 + 0xB, 0).'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/linked_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C4510' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: No callers or callees are known and the C marks it as unused dead code. The code shows the effect
     but not what the byte is for.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/linked_sprites.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

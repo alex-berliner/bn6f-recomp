@@ -43,13 +43,13 @@ evidence:
     gets the unrounded word. lsl r0, r0, #0x10; cmp r0, #0 returns 1 on a nonzero low halfword. The loop
     otherwise ends with r0 = 0 after slot 3.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The loop tests byte_2010292 against 2 << slot for slots 0 to 3. Only set slots call rfu_clearSlot(8,
     slot) and then rfu_setRecvBuffer(0x20, slot, r6, [r5+0x14]).
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146D40' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
 - method: caller-analysis
@@ -57,7 +57,7 @@ evidence:
   detail: r6 starts at unk_2009480 and grows by the size rounded down to 4 on every slot, active or not.
     A nonzero low halfword from rfu_setRecvBuffer returns 1, and finishing the loop returns 0.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 open_questions:
 - The context does not show who sets the bits in byte 0x02010292.
 sources:

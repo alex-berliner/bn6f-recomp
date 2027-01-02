@@ -25,20 +25,20 @@ evidence:
   detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1, then pop {pc} with no other call. off_80DD778
     holds the init, per-frame update and generic destroy handlers.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads CurState as a byte, calls the word at that offset in off_80DD778, then returns at once
     with pop {pc}. No other call is made.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xc2_80DD764' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The table holds the three named handlers: an init routine, a per-frame driver and the generic destructor.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

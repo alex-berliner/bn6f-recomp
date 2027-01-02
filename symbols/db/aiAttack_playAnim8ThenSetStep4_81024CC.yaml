@@ -29,13 +29,13 @@ evidence:
     Otherwise mov r0, #4; strh r0 at HitElement. The halfword''s high byte is 0 and lands in AttackElement.
     aiAttack_dispatchHitElementStep_81024AA picks the step to run from the HitElement value.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The init block runs only when AttackElement is 0: AttackBoost2 goes to StepTimer, 8 goes to
     CurAnim and 4 goes to AttackElement. It then falls through to the decrement at loc_81024E0.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81024CC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: 'sub #1, strh, bgt: when the result is not positive, strh writes 4 to HitElement, so the adjacent
     AttackElement byte becomes 0. The dispatcher selects steps by the HitElement value.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

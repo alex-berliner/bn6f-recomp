@@ -30,13 +30,13 @@ evidence:
     battleObject_runLinkedPhaseUpdate_80BB35C and object_freeMemory. bl object_updateSprite follows the indirect
     call unconditionally, so it also runs after the free handler.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads CurState as a byte offset into off_80BB2B8 and calls the entry. The table holds the
     init, linked phase update and object_freeMemory handlers.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x14_80BB2A0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: object_updateSprite is called after the handler returns, on every path. The index 0x14 comes from the
     function's name, as the context shows no object type table.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

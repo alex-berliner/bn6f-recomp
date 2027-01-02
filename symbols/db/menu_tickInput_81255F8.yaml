@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261020-180724);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 112' --file leaves_farm_112.c
     sub_81255F8
 - method: difftest
@@ -65,7 +65,7 @@ evidence:
     the readable version stored the joypad pointer. It now stores the callee''s r7 (field renamed oMenuState_CursorMoved).
     The captured calls never take this path (state+0x5C was 0 in all 40), which is why the old difftest passed.'
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: 'python3 tools/abi/preserves.py --function menu_tickInput_81255F8   # reports nothing; before the fix
     it reported r4 r6 r7'
 - method: difftest
@@ -114,7 +114,7 @@ changes:
     r7 instead of the joypad pointer
   where: cport/src/game/asm33.c (uncommitted)
   tool: by hand (Claude)
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/library_menu.c
 coverage:
 - story2
 open_questions:

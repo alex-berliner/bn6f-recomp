@@ -35,7 +35,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
     sub_803EF60
 - method: difftest
@@ -69,13 +69,13 @@ evidence:
   detail: The function calls sub_803EF7C to get a buffer pointer in r0, loads 0x100 into r1, and tail-calls
     ZeroFillByEightWords. That is a clear clear-256-bytes sequence.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Callers such as sub_8129F48, startLinkSceneSetup and e_setupE5rbSceneAfterFade are e-Link scene
     setup and startup routines, which fits clearing state before a scene begins.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF60|clearStateBuffer256_803EF60' bn6f
     | grep -v '// symdb:'
   result: '11 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
@@ -95,19 +95,19 @@ evidence:
   detail: bl sub_803EF7C; ldr r1, =0x100; bl ZeroFillByEightWords. The generated wrapper shows sub_803EF7C
     only calls read_link_state_word_34, so it reads a pointer and does not reset any state.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: bl sub_803EF7C returns the word at eLinkState+0x34 in r0 and changes nothing else. ldr r1, =0x100
     then bl ZeroFillByEightWords zeros 0x100 bytes at that address.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls sub_803EF7C, loads 0x100 into r1 and calls ZeroFillByEightWords with the
     returned r0 as the destination.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF60' bn6f | grep -v '// symdb:'
   result: '11 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -116,7 +116,7 @@ evidence:
     older detail that it sets up or resets a struct, are not supported. The call to ZeroFillByEightWords
     is also an ordinary bl, not a tail call.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -186,7 +186,7 @@ changes:
   what: rename sub_803EF60 -> link_clearBuffer_803EF60
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/net/link_buffers.c
 coverage:
 - battle
 - battles1

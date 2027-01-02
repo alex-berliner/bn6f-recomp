@@ -10,7 +10,7 @@ evidence:
   detail: Its callers are battle intro, battle start, pause intro resume, battle init and transition steps. Each
     of them passes a mask (for example 0x404) to choose which routines run during that battle phase.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dispatch_801DA48' bn6f | grep -v '// symdb:'
   result: '51 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: assembly-reading
@@ -18,15 +18,15 @@ evidence:
   detail: The table at off_801DA6C has 24 entries. The loop shifts the mask right and calls each entry whose bit
     is set, with r5 set to eStruct2035280 and r6 and r7 holding the table cursor and the remaining mask.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The callees are mostly graphics and flag setters. They include the background setup, overlay tile loads,
     a fixed tile patch, window backdrop drawing, HP gauge drawing and palette loads. This fits one-time scene setup
     steps.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
-readable_c: cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
+readable_c: cport/src/game/battle/hud_panels.c
 open_questions:
 - Which mask bits each caller uses and which steps each bit corresponds to in the game are not fully known. The
   exact meaning of several table entries is unclear from names alone.

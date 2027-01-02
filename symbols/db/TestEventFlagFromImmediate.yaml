@@ -22,7 +22,7 @@ evidence:
   detail: Hand-written readable replacement that reproduces every register and flag the original leaves (callers
     of TestEventFlag branch on Z right after the call).
   refs:
-  - cport/src/game/event_flags.c
+  - cport/src/game/engine/event_flags.c
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the port's readable version run from the same entry states built from
@@ -73,7 +73,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 13c00f01
   tool: tools/symdoc.py
-readable_c: cport/src/game/event_flags.c
+readable_c: cport/src/game/engine/event_flags.c
 coverage:
 - battle
 - battles1

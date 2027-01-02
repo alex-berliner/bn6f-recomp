@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261011-013438);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_helpers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 70' --file inbox_farm_70.c
     scanFrontPanels_800FAF6
 - method: difftest
@@ -65,7 +65,7 @@ changes:
   what: rename sub_800FAF6 -> scanFrontPanels_800FAF6
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/object_helpers.c
 coverage:
 - battle
 - battles1

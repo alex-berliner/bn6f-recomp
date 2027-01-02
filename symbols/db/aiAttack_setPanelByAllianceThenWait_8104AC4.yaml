@@ -26,14 +26,14 @@ evidence:
     when the result is not greater than 0, does strh 4 to oAIAttackVars_HitElement, which the lifted code
     shows as offset 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_strikes.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first-call path sets the flag byte to 4, CurAnim to 0x47 and SubStepIndex to 0. It reads
     two bytes at dword_8104B00 + Alliance*2 (bytes 06 01 01 01) into TargetPanelX and TargetPanelY, then
     sets StepTimer to 0x1E.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_strikes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104AC4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: Later calls decrement StepTimer and store halfword 4 at r7+0 when it is not above 0. sub_8104AA2
     uses the byte there as its step table offset.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_strikes.c
 open_questions:
 - What animation 0x47 shows is not in the context. The halfword at r7+0 appears to select the next step
   through sub_8104AA2, but that dispatch code is not shown.

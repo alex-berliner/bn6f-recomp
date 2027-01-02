@@ -35,7 +35,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c
     sub_8133EC0
 - method: difftest
@@ -69,7 +69,7 @@ evidence:
   detail: Its only caller, battle_initChipSelectFromOverlay_8133228, sets up the chip-select screen, so
     this function is the screen's data loader called during that setup.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8133EC0|screen_initData_8133EC0' bn6f |
     grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
@@ -79,7 +79,7 @@ evidence:
     a static init table, loads the script text table, and calls CopyBackgroundTiles twice for tile block
     1.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm36.c
@@ -97,7 +97,7 @@ changes:
   what: rename sub_8133EC0 -> screen_initData_8133EC0
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_menu.c
 coverage:
 - battles1
 - battles2

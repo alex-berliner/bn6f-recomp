@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
   reproduce: git log -1 --format=%h -S'Next sub_81189C0(' -- cport/src/game
   result: 21a582d5
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: The only listed caller is battleObject_dispatchSpriteUpdate_8118874, a BeastSP sprite update
     dispatcher, so this routine is one of its BeastSP sprite routines.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81189C0|battleObject_beastSpStartLinkedRecordEase_81189C0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -29,8 +29,8 @@ evidence:
     0 or 1 to menu+0xD depending on whether the Z flag is set. The callee description says it returns
     Z when the coordinates have reached their targets.
   refs:
-  - cport/src/game/asm32.c
-readable_c: cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
+readable_c: cport/src/game/menu/navicust_sprites.c
 open_questions:
 - The exact meaning of the byte at menu+0xD for its readers is not shown in the context.
 sources:

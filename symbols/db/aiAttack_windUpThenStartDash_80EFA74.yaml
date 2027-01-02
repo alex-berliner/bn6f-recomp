@@ -31,13 +31,13 @@ evidence:
     It also sets ChargeCycles=0xd, adds 0x10000 to Y, clears SelfDamage and the hit modifier, plays sound
     0x187, calls object_setInvulnerableTime(0xffff) and stores 4 in HitElement.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The byte named AttackElement acts as a first-call flag. The first path sets the flags, animation
     and StepTimer 8, then returns.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFA74' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
   detail: After the countdown, XVelocity is the front direction times 0xc0000, the current panel is copied
     to the future panel and reserved, and sub_80DB666 is called.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It then sets invulnerable time 0xffff and writes 4 to HitElement, which the caller uses to pick
     the next step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 open_questions:
 - Which attack or enemy this is, and what object 0xAF does, are not shown.
 sources:

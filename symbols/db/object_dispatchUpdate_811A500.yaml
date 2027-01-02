@@ -39,7 +39,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c
     sub_811A500
 - method: difftest
@@ -73,14 +73,14 @@ evidence:
   detail: The function reads the type byte at offset 7 of the object in r5, shifts it to a word index,
     loads a handler from a two-entry table, and calls it with mov lr, pc and bx r0.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The existing entry names this function object_dispatchUpdate_811A500, and its callees are the
     two per-type handlers, sub_811A51C and sprite_updatePositionAndClamp_811A57C, which are sprite update
     routines.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A500|object_dispatchUpdate_811A500'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -101,7 +101,7 @@ changes:
   what: rename sub_811A500 -> object_dispatchUpdate_811A500
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/link_menu_sprites.c
 coverage:
 - menus3
 open_questions:
@@ -129,7 +129,7 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, ram eStructArr2008450+0x58, eStructArr2008450+0xb0, eStructArr2008450+0x108
     (stride 0x58)'
-  - 'r5: readable: dispatch_object_update(u32 object_ptr) in cport/src/game/asm32_8119438.c'
+  - 'r5: readable: dispatch_object_update(u32 object_ptr) in cport/src/game/menu/link_menu_sprites.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

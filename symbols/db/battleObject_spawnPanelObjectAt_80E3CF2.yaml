@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp 2f612dbc4; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
   reproduce: git log -1 --format=%h -S'Next sub_80E3CF2(' -- cport/src/game
   result: 2f612dbc4
 - method: assembly-reading
@@ -19,13 +19,13 @@ evidence:
     PanelX and PanelY, copy AllianceAndDirectionFlip from the source, store ExtraVars and the related object pointer,
     and clear bit 0x10 of the header flags.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Both callers are panel attack steps, ai_attackStepChooseFrontPanel and ai_stepPanelAttack. They use this
     to place an attack object on a panel, which matches the spawn-on-panel behaviour.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3CF2|battleObject_spawnPanelObjectAt_80E3CF2'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
@@ -61,7 +61,7 @@ evidence:
   - when: result(object_spawnType4, 5) != 0
     then: after(BattleObject(result(object_spawnType4, 5)).RelatedObject1Ptr) in [r0, r1, r2, r3, r4, r5, r6, r7]
     round: 2
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/cursors_and_followers.c
 open_questions:
 - The meaning of type 0x30 and of the r6 and r7 values returned from the spawn are not defined in this context.
 sources:

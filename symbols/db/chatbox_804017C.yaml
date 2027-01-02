@@ -33,13 +33,13 @@ evidence:
     + r7*4). The row words are 0x80004000, 0x80004000 and 0x40004000, which are OAM shapes 32x16, 32x16 and 32x8.
     r1 is 0xE2B8 + r7*12 + (column << shift), with shifts 3, 3, 2 from byte_8040210.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r7 steps 8, 4, 0 and r0 steps 5 down to 0, giving 18 calls. x is byte +0x18 plus column times 32, and
     y is byte +0x19 plus row times 16.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804017C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -47,7 +47,7 @@ evidence:
   detail: The row words are 0x80004000 for rows 0 and 1 (32x16) and 0x40004000 for row 2 (32x8). attr2 is 0xE2B8
     plus 48 times the row plus the column shifted by 3, 3 or 2, so the tiles run consecutively.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
 open_questions:
 - No caller is found. The code does not show what the tiles depict or what r2=0 and r3=3 select.
 sources:

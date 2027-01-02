@@ -22,13 +22,13 @@ evidence:
     listed referrer is pet_processPETNaviStatSlots_813CBCC, which is described as calling entries of the
     table at byte_813CC18.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is only push {lr} and pop {pc}. The lifted C does nothing but that stack push and
     return.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD58' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: pet_processPETNaviStatSlots_813CBCC is listed as referring to it. The C header says coverage
     marks it unreachable in Falzar.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - The context does not show the table contents, so which category and count entries point here is unknown.
   The readable C header says it is marked unreachable.

@@ -43,7 +43,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (5 attempt(s), run convert-20261020-123728);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/player_control.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file leaves_farm_94.c spawnBattleIllusion
 - method: difftest
   date: '2026-10-20'
@@ -80,7 +80,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 214cb7a1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/ai/player_control.c
 coverage:
 - beastsp
 open_questions:

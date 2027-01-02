@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261020-145905);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 100' --file leaves_farm_100.c
     sub_8118B98
 - method: difftest
@@ -65,7 +65,7 @@ changes:
   what: rename sub_8118B98 -> table_getNextLinkedRecord_8118B98
   where: bn6f 8bbfff15
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/navicust_sprites.c
 coverage:
 - beastsp
 open_questions:

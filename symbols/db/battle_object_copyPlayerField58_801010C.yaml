@@ -23,13 +23,13 @@ evidence:
     side or NULL. ldr r0, [r0,#0x58] then str r0, [r5,#0x58]. No compare or branch comes between the call
     and the load.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at r5+0x16, calls battle_findPlayer, loads [r0+0x58] and stores
     it to [r5+0x58]. There is no test of r0 between the call and the load.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801010C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: battle_findPlayer (status probable) returns the player actor on the given side or NULL. No callers
     are known, and the C comment marks the function as unused.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/player_chip_use.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

@@ -23,7 +23,7 @@ evidence:
   detail: The asm stores 0x1F40 into the render info halfword, calls reqBBS_813E534, then calls IsScreenFadeActive.
     A beq to loc_813E21C returns 0 while the fade is active, so the function waits.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E1C8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
@@ -31,14 +31,14 @@ evidence:
   detail: The asm loads the byte at r5+5 (numNewRequests), follows the pointer at r5+0x28 to the +0x14 slot, and
     stores the count there.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The asm calls owPlayer_unlockPlayerAfterNonNPCDialogue_809E122, clears the slot bytes and the three counter
     bytes (0, 4, 6), calls resetGameStateToOpening_8005F84, and returns 1. The existing summary is correct, but
     it omits the fade wait.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs.c
 open_questions:
 - 'The name may be wrong: The name says draw, but the code does teardown. It stores the number of new requests into
   a text pointer, unlocks the player, resets several toolkit bytes and calls resetGameStateToOpening_8005F84. It

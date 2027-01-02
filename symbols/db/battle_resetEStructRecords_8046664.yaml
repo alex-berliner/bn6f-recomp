@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/engine/gui_objects.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
     10 more bn6f files)' --file leaves_farm_1.c battle_resetEStructRecords_8046664
 - method: difftest
@@ -98,7 +98,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f aea1c835
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/engine/gui_objects.c
 coverage:
 - battles1
 - battlesweep

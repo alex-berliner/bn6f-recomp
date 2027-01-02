@@ -34,7 +34,7 @@ evidence:
   detail: Written by zai/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261012-122417);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 32' --file inbox_farm_old_32.c
     applyChipAllianceEffect_8013AE4
 - method: difftest
@@ -72,7 +72,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/navi_status.c
 coverage:
 - battle
 - battlesweep

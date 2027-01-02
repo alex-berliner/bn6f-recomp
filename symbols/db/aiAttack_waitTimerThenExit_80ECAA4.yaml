@@ -37,7 +37,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-095723);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 6' --file
     inbox_farm_old_6.c sub_80ECAA4
 - method: difftest
@@ -72,13 +72,13 @@ evidence:
     the timer each call and returns early while it is not yet expired. When it expires it zeroes oBattleObject_RelatedObject1Ptr
     and oAIData_TempAttackObjectPtr, then calls object_exitAttackState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is a state entry reached through sub_80ECA34, and its exit call ends the attack state, which
     fits a wait step that closes an attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECAA4|aiAttack_waitTimerThenExit_80ECAA4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -99,7 +99,7 @@ changes:
   what: rename sub_80ECAA4 -> aiAttack_waitTimerThenExit_80ECAA4
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/ai/attack_steps_shots.c
 coverage:
 - battles2
 - story5

@@ -39,13 +39,13 @@ evidence:
     PanelX/Y are then stored to FuturePanelX/Y and object_reservePanel is called again. object_setFlag1(OBJECT_FLAGS_CANNOT_SLIDE),
     then CurAnim=4, StepTimer=3, HasMoved=1, strh 4 to HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Both the object_canMove test and a zero r0 from PanelChooseCallback (called with TargetObjectPtr)
     branch to loc_80FC66E, which clears HasMoved and calls object_exitAttackState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC628' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -53,13 +53,13 @@ evidence:
   detail: On success, r0 and r1 are stored in TargetPanelX and TargetPanelY and reserved. PanelX and PanelY
     are then copied to FuturePanel and reserved too.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code then sets CANNOT_SLIDE, CurAnim 4, StepTimer 3, HasMoved 1 and HitElement 4. The caller
     picks the step handler using the HitElement byte.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

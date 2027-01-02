@@ -52,13 +52,13 @@ evidence:
     loads three words, XVelocity, YVelocity and ZVelocity are added, and stmia writes them to r5+0x34. object_updateSprite
     follows. The result of object_getEnemyDirection is moved to r6 and not read again before r6 is popped.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Both branches to loc_80E5CB8 (Param3 equal to 1, or Z set after battle_isTimeStop) lead to the update
     path. The fall-through only clears bit 0x02 and returns.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5CA0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -67,13 +67,13 @@ evidence:
     The words at RelatedObject1+0x34 plus the three velocity words are written to this object's +0x34, then object_updateSprite
     is called.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: object_getEnemyDirection is also called, but its result only goes to r6, which is popped on return without
     being used here.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

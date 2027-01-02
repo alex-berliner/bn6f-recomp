@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_2.c, installed by recomp d7d53ba2b; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
   reproduce: git log -1 --format=%h -S'Next sub_8045FC6(' -- cport/src/game
   result: d7d53ba2b
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: The stub saves lr and r0-r3, sets r0 to 1 and r3 to 0, then branches into the shared body loc_8045FEE.
     It is a fixed-selector entry point into that body.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: reqBBS_changeChatboxHeader redraws a chatbox header, and sub_803B522 is a tutorial-script dispatcher.
     Both point to chatbox text output, though sprite_advanceAnimFrame is also a caller and does not fit this reading.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8045FC6|chatbox_runSharedTextEntry_8045FC6' bn6f
     | grep -v '// symdb:'
   result: '6 lines in 4 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm36.s, bn6f/asm/reqBBS.s'
@@ -33,20 +33,20 @@ evidence:
   detail: 'push {lr}; push {r0-r3}; mov r0, #1; mov r3, #0; b loc_8045FEE. r1 and r2 are not changed before the
     branch. The C version notes that the shared body takes over this stack frame and pops it before returning.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'The assembly is push {lr}, push {r0-r3}, mov r0, #1, mov r3, #0, b loc_8045FEE. The readable C comment
     says the shared body takes over this stack frame and pops it before returning.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: The whole body is push {lr}; push {r0-r3}; mov r0,#1; mov r3,#0; b loc_8045FEE. It is called by sub_803B522,
     sprite_advanceAnimFrame and reqBBS_changeChatboxHeader.
   refs:
-  - cport/src/game/asm03_2.c
-readable_c: cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
+readable_c: cport/src/game/text/text_graphics.c
 open_questions:
 - The code at loc_8045FEE is not given, so what it does, what r0 = 1 and r3 = 0 select and how the pushed words
   are used are not shown.

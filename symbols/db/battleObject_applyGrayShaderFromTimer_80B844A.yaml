@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B844A(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -19,19 +19,19 @@ evidence:
     and adds), which sets the same intensity in the red, green and blue 5-bit fields of a BGR555 colour. It then
     passes that value to sprite_setColorShader.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: The only callee is sprite_setColorShader, which stores a colour-shader id into the sprite block. The function
     does nothing else, so its purpose is to apply a grey colour shader.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only listed caller is sub_80B829C, which passes a battle object in r5. The caller's purpose is not
     described, so the context does not show when the shade is applied.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/colonel_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B844A|battleObject_applyGrayShaderFromTimer_80B844A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -55,7 +55,7 @@ evidence:
   - when: BattleObject(r5).WobbleOrEffectTimer < 32
     then: (arg(sprite_setColorShader, 0) & 0xFFFF) == BattleObject(r5).WobbleOrEffectTimer * 0x421
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/colonel_chip.c
 open_questions:
 - Which effect uses this timer-driven grey shade, and what sub_80B829C does with it, is not shown in the context.
 sources:

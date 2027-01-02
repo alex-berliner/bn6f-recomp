@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (3 attempt(s), run convert-20261009-031604);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/overworld/warps.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 15' --file leaves_farm_15.c resetAllGraphicsState_8005F40
 - method: difftest
   date: '2026-10-09'
@@ -66,7 +66,7 @@ changes:
   what: moved from cport/src/game/leaves_farm_15.c to cport/src/game/asm00_1_8005C04.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
-readable_c: cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/overworld/warps.c
 coverage:
 - battle
 - battles1

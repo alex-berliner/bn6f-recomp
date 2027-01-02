@@ -27,7 +27,7 @@ evidence:
   detail: The first call is object_setCoordinatesFromPanels, followed by sprite_load, sprite_hasShadow, the animation
     calls and sprite_setPalette and sprite_setFlip. This is the sprite and placement setup the summary describes.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCF18' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,19 +35,19 @@ evidence:
   detail: object_createCollisionData is tested. On failure the code calls object_freeMemory and returns. On success
     it calls object_setupCollisionData, object_setCollisionHitEffect and object_presentCollisionData.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: HP and MaxHP are loaded from byte_80DCEEC indexed by Param1 * 2, and CurStateActionPhaseAndPhaseInitialized
     is set to CUR_STATE_UPDATE at the end. This supports the hit-points part of the name and summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The name tag t3_0xbf is not confirmed by the context. sub_80DCEC6 spawns object ID 0xBE, so the 0xbf tag
     should be checked against the real object ID.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falzar_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

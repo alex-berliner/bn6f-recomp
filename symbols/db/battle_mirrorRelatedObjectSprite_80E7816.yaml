@@ -47,14 +47,14 @@ evidence:
     CUR_STATE_DESTROY. It is reached from the battle_isBattleOver branch, or by falling through when Param1
     is 0 and CurAction is not equal to Param2.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero result from battle_isBattleOver branches straight to the CUR_STATE_DESTROY store and
     skips the copy. Three words are copied from RelatedObject1 + 0x34 to this object + 0x34, followed
     by flag bit 0x02 and the sprite get and set pairs.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7816' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -62,13 +62,13 @@ evidence:
   detail: After the copy, Param1 equal to 0 and a related CurAction different from Param2 reach the same
     destroy store.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The context text for battle_isBattleOver says 0 means the battle should end. That reads as the
     opposite polarity to its name and to this destroy branch, so that callee entry is worth checking.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

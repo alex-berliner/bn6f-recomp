@@ -38,7 +38,7 @@ evidence:
     beq to loc_81007C4), it stores 0x3C into AttackDuration and sets HitElement to 8, which is the ai_stepAttackUpdate
     entry in the dispatcher. This is the fixed timed wait fallback.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810077C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,19 +47,19 @@ evidence:
     stores the panel X and Y into the object, then calls object_reservePanel and object_setFlag1 with the cannot
     slide flag. It also sets the object animation and a StepTimer of 2.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: On later frames the StepTimer counts down, and when it runs out HitElement is set to 4, which selects
     sub_81007E4 in the dispatcher, the move-to-panel step. This matches the reserve then move sequence in the name.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The callees object_canMove, object_reservePanel and object_setFlag1 are all confirmed, and their described
     behaviour (blocked check, reserving a panel, setting a flag) fits how they are used here.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

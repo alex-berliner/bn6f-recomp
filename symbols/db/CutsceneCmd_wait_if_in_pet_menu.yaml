@@ -10,16 +10,16 @@ evidence:
     0, and the script waits. If the flag is clear, it adds 1 to the script offset and returns 1, so the script moves
     on. The attached C wrapper describes the same logic.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only caller is ReadCutsceneCameraScriptWord, the cutscene camera script reader. The opcode 0x0c and
     the comment say this is a wait command for the PET menu.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_script.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_wait_if_in_pet_menu' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
-readable_c: cport/src/game/map_script_cutscene.c
+readable_c: cport/src/game/overworld/cutscene_script.c
 open_questions:
 - The meaning of bit 1 in the PET menu flag byte is not described in this context beyond the callee's note that
   it sits at ePETMenuData+5.

@@ -30,13 +30,13 @@ evidence:
     stores 0 to oBattleObject_MoveSubState. Both paths run strh 3 to ChargeCycles and strh 8 to HitElement, with
     r0 still 8 at the pop. The caller riskyHoneyAttack_80EDD80 picks init, update or exit from the HitElement byte.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: ldrb TimerOrCycles, cmp 0, beq goes to the bl of riskyHoneyAttack_update_sub_80EDE4A. The nonzero path
     stores 0 to MoveSubState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyAttack_update_80EDDE0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: Both paths reach strh 3 to ChargeCycles and strh 8 to HitElement. The caller picks init, update or exit
     from that state byte.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

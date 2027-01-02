@@ -27,20 +27,20 @@ evidence:
   detail: add r0,r0,r1; lsl r0,#2; add word_2023FA0; ldrh; sub r0,#0x90; bl battleObject_getByIndex_813B780.
     ldrb r0,[r5,#0xc]; ldrb r1,[r1,#1]; cmp r1,#0; beq skips add r0,#1.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code adds the two halfwords, shifts left by 2, loads a halfword from word_2023FA0, subtracts
     0x90 and passes it to battleObject_getByIndex_813B780.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BAF4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: It loads r5 byte +0xC into r0 and adds 1 only when byte +1 of the returned slot is not zero.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 open_questions:
 - The context does not show what word_2023FA0, the slot's byte +1 or the returned value stand for.
 sources:

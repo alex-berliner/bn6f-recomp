@@ -11,17 +11,17 @@ evidence:
     the chosen list pointer is passed in r0 to LoadGFXAnims. The table holds three lists, each ending in 0xFFFFFFFF,
     one per map index.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee LoadGFXAnims loads every GFX animation script from a terminated array of script pointers, which
     matches the list shape in the table. The caller copyTilemapLayerRowsToWindow_8030892 is a tilemap copy routine,
     so it gives only a weak hint about the purpose.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SkyACDCArea_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/SkyACDCArea/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_internet.c
 open_questions:
 - The context does not show what the animated tiles look like or which map each of the three lists belongs to.
 sources:

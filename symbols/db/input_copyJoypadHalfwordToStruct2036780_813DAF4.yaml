@@ -21,13 +21,13 @@ evidence:
   detail: mov r0, r10; ldr r0, [r0,#oToolkit_JoypadPtr]; ldrh r1, [r0] reads one halfword at offset 0
     of the joypad struct. strh r1, [r0] and strh r1, [r0,#0xa] with r0 = eStruct2036780 store it twice.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads oToolkit_JoypadPtr from r10, does one ldrh from offset 0, then strh of that
     value to eStruct2036780 at +0x0 and +0xA. Nothing else is written.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813DAF4' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -35,12 +35,12 @@ evidence:
   detail: Both callers run a link tick or shutdown step and then call this function. Their entries describe
     the halfword as the current joypad keys, but this body does not show what the field holds.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The readable C header marks the function as unreachable dead code.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 open_questions:
 - The context does not name the joypad field at offset 0 or show what reads the two copies. The readable
   C header says the function is marked unreachable.

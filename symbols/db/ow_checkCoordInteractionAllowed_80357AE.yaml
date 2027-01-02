@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_1_0.c, installed by recomp d7d53ba2; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: git log -1 --format=%h -S'Next sub_80357AE(' -- cport/src/game
   result: d7d53ba2
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
     use it as a gate before starting cutscenes, and their descriptions describe prerequisite checks that
     match a yes/no result.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80357AE|ow_checkCoordInteractionAllowed_80357AE'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm37_1.s, bn6f/asm/map_script_cutscene.s'
@@ -29,8 +29,8 @@ evidence:
     in a zero-terminated blocked list, and for values 0x30 to 0x33 requires sub_809CA40 to match and key
     item 0x2C to be held. It returns 1 only when all checks pass.
   refs:
-  - cport/src/game/asm03_1_0.c
-readable_c: cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
+readable_c: cport/src/game/overworld/map_events.c
 open_questions:
 - The exact meaning of the interaction values and of sub_809CA40 is not in the context.
 sources:

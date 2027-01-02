@@ -15,14 +15,14 @@ evidence:
     then calls ClearEventFlagFromImmediate seven times, for flags 0x445, 0x447, 0x449, 0x44B, 0x44D, 0x44F and 0x451,
     and returns 0.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is CutsceneScriptStory22PanickingProgman_8083B68, which suggests this reset runs
     as part of a story cutscene step. The name of that caller points to a story scene, but its exact use of this
     reset is not shown.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'clear_8083D7C' bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/PavilionComp/data.s, bn6f/maps/RobotControlComp/data.s'
 - method: runtime
@@ -70,7 +70,7 @@ evidence:
   - when: '1'
     then: after(u32(u32(scenarioStateBlockPtr_8083C38) + arg(ZeroFillByWord, 1) - 4)) == 0
     round: 1
-readable_c: cport/src/game/dat21.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - Which story point the caller runs this reset for, and whether it is also used when a save is loaded or a new game
   starts.

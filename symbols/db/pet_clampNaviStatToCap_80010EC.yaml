@@ -19,7 +19,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-115919);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/overworld/new_save_and_pet_state.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 26' --file inbox_farm_old_26.c
     sub_80010EC
 - method: difftest
@@ -54,13 +54,13 @@ evidence:
     it with a signed ble, replaces the value with the limit when it is larger, and writes the result to
     stat 0x40 with SetCurPETNaviStatsHword.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/overworld/new_save_and_pet_state.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: pet_awardOverflowHPStatOnce grants stat 0x40 a value derived from max HP, and ow_dealDamageToCurrentNavi
     changes navi HP. Both fit a clamped stat write for a current value bounded by a cap.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/overworld/new_save_and_pet_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80010EC|pet_clampNaviStatToCap_80010EC'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 5 files: bn6f/asm/asm00_0.s, bn6f/asm/asm24.s, bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s,
@@ -82,7 +82,7 @@ changes:
   what: rename sub_80010EC -> pet_clampNaviStatToCap_80010EC
   where: bn6f f71d1d03
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/overworld/new_save_and_pet_state.c
 coverage:
 - story6
 open_questions:

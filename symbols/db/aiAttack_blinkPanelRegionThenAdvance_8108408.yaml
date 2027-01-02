@@ -39,13 +39,13 @@ evidence:
     = 0x27 and r3 = AllianceAndDirectionFlip. When StepTimer - 1 is not above 0, strh of 8 to HitElement
     writes HitElement = 8 and AttackElement = 0.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When AttackElement is 0 it only does the setup and returns. Otherwise it increments ChargeCycles
     and highlights only while bit 2 of that counter is clear.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108408' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -53,13 +53,13 @@ evidence:
   detail: dword_8108450 is 0x02060201, which gives (1,2) for alliance 0 and (6,2) for alliance 1. The
     shape argument is 0x27.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When StepTimer drops to 0 or below, the halfword 8 is stored at HitElement, which also clears
     AttackElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

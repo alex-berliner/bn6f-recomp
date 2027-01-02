@@ -23,7 +23,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205827);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 15' --file inbox_farm_old_15.c
     sub_8127800
 - method: difftest
@@ -57,13 +57,13 @@ evidence:
   detail: The loop walks two parallel 13-entry tables with stride 4, calls TestEventFlag on each entry,
     and on a hit calls SetEventFlagFromImmediate with EVENT_F7 and returns.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The caller battle_petNaviDisplayInit_8126B6C is the PET Navi display setup, and this routine
     only reads and sets event flags, so it works as a gate check run during setup.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127800|checkStoryFlagPair_8127800' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -84,7 +84,7 @@ changes:
   what: rename sub_8127800 -> checkStoryFlagPair_8127800
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/megaman_status_menu.c
 coverage:
 - menus3
 - story2

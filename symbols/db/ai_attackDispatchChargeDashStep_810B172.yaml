@@ -41,13 +41,13 @@ evidence:
     ai_attackFinishChargeStartDash and genericAI_exitAttackStateOnStepTimer. push {r6,lr} and pop {r6,pc} keep r6
     across the handler call.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads the HitElement byte from the vars in r7, reads a code address from off_810B184 at that
     byte offset and calls it, keeping r6.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B172' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -55,7 +55,7 @@ evidence:
   detail: The table lists the five handlers in that order, and their known meanings describe the steps of a charge
     and dash attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -23,13 +23,13 @@ evidence:
     with the phase as an unscaled byte offset. off_80DF5B8 holds battle_throwHopUpdate+1 then object_phaseDashForward+1.
     No compare comes before the load. sub_80DF574, the action handler dispatcher, is the only listed referrer.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_buster_turret.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It loads CurPhase from r5, reads the word at off_80DF5B8 plus that value, and calls it with
     mov lr, pc and bx r1. No compare or mask comes before the load.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_buster_turret.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF5A4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: The table holds battle_throwHopUpdate then object_phaseDashForward. The known meaning of battle_throwHopUpdate
     says it advances to phase 4, which selects the second entry.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_buster_turret.c
 open_questions:
 - The context does not show which object or attack uses this hop and dash sequence.
 sources:

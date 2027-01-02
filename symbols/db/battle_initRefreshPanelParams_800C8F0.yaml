@@ -13,14 +13,14 @@ evidence:
   detail: Readable C in cport/src/game/object.c, installed by recomp 478e2c83; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
   reproduce: git log -1 --format=%h -S'Next sub_800C8F0(' -- cport/src/game
   result: 478e2c83
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_initEntry_8007A0C calls it while setting up a new battle, before the phase index advances to 4.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800C8F0|battle_initRefreshPanelParams_800C8F0' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/object.s'
@@ -28,13 +28,13 @@ evidence:
   date: '2026-12-09'
   detail: It does nothing except call sub_800C918 and return, so its only role is to pass control on.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'The assembly is a plain tail-style call: push lr, call battle_updateAllPanelParams_800C918, pop pc. The
     C wrapper does nothing else but forward r6 and r7.'
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800C8F0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/object.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The caller battle_initEntry_8007A0C is confirmed and initializes a new battle, which supports the init
     part of the name. The callee is described as recomputing every panel's parameters.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -59,7 +59,7 @@ evidence:
   - when: '1'
     then: arg(battle_updateAllPanelParams_800C918, 0) == r0 and arg(battle_updateAllPanelParams_800C918, 5) == r5
     round: 1
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/panels.c
 open_questions:
 - Whether the battle init sequence needs this extra wrapper layer, and what the phase index 4 stage does, is not
   shown.

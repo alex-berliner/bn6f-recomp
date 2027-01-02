@@ -24,12 +24,12 @@ evidence:
   detail: r0 is passed through unchanged, r1 is loaded with unk_2010150 and r2 with 0xB before bl sub_8146A48. sub_8146A48
     copies r2 bytes one at a time from the buffer at r0 to the buffer at r1, so unk_2010150 is the destination.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly leaves r0 as passed, loads r1 with unk_2010150, sets r2 to 0xB and calls sub_8146A48.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81469A8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: sub_8146A48 copies the r2 count of bytes from the address in r0 to the address in r1, so unk_2010150 is
     the destination. No callers are known.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

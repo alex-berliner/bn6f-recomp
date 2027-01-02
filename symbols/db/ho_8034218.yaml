@@ -15,13 +15,13 @@ evidence:
   detail: The function reads the byte at object offset +1, loads a word from jt_8034230 at that offset, and calls
     it with blx style call via lr. After the call it increments the word at object offset +8.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The jump table points to initJackInAnimationScreen, fadeTimerTick_80342A4 and ow_worldMapTick. These are
     all jack-in screen steps, and the caller ho_jackIn_80341B6 is the jack-in cutscene dispatcher.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/jack_in.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ho_8034218' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_0.s'
 - method: runtime
@@ -52,7 +52,7 @@ evidence:
   - when: '1'
     then: after(u32(r5 + 8)) == ((u32(r5 + 8) + 1) & 0xFFFFFFFF)
     round: 3
-readable_c: cport/src/game/asm03_1_0.c
+readable_c: cport/src/game/overworld/jack_in.c
 open_questions:
 - The index is used without scaling, so it only lands on the three table words for specific byte values. The exact
   object type that owns this state byte is not known from this context.

@@ -12,7 +12,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wide_shot_and_tank_cannon.c
   reproduce: git log -1 --format=%h -S'Next sub_80CBA34(' -- cport/src/game
   result: ea6a29c6
 - method: assembly-reading
@@ -21,13 +21,13 @@ evidence:
     calls battleObject_decideEnemyYTargetDirection_80CBAFA, then sets CurAnim to 0, CurAction to 4, and clears the
     phase field.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wide_shot_and_tank_cannon.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The caller battleObject_handleCollisionFrame_80CB9E2 is a per-frame collision update that dispatches on
     the object state, so the flag likely marks a frame where an action change is triggered.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wide_shot_and_tank_cannon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CBA34|battleObject_checkFrameFlagEnterAction_80CBA34'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -36,7 +36,7 @@ evidence:
   detail: The assembly calls sprite_getFrameParameters, tests the result against 0x80, and returns early with beq
     if the flag is clear.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wide_shot_and_tank_cannon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CBA34' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,13 +44,13 @@ evidence:
   detail: When the flag is set, it calls battleObject_decideEnemyYTargetDirection_80CBAFA, then stores 0 to CurAnim,
     4 to CurAction, and 0 to the phase halfword, matching the C code exactly.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wide_shot_and_tank_cannon.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller battleObject_handleCollisionFrame_80CB9E2 is a per-frame collision routine, which fits a check
     made each frame on the animation flag.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wide_shot_and_tank_cannon.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -81,7 +81,7 @@ evidence:
   - when: not (result(sprite_getFrameParameters, 0) & 0x80)
     then: out(r1) == 0x80
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/wide_shot_and_tank_cannon.c
 open_questions:
 - The game meaning of frame flag 0x80 and of action 4 is not stated in the context, so the trigger is only inferred.
 sources:

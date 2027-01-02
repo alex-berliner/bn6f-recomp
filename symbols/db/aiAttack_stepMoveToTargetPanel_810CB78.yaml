@@ -78,7 +78,7 @@ evidence:
     and r1 hold the current PanelX/Y when object_removePanelReserve is called. Then the target is written
     to PanelX/Y and 0x18 is stored at oAIAttackVars_HitElement.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'At StepTimer 3, bx r1 calls ScratchVar with r0=TargetObjectPtr. A nonzero r0 stores r0/r1 as
@@ -88,14 +88,14 @@ evidence:
     gets the current PanelX/Y, both only if the panel differs. Then PanelX/Y are overwritten, coordinates
     and collision panels are updated, and 0x18 is stored to HitElement.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: At timer 3 the code calls the address in ScratchVar with TargetObjectPtr. A nonzero r0 stores
     TargetPanelX and TargetPanelY and calls object_reservePanel. Effect 0x15 spawns when the stored target
     differs from the object's panel.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CB78' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
@@ -103,13 +103,13 @@ evidence:
   detail: StepTimer is decremented on every run. At zero the code spawns effect 0x14 at the object's coordinates
     and calls object_removePanelReserve with the old PanelX and PanelY, both only if the target differs.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: It then writes the target into PanelX and PanelY, calls object_setCoordinatesFromPanels and
     object_updateCollisionPanels, and stores 0x18 at HitElement.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

@@ -28,13 +28,13 @@ evidence:
     battle_isTimeStop leaves Z set, it calls the pointer at off_80DADD0 + CurAction. The only entry shown
     is sub_80DADE0. Both paths then call object_presentCollisionData.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: bne loc_80DADC0 after battle_isBattleOver goes to the path that clears the region and stores
     CUR_STATE_DESTROY in CurState.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAD84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,13 +42,13 @@ evidence:
   detail: FlagsFromCollision is tested against a word chosen by Alliance (0x05800000 or 0x0A800000). The
     action table holds sub_80DADE0, and it is skipped when battle_isTimeStop gives a nonzero flag result.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The neighbour description of battle_isBattleOver says 0 means the battle should end, which does
     not fit this destroy-on-nonzero branch or the function's name. That callee description should be rechecked.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 open_questions:
 - The known meaning of battle_isBattleOver says 0 means the battle is over, but here a nonzero return
   destroys the object. One of the two readings needs checking.

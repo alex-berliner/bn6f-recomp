@@ -24,7 +24,7 @@ evidence:
   detail: The assembly calls battle_aiGetVersionedTableEntry_800FE12 twice, with table addresses byte_80F2E18
     and byte_80F2E3C plus level * 8 (mul by 8). This is the two-table lookup the summary describes.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2DDC' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,25 +32,25 @@ evidence:
   detail: The second result is shifted left by 16 and ORed with the first, so the damage word holds two
     halfwords. This matches the packing described in the C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The word is stored at AIDataPtr + 0xA0 + oAIAttackVars_Damage. This is the attack damage variable
     block the name refers to.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: push and pop of r4 and r6 keep r6 unchanged, and the function returns the attack vars pointer
     in r3. Both match the C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The callers ai_selectTurnPhaseAttack and ai_initAttackSelection are AI attack setup routines,
     which fits loading attack damage at attack selection time. Their status is probable.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 open_questions:
 - The exact game meaning of the two table values (for example whether one is damage and the other a timing
   or boost value) is not shown.

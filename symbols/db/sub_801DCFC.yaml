@@ -27,14 +27,14 @@ evidence:
     with r5. On a match: strb to [r2,#4] and [r2,#5], orr byte 0 with 4, r0 = 0. When the loop ends without a match,
     r0 = 1.'
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: r2 = byte_203EB50, r3 = 4, and r2 advances by 0x14 on each miss. An entry matches when byte 0 passes tst
     with 1 and ldr [r2,#0xc] equals r5. On a match, strb writes the saved r0 and r1 to +4 and +5, byte 0 is ORed
     with 4 and r0 = 0. When the loop runs out, r0 = 1.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; no referrer

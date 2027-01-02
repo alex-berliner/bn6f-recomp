@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (6 attempt(s), run convert-20261010-210645);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 35' --file inbox_farm_35.c
     ow_player_processAction_809D75E
 - method: difftest
@@ -67,7 +67,7 @@ changes:
   what: rename sub_809D75E -> ow_player_processAction_809D75E
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/ow_player.c
+readable_c: cport/src/game/overworld/player.c
 coverage:
 - battles1
 - battles2
@@ -112,7 +112,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eOWPlayerObject'
-  - 'r5: readable: ow_player_process_action(u32 player_obj) in cport/src/game/ow_player.c'
+  - 'r5: readable: ow_player_process_action(u32 player_obj) in cport/src/game/overworld/player.c'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

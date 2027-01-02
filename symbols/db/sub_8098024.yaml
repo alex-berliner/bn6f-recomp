@@ -24,7 +24,7 @@ evidence:
   detail: Both callers are cutscene scripts that set event flags and fade or move the player, which fits a story-progress
     step tied to the current navi.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098024|cutscene_setCurrentPetNaviFlag_8098024' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat27.s'
@@ -33,12 +33,12 @@ evidence:
   detail: It calls GetCurPETNavi, skips the flag when the result is 0 (MegaMan), and otherwise calls SetEventFlag
     with base 0x3b8 plus navi minus 1, matching the C comment about per-navi flags.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The assembly calls GetCurPETNavi, then compares r0 with 0 and branches to the return of 0 when it is zero.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098024' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat27.s'
 - method: caller-analysis
@@ -46,14 +46,14 @@ evidence:
   detail: When the navi is nonzero, the code subtracts 1, adds the constant 0x3b8 and calls SetEventFlag, which
     matches the flag formula in the C.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The comment that navi 0 is MegaMan is not shown by the code itself, so the meaning here only states the
     zero test. The callee GetCurPETNavi is confirmed and SetEventFlag is described as setting one story flag, which
     supports the event flag reading.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 open_questions:
 - What sub_8098024 does; its entry would settle this label.
 sources:

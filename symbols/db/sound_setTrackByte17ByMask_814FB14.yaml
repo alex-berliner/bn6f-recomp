@@ -40,13 +40,13 @@ evidence:
     in r7 left by one each time. A track needs its mask bit set and byte 0 & 0x80. Then strb r8,[r4,#0x17]
     runs, and bl setEntryStateFromFlag runs only when the value is 0.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The loop writes r8 to [r4,#0x17] only when the mask bit and bit 0x80 are both set. It calls
     setEntryStateFromFlag with r4 only when r9, a copy of the value, is 0.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FB14' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -54,7 +54,7 @@ evidence:
   detail: The callee clears +0x16 and +0x1A and ORs 0xC or 0x03 into byte 0 depending on +0x18. With a
     nonzero value, this function leaves byte 0 unchanged.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 open_questions:
 - The context does not show what track byte +0x17 controls, and no caller is known.
 sources:

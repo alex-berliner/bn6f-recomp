@@ -33,13 +33,13 @@ evidence:
     the bytes are then equal it ORs 4 << r5 into r7, otherwise 1 << r5. After the loop it loads [r6+1]
     and [r6+0xD] and ORs 0x10 into r7 if they differ. r7 is returned in r0.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The loop reads from r4 (r1) and r6 (r0) at offsets 1 and 13. It tests r1 byte + 1 first, then
     equality, and ORs 4 << i or 1 << i into r7.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F1C0' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
   detail: After the loop, bytes +1 and +0xD of r6 (the r0 buffer) are compared and 0x10 is set if they
     differ.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The C comments call r0 the previous record and r1 the current one. sub_803F17C passes the stored
     earlier slot as r1, so those two labels look swapped, though the C operations match the assembly.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 open_questions:
 - The code does not show what the bytes hold, so 'sequence' in the name rests only on the +1 test. The
   link subsystem comes from the proposed names of the callers.

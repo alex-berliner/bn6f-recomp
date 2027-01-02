@@ -24,21 +24,21 @@ evidence:
   detail: The assembly is a single instruction, mov pc, lr, so the routine returns at once without any work. This
     confirms the empty-routine meaning.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_64' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/AquariumComp/loader.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C body is empty and the wrapper only calls it and returns, which matches the assembly.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller AquariumComp_UnkFunction_8067d1c is only a hypothesis and says its table entries are empty
     stubs. That is weak support for the table role, and the name nullsub_64 is an auto-generated number that says
     nothing about purpose.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 open_questions:
 - What nullsub_64 does; its entry would settle this label.
 sources:

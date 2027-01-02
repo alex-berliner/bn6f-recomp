@@ -707,7 +707,7 @@ class Source:
             self._read_header(h)
         files: list[str] = []
         for p in paths:
-            files += sorted(glob.glob(os.path.join(p, "*.c"))) if os.path.isdir(p) else [p]
+            files += sorted(glob.glob(os.path.join(p, "**/*.c"), recursive=True)) if os.path.isdir(p) else [p]
         self.files = files
         for path in files:
             raw = open(path).read()

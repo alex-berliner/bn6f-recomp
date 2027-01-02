@@ -26,13 +26,13 @@ evidence:
     and r7+8 to x and y, and passes the result to owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4 with the original
     z value.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Five neighbouring routines (sub_8092F1E, sub_8093012, sub_80930A4, sub_809316C, sub_80931CA) call it,
     and they sit in the same data block as the cutscene scripts, so it is a shared helper for relative player movement.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093258|ow_player_shiftPositionByOffset_8093258'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/data/dat26.s'
@@ -42,7 +42,7 @@ evidence:
     y, and passes pos.r2 through unchanged as z. The assembly matches: ldr r3,[r7,#4] then add r0, ldr r3,[r7,#8]
     then add r1, and r2 is never touched before the setter call.'
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093258' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
@@ -51,13 +51,13 @@ evidence:
     (confirmed) writes X, Y and Z back into the player's coordinate fields. Together they form a read, offset and
     write sequence.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The callers are five hypothesis routines and one probable cutscene process. They carry no meaning of their
     own, so they add no independent support for the offset behaviour.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 open_questions:
 - What sub_8093258 does; its entry would settle this label.
 sources:

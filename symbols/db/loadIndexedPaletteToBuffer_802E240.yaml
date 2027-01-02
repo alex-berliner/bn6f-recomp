@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/ai/navi_chip_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c loadIndexedPaletteToBuffer_802E240
 - method: difftest
   date: '2026-10-08'
@@ -78,7 +78,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1a34a9bf
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/ai/navi_chip_ai.c
 coverage:
 - battle
 - battles1

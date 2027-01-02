@@ -22,7 +22,7 @@ evidence:
   detail: The function pushes lr, loads the table pointer, calls sub_800FE28 and returns its r0. The table word
     0x1212181E is the same as in sub_80F4A30, but this function skips the object_getFlag bonus.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4A78' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,7 +30,7 @@ evidence:
   detail: The attack-setup part of the meaning comes from the caller battle_initAiAttack, which is only probable.
     The function body itself shows only the table lookup.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 open_questions:
 - Which attack parameter the returned byte sets, and whether the table is the same as the one used by sub_80F4A30.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

@@ -14,19 +14,19 @@ evidence:
     animation data, calls FreeOverworldNPCObject to release the slot, and then calls npc_disableScript0x19_809f51e.
     The opcode comment reads 'free current npc'.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: FreeOverworldNPCObject clears the object's bit in the active-NPC bitfield, and npc_disableScript0x19_809f51e
     suspends the primary script. Together they match the name.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: npc_decrementSecondaryTimer_809ec1c is the only listed caller, so this opcode runs from the NPC script
     processing path like the other script commands here.
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc_script_commands.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_free_and_end' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: runtime
@@ -48,7 +48,7 @@ evidence:
   - when: '1'
     then: u8(OverworldNPCObject(r5).AnimationScriptPtr) == 0x03
     round: 1
-readable_c: cport/src/game/npc.c
+readable_c: cport/src/game/overworld/npc_script_commands.c
 open_questions:
 - What the placeholder sprite 0x80, 0x1C, 0xA0 represents in the game is not stated in the context. The reason an
   NPC is freed in this way is also unknown.

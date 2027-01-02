@@ -37,7 +37,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_81206C4
 - method: difftest
@@ -72,13 +72,13 @@ evidence:
     from last to first, extracts an amount and a packed chip ID and code, and calls GiveChips when the
     chip ID is nonzero.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: petNavi_perFrameUpdate_81339BC calls this function as part of the per-frame update of a PET
     or Navi state object, which fits handing out chip rewards from a stored list.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81206C4|chip_giveRewardEntryList_81206C4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s'
@@ -99,7 +99,7 @@ changes:
   what: rename sub_81206C4 -> chip_giveRewardEntryList_81206C4
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/menu/chip_folder_data.c
 coverage:
 - battles1
 - battles2

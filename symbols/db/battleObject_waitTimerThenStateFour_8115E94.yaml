@@ -26,7 +26,7 @@ evidence:
   detail: object_clearCollisionRegion is called on every entry before any timer logic, matching 'clears the collision
     region each frame'.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115E94' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -34,25 +34,25 @@ evidence:
   detail: The byte at offset 0x6B is incremented and compared with 0x3C (60). Otherwise the function returns with
     the count, matching the 60 frame wait.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: On reaching 60, the timer is reset to 0, CurAnim is set to 5, and PlaySoundEffect is called with 0x143
     (mov 0x44 then add 0xFF gives 0x143). This matches the sound effect part.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The next state is written as the 32-bit ExtraVars word set to 4. The proposal's 'state 4' matches this,
     with state held in ExtraVars.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The callees object_clearCollisionRegion and PlaySoundEffect are both confirmed, which supports the described
     actions.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

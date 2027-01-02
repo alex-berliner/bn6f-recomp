@@ -26,7 +26,7 @@ evidence:
   detail: battle_aiDispatchScriptHandler dispatches this per frame as a boss AI script handler, the same role as
     sub_80FBA24.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBB34|ai_protoManChooseAggressiveAttack_80FBB34'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -35,19 +35,19 @@ evidence:
   detail: It ends by calling the same ProtoMan attack starters as sub_80FBA24, plus ai_initProtoManPanelAttack,
     which is an extra attack path only this variant reaches.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: assembly-reading
   date: '2026-12-19'
   detail: When TurnCounter is below 3 it advances the aggression flag and makes an RNG roll; once the flag reaches
     4 it resets it and calls ai_initProtoManPanelAttack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: assembly-reading
   date: '2026-12-19'
   detail: The HP check compares half of MaxHP with HP and, when HP is at or below half, sets script id 0x10 instead
     of 8.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

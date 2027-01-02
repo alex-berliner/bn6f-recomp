@@ -43,7 +43,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053938);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file inbox_farm_old_5.c
     sub_811A718
 - method: difftest
@@ -77,7 +77,7 @@ evidence:
   detail: Several callers, including submenu_showChapterBlurbEntry, sub_811A6A0, and sub_811A68C, pass a blurb id
     or table byte here, and the existing summary describes it as rendering a chapter blurb.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A718|text_renderChapterBlurbToBank_811A718' bn6f
     | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm32.s'
@@ -86,7 +86,7 @@ evidence:
   detail: It reads a VRAM destination buffer from the table at off_811A740 and a layout word from byte_811A754,
     both indexed by r1. It then calls renderTextGfx_8045F8C with fixed size and flag values.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on menus3 (first executed at game frame 8625; null deterministic): return:0: vram_bg@8627
@@ -118,7 +118,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/link_menu_sprites.c
 coverage:
 - menus3
 related:

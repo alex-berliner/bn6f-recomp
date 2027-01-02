@@ -28,7 +28,7 @@ evidence:
   detail: The assembly branches to the failure path (loc_80FC378) when object_canMove returns zero, and
     the C mirrors this with the !z test before choosing a panel.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC338' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,19 +37,19 @@ evidence:
     with that panel, then calls object_setFlag1 with OBJECT_FLAGS_CANNOT_SLIDE. This matches reserving
     and starting the move.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: On failure, HasMoved is cleared and object_exitAttackState is called, which matches the ending
     of the attack when no panel is chosen.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The alliance-indexed 8-byte table at byte_80FC388 supplies the two words passed to the chooser,
     as the C comment says.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 open_questions:
 - The exact meaning of the byte table at byte_80FC388, indexed by alliance, is not known, and the callback's
   identity is not shown.

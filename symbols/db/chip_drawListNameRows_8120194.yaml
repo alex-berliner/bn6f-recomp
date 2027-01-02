@@ -25,14 +25,14 @@ evidence:
     is set on the first ID 0. Later ID 0 rows call WordFill(r2, 0x20, 0). The loop steps the entry by
     0x20 until the row count is reached.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The ID is the halfword at entry +0x1C shifted right by 7. Its high byte picks TextScriptChipNames0
     or 1 and its low byte picks the string, which is encoded with a length of 8 and base tile 0x200 plus
     the palette in bits 12 and up.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8120194' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm34.s'
 - method: caller-analysis
@@ -40,12 +40,12 @@ evidence:
   detail: A flag on the stack lets only the first empty entry draw string 0x31 of eTextScript201BA20.
     Later empty entries call WordFill on 0x20 bytes with value 0.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller renders the chip pack screen tilemap, which fits a list of chip name rows.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 open_questions:
 - The content of string 0x31 in eTextScript201BA20 is not shown.
 sources:

@@ -40,13 +40,13 @@ evidence:
     same for Y and Z. Both sides use r0, so the position is not copied from the caller. str r7,[r0,#ExtraVars],
     then tst r7, r7 and str r0,[r7] when r7 is nonzero.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls object_spawnType4 with r0=0x48 and returns the new r5 in r0 after restoring the caller's
     r5. A zero result skips all the setup.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5D12' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -54,13 +54,13 @@ evidence:
   detail: It stores the caller's r5 in RelatedObject1, copies AllianceAndDirectionFlip, copies the child's own X,
     Y, Z into XVelocity, YVelocity, ZVelocity, stores r7 in ExtraVars and conditionally does str r0, [r7].
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Both callers are attack routines that are described as spawning a temporary attack object, which is consistent
     with this spawn helper.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

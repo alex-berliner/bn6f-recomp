@@ -12,23 +12,23 @@ evidence:
     via TestEventFlag and waits until it is set. Command 4 waits until the same flag is clear. Command 3 compares
     a cutscene script variable against the byte at [r4+3].
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The finish path calls chatbox_clearFlags_3e, zeroes the text script state byte, adds 4 to the script pointer,
     and returns 1. Other command values fall into a timed wait. The 16-bit operand is loaded into the box counter
     at oChatbox_WaitTimer, which counts down each call before the finish path runs.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: chatbox_clearWorkBuffers_8040DDC refers to this area of the chatbox script engine, but the context does
     not show how it uses this function, so the caller link gives only weak support.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_EE_pause' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_commands.c
 open_questions:
 - The meaning of the timed-wait command values and of the JumpTableOffset_11 check is not clear from this code alone.
   The game-side meaning of eFlags 2009F38 bit 8 is also unknown.

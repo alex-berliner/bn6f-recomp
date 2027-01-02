@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-133908);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c sub_8027A84
 - method: difftest
   date: '2026-10-20'
@@ -53,7 +53,7 @@ evidence:
   detail: battleObject_tickPhaseDispatch_8027A58 is the per-frame dispatcher for the same custom-screen battle object,
     so this routine is a phase transition helper called from it.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027A84|battleObject_resetTimerAndSetPhase4_8027A84'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -62,20 +62,20 @@ evidence:
   detail: It stores 0 at +0x40 (the frame timer used by sub_802794A) and writes 4 as a halfword at +2 (the phase
     byte checked by sub_802794A and sub_8027834).
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: str of 0 to [r5,#0x40] and strh of 4 to [r5,#2]. The C writes XVelocity = 0 and a u16 over the Type byte
     and the byte after it. The only referrer is battleObject_tickPhaseDispatch_8027A58, which selects phase handlers
     for a custom-screen battle object.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is two stores: a word 0 at r5+0x40 and a halfword 4 at r5+2. The readable C does the same
     and nothing else.'
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027A84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -83,7 +83,7 @@ evidence:
   detail: The only referrer is the phase dispatcher for the custom-screen battle object, so r5 is that object. The
     context does not show what phase 4 does.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -144,7 +144,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen.c
 coverage:
 - beastsp
 open_questions:

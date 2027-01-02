@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: git log -1 --format=%h -S'Next sub_809A03C(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: The routine loads a timer at offset 0x74 of the work struct, subtracts 2, clamps it at 0x15,
     calls ow_bugfragTraderDrawScreen, and returns the running flag.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only listed caller is mysteryData_gatherForNavi, which does not clearly relate to the trader
     screen, so the caller side is weak evidence.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A03C|ow_bugfragTrader_stepCountdown_809A03C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
-readable_c: cport/src/game/asm28_0.c
+readable_c: cport/src/game/overworld/trader_scenes.c
 open_questions:
 - The caller mysteryData_gatherForNavi does not obviously match a trader screen, so the exact screen flow
   that drives this countdown is unclear.

@@ -32,12 +32,12 @@ evidence:
     The sub_801E8FA entry says it caps r1 and r2 at 9999, BCD-converts each and stores the first as a halfword at
     r5+0xA. The readable C passes the r4 left by it to the queue function.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly does strb of 0 to [r5,#0xe], then bl sub_801E8FA, then bl battle_queueScoreAndTiles_801E838.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E8EA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: sub_801E8FA pushes and pops r4, so the tile list passed on in r4 is the value the caller of sub_801E8EA
     set, not something sub_801E8FA prepares.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 open_questions:
 - The callee description is cut off, so the exact form of the second stored value is not shown. What the two numbers
   mean is also not shown.

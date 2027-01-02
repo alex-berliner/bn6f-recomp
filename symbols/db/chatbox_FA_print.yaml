@@ -12,14 +12,14 @@ evidence:
     and calls the chosen handler with bx. The C version matches this: it reads param_block[1] and dispatches through
     the same table.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Known callees include chatbox_loadNaviTextLine_80420BC, which copies PET navi dialogue text into a buffer
     slot, and chatbox_804222C, which advances the text script and copies a string into the ring buffer. These show
     that the sub-commands handle text output. chatbox_pushTextLevel_8042128 opens nested text levels.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_FA_print' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -27,8 +27,8 @@ evidence:
   detail: chatbox_clearWorkBuffers_8040DDC is listed as a caller. Its description covers zero-filling the script
     work area, so the link to this dispatcher is not clear from the context alone.
   refs:
-  - cport/src/game/chatbox.c
-readable_c: cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
+readable_c: cport/src/game/text/chatbox_actions.c
 open_questions:
 - Table entries 5, 7, 8, and 9 are zero, so calling those command bytes would jump to address 0. It is unknown whether
   the game ever sends them. The game meaning of each handler other than the ones described above is still unclear.

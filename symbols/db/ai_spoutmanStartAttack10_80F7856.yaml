@@ -35,13 +35,13 @@ evidence:
     eor 1) is stored to TargetObjectPtr, sub_80F81C0+1 to PanelChooseCallback, then mov r0, #0xa and bl object_setAttack0.
     The only listed caller is aiSpoutMan_chooseTurnAction_80F7690.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly stores the tier, InitFlag 2 and the getFlaggedSubId result as AttackDuration, and calls the
     damage pair function with r0 = 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7856' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,13 +49,13 @@ evidence:
   detail: It stores the result of battle_findPlayer(Alliance ^ 1) as the target and sub_80F81C0+1 as PanelChooseCallback,
     then calls object_setAttack0 with 0xA.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only listed caller is aiSpoutMan_chooseTurnAction_80F7690, which supports the SpoutMan part of the
     name.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

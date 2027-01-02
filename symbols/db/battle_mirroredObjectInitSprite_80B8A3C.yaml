@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/plane_and_blizzard.c
   reproduce: git log -1 --format=%h -S'Next sub_80B8A3C(' -- cport/src/game
   result: b2e7974f5
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: Its caller t1_0x4_80B8A18 is the per-frame state dispatcher, so this function is a one-time
     state handler that runs before the normal update.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/plane_and_blizzard.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B8A3C|battle_mirroredObjectInitSprite_80B8A3C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -29,15 +29,15 @@ evidence:
     calls sprite_load, sprite_loadAnimationData and sprite_hasShadow, and sets the no-shadow style flag
     bit 2 in the header.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/plane_and_blizzard.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: It copies a 12-byte block from the related object at offset 0x34 into the object, recomputes
     the panels with object_setPanelsFromCoordinates, applies a palette and flip, and finally writes CUR_STATE_UPDATE
     to CurStateActionPhaseAndPhaseInitialized before tail-calling sub_80B8AD4.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/plane_and_blizzard.c
+readable_c: cport/src/game/battle/chips/plane_and_blizzard.c
 open_questions:
 - The meaning of the mirror in the name is inferred from the copy of related-object data. The exact game
   role (which attack or summon it mirrors) is not stated in the context.

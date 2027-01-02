@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
     10 more bn6f files)' --file leaves_farm_1.c sub_8123E08
 - method: difftest
@@ -55,13 +55,13 @@ evidence:
   detail: Reads a slot index from offset 0xC of the object pointer in r5, indexes the global byte table unk_20018EC,
     masks with 0x20, and returns 1 when set and 0 when clear.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Both callers are battle menu handlers (chip-use submenu input and the PET navi sub-menu frame), so the
     battle_ prefix fits. The bit meaning is not visible from this function alone.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123E08|battle_isObjectSlotFlag20Set_8123E08' bn6f
     | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm33.s'
@@ -71,7 +71,7 @@ evidence:
     plus that index. It ANDs the byte with 0x20, skips the next step if the result is zero, and otherwise sets r2
     to 1. It then copies r2 into r0 and returns.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123E08' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -79,13 +79,13 @@ evidence:
   detail: The readable C reads the same slot from +0xC and returns 1 or 0 from the bit test, so the code matches
     the proposed meaning.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_8123D70 uses the returned 0 or 1 as a table index, which fits a boolean style result. The function
     also clobbers r1 with the 0x20 mask, which the proposed interface notes correctly.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -146,7 +146,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/chip_folder_menu.c
 coverage:
 - battles1
 - fuzz

@@ -10,13 +10,13 @@ evidence:
   detail: The function loads the chatbox pointer from the toolkit, writes 0 to the chatbox Visible byte, then calls
     chatbox_clear_eFlags2009F38 with 0xC8 and returns that call's flags through SET_FLAGS_NZ.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are battle teardown, scene update, and fade-transition routines. These are places where the
     chatbox would need to be dismissed before the scene changes, which fits a hide-on-teardown role.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8040818' bn6f | grep -v '// symdb:'
   result: '94 lines in 15 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s,
     and 11 more'
@@ -43,7 +43,7 @@ evidence:
   - when: '1'
     then: out(r0) == result(chatbox_clear_eFlags2009F38, 0)
     round: 2
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox.c
 open_questions:
 - What the 0xC8 value means for chatbox_clear_eFlags2009F38, and whether any caller depends on the returned flags.
 sources:

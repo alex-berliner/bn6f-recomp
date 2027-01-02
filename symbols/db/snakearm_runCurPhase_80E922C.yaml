@@ -25,13 +25,13 @@ evidence:
     off_80E9240. off_80E9240 holds battle_objectWait30FramesThenPhase4, sub_80E9272 and sub_80E92C4. The known referrer
     is snakearm_stepCurAction.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the CurPhase byte, uses it as a byte offset into off_80E9240 and calls that entry with
     bx. The table holds exactly the three handlers named.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E922C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: snakearm_stepCurAction (probable) refers to this function, which supports the snake arm context. The C
     header marks it as unreachable dead code.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -24,13 +24,13 @@ evidence:
     8 or 11, then loops calling SpawnOverworldMapObject with index in r4 and stores the count at byte +5 of each
     spawned object.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only context is the internal loop label loc_8083C50 and the branch label loc_8083C4C, which confirm
     the count selection and the spawn loop with no outside caller recorded.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083C3C|ow_spawnMapObjectBatch_8083C3C' bn6f | grep
     -v '// symdb:'
   result: '5 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/PavilionComp/data.s, bn6f/maps/RobotControlComp/data.s'

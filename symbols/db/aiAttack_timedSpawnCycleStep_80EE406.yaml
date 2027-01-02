@@ -36,13 +36,13 @@ evidence:
     AiDifficultyTier to 0x12. If ChargeCycles stays above 0, it zeroes r5+0x4C, the word at +0x68 of the
     pointer in r5+0x58 and the byte at r7+1, then leaves through an extra pop {r0} into r8.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: First entry sets animation 5, or 0xC for tiers 0x10 and 0x11, plays sound 0xB0 or 0xCE, sets
     StepTimer 0x15 and AttackElement 4, then falls into the timer logic.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE406' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,21 +50,21 @@ evidence:
   detail: The temporary object spawn is skipped for tier 0x10. The 0x11 check compares r1 after the sound
     call rather than the tier in r0, so it may not skip tier 0x11 as apparently intended.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: At StepTimer 0xC it calls spawnType3CopyOfObject on the panel ahead with Damage plus AttackBoost.
     The alternative time 0x11 is never chosen, because the code compares r1 (0xC) with 0x10 and 0x11.
     Tier 0xB is changed to 0x12 after spawning.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Below 0, it decrements ChargeCycles. If cycles remain, it clears the byte at offset 1 of the
     attack vars and two object fields, then leaves through an unusual stack pop. Otherwise it writes 0x10
     or 0xC to HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 open_questions:
 - The effect of the unbalanced pop on the repeat path is not shown. It is also not shown whether the byte
   at r7+1 is AttackElement, or what the spawned objects are.

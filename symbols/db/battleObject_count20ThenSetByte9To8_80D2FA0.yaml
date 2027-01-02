@@ -37,26 +37,26 @@ evidence:
     strb at +0xA. loc_80D2FB0: ldrh, sub #1, strh at +0x20 runs on every call, including the setup call.
     When the sub result is zero, strb 8 at +9 and strh 0 at +0xA. The caller is battleObject_tickStateOrDestroyOffPanel_80D2F3C.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly stores 0x14 at +0x20 and 4 at +0xA only when byte +0xA is 0. It then always subtracts
     1 and stores the result.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2FA0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: On the zero result it stores 8 to byte +9 and 0 to the halfword at +0xA. The C does the same.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The only listed referrer is a per-frame object tick that picks state handlers, which fits a
     countdown step.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

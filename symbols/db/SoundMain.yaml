@@ -14,25 +14,25 @@ evidence:
     If they differ it returns at once. Otherwise it increments the ident as a lock and saves r0-r11 and lr on the
     stack.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It calls the music player callback at SoundInfo+0x20 when set, then the Game Boy sound callback at SoundInfo+0x28.
     It then computes the PCM write position from the samples-per-frame and DMA counter fields, and finally branches
     to the IWRAM mixer at byte_3005700+1.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: When the max-lines field is nonzero it adds the current scanline count, so mixing stops at a set scanline.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: m4aSoundMain is its listed caller and the C comment there says it returns the address and r3 as left by
     SoundMain. The label fits a sound tick that runs once per frame.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SoundMain' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: runtime
@@ -58,7 +58,7 @@ evidence:
   - when: u32(u32(0x03007FF0)) == 0x68736D53
     then: stores() > 0
     round: 2
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/engine/sound_driver.c
 open_questions:
 - The contents of SoundMainRAM in IWRAM are not in the context, so the mixing details and what the caller does with
   the return value are not confirmed.

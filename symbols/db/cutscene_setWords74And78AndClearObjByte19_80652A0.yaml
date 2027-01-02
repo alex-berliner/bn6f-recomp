@@ -27,13 +27,13 @@ evidence:
     at [r7,#0x78]. bl sub_809F904 follows with r5 unchanged. That callee clears byte +0x19 of the object
     in r5 and returns 0.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly stores 4 shifted left by 16 (0x40000) at +0x74 and 1 shifted left by 15 (0x8000)
     at +0x78, then calls sub_809F904. The C does the same.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80652A0' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/maps/ExpoSite/data.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: sub_809F904 is described as clearing byte +0x19 of the r5 object and returning 0. No callers
     were found, so the context does not show when this setup is used.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 open_questions:
 - What the words at +0x74 and +0x78 control is not shown. No callers were found.
 sources:

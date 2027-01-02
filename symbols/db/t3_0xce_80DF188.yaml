@@ -21,13 +21,13 @@ evidence:
     r1 calls the entry. off_80DF1A0 holds sub_80DF1AC, sub_80DF1FC and object_genericDestroy. bl object_updateSpriteTimestop
     follows the handler's return.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads CurState, uses it as a byte offset into off_80DF1A0, and calls the entry. The table
     holds sub_80DF1AC, sub_80DF1FC and object_genericDestroy.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xce_80DF188' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: It then always calls object_updateSpriteTimestop. The lifted C does the same and notes that the project
     marks this function as unreachable dead code.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; only referred

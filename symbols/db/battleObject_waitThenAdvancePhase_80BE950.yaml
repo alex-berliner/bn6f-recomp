@@ -19,7 +19,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
   reproduce: git log -1 --format=%h -S'Next sub_80BE950(' -- cport/src/game
   result: 524760e34
 - method: caller-analysis
@@ -27,7 +27,7 @@ evidence:
   detail: battle_phaseDispatchHandler runs the current phase handler for a battle object through a jump table indexed
     by oBattleObject_CurPhase, so this function is one entry in that table.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE950|battleObject_waitThenAdvancePhase_80BE950'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -36,7 +36,7 @@ evidence:
   detail: It returns early while ExtraVars +0xC and +0x10 are nonzero, then loads a 10 frame timer and counts it
     down. When the timer runs out it clears Timer2 and writes phase 0xC into CurPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/master_cross.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -57,7 +57,7 @@ evidence:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
     then: after(BattleObject(r5).Timer2) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/master_cross.c
 open_questions:
 - What the pending words at ExtraVars +0xC and +0x10 hold is not shown in the context.
 sources:

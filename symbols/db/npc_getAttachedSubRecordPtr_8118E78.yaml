@@ -22,7 +22,7 @@ evidence:
   detail: The assembly loads the byte at [r5,#2], clears the low nibble with lsr 4 then lsl 4, and adds
     r5. The result is object base plus (byte AND 0xF0), which matches the summary and the C.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118E78' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: The readable C masks SpriteOffset with 0xF0 and adds it to the object pointer, returning that
     address in R0. It agrees with the assembly.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its only caller, sub_8118E24, uses the returned pointer as the place to write the x and y position,
     so the sub-record meaning is consistent with how it is used.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/navicust_sprites.c
 open_questions:
 - What the sub-record holds, and whether r5 is always the same object type, are not clear from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

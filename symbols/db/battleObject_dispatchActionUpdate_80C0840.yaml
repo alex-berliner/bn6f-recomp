@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-120932);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c sub_80C0840
 - method: difftest
   date: '2026-10-12'
@@ -55,13 +55,13 @@ evidence:
   detail: The function reads the object's CurAction byte, jumps through the table at off_80C0858 to one of five
     action handlers, then calls object_updateSprite and sub_80C0DB0.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: t1_0x2c_80C07BC is a jump-table dispatcher that calls battle-object update functions by state byte, and
     battleObject_init_80C07DC chains into this as the first update tick after sprite setup.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0840|battleObject_dispatchActionUpdate_80C0840'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -86,7 +86,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/roll_chip.c
 coverage:
 - story9
 related:
@@ -122,7 +122,7 @@ signature:
   - 'r3: captures: 40 calls, field eT1BattleObject3+0x90 or NULL'
   - 'r4: captures: 40 calls, int 0x11, 0x13, 0x19'
   - 'r5: captures: 40 calls, struct eT1BattleObject3'
-  - 'r5: readable: battle_object_update_sub_80C0840(u32 object) in cport/src/game/asm31.c'
+  - 'r5: readable: battle_object_update_sub_80C0840(u32 object) in cport/src/game/battle/chips/roll_chip.c'
   - 'r7: captures: 40 calls, ram eT1BattleObject3_LinkedList_Prev'
   - 'model minimax/MiniMax-M3: dropped r2/r3/r4/r7 — r2/r3/r4 are callee-saved junk around the dispatch and r7 is
     toolkit-derived (LinkedList_Prev), not an argument.'

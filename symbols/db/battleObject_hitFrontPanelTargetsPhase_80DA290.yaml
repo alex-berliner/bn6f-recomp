@@ -26,7 +26,7 @@ evidence:
   detail: The assembly sets CurAnim from the table at dword_80DA2D4 indexed by Param3, then calls object_getFrontDirection
     and stores its result in r4. This matches the facing-direction step in the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/sensor.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA290' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,19 +34,19 @@ evidence:
   detail: A loop calls battle_hitNextTargetOnFrontPanel and advances the hit-list slot from obj+0x64 by
     4 each time, repeating while r0 is nonzero. This is the panel walk that hits each target.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/sensor.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The code stores 0x78 into Timer, calls PlaySoundEffect with 0x9B+0xFF, and stores 4 into CurPhaseAndPhaseInitialized.
     These match the timer, sound, and next-phase steps of the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/sensor.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battle_runPhaseStep dispatches to this handler for the object's current phase, which fits its
     role as a phase handler.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/sensor.c
 open_questions:
 - The purpose of the array at offset 0x64 and the exact role of phase 4 are not shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

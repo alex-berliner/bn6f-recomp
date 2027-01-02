@@ -45,13 +45,13 @@ evidence:
     #8 at HitElement. The halfword store at HitElement also clears the AttackElement byte, as set_hit_step
     in the readable C shows.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly tests AttackElement, stores 4 and calls ai_attackFirstFrontPanel. It then either
     copies AttackBoost2 to StepTimer or, on a zero result, stores 0xC at HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100E26' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -59,7 +59,7 @@ evidence:
   detail: The later path subtracts 1 from StepTimer and stores 8 at HitElement when bgt is not taken.
     The dispatcher reads HitElement as its step table offset.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

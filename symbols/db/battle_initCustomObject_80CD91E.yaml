@@ -22,7 +22,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: git log -1 --format=%h -S'Next sub_80CD91E(' -- cport/src/game
   result: 6acee8792
 - method: caller-analysis
@@ -30,7 +30,7 @@ evidence:
   detail: t3_0x4b_80CD8EC runs a setup routine for custom battle objects, and this function is that setup
     path, so it fits as the setup step.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD91E|battleObject_setupCustomSpawn_80CD91E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -39,7 +39,7 @@ evidence:
   detail: It loads a sprite with a fixed ID, sets the animation, creates and presents collision data,
     then sets CUR_STATE_UPDATE; the other branch spawns an effect and frees memory.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'object_checkPanelParameters uses PanelX/PanelY and byte_80CDAC8. On a zero result it stores
@@ -49,13 +49,13 @@ evidence:
     CurState to CUR_STATE_UPDATE and calls battle_customObjectFrameTick. The caller is the state dispatcher
     t3_0x4b_80CD8EC.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When RelatedObject1Ptr is nonzero and object_checkPanelParameters returns 0, the code stores
     0 to the related object's header, spawns effect 0x14 and calls object_freeMemory.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD91E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -63,12 +63,12 @@ evidence:
   detail: The other path loads the sprite, plays sound 0x94, picks NameID 0xD8 or 0xD9 from Param1, reads
     HP at record offset 2 and collision bytes at offsets 6 and 7, sets CurState to update and calls battle_customObjectFrameTick.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller is described as a state dispatcher with a setup routine, which fits an init function.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -103,7 +103,7 @@ evidence:
   - when: calls(object_createCollisionData) == 1 and calls(object_freeMemory) == 0
     then: calls(object_updateSprite) + calls(sprite_update) + calls(object_updateCollisionData) >= 1
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/bombs_and_mines.c
 open_questions:
 - The context does not show which in-game object this is.
 sources:

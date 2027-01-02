@@ -26,7 +26,7 @@ evidence:
   detail: The assembly loads the table base through off_80EFEF0, reads HitElement with ldrb from r7, and loads the
     handler with ldr r1, [r1,r0]. It then calls it with mov lr, pc and bx r1. This is a standard jump table dispatch.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFEE0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,19 +34,19 @@ evidence:
   detail: The table contains three handler addresses, ai_resetAttackVars, battle_chargeAttackStep, and ai_attackStepWaitForObject.
     The readable C comment says steps 0, 4 and 8 map to these handlers in that order, and the callees list agrees.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The sweep step sub_80EFCD8 writes 4 into HitElement. That selects battle_chargeAttackStep here, which
     supports the dispatcher reading HitElement as a step index.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The name says the dispatch is driven by HitElement, but the field is used as a step index. That is accurate
     for this function, though the field name is misleading.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_command_swords.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

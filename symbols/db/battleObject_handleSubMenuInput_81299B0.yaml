@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c sub_81299B0
 - method: difftest
   date: '2026-10-12'
@@ -61,19 +61,19 @@ evidence:
   detail: It reads the pressed joypad state and calls menu_moveCursorUpDown_811FA22 over three items at +0x12. When
     the cursor changes it refreshes the listing through sub_812B3CC.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: On A it plays a menu select sound. On item 1 without the EVENT_F2 flag it runs chatbox script 5, otherwise
     it calls battle_selectTarget_812B414. On B it plays an exit sound, sets state 0x0C, clears +0x1C and +0x1E,
     and sets bit 0 of +0x1B.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8129918 is the text-box command dispatcher that routes by state byte to this handler.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81299B0|battleObject_handleSubMenuInput_81299B0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -98,7 +98,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu.c
 coverage:
 - menus3
 open_questions:
@@ -128,11 +128,11 @@ signature:
   - 'contract (lifter, refined): may read r5 r6 r7; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: menu_cursor_handler(u32 input_r5) in cport/src/game/asm33_81263D0.c'
+  - 'r5: readable: menu_cursor_handler(u32 input_r5) in cport/src/game/menu/comm_menu.c'
   - 'r6: captures: 40 calls, int 0xfc00, 0xfc01, 0xfc80'
-  - 'r6: readable: menu_cursor_handler(u32 input_r6) in cport/src/game/asm33_81263D0.c'
+  - 'r6: readable: menu_cursor_handler(u32 input_r6) in cport/src/game/menu/comm_menu.c'
   - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
-  - 'r7: readable: menu_cursor_handler(u32 input_r7) in cport/src/game/asm33_81263D0.c'
+  - 'r7: readable: menu_cursor_handler(u32 input_r7) in cport/src/game/menu/comm_menu.c'
   - 'model minimax/MiniMax-M3: Dropped r6 and r7 from upper bound: r10 is the toolkit (excluded), and the function
     plus all callees (menu_moveCursorUpDown, sub_812B3CC, IsButtonPressed, PlaySoundEffect, TestEventFlagFromImmediate,
     chatbox_runScript_..., battle_selectTarget_812B414) only consume r5 as the menu object.'

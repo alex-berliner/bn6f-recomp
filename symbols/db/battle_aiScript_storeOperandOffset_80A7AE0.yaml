@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
   reproduce: git log -1 --format=%h -S'Next sub_80A7AE0(' -- cport/src/game
   result: ea6a29c6
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battle_beastSpStepper_80A7912 drives a per-action script with sub-handlers, and this function
     is one of those script commands that reads an operand from the script pointer in r7.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7AE0|battle_aiScript_storeOperandOffset_80A7AE0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -28,8 +28,8 @@ evidence:
     AI data for the enemy index at [object+4], subtracts the r7 script pointer from the operand, and stores
     the result through r6 with storeByteAt_r6_80A7B9E. It always returns 1.
   refs:
-  - cport/src/game/asm29.c
-readable_c: cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
+readable_c: cport/src/game/overworld/map_objects_effects.c
 open_questions:
 - The exact meaning of the stored offset in the AI data is not shown in the context.
 sources:

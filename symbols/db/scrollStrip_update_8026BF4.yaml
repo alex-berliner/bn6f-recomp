@@ -55,7 +55,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-223925);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 39' --file inbox_farm_39.c scrollStrip_update_8026BF4
 - method: difftest
   date: '2026-10-10'
@@ -101,7 +101,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen.c
 coverage:
 - battle
 - battles1
@@ -150,7 +150,7 @@ signature:
   - 'contract (lifter, refined): may read r4 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eS20364C0'
-  - 'r5: readable: sub_8026BF4_impl(u32 self) in cport/src/game/asm03_0.c'
+  - 'r5: readable: sub_8026BF4_impl(u32 self) in cport/src/game/battle/custom_screen.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

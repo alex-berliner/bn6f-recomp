@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BBAC6(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -20,13 +20,13 @@ evidence:
     and the parent pointer into the new object. It copies the parent's AllianceAndDirectionFlip, stores
     a damage word and a collision data pointer, and sets the first collision byte to 1.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only listed caller is sub_802CCAE, which is unnamed. The damage word and collision data
     suggest an attack-like child object, but the caller does not confirm what the child does.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BBAC6|battleObject_spawnChildHitbox_80BBAC6'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
@@ -35,7 +35,7 @@ evidence:
   detail: The assembly calls object_spawnType1 with obj_idx 0x16, then copies the panel X, panel Y and
     element into the new object and stores the parent pointer in RelatedObject1Ptr.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BBAC6' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,14 +43,14 @@ evidence:
   detail: The halfword at the parent's AllianceAndDirectionFlip is copied to the new object, and r6 and
     r7 are stored as the damage word and collision data pointer. The C matches this.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The strb of 1 to [r7] sets the first byte of the collision data, as the C says. The spawn only
     happens when the returned object is non-zero, which the beq and the C both show.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/chargeman_chip.c
+readable_c: cport/src/game/battle/chips/chargeman_chip.c
 open_questions:
 - Whether object 0x16 is really a hitbox or an attack effect is not confirmed. The name relies on the
   damage word and collision data assignments alone.

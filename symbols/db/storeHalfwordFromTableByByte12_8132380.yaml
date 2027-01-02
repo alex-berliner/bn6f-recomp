@@ -23,7 +23,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-205830);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 16' --file inbox_farm_old_16.c
     sub_8132380
 - method: difftest
@@ -68,20 +68,20 @@ evidence:
     the index. The table bytes 00 02 10 02 20 02 00 00 read as little-endian halfwords are 0x0200, 0x0210, 0x0220,
     0x0000.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r0,[r5,#0x12]; lsl r0,r0,#1; ldrh r0,[r1,r0]; strh r0,[r2,#0xa], with r1 = byte_8132390. The table
     bytes 00 02 10 02 20 02 00 00 are the little-endian halfwords 0x0200, 0x0210, 0x0220 and 0x0000. No compare
     or mask limits the index.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at r5+0x12, doubles it, loads a halfword from byte_8132390 and stores it at
     r2+0xA. The bytes decode to 0x0200, 0x0210, 0x0220 and 0x0000.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132380' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -89,13 +89,13 @@ evidence:
   detail: The summary is right but the old details are not. The code does not mask the index to 2 bits, and the
     table values listed there are wrong.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: No callers or referrers were found, so the object types and the SubMenu and LinkState field names in the
     C are not supported by the neighbours.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -129,7 +129,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/net/link_match.c
 coverage:
 - menus3
 open_questions:

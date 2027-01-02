@@ -36,13 +36,13 @@ evidence:
     These paths skip the handler call. The dispatch path calls sprite_zeroColorShader and hideSummonsWhenBlind,
     then branches to the word at table[CurAction].
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/actor_actions.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero halfword at collision data +0x80 triggers the white palette, a sound and object_subtractHP.
     Flags 0xC800002 zero the HP, and flags2 0x8000 or zero HP also set flags2 bit 0.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/actor_actions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801B750' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,13 +51,13 @@ evidence:
     set and CurAction becomes 2. Other flag tests exit early through battle_runAnimHandler, object_stepAnim
     or, in time stop, battle_shakeRenderCoords.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/actor_actions.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The dispatch path loads the table saved from r0, indexes it by CurAction and calls the entry.
     Flags2 0x100 or object flag 0x100000 force CurAction to 5.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/actor_actions.c
 open_questions:
 - The context does not show what actions 2 and 5 do, what r1 from object_subtractHP holds, or what most
   of the tested flag bits mean.

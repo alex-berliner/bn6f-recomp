@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
   reproduce: git log -1 --format=%h -S'Next sub_80A8C08(' -- cport/src/game
   result: fec93fb0e
 - method: caller-analysis
@@ -28,7 +28,7 @@ evidence:
   detail: ow_cybercrowDispatchBehavior_80A8B2C selects this handler as one of its per-state behaviours. The callee
     object_cybercrowOrbitUpdate in the dispatcher list suggests this is the orbit family of behaviour.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8C08|ow_cybercrowOrbitAndHoverStep_80A8C08' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -38,13 +38,13 @@ evidence:
     and adds a cos and sin step scaled by 0x80 to the crow X and Y. It then sets the crow Z to a hover height constant
     of 0x140000 and calls sprite_update. If the object is hidden it frees it with FreeOverworldMapObject.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function exits early through ow_cybercrowIsUpdateBlocked_80A8DF0 when the object must not update this
     frame, and it refreshes sprite priority from the z value before sprite_update.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_story.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -77,7 +77,7 @@ evidence:
   - when: calls(FreeOverworldMapObject) > 0
     then: after(u8(r7)) == 0 and (after(u8(r5)) & 1) == 0
     round: 2
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_story.c
 open_questions:
 - The sign of the step means the crow may move away from the player rather than around it, so the exact motion pattern
   is uncertain. The callee checkSubEntryHiddenFlag_8002E04 is only described as a hidden or disabled test, so the

@@ -20,7 +20,7 @@ evidence:
   detail: owMapObject_mrWeatherInit_80A9458 uses this check during Mr. Weather NPC setup, and the function's own
     summary says it returns 1 only when the instance flag is set.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_weather.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9628|owMapObject_mrWeatherReadEventFlag_80A9628'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -29,7 +29,7 @@ evidence:
   detail: It reads the byte at offset +4 of the object, indexes a table of flag ids (0x0BF4 to 0x0BFA), and passes
     the chosen id to TestEventFlag, returning nonzero when the flag is set.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_weather.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

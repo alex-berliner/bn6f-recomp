@@ -28,13 +28,13 @@ evidence:
     sub_8104C70 stores 8 and sub_8104C94 stores 0xc at +0, which are offsets into this table, so the byte
     acts as a step index.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads the byte at [r7+0], reads a word from off_8104BFC at that offset and calls it
     with mov lr, pc and bx r1. The table holds seven handlers.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104BEA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: sub_8104C70 stores 8 and sub_8104C94 stores 0xC at +0, which select the next table entries.
     So the byte acts as a step offset, not an element.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
 open_questions:
 - The one listed referrer, sub_8103B20, does not show how this dispatcher is reached. The C header marks
   it as Gregar code that Falzar does not run.

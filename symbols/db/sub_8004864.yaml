@@ -27,7 +27,7 @@ evidence:
     ends with r5 = 0 when the index reaches 0x38. pop {r0-r4,r6} restores the caller's values before strb r0 to
     [r5,#1] and the str instructions to +0xC, +0x10, +0x14 and +4. Then 0 is stored at +8.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_lists.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: The mask is 0x80000000 shifted right by r5 AND 0x1F, tested against word r6>>5 of eActiveOverworldMapObjectsBitfield.
@@ -36,7 +36,7 @@ evidence:
     writes 9 at +0, pops the caller's r0-r4 and stores them in the slot fields, writes 0 at +8 and leaves r0=0.
     On failure, loc_80048AE sets r5=0 and restores r0-r4 and r6.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_lists.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

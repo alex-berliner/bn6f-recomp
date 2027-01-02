@@ -27,7 +27,7 @@ evidence:
     Otherwise it calls object_clearFlag with 0x40 and object_setFlag1 with the CURRENTLY_MOVING_1 bit,
     then stores 0x0C into HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC3C4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: 'The readable C follows the same logic: it subtracts one from StepTimer, returns early while
     the remaining value is positive, and otherwise performs the two flag calls and the element store.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 open_questions:
 - The meaning of flag 0x40 and of hit element 0xC is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

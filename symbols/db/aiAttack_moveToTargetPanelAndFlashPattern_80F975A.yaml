@@ -34,14 +34,14 @@ evidence:
     to HitElement. Else ChargeCycles is incremented, and lsr #3 with bcs skips battle_highlightPatternPanels(AttackBoost2)
     when bit 2 of the count is set.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When AttackElement is 0 it is set to 4, TargetPanelX and Y are copied to PanelX and Y, CurAnim
     comes from bytes 0x13, 0x12, 0x14, 0x13 indexed by AttackBoost2, Z16 is set to 0xFF and StepTimer
     to 0x14.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F975A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,13 +49,13 @@ evidence:
   detail: Later calls decrement StepTimer and write 0xC to HitElement when it runs out. Otherwise they
     increment ChargeCycles and call the highlight only when bit 2 of the count is clear.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller sub_80F96C2 uses the HitElement byte as the offset into its step table, so writing
     0xC selects another step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 open_questions:
 - What the animation numbers show, and why the step state is kept in fields named AttackElement and HitElement.
 sources:

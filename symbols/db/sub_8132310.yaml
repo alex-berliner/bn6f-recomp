@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c sub_8132310
 - method: difftest
   date: '2026-10-11'
@@ -64,7 +64,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/net/link_match.c
 coverage:
 - menus3
 open_questions:
@@ -93,7 +93,7 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r2 r5'
   - 'r2: captures: 7 calls, ram eLinkState'
   - 'r5: captures: 7 calls, struct sSubmenu'
-  - 'r5: readable: dispatch_menu_handler(u32 objectPtr) in cport/src/game/asm36.c'
+  - 'r5: readable: dispatch_menu_handler(u32 objectPtr) in cport/src/game/net/link_match.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

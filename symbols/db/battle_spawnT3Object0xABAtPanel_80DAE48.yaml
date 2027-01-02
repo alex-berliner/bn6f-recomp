@@ -30,13 +30,13 @@ evidence:
     `str r5` to RelatedObject1Ptr, `str r6` to DamageAndStaminaDamageCounterDisabler, `ldrh`/`strh` of
     AllianceAndDirectionFlip from r5 to the new object, and `orr` of 0x10 into the header flags.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0xAB before object_spawnType3. The pop {r1-r3,r5} moves the incoming r0, r1 and
     r2 into r1, r2 and r3, which are then stored as PanelX, PanelY and Element.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAE48' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,13 +45,13 @@ evidence:
     0. Otherwise the code stores the parent r5 and r6, copies the alliance and flip halfword, and ORs
     0x10 into the header flags.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller ai_spawnOffsetPairAttack queues an attack at two tile offsets, which agrees with
     spawning an object at a given panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 open_questions:
 - What object 0xAB is in game terms and what header flag 0x10 means are not shown.
 sources:

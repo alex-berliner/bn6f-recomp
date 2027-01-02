@@ -27,13 +27,13 @@ evidence:
   detail: 'ldrb r0,[r5,#oBattleObject_CurAction]; ldr r1,[r1,r0]; mov lr,pc; bx r1, with r1 = off_80C4950.
     off_80C4950 holds two words: battleObject_flashWhiteWithSound_80C4958+1 and battle_delayedKillLinkedObject+1.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bug_fix.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte CurAction from r5, reads the word at off_80C4950 plus that byte,
     and calls it with bx.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bug_fix.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C493C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: The table holds battleObject_flashWhiteWithSound_80C4958 at offset 0 and battle_delayedKillLinkedObject
     at offset 4. object_runBehaviorAndTick refers to this routine.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bug_fix.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

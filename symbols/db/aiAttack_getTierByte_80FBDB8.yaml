@@ -23,13 +23,13 @@ evidence:
     0x0E, 0x0C. The callee sub_800FE28 is described as returning the table byte at r5's enemy AI difficulty
     tier.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the address of dword_80FBDC8 into r0, calls sub_800FE28 and returns. The
     word 0x0C0E1014 is the bytes 20, 16, 14, 12 in little-endian order.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBDB8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: sub_800FE28 (probable) returns the table byte at r5's AI difficulty tier. The caller aiAttack_initVarsAndTarget_80FBF54
     (probable) sets up attack parameters.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 open_questions:
 - The code here does not show what the returned value is used for by aiAttack_initVarsAndTarget_80FBF54.
 sources:

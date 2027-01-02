@@ -72,13 +72,13 @@ evidence:
     cursor count with the chip count, then calls scoreboard_buildScoreBcdTilemap_8120900 to build the row into the
     background buffer.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Called from submenu_subchip_init_8123F7C and from submenu_subchip_81242D8, which clamps the cursor when
     the stack shrinks, so it refreshes the displayed amount after those changes.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8124870|submenu_subchip_refreshAmountRow_8124870'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
@@ -89,13 +89,13 @@ evidence:
     described as drawing two 4-digit numbers with a separator. Both callers are sub-chip submenu functions: submenu_subchip_init_8123F7C
     and submenu_subchip_81242D8.'
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads r5+0x18 into r1 and r5+0x1A into r2. It picks 0x3081E0 when (r2 >> 2) >= r1 and 0x3071E0
     otherwise, then calls the builder with r0 = 0x201C4B0, r4 = 2 and r6 = 3.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8124870' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -104,7 +104,7 @@ evidence:
     The init caller reads current and max HP, which suggests the pair is HP, but the context does not show that
     these two fields hold it.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

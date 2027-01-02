@@ -1,0 +1,2378 @@
+/*
+ * net/program_trade.c
+ * The link trade of NaviCust programs: choice, compare and exchange.
+ *
+ * The functions are in the order of the original's addresses. Each part starts at its `── NAME ──` line and
+ * holds what it needs. tools/layout.py puts every function here by tools/layout.tsv.
+ */
+#include "game.h"
+#include "runtime.h"
+
+/* ── commMenu_runStateAndUpdateSprites_812DAE4 ── */
+void run_all_update_handlers(void);
+EStructLastValues update_estruct_sprites_with_queue_word(u32 *queue_word);
+JumpOffsetResult read_jump_offset00(void);
+CustomCursorDraw draw_custom_chip_cursor(u32 x, u32 y, u32 transfer_size, u32 queue_word);
+void check_both_records_link_checkRecordsThenLoadSubmenu_812DB44(SubMenu *menu);
+void update_link_submenu(SubMenu *menu, SubmenuCursorInfo *cursor);
+void dispatch_handler_submenu_dispatchByJumpOffset03_812DD08(SubMenu *menu, u32 map_argument);
+void update_link_submenu_sub_812DFAC(SubMenu *menu);
+void update_link_menu_link_state16TwoChoiceInput_812E08C(
+    SubMenu *state, u32 sound_param, u32 *link_context, EmotionRecord *scene_table,
+    Struct2008450Entry_sprite_startAnimationNoShadow_811A940 *sprites);
+void call_selected_handler(SubMenu *record);
+void update_link_intro_wait(SubMenu *menu, u32 sprite_entry_value);
+SubMenu *update_alt_state(SubMenu *menu, u32 stopContext, u32 stopExtra, bool carry, bool overflow, u32 fadeParams,
+                          u32 fadeSlot);
+LinkConnectionRest update_link_connection(SubMenu *menu, LinkConnectionRest rest);
+void check_both_records_link_checkRecordsThenStartFade_812E7F4(SubMenu *menu);
+SubMenu *dispatch_navi_cust_trade_step(SubMenu *menu, u32 sound_param, u32 stop_arg_a, u32 stop_arg_b, u32 script_arg);
+u32 update_link_menu_sub_812E898(SubMenu *menu, u32 statusBits);
+
+/* Comm menu states, as byte offsets into the handler table. */
+enum {
+    STATE_LOAD_SUBMENU = 0x0,
+    STATE_CHECK_SELECTION = 0x4,
+    STATE_SUBMENU_STEP = 0x8,
+    STATE_CURSOR_AND_RECORDS = 0xC,
+    STATE_TWO_CHOICE_INPUT = 0x10,
+    STATE_STEP_BY_BYTE3 = 0x14,
+    STATE_COUNTDOWN_SLIDE = 0x18,
+    STATE_ALT_FIRST = 0x1C,
+    STATE_ALT_SECOND = 0x20,
+    STATE_CHECK_RECORDS_SET_STATE = 0x24,
+    STATE_CHECK_RECORDS_FADE = 0x28,
+    STATE_BYTE0C_DISPATCH = 0x2C,
+    STATE_LINK_RESULT = 0x30
+};
+
+/* Values the comm menu was entered with that some state handlers consume. */
+typedef struct {
+    u32 map_argument;
+    u32 link_flags;
+    u32 stop_context;
+    u32 stop_extra;
+    u32 link_detail;
+    bool carry;
+    bool overflow;
+} CommMenuEntryValues;
+
+typedef struct {
+    SubMenu *menu;
+    u32 jump_offset;
+} CommMenuUpdate;
+
+/* Per-frame comm menu update: run the current state's handler, then update entities and sprites.
+ * The chip cursor is drawn only when the jump offset byte is nonzero. */
+static CommMenuUpdate update_comm_menu(SubMenu *menu, const CommMenuEntryValues *entry, u32 *shared_param,
+                                       u32 *queue_word, u32 *link_context, EmotionRecord *scene_table,
+                                       Struct2008450Entry_sprite_startAnimationNoShadow_811A940 *sprites) {
+    CommMenuUpdate update;
+
+    switch (menu->JumpOffset02) {
+    case STATE_LOAD_SUBMENU:
+        check_both_records_link_checkRecordsThenLoadSubmenu_812DB44(menu);
+        break;
+    case STATE_CHECK_SELECTION: {
+        SubmenuCursorInfo cursor = {entry->stop_context, entry->link_detail};
+        update_link_submenu(menu, &cursor);
+        break;
+    }
+    case STATE_SUBMENU_STEP:
+        dispatch_handler_submenu_dispatchByJumpOffset03_812DD08(menu, entry->map_argument);
+        break;
+    case STATE_CURSOR_AND_RECORDS:
+        update_link_submenu_sub_812DFAC(menu);
+        break;
+    case STATE_TWO_CHOICE_INPUT:
+        update_link_menu_link_state16TwoChoiceInput_812E08C(menu, *shared_param, link_context, scene_table, sprites);
+        break;
+    case STATE_STEP_BY_BYTE3:
+        call_selected_handler(menu);
+        break;
+    case STATE_COUNTDOWN_SLIDE:
+        update_link_intro_wait(menu, *queue_word);
+        break;
+    case STATE_ALT_FIRST:
+    case STATE_ALT_SECOND:
+        menu = update_alt_state(menu, entry->stop_context, entry->stop_extra, entry->carry, entry->overflow,
+                                *shared_param, *queue_word);
+        break;
+    case STATE_CHECK_RECORDS_SET_STATE:
+        update_link_connection(menu, (LinkConnectionRest){0});
+        break;
+    case STATE_CHECK_RECORDS_FADE:
+        check_both_records_link_checkRecordsThenStartFade_812E7F4(menu);
+        break;
+    case STATE_BYTE0C_DISPATCH:
+        menu = dispatch_navi_cust_trade_step(menu, *shared_param, entry->stop_context, entry->stop_extra,
+                                             entry->link_detail);
+        break;
+    case STATE_LINK_RESULT:
+        update_link_menu_sub_812E898(menu, 0);
+        break;
+    default:
+        break; /* past the handler table: out of domain */
+    }
+
+    run_all_update_handlers();
+    update_estruct_sprites_with_queue_word(queue_word);
+
+    u32 jump_offset = read_jump_offset00().offset_byte;
+    if (jump_offset != 0) {
+        draw_custom_chip_cursor(0, 0, *shared_param, *queue_word);
+    }
+
+    update.menu = menu;
+    update.jump_offset = jump_offset;
+    return update;
+}
+
+Next commMenu_runStateAndUpdateSprites_812DAE4(void) {
+    CommMenuEntryValues entry = {R6, R8, R9, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
+    CommMenuUpdate update =
+        update_comm_menu(G(SubMenu, R5), &entry, &R2, &R3, &R4, G(EmotionRecord, A_byte_812DAD4),
+                         G(Struct2008450Entry_sprite_startAnimationNoShadow_811A940, A_eStructArr2008450));
+    R5 = (u32)(uintptr_t)update.menu;
+    R8 = entry.link_flags, R9 = entry.stop_context;
+    R11 = entry.stop_extra, R12 = entry.link_detail;
+    SET_FLAGS_CMP(update.jump_offset, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── link_checkRecordsThenLoadSubmenu_812DB44 ── */
+LinkFrameResult link_dispatch_mode_handler(void);
+void advance_chatbox_state(SubMenu *state);
+LinkSyncRecord *copy_link_state_to_end(void);
+LinkState *eLinkState_address(void);
+LinkSyncRecord *scan_and_advance(LinkSyncRecord *records, SubMenu *menu);
+LinkSyncRecord *get_link_state_unk38(void);
+u32 screen_fade_active_flag(void);
+void init_submenu_screen(SubMenu *menu);
+void load_selected_entry(void);
+
+enum {
+    PLAYER_COUNT_link_checkRecordsThenLoadSubmenu_812DB44 = 2,
+    TEXT_PARAM_link_checkRecordsThenLoadSubmenu_812DB44 = 0xC,
+    STEP_LOADED = 4
+};
+
+/* Do both records carry the word and the mode id of our own link state, and the value this step waits for? */
+static bool both_records_match_link_checkRecordsThenLoadSubmenu_812DB44(const LinkSyncRecord *records,
+                                                                        const LinkState *link) {
+    for (u32 i = 0; i < PLAYER_COUNT_link_checkRecordsThenLoadSubmenu_812DB44; i++) {
+        if (records[i].unk_04 != link->Unk_1c || records[i].LinkModeId != link->LinkModeId ||
+            records[i].unk_0A != LINK_VALUE_FEDC) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Send FEDC; when both players' records match and hold it too, and no screen fade runs, set up the submenu's screen. */
+void check_both_records_link_checkRecordsThenLoadSubmenu_812DB44(SubMenu *menu) {
+    menu->MenuFlags = 0;
+    menu->TextParam = TEXT_PARAM_link_checkRecordsThenLoadSubmenu_812DB44;
+    u32 status = link_dispatch_mode_handler().status;
+    if (status == LINK_FRAME_FAILED) {
+        advance_chatbox_state(menu);
+        return;
+    }
+    if (status == LINK_FRAME_WAITING) {
+        return;
+    }
+    if (!(status & LINK_FRAME_SKIP_SEND)) {
+        LinkSyncRecord *outgoing = copy_link_state_to_end();
+        menu->CursorBPrev = 0;
+        outgoing->State = 0;
+        outgoing->unk_0A = LINK_VALUE_FEDC;
+    }
+    if (status & LINK_FRAME_SKIP_CHECK) {
+        return;
+    }
+    const LinkState *link = eLinkState_address();
+    const LinkSyncRecord *records = scan_and_advance(get_link_state_unk38(), menu);
+    if (records == NULL) {
+        return;
+    }
+    if (!both_records_match_link_checkRecordsThenLoadSubmenu_812DB44(records, link) || screen_fade_active_flag() == 1) {
+        return;
+    }
+    menu->JumpOffset02 = STEP_LOADED;
+    menu->PetSlot = 0;
+    menu->ListRow = LINK_VALUE_FEDC;
+    init_submenu_screen(menu);
+    load_selected_entry();
+}
+
+/* link_checkRecordsThenLoadSubmenu_812DB44: r5 = the menu; r4 to r7 end as they were. */
+Next link_checkRecordsThenLoadSubmenu_812DB44(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    check_both_records_link_checkRecordsThenLoadSubmenu_812DB44(G(SubMenu, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_linkCheckSelection_812DBE0 ── */
+u32 screen_fade_active_flag(void);
+SubmenuCursorInfo tick_submenu(u32 prior_delta, SubMenu *item, SubmenuCursorInfo cursor_info);
+LinkState *eLinkState_address(void);
+LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
+LinkSyncRecord *get_link_state_unk38(void);
+u32 compare_link_states(const LinkSyncRecord *records);
+CmpOperands_sub_812F014 initBattleEStruct(Rec_initBattleEStruct_eStruct *eStruct, S200BC50 *battleObj);
+u32 run_chatbox_text_script(u32 script_idx);
+ModeCheckResult check_mode_or_link_state(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+void advance_chatbox_state(SubMenu *state);
+JumpOffsetResult read_jump_offset00(void);
+void start_dialogue_wait(u8 value, SubMenu *menu);
+u32 selected_tile_value(void);
+LinkFrameResult link_dispatch_mode_handler(void);
+LoadedEntry load_entry_window(void);
+void restore_saved_registers_and_return(void);
+
+enum {
+    PARTNER_ID_LIMIT = 0x814C, /* a higher id in either record ends the check */
+    SELECTION_TEXT_PARAM = 0xC,
+    DIALOGUE_WAIT_VALUE = 4,
+    RESULT_TEXT_PARAM = 4,
+    RESULT_TEXT_SCRIPT = 0x40,
+    CHOICE_WITH_ALTERNATE_TEXT = 8,
+    DEFAULT_CHOICE_TEXT_PARAM = 3,
+    ALTERNATE_CHOICE_TEXT_PARAM = 4,
+    CHOICE_AFTER_RESULT = 0x10,
+    CHOICE_ON_FADE = 2,
+    STEP_FADE_submenu_linkCheckSelection_812DBE0 = 8,
+    FADE_KIND_submenu_linkCheckSelection_812DBE0 = 0xC,
+    FADE_SPEED_submenu_linkCheckSelection_812DBE0 = 0x10
+};
+
+/* Unless the screen fade is still running, run the submenu's cursor and button tick. */
+static void finish_after_fade(SubMenu *menu, SubmenuCursorInfo *cursor) {
+    if (screen_fade_active_flag() != 1) {
+        *cursor = tick_submenu(PARTNER_ID_LIMIT, menu, *cursor);
+    }
+}
+
+/* Compare the two partners' records and advance the menu accordingly. */
+static void check_partner_records(SubMenu *menu, SubmenuCursorInfo *cursor) {
+    const LinkState *link = eLinkState_address();
+    u32 counter = 0;
+    LinkSyncRecord *records = scan_with_counter(get_link_state_unk38(), menu, &counter);
+
+    if (records == NULL) {
+        return;
+    }
+    if (!link_records_match(records, link)) {
+        return;
+    }
+    if (records[0].unk_0A > PARTNER_ID_LIMIT || records[1].unk_0A > PARTNER_ID_LIMIT) {
+        finish_after_fade(menu, cursor);
+    }
+
+    s32 ranking = compare_link_states(records);
+
+    if (ranking <= LINK_RANK_OTHER_TOP) {
+        initBattleEStruct((Rec_initBattleEStruct_eStruct *)menu, (S200BC50 *)&records[1]);
+
+        menu->Unk_16 = 1;
+        menu->TextParam = RESULT_TEXT_PARAM;
+        if (ranking != LINK_RANK_OTHER_TOP) {
+            u32 textParam = DEFAULT_CHOICE_TEXT_PARAM;
+
+            run_chatbox_text_script(RESULT_TEXT_SCRIPT);
+            if (menu->CursorBPrev == CHOICE_WITH_ALTERNATE_TEXT) {
+                textParam = ALTERNATE_CHOICE_TEXT_PARAM;
+            }
+            menu->TextParam = textParam;
+            menu->CursorBPrev = CHOICE_AFTER_RESULT;
+        }
+    } else if (ranking == LINK_NO_RESULT) {
+        finish_after_fade(menu, cursor);
+    } else {
+        const LinkSyncRecord *record = records;
+
+        if (check_mode_or_link_state().is_set != 0) {
+            record++;
+        }
+
+        if (record->unk_0A != LINK_VALUE_FEDC) {
+            menu->JumpOffset02 = STEP_FADE_submenu_linkCheckSelection_812DBE0;
+            menu->JumpOffset03 = 0;
+            LinkSyncRecord *outgoing = copy_link_state_to_end();
+            menu->CursorBPrev = CHOICE_ON_FADE;
+            outgoing->State = CHOICE_ON_FADE;
+            set_screen_fade(FADE_KIND_submenu_linkCheckSelection_812DBE0, FADE_SPEED_submenu_linkCheckSelection_812DBE0,
+                            0);
+        }
+    }
+}
+
+/* Act on the link mode handler's status: failed, waiting, or otherwise a set of bits. */
+static void handle_link_mode(u32 status, SubMenu *menu, SubmenuCursorInfo *cursor) {
+    if (status == LINK_FRAME_FAILED) {
+        advance_chatbox_state(menu);
+        return;
+    }
+    if (status == LINK_FRAME_WAITING) {
+        return;
+    }
+
+    /* Publish the menu's choice and selected tile unless sending is skipped. */
+    if (!(status & LINK_FRAME_SKIP_SEND)) {
+        LinkSyncRecord *outgoing = copy_link_state_to_end();
+
+        outgoing->State = menu->CursorBPrev;
+        outgoing->unk_0A = menu->ListRow;
+    }
+
+    if (status & LINK_FRAME_SKIP_CHECK) {
+        if (read_jump_offset00().offset_byte == 0) {
+            start_dialogue_wait(DIALOGUE_WAIT_VALUE, menu);
+        }
+        return;
+    }
+
+    check_partner_records(menu, cursor);
+}
+
+/* One update of the link submenu: record the selected tile, run the link mode
+ * handler, act on its result, then reload the selected entry. cursor: the cursor values that the submenu's tick
+ * leaves for the caller. */
+void update_link_submenu(SubMenu *menu, SubmenuCursorInfo *cursor) {
+    menu->TextParam = SELECTION_TEXT_PARAM;
+    menu->ListRow = selected_tile_value();
+
+    u32 status = link_dispatch_mode_handler().status;
+    handle_link_mode(status, menu, cursor);
+
+    load_entry_window();
+    restore_saved_registers_and_return();
+}
+
+Next submenu_linkCheckSelection_812DBE0(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    SubmenuCursorInfo cursor = {R9, R12};
+    update_link_submenu(G(SubMenu, R5), &cursor);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    R9 = cursor.last_row;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_dispatchByJumpOffset03_812DD08 ── */
+/* Handler jump table: the byte at JumpOffset03 is an unscaled byte offset into the table. */
+enum {
+    STEP_RUN_MODE_AND_FADE = 0,
+    STEP_RUN_MODE_AND_FADE_AGAIN = 4,
+    STEP_COMPARE_RECORDS = 8,
+    STEP_CHECK_BOTH_RECORDS = 0xC
+};
+
+void fade_dispatch(SubMenu *menu, u32 map_argument);
+void update_link_menu_sub_812DDE8(SubMenu *menu);
+void check_both_records_link_checkTwoRecordsForState8_812DF00(SubMenu *menu);
+
+/* Runs the submenu step handler selected by the menu's jump offset. */
+void dispatch_handler_submenu_dispatchByJumpOffset03_812DD08(SubMenu *menu, u32 map_argument) {
+    switch (menu->JumpOffset03) {
+    case STEP_RUN_MODE_AND_FADE:
+    case STEP_RUN_MODE_AND_FADE_AGAIN:
+        fade_dispatch(menu, map_argument);
+        break;
+    case STEP_COMPARE_RECORDS:
+        update_link_menu_sub_812DDE8(menu);
+        break;
+    case STEP_CHECK_BOTH_RECORDS:
+        check_both_records_link_checkTwoRecordsForState8_812DF00(menu);
+        break;
+    default:
+        break; /* past the end of the table: out of domain */
+    }
+}
+
+Next submenu_dispatchByJumpOffset03_812DD08(void) {
+    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
+    dispatch_handler_submenu_dispatchByJumpOffset03_812DD08(G(SubMenu, R5), R6);
+    R4 = r4, R5 = r5, R6 = r6, R7 = r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── link_runModeHandlerAndFadeStep_812DD2C ── */
+LinkFrameResult link_dispatch_mode_handler(void);
+void advance_chatbox_state(SubMenu *state);
+LinkSyncRecord *copy_link_state_to_end(void);
+JumpOffsetResult read_jump_offset00(void);
+LinkState *eLinkState_address(void);
+LinkSyncRecord *get_link_state_unk38(void);
+LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
+u32 screen_fade_active_flag(void);
+void restore_map_background(SubMenu *menu);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+void start_dialogue_wait(u8 value, SubMenu *menu);
+
+enum {
+    PLAYER_COUNT_link_runModeHandlerAndFadeStep_812DD2C = 2,
+    TEXT_PARAM_link_runModeHandlerAndFadeStep_812DD2C = 0x13,
+    LINK_FRAME_NOTICE = 8, /* status bit: show the waiting dialogue in link mode 0 */
+    NOTICE_DIALOGUE_VALUE = 8,
+    RECORD_VALUE_MAX = 0x814C,
+    FADE_KIND_link_runModeHandlerAndFadeStep_812DD2C = 8,
+    FADE_SPEED_link_runModeHandlerAndFadeStep_812DD2C = 0x10,
+    STEP_MAP_RESTORED = 4,
+    STEP_FADE_FINISHED = 8,
+    SENT_STATE_FADE_FINISHED = 4
+};
+
+/* Check both players' records against our own link state, stopping at the first one that does not fit. */
+static bool both_records_valid(const LinkSyncRecord *records, const LinkState *link) {
+    for (u32 i = 0; i < PLAYER_COUNT_link_runModeHandlerAndFadeStep_812DD2C; i++) {
+        if (records[i].unk_04 != link->Unk_1c || records[i].LinkModeId != link->LinkModeId) {
+            return false;
+        }
+        if (records[i].State == 0 || records[i].unk_0A > RECORD_VALUE_MAX) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Restore the map background and start the screen fade. */
+static void restore_map_and_fade(SubMenu *menu) {
+    restore_map_background(menu);
+    menu->JumpOffset03 = STEP_MAP_RESTORED;
+    set_screen_fade(FADE_KIND_link_runModeHandlerAndFadeStep_812DD2C, FADE_SPEED_link_runModeHandlerAndFadeStep_812DD2C,
+                    0);
+}
+
+/* Screen-fade step of the link mode handler. */
+void fade_dispatch(SubMenu *menu, u32 map_argument) {
+    menu->TextParam = TEXT_PARAM_link_runModeHandlerAndFadeStep_812DD2C;
+    u32 status = link_dispatch_mode_handler().status;
+    if (status == LINK_FRAME_FAILED) {
+        advance_chatbox_state(menu);
+        restore_map_and_fade(menu);
+        return;
+    }
+    if (status == LINK_FRAME_WAITING) {
+        return;
+    }
+    if (!(status & LINK_FRAME_SKIP_SEND)) {
+        LinkSyncRecord *outgoing = copy_link_state_to_end();
+        outgoing->State = menu->CursorBPrev;
+        outgoing->unk_0A = menu->ListRow;
+    }
+    if ((status & LINK_FRAME_NOTICE) && read_jump_offset00().offset_byte == 0) {
+        start_dialogue_wait(NOTICE_DIALOGUE_VALUE, menu);
+        return;
+    }
+
+    const LinkState *link = eLinkState_address();
+    u32 counter_slot = 0;
+    const LinkSyncRecord *records = scan_with_counter(get_link_state_unk38(), menu, &counter_slot);
+    if (records != NULL) {
+        /* Both outcomes of this check continue the same way. */
+        (void)both_records_valid(records, link);
+    }
+
+    if (screen_fade_active_flag() == 1) {
+        return;
+    }
+    if (menu->JumpOffset03 == STEP_MAP_RESTORED) {
+        menu->JumpOffset03 = STEP_FADE_FINISHED;
+        menu->CursorBPrev = SENT_STATE_FADE_FINISHED;
+        return;
+    }
+    restore_map_and_fade(menu);
+}
+
+Next link_runModeHandlerAndFadeStep_812DD2C(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    fade_dispatch(G(SubMenu, R5), R6);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── link_checkRecordsCompareOrExit_812DDE8 ── */
+LinkFrameResult link_dispatch_mode_handler(void);
+LinkSyncRecord *copy_link_state_to_end(void);
+JumpOffsetResult read_jump_offset00(void);
+LinkState *eLinkState_address(void);
+LinkSyncRecord *get_link_state_unk38(void);
+LinkSyncRecord *scan_and_advance(LinkSyncRecord *records, SubMenu *menu);
+u32 compare_link_states(const LinkSyncRecord *records);
+void advance_chatbox_state(SubMenu *state);
+void start_dialogue_wait(u8 value, SubMenu *menu);
+u32 run_chatbox_text_script(u32 script_idx);
+void setup_window_selection(LinkSyncRecord *source, SubMenu *state);
+u32 read_pressed_buttons(void);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+
+enum {
+    PART_TRADE_PLAYER_COUNT = 2,
+    PART_TRADE_TEXT_PARAM = 0x13,    /* text while both players choose */
+    PART_TRADE_TEXT_AGREED = 3,      /* text once both have chosen the same */
+    PART_TRADE_TEXT_NOT_AGREED = 4,  /* text once one of them has declined */
+    PART_TRADE_VALUE_MASK = 0x7FFF,  /* the part of the chosen value that is sent */
+    PART_TRADE_VALUE_MAX = 0x14C,    /* largest value a player can offer */
+    PART_TRADE_ANSWER_BUSY = 2,      /* a record's state: the player has not chosen yet */
+    PART_TRADE_ANSWER_OFFER = 4,     /* a record's state: the player offers a value */
+    PART_TRADE_ANSWER_DECLINE = 8,   /* a record's state: the player declines */
+    PART_TRADE_ANSWER_SEEN = 0x10,   /* our own state after the comparison */
+    PART_TRADE_RESULT_DIFFERENT = 2, /* compare_link_states: up to here the trade does not go on */
+    PART_TRADE_RESULT_UNDECIDED = 0xFF,
+    PART_TRADE_DIALOG_PARAM = 8,
+    PART_TRADE_DONE_SCRIPT = 0x40,
+    PART_TRADE_STEP_AFTER_CHOICE = 0x24,
+    PART_TRADE_STEP_CANCELLED = 0x0C,
+    PART_TRADE_FADE_KIND = 0x0C,
+    PART_TRADE_FADE_SPEED = 0x10
+};
+
+/* What the players' records say about the trade. */
+typedef enum { PART_TRADE_KEEP_WAITING, PART_TRADE_BOTH_CHOSEN, PART_TRADE_PARTNER_BUSY } PartTradeAnswers;
+
+/* Look at both players' records. `last_compared` gets the value that was compared last: the cancel sound's queue entry
+ * keeps it. */
+static PartTradeAnswers read_part_trade_answers(const LinkSyncRecord *records, const LinkState *link,
+                                                u32 *last_compared) {
+    for (u32 i = 0; i < PART_TRADE_PLAYER_COUNT; i++) {
+        const LinkSyncRecord *record = &records[i];
+        *last_compared = link->Unk_1c;
+        if (record->unk_04 != link->Unk_1c) {
+            return PART_TRADE_KEEP_WAITING;
+        }
+        *last_compared = link->LinkModeId;
+        if (record->LinkModeId != link->LinkModeId) {
+            return PART_TRADE_KEEP_WAITING;
+        }
+        if (record->State == PART_TRADE_ANSWER_DECLINE) {
+            continue;
+        }
+        if (record->State == PART_TRADE_ANSWER_BUSY) {
+            return PART_TRADE_PARTNER_BUSY;
+        }
+        if (record->State != PART_TRADE_ANSWER_OFFER) {
+            return PART_TRADE_KEEP_WAITING;
+        }
+        *last_compared = PART_TRADE_VALUE_MAX;
+        if (record->unk_0A > PART_TRADE_VALUE_MAX) {
+            return PART_TRADE_KEEP_WAITING;
+        }
+    }
+    return PART_TRADE_BOTH_CHOSEN;
+}
+
+/* B leaves the choice: fade out and tell the other player. */
+static void leave_part_trade_on_b(SubMenu *menu, u32 sound_param) {
+    if (!(read_pressed_buttons() & JOYPAD_B)) {
+        return;
+    }
+    play_sound_effect(SOUND_EXIT_SUBMENU, sound_param);
+    set_screen_fade(PART_TRADE_FADE_KIND, PART_TRADE_FADE_SPEED, 0);
+    menu->JumpOffset02 = PART_TRADE_STEP_CANCELLED;
+    menu->PetSlot = 0;
+    menu->ListRow = LINK_VALUE_FEDC;
+    menu->CursorBPrev = 0;
+    send_menu_position(menu);
+}
+
+/* Link step of the program part trade where both players choose: send our choice, compare it with the other player's and
+ * go on when both are in. B leaves the trade. */
+void update_link_menu_sub_812DDE8(SubMenu *menu) {
+    menu->TextParam = PART_TRADE_TEXT_PARAM;
+    LinkFrameResult frame = link_dispatch_mode_handler();
+    u32 sound_param = frame.sound_param;
+
+    if (frame.status == LINK_FRAME_FAILED) {
+        advance_chatbox_state(menu);
+        return;
+    }
+    if (frame.status == LINK_FRAME_WAITING) {
+        return;
+    }
+    if (!(frame.status & LINK_FRAME_SKIP_SEND)) {
+        LinkSyncRecord *outgoing = copy_link_state_to_end();
+        outgoing->State = menu->CursorBPrev;
+        outgoing->unk_0A = menu->ListRow & PART_TRADE_VALUE_MASK;
+        sound_param = PART_TRADE_VALUE_MASK + 1;
+    }
+    if ((frame.status & LINK_FRAME_SKIP_CHECK) && read_jump_offset00().offset_byte == 0) {
+        start_dialogue_wait(PART_TRADE_DIALOG_PARAM, menu);
+        return;
+    }
+
+    const LinkState *link = eLinkState_address();
+    LinkSyncRecord *records = scan_and_advance(get_link_state_unk38(), menu);
+    PartTradeAnswers answers = PART_TRADE_KEEP_WAITING;
+    if (records != NULL) {
+        answers = read_part_trade_answers(records, link, &sound_param);
+    }
+    if (answers == PART_TRADE_PARTNER_BUSY) {
+        return;
+    }
+    if (answers == PART_TRADE_BOTH_CHOSEN) {
+        s32 result = compare_link_states(records);
+        if (result > PART_TRADE_RESULT_DIFFERENT && result != PART_TRADE_RESULT_UNDECIDED) {
+            setup_window_selection(records, menu);
+            return;
+        }
+        if (result <= PART_TRADE_RESULT_DIFFERENT) {
+            run_chatbox_text_script(PART_TRADE_DONE_SCRIPT);
+            menu->JumpOffset02 = PART_TRADE_STEP_AFTER_CHOICE;
+            menu->Unk_16 = 0;
+            menu->TextParam = PART_TRADE_TEXT_NOT_AGREED;
+            if (result != PART_TRADE_RESULT_DIFFERENT) {
+                menu->TextParam = menu->CursorBPrev == PART_TRADE_ANSWER_DECLINE ? PART_TRADE_TEXT_NOT_AGREED
+                                                                                 : PART_TRADE_TEXT_AGREED;
+                menu->CursorBPrev = PART_TRADE_ANSWER_SEEN;
+            }
+        }
+    }
+    leave_part_trade_on_b(menu, sound_param);
+}
+
+Next link_checkRecordsCompareOrExit_812DDE8(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    update_link_menu_sub_812DDE8(G(SubMenu, R5));
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
+    RETURN_TO_CALLER();
+}
+
+/* ── link_checkTwoRecordsForState8_812DF00 ── */
+LinkFrameResult link_dispatch_mode_handler(void);
+void advance_chatbox_state(SubMenu *state);
+LinkSyncRecord *copy_link_state_to_end(void);
+JumpOffsetResult read_jump_offset00(void);
+void start_dialogue_wait(u8 value, SubMenu *menu);
+LinkState *eLinkState_address(void);
+LinkSyncRecord *scan_and_advance(LinkSyncRecord *records, SubMenu *menu);
+LinkSyncRecord *get_link_state_unk38(void);
+
+enum {
+    PLAYER_COUNT = 2,
+    TEXT_PARAM = 0x13,
+    LAST_VALUE = 0x814C,
+    VALUE_TOP_BIT = 0x8000,
+    STEP_BOTH_READY = 8,
+    WAIT_DIALOG = 8
+};
+
+/* Do both records carry the word and the mode id of our own link state, and the value this step waits for? */
+static bool both_records_match(const LinkSyncRecord *records, const LinkState *link) {
+    for (u32 i = 0; i < PLAYER_COUNT; i++) {
+        if (records[i].unk_04 != link->Unk_1c || records[i].LinkModeId != link->LinkModeId ||
+            records[i].unk_0A > LAST_VALUE) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Send our choice; when both players' records match and hold a small value, go on to the next step. */
+void check_both_records_link_checkTwoRecordsForState8_812DF00(SubMenu *menu) {
+    menu->TextParam = TEXT_PARAM;
+    u32 status = link_dispatch_mode_handler().status;
+    if (status == LINK_FRAME_FAILED) {
+        advance_chatbox_state(menu);
+        return;
+    }
+    if (status == LINK_FRAME_WAITING) {
+        return;
+    }
+    if (!(status & LINK_FRAME_SKIP_SEND)) {
+        LinkSyncRecord *outgoing = copy_link_state_to_end();
+        outgoing->State = menu->CursorBPrev;
+        outgoing->unk_0A = menu->ListRow & ~VALUE_TOP_BIT;
+    }
+    if ((status & LINK_FRAME_SKIP_CHECK) && read_jump_offset00().offset_byte == 0) {
+        start_dialogue_wait(WAIT_DIALOG, menu);
+        return;
+    }
+    const LinkState *link = eLinkState_address();
+    const LinkSyncRecord *records = scan_and_advance(get_link_state_unk38(), menu);
+    if (records == NULL) {
+        return;
+    }
+    if (both_records_match(records, link)) {
+        menu->JumpOffset03 = STEP_BOTH_READY;
+    }
+}
+
+/* link_checkTwoRecordsForState8_812DF00: r5 = the menu; r4 to r7 end as they were. */
+Next link_checkTwoRecordsForState8_812DF00(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    check_both_records_link_checkTwoRecordsForState8_812DF00(G(SubMenu, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── link_updateCursorAndCheckRecords_812DFAC ── */
+CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+TableRectFill draw_table_pair(u32 index);
+void render_selected_window(SubMenu *result_block);
+void reset_entity_records(void);
+void submenu_init_entry_table(void);
+void spawn_submenu_estruct_records(void);
+CopyTilesResult copy_screen_tiles_from_buffer(void);
+LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
+LinkSyncRecord *get_link_state_unk38(void);
+LinkState *eLinkState_address(void);
+u32 compare_link_states(const LinkSyncRecord *records);
+ModeCheckResult check_mode_or_link_state(void);
+u32 screen_fade_active_flag(void);
+LinkFrameResult link_dispatch_mode_handler(void);
+void advance_chatbox_state(SubMenu *state);
+JumpOffsetResult read_jump_offset00(void);
+void start_dialogue_wait(u8 value, SubMenu *menu);
+
+enum {
+    LINK_MENU_TEXT_PARAM = 0x13,
+    LINK_MENU_LINE_COUNT = 7,
+    CURSOR_WRAPS = 1,
+    STEP_WINDOW_REDRAWN = 4,
+    WINDOW_FADE_TYPE = 8,
+    WINDOW_FADE_SPEED = 0x10,
+    LINK_ERROR_TEXT_PARAM = 0xC
+};
+
+/* Move the cursor over the text lines with the keys pressed in this frame. */
+static void move_link_menu_cursor(SubMenu *menu) {
+    menu->TextParam = LINK_MENU_TEXT_PARAM;
+    menu->PetSlot =
+        move_cursor_up_down(eToolkit.JoypadPtr->Pressed, LINK_MENU_LINE_COUNT, CURSOR_WRAPS, menu->PetSlot).index;
+}
+
+/* Fade in the menu's window again and go to its step. */
+static void redraw_menu_window(SubMenu *menu) {
+    set_screen_fade(WINDOW_FADE_TYPE, WINDOW_FADE_SPEED, 0);
+    draw_table_pair(0);
+    render_selected_window(menu);
+    reset_entity_records();
+    submenu_init_entry_table();
+    spawn_submenu_estruct_records();
+    copy_screen_tiles_from_buffer();
+    menu->JumpOffset02 = STEP_WINDOW_REDRAWN;
+}
+
+/* Once both records agree with our link state and our own record holds FEDC, redraw the window after the fade. */
+static void check_link_menu_records(SubMenu *menu) {
+    u32 counter = 0;
+    const LinkSyncRecord *records = scan_with_counter(get_link_state_unk38(), menu, &counter);
+    if (records == NULL || !link_records_match(records, eLinkState_address())) {
+        return;
+    }
+    compare_link_states(records);
+    const LinkSyncRecord *own = check_mode_or_link_state().is_set ? &records[1] : &records[0];
+    if (own->unk_0A == LINK_VALUE_FEDC && screen_fade_active_flag() != 1) {
+        redraw_menu_window(menu);
+    }
+}
+
+/* One frame of the link menu: move the cursor, run the link mode handler and look at the records. */
+void update_link_submenu_sub_812DFAC(SubMenu *menu) {
+    move_link_menu_cursor(menu);
+    u32 status = link_dispatch_mode_handler().status;
+    if (status == LINK_FRAME_FAILED) {
+        advance_chatbox_state(menu);
+        return;
+    }
+    if (status == LINK_FRAME_WAITING) {
+        return;
+    }
+    if (!(status & LINK_FRAME_SKIP_SEND)) {
+        send_menu_position(menu);
+    }
+    if ((status & LINK_FRAME_SKIP_CHECK) && read_jump_offset00().offset_byte == 0) {
+        start_dialogue_wait(LINK_ERROR_TEXT_PARAM, menu);
+        return;
+    }
+    check_link_menu_records(menu);
+}
+
+Next link_updateCursorAndCheckRecords_812DFAC(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    update_link_submenu_sub_812DFAC(G(SubMenu, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── link_state16TwoChoiceInput_812E08C ── */
+LinkState *eLinkState_address(void);
+LinkSyncRecord *get_link_state_unk38(void);
+u32 read_pressed_buttons(void);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+CursorMove move_cursor_left_right(u32 keys, u32 count, u32 flags, u32 index);
+LinkFrameResult link_dispatch_mode_handler(void);
+LinkSyncRecord *copy_link_state_to_end(void);
+JumpOffsetResult read_jump_offset00(void);
+LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
+u32 run_chatbox_text_script(u32 script_idx);
+CmpOperands_sub_812F014 initBattleEStruct(Rec_initBattleEStruct_eStruct *eStruct, S200BC50 *battleObj);
+SlotScan scan_slots_sub_81324A8(const LinkSyncRecord *records);
+u32 set_selected_window(u32 window_bits, u32 lookup_key, u32 state_byte);
+u32 render_text_by_window(u32 windowId, u32 textId);
+TableRectFill draw_table_pair(u32 index);
+EmotionWalkResult battle_spawnSceneEStructRecords(EmotionRecord *table, u32 entry_offset, u32 value);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+u32 start_sprite_animation(Struct2008450Entry_sprite_startAnimationNoShadow_811A940 *entries, u32 animation, u32 index);
+u32 apply_obj_oam_attr(u32 attrIndex, u32 structIndex);
+void advance_chatbox_state(SubMenu *state);
+void start_dialogue_wait(u8 value, SubMenu *menu);
+
+/* One side's link record, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[2];
+    u16 LinkModeId;
+    u32 SyncId;
+    u16 Choice;
+    u16 Marker;
+    u8 pad_0C[4];
+} LinkChoiceRecord;
+
+enum {
+    CHOICE_TEXT_PARAM = 0x16,
+    CHOICE_COUNT = 2,
+    CHOICE_FIRST = 4,
+    CHOICE_SECOND = 8,
+
+    LINK_STATUS_BUSY = 1,
+    LINK_STATUS_ENDED = 4,
+    LINK_STATUS_CHECK_JUMP_BIT = 8,
+    LINK_STATUS_NO_PUBLISH_BIT = 0x10,
+
+    MARKER_CHOICE_SENT = 0xFEDB,
+    MARKER_LEAVING = 0xFEDC,
+    PLAYER_COUNT_link_state16TwoChoiceInput_812E08C = 2,
+    LINK_WAIT_LIMIT_FRAMES = 0xB4,
+    LINK_TIMEOUT_TEXT_SCRIPT = 0x40,
+    JUMP_DIALOGUE_VALUE = 0x10,
+
+    PAIR_CODE_LEAVE_A = 8,
+    PAIR_CODE_LEAVE_B = 2,
+    PAIR_CODE_FOLLOW_UP_LIMIT = 2,
+    PAIR_CODE_ANIMATE = 3,
+    PAIR_CODE_COUNTDOWN = 4,
+    PAIR_CODE_UNDECIDED = 0xFF,
+
+    STATE_FOLLOW_UP = 8,
+    STATE_LEAVE = 0x14,
+    STATE_COUNTDOWN = 0x18,
+    SUBSTATE_ANIMATING = 4,
+    SUBSTATE_FOLLOW_UP = 0xC,
+
+    LEAVE_FADE_TYPE = 0xC,
+    LEAVE_FADE_STEP = 0x10,
+    FOLLOW_UP_WINDOW_ID = 0x90,
+    FOLLOW_UP_WINDOW_STATE = 4,
+    CHOICE_SPRITE_SLOT = 6,
+    COUNTDOWN_FRAMES = 0x78
+};
+
+static bool button_pressed(u32 mask) {
+    return (read_pressed_buttons() & mask) != 0;
+}
+
+/* Handle the player's input: cancel while waiting, otherwise move the two-entry cursor, confirm or cancel.
+ * While choosing, the cursor position from before the move is published for the link handlers. */
+static void handle_choice_input(SubMenu *state, u32 sound_param, u32 *link_context) {
+    if (state->JumpOffset03 != 0) {
+        /* waiting: B cancels */
+        if (button_pressed(JOYPAD_B)) {
+            state->CursorBPrev = 0;
+            play_sound_effect(SOUND_EXIT_SUBMENU, sound_param);
+        }
+        return;
+    }
+
+    u32 pressed = eToolkit.JoypadPtr->Pressed;
+    u32 cursor = state->ByteTimer;
+
+    *link_context = cursor;
+
+    CursorMove moved = move_cursor_left_right(pressed, CHOICE_COUNT, 1, cursor);
+
+    if (cursor != moved.index) {
+        state->ByteTimer = moved.index;
+        return;
+    }
+
+    if (button_pressed(JOYPAD_B)) {
+        /* B picks the second choice and confirms it */
+        state->ByteTimer = 1;
+        play_sound_effect(SOUND_EXIT_SUBMENU, moved.wrap_or_sound);
+    } else if (!button_pressed(JOYPAD_A)) {
+        return;
+    }
+
+    u32 choice = state->ByteTimer != 0 ? CHOICE_SECOND : CHOICE_FIRST;
+
+    state->CursorBPrev = choice;
+    play_sound_effect(choice == CHOICE_FIRST ? SOUND_MENU_SELECT : SOUND_EXIT_SUBMENU, moved.wrap_or_sound);
+}
+
+/* Fade out and leave the menu, telling the other side. */
+static void leave_link_menu(SubMenu *state) {
+    set_screen_fade(LEAVE_FADE_TYPE, LEAVE_FADE_STEP, 0);
+
+    state->JumpOffset02 = STATE_LEAVE;
+    state->JumpOffset03 = 0;
+    state->PetSlot = 0;
+
+    LinkChoiceRecord *outgoing = (LinkChoiceRecord *)copy_link_state_to_end();
+
+    state->CursorBPrev = 0;
+    outgoing->Choice = 0;
+    state->ListRow = MARKER_LEAVING;
+    outgoing->Marker = MARKER_LEAVING;
+}
+
+/* Open the follow-up window and spawn its scene records. */
+static void open_follow_up_window(SubMenu *state, EmotionRecord *scene_table) {
+    state->JumpOffset02 = STATE_FOLLOW_UP;
+    state->JumpOffset03 = SUBSTATE_FOLLOW_UP;
+
+    LinkChoiceRecord *outgoing = (LinkChoiceRecord *)copy_link_state_to_end();
+
+    outgoing->Choice = CHOICE_FIRST;
+    state->CursorBPrev = CHOICE_FIRST;
+    outgoing->Marker = state->ListRow;
+
+    u32 window = set_selected_window(FOLLOW_UP_WINDOW_ID, 1, FOLLOW_UP_WINDOW_STATE);
+
+    state->PageScroll = render_text_by_window(window, 1);
+
+    TableRectFill fill = draw_table_pair(1);
+
+    battle_spawnSceneEStructRecords(scene_table, 1, fill.fill_result);
+}
+
+/* One frame of the link menu: handle the player's input, run the link handler,
+ * then compare both linked records and act on the agreed choice.
+ * The link handlers can read the value this function is working with (cursor, link status,
+ * record address), so it is published through link_context. */
+void update_link_menu_link_state16TwoChoiceInput_812E08C(
+    SubMenu *state, u32 sound_param, u32 *link_context, EmotionRecord *scene_table,
+    Struct2008450Entry_sprite_startAnimationNoShadow_811A940 *sprites) {
+    state->TextParam = CHOICE_TEXT_PARAM;
+    handle_choice_input(state, sound_param, link_context);
+
+    u32 status = link_dispatch_mode_handler().status;
+
+    if (status == LINK_STATUS_ENDED) {
+        advance_chatbox_state(state);
+        return;
+    }
+    if (status == LINK_STATUS_BUSY) {
+        return;
+    }
+
+    *link_context = status;
+
+    if (!(status & LINK_STATUS_NO_PUBLISH_BIT)) {
+        /* publish our choice to the other side */
+        LinkChoiceRecord *outgoing = (LinkChoiceRecord *)copy_link_state_to_end();
+
+        outgoing->Choice = state->CursorBPrev;
+        outgoing->Marker = MARKER_CHOICE_SENT;
+    }
+
+    if (status & LINK_STATUS_CHECK_JUMP_BIT) {
+        if (read_jump_offset00().offset_byte == 0) {
+            start_dialogue_wait(JUMP_DIALOGUE_VALUE, state);
+        }
+        return;
+    }
+
+    LinkState *link_state = eLinkState_address();
+    u32 counter = 0;
+    LinkSyncRecord *found = scan_with_counter(get_link_state_unk38(), state, &counter);
+
+    if (found == NULL) {
+        return;
+    }
+
+    *link_context = (uintptr_t)found;
+
+    /* both players' records must match this frame and carry the "choice sent" marker */
+    LinkChoiceRecord *records = (LinkChoiceRecord *)found;
+
+    for (u32 i = 0; i < PLAYER_COUNT_link_state16TwoChoiceInput_812E08C; i++) {
+        if (records[i].SyncId != link_state->Unk_1c) {
+            return;
+        }
+        if (records[i].LinkModeId != link_state->LinkModeId) {
+            return;
+        }
+
+        if (records[i].Marker != MARKER_CHOICE_SENT) {
+            /* other side not ready: give up after too many frames */
+            u32 frames = state->PieceXOrCount + 1;
+
+            state->PieceXOrCount = frames;
+            if (frames < LINK_WAIT_LIMIT_FRAMES) {
+                return;
+            }
+
+            run_chatbox_text_script(LINK_TIMEOUT_TEXT_SCRIPT);
+            initBattleEStruct((Rec_initBattleEStruct_eStruct *)state, (S200BC50 *)&records[1]);
+            return;
+        }
+    }
+
+    s32 pair_code = scan_slots_sub_81324A8(found).result;
+
+    if (pair_code == PAIR_CODE_LEAVE_A || pair_code == PAIR_CODE_LEAVE_B) {
+        leave_link_menu(state);
+    } else if (pair_code < PAIR_CODE_FOLLOW_UP_LIMIT) {
+        open_follow_up_window(state, scene_table);
+    } else if (pair_code == PAIR_CODE_UNDECIDED) {
+        if (state->JumpOffset03 == SUBSTATE_ANIMATING) {
+            state->JumpOffset03 = 0;
+            start_sprite_animation(sprites, 0, CHOICE_SPRITE_SLOT);
+        } else {
+            apply_obj_oam_attr(state->ByteTimer, CHOICE_SPRITE_SLOT);
+        }
+    } else if (pair_code == PAIR_CODE_ANIMATE) {
+        start_sprite_animation(sprites, 1, CHOICE_SPRITE_SLOT);
+        state->JumpOffset03 = SUBSTATE_ANIMATING;
+    } else if (pair_code == PAIR_CODE_COUNTDOWN) {
+        start_sprite_animation(sprites, 1, CHOICE_SPRITE_SLOT);
+        state->JumpOffset02 = STATE_COUNTDOWN;
+        state->PetSlot = 0;
+        state->PieceXOrCount = COUNTDOWN_FRAMES;
+    }
+}
+
+/* link_state16TwoChoiceInput_812E08C(r5 = menu state) */
+Next link_state16TwoChoiceInput_812E08C(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    update_link_menu_link_state16TwoChoiceInput_812E08C(
+        G(SubMenu, R5), R2, &R4, G(EmotionRecord, A_byte_812DAD4),
+        G(Struct2008450Entry_sprite_startAnimationNoShadow_811A940, A_eStructArr2008450));
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
+    RETURN_TO_CALLER();
+}
+
+/* ── link_dispatchByByte3_812E264 ── */
+void wait_for_link_records(SubMenu *menu);
+void check_both_records_link_checkTwoRecordsAndSetState_812E370(SubMenu *menu);
+
+/* The steps of off_812E278: byte offsets into the table (0812E281, 0812E371) */
+enum { CLOSING_WAIT_FOR_RECORDS = 0, CLOSING_CHECK_BOTH_RECORDS = 4 };
+
+/* Run the step that the byte at 3 selects. */
+void call_selected_handler(SubMenu *menu) {
+    switch (menu->JumpOffset03) {
+    case CLOSING_WAIT_FOR_RECORDS:
+        wait_for_link_records(menu);
+        break;
+    case CLOSING_CHECK_BOTH_RECORDS:
+        check_both_records_link_checkTwoRecordsAndSetState_812E370(menu);
+        break;
+    default: /* no such step in the table */
+        break;
+    }
+}
+
+Next link_dispatchByByte3_812E264(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    call_selected_handler(G(SubMenu, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_linkCheckFedbFedcRecords_812E280 ── */
+LinkFrameResult link_dispatch_mode_handler(void);
+void advance_chatbox_state(SubMenu *state);
+LinkSyncRecord *copy_link_state_to_end(void);
+LinkState *eLinkState_address(void);
+LinkSyncRecord *get_link_state_unk38(void);
+LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
+u32 compare_link_states(const LinkSyncRecord *records);
+ModeCheckResult check_mode_or_link_state(void);
+u32 screen_fade_active_flag(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+TableRectFill draw_table_pair(u32 index);
+void reset_entity_records(void);
+void submenu_init_entry_table(void);
+void spawn_submenu_estruct_records(void);
+void render_selected_window(SubMenu *result_block);
+CopyTilesResult copy_screen_tiles_from_buffer(void);
+
+enum {
+    PLAYER_COUNT_submenu_linkCheckFedbFedcRecords_812E280 = 2,
+    TEXT_PARAM_submenu_linkCheckFedbFedcRecords_812E280 = 0x13,
+    COMPARE_REQUEST_VALUE = 0xFEDB, /* both records hold this: rank the two link states */
+    CLOSING_RANK = 4,               /* ranking that arms the closing timer */
+    STEP_CLOSING = 0x18,
+    CLOSE_TIMER_FRAMES = 0x78,
+    LINK_FADE_TYPE = 8,
+    LINK_FADE_SPEED = 0x10,
+    SUBSTEP_AFTER_REBUILD = 4
+};
+
+/* Do both records carry the word and the mode id of our own link state? */
+static bool both_records_match_submenu_linkCheckFedbFedcRecords_812E280(const LinkSyncRecord *records,
+                                                                        const LinkState *link) {
+    for (u32 i = 0; i < PLAYER_COUNT_submenu_linkCheckFedbFedcRecords_812E280; i++) {
+        if (records[i].unk_04 != link->Unk_1c || records[i].LinkModeId != link->LinkModeId) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Fade out and build the next screen. */
+static void start_next_screen(SubMenu *menu, const LinkSyncRecord *records, const LinkSyncRecord *own_record,
+                              const LinkState *link) {
+    set_screen_fade(LINK_FADE_TYPE, LINK_FADE_SPEED, 0);
+    menu->JumpOffset03 = SUBSTEP_AFTER_REBUILD;
+    draw_table_pair(0);
+    draw_table_pair(1);
+    reset_entity_records();
+    submenu_init_entry_table();
+    spawn_submenu_estruct_records();
+    render_selected_window(menu);
+    copy_screen_tiles_from_buffer();
+}
+
+/* Submenu step that waits on the link: runs the link mode handler, checks that both
+ * link records agree with our link state, then either starts the next screen
+ * or arms the closing timer. */
+void wait_for_link_records(SubMenu *menu) {
+    menu->TextParam = TEXT_PARAM_submenu_linkCheckFedbFedcRecords_812E280;
+
+    u32 status = link_dispatch_mode_handler().status;
+    if (status == LINK_FRAME_FAILED) {
+        advance_chatbox_state(menu);
+        return;
+    }
+    if (status == LINK_FRAME_WAITING) {
+        return;
+    }
+    if (!(status & LINK_FRAME_SKIP_SEND)) {
+        /* send the menu's position with our copy of the link state */
+        LinkSyncRecord *outgoing = copy_link_state_to_end();
+        outgoing->State = menu->CursorBPrev;
+        outgoing->unk_0A = menu->ListRow;
+    }
+    if (status & LINK_FRAME_SKIP_CHECK) {
+        return;
+    }
+
+    const LinkState *link = eLinkState_address();
+    u32 counter = 0;
+    const LinkSyncRecord *records = scan_with_counter(get_link_state_unk38(), menu, &counter);
+    if (records == NULL) {
+        return;
+    }
+    if (!both_records_match_submenu_linkCheckFedbFedcRecords_812E280(records, link)) {
+        return;
+    }
+
+    if (records[0].unk_0A == COMPARE_REQUEST_VALUE && records[1].unk_0A == COMPARE_REQUEST_VALUE) {
+        if (compare_link_states(records) == CLOSING_RANK) {
+            /* arm the closing timer */
+            menu->JumpOffset02 = STEP_CLOSING;
+            menu->PetSlot = 0;
+            menu->PieceXOrCount = CLOSE_TIMER_FRAMES;
+        }
+        return;
+    }
+
+    const LinkSyncRecord *own_record = records;
+    if (check_mode_or_link_state().is_set != 0) {
+        own_record = &records[1];
+    }
+    if (own_record->unk_0A != LINK_VALUE_FEDC) {
+        return;
+    }
+    /* the first fade slot's flag is 1: try again later */
+    if (screen_fade_active_flag() == 1) {
+        return;
+    }
+    start_next_screen(menu, records, own_record, link);
+}
+
+/* submenu_linkCheckFedbFedcRecords_812E280: r5 = the menu; r4 to r7 end as they were. */
+Next submenu_linkCheckFedbFedcRecords_812E280(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    wait_for_link_records(G(SubMenu, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── link_checkTwoRecordsAndSetState_812E370 ── */
+LinkFrameResult link_dispatch_mode_handler(void);
+void advance_chatbox_state(SubMenu *state);
+LinkSyncRecord *copy_link_state_to_end(void);
+LinkState *eLinkState_address(void);
+LinkSyncRecord *scan_and_advance(LinkSyncRecord *records, SubMenu *menu);
+LinkSyncRecord *get_link_state_unk38(void);
+u32 compare_link_states(const LinkSyncRecord *records);
+ModeCheckResult check_mode_or_link_state(void);
+u32 screen_fade_active_flag(void);
+
+enum {
+    PLAYER_COUNT_link_checkTwoRecordsAndSetState_812E370 = 2,
+    TEXT_PARAM_link_checkTwoRecordsAndSetState_812E370 = 0x13,
+    STEP_RESTART = 4,
+    STEP_WAIT = 0x18,
+    WAIT_FRAMES = 0x3C
+};
+
+/* Do both records carry the word and the mode id of our own link state? */
+static bool both_records_match_link_checkTwoRecordsAndSetState_812E370(const LinkSyncRecord *records,
+                                                                       const LinkState *link) {
+    for (u32 i = 0; i < PLAYER_COUNT_link_checkTwoRecordsAndSetState_812E370; i++) {
+        if (records[i].unk_04 != link->Unk_1c || records[i].LinkModeId != link->LinkModeId) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Send our choice. When both players sent FEDB and are ready, go to the wait step; when our own record came back with
+ * FEDC, start the menu again once no screen fade runs. */
+void check_both_records_link_checkTwoRecordsAndSetState_812E370(SubMenu *menu) {
+    menu->TextParam = TEXT_PARAM_link_checkTwoRecordsAndSetState_812E370;
+    u32 status = link_dispatch_mode_handler().status;
+    if (status == LINK_FRAME_FAILED) {
+        advance_chatbox_state(menu);
+        return;
+    }
+    if (status == LINK_FRAME_WAITING) {
+        return;
+    }
+    if (!(status & LINK_FRAME_SKIP_SEND)) {
+        LinkSyncRecord *outgoing = copy_link_state_to_end();
+        outgoing->State = menu->CursorBPrev;
+        outgoing->unk_0A = menu->ListRow;
+    }
+    if (status & LINK_FRAME_SKIP_CHECK) {
+        return;
+    }
+    const LinkState *link = eLinkState_address();
+    const LinkSyncRecord *records = scan_and_advance(get_link_state_unk38(), menu);
+    if (records == NULL) {
+        return;
+    }
+    if (!both_records_match_link_checkTwoRecordsAndSetState_812E370(records, link)) {
+        return;
+    }
+    if (records[0].unk_0A == LINK_VALUE_FEDB && records[1].unk_0A == LINK_VALUE_FEDB) {
+        if (compare_link_states(records) == LINK_RANK_BOTH_PAIRED) {
+            menu->JumpOffset02 = STEP_WAIT;
+            menu->PetSlot = 0;
+            menu->PieceXOrCount = WAIT_FRAMES;
+        }
+        return;
+    }
+    const LinkSyncRecord *own = check_mode_or_link_state().is_set ? &records[1] : &records[0];
+    if (own->unk_0A != LINK_VALUE_FEDC || screen_fade_active_flag() == 1) {
+        return;
+    }
+    menu->JumpOffset02 = STEP_RESTART;
+    menu->PetSlot = 0;
+
+    LinkSyncRecord *next = copy_link_state_to_end();
+    menu->CursorBPrev = 0;
+    next->State = 0;
+    menu->ListRow = LINK_VALUE_FEDC;
+    next->unk_0A = LINK_VALUE_FEDC;
+}
+
+/* link_checkTwoRecordsAndSetState_812E370: r5 = the menu; r4 to r7 end as they were. */
+Next link_checkTwoRecordsAndSetState_812E370(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    check_both_records_link_checkTwoRecordsAndSetState_812E370(G(SubMenu, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── link_countdownAndCrossSlideSprites_812E440 ── */
+LinkFrameResult link_dispatch_mode_handler(void);
+LinkSyncRecord *copy_link_state_to_end(void);
+JumpOffsetResult read_jump_offset00(void);
+void make_sprite_unscalable_by_index(u32 index);
+u32 render_text_by_window(u32 windowId, u32 textId);
+u32 set_sprite_coords_if_entity_exists(u32 x, u32 y, u32 entityId, u32 entryValue);
+LinkState *eLinkState_address(void);
+LinkSyncRecord *get_link_state_unk38(void);
+LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
+LinkConnectionTypes read_link_connection_type(const LinkSyncRecord *base);
+void advance_chatbox_state(SubMenu *state);
+void draw_indexed_entry_8x2(u32 index, Rec_draw_indexed_entry_8x2_state *state);
+
+enum {
+    PLAYER_COUNT_link_countdownAndCrossSlideSprites_812E440 = 2,
+    INTRO_TEXT_PARAM = 0x19,
+    DIFFERENT_CHOICE_TEXT_PARAM = 0x1C,
+    SAME_CHOICE_TEXT_PARAM = 0x1E,
+    LINK_FRAME_CHECK_INTRO_GATE = 8,
+    INTRO_DONE_STATE = 0x20,
+    SLIDE_START_TIMER = 0x32,
+    SCALED_SPRITE_INDEX = 6,
+    LEFT_NAME_SPRITE = 0,
+    RIGHT_NAME_SPRITE = 1,
+    SLIDE_SPEED = 8,
+    NAME_LEFT_X = 0x3C,
+    NAME_RIGHT_X = 0xB4,
+    NAME_Y = 0x44,
+    NAME_TEXT_ID_MASK = 0x7FFF,
+    STEP_AFTER_INTRO = 0x2C
+};
+
+/* Count down the intro timer and slide the two name sprites towards each other.
+ * `link` is the outgoing link record whose state and value are updated. */
+static void animate_link_intro(SubMenu *menu, LinkSyncRecord *link, u32 sprite_entry_value) {
+    s32 timer = menu->PieceXOrCount - 1;
+
+    if (timer == 0) {
+        /* intro finished: announce it */
+        menu->CursorBPrev = INTRO_DONE_STATE;
+        link->State = INTRO_DONE_STATE;
+        link->unk_0A = LINK_VALUE_FEDC;
+        return;
+    }
+    menu->PieceXOrCount = timer;
+
+    if (timer == SLIDE_START_TIMER) {
+        make_sprite_unscalable_by_index(SCALED_SPRITE_INDEX);
+        menu->ListTop = 0;
+    } else if (timer < SLIDE_START_TIMER) {
+        u32 slide = menu->ListTop + SLIDE_SPEED;
+        s32 x;
+
+        menu->ListTop = slide;
+
+        /* sprite coming from the left stops at the right position and gets its text */
+        x = NAME_LEFT_X + slide;
+        if (x >= NAME_RIGHT_X) {
+            menu->PageScroll = render_text_by_window(menu->PieceY & NAME_TEXT_ID_MASK, LEFT_NAME_SPRITE);
+            draw_indexed_entry_8x2(LEFT_NAME_SPRITE, (Rec_draw_indexed_entry_8x2_state *)menu);
+            x = NAME_RIGHT_X;
+        }
+        set_sprite_coords_if_entity_exists(x, NAME_Y, LEFT_NAME_SPRITE, sprite_entry_value);
+
+        /* sprite coming from the right stops at the left position and gets its text */
+        x = NAME_RIGHT_X - menu->ListTop;
+        if (x <= NAME_LEFT_X) {
+            menu->PageScroll = render_text_by_window(menu->ListRow & NAME_TEXT_ID_MASK, RIGHT_NAME_SPRITE);
+            draw_indexed_entry_8x2(RIGHT_NAME_SPRITE, (Rec_draw_indexed_entry_8x2_state *)menu);
+            x = NAME_LEFT_X;
+        }
+        set_sprite_coords_if_entity_exists(x, NAME_Y, RIGHT_NAME_SPRITE, sprite_entry_value);
+    }
+
+    menu->CursorBPrev = 0;
+    link->State = 0;
+    link->unk_0A = 0;
+}
+
+/* Do both records carry our link word and mode id, with no value chosen? */
+static bool both_records_match_link_countdownAndCrossSlideSprites_812E440(const LinkSyncRecord *records,
+                                                                          const LinkState *link) {
+    for (u32 i = 0; i < PLAYER_COUNT_link_countdownAndCrossSlideSprites_812E440; i++) {
+        if (records[i].unk_04 != link->Unk_1c || records[i].LinkModeId != link->LinkModeId ||
+            records[i].unk_0A != LINK_VALUE_FEDC) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Once both received link packets agree with our state, advance the menu. */
+static void check_partner_ready(SubMenu *menu) {
+    const LinkState *link = eLinkState_address();
+    u32 counter = 0;
+    const LinkSyncRecord *records = scan_with_counter(get_link_state_unk38(), menu, &counter);
+
+    if (records == NULL) { /* no packets found */
+        return;
+    }
+    if (!both_records_match_link_countdownAndCrossSlideSprites_812E440(records, link)) {
+        return;
+    }
+
+    /* both players must have finished the intro */
+    LinkConnectionTypes types =
+        read_link_connection_type(&records[PLAYER_COUNT_link_countdownAndCrossSlideSprites_812E440]);
+    if (types.first != INTRO_DONE_STATE || types.second != INTRO_DONE_STATE) {
+        return;
+    }
+
+    menu->JumpOffset02 = STEP_AFTER_INTRO;
+    menu->SubStateOffset = 0;
+    menu->JumpOffset03 = 0;
+
+    u32 right_name = menu->ListRow;
+    u32 left_name = menu->PieceY;
+    u32 text_param = SAME_CHOICE_TEXT_PARAM;
+    if (right_name != left_name) {
+        text_param = DIFFERENT_CHOICE_TEXT_PARAM;
+    }
+    menu->TextParam = text_param;
+}
+
+/* Link menu step: run the link mode handler, then animate the intro and wait for the partner. */
+void update_link_intro_wait(SubMenu *menu, u32 sprite_entry_value) {
+    menu->TextParam = INTRO_TEXT_PARAM;
+    u32 status = link_dispatch_mode_handler().status;
+
+    if (status == LINK_FRAME_FAILED) {
+        advance_chatbox_state(menu);
+        return;
+    }
+    if (status == LINK_FRAME_WAITING) {
+        return;
+    }
+
+    if (!(status & LINK_FRAME_SKIP_SEND)) {
+        LinkSyncRecord *outgoing = copy_link_state_to_end();
+
+        if (status & LINK_FRAME_CHECK_INTRO_GATE) {
+            if (read_jump_offset00().offset_byte == 0) {
+                return;
+            }
+        }
+        animate_link_intro(menu, outgoing, sprite_entry_value);
+    }
+    check_partner_ready(menu);
+}
+
+Next link_countdownAndCrossSlideSprites_812E440(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    update_link_intro_wait(G(SubMenu, R5), R3);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── dispatchStateByte0C_812E584 ── */
+void run_comm_step_sub_state(u8 *comm);
+void exchange_navi_cust_programs(SubMenu *submenu, u32 sound_param, u32 ctx9, u32 ctx11, u32 ctx12);
+void reset_link_and_fade(SubMenu *submenu);
+SubMenu *battle_initSceneAfterFade(SubMenu *scene, u32 stop_mode_arg_a, u32 stop_mode_arg_b);
+
+/* The steps of off_812E598: byte offsets into the table (0812AC15, 0812E5A9, 0812E61D, 0812E6CD) */
+enum {
+    NAVI_CUST_TRADE_COMM_STEP = 0,
+    NAVI_CUST_TRADE_EXCHANGE = 4,
+    NAVI_CUST_TRADE_RESET_LINK = 8,
+    NAVI_CUST_TRADE_SCENE_AFTER_FADE = 12
+};
+
+/* Run the sub-state that the byte at 0xC selects. Returns the menu, which the scene set-up may replace. */
+SubMenu *dispatch_navi_cust_trade_step(SubMenu *menu, u32 sound_param, u32 stop_arg_a, u32 stop_arg_b, u32 script_arg) {
+    switch (menu->SubStateOffset) {
+    case NAVI_CUST_TRADE_COMM_STEP:
+        run_comm_step_sub_state((u8 *)menu);
+        break;
+    case NAVI_CUST_TRADE_EXCHANGE:
+        exchange_navi_cust_programs(menu, sound_param, stop_arg_a, stop_arg_b, script_arg);
+        break;
+    case NAVI_CUST_TRADE_RESET_LINK:
+        reset_link_and_fade(menu);
+        break;
+    case NAVI_CUST_TRADE_SCENE_AFTER_FADE:
+        menu = battle_initSceneAfterFade(menu, stop_arg_a, stop_arg_b);
+        break;
+    default: /* no such step in the table */
+        break;
+    }
+    return menu;
+}
+
+Next dispatchStateByte0C_812E584(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    R5 = (u32)(uintptr_t)dispatch_navi_cust_trade_step(G(SubMenu, R5), R2, R9, R11, R12);
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── naviCustTrade_exchangePrograms_812E5A8 ── */
+u8 *battle_object_slot_address(u32 index);
+TakeItemResult remove_program_items(u32 program, u32 variant, u32 count);
+u32 give_program_with_context(u32 lookup_key, u32 lookup_ctx, u32 quantity);
+void start_at_first_index(void);
+u32 run_chatbox_text_script(u32 script_idx);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
+enum {
+    PROGRAM_ID_MASK = 0x7FFF, /* the id is the low 15 bits of the menu field */
+    NO_PROGRAM_ID = 0x90,     /* first program id; also means "nothing on this side" */
+    PROGRAM_VARIANTS = 4,     /* consecutive ids per program */
+    TRADE_DONE_TEXT_SCRIPT = 0x3D,
+    MENU_STATE_TRADE_DONE = 8
+};
+
+/* The NaviCust program named by an id:
+ * program: id rounded down to the program's first variant
+ * variant: byte of the variant's row in the program's table entry
+ * rows:    the table entry, one row per variant */
+typedef struct {
+    u32 program;
+    u32 variant;
+    Rec_NaviCustTarget_object *rows;
+} NaviCustTarget;
+
+static NaviCustTarget resolve_navi_cust_target(u32 id_field) {
+    NaviCustTarget target;
+    BiosDivision id = bios_divide(id_field & PROGRAM_ID_MASK, PROGRAM_VARIANTS);
+
+    target.program = id.quotient * PROGRAM_VARIANTS;
+    target.rows = (Rec_NaviCustTarget_object *)battle_object_slot_address(target.program - NO_PROGRAM_ID);
+    target.variant = target.rows[id.remainder].unk_03;
+    return target;
+}
+
+/* Trade NaviCust programs: take the one the menu offers, give the one it asks for,
+ * then show the message, play the sound and mark the trade as done. */
+void exchange_navi_cust_programs(SubMenu *submenu, u32 sound_param, u32 ctx9, u32 ctx11, u32 ctx12) {
+    /* The program to take is named by the field at ListRow. */
+    u32 take_id = submenu->ListRow;
+    if ((take_id & PROGRAM_ID_MASK) != NO_PROGRAM_ID) {
+        NaviCustTarget target = resolve_navi_cust_target(take_id);
+        remove_program_items(target.program, target.variant, 1);
+    }
+
+    /* The program to give is named by the field at PieceY. */
+    u32 give_id = submenu->PieceY;
+    if ((give_id & PROGRAM_ID_MASK) != NO_PROGRAM_ID) {
+        NaviCustTarget target = resolve_navi_cust_target(give_id);
+        give_program_with_context(target.program, target.variant, 1);
+    }
+
+    start_at_first_index();
+    run_chatbox_text_script(TRADE_DONE_TEXT_SCRIPT);
+    play_sound_effect(SOUND_UNK_73, sound_param);
+
+    ((Rec_PlaySoundEffect_result_sub_812E5A8_r5 *)submenu)->unk_0C = MENU_STATE_TRADE_DONE;
+}
+
+Next naviCustTrade_exchangePrograms_812E5A8(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r7 = R7;
+    exchange_navi_cust_programs(G(SubMenu, R5), R2, R9, R11, R12);
+    R4 = saved_r4;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── clearStruct200BC30AndFadeOnFlag8_812E61C ── */
+enum {
+    LINK_RESET_GATE_FLAG = 8,        /* chatbox/cutscene event flag that requests the reset */
+    SUBSTATE_AFTER_LINK_RESET = 0xC, /* submenu sub-state entered while the screen fades */
+    LINK_RESET_FADE_TYPE = 0xC,
+    LINK_RESET_FADE_STEP = 0x10,
+    FIRST_FADE_SLOT_OFFSET = 0
+};
+
+u32 chatbox_mask_eFlags(u32 flag_mask);
+JumpOffsetResult read_jump_offset00(void);
+u8 rfu_should_restart_wireless_link(void);
+void clear_eStruct200BC30(void);
+void eStruct200BC30_store_jump_offset00(u8 offset);
+u32 set_struct_byte_01(u8 value);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+
+/* If the gate flag is set, clear the wireless link work struct (keeping its jump
+ * offset and restart flag), advance the submenu and start a screen fade. */
+void reset_link_and_fade(SubMenu *submenu) {
+    if (chatbox_mask_eFlags(LINK_RESET_GATE_FLAG) == 0) {
+        return;
+    }
+
+    u32 jumpOffset = read_jump_offset00().offset_byte;
+    u8 shouldRestart = rfu_should_restart_wireless_link();
+    clear_eStruct200BC30();
+    eStruct200BC30_store_jump_offset00(jumpOffset);
+    set_struct_byte_01(shouldRestart);
+
+    submenu->SubStateOffset = SUBSTATE_AFTER_LINK_RESET;
+    set_screen_fade(LINK_RESET_FADE_TYPE, LINK_RESET_FADE_STEP, FIRST_FADE_SLOT_OFFSET);
+}
+
+/* Thin adapter. */
+Next clearStruct200BC30AndFadeOnFlag8_812E61C(void) {
+    reset_link_and_fade(G(SubMenu, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── dispatchByte0CThenCall812EFE4_812E650 ── */
+void run_comm_step_sub_state(u8 *comm);
+LinkHandlerFlags wireless_chatbox_update(SubMenu *menu, u32 stopContext, u32 stopExtra, LinkHandlerFlags flags,
+                                         u32 *result, u32 *detail, u32 *fadeParams, u32 *fadeSlot);
+SubMenu *battle_initSceneAfterFade(SubMenu *scene, u32 stop_mode_arg_a, u32 stop_mode_arg_b);
+void sub_812E714_impl(void);
+void run_unless_state_1e(void);
+
+/* The state byte is a byte offset into the handler table. */
+enum {
+    STATE_COMM_STEP = 0,
+    STATE_WIRELESS_CHATBOX = 4,
+    STATE_INIT_SCENE_AFTER_FADE = 8,
+    STATE_IDLE = 12,
+};
+
+/* Run the submenu's handler for its current state, then the follow-up check.
+ * Returns the submenu pointer, which the scene init handler may replace. */
+SubMenu *update_alt_state(SubMenu *menu, u32 stopContext, u32 stopExtra, bool carry, bool overflow, u32 fadeParams,
+                          u32 fadeSlot) {
+    u8 stateOffset = ((const Rec_update_alt_state_state *)menu)->unk_0C;
+
+    switch (stateOffset) {
+    case STATE_COMM_STEP:
+        run_comm_step_sub_state((u8 *)menu);
+        break;
+    case STATE_WIRELESS_CHATBOX: {
+        u32 result = 0;
+        u32 detail = stateOffset;
+
+        wireless_chatbox_update(menu, stopContext, stopExtra, (LinkHandlerFlags){0, carry, overflow}, &result, &detail,
+                                &fadeParams, &fadeSlot);
+        break;
+    }
+    case STATE_INIT_SCENE_AFTER_FADE:
+        menu = battle_initSceneAfterFade(menu, stopContext, stopExtra);
+        break;
+    case STATE_IDLE:
+        sub_812E714_impl();
+        break;
+    default:
+        /* past the end of the handler table: out of domain */
+        break;
+    }
+    run_unless_state_1e();
+    return menu;
+}
+
+Next dispatchByte0CThenCall812EFE4_812E650(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7, saved_r9 = R9, saved_r11 = R11;
+    R5 = (u32)(uintptr_t)update_alt_state(G(SubMenu, R5), R9, R11, CARRY_FLAG(), OVERFLOW_FLAG(), R2, R3);
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
+    R9 = saved_r9, R11 = saved_r11;
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_stopAdapterOrResetAndFadeState_812E678 ── */
+u32 chatbox_mask_eFlags(u32 flag_mask);
+Rec_eStruct200BC30 *eStruct200BC30_address(void);
+void request_stop_mode(u32 r9, u32 r11);
+RfuWaitResult rfu_wait_req_complete(u32 return_addr);
+JumpOffsetResult read_jump_offset00(void);
+u8 rfu_should_restart_wireless_link(void);
+void eStruct200BC30_store_jump_offset00(u8 offset);
+u32 set_struct_byte_01(u8 value);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+
+/* layout of the link work struct as this function uses it */
+typedef struct {
+    u8 pad_00[14];
+    u8 LinkMode;
+} LinkWorkRecord;
+
+enum {
+    CHATBOX_FLAG_LINK_ACTIVE = 0x80,
+    CHATBOX_FLAG_LINK_STOP_REQUEST = 0x8,
+    LINK_MODE_CLEAN_STOP = 2,
+    SUBSTATE_LINK_FADE_OUT = 0x8,
+    SUBSTATE_ADAPTER_STOPPED = 0xC,
+    LINK_RESET_FADE_TYPE_rfu_stopAdapterOrResetAndFadeState_812E678 = 0xC,
+    LINK_RESET_FADE_STEP_rfu_stopAdapterOrResetAndFadeState_812E678 = 0x10,
+    FIRST_FADE_SLOT_OFFSET_rfu_stopAdapterOrResetAndFadeState_812E678 = 0,
+    RETURN_ADDRESS_AFTER_REQ_WAIT = 0x0812E6A1
+};
+
+/* The flags the handler leaves for its caller. */
+
+void clear_eStruct200BC30(void);
+/* generated wrapper: clearStruct200BC30_803EBAC calls its typed function clear_eStruct200BC30 directly (C values, no guest registers) */
+static inline void call_clearStruct200BC30_803EBAC(void) {
+    clear_eStruct200BC30();
+}
+
+/* Reset the link state and fade out. The jump offset survives the clear, and the
+ * restart flag is stored in the cleared struct. */
+static LinkHandlerFlags reset_link_and_fade_sub_812E678(SubMenu *menu, u32 *result, u32 *detail, u32 *fadeParams,
+                                                        u32 *fadeSlot) {
+    u32 jumpOffset = read_jump_offset00().offset_byte;
+    u8 restartLink = rfu_should_restart_wireless_link();
+    call_clearStruct200BC30_803EBAC();
+    eStruct200BC30_store_jump_offset00(jumpOffset);
+    set_struct_byte_01(restartLink);
+    menu->SubStateOffset = SUBSTATE_LINK_FADE_OUT;
+    ScreenFadeResult fade = set_screen_fade(LINK_RESET_FADE_TYPE_rfu_stopAdapterOrResetAndFadeState_812E678,
+                                            LINK_RESET_FADE_STEP_rfu_stopAdapterOrResetAndFadeState_812E678,
+                                            FIRST_FADE_SLOT_OFFSET_rfu_stopAdapterOrResetAndFadeState_812E678);
+    *result = fade.fade_index;
+    *detail = fade.timer;
+    *fadeParams = fade.fade_params;
+    *fadeSlot = fade.slot_offset;
+
+    /* The flags are those of the fade's last compare. */
+    u32 difference = fade.cmpLhs - fade.cmpRhs;
+    LinkHandlerFlags flags;
+    flags.nzValue = difference;
+    flags.carry = fade.cmpLhs >= fade.cmpRhs;
+    flags.overflow = (((fade.cmpLhs ^ fade.cmpRhs) & (fade.cmpLhs ^ difference)) >> 31) != 0;
+    return flags;
+}
+
+/* Per-frame chatbox check for the wireless link. The result words are written
+ * only on the paths that replace them; carry and overflow start as passed in. */
+LinkHandlerFlags wireless_chatbox_update(SubMenu *menu, u32 stopContext, u32 stopExtra, LinkHandlerFlags flags,
+                                         u32 *result, u32 *detail, u32 *fadeParams, u32 *fadeSlot) {
+    /* Link-active flag clear: reset the link and fade. */
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_LINK_ACTIVE) == 0) {
+        return reset_link_and_fade_sub_812E678(menu, result, detail, fadeParams, fadeSlot);
+    }
+
+    /* No stop requested: nothing to do. */
+    u32 stopRequest = chatbox_mask_eFlags(CHATBOX_FLAG_LINK_STOP_REQUEST);
+    flags.nzValue = stopRequest;
+    if (stopRequest == 0) {
+        *result = stopRequest;
+        return flags;
+    }
+
+    /* Only this link mode can be stopped cleanly; otherwise reset and fade. */
+    LinkWorkRecord *link = (LinkWorkRecord *)eStruct200BC30_address();
+    if (link->LinkMode != LINK_MODE_CLEAN_STOP) {
+        return reset_link_and_fade_sub_812E678(menu, result, detail, fadeParams, fadeSlot);
+    }
+
+    menu->SubStateOffset = SUBSTATE_ADAPTER_STOPPED;
+    request_stop_mode(stopContext, stopExtra);
+    RfuWaitResult wait = rfu_wait_req_complete(RETURN_ADDRESS_AFTER_REQ_WAIT);
+    *result = wait.status;
+    *detail = wait.return_addr;
+    return flags;
+}
+
+/* Thin adapter: r5 = submenu state, r9/r11 = stop-mode context. The stop-mode
+ * request can change r6 and r7, which the original restores. */
+Next rfu_stopAdapterOrResetAndFadeState_812E678(void) {
+    u32 savedR6 = R6, savedR7 = R7, saved_r9 = R9, saved_r11 = R11;
+    LinkHandlerFlags flags = wireless_chatbox_update(
+        G(SubMenu, R5), R9, R11, (LinkHandlerFlags){0, CARRY_FLAG(), OVERFLOW_FLAG()}, &R0, &R1, &R2, &R3);
+    SET_FLAGS_NZ(flags.nzValue);
+    cpu.c = flags.carry;
+    cpu.v = flags.overflow;
+    R6 = savedR6, R7 = savedR7, R9 = saved_r9, R11 = saved_r11;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_stateInitSceneAfterFade_812E6CC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_sub_812E6CC(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
+}
+
+JumpOffsetResult read_jump_offset00(void);
+/* generated wrapper: eStruct200BC30_getJumpOffset00 calls its typed function read_jump_offset00 directly (C values, no guest registers) */
+static inline u32 call_eStruct200BC30_getJumpOffset00_sub_812E6CC(void) {
+    return read_jump_offset00().offset_byte;
+}
+
+void request_stop_mode(u32 r9, u32 r11);
+RfuWaitResult rfu_wait_req_complete(u32 return_addr);
+void init_battle_scene_sub_8129248(Rec_init_battle_scene_sub_8129248_state_r5 *state, u32 *out_zero,
+                                   u32 *out_variant_byte);
+u32 load_entity_jump_offset00_gfx(SubMenu *entity);
+SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object);
+
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_sub_812E6CC(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
+}
+
+u32 screens3_load_background_tiles(void);
+
+EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value);
+/* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function walk_emotion_records directly (C values, no guest registers) */
+static inline void call_battle_spawnEStructRecordsFromTable_80465A0_sub_812E6CC(u32 record) {
+    walk_emotion_records(G(EmotionRecord, record), 0, 0);
+}
+
+enum {
+    SCENE_JUMP_OFFSET_AFTER_FADE = 0x10,
+    BATTLE_WORK_BUFFER_BYTES = 0x10,
+    AFTER_RFU_WAIT_ADDR = 0x0812E6E5 /* code address the RFU wait returns to */
+};
+
+/* battle_stateInitSceneAfterFade_812E6CC: once the screen fade has finished, set up the battle scene.
+ * If the link-play jump offset is nonzero, first stop RFU request mode.
+ * Then init the scene, load entity graphics, and clear the 16-byte work buffer.
+ * Finally, spawn the enemy records from the battle table.
+ * Returns the scene object, which the menu sub-state step may replace. */
+SubMenu *battle_initSceneAfterFade(SubMenu *scene, u32 stop_mode_arg_a, u32 stop_mode_arg_b) {
+    u32 init_zero;
+    u32 init_variant_byte;
+
+    /* still fading: leave the scene alone */
+    if (call_IsScreenFadeActive_sub_812E6CC()) {
+        return scene;
+    }
+
+    if (call_eStruct200BC30_getJumpOffset00_sub_812E6CC() != 0) {
+        /* Link play active: stop RFU request mode and wait for it to finish */
+        request_stop_mode(stop_mode_arg_a, stop_mode_arg_b);
+        rfu_wait_req_complete(AFTER_RFU_WAIT_ADDR);
+    }
+
+    init_battle_scene_sub_8129248((Rec_init_battle_scene_sub_8129248_state_r5 *)scene, &init_zero, &init_variant_byte);
+    load_entity_jump_offset00_gfx(scene);
+    scene = update_menu_sub_state((uintptr_t)scene, (BattleObject *)scene).objectAddr;
+
+    /* Reset the scene state bytes at +3 and +0x1E of the scene object */
+    scene->JumpOffset03 = SCENE_JUMP_OFFSET_AFTER_FADE;
+    scene->NextIndex = 0;
+
+    /* Clear the 16-byte battle work buffer (pointer is a fixed ROM literal) */
+    call_ZeroFillByWord_sub_812E6CC(A_unk_20251A0, BATTLE_WORK_BUFFER_BYTES);
+    screens3_load_background_tiles();
+
+    /* Spawn the enemy records from the battle spawn table (fixed ROM literal) */
+    call_battle_spawnEStructRecordsFromTable_80465A0_sub_812E6CC(A_byte_8129150);
+    return scene;
+}
+
+/* battle_stateInitSceneAfterFade_812E6CC: thin adapter. */
+Next battle_stateInitSceneAfterFade_812E6CC(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7, saved_r11 = R11;
+    R5 = (u32)(uintptr_t)battle_initSceneAfterFade(G(SubMenu, R5), R9, R11);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7, R11 = saved_r11;
+    RETURN_TO_CALLER();
+}
+
+/* ── noop_812E714 ── */
+/* This stub returns without doing anything. */
+void sub_812E714_impl(void) {
+}
+
+Next noop_812E714(void) {
+    sub_812E714_impl();
+    RETURN_TO_CALLER();
+}
+
+/* ── link_checkRecordsThenSetState1C_812E718 ── */
+ModeCheckResult check_mode_or_link_state(void);
+LinkConnectionTypes read_link_connection_type(const LinkSyncRecord *base);
+LinkState *eLinkState_address(void);
+LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
+LinkSyncRecord *get_link_state_unk38(void);
+LinkFrameResult link_dispatch_mode_handler(void);
+void advance_chatbox_state(SubMenu *state);
+
+enum {
+    CHOICE_CONNECT_ACCEPTED = 0x10, /* the player's choice: the value both sides send in the end */
+    CHOICE_CONNECT_OFFERED = 8,
+    STEP_CONNECTION_AGREED = 0x1C
+};
+
+/* Do the choices of both records fit the one we sent? At least one side must have accepted. */
+static bool connection_choices_agree(const LinkSyncRecord *records, u32 sent_choice) {
+    bool second_is_ours = check_mode_or_link_state().is_set != 0;
+    LinkConnectionTypes types = read_link_connection_type(records);
+    u32 own = second_is_ours ? types.second : types.first;
+    u32 other = second_is_ours ? types.first : types.second;
+
+    if (sent_choice == CHOICE_CONNECT_ACCEPTED) {
+        return own == CHOICE_CONNECT_ACCEPTED && (other == CHOICE_CONNECT_ACCEPTED || other == CHOICE_CONNECT_OFFERED);
+    }
+    return sent_choice == CHOICE_CONNECT_OFFERED && own == CHOICE_CONNECT_OFFERED && other == CHOICE_CONNECT_ACCEPTED;
+}
+
+/* One frame of the connection step once the link mode handler has run: send our choice, and go to the next step when
+ * the records of both players agree with it. The value from ListRow goes into the menu's own field at 0x0A, not into
+ * the record. */
+LinkConnectionRest run_connection_step(SubMenu *menu, u32 status, LinkConnectionRest rest) {
+    rest.status_or_records = status;
+    if (!(status & LINK_FRAME_SKIP_SEND)) {
+        LinkSyncRecord *outgoing = copy_link_state_to_end();
+        menu->Unk_0a = menu->ListRow;
+        outgoing->State = menu->CursorBPrev;
+    }
+    if (status & LINK_FRAME_SKIP_CHECK) {
+        return rest;
+    }
+
+    const LinkState *link = eLinkState_address();
+    u32 counter = 0;
+    const LinkSyncRecord *records = scan_with_counter(get_link_state_unk38(), menu, &counter);
+    rest.link_address = (uintptr_t)link;
+    if (records == NULL) {
+        rest.status_or_records = -1; /* the scan's answer for no records */
+        return rest;
+    }
+    rest.status_or_records = (uintptr_t)&records[0];
+    rest.last_record_address = (uintptr_t)&records[1];
+    if (link_records_match(records, link) && connection_choices_agree(records, menu->CursorBPrev)) {
+        menu->JumpOffset02 = STEP_CONNECTION_AGREED;
+        menu->SubStateOffset = 0;
+        menu->JumpOffset03 = 0;
+    }
+    return rest;
+}
+
+/* Run the link mode handler, then the connection step or, after a failure, the error text. */
+LinkConnectionRest update_link_connection(SubMenu *menu, LinkConnectionRest rest) {
+    u32 status = link_dispatch_mode_handler().status;
+    if (status == LINK_FRAME_FAILED) {
+        advance_chatbox_state(menu);
+        return rest;
+    }
+    return status == LINK_FRAME_WAITING ? rest : run_connection_step(menu, status, rest);
+}
+
+/* r4, r6 and r7 are not saved by the original */
+Next link_checkRecordsThenSetState1C_812E718(void) {
+    LinkConnectionRest rest = update_link_connection(G(SubMenu, R5), (LinkConnectionRest){R4, R6, R7});
+    R4 = rest.status_or_records, R6 = rest.link_address, R7 = rest.last_record_address;
+    RETURN_TO_CALLER();
+}
+
+/* ── link_checkRecordsThenStartFade_812E7F4 ── */
+LinkFrameResult link_dispatch_mode_handler(void);
+void advance_chatbox_state(SubMenu *state);
+LinkSyncRecord *copy_link_state_to_end(void);
+LinkState *eLinkState_address(void);
+LinkSyncRecord *scan_and_advance(LinkSyncRecord *records, SubMenu *menu);
+LinkSyncRecord *get_link_state_unk38(void);
+u32 chatbox_mask_eFlags(u32 flag_mask);
+u32 hide_chatbox_visible(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+
+enum {
+    PLAYER_COUNT_link_checkRecordsThenStartFade_812E7F4 = 2,
+    TEXT_PARAM_link_checkRecordsThenStartFade_812E7F4 = 0x13,
+    SENT_VALUE = 0x800,
+    CHATBOX_READY_FLAG = 8,
+    FADE_KIND = 0xC,
+    FADE_SPEED = 0x10,
+    STEP_FADE = 0x14
+};
+
+/* Do both records carry the word and the mode id of our own link state? */
+static bool both_records_match_link_checkRecordsThenStartFade_812E7F4(const LinkSyncRecord *records,
+                                                                      const LinkState *link) {
+    for (u32 i = 0; i < PLAYER_COUNT_link_checkRecordsThenStartFade_812E7F4; i++) {
+        if (records[i].unk_04 != link->Unk_1c || records[i].LinkModeId != link->LinkModeId) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Send our choice; when both players' records match and the chatbox is ready, close it, fade out and go to the fade step. */
+void check_both_records_link_checkRecordsThenStartFade_812E7F4(SubMenu *menu) {
+    menu->TextParam = TEXT_PARAM_link_checkRecordsThenStartFade_812E7F4;
+    u32 status = link_dispatch_mode_handler().status;
+    if (status == LINK_FRAME_FAILED) {
+        advance_chatbox_state(menu);
+        return;
+    }
+    if (status == LINK_FRAME_WAITING) {
+        return;
+    }
+    if (!(status & LINK_FRAME_SKIP_SEND)) {
+        LinkSyncRecord *outgoing = copy_link_state_to_end();
+        outgoing->State = menu->CursorBPrev;
+        outgoing->unk_0A = SENT_VALUE;
+    }
+    if (status & LINK_FRAME_SKIP_CHECK) {
+        return;
+    }
+    const LinkState *link = eLinkState_address();
+    const LinkSyncRecord *records = scan_and_advance(get_link_state_unk38(), menu);
+    if (records == NULL) {
+        return;
+    }
+    if (!both_records_match_link_checkRecordsThenStartFade_812E7F4(records, link) ||
+        chatbox_mask_eFlags(CHATBOX_READY_FLAG) == 0) {
+        return;
+    }
+    hide_chatbox_visible();
+    set_screen_fade(FADE_KIND, FADE_SPEED, 0);
+    menu->JumpOffset02 = STEP_FADE;
+    menu->JumpOffset03 = 0;
+    menu->PetSlot = 0;
+
+    LinkSyncRecord *next = copy_link_state_to_end();
+    menu->CursorBPrev = 0;
+    next->State = 0;
+    menu->ListRow = LINK_VALUE_FEDC;
+    next->unk_0A = LINK_VALUE_FEDC;
+}
+
+/* link_checkRecordsThenStartFade_812E7F4: r5 = the menu; r4 to r7 end as they were. */
+Next link_checkRecordsThenStartFade_812E7F4(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    check_both_records_link_checkRecordsThenStartFade_812E7F4(G(SubMenu, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_handleLinkResult_812E898 ── */
+LinkFrameResult link_dispatch_mode_handler(void);
+void advance_chatbox_state(SubMenu *state);
+u8 read_link_state(void);
+u32 hide_chatbox_visible(void);
+LoadedEntry load_entry_window(void);
+void restore_saved_registers_and_return(void);
+
+enum {
+    LINK_STATE_KEEPS_MENU = 0x0C, /* link state that leaves the menu state alone */
+    MENU_NEXT_STATE_CLEARS_TIMER = 0x10,
+    MENU_NEXT_STATE_LOAD_ENTRY = 4
+};
+
+/* Run the link mode handler, then react to its result: keep the link state up to date
+ * while waiting, and load the selected submenu entry once the menu reaches its load state.
+ * Returns the status flag bits if this frame handled them, else the value passed in. */
+u32 update_link_menu_sub_812E898(SubMenu *menu, u32 statusBits) {
+    u32 status = link_dispatch_mode_handler().status;
+
+    if (status == LINK_FRAME_FAILED) {
+        advance_chatbox_state(menu);
+    } else if (status != LINK_FRAME_WAITING) {
+        statusBits = status;
+
+        if (!(status & LINK_FRAME_SKIP_SEND)) {
+            /* copy the menu's two coordinates into the camera's link state */
+            send_menu_position(menu);
+        }
+
+        if (!(status & LINK_FRAME_SKIP_CHECK)) {
+            u16 timer = menu->PieceXOrCount;
+            if (timer != 0) {
+                menu->PieceXOrCount = timer - 1;
+            } else if (read_link_state() != LINK_STATE_KEEPS_MENU) {
+                u8 nextState = menu->Unk_1f;
+                if (nextState == MENU_NEXT_STATE_CLEARS_TIMER) {
+                    menu->PieceXOrCount = 0;
+                }
+                menu->JumpOffset02 = nextState;
+                hide_chatbox_visible();
+            }
+        }
+    }
+
+    if (menu->Unk_1f == MENU_NEXT_STATE_LOAD_ENTRY) {
+        load_entry_window();
+        restore_saved_registers_and_return();
+    }
+    return statusBits;
+}
+
+Next submenu_handleLinkResult_812E898(void) {
+    u32 menu = R5, saved_r6 = R6, saved_r7 = R7;
+    R4 = update_link_menu_sub_812E898(G(SubMenu, menu), R4);
+    R5 = menu;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── link_storeValuePairAndShowWindow_812E910 ── */
+ModeCheckResult check_mode_or_link_state(void);
+u32 set_selected_window(u32 window_bits, u32 lookup_key, u32 state_byte);
+u32 render_text_by_window(u32 windowId, u32 textId);
+void draw_indexed_entry_8x2(u32 index, Rec_draw_indexed_entry_8x2_state *state);
+u32 run_chatbox_text_script(u32 script_idx);
+UnscalableResult clear_sprite_slot_scale(u32 index, u32 pass_through);
+EmotionWalkResult battle_spawnSceneEStructRecords(EmotionRecord *table, u32 entry_offset, u32 value);
+u32 apply_obj_oam_attr(u32 attrIndex, u32 structIndex);
+
+enum {
+    MENU_STATE_WINDOW_SELECTION = 0x10,
+    MENU_STATE_PROMPT_SCRIPT = 0x28,
+    PROMPT_SELECTION_ID = 0x90, /* both selections hold this: run the prompt script */
+    SELECTED_WINDOW_MODE = 1,
+    SELECTED_WINDOW_STATE = 4,
+    SELECTED_WINDOW_TEXT_BUFFER = 1,
+    PROMPT_TEXT_SCRIPT = 0x3C,
+    WINDOW_SPRITE_SLOT = 6
+};
+
+/* Set up the battle window selection from the two halfwords at source+0x0A and source+0x1A,
+ * and reset the camera scroll.  If both selections are the prompt ID, switch to the prompt
+ * state and start the text script instead of drawing the selection. */
+void setup_window_selection(LinkSyncRecord *source, SubMenu *state) {
+    u16 firstValue = source[0].unk_0A;
+    u16 secondValue = source[1].unk_0A;
+
+    /* the two values swap places depending on the link mode check */
+    if (check_mode_or_link_state().is_set != 0) {
+        state->ListRow = secondValue;
+        state->PieceY = firstValue;
+    } else {
+        state->ListRow = firstValue;
+        state->PieceY = secondValue;
+    }
+
+    LinkSyncRecord *camera = copy_link_state_to_end();
+    camera->unk_0A = LINK_VALUE_FEDB;
+    state->CursorBPrev = 0;
+    camera->State = 0;
+
+    state->JumpOffset02 = MENU_STATE_WINDOW_SELECTION;
+    state->ByteTimer = 0;
+    state->JumpOffset03 = 0;
+    state->PieceXOrCount = 0;
+
+    u32 window = set_selected_window(state->PieceY, SELECTED_WINDOW_MODE, SELECTED_WINDOW_STATE);
+    state->PageScroll = render_text_by_window(window, SELECTED_WINDOW_TEXT_BUFFER);
+    draw_indexed_entry_8x2(1, (Rec_draw_indexed_entry_8x2_state *)state);
+
+    u16 shownValue = state->ListRow;
+    u16 selectedValue = state->PieceY;
+
+    if (shownValue == selectedValue && shownValue == PROMPT_SELECTION_ID) {
+        state->JumpOffset02 = MENU_STATE_PROMPT_SCRIPT;
+        state->JumpOffset03 = 0;
+        run_chatbox_text_script(PROMPT_TEXT_SCRIPT);
+        clear_sprite_slot_scale(WINDOW_SPRITE_SLOT, 0);
+        state->PetSlot = 0;
+
+        camera = copy_link_state_to_end();
+        state->CursorBPrev = 0;
+        camera->State = 0;
+        state->ListRow = LINK_VALUE_FEDC;
+        camera->unk_0A = LINK_VALUE_FEDC;
+    } else {
+        battle_spawnSceneEStructRecords(link_window_effects, 0, 0);
+        apply_obj_oam_attr(0, WINDOW_SPRITE_SLOT);
+    }
+}
+
+/* link_storeValuePairAndShowWindow_812E910(r4 = source, r5 = state) */
+Next link_storeValuePairAndShowWindow_812E910(void) {
+    u32 source = R4;
+    u32 menu = R5;
+    setup_window_selection(G(LinkSyncRecord, source), G(SubMenu, menu));
+    R4 = source;
+    R5 = menu;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_initScreen_812E9AC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+Rec_unk_2037780 *submenu_state_address(void);
+/* generated wrapper: submenu_getStatePtr calls its typed function submenu_state_address directly (C values, no guest registers) */
+static inline u32 call_submenu_getStatePtr(void) {
+    return (u32)(uintptr_t)submenu_state_address();
+}
+
+void zero_fill_vram_zeroFillVRAM(void);
+/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
+static inline void call_zeroFillVRAM_sub_812E9AC(void) {
+    zero_fill_vram_zeroFillVRAM();
+}
+
+void zero_fill_palette_3001960(void);
+/* generated wrapper: ZeroFill_byte_3001960 calls its typed function zero_fill_palette_3001960 directly (C values, no guest registers) */
+static inline void call_ZeroFill_byte_3001960_sub_812E9AC(void) {
+    zero_fill_palette_3001960();
+}
+
+void zero_fill_bg_tile_id_blocks(void);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
+static inline void call_ZeroFillGFX30025c0_sub_812E9AC(void) {
+    zero_fill_bg_tile_id_blocks();
+}
+
+u32 apply_overlay_palette(u32 entry_index);
+/* generated wrapper: toolkit_applyOverlayPalette_80015FC calls its typed function apply_overlay_palette directly (C values, no guest registers) */
+static inline void call_toolkit_applyOverlayPalette_80015FC_sub_812E9AC(u32 entry_index) {
+    apply_overlay_palette(entry_index);
+}
+
+void reset_entity_records(void);
+/* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
+static inline void call_battle_resetEStructRecords_8046664_sub_812E9AC(void) {
+    reset_entity_records();
+}
+
+u32 hide_chatbox_visible(void);
+/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
+static inline void call_chatbox_8040818_sub_812E9AC(void) {
+    hide_chatbox_visible();
+}
+
+void zero_fill_by_eight_words(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
+static inline void call_ZeroFillByEightWords_sub_812E9AC(u32 dest, u32 size) {
+    zero_fill_by_eight_words(dest, size);
+}
+
+void load_gui_sprite_graphics(void);
+/* generated wrapper: submenu_loadScreenAssets_812EA44 calls its typed function load_gui_sprite_graphics directly (C values, no guest registers) */
+static inline void call_sub_812EA44(void) {
+    load_gui_sprite_graphics();
+}
+
+anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
+typedef struct {
+    u32 index;
+    u32 byte;
+} call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_812E9AC;
+/* generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 calls its typed function read_anim_table_byte directly (C values, no guest registers) */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_812E9AC
+call_battleObject_advanceAnimTableBy0xFF_8120CC8_sub_812E9AC(u32 index, u8 *table) {
+    anim_table_read_result result = read_anim_table_byte(index, table);
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_812E9AC){result.index, result.byte};
+}
+
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline void call_SetScreenFade_sub_812E9AC(u32 fadeIndex, u32 timer) {
+    set_screen_fade(fadeIndex, timer, 0);
+}
+
+void collect_unassigned_key_presses(void);
+CopyTilesResult copy_screen_tiles_from_buffer(void);
+void submenu_init_entry_table(void);
+void spawn_submenu_estruct_records(void);
+void render_selected_window(SubMenu *result_block);
+
+enum {
+    SUBMENU_STATE_SIZE = 0x80,
+    SUBMENU_DISPCNT = 0xBF40,
+    SUBMENU_OVERLAY_PALETTE = 0x10,
+    SUBMENU_WINDOW0_LAYERS = 0x2F,
+    SUBMENU_OUTSIDE_LAYERS = 0x3F,
+    SUBMENU_WINDOW0_LEFT = 0x10,
+    SUBMENU_WINDOW0_RIGHT = 0xF0,
+    SUBMENU_WINDOW0_BOTTOM = 0xE,
+    SUBMENU_FADE_IN = 8,
+    SUBMENU_FADE_SPEED = 0x10
+};
+
+/* Window 0 edges at the start of the window settings block, layout as this function uses it. */
+typedef struct {
+    u8 Window0Right;
+    u8 Window0Left;
+    u8 pad_02[2];
+    u8 Window0Bottom;
+    u8 Window0Top;
+} SubmenuWindowBounds;
+
+/* Set up the submenu screen: wipe graphics, configure the display and windows,
+ * reset the submenu state, build and draw the menu, then start the fade. */
+void init_submenu_screen(SubMenu *menu) {
+    u32 state = call_submenu_getStatePtr();
+
+    /* clear graphics, palettes, effect records and the chatbox */
+    call_zeroFillVRAM_sub_812E9AC();
+    call_ZeroFill_byte_3001960_sub_812E9AC();
+    call_ZeroFillGFX30025c0_sub_812E9AC();
+    call_toolkit_applyOverlayPalette_80015FC_sub_812E9AC(SUBMENU_OVERLAY_PALETTE);
+    call_battle_resetEStructRecords_8046664_sub_812E9AC();
+    call_chatbox_8040818_sub_812E9AC();
+
+    /* display control, then reset the scroll of backgrounds 1 to 3 */
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
+    render_info->LCDControl = SUBMENU_DISPCNT;
+    render_info->BG1ScrollX = 0;
+    render_info->BG1ScrollY = 0;
+    render_info->BG1ScrollXAlt = 0;
+
+    render_info->BGScrollY2 = 0;
+    render_info->BG2ScrollX = 0;
+    render_info->BG3ScrollY = 0;
+
+    /* window settings */
+    S200F3A0 *window_regs = eToolkit.Unk200f3a0_Ptr;
+    window_regs->Window0InsideLayers = SUBMENU_WINDOW0_LAYERS;
+    window_regs->OutsideWindowLayers = SUBMENU_OUTSIDE_LAYERS;
+    SubmenuWindowBounds *bounds = (SubmenuWindowBounds *)window_regs;
+    bounds->Window0Left = SUBMENU_WINDOW0_LEFT;
+    bounds->Window0Top = 0;
+    bounds->Window0Right = SUBMENU_WINDOW0_RIGHT;
+    bounds->Window0Bottom = SUBMENU_WINDOW0_BOTTOM;
+
+    call_ZeroFillByEightWords_sub_812E9AC(state, SUBMENU_STATE_SIZE);
+    collect_unassigned_key_presses();
+    call_sub_812EA44();
+
+    /* build the entry table and draw the selected window */
+    copy_screen_tiles_from_buffer();
+    submenu_init_entry_table();
+    spawn_submenu_estruct_records();
+    render_selected_window(menu);
+
+    /* store the starting animation values twice in the submenu */
+    call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_812E9AC anim =
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_sub_812E9AC(0, dword_8129180);
+    menu->Unk_17 = anim.index;
+    u8 *second_pair = (u8 *)&menu->ScrollX;
+    second_pair[0] = anim.byte;
+    second_pair[1] = anim.index;
+    menu->Unk_1a = anim.byte;
+
+    call_SetScreenFade_sub_812E9AC(SUBMENU_FADE_IN, SUBMENU_FADE_SPEED);
+}
+
+/* submenu_initScreen_812E9AC(r5 = menu) */
+Next submenu_initScreen_812E9AC(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    init_submenu_screen(G(SubMenu, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_loadScreenAssets_812EA44 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void build_and_load_init_refs(void);
+/* generated wrapper: decomp_buildInitRefTable_812AF3C calls its typed function build_and_load_init_refs directly (C values, no guest registers) */
+static inline void call_decomp_buildInitRefTable_812AF3C_sub_812EA44(void) {
+    build_and_load_init_refs();
+}
+
+void load_decompressed_asset(void);
+/* generated wrapper: loadDecompressedAsset_812AF78 calls its typed function load_decompressed_asset directly (C values, no guest registers) */
+static inline void call_loadDecompressedAsset_812AF78_sub_812EA44(void) {
+    load_decompressed_asset();
+}
+
+void decomp_init_refs(void);
+/* generated wrapper: sprite_decompInitRefs_812AF98 calls its typed function decomp_init_refs directly (C values, no guest registers) */
+static inline void call_sprite_decompInitRefs_812AF98(void) {
+    decomp_init_refs();
+}
+
+CopyListResult process_copy_list(const CopyListEntry *entry);
+/* generated wrapper: decompAndCopyData calls its typed function process_copy_list directly (C values, no guest registers) */
+static inline void call_decompAndCopyData_sub_812EA44(u32 entry) {
+    process_copy_list(G(CopyListEntry, entry));
+}
+
+/* Load the GUI sprite graphics: build the init-reference tables, load the
+ * decompressed assets, init the sprite refs, then decompress and copy the
+ * GUI sprite data using the init-reference list at gfxTransferList_812EA60. The original
+ * loads that address through the literal word at off_812EA5C, which holds
+ * &gfxTransferList_812EA60, so the list address is passed directly. Results in r4-r7 are
+ * whatever the last callee leaves, so nothing is set here. */
+void load_gui_sprite_graphics(void) {
+    call_decomp_buildInitRefTable_812AF3C_sub_812EA44();
+    call_loadDecompressedAsset_812AF78_sub_812EA44();
+    call_sprite_decompInitRefs_812AF98();
+    call_decompAndCopyData_sub_812EA44(A_gfxTransferList_812EA60);
+}
+
+/* submenu_loadScreenAssets_812EA44: no arguments, no flags; r4-r7 are left as the last callee leaves them. */
+Next submenu_loadScreenAssets_812EA44(void) {
+    load_gui_sprite_graphics();
+    RETURN_TO_CALLER();
+}

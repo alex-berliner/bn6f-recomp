@@ -26,13 +26,13 @@ evidence:
   detail: ldr r0 =0x258; ldr r1, [r5,#oBattleObject_CollisionDataPtr]; strh r0, [r1,#oCollisionData_StatusEffectTimer].
     Nothing changes r0 or r1 after the store before pop {pc}.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads 0x258, reads CollisionDataPtr from r5 and does strh to StatusEffectTimer.
     Nothing else is changed.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8013F14' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The confirmed dispatcher refers to it, which fits it being one of its effect handlers. The code
     does not show which status effect the timer belongs to.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
 open_questions:
 - The code does not show which status effect the timer is for. battle_dispatchNaviBattleEffectHandler_8013E58
   refers to this function, but the context does not show what selects it.

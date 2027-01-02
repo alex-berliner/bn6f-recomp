@@ -21,13 +21,13 @@ evidence:
   detail: ldr r0, =byte_200F448; ldrb r0, [r0]; bx lr. It takes no input and writes no memory. Its one
     listed caller is link_syncInputs, which places it in the link code.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the address byte_200F448, reads one byte into r0 and returns. The C does
     the same.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144D24' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: The only caller shown is link_syncInputs (probable), which supports the link prefix. The context
     does not show what the byte stands for.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/link_cable_driver.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

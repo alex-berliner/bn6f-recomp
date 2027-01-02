@@ -25,13 +25,13 @@ evidence:
     When the decremented value is not greater than 0, it does strh of 8 to oAIAttackVars_HitElement. battle_dispatchHitElement
     refers to it. The C comment says it is Gregar-only code that a Falzar player does not run.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'A zero byte at AttackElement leads to the setup: it stores 4 there, sets CurAnim to 0x14, plays sound
     0xC7 and stores 10 in StepTimer.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0FF8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,12 +39,12 @@ evidence:
   detail: Otherwise StepTimer is decremented. A value of 5 calls sub_80F10F2 and then the effect spawner, and a
     value of 0 or less stores halfword 8 at HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The front panel collision part rests on sub_80F10F2, which is still a hypothesis.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 open_questions:
 - Which attack this is is not shown. The field names AttackElement and HitElement look like they may act as a first-entry
   flag and a step selector here.

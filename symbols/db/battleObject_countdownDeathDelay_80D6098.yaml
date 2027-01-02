@@ -23,7 +23,7 @@ evidence:
   detail: When CurPhase is 0, the assembly stores 4 to CurPhase and copies ExtraVars into Timer. The C does the
     same.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6098' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,19 +32,19 @@ evidence:
     action change only runs when the old timer value was 0. The C checks timer == 0 before the decrement, which
     matches.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: When the timer runs out, the assembly stores 8 to CurAction and clears CurPhaseAndPhaseInitialized. The
     C does the same.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The 'death delay' part of the name rests on the caller object_stepDying, which is probable. Nothing in
     this function's code mentions dying.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

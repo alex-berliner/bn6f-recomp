@@ -23,13 +23,13 @@ evidence:
   detail: The function calls GetCurPETNavi and stores the returned r0 as a byte at offset 4 of the work pointer
     in r5, then returns 0.
   refs:
-  - cport/src/game/dat25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: cutscenescript_8091F48 refers to it during a map-entry cutscene, so it likely saves the current navi for
     later use in the script.
   refs:
-  - cport/src/game/dat25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80922D4|pet_recordCurNaviToWork_80922D4' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat25.s'
@@ -38,14 +38,14 @@ evidence:
   detail: 'The assembly calls GetCurPETNavi, then does strb r0, [r5, #4], and finally sets r0 to 0, which matches
     the C record_cur_pet_navi.'
   refs:
-  - cport/src/game/dat25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80922D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat25.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: GetCurPETNavi is confirmed to return the navi on the PET, so the stored value is the current PET navi.
   refs:
-  - cport/src/game/dat25.c
+  - cport/src/game/overworld/bus_and_weather_comp.c
 open_questions:
 - What sub_80922D4 does; its entry would settle this label.
 sources:

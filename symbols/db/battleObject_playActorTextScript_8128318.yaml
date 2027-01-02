@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm33_81263D0.c, installed by recomp afdc958c; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: git log -1 --format=%h -S'Next sub_8128318(' -- cport/src/game
   result: afdc958c
 - method: assembly-reading
@@ -25,13 +25,13 @@ evidence:
     the script index from the low half of the entry word, then calls one of two chatbox script runners based on
     bit 0 of actor byte 0xD. It finishes by storing 8 into actor byte 2.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its caller is submenu_HandleInput_8127B18, a submenu input handler, and the callees are the chatbox script
     runners, so the routine plays a text script for an actor when a submenu action fires.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/email_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128318|battleObject_playActorTextScript_8128318'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -67,7 +67,7 @@ evidence:
   - when: u8(r5 + 0xD) & 1 == 1
     then: arg(chatbox_runScript_803FE10, 1) == u16(dword_2027590 + 32 * (u16(r5 + 0x20) + u16(r5 + 0x24)) + 0x18)
     round: 2
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/email_menu.c
 open_questions:
 - The meaning of the value 8 written to actor byte 2 and of the flag in byte 0xD is not known. The two runner variants
   are not distinguished by name.

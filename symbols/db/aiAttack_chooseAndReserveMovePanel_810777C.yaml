@@ -29,13 +29,13 @@ evidence:
     followed by object_reservePanel, object_setFlag1(OBJECT_FLAGS_CANNOT_SLIDE), CurAnim 4, StepTimer
     3, HasMoved 1 and HitElement 4. loc_81077B6 stores 0 to HasMoved and calls object_exitAttackState.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai_strikes.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A false result from object_canMove or a zero r0 from the callback both branch to loc_81077B6,
     which writes HasMoved 0 and calls object_exitAttackState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai_strikes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810777C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
     is called and the animation, timer, HasMoved and HitElement fields are written. The callback gets
     TargetObjectPtr and two constant words from dword_81077C4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai_strikes.c
 open_questions:
 - The context does not show which panels the two constant words select. The C header says the function
   is marked unreachable.

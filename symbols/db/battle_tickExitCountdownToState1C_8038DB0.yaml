@@ -40,13 +40,13 @@ evidence:
     is battle_dispatchExitTransitionState_8038B9C, which picks a handler from the state byte at offset
     2.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/emotion_window_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The assembly does ldrh, sub #1 and strh on [r5,#4], and branches to the return if the result
     is not 0. Otherwise it stores 0xF to the timer and 0x1C to [r5,#2].'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/emotion_window_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038DB0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -55,7 +55,7 @@ evidence:
     byte at offset 2. The loc_8038DC8 code inside the same bounds is a separate entry and is not on this
     function's path.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/overworld/emotion_window_scene.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

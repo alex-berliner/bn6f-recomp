@@ -29,7 +29,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261011-224100);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 84' --file inbox_farm_84.c
     sub_803EA78
 - method: difftest
@@ -63,14 +63,14 @@ evidence:
   detail: The first byte of eStruct200BC30 is loaded and used as an offset into the three-entry table
     at off_803EA8C, then the handler is called through bx r0 with r4 to r7 saved and restored.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Most callers are RFU or e-Link session routines, such as rfu_tryInitSessionStateStep and rfu_initOrRestartSession,
     which points to link state dispatch. submenu_resetCursor also calls it, so the dispatch is not limited
     to link code.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EA78|link_dispatchModeHandlerByByte_803EA78'
     bn6f | grep -v '// symdb:'
   result: '9 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
@@ -91,7 +91,7 @@ changes:
   what: rename sub_803EA78 -> link_dispatchModeHandlerByByte_803EA78
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/net/link_buffers.c
 coverage:
 - menus3
 open_questions:

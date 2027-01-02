@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261012-115808);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 93' --file inbox_farm_93.c object_getPanelDataOffset
 - method: difftest
   date: '2026-10-12'
@@ -66,7 +66,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/panels.c
 coverage:
 - battle
 - battles1
@@ -112,9 +112,9 @@ signature:
   - 'contract (lifter, refined): may read r0 r1; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1'
   - 'r0: captures: 40 calls, int 0x1, 0x2, 0x3, 0x4'
-  - 'r0: readable: object_getPanelDataOffset_body(u32 arg0) in cport/src/game/object.c'
+  - 'r0: readable: object_getPanelDataOffset_body(u32 arg0) in cport/src/game/battle/panels.c'
   - 'r1: captures: 40 calls, int 0x1, 0x2, 0x3'
-  - 'r1: readable: object_getPanelDataOffset_body(u32 arg1) in cport/src/game/object.c'
+  - 'r1: readable: object_getPanelDataOffset_body(u32 arg1) in cport/src/game/battle/panels.c'
   - 'result: captures at exit: r0 struct ePanelData1_1, ePanelData1_2, ePanelData1_3, ePanelData2_1'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

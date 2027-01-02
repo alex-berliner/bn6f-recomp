@@ -32,7 +32,7 @@ evidence:
   detail: custMenuSomeHandler_8028B74 handles button input on the custom screen chip picker and confirms a chip,
     so this function is the confirm step that decides whether the chip can be used.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8028DD6|custMenu_tryJackInSelectedChip_8028DD6' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -42,13 +42,13 @@ evidence:
     is set. Otherwise it writes 0x28 to the menu jump offset, clears the state-handled halfword, and plays the jack-in
     sound. The 0x28 state is the one that runs the jack-in routine.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: A chip entry of kind 5 is treated as belonging to the record 0xC bytes earlier, which matches the readable
     C comment on the owning record.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

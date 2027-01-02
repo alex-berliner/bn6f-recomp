@@ -22,7 +22,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
   reproduce: git log -1 --format=%h -S'Next sub_80C23F0(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -31,19 +31,19 @@ evidence:
     the new panel and facing, updates the pixel position and sprite flip, reserves the new panel, plays
     sound 0xB0, and spawns a type-5 temp attack object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: Later frames count down a timer, call sub_80C26A0 and battle_spawnFrontDimRegion at a set timer
     value, and finally set CurAction to 0x1c.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80C21AC calls it as entry 6 of the action table, so it is one of the battle object's action
     handlers.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C23F0|battleObject_pickAttackPanelAndMove_80C23F0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -57,13 +57,13 @@ evidence:
     on the word at ExtraVars+4. loc_80C248A sets Param3 = 1 and calls battle_snapToRelatedObjectPanel.
     loc_80C246E clears Param3, sets CurAction = 0x1C and zeroes CurPhaseAndPhaseInitialized.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first run sets Timer to 0x1E, releases the reserve, picks a panel, then moves, reserves,
     plays 0xB0, sets anim 5 and spawns the attack object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C23F0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -71,7 +71,7 @@ evidence:
   detail: Later runs count the timer down, spawn the effect and dim region at 0x12, and set CurAction
     to 0x1C at the end. Param3 marks the path where no panel was found.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -106,7 +106,7 @@ evidence:
   - when: any_arg(PlaySoundEffect, 0, 0xB0)
     then: calls(object_setCoordinatesFromPanels) >= 1
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/double_beast.c
 open_questions:
 - The context does not show which enemy or attack uses this object, or what action 0x1C does.
 sources:

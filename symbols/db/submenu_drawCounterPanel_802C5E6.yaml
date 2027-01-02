@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 07c94114; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: git log -1 --format=%h -S'Next sub_802C5E6(' -- cport/src/game
   result: 07c94114
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: Its caller submenu_dispatchPendingSelection handles a pending selection in a submenu, which
     matches a panel that shows a counter value.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802C5E6|submenu_drawCounterPanel_802C5E6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -27,8 +27,8 @@ evidence:
   detail: It converts the value to BCD, counts its digits, writes the raw value into the toolkit buffer,
     draws a label, then draws the number right-aligned by digit count.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
-readable_c: cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
+readable_c: cport/src/game/battle/chip_select_list_screen.c
 open_questions:
 - What the counter measures (for example zenny or chip count) is not stated in the context.
 sources:

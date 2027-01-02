@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/boomerang_and_rocks.c
   reproduce: git log -1 --format=%h -S'Next sub_80CA2CC(' -- cport/src/game
   result: ea6a29c6
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: The whole body is a push of lr, a call to object_genericDestroy, and a pop back to the caller,
     so it only forwards the object in r5 to the destructor.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/boomerang_and_rocks.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: t3_0x32_80CA2A8 is the per-frame update for a projectile-like battle object, which fits a destroy
     step reached when that object finishes.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/boomerang_and_rocks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA2CC|battleObject_runGenericDestroy_80CA2CC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/boomerang_and_rocks.c
 open_questions:
 - The exact trigger for the call from t3_0x32_80CA2A8 is not visible in the context, only that the caller
   refers to this routine.

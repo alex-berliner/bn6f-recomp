@@ -25,14 +25,14 @@ evidence:
     joypad state through RelatedObject1Ptr and AIDataPtr, tests the B bit (0x0002), sets Param2 to 1,
     and calls PlaySoundEffect with SOUND_OK.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_delayPhaseWait calls this function every frame during its wait. The per-frame polling
     matches a confirm-on-press check, and PlaySoundEffect is the only callee, so the function has no other
     effect.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0A80|battle_slashWaveConfirmOnBPress_80D0A80'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'

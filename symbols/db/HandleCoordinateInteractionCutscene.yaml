@@ -24,7 +24,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (1 attempt(s), run convert-20261012-161708); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
     zai'' --file inbox_farm_m_zai.c HandleCoordinateInteractionCutscene'
 - method: difftest
@@ -63,7 +63,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_0.c
+readable_c: cport/src/game/overworld/map_events.c
 coverage:
 - battle
 - battles1

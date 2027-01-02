@@ -25,7 +25,7 @@ evidence:
   detail: The assembly pushes r0-r2 and r5, loads 0x64 into r0, and calls object_spawnType3. The C wrapper
     confirms the spawned object is returned in r5, so the new object is the one written to.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0F0C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -33,19 +33,19 @@ evidence:
   detail: On success the assembly stores r1, r2, r3 into PanelX, PanelY and Element, stores r6 into DamageAndStaminaDamageCounterDisabler,
     and copies the parent's AllianceAndDirectionFlip (loaded from r5) into the new object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The assembly ORs 0x10 into the new object's Flags byte, matching the SPAWNED_FLAG logic in the
     C.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_spawnType3 is confirmed as spawning a type-3 battle object from five arguments. Both
     callers are marked as calling this function, so the spawn-on-panel role fits the callers' uses.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 open_questions:
 - The meaning of flag 0x10 and of the type 3 spawn is not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

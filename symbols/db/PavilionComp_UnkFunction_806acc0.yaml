@@ -23,13 +23,13 @@ evidence:
     The callee entries describe all five as doing nothing. push {r4-r7,lr} and pop {r4-r7,pc} preserve r4 to r7
     around the call.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads MapNumber from GameState, scales it by 4, loads a word from off_806ACD8 and calls it
     with bx. There is no compare or branch before the load.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'PavilionComp_UnkFunction_806acc0' bn6f | grep -v '//
     symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/PavilionComp/loader.s'
@@ -38,13 +38,13 @@ evidence:
   detail: The table has five entries, and all five callees are described as doing nothing but returning. The function
     saves and restores r4 to r7 and writes no memory.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C skips the call for map numbers of 5 or more, but the assembly has no such check and would load a
     word past the table.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 open_questions:
 - The only listed referrer is ow_worldMapAnimTableAdvance_80343B0, and how it uses this address is not shown.
 sources:

@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (9 attempt(s), run convert-20261008-230952);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_802D150
 - method: difftest
   date: '2026-10-08'
@@ -59,13 +59,13 @@ evidence:
   detail: The routine loads dword_2006740, stores 0 into it, and returns. It uses no stack and touches no other
     registers.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: initStateBlock_803C352 zeroes its 0x48-byte state block and then calls this routine, so the cleared word
     is likely part of that initial state.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D150|state_clearCounterWord_802D150' bn6f | grep
     -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s'
@@ -74,19 +74,19 @@ evidence:
   detail: 'ldr r1, =dword_2006740, then mov r0, #0, str r0, [r1] and mov pc, lr. initStateBlock_803C352 calls it
     after it sets up the 0x48-byte block at A_word_2006770.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldr r1, =dword_2006740; mov r0, #0; str r0, [r1]; mov pc, lr. The only listed caller, initStateBlock_803C352,
     calls it after setting up the block at 0x2006770.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the address of dword_2006740, stores 0 with str and returns with mov pc, lr. The C
     does the same.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D150' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -94,12 +94,12 @@ evidence:
   detail: initStateBlock_803C352 calls it at the end of a state block setup. This does not show what the word is
     for.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The entry's details call the word IWRAM, but address 0x2006740 is in EWRAM. The summary itself is correct.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -174,7 +174,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/battle_results.c
 coverage:
 - battle
 - battles1

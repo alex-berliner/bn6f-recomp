@@ -1,3 +1,12 @@
 Hand-written (readable) C replacing lifted functions goes here; see tools/lifter/lift.py --overrides.
-A subsystem converted as a whole has a file of its own; a function converted on its own (the model farm)
-lives in the file of the bn6f source that defines it, laid out by tools/layout.py (docs/PROCESS.md §2).
+
+  battle/       panels, damage, the custom screen; ai/ chips/ enemies/ objects/ below it
+  overworld/    the player, people, maps, scripts and cutscenes
+  menu/         folder, navi customizer, shops, library, title screen
+  net/          link cable play; wireless/ holds the wireless adapter's library
+  text/         chat boxes and fonts
+  engine/       sprites, sound, saves, transfers to video memory, the main loop
+  minigames/
+
+tools/layout.tsv says which file holds which range of the original's addresses, and what is in each file.
+Find a function: python3 tools/layout.py --where NAME

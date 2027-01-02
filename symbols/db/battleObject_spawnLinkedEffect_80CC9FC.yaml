@@ -38,7 +38,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_80CC9FC
 - method: difftest
@@ -72,7 +72,7 @@ evidence:
   detail: sub_80C82D0 calls this function repeatedly to place ahead-pointing panel effects at successive
     panels in the object's facing direction, so this function spawns one such linked effect per call.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC9FC|battleObject_spawnLinkedEffect_80CC9FC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -81,13 +81,13 @@ evidence:
   detail: It calls object_spawnType3 with type 0x44, then copies PanelX, PanelY, Element and damage from
     the arguments into the new object, and stores the parent in oBattleObject_RelatedObject1Ptr.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It copies the parent's AllianceAndDirectionFlip halfword and unpacks the four bytes of r7 into
     ExtraVars[0..3]. It also sets bit 0x10 in the new object's header flags.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -105,7 +105,7 @@ changes:
   what: rename sub_80CC9FC -> battleObject_spawnLinkedEffect_80CC9FC
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/blastman_attacks.c
 coverage:
 - battlesweep
 - story7

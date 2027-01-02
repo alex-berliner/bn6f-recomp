@@ -31,7 +31,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (5 attempt(s), run convert-20261011-001226);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_graphics.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 48' --file inbox_farm_48.c beastout_QueuePaletteGFXAndSheets_80286D4
 - method: difftest
   date: '2026-10-11'
@@ -77,7 +77,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen_graphics.c
 coverage:
 - battle
 - battles1
@@ -125,7 +125,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 15 calls, struct eS20364C0'
-  - 'r5: readable: do_palette_gfx_and_sheets(u32 state) in cport/src/game/asm03_0.c'
+  - 'r5: readable: do_palette_gfx_and_sheets(u32 state) in cport/src/game/battle/custom_screen_graphics.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

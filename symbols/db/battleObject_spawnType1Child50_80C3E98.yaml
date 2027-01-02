@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80C3E98(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
@@ -25,13 +25,13 @@ evidence:
     AllianceAndDirectionFlip, and the damage word into the new object. It also sets a flag byte to 1 once the object
     exists.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only listed referrer is battle_clearPhaseFlagByte4_802CCAE, which is a weak signal about the calling
     context and does not confirm the spawn role on its own.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/bass_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3E98|battleObject_spawnType1Child50_80C3E98' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
@@ -70,7 +70,7 @@ evidence:
   - when: result(object_spawnType1, 5) != 0
     then: after(u8(r7)) == 1
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/bass_chip.c
 open_questions:
 - The caller list is thin, so the wider role of object 0x50 in the battle is not established from the context.
 sources:

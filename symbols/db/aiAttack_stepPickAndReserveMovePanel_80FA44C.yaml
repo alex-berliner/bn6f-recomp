@@ -40,13 +40,13 @@ evidence:
     HasMoved=1 and StepTimer=4. When AttackElement is nonzero, StepTimer is decremented and at 0 or below
     the halfword 4 is stored at HitElement.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: On the first call AttackElement is set to 4. A zero result from object_canMove or from the callback
     branches to HasMoved = 0 and object_exitAttackState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA44C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -55,12 +55,12 @@ evidence:
     4, HasMoved 1 and StepTimer 4. Later calls decrement StepTimer and store halfword 4 to HitElement
     once it is no longer positive.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It is referred to by aiAttack_runHitElementStepHandler_80FA41E, which dispatches steps by HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

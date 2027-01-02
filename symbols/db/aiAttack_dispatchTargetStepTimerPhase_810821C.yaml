@@ -26,20 +26,20 @@ evidence:
   detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0] with r1 = off_8108230; bx r1. off_8108230
     holds ai_attackChooseTargetPanel, ai_attackStepForward and aiAttack_tickTimerAdvanceOrExit_81082C4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at HitElement, reads a word from off_8108230 at that byte offset,
     and calls it with bx.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810821C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The table holds exactly the three listed steps. ai_spawnObjectAtFrontPanel refers to this function.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_beast_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

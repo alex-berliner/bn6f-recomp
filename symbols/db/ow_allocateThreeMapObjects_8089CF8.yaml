@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm23.c, installed by recomp d7d53ba2; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
   reproduce: git log -1 --format=%h -S'Next sub_8089CF8(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
@@ -22,13 +22,13 @@ evidence:
   detail: A loop runs three times. Each pass calls map_allocObject_8004822 with type 0x12 and stores the returned
     handle at r7, then advances r7 by 4.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is sub_80896B0, which is unnamed, so the purpose of the three objects is not confirmed
     by the caller.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089CF8|ow_allocateThreeMapObjects_8089CF8' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
@@ -37,7 +37,7 @@ evidence:
   detail: 'The assembly loops three times (mov r4 #0, cmp r4 #3, blt). Each pass sets r0 to 0x12, calls map_allocObject_8004822,
     stores r5 at [r7], then advances r7 by 4.'
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089CF8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
 - method: caller-analysis
@@ -45,14 +45,14 @@ evidence:
   detail: 'The C helper alloc_three_objects matches this loop: it passes 0x12 as the type, stores res.r5 through
     dst, increments dst by 4, and loops while slot is below 3.'
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The callee summary describes map_allocObject_8004822 as allocating type 9 objects, but this caller passes
     0x12 in r0. The type wording in the callee summary may be inaccurate, though it does not change what this function
     does.
   refs:
-  - cport/src/game/asm23.c
+  - cport/src/game/overworld/beast_out_cutscene.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -79,7 +79,7 @@ evidence:
     then: after(u32(r7+8)) != after(u32(r7+4)) and after(u32(r7+8)) != after(u32(r7)) and after(u32(r7+8)) >= 0x02000000
       and after(u32(r7+8)) < 0x04000000
     round: 1
-readable_c: cport/src/game/asm23.c
+readable_c: cport/src/game/overworld/beast_out_cutscene.c
 open_questions:
 - What the type 0x12 objects represent in the game, and what sub_80896B0 does with the three handles.
 sources:

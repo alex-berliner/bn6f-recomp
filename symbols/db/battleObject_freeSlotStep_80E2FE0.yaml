@@ -21,20 +21,20 @@ evidence:
   detail: The assembly is a plain push lr, bl object_freeMemory, pop pc, so the function only forwards
     to the callee.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2FE0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: The C wrapper sets R5 to the object and calls object_freeMemory, with no other logic.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_freeMemory is confirmed as the routine that releases a battle object's slot, which matches
     the proposed meaning.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 open_questions:
 - Which exact state of the type 0x24 object triggers the release is not shown here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

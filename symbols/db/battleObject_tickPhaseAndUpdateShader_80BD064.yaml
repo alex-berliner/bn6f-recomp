@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
   reproduce: git log -1 --format=%h -S'Next sub_80BD064(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -24,13 +24,13 @@ evidence:
   detail: It loads CurPhase, looks up the handler in the table at off_80BD07C, calls it, and then calls sprite_setShaderFromDirectionAngle
     on the same object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The handler table holds battle_phaseBlinkOut and object_wait30ThenCheckPanelSolid, and the shader callee
     sets a palette rotation from the facing angle. Its caller sub_80BCE4C is the action dispatcher.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_hero.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD064|battleObject_tickPhaseAndUpdateShader_80BD064'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -57,7 +57,7 @@ evidence:
   - when: '1'
     then: calls(sprite_setShaderFromDirectionAngle) == 1
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/double_hero.c
 open_questions:
 - Why the shader update follows each phase run is not stated in the context.
 sources:

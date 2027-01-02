@@ -26,13 +26,13 @@ evidence:
     [r4,#0x1c] into r0. gfx_renderAnimTileSheet_8001C94 refers to it, and that function decodes u16 descriptors
     into an EWRAM scratch buffer for a tile sheet.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: Source offsets 0 to 0x1C are stored at destination offsets 0x1C down to 0. The last load is
     [r4,#0x1c], so r0 holds source word 7 on return.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001EAE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The confirmed gfx_renderAnimTileSheet_8001C94 refers to it while decoding tile descriptors,
     which supports reading the 32 bytes as one 4bpp tile with one word per row.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
 open_questions:
 - The context does not show which descriptor value selects this routine.
 sources:

@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: git log -1 --format=%h -S'Next sub_80122F2(' -- cport/src/game
   result: 99d6513c1
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battle_dispatchBPwrAtkHandler selects this routine by attack step id, so it is a per-step setup
     routine of the B+power attack handler.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80122F2|aiAttack_initTenDamageVars_80122F2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -27,8 +27,8 @@ evidence:
   detail: The routine stores 10 to Damage, 0 to ExtraDamage, 0 to InitFlag, 6 to AttackBoost2 and 6 to
     TimerOrCycles in the AIAttackVars struct, then returns 0xB.
   refs:
-  - cport/src/game/asm00_2.c
-readable_c: cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
+readable_c: cport/src/game/battle/power_attack_presets.c
 open_questions:
 - The reason for the fixed 10 damage and the meaning of step 0xB are not shown in the context.
 sources:

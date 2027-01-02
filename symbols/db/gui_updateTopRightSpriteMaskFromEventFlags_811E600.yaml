@@ -23,13 +23,13 @@ evidence:
     mov r0,r7; bl sprite_setUnk0x2c. The only caller is gui_tickTopRightSprite_811E5EC, which then runs
     sprite_update. push and pop of r4-r7 restore the caller's registers.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/event_scene_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r7 is loaded with 0x3FF00000, r2 is 1 << 29 shifted right by the returned r0, and bic clears
     that one bit. A count of 10 or more leaves the mask unchanged.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/event_scene_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E600' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -37,13 +37,13 @@ evidence:
   detail: The result goes in r0 to sprite_setUnk0x2c (confirmed), which writes sprite field 0x2C. The
     code does not show what that field controls.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/event_scene_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only caller, gui_tickTopRightSprite_811E5EC (probable), runs this before sprite_update,
     which supports the top-right GUI sprite part of the name.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/event_scene_sprites.c
 open_questions:
 - The body of e_countSetEventFlags is not shown, so it is unclear whether it changes r7 before the bit
   is cleared. The context also does not show which event flags are counted or what field 0x2C does.

@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80FDFAC(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: sub_80FDE04 is the DiveMan AI step and is the only caller listed, so this helper serves that AI's decision
     logic.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDFAC|ai_selectTierOffsetByObjectFlags_80FDFAC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,18 +28,18 @@ evidence:
   detail: The function calls sub_800FE28 with the table at dword_80FDFCC, reads the object flags through object_getFlag,
     tests them against 0xA000, and adds 0x3C on a match before returning.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: sub_800FE28 is described as a difficulty tier table lookup, which fits the 'tier offset' part of the name.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The C and assembly call sub_800FE28 with the table pointer dword_80FDFCC and the object in r5, keep the
     result, then call object_getFlag.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDFAC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,14 +47,14 @@ evidence:
   detail: The assembly tests the object_getFlag result against 0xA000 with tst and adds 0x3C only when a bit is
     set, which matches the summary.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: object_getFlag is confirmed as returning the object's flag word, so the 0xA000 test is on real object
     flags. The table lookup itself depends on sub_800FE28, which is still a hypothesis.
   refs:
-  - cport/src/game/asm31_80EBE00.c
-readable_c: cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
+readable_c: cport/src/game/battle/enemies/diveman_ai.c
 open_questions:
 - The game meaning of the 0x3C bonus and of the 0xA000 flag bits is not shown in the context.
 sources:

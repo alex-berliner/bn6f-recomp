@@ -26,13 +26,13 @@ evidence:
     PanelY and Element. str r5 to RelatedObject1Ptr, str r6 to DamageAndStaminaDamageCounterDisabler,
     ldrh/strh AllianceAndDirectionFlip, and orr the header flags with 0x10.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0xA7 before the call to object_spawnType3. The new object pointer is taken from
     r5, and a zero pointer skips all the writes.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA5D2' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,13 +41,13 @@ evidence:
     and Element. The saved r5 and r6 give the link, the alliance and direction halfword, and the damage
     word.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C comment marks this as Gregar-only dead code on Falzar. The assembly still shows the behaviour
     directly.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 open_questions:
 - The context does not show what type 3 object 0xA7 is or what flag 0x10 does. The C comment says the
   project marks this as Gregar-only code that Falzar does not run.

@@ -24,7 +24,7 @@ evidence:
     and call battle_aiGetVersionedTableEntry_800FE12 once for each. The results are combined with lowHalf
     | (highHalf << 16), which matches the lsl #0x10 and orr in the assembly.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB062' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -33,14 +33,14 @@ evidence:
     stores the packed word at oAIAttackVars_Damage. The C does the same and returns the attack vars address
     in R3, which matches the register use in the assembly.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The callers are the two enemy panel attack initialisers and battle_aiAttackInit, which fits
     a setup routine that fills in an attack's damage before the attack runs. The callee is a confirmed
     table reader, so the table lookup part is supported.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 open_questions:
 - The exact meaning of the two lookup tables and the index passed in r0 is not visible, so it is unclear
   whether the two halves are damage and a second damage-related value.

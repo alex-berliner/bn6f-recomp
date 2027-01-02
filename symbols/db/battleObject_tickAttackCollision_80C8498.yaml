@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80C8498(' -- cport/src/game
   result: 5b46f4fa0
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: t3_0x21_80C8388 is the per-frame driver for this battle object type and runs this routine each
     frame, so it is the object's per-frame attack tick.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8498|battleObject_tickAttackCollision_80C8498'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,8 +28,8 @@ evidence:
     has a collision flag it clears the collision region and sets the destroy state. Otherwise it calls
     the action routine from a jump table, which matches a move-or-destroy update.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
-readable_c: cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
+readable_c: cport/src/game/battle/objects/blastman_attacks.c
 open_questions:
 - The exact set of actions in the jump table is not known from this context.
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does

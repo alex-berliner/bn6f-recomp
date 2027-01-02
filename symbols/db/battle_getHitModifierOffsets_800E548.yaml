@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261011-003942);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 57' --file inbox_farm_57.c
     battle_getHitModifierOffsets_800E548
 - method: difftest
@@ -64,7 +64,7 @@ changes:
   what: rename sub_800E548 -> battle_getHitModifierOffsets_800E548
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/object_basics.c
 coverage:
 - battles1
 - battles2

@@ -35,13 +35,13 @@ evidence:
     it loads r5+8 and r5+0xA into r0 and r1, swaps them when oBattleState_PlayerSide is nonzero, and calls
     digits_storePairInByte2036840_801E914.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The assembly initialises r5+5 to 0x78 and r5+3 to 4 when r5+3 is zero, then decrements r5+5
     and branches on zero.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CC50' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -49,13 +49,13 @@ evidence:
   detail: While the count is nonzero, it loads r5+8 and r5+0xA, swaps them when oBattleState_PlayerSide
     is nonzero, and calls the digit pair store.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: On expiry it writes 8 to r5+1 and 0 to the halfword at r5+2. The C comment calling these values
     a position is not supported by the digit store callee.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 open_questions:
 - The context does not show what the two halfwords represent or what state 8 at r5+1 does.
 sources:

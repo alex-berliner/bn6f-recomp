@@ -22,7 +22,7 @@ evidence:
   detail: The C decrements StepTimer and returns while the timer is above zero. Only then does it run
     the flag changes, matching the assembly's bgt exit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8C04' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: On expiry it calls object_clearFlag with 0x40 and object_setFlag1 with 1 shifted by OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT,
     then stores 0xC into HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: 0xC selects the table entry for sub_80F8C22 in sub_80F8B44's dispatch table, so the 'advance
     to next element' part holds. The caller relationship to sub_80F8B44 is shown in the context.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 open_questions:
 - The meaning of the cleared 0x40 flag is not named in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

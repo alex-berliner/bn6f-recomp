@@ -28,13 +28,13 @@ evidence:
     At loc_8008708: ldrh [r5,#8], sub #1, strh. bgt returns early; otherwise strh 8 at [r5,#2], which
     covers bytes +2 and +3. e_dispatchUpdateByState refers to this function.'
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'ldrb [r5,#3] guards the setup of 30 at +8 and 4 at +3. Then ldrh, sub #1, strh and bgt run
     on every call, the first included.'
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80086F8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: When bgt is not taken, strh writes 8 at +2, which makes byte +2 equal 8 and byte +3 equal 0.
     The caller e_dispatchUpdateByState (probable) refers to it as a handler.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 open_questions:
 - What bytes +2 and +3 stand for, and what the 30-call wait is for.
 sources:

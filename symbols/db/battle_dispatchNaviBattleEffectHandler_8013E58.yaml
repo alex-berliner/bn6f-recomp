@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_8013E58
 - method: difftest
@@ -61,7 +61,7 @@ evidence:
   detail: The only caller, playerObject_init_80172F0, runs during player object setup. The handlers it can call
     include battle_applyBlindStatus and object_giveInvulnerability5sec, which are effect routines.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8013E58|battle_dispatchNaviBattleEffectHandler_8013E58'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -71,7 +71,7 @@ evidence:
     of two groups using GetRNG, and then calls the table entry through a jump table at off_8013E9C. The table lists
     effects such as blind and invulnerability.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_status.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_2_8012BA2.c
@@ -93,7 +93,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/navi_status.c
 coverage:
 - battle
 - battles1

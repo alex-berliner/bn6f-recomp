@@ -14,19 +14,19 @@ evidence:
   detail: It reads the map number from the game state, scales it by four, loads a handler address from a table,
     and calls it with a bx through lr. It pushes and pops r4 to r7 around the call.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: All four table entries point to nullsub_84 through nullsub_87, which are empty placeholders, so the dispatch
     has no effect here.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is sub_80343B0, a world-map animation routine, so the wider context of the dispatch
     is not clear from the listing.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Undernet_UnkFunction_807cfcc' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Undernet/loader.s'
 - method: runtime
@@ -55,7 +55,7 @@ evidence:
   - when: GameState.MapNumber == 2
     then: calls(nullsub_86) == 1 and calls(nullsub_84) == 0
     round: 1
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_internet.c
 open_questions:
 - The name is generic but not wrong. It is unknown what kind of per-map hook these handlers were meant for, and
   whether another version of the game fills them in.

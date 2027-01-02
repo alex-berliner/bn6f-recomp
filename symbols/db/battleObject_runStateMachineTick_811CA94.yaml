@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash+old through the convert workflow (1 attempt(s), run convert-20261011-231414);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/overworld/jack_in_sprites.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 20' --file inbox_farm_old_20.c
     sub_811CA94
 - method: difftest
@@ -58,13 +58,13 @@ evidence:
   detail: The loop repeats while the handler leaves the Z flag clear. After the loop it clears or sets bit 1 of
     the flags byte depending on whether the u16 timer at +0x1A reaches 0x1150, then calls sprite_update.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/overworld/jack_in_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_811C9FC and install_object_state_handler_811CA1C call this function, and it calls battleObject_getUnk_0cPtr_811CC68
     to pick the handler from a seven-entry table, so it is the per-tick state runner for battle objects.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/overworld/jack_in_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CA94|battleObject_runStateMachineTick_811CA94'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
@@ -93,7 +93,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/overworld/jack_in_sprites.c
 coverage:
 - maps
 - menus2

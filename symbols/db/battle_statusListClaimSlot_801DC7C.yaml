@@ -25,7 +25,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c sub_801DC7C
 - method: difftest
   date: '2026-10-11'
@@ -60,14 +60,14 @@ evidence:
     object's name ID, HP, the two caller bytes, the object pointer, and a 0x0B0B0B0B stamp, then pokes request bit
     4 through SetRequestBits.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battleObject_initStaticActor_80D761C sets up a new object's HP and name ID, which matches the cached fields.
     battle_resetObjectToIdle and object_resetCollisionState are listed as clearing the status entry, which is the
     counterpart of claiming it.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DC7C|battle_statusListClaimSlot_801DC7C' bn6f
     | grep -v '// symdb:'
   result: '39 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, and
@@ -93,7 +93,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud_panels.c
 coverage:
 - battle
 - battles1

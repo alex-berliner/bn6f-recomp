@@ -122,7 +122,7 @@ def above(down: dict[str, list[str]]) -> tuple[dict[str, int], dict[str, int]]:
 def sources() -> dict[str, tuple[str, int, str]]:
     """part -> (file, line of its header, its text)"""
     out = {}
-    for f in sorted((ROOT / "cport/src/game").glob("*.c")):
+    for f in sorted((ROOT / "cport/src/game").rglob("*.c")):
         text = f.read_text()
         heads = list(re.finditer(r"(?m)^/\* ── (\w+) ── \*/\n", text))
         for h, nxt in zip(heads, [*heads[1:], None]):

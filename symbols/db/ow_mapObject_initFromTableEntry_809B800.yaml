@@ -21,7 +21,7 @@ evidence:
   detail: Readable C in cport/src/game/asm28_0.c, installed by recomp d7d53ba2; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/story_event_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_809B800(' -- cport/src/game
   result: d7d53ba2
 - method: caller-analysis
@@ -29,7 +29,7 @@ evidence:
   detail: sub_809B130 is the only listed caller, and its context is not described, so the role is inferred from
     the callees and the body alone.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/story_event_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809B800|ow_mapObject_initFromTableEntry_809B800'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
@@ -39,13 +39,13 @@ evidence:
     a halved parameter into the object's work area, then calls SpawnOverworldMapObject with type 0xC and stores
     the returned object pointer.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/story_event_steps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It sets event flags 0x38 and 0x39, then clears the entry's flag at offset 0x20 when that value is nonzero,
     which is a reset step typical of object setup.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/story_event_steps.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -85,7 +85,7 @@ evidence:
   - when: u16(after(u32(r5 + 0x34)) + 0x20) != 0
     then: arg(ClearEventFlag, 0) == u16(after(u32(r5 + 0x34)) + 0x20)
     round: 2
-readable_c: cport/src/game/asm28_0.c
+readable_c: cport/src/game/overworld/story_event_steps.c
 open_questions:
 - The exact game-level meaning of object type 0xC and of flags 0x38 and 0x39 is not in the context.
 sources:

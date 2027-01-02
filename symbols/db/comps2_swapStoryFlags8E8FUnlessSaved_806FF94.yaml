@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/loader.c, installed by recomp ccf17f17d; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: git log -1 --format=%h -S'Next sub_806FF94(' -- cport/src/game
   result: ccf17f17d
 - method: assembly-reading
@@ -23,13 +23,13 @@ evidence:
     flag swap if SavedRealWorldZ is non-zero. Otherwise it clears EVENT_8E and sets EVENT_8F and returns the r1
     left by the set routine.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Comps2_UnkFunction_806ff08 calls it before its 16-entry jump table dispatch, the same role as the Comps1
     and HomePages helpers, with the extra skip rule and return value added.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806FF94|comps2_swapStoryFlags8E8FUnlessSaved_806FF94'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/Comps2/loader.s'
@@ -52,7 +52,7 @@ evidence:
   - when: event_flag(0x8E) != event_flag(0x8F) and after(event_flag(0x8E)) == event_flag(0x8E)
     then: GameState.SavedRealWorldZ != 0
     round: 1
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The link between mode 3 submode 2 and the saved real-world Z position is not explained, and the exact meaning
   of the flags is unknown.

@@ -27,7 +27,7 @@ evidence:
     PanelY, Element, RelatedObject1Ptr, ExtraVars and [r7] all run only if the spawn succeeded. This matches the
     summary and the C comment.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D50FC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,19 +35,19 @@ evidence:
   detail: The copy of AllianceAndDirectionFlip from the parent (r5) into the child, and the orr of 0x10 into the
     child's header flags, match the summary's claim that the owner's alliance and direction flags are copied.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The summary omits that r6 is stored into DamageAndStaminaDamageCounterDisabler. This is a small gap, not
     a contradiction.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The name says attack entity. The body only shows a type-3 object 0x7E. The attack wording comes from the
     caller ai_spawnRandomPatternAttacks, which is described as spawning attack entities.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

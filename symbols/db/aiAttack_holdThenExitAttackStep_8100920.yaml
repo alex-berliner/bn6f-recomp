@@ -22,7 +22,7 @@ evidence:
   detail: The first-call branch in the C and assembly stores 4 to AttackElement (r7 offset), writes 0 to CurAnim
     (r5 offset), and stores 10 to StepTimer, then returns. The name is consistent with this hold-then-exit behaviour.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100920' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: Later calls decrement StepTimer with sub and strh, branch with bgt to skip the exit, and otherwise call
     object_exitAttackState. This matches the existing summary's 'waits about ten frames before ending the attack'.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_exitAttackState is a probable callee that ends the current AI attack, which fits the exit path.
     sub_810084E is listed as a referrer, which fits a handler that selects this attack step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

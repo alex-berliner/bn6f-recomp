@@ -44,13 +44,13 @@ evidence:
     0x1CA0, then passes the result to addMail_802f238. If byte [r5+7] is nonzero, it clears one flag block (0x1D20)
     and sets another (0x1DA0) for the same post.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/story_event_steps.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee addMail_802f238 records a received mail by setting its event flag, which matches the mail grant.
     The existing summary describes marking the post as read, which matches the flag swap.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/story_event_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809C09C|bbs_grantPostMailAndMarkRead_809C09C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'

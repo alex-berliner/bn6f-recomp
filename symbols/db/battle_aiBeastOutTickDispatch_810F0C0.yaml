@@ -24,7 +24,7 @@ evidence:
   detail: The assembly loads ScriptId from the AI state in r6, uses it as a byte offset into the table at off_810F0D4,
     and calls the handler address with mov lr, pc and bx r1.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/puffy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810F0C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -32,13 +32,13 @@ evidence:
   detail: The table holds one word, battle_aiBeastOutTick_810F0D8+1, so the only handler is the Beast-Out tick.
     The C comment says the same.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/puffy_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller aiAttack_pickRandomStepOffset_810EF40 is a probable AI step, which fits a dispatcher that runs
     the current AI script each frame.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/puffy_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

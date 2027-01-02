@@ -40,7 +40,7 @@ The loop's idiomatic step checks only 1. A part can pass that step and still sit
   /* 080ED7A6: tst r0, r0 */
   if ((r0 & r0) != 0) goto L_080ED7C0;
   ```
-- **Level 1, register form:** `GetBattleMode` (cport/src/game/battle_helpers.c). Readable, but it reads R10, writes R0
+- **Level 1, register form:** `GetBattleMode` (cport/src/game/battle/battle_helpers.c). Readable, but it reads R10, writes R0
   and calls its callee through the registers:
   ```c
   Next GetBattleMode(void) {
@@ -59,7 +59,7 @@ The loop's idiomatic step checks only 1. A part can pass that step and still sit
   }
   Next ReadMapScriptByte(void) { R4 = read_map_script_byte(R7, R6); RETURN_TO_CALLER(); }
   ```
-- **Level 3, idiomatic:** `object_canMove` (cport/src/game/object.c) since batch 272
+- **Level 3, idiomatic:** `object_canMove` (cport/src/game/battle/object_basics.c) since batch 272
   (`north_star.idiomatic('object_canMove')` is True). A named constant, and its one callee called directly with a C
   value; only the adapter touches registers:
   ```c
@@ -93,7 +93,7 @@ Every function exists as lifted C. Level 0. Nothing left to do here.
 - **Callees:** calls to callees that are not typed yet go through generated `call_X` wrappers. Those wrappers
   set and read guest registers. That is expected at this stage.
 
-Example: `object_getFlag` was converted to a typed function with an adapter (cport/src/game/asm00_2_801728E.c):
+Example: `object_getFlag` was converted to a typed function with an adapter (cport/src/game/battle/collision.c):
 ```c
 Next object_getFlag(void) {
     R0 = object_read_flags(R5);      /* registers in, typed call, registers out */
@@ -258,7 +258,7 @@ Examples for each kind:
 - **4b, result narrowing** (`groundmanMinigame_getCountdownStart_8143BFC`, batch 272): the wrapper returned
   `{ map_index, overflow }` and the part read only `.map_index`; now it returns a `u32`. Evidence and diff:
   build-claude-convert/_stage4/demo.md.
-- **4c, a second register output** (`sub_800FE28`, cport/src/game/asm00_2.c): the adapter hands R1 back as well, which
+- **4c, a second register output** (`ai_getTableByteByDifficultyTier_800FE28`, cport/src/game/battle/player_chip_use.c): the adapter hands R1 back as well, which
   keeps 109 parts at level 2 (2026-12-18 17:00, `north_star.untyped_callees`):
   ```c
   Next sub_800FE28(void) {
@@ -294,7 +294,7 @@ Some code cannot be plain C on any interface: BIOS calls (SWI), reads of the cal
 middle of a function. These keep a `register form: why` comment for good and stay at level 2. They are listed
 and counted; no model call is spent on them.
 
-Example: `sub_8006A6C` (cport/src/game/asm00_1_8005C04.c) asks the BIOS for a square root. The BIOS takes and
+Example: `win_buildCircleEdgeTable_8006A6C` (cport/src/game/engine/window_effects.c) asks the BIOS for a square root. The BIOS takes and
 returns its value in r0, so the helper stays in register form:
 ```c
 static u32 bios_sqrt(u32 value) { /* register form: a BIOS call (svc SWI_SQRT) (noted by the tool) */

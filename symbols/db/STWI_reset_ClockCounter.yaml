@@ -27,13 +27,13 @@ evidence:
     pointer, not into the pointer variable. str 0x80000000 to SIOData0_Parent__Multi_PlayerMode_, add r1,#8, then
     three strh: r2 = 0, 0x5003, and 0x5003 + 0x7f. mov r0,#0 before bx lr. The only listed caller is STWI_intr_timer.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_serial.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The assembly stores 5 at [pSTWIWork], 0 at +4 and +5, 0x80000000 at the SIO data register, then 0, 0x5003
     and 0x5003+0x7F at that address plus 8. It ends with mov r0, #0.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_serial.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'STWI_reset_ClockCounter' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: The only listed caller is the wireless library timer interrupt handler STWI_intr_timer, which fits a serial
     link reset. The readable C does not set R0 to 0, but the assembly does.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_serial.c
 open_questions:
 - The code does not show what state value 5 or the bytes at +4 and +5 stand for. It shows no counter, so the reason
   for the library name is not visible here.

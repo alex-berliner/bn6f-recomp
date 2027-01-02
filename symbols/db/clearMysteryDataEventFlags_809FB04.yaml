@@ -21,7 +21,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (5 attempt(s), run convert-20261011-002359);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm28_1.c
+  - cport/src/game/overworld/mystery_data.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 49' --file inbox_farm_49.c
     clearMysteryDataEventFlags_809FB04
 - method: difftest
@@ -64,7 +64,7 @@ changes:
   what: rename sub_809FB04 -> clearMysteryDataEventFlags_809FB04
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm28_1.c
+readable_c: cport/src/game/overworld/mystery_data.c
 coverage:
 - battle
 - battles1

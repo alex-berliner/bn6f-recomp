@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_801B9E6.c, installed by recomp 0cfcd2565; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
   reproduce: git log -1 --format=%h -S'Next sub_801D71A(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -21,17 +21,17 @@ evidence:
     byte at offset 0x52 (1 rising, 2 falling or low, 0 normal) and a hold counter at offset 0x54 set to
     15 frames.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battle_dispatchFlaggedUpdates_801BEE0 calls it from a dispatch table of battle update handlers,
     which fits a per-frame update for a UI readout.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801D71A|battle_stepOpponentHpReadout_801D71A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
-readable_c: cport/src/game/asm00_2_801B9E6.c
+readable_c: cport/src/game/battle/hud.c
 open_questions:
 - Only one caller is listed, so the HP readout role depends on the readout object's use, which is not
   shown here.

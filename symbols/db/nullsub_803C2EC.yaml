@@ -28,20 +28,20 @@ evidence:
   detail: The whole body is `push {r4-r7,lr}` followed by `pop {r4-r7,pc}`. init_resetGfxAndBranchState
     is listed as its one caller, and the function has no callees.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}, so no register or game memory
     is changed apart from the stack save.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C2EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: init_resetGfxAndBranchState is listed as its one caller or referrer.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 open_questions:
 - The context does not show why the caller calls an empty function.
 sources:

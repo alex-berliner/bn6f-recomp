@@ -13,14 +13,14 @@ evidence:
   detail: The function reads the byte at cursor+2, passes it in r0 to GiveFolder, adds 3 to the cursor, and returns
     0 in r0. Its readable C comment describes GiveFolder as taking a folder id in r0.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: chatbox_FB_special is the 0xFB script dispatcher that jumps to handlers by action byte, so this function
     is one of those script command handlers. The callee GiveFolder, by its name and its folder id argument, grants
     a folder.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80425E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: runtime
@@ -43,7 +43,7 @@ evidence:
   - when: '1'
     then: unchanged(Chatbox.TextScriptCursorPtr)
     round: 2
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_actions.c
 open_questions:
 - The exact folder granted depends on the script data, which is not in the context. The name of the folder source
   is not confirmed.

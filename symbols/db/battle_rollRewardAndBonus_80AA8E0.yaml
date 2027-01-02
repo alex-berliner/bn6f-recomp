@@ -39,7 +39,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261009-024946);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 13' --file leaves_farm_13.c sub_80AA8E0
 - method: difftest
   date: '2026-10-09'
@@ -72,13 +72,13 @@ evidence:
   detail: The function returns early with (0, 0) when r1 is zero. Otherwise it stores six parameters into a 0x2C-byte
     stack frame, calls battle_pickChipAttr_80AA910, and then reads oBattleState_Reward2Bonus from the battle state.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_802C8FA fills a 12-byte battle-result record, and this function's two outputs map onto the reward
     fields of that record.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA8E0|battle_rollRewardAndBonus_80AA8E0' bn6f |
     grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm29.s'
@@ -159,7 +159,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 459ec84d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/random_encounters.c
 coverage:
 - battles1
 - story2

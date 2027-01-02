@@ -44,7 +44,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/start.c
+  - cport/src/game/engine/main_loop.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c start_copyMemory
 - method: difftest
   date: '2026-10-11'
@@ -82,7 +82,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/start.c
+readable_c: cport/src/game/engine/main_loop.c
 coverage:
 - battle
 - battles1

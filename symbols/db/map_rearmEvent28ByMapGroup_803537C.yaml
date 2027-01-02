@@ -30,7 +30,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261012-161706);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
     m3'' --file inbox_farm_m_m3.c sub_803537C'
 - method: difftest
@@ -65,7 +65,7 @@ evidence:
   detail: map_8034B4C loads a map and is a caller, which fits a routine that runs when the player enters a map.
     The two battle background setup routines also call it, so it runs on more than one load path.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803537C|map_rearmEvent28ByMapGroup_803537C' bn6f
     | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm21.s'
@@ -75,7 +75,7 @@ evidence:
     of {map_group, flag} pairs. It sets flag 0x28 only when a group matches and TestEventFlag reports its paired
     flag as set.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_1_0.c
@@ -97,7 +97,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_0.c
+readable_c: cport/src/game/overworld/map_events.c
 coverage:
 - battle
 - battles1

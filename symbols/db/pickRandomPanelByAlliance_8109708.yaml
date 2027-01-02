@@ -35,7 +35,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_8109708
 - method: difftest
@@ -69,7 +69,7 @@ evidence:
   detail: Three callers (ai_checkPanelReachMask, battle_pickFrontTargetPanel, ai_targetOrApproach) use
     it to choose a target panel for AI movement or attack, which matches a random panel pick.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109708|pickRandomPanelByAlliance_8109708'
     bn6f | grep -v '// symdb:'
   result: '11 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
@@ -79,7 +79,7 @@ evidence:
     table through GetAllianceDependentPanelParamArgs, and then calls GetRandomRelativePanelFiltered with
     the coordinates.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -97,7 +97,7 @@ changes:
   what: rename sub_8109708 -> pickRandomPanelByAlliance_8109708
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/virus_ai_common.c
 coverage:
 - battlesweep
 - story4

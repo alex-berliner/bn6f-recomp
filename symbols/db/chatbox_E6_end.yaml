@@ -28,7 +28,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-003940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 56' --file inbox_farm_56.c chatbox_E6_end
 - method: difftest
   date: '2026-10-11'
@@ -66,7 +66,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_commands.c
 coverage:
 - battle
 - battles1
@@ -114,7 +114,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result r0'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, struct eChatbox'
-  - 'r5: readable: chatbox_e6_end_impl(u32 self) in cport/src/game/chatbox.c'
+  - 'r5: readable: chatbox_e6_end_impl(u32 self) in cport/src/game/text/chatbox_commands.c'
   - 'result: captures at exit: r0 int 0x0, 0x1'
   - 'result: readable: chatbox_e6_end_impl returns u32'
   - 'model minimax/MiniMax-M3: Only r5 is used; r0 is purely scratch output.'

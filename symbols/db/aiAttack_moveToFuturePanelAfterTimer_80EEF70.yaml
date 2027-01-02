@@ -32,13 +32,13 @@ evidence:
     timer. The referrer sub_80EEE60 indexes a handler table with the field at +0, so it serves as the
     step index.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code decrements StepTimer and returns early while the result is greater than 0. Otherwise
     it copies FuturePanelX and FuturePanelY into PanelX and PanelY.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEF70' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: It then makes the panel, coordinate, collision and flag calls in the stated order, stores 0x10
     as a halfword at [r7] and stores 3 in StepTimer.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 open_questions:
 - The context does not show what flag 0x40 means, what animation 3 looks like, or which attack this is.
   The C file marks the function as dead code in Falzar.

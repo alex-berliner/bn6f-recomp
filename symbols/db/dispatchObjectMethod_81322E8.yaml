@@ -32,7 +32,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c
     sub_81322E8
 - method: difftest
@@ -67,14 +67,14 @@ evidence:
     the thunk address from the table at off_8132304, and calls it with mov lr, pc and bx r0. The record
     goes into r2.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Callers include initLinkSceneState, startCompanionInit, startLinkSceneSetup and e_setupE5rbSceneAfterFade.
     These are all e-Link scene setup routines that dispatch object states, so this is a generic method
     dispatcher used in that flow.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322E8|dispatchObjectMethod_81322E8' bn6f
     | grep -v '// symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
@@ -83,7 +83,7 @@ evidence:
   detail: The callee sub_803E8F8 returns the eLinkState global, and sub_8132310 forwards r2 and r5 and
     handles the selected state, which matches a dispatch-by-index pattern.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -105,7 +105,7 @@ changes:
   what: rename sub_81322E8 -> dispatchObjectMethod_81322E8
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/net/link_match.c
 coverage:
 - menus3
 open_questions:
@@ -133,7 +133,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 11 calls, struct sSubmenu'
-  - 'r5: readable: run_class_dispatch(u32 state) in cport/src/game/asm36.c'
+  - 'r5: readable: run_class_dispatch(u32 state) in cport/src/game/net/link_match.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
     && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

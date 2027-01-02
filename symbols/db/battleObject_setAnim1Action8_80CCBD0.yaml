@@ -21,12 +21,12 @@ evidence:
   detail: 'mov r0, #1; strb to CurAnim; mov r0, #8; strb to CurAction; then it returns. battle_objectActionTick
     refers to it. The readable C notes that symbols/coverage-exclude.tsv marks it unreachable.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falling_panel_claimer.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly only stores 1 to CurAnim and 8 to CurAction, then returns. It calls nothing.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falling_panel_claimer.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCBD0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,7 +34,7 @@ evidence:
   detail: The C comment says the project marks this code unreachable. Nothing shown says what animation
     1 or action 8 stand for, so calling it an idle reset would claim too much.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/falling_panel_claimer.c
 open_questions:
 - The context does not show what animation 1 or action 8 mean for this object.
 sources:

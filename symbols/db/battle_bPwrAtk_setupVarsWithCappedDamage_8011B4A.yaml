@@ -34,14 +34,14 @@ evidence:
     then `mov r0, #0x1d; pop {pc}`. battle_dispatchBPwrAtkHandler refers to this function from its jump
     table.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The result of computeBeastDamageCap_801265A is limited to 5 and stored in Damage. ExtraDamage,
     InitFlag, ChargeReadyFlag, AttackBoost, ChipUseDelay, AiDifficultyTier and ScratchVar are zeroed,
     and stat 0x4D goes to AttackBoost2.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011B4A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -49,13 +49,13 @@ evidence:
   detail: Both the status 0xD path and the stat 0x2C equal to 0x17 path reach loc_8011B90, which writes
     SubStepIndex 1 and timer 8. The other path writes timer 0 and leaves SubStepIndex unwritten.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only referrer is battle_dispatchBPwrAtkHandler. The function ends by clearing AIData TempAttackObjectPtr
     and returning 0x1D.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_setup.c
 open_questions:
 - The context does not show which attack uses this handler, what stat bytes 0x2C and 0x4D or status 0xD
   stand for, or how the caller uses the returned 0x1D.

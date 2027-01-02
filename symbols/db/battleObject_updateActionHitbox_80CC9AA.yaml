@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261012-161712);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
     glmold'' --file inbox_farm_m_glmold.c sub_80CC9AA'
 - method: difftest
@@ -59,7 +59,7 @@ evidence:
   detail: Its only listed caller is t3_0x44_80CC944, the state dispatcher for type 0x44 battle objects, so this
     is the per-frame update state for those objects.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC9AA|battleObject_updateActionHitbox_80CC9AA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -69,12 +69,12 @@ evidence:
     object's current action with ExtraVars+0xC, and decrements oBattleObject_Timer. Any failing check leads to object_clearCollisionRegion
     and CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: When every check passes, it calls object_presentCollisionData to keep the hitbox active for this frame.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/blastman_attacks.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -96,7 +96,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/blastman_attacks.c
 coverage:
 - battlesweep
 - story7

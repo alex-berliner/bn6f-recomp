@@ -19,19 +19,19 @@ evidence:
     masked with 0xF. A value below 2 sets the script id to 0x0C, and otherwise the timer is set to 0x32
     (50).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: Each later call decrements oAIState_Timer, and when it reaches zero the script id and sub state
     are cleared, returning to script 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: sub_810A0BA is the Mettaur AI sub-state dispatcher, which places this per-frame decision step
     in the Mettaur AI.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A0EE|battle_aiMettaurDecideAttackTick_810A0EE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'

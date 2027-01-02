@@ -48,13 +48,13 @@ evidence:
     own panel. If the AI target panel differs from that panel, it calls object_removePanelReserve again for the
     target. It then always branches to battle_objectUpdateDispatchPhase_80165C2.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It is referenced by battleObjectAiStateTable_810CD60, a per-state handler table, so it is one of the state
     update handlers in that table.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CDEA|battleObject_releasePanelReserveAndDispatch_810CDEA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
@@ -64,14 +64,14 @@ evidence:
     object_removePanelReserve is called with PanelX and PanelY, then again with TargetPanelX and TargetPanelY from
     r7 when either coordinate differs.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: CurPhase nonzero or ExtraVars zero branches straight to loc_810CE14. The first object_removePanelReserve
     takes PanelX and PanelY. The second is reached only when TargetPanelX or TargetPanelY differs from them. loc_810CE14
     is bl battle_objectUpdateDispatchPhase_80165C2, then pop {pc}.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 open_questions:
 - What the ExtraVars word holds and why it gates the release.
 sources:

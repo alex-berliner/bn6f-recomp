@@ -39,13 +39,13 @@ evidence:
     r5+0x26. Several paths call battle_renderChipPackScreenTiles, and the readable C names the whole routine
     update_chip_pack_screen.'
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The entry does ldrb from r5+0x14 and strh to r5+0x2A, then calls the handler. Results 4 and
     1 and the flag bits 0x10 and 8 steer the early paths.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CEF0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -54,12 +54,12 @@ evidence:
     runs script 0x40, writes 0x24 to r5+2, ORs 0x10 into r5+0x1B and sets r5+0x10. It writes r5+0x26=0x10
     only when the result is not 2.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: A compare result of 0xFF calls submenu_updateCursorAndTiles. Most other paths redraw with battle_renderChipPackScreenTiles.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 open_questions:
 - The assembly is cut off, so the paths at loc_812CFB2 and loc_812CFBC are not shown. What the compared
   records contain is also not shown.

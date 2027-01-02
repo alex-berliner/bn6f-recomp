@@ -30,7 +30,7 @@ evidence:
   detail: The C reads TargetPanelX, TargetPanelY, InitFlag, AiDifficultyTier and Damage from the attack vars and
     passes them with the object to sub_80DCC70. The summary's stored-coordinates wording matches this.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106590' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,13 +38,13 @@ evidence:
   detail: The assembly loads the same five fields into r0, r1, r2, r4 and r6, then calls sub_80DCC70 with r5 as
     the object. The r3 shift-and-orr only adds zero, so the tier is passed unchanged.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The neighbour sub_80DCC70 spawns a child object on a panel and copies damage, so this function acts as
     a thin wrapper that launches the hit at the target panel. The random choice is made by the caller, not here.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

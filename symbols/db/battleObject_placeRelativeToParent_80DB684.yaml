@@ -28,25 +28,25 @@ evidence:
   detail: The assembly calls object_getFrontDirection, multiplies its result by Param1 times the constant 0x3A0000,
     adds the parent's X and stores the sum into the object's X.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB684' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: The Y store copies RelatedObject1's Y directly, which matches the summary's row placement.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The C comment about 58 pixels is consistent with 0x3A0000 in 16.16 fixed point.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_getFrontDirection is confirmed and the callers sub_80DB590 and sub_80DB5E8 both use this placement
     step.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

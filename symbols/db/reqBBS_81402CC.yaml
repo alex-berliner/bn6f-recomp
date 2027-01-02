@@ -18,14 +18,14 @@ evidence:
   detail: The function calls reqBBS_81408C8, uses its r0 result to index byte_813F380, adds 1, and loops that many
     times calling CopyBackgroundTiles with a row index that counts down from 0x1A and fixed tile arguments.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee reqBBS_81408C8 is described as returning the e-Request ID of the selected BBS entry, so the
     table index depends on the selected entry. Callers reqBBS_813F65C and reqBBS_813FC8C are BBS screen routines
     that use this drawing step.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_81402CC' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: runtime
@@ -53,7 +53,7 @@ evidence:
   - when: '1'
     then: calls(reqBBS_81408C8) == 1
     round: 2
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - What the table byte_813F380 stores and what the drawn rows show on screen are not known from this code alone.
 sources:

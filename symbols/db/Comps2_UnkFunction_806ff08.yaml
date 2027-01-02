@@ -20,18 +20,18 @@ evidence:
     It then reads the map number, shifts it by 2, and calls the handler stored at jt_806FF34 + map*4, passing the
     saved r0 and r1.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: In the jump table, entry 0 is ow_swapStoryFlags, entry 1 is sub_806FF94, entry 8 is sub_806FFBC, and all
     other entries are nullsub_27. This matches the comment that only maps 0, 1 and 8 do real work.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80343B0 refers to this function. The context does not show what it passes in or how it uses the result.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps2_UnkFunction_806ff08' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Comps2/loader.s'
 - method: runtime
@@ -72,7 +72,7 @@ evidence:
   - when: after(event_flag(0x8F)) == 1
     then: GameState.MapNumber in [0, 1, 8] and after(event_flag(0x8E)) == 0
     round: 2
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - What story events 0x8E and 0x8F represent is not stated. It is also unknown what sub_806FF94 and sub_806FFBC do,
   and what sub_80343B0 expects from this function.

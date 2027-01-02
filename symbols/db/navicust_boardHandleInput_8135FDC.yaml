@@ -30,13 +30,13 @@ evidence:
     Otherwise the result minus 1 selects an entry, and its halfword shifted right by 2 goes to navicust_drawLabelText_8135F34.
     SOUND_MENU_CUR_MOVE plays if the column or row differs from the saved one.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The joypad halfword at +2 is tested for bits 8, 4, 2 and 1, each with its own call path. The
     halfword at +4 drives movement with masks 0xC0 and 0x30.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135FDC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -44,14 +44,14 @@ evidence:
   detail: The size table byte_81360AC holds 6,6, 7,6 and 7,7. A row or column below zero, or a row past
     the end, restores the previous value. A column past the end calls navicust_exitScreen.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When no button branch returns, the label is redrawn through sub_8135F5C or navicust_drawLabelText_8135F34.
     SOUND_MENU_CUR_MOVE plays only if +0x28/+0x2C differ from +0x2A/+0x2E, which the caller snapshots
     beforehand.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 open_questions:
 - The context does not show which screen this board is beyond the navicust_ callee names, or what sub_8136100
   and sub_8135F5C do on this path.

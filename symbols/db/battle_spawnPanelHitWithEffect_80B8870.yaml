@@ -30,12 +30,12 @@ evidence:
     of object_getCoordinatesForPanels is passed in r1 and r2 to spawn_t1_0x0_EffectObject with r3=0 and
     r4=0x34.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/cragger_part.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'tst r0, #0x10 on the panel parameters branches straight to the return when the bit is clear.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/cragger_part.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B8870' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,13 +43,13 @@ evidence:
   detail: object_spawnCollisionRegion gets r2 = 0, r3 = 0x300000, r4 from ExtraVars+4, r6 from the damage
     word and r7 = 3.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/cragger_part.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The panel is then converted to coordinates, which are passed to spawn_t1_0x0_EffectObject with
     r4 = 0x34.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/cragger_part.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

@@ -29,12 +29,12 @@ evidence:
     and pop. The table holds two three-word records (source, destination, size) and then NULL. The BugFrag
     trader reading comes from the source symbol bugFragTraderTileGfx_86C5550.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The only work is bl decompAndCopyData with r0 = initRefs_809A344.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A334' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The table holds two source, destination and size records ending in NULL. The second source is
     labelled bugFragTraderTileGfx and goes to VRAM.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 open_questions:
 - The context does not show what the 0x20 block at dword_86C57EC contains.
 sources:

@@ -30,13 +30,13 @@ evidence:
     A word write of TileBufferOffset goes to +0x1D8+4*i. At loc_8042750, add r4, #3 and mov r0, #1. chatbox_FC_interface
     refers to this function from its action table.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly stores 1 at +0x1D4. It adds 1 to the halfword at +0x1D6 and branches past the slot writes
     if the result is greater than 4.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804271C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -44,13 +44,13 @@ evidence:
   detail: 'The slot index is the old count. The code writes a byte at +0x1E8+i, the byte at r4+2 to +0x1EC+i, and
     the TileBufferOffset word at +0x1D8+4*i, then does add r4, #3 and mov r0, #1.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: chatbox_FC_interface refers to it and is described as dispatching the 0xFC action byte through a handler
     table.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 open_questions:
 - The context does not show what reads the four slots or the flag at +0x1D4, or which 0xFC action byte selects this
   handler.

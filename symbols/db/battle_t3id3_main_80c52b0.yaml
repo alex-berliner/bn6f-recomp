@@ -14,14 +14,14 @@ evidence:
   detail: 'Same pattern as t3_0x2_80C51AC: reads CurState from r5, indexes the table at off_80C52C4, and calls the
     chosen handler. The code is a plain state dispatch with no extra logic.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/shot_hits.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callees show the intended flow. A state 0 chained collision setup moves to an update state. The update
     state decrements a lifetime and destroys the object on a hit or timeout. The last state is the generic destroy,
     which matches a per-frame state machine.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/shot_hits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battle_t3id3_main_80c52b0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,7 +29,7 @@ evidence:
   detail: Its listed caller is the same per-frame scene function as the other dispatcher, so both run from the same
     frame loop.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/shot_hits.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -52,7 +52,7 @@ evidence:
     then: calls(battle_object_stepLifetimeDestroyOnHit_80C532E) == 1 and calls(battleObject_stepInitializeChainedCollision_80C52D0)
       == 0
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/shot_hits.c
 open_questions:
 - Which object type this table belongs to, and what the state 0 setup contributes to the chained collision data,
   are not shown in the context.

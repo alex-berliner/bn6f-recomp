@@ -41,7 +41,7 @@ evidence:
     PhaseInitialized is not 0. At loc_80E9092, a zero Param2 leads to strh of 8 to CurPhaseAndPhaseInitialized.
     This check runs on every call, including the one that spawns.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldrb PhaseInitialized and bne skip the spawn. Otherwise Param1*4 indexes off_80E90A4 (the 4B,
@@ -49,13 +49,13 @@ evidence:
     Param2 == 0 leads to strh 8 at CurPhaseAndPhaseInitialized, which writes CurPhase = 8 and PhaseInitialized
     = 0.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: Param1 indexes a three-entry table at off_80E90A4 that holds the 0x4B, 0x4C and 0x4D spawners.
     They are called with r4 = Params and r7 = r5 + 5, then 4 is stored to PhaseInitialized.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9074' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -63,12 +63,12 @@ evidence:
   detail: When Param2 is 0, a halfword store of 8 to CurPhaseAndPhaseInitialized sets CurPhase to 8 and
     clears PhaseInitialized. This check runs even on the call that did the spawn.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The caller is described as a CurPhase dispatcher, which fits this being one of its phase handlers.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 open_questions:
 - The code does not range-check Param1. This function does not show what writes Param2 afterwards. The
   callee notes show the 4C spawner marking the byte active.

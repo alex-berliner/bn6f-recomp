@@ -22,7 +22,7 @@ evidence:
   detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: git log -1 --format=%h -S'Next sub_809A138(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
@@ -30,19 +30,19 @@ evidence:
   detail: When event flag EVENT_F5 is set, the function sets a state byte to 0x20, loads two compressed
     assets, resets and spawns eStruct records, positions sprites, then clears flag EVENT_F6.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: The other path counts down a value at offset 0xC and a counter at 0x70, reading the Protected
     BugFrags total from gameState_getProtectedBugfrags_803D0F4 on setup. It ends by calling ow_bugfragTraderDrawScreen
     with the slide position.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_809A138 and its callers and callees in bn6f.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A138|ow_bugfragTraderRunStateStep_809A138'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm28_0.s'
@@ -54,13 +54,13 @@ evidence:
     and tests EVENT_F5. The F5 path writes strb 0x20 to [r5+4], calls the loaders and spawner, ClearEventFlagFromImmediate(EVENT_F6),
     and returns 0.'
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: After subtracting 1 from +0xC, svc 6 divides by 4 and the remainder in r1 is tested. +0x70 is
     lowered only when the remainder is 0.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A138' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
@@ -69,7 +69,7 @@ evidence:
     calls, clear F6 and return 0. The other paths reach loc_809A1A4, which draws the screen and returns
     1.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -104,7 +104,7 @@ evidence:
   - when: out(r0) == 0
     then: calls(battle_spawnEStructRecordsFromTable_80465A0) >= 1
     round: 1
-readable_c: cport/src/game/asm28_0.c
+readable_c: cport/src/game/overworld/trader_scenes.c
 open_questions:
 - No caller is shown. The context does not show what event flags F5 and F6 stand for, or what the value
   0x20 at +4 selects.

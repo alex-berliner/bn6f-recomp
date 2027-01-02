@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
   reproduce: git log -1 --format=%h -S'Next sub_8136F40(' -- cport/src/game
   result: afdc958c5
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battleObject_runBeastSpFunction_8136DE0 runs it as part of the per-frame Beast SP dialog state
     machine, so it is a dialog trigger step.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8136F40|beastSp_triggerBeastOutDialog_8136F40'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -27,8 +27,8 @@ evidence:
   detail: It tests event flag 0xEE, counts Beast Out uses, checks chatbox mask bit 8, clears the Beast
     SP state, runs NaviCust dialog 2, and writes 0x10 to the status byte at [r5].
   refs:
-  - cport/src/game/asm36.c
-readable_c: cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
+readable_c: cport/src/game/menu/navicust_dialogs.c
 open_questions:
 - The meaning of the 0x10 status value written at the end is not documented in the context.
 sources:

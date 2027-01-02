@@ -20,7 +20,7 @@ evidence:
   detail: battle_waitFadeThenInit snapshots the link flag and a fresh RNG session token before it writes
     state 8, so the cached halfword is used as a per-session value at the start of battle setup.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C40C|battle_cacheRandomSessionToken_803C40C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
@@ -29,7 +29,7 @@ evidence:
   detail: The function calls GetRNG once and stores the low halfword to word_2006770 with no other work,
     so its only effect is caching one random token.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 related:
 - sub_8049D70
 - ePrimaryRngSeed

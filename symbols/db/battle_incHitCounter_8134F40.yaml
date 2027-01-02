@@ -31,7 +31,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261012-121941);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 28' --file inbox_farm_old_28.c
     sub_8134F40
 - method: difftest
@@ -65,7 +65,7 @@ evidence:
   detail: Its listed callers are sub_8134ADC and folder_moveChipEntry, which both handle chip moves in
     the folder UI, so the lookup is used when a chip moves.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134F40|battle_incHitCounter_8134F40' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
@@ -74,7 +74,7 @@ evidence:
   detail: It walks unk_202A3E0 in 0x20-byte records up to the owner's count at +0x28, stops at an unused
     slot, and increments the counter at +0x16 when the key at +0x1C matches.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm36.c
@@ -92,7 +92,7 @@ changes:
   what: rename sub_8134F40 -> battle_incHitCounter_8134F40
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/folder_edit_chips.c
 coverage:
 - battles1
 - battles2

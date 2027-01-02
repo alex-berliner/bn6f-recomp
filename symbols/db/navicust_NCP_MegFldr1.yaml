@@ -25,7 +25,7 @@ evidence:
     the value only if it is at most 10 (ble). Otherwise it stores 10, then writes back with SetCurPETNaviStatsByte
     at the same offset. This matches the existing summary.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_MegFldr1' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -33,14 +33,14 @@ evidence:
   detail: The clamp is a plain maximum of 10, so a stat already above 10 would be lowered to 10 rather than left
     alone. The existing summary does not mention this, but the meaning here covers it.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The MegaChip folder meaning in the C comment is an inference from the function name. The code only shows
     offset 0x0B. navicust_NCP_FldrPak1 calls this handler as the family 1 slot, which fits the folder reading, but
     that caller is still only a hypothesis.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

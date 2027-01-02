@@ -40,13 +40,13 @@ evidence:
     <= 0 calls object_clearCollisionRegion. A decremented Timer <= 0 also clears it and writes CUR_STATE_DESTROY
     to the state word.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When CurPhase is 0 it stores 4, calls object_setCollisionRegion with 1, plays 0x2F+0xFF = 0x12E
     and sets the timers to 0x1E and 0x14. Param1 0 leads to object_crackPanel and Param1 2 leads to sub_80D0F32.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0E9E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -54,7 +54,7 @@ evidence:
   detail: On later runs, nonzero FlagsFromCollision or an expired Timer2 calls object_clearCollisionRegion.
     An expired Timer also writes CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

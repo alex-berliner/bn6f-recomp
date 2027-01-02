@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp f8202096; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
   reproduce: git log -1 --format=%h -S'Next sub_80E175C(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
@@ -28,7 +28,7 @@ evidence:
   detail: Its only caller, battle_pickClosestPanelObject_80E1730, is described as returning whichever of two battle
     objects is closer to a reference object, so this function is the column-distance step of that picker.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E175C|battle_pickCloserColumnObject_80E175C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -38,13 +38,13 @@ evidence:
     one, and when both distance and column are equal it tail-calls battle_pickCloserRowObject to break the tie by
     row.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: When the columns are equal but the distances tie in another way, it uses the reference Alliance and DirectionFlip
     bits to choose a side, which is a left or right preference rather than a row comparison.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -65,7 +65,7 @@ evidence:
   - when: '1'
     then: calls(battle_pickCloserRowObject) == (BattleObject(r0).PanelX == BattleObject(r1).PanelX)
     round: 2
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/time_freeze_runner.c
 open_questions:
 - The exact game-level rule behind the Alliance and DirectionFlip tie-break is not stated in the context.
 sources:

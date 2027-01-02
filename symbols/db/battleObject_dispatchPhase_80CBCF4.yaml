@@ -21,12 +21,12 @@ evidence:
   detail: ldrb r0, [r5,#CurPhase]; ldr r1, [off_80CBD08,r0]; bx r1. off_80CBD08 holds battle_objectPostMoveUpdate+1
     and sub_80CBD32+1. sub_80CBC38 lists this function as the last entry of its action table.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_panel.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: ldrb reads CurPhase, ldr r1,[r1,r0] indexes off_80CBD08 with no shift, and bx r1 calls the entry.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_panel.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CBCF4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,7 +34,7 @@ evidence:
   detail: The table holds exactly battle_objectPostMoveUpdate and sub_80CBD32. sub_80CBCF4 is the ninth entry of
     the action table in sub_80CBC38.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/barrier_panel.c
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

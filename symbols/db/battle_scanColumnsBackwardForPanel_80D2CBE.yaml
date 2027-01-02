@@ -30,13 +30,13 @@ evidence:
     loop exits. loc_80D2D1C then calls battle_findNearestFlaggedPanelAhead and reloads the saved X and
     Y into r0 and r1.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r4 is the negated result of object_getFrontDirection and is added to Param3 each time Param4
     passes 3 and resets to 1. The loop ends when Param3 + 1 is above 7 as an unsigned value.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2CBE' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,14 +44,14 @@ evidence:
   detail: The two mask words come from byte_80D2D30 indexed by Alliance and go to object_checkPanelParameters.
     A match saves X and Y on the stack, and the cursor still advances once before the loop exits.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: After the call to battle_findNearestFlaggedPanelAhead, r0 and r1 are reloaded from the saved
     match, so they are the matched panel and not the callee's result. The no-match path returns 0xFF in
     r0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/drill_arm_and_snakes.c
 open_questions:
 - What the masked panel flags mean, and how the caller uses the result and the registers left by battle_findNearestFlaggedPanelAhead.
 sources:

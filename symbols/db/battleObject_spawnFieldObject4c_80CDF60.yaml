@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: git log -1 --format=%h -S'Next sub_80CDF60(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -19,18 +19,18 @@ evidence:
     damage word into the new object, sets header flag 0x10, then calls setFieldBattleObject_800F614 to
     insert the object into the battle states list.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_80E3470, and the callee setFieldBattleObject_800F614 is documented
     as inserting battle objects into the battle states list by alliance, which matches the registration
     step.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CDF60|battleObject_spawnFieldObject4c_80CDF60'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/bombs_and_mines.c
 open_questions:
 - The meaning of object type 0x4C itself and what the caller sub_80E3470 spawns this object for are not
   shown in the context.

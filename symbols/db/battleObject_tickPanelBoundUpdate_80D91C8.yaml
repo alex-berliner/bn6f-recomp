@@ -28,7 +28,7 @@ evidence:
     to the object's state field and return. The object is removed later by the state dispatcher, so "ends"
     is accurate.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/killer_eye_beam.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D91C8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,26 +37,26 @@ evidence:
     The mask is 0x4000000 for alliance 0 and 0x8000000 otherwise. A match sets the byte at offset 0x66
     to 1, which the C writes as SpriteData.AttributeFlags = 1.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/killer_eye_beam.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battle_isTimeStop is checked after the panel test. When it is not set, the code indexes the
     handler table with CurAction and calls the entry. The only table entry shown is object_releaseAfterPanelExit+1,
     which matches the callee list.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/killer_eye_beam.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller t3_0x9f_80D9154 runs this function as its state 1 handler, which fits a per-frame
     update.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/killer_eye_beam.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The summary calls the special panel a "flagged" panel. The code only shows a per-alliance panel
     flag, so the meaning is about right without the word special.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/killer_eye_beam.c
 open_questions:
 - The meaning of the byte written at offset 0x66 and the exact panel flag bits are not named in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

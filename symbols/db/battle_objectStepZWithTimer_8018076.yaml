@@ -29,13 +29,13 @@ evidence:
     sub #1, strb, bne to the exit. On zero it stores 0x40<<16 to Z and 8 to PreventAnim. battle_runAnimHandler
     refers to this routine and is described as selecting a handler by the PreventAnim index.'
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly stores Z + ZVelocity, then decrements the timer byte. Only on zero does it write
     0x400000 to Z and 8 to PreventAnim.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8018076' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: battle_runAnimHandler selects handlers by PreventAnim, so writing 8 likely switches the handler.
     The context does not show which handler 8 selects.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/player_states.c
 open_questions:
 - The context does not show which effect or animation uses this, or which handler PreventAnim value 8
   selects.

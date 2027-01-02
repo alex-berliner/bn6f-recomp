@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80F7FA2(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
@@ -19,7 +19,7 @@ evidence:
   detail: ai_attackDispatchStep_80F7EA6 is the attack step dispatcher that selects this routine from its
     jump table, which fits a step handler.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7FA2|aiAttack_startOrTickAttackTimer_80F7FA2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,13 +28,13 @@ evidence:
   detail: When AttackElement is zero it sets the element to 4 and StepTimer to 0x14 and returns. Otherwise
     it decrements StepTimer and, when it reaches zero or below, stores 0x10 into HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The assembly loads AttackElement and branches on zero. On zero it stores 4 to the element byte
     and 0x14 to StepTimer, then returns. The C does the same with AI_STEP_INITIALIZED and AI_ATTACK_STEP_TIMER_TIMEOUT.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7FA2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,14 +43,14 @@ evidence:
     Otherwise it stores 0x10 at HitElement. The C matches, including the note that the store goes to attack_vars
     + HitElement and not the struct base.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller ai_attackDispatchStep_80F7EA6 is confirmed and dispatches attack steps, which fits
     this function being one step handler.
   refs:
-  - cport/src/game/asm31_80EBE00.c
-readable_c: cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
+readable_c: cport/src/game/battle/enemies/spoutman_ai.c
 open_questions:
 - The callees are not listed, and the meaning of the 0x10 hit element value and the 0x14 timer length
   is not established.

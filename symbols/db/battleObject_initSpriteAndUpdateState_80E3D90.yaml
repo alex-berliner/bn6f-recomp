@@ -31,7 +31,7 @@ evidence:
   detail: The assembly indexes byte_80E3D44 by Param1 shifted left by 2, then reads record bytes 0 and 1 as sprite_load
     arguments, byte 2 as the animation (stored to CurAnim and CurAnimCopy), and byte 3 plus Param3 as the palette.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3D90' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
     halfword store, stores CUR_STATE_UPDATE and calls battle_objectRunState, matching the summary's HP clear and
     update-state switch.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller t4_0x31_80E3D68 is a per-frame updater that runs the object's state handler, which fits this
     function being the setup step that hands off to the update state.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

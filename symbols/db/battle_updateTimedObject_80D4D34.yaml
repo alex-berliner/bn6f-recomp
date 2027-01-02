@@ -25,13 +25,13 @@ evidence:
     and battle_objectTimerCountdown. ldr r0, =off_80D4D60; bl battleObject_tickStateAndDispatchAction_801B4D4;
     bl object_updateSprite; bl object_presentCollisionData. The table has 10 handlers.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly ORs 2 into oObjectHeader_Flags, then calls the palette clear, hit-reaction and
     timer countdown routines in that order.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4D34' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: It passes off_80D4D60 to battleObject_tickStateAndDispatchAction_801B4D4, then calls object_updateSprite
     and object_presentCollisionData.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 open_questions:
 - The context does not show what header flag 0x2 means, or which object this is beyond the reference from
   t3_0x7d_80D4C84.

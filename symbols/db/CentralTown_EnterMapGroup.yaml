@@ -12,23 +12,23 @@ evidence:
     decompression, chatbox text archive decompression, and map object spawning. It finishes by storing a per-map
     pointer into the game state at oGameState_Unk_64.'
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The comments beside each call say that disabling it breaks the map. Examples are glitchy background tiles,
     missing collision in Lan's Room, red box backgrounds, lag, and missing objects like RoboDog. This fits a routine
     that loads a map on entry.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is copyTilemapLayerRowsToWindow_8030892, marked as a referrer rather than a direct
     caller, so it gives only weak support. It does not show when the function runs on entry.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CentralTown_EnterMapGroup' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/CentralTown/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_real_world.c
 open_questions:
 - The listed caller is only a referrer, so the exact trigger (map change, load, or Jack Out) is not confirmed. The
   exact meaning of the per-map pointer stored at oGameState_Unk_64 is also unknown.

@@ -11,22 +11,22 @@ evidence:
     list is passed to LoadGFXAnims. The tables are 0xFFFFFFFF-terminated lists of animation scripts, which matches
     the wrapper comment.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function does nothing else. It is a thin per-map dispatcher onto the generic LoadGFXAnims, which loads
     every script from a terminated array.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The listed caller is copyTilemapLayerRowsToWindow_8030892, marked as a referrer. This gives only weak
     support for when the animations start.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CentralTown_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/CentralTown/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_real_world.c
 open_questions:
 - It is not confirmed which map each table entry covers. The table has five slots for Central Town's maps, and the
   empty entries are not mapped to specific rooms. The effect of each animation script is not known.

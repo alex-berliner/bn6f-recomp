@@ -32,13 +32,13 @@ evidence:
     no match, the next index is (r5[5]+1)&7. If it equals r5[3] the function returns 1 without storing
     it; otherwise it is stored in r5[5] and the loop repeats.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: Either compare of byte +1 or byte +0xD against the reference byte plus 1 branches to the return
     of 0.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F460' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -46,13 +46,13 @@ evidence:
   detail: Otherwise the index steps mod 8. It returns 1 if the new index equals r5[3], without storing
     it. Else it stores it in r5[5] and loops.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The header comment in the readable C says it skips matching slots and stops on a differing one.
     That is the reverse of the assembly and of the C body, so the comment should be fixed.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 open_questions:
 - The context does not show what bytes +1 and +0xD of an entry hold, or what the two tables are for.
 sources:

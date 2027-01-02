@@ -33,7 +33,7 @@ evidence:
     are called, and CurAnim and StepTimer are set to 4. If object_canMove gives zero or the callback returns
     r0 = 0, loc_80FB474 stores AttackDuration = 0x50 and halfword 0x14 at HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: A zero AttackElement byte is set to 4. A zero result from object_canMove or from the callback
@@ -43,13 +43,13 @@ evidence:
     and, when the result is not greater than zero, stores halfword 4 to HitElement, which the dispatcher
     sub_80FB3F8 uses to pick the handler.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: AttackElement is the first-run flag (set to 4). A blocked object_canMove or a zero from PanelChooseCallback
     branches to the path that writes AttackDuration 0x50 and 0x14 to HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB424' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -58,13 +58,13 @@ evidence:
     and object_setFlag1 (cannot slide) are called, and CurAnim and StepTimer are set to 4. The callback
     gets TargetObjectPtr and a pair from byte_80FB484 picked by Alliance.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller sub_80FB3F8 dispatches through off_80FB40C by the offset in HitElement, so the writes
     of 4 and 0x14 select later steps.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/dustman_ai.c
 open_questions:
 - The context does not show what the per-Alliance values mean to the callback, or what the steps at 4
   and 0x14 do.

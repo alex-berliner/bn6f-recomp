@@ -24,19 +24,19 @@ evidence:
   detail: The assembly loads r0 = 0, r1 = 0x1f and r2 = 1, then calls SetCurPETNaviStatsByte, which matches the
     entry's claim of setting one flag byte to 1.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_BugStop' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-11'
   detail: SetCurPETNaviStatsByte is confirmed to write into the record of the navi selected in the PET.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: applyNavicustPrograms_813C684 is the confirmed caller that runs this handler for each active program.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

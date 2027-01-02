@@ -15,14 +15,14 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80FE130(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_aiDispatchAttackPhase_80FE0D4 dispatches the AI attack phases, and this function is one of them.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE130|aiAttack_glideToChosenPanel_80FE130' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -32,7 +32,7 @@ evidence:
     with object_reservePanel, converts the panel to a pixel offset, sets the velocity and StepTimer, calls battle_aiAttack_stepGlide_80FE1B4,
     sets the cannot-slide flag, and writes HitElement 8. On failure it writes HitElement 0xC.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -62,7 +62,7 @@ evidence:
     then: (signed(after(BattleObject(r5).YVelocity), 32) > 0) == (after(BattleObject(r5).FuturePanelY) > BattleObject(r5).PanelY)
       and (signed(after(BattleObject(r5).YVelocity), 32) < 0) == (after(BattleObject(r5).FuturePanelY) < BattleObject(r5).PanelY)
     round: 1
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/diveman_ai.c
 open_questions:
 - The panel-choice callback and the contents of the byte table at byte_80FE190 are not described in the context,
   so the exact selection rule is unknown.

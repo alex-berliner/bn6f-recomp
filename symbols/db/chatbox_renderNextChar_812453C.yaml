@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_812453C
 - method: difftest
@@ -61,13 +61,13 @@ evidence:
     code from the text table using the index at +0x14 and calls renderTextGfx_8045F8C with the glyph buffer
     and VRAM address 0x6007000.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Ends by calling sub_8124588, the background refresh routine, and the existing interface line
     already gives the name chatbox_renderNextChar_812453C.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812453C|chatbox_renderNextChar_812453C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
@@ -88,7 +88,7 @@ changes:
   what: rename sub_812453C -> chatbox_renderNextChar_812453C
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/sub_chip_menu.c
 coverage:
 - battles1
 - fuzz

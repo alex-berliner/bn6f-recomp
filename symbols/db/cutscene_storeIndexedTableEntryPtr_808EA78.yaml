@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/dat24.c, installed by recomp f8202096; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat24.c
+  - cport/src/game/overworld/story_area_rules.c
   reproduce: git log -1 --format=%h -S'Next sub_808EA78(' -- cport/src/game
   result: f8202096
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: The function sets r0 to 0x15, calls getIndexed20ByteTableEntry_80355DE, and stores r0 at [r5
     plus 0x34]. It then clears r0 and returns.
   refs:
-  - cport/src/game/dat24.c
+  - cport/src/game/overworld/story_area_rules.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee returns a pointer into a fixed 20-byte table. The caller is a cutscene script routine,
     which fits a cutscene object caching a table entry pointer.
   refs:
-  - cport/src/game/dat24.c
+  - cport/src/game/overworld/story_area_rules.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808EA78|cutscene_storeIndexedTableEntryPtr_808EA78'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat24.s'
@@ -33,7 +33,7 @@ evidence:
   detail: 'The assembly sets r0 = 0x15, calls getIndexed20ByteTableEntry_80355DE, and then runs str r0,
     [r5, #0x34]. The object pointer in r5 receives the lookup result at offset 0x34.'
   refs:
-  - cport/src/game/dat24.c
+  - cport/src/game/overworld/story_area_rules.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808EA78' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat24.s'
 - method: caller-analysis
@@ -41,20 +41,20 @@ evidence:
   detail: The callee is confirmed as returning a pointer to entry index of a fixed 20-byte-per-entry table,
     which matches the lookup and the stored pointer.
   refs:
-  - cport/src/game/dat24.c
+  - cport/src/game/overworld/story_area_rules.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The function returns with r0 = 0 and pops pc. The return value is not used in any way that changes
     the stored pointer.
   refs:
-  - cport/src/game/dat24.c
+  - cport/src/game/overworld/story_area_rules.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller cutscenescript_808EA33 is a probable cutscene script. That supports the cutscene
     prefix in the proposed name, but only as a probable link.
   refs:
-  - cport/src/game/dat24.c
-readable_c: cport/src/game/dat24.c
+  - cport/src/game/overworld/story_area_rules.c
+readable_c: cport/src/game/overworld/story_area_rules.c
 open_questions:
 - The meaning of table entry 0x15 and the exact role of the object at r5 are not shown in the context.
 sources:

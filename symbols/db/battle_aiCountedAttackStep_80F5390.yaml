@@ -29,13 +29,13 @@ evidence:
     CurAnim, calls object_setCounterTime(6) and copies AttackDuration to StepTimer. loc_80F53AC does `sub
     r0, #1; strh; bgt`, then increments AttackStepIndex, does `cmp r0, #3` and stores 8 or 0x10 to HitElement.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'A zero AttackElement byte takes the setup path: it stores 4, sets CurAnim to 0xC, calls object_setCounterTime
     with 6 and copies AttackDuration to StepTimer.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5390' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,13 +43,13 @@ evidence:
   detail: Otherwise StepTimer is decremented. At 0 or less, AttackStepIndex is incremented and compared
     with 3 to choose 8 or 0x10 for the HitElement halfword.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: ai_dispatchHitElementEffect refers to this function and dispatches on the HitElement field.
     This suggests the written values select what runs next, but the context does not show the table.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/slashman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

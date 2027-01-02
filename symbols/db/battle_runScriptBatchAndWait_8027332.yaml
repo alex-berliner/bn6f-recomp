@@ -28,7 +28,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c sub_8027332
 - method: difftest
   date: '2026-10-11'
@@ -62,13 +62,13 @@ evidence:
     for each entry. It then decrements a wait counter at offset 0x44, and when the count is 0x44 or less it reads
     the joypad to allow A or B to end the wait early. When done it saves the script position and sets state 4.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_802728C calls it as the state 0x0C handler, and sub_80273A4 also dispatches to it, so it is one step
     of the game's scripted sequences.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027332|battle_runScriptBatchAndWait_8027332' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -93,7 +93,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen.c
 coverage:
 - battlesweep
 - menus2
@@ -131,9 +131,9 @@ signature:
   - 'contract (lifter, refined): may read r4 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r4 r5'
   - 'r4: captures: 40 calls, rom byte_8027C08+0x2, byte_8027C08+0x8, byte_8027C08+0xe'
-  - 'r4: readable: run_batch_and_wait(u32 script_pos) in cport/src/game/asm03_0.c'
+  - 'r4: readable: run_batch_and_wait(u32 script_pos) in cport/src/game/battle/custom_screen.c'
   - 'r5: captures: 40 calls, struct eS20364C0'
-  - 'r5: readable: run_batch_and_wait(u32 owner) in cport/src/game/asm03_0.c'
+  - 'r5: readable: run_batch_and_wait(u32 owner) in cport/src/game/battle/custom_screen.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

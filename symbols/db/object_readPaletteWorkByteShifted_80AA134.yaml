@@ -15,7 +15,7 @@ evidence:
   detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: git log -1 --format=%h -S'Next sub_80AA134(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
@@ -23,13 +23,13 @@ evidence:
   detail: The function loads the base of paletteCopyWorkBuffer, reads a signed byte at base plus r0, and shifts
     the result left by 16 bits before returning it.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_stepApproachTarget uses the return value as the target for a 32-bit counter, and object_initSprite
     also calls this function. The result is therefore used as a fixed-point value by object code.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA134|object_readPaletteWorkByteShifted_80AA134'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
@@ -38,7 +38,7 @@ evidence:
   detail: The assembly loads the buffer address, does a signed byte load (ldrsb) at buffer plus offset, then shifts
     left by 0x10. The readable C does the same thing.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA134' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: object_stepApproachTarget uses the return value as the target for its eased counter, which fits a helper
     that returns a shifted value for use as a 32-bit target.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_explosions.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -64,7 +64,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_explosions.c
 open_questions:
 - The meaning of the palette work buffer entries and of the offset values the callers pass is not shown in the context.
 sources:

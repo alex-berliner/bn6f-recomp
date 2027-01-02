@@ -26,13 +26,13 @@ evidence:
     and 10 and ORed with red. mov r8,r5 at entry, then mov r5,r8 and sub r0,r5,r0 give the result. The
     referrer is palette_fadeTowardWhiteOrBlack.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/palette_transforms.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The shift pairs extract bits 0..4, 5..9 and 10..14. Each channel is shifted left 12, multiplied
     by its factor and shifted right 16, which is a net divide by 16.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/palette_transforms.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005FFA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The results are repacked at shifts 0, 5 and 10 and subtracted from r5, which is restored from
     r8. The only referrer is the confirmed fade toward white or black effect.
   refs:
-  - cport/src/game/asm38.c
+  - cport/src/game/engine/palette_transforms.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

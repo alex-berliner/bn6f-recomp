@@ -30,7 +30,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
     10 more bn6f files)' --file leaves_farm_1.c sub_81278D8
 - method: difftest
@@ -64,13 +64,13 @@ evidence:
   detail: The routine sign-extends the byte at struct+0xD, multiplies it by 8, and adds the base pointer at struct+0x40,
     returning the element address in r0.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The caller battle_petNaviDisplayUpdate_8126CC0 positions the selected entry sprites each frame, which
     suggests the index byte is the current selection.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81278D8|battle_petNaviDisplayGetEntryAddr_81278D8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
@@ -79,7 +79,7 @@ evidence:
   detail: The assembly does ldrsb r0,[r5,#0xd] (signed index), shifts it left by 3 (times 8), loads the base pointer
     with ldr r1,[r5,#0x40], and adds them. The result in r0 is base + index*8, which matches the summary.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81278D8' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -88,13 +88,13 @@ evidence:
     stored at +0x40 and does not add the struct address. The code itself is correct, so only the comment should
     change.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The single probable caller, battle_petNaviDisplayUpdate_8126CC0, is a per-frame PET navi-display update
     that positions entries, which fits an entry-address lookup helper.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -153,7 +153,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf0c22b
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/megaman_status_menu.c
 coverage:
 - story2
 open_questions:

@@ -25,13 +25,13 @@ evidence:
     and r6 are saved and restored around the first bl sub_80DA5D2. sub_80DA5D2 is described as spawning
     a type 3 object of index 0xA7 at the panel given in r0 and r1, with element from r2.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The front direction is multiplied by 2 and added to PanelX, and PanelY is used unchanged. r2
     is the InitFlag byte and r6 is the Damage word.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81050F2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: r0 to r2 and r6 are saved across the first call to sub_80DA5D2, and only r4 and r3 are set again
     before the second call (r4 = 0x7801).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
 open_questions:
 - What the two objects are and what the low byte of r4 (0 or 1) changes are not shown. The C file marks
   this function as Gregar-only dead code on Falzar.

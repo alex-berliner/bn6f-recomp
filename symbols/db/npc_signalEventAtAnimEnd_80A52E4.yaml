@@ -29,7 +29,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-115919);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 26' --file inbox_farm_old_26.c
     sub_80A52E4
 - method: difftest
@@ -63,7 +63,7 @@ evidence:
   detail: The caller npc_stateDispatchStep_80A51C4 is a per-object state dispatcher, so this sprite step belongs
     to the NPC subsystem.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A52E4|npc_signalEventAtAnimEnd_80A52E4' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -72,7 +72,7 @@ evidence:
   detail: The function reads the frame flags with sprite_getFrameParameters. If bit 0x80 is set, it calls SetEventFlag
     with the id at [r7+2] and writes 0x10 to [r5+8]. It always ends by calling sprite_update.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm29.c
@@ -94,7 +94,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_scenery.c
 coverage:
 - story5
 - story6

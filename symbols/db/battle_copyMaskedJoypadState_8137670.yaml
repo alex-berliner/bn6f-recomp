@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm36.c, installed by recomp ed49c5496; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
   reproduce: git log -1 --format=%h -S'Next sub_8137670(' -- cport/src/game
   result: ed49c5496
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     at offsets 8, 0xC and 0xA with the mask r0, then stores them to the joypad block at offsets 0, 4 and
     2.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its callers are NaviCust menu and dialog handlers plus sub_813726C, the Beast SP check. Each
     one uses it to feed masked button input into the dialog or placement logic.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137670|battle_copyMaskedJoypadState_8137670'
     bn6f | grep -v '// symdb:'
   result: '29 lines in 1 files: bn6f/asm/asm36.s'
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/navicust_dialogs.c
 open_questions:
 - The meaning of the three input words and of the button mask at each call site is not in the context.
 sources:

@@ -24,7 +24,7 @@ evidence:
   date: '2026-12-25'
   detail: 'The assembly is only push {r4-r7,lr}, mov r7, #0x14 and b loc_8142BFE.'
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142BF4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s'
 - method: caller-analysis
@@ -32,7 +32,7 @@ evidence:
   detail: sub_80899D8 calls it after a fade and lockout check. The context does not show what loc_8142BFE
     does with the 20, so it cannot be called a frame count or wait timer.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 open_questions:
 - The body of loc_8142BFE is not shown, so what the value 20 in r7 controls is unknown.
 sources:

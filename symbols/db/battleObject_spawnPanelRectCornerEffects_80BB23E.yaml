@@ -17,7 +17,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: git log -1 --format=%h -S'Next sub_80BB23E(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -26,19 +26,19 @@ evidence:
     them to screen coordinates, and calls the effect spawner four times. The steps go forward by a fixed X spread
     times the direction, sideways by a fixed Y spread, then back, which traces the corners of a rectangle.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: The spawner is called with effect type 0x48, and the spread constants are 0x280000 in X and 0x180000 in
     Y, both in 16.16 fixed point.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its callers sub_80BB048 and ho_80BB170 are both battle object handlers that call it with the object in
     r5, so it is a small visual helper used during an object's action.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB23E|battleObject_spawnPanelRectCornerEffects_80BB23E'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -76,7 +76,7 @@ evidence:
     then: calls(object_getFrontDirection) == 1 and calls(object_getCoordinatesForPanels) == 1 and calls(spawn_t1_0x0_EffectObject)
       == 4
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/burning_square_and_magnum.c
 open_questions:
 - Which attack this rectangle belongs to is not visible from this function alone.
 sources:

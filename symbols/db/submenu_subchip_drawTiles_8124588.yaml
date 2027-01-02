@@ -29,7 +29,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_8124588
 - method: difftest
@@ -63,17 +63,17 @@ evidence:
   detail: Reads the mode byte at +0xE. If it is zero, it calls call_sub_3005EBA with tile block 2 and region 0xB
     by 6. If it is nonzero, it calls CopyBackgroundTiles with the table submenuSubchipTileIds.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The tile table is named submenuSubchipTileIds, which ties the routine to the submenu sub-chip.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8124588 and its callers and callees in bn6f.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8124588|submenu_subchip_drawTiles_8124588' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -98,7 +98,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/sub_chip_menu.c
 coverage:
 - battles1
 - fuzz

@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: git log -1 --format=%h -S'Next sub_8134ADC(' -- cport/src/game
   result: afdc958c5
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: folderEdit_AConfirmPress_8134A3C calls it on a fresh A press in the folder editor, and the menu-select
     sound is played inside it, so it handles the confirmed chip action.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134ADC|folder_moveSelectedChip_8134ADC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -28,8 +28,8 @@ evidence:
     and shows folder_chipMoveError on rejection. On success it swaps or advances the slot buffers and
     clears the old chip ID.
   refs:
-  - cport/src/game/asm36.c
-readable_c: cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_chips.c
+readable_c: cport/src/game/menu/folder_edit_chips.c
 open_questions:
 - The exact rule for swapping versus advancing the two slot buffers is not fully traced.
 sources:

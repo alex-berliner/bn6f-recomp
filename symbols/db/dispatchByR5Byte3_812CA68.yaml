@@ -32,13 +32,13 @@ evidence:
     scaled before it is used as the offset. off_812CA7C holds .word sub_812CA84+1 and .word sub_812CB74+1. The routine
     does push {r4-r7,lr} and pop {r4-r7,pc} around the call.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads the byte at r5+3, reads the word at off_812CA7C plus that offset and calls it with
     mov lr, pc and bx r0. The C does the same.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CA68' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: The table holds sub_812CA84 and sub_812CB74. sub_812CA84 writes 4 to r5+3, which selects the second entry
     on a later dispatch.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 open_questions:
 - The context does not show what the object at r5 is or what the byte at +3 stands for.
 sources:

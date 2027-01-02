@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261011-011541);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/chip_use_decision.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 64' --file inbox_farm_64.c
     battle_updateNaviAIJoypad_8012DFC
 - method: difftest
@@ -79,7 +79,7 @@ changes:
   what: rename sub_8012DFC -> battle_updateNaviAIJoypad_8012DFC
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/chip_use_decision.c
 coverage:
 - battle
 - battles1

@@ -18,7 +18,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (5 attempt(s), run convert-20261011-001226);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 48' --file inbox_farm_48.c runBattleDialog_8026EC8
 - method: difftest
   date: '2026-10-11'
@@ -63,7 +63,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen.c
 coverage:
 - chips
 - fuzz
@@ -102,9 +102,9 @@ signature:
   - 'contract (lifter, refined): may read r4 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r4 r5'
   - 'r4: captures: 1 calls, int 0x0'
-  - 'r4: readable: run_battle_dialog(u32 base_r4) in cport/src/game/asm03_0.c'
+  - 'r4: readable: run_battle_dialog(u32 base_r4) in cport/src/game/battle/custom_screen.c'
   - 'r5: captures: 1 calls, struct eS20364C0'
-  - 'r5: readable: run_battle_dialog(u32 state_ptr) in cport/src/game/asm03_0.c'
+  - 'r5: readable: run_battle_dialog(u32 state_ptr) in cport/src/game/battle/custom_screen.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

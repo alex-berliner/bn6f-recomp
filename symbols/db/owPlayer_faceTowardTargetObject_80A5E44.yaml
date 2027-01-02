@@ -48,7 +48,7 @@ evidence:
   detail: Its caller battle_aiBeastSPageStep_80A5C9C is a Beast SP text-page step, which fits the player turning
     toward an object during a scripted page.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5E44|owPlayer_faceTowardTargetObject_80A5E44'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -58,7 +58,7 @@ evidence:
     and +0x10, and reduces the vector to an octant. It returns early on octant 0. Otherwise it sets the animation
     and calls SetOWPlayerFacingDirection through the octant-indexed tables.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

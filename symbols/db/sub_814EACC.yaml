@@ -35,13 +35,13 @@ evidence:
   detail: ldr r3, [r2,#0x34] is compared with 0x68736D53, and bne skips all three stores. lsl and lsr by 0x10 cut
     r1 to 16 bits before strh to +0x26 and +0x24. Then 0x101 is stored with strh to +0x28.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldr r3, [r2,#0x34] is compared with 0x68736D53, and bne skips all three stores. lsl and lsr by 0x10 cut
     r1 to 16 bits, then strh r1 goes to +0x26 and +0x24, and strh of 0x101 goes to +0x28.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

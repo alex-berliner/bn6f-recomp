@@ -36,13 +36,13 @@ evidence:
     reloaded on each pass, and the function itself does not advance it. The table holds ow_scriptOpSpawnNpcGroup,
     object_setStateAndWaitFrames and sub_81386E4.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Each pass loads r3 from [r5,#0x1c], reads the byte there, loads a handler from off_8138618 at that byte
     offset and calls it. It loops while r0 is 0.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138600' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -50,7 +50,7 @@ evidence:
   detail: The table holds ow_scriptOpSpawnNpcGroup, object_setStateAndWaitFrames and sub_81386E4. The last one only
     returns 1, which ends the loop.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

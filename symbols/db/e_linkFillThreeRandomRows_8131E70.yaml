@@ -25,19 +25,19 @@ evidence:
   detail: It calls ZeroFillByWord on unk_20251A0 with size 0x3C, then draws one GetRNGSecondary value
     and uses its low four bits (shifted by 2) as the starting word offset into dword_202522C.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: assembly-reading
   date: '2026-12-20'
   detail: A loop runs three times. Each pass takes a row pointer from the table, wrapping at 0x40, and
     copies 0x14 bytes of halfwords into unk_20251A0 with ldrh and strh.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-20'
   detail: Its only listed caller is sub_8131C2C, which calls it last after building and shuffling the
     table, so the row copy is the final step of that shuffle setup.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131E70|e_linkFillThreeRandomRows_8131E70'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'

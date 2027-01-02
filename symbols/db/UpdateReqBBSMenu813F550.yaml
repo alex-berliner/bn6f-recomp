@@ -20,7 +20,7 @@ evidence:
   detail: reqBBS_subsystemCotnrol calls this through jump table index 1, the update slot, so it runs every
     frame while the menu is open.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'UpdateReqBBSMenu813F550' bn6f | grep -v '//
     symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
@@ -30,13 +30,13 @@ evidence:
     while it is above zero, and copies the timer's shifted value to offset 4. It also copies the halfwords
     at menu+0x20 and menu+0x24 to menu+0x22 and menu+0x26.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Unless the fade check branch is taken, it calls reqBBS_8140358 with argument 0. It then always
     calls reqBBS_813F8F0 and reqBBS_animateCursor, and returns the r10 and r11 values from the last sub-update.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
@@ -75,7 +75,7 @@ evidence:
   - when: '1'
     then: out(r0) == 0
     round: 3
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - The C comment says the menu logic runs unless a screen fade is running, but the branch sense depends
   on the zero flag returned by IsScreenFadeActive, which is not fully clear. It is not certain whether

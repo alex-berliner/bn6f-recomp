@@ -26,12 +26,12 @@ evidence:
   detail: The whole body is `push {lr}; pop {pc}`. The only referrer is the data block off_812FD5C, which
     is read by t4SubTypeDispatchTablePtr_812FD58.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The whole body is push {lr} and pop {pc}, and the readable C does nothing but return.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812FE0C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The only referrer is the data block off_812FD5C, which fits use as a dispatch table entry. The
     context does not show the table contents.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 open_questions:
 - The context does not show which table index selects this empty entry.
 sources:

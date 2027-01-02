@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261011-003552);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 55' --file inbox_farm_55.c sprite_setCoordsIfExists_811B46C
 - method: difftest
   date: '2026-10-11'
@@ -72,7 +72,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/link_session_sprites.c
 coverage:
 - menus3
 - story2
@@ -109,11 +109,11 @@ signature:
   - 'contract (lifter, refined): may read r0 r1 r2; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1 r2'
   - 'r0: captures: 40 calls, int 0x38'
-  - 'r0: readable: set_sprite_coords_if_found(u32 x) in cport/src/game/asm32_8119438.c'
+  - 'r0: readable: set_sprite_coords_if_found(u32 x) in cport/src/game/menu/link_session_sprites.c'
   - 'r1: captures: 40 calls, int 0x50'
-  - 'r1: readable: set_sprite_coords_if_found(u32 y) in cport/src/game/asm32_8119438.c'
+  - 'r1: readable: set_sprite_coords_if_found(u32 y) in cport/src/game/menu/link_session_sprites.c'
   - 'r2: captures: 40 calls, int 0x1'
-  - 'r2: readable: set_sprite_coords_if_found(u32 sprite_id) in cport/src/game/asm32_8119438.c'
+  - 'r2: readable: set_sprite_coords_if_found(u32 sprite_id) in cport/src/game/menu/link_session_sprites.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

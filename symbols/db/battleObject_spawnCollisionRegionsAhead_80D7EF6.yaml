@@ -26,7 +26,7 @@ evidence:
   detail: The loop runs three times (r6 starts at 3 and is decremented to zero). Each step adds the facing
     direction returned by object_getFrontDirection (kept in r4) to the panel X value stored on the stack.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/mag_coil_and_movers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7EF6' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,19 +34,19 @@ evidence:
   detail: The target mask is 0x4000000 when the Alliance byte is 0 and 0x8000000 otherwise. It is tested
     against the flags returned by object_getPanelParameters for the current panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/mag_coil_and_movers.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: When the test passes, object_spawnCollisionRegion is called with r4 set to 0x3205FF01 and the
     attacking object in r5. The readable C attack_panel_row matches this flow.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/mag_coil_and_movers.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only caller in the context is battle_armAttachmentSpawnFlankEffects, and the three callees
     it uses are confirmed or probable, which fits the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/mag_coil_and_movers.c
 open_questions:
 - The caller description says the effects go above and below the object's panel, but this loop steps the
   first coordinate, so the axis or the description may be off. The meaning of the panel flag bits is not

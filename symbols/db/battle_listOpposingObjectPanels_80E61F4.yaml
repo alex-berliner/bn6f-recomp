@@ -24,13 +24,13 @@ evidence:
     PanelY<<4 for each non-null object in the BattleState list chosen by r0. The caller battle_panelMarkerEffect
     draws a marker on each listed panel.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads Alliance into r0, XORs it with 1, sets r7 to r5+0x60 and calls sub_801632C.
     It does nothing else apart from saving and restoring registers.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E61F4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: sub_801632C is described as writing packed panel positions for the objects in the list chosen
     by r0. The caller battle_panelMarkerEffect draws a marker on each panel in a list.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 open_questions:
 - The callee's description is cut off, so the exact output layout at r7 and the meaning of the r0 result
   are not shown.

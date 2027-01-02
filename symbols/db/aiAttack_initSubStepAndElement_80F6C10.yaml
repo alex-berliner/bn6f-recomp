@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp b8accc902; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80F6C10(' -- cport/src/game
   result: b8accc902
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: The function stores 0 to SubStepIndex and stores 4 to HitElement (as a halfword, which also
     clears AttackElement), then returns the value 4 in r0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller aiAttack_dispatchPhaseHandler_80F6BEA chooses a phase handler from the current hit
     element, so this function appears to set up the element and step state that the dispatch reads.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6C10|aiAttack_initSubStepAndElement_80F6C10'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/chargeman_ai.c
 open_questions:
 - The exact meaning of element 4 in game terms is not given in this context.
 sources:

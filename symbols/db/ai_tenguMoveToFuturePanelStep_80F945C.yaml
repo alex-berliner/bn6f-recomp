@@ -35,13 +35,13 @@ evidence:
     object_setFlag1 with the CURRENTLY_MOVING_1 bit, and stores 3 to StepTimer. loc_80F9494 decrements
     StepTimer and does `strh #8` to HitElement when the result is not positive. The referrer is ai_tenguDispatchAttack.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first run copies FuturePanelX and Y into PanelX and Y, then calls the reservation release,
     coordinate, collision and flag functions in that order and stores StepTimer 3.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F945C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
   detail: Later runs decrement StepTimer and write 8 to HitElement once it is no longer positive. The
     TenguMan link comes from the referrer ai_tenguDispatchAttack, which has probable status.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

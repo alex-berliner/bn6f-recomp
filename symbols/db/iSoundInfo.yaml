@@ -11,7 +11,7 @@ evidence:
   date: '2026-10-08'
   detail: Established while writing and verifying the readable code that uses it (lockstep-identical).
   refs:
-  - cport/src/game/m4a_init.c
+  - cport/src/game/engine/m4a_init.c
 related:
 - m4a_2_814F00C
 open_questions: []

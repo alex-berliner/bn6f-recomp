@@ -38,13 +38,13 @@ evidence:
     The function never reads or decrements Timer. The callee's description says it increments object+0x60 for each
     matching panel ahead.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly branches past the count, the Timer store and the phase store when PhaseInitialized is nonzero.
     The Timer is only set here, not counted down or tested.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E64C4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -52,7 +52,7 @@ evidence:
   detail: ExtraVars (+0x60) is then loaded. Only when it is zero are CurAction and the CurPhase halfword written.
     object_countValidPanelsAhead increments that word for each matching panel.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

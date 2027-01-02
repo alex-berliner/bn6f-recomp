@@ -31,7 +31,7 @@ evidence:
     or null check. bl save_writeInfoTextBlock_803F9E4 follows the handler call. The table has zero words at index
     0 and at indices 6 to 8. The one referrer listed is battle_dispatchSubStateStep_80399CE.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 open_questions:
 - What the object in r5 and the byte at +0x14 stand for. The C types r5 as Chatbox, while the referrer is named
   as a battle dispatcher.

@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80C791E(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
@@ -19,13 +19,13 @@ evidence:
   detail: The function loops three times over pointer slots at offset 0x64 of the object in r5, skips
     null pointers, and stores the byte value 5 at offset 0x0B of each linked object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its caller object_panelRepeatActionTick is a per-frame tick that acts on a parent object's action
     state, which suggests the linked objects are being moved to a new state together with the parent.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C791E|battleObject_setLinkedObjectsState_80C791E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -35,7 +35,7 @@ evidence:
     4 times the index, skips it if it is zero, and otherwise stores 5 at offset 0x0B of that object. This
     matches the C exactly.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C791E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,8 +43,8 @@ evidence:
   detail: The C wrapper returns the loop variable, which the assembly leaves in r3 at 3 after the loop.
     The summary's up-to-three-objects wording is correct.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
-readable_c: cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
+readable_c: cport/src/game/battle/objects/elecman_attacks.c
 open_questions:
 - The game meaning of state value 5 and of the linked objects is not visible in this context.
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2027-01-02): Only

@@ -27,13 +27,13 @@ evidence:
   detail: 'When r7+1 is 0: it sets r7+1 to 1 and stores 3 to r5+0x10. It calls sprite_getFrameParameters
     and does tst with 0x80. If the bit is clear it returns, else it stores 0 to r5+0x10 and calls object_exitAttackState.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/honey_bomber_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Byte r7+1 guards the single write of 3 to r5+0x10. Every call then tests bit 0x80 of the sprite_getFrameParameters
     result and returns if it is clear.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/honey_bomber_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8112D60' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -41,13 +41,13 @@ evidence:
   detail: When the bit is set, the code clears r5+0x10 and calls object_exitAttackState, which is described
     as ending the current attack and setting the animation to 0.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/honey_bomber_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: sub_8112C80 refers to it as part of its step table. The C comment marks the function as unreachable
     dead code.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/honey_bomber_ai.c
 open_questions:
 - Which animation number 3 is for this object is not shown.
 sources:

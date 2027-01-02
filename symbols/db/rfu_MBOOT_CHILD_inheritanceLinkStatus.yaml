@@ -42,13 +42,13 @@ evidence:
     at byte_30000FA. SWI_CpuSet gets r0 = 0x03000000, r1 = the word at dword_2010CC0 and r2 = 0x5a, which is a 16-bit
     copy of 90 units. Then 0x80 is ORed into the byte at the pointer in dword_2010CC4 and r0 is set to 0.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_requests.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The loop at loc_81495DC compares bytes until the ROM byte is zero. The loop at loc_81495F4 adds 90 halfwords
     from 0x03000000, and the result is compared with byte_30000FA.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_requests.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_MBOOT_CHILD_inheritanceLinkStatus' bn6f | grep -v
     '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
@@ -57,13 +57,13 @@ evidence:
   detail: On a match it calls SWI_CpuSet with source 0x03000000, the destination loaded from dword_2010CC0 and mode
     0x5A. It then ORs 0x80 into the byte at *dword_2010CC4.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_requests.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly leaves 0 or 1 in r0 and returns with pop {r1}. The readable C comment says no result is returned
     and drops this value. No callers are known to show whether it is used.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_requests.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

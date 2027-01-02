@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-115919);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 26' --file inbox_farm_old_26.c
     sub_802899C
 - method: difftest
@@ -61,7 +61,7 @@ evidence:
     and battle_customScreenChipUseAnimStep, which all run per frame and queue graphics. This matches a
     per-frame graphics streaming step.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802899C|battleStreamingGfxTransfer_802899C'
     bn6f | grep -v '// symdb:'
   result: '10 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -71,7 +71,7 @@ evidence:
     field at +0x40, uploads a 0x200-byte block to VRAM 0x6016CC0 when the low three bits are zero (bit
     3 picks the source half), and always calls fifo_pushRecord16_8009FF8.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_0.c
@@ -89,7 +89,7 @@ changes:
   what: rename sub_802899C -> battleStreamingGfxTransfer_802899C
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen_selection.c
 coverage:
 - battle
 - battles1

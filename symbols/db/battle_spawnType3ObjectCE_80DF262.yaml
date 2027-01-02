@@ -26,13 +26,13 @@ evidence:
     r1, r2, r3 and restore r5. These are stored with strb to +0x12, +0x13 and +0xE. str r6 to +0x2C, ldrh
     and strh of +0x16 from r5 to the new object, then orr of the byte at +0 with 0x10.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0xCE before bl object_spawnType3. Then mov r0, r5 takes the new object and sets
     the flags, and beq skips all writes when it is 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF262' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: pop {r1-r3,r5} moves the saved r0, r1, r2 into r1, r2, r3 and restores the caller's r5. The
     strb, str, ldrh/strh and orr with 0x10 then match the described writes. No callers are known.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/timed_front_hits.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

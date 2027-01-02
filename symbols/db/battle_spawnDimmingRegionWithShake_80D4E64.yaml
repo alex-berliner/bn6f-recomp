@@ -29,13 +29,13 @@ evidence:
     with r2=0x45; camera_initShakeEffect_80302a8 with r0=1, r1=0x3C; PlaySoundEffect with 0x2F+0xFF; strb
     1 to CurAnim and 8 to CurPhase.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It branches to the exit when Param3 is zero. Otherwise it calls object_spawnDimmingCollisionRegion
     with PanelX, PanelY, Element, the damage word and a per-alliance word from byte_80D4EB4.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4E64' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,13 +43,13 @@ evidence:
   detail: It then calls battleObject_spawnPanelEffects_801BD3C with r2 = 0x45, shakes with (1, 0x3C),
     plays 0x2F + 0xFF = 0x12E, and stores 1 to CurAnim and 8 to CurPhase.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The pop after the first call moves PanelY, Element and the alliance word into r0, r1 and r3
     for the panel effects call. The context does not show which panels those effects cover.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

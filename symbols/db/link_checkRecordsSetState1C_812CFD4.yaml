@@ -35,13 +35,13 @@ evidence:
     once per record whose word +4 matches, and once more when halfword +2 matches. r3 must reach 0, and
     a sub_81323B0 result of -1 exits. loc_812D09A stores 0x1C to [r5,#2] and 0 to [r5,#0xc] and [r5,#3].
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: A handler result of 1 returns, 4 branches away, and bit 8 returns. With bit 0x10 clear, r5+0x2A
     is copied to r5+0xA and r5+0x26 into the link state at +8.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CFD4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -49,13 +49,13 @@ evidence:
   detail: The loop checks record +4 against link state +0x1C and record +2 against +0xA. The mask in r3
     reaches zero only if both records match.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: Four cases, split on r5+0x26 (0x10 or 8) and on sub_803DD60, test the returned pair. Success
     reaches loc_812D09A, which stores 0x1C at r5+2 and zero at r5+0xC and r5+3.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 open_questions:
 - The exit code after loc_812D0A6 is cut off, and the context does not show what the records, the values
   0x10 and 8, or state 0x1C mean.

@@ -30,7 +30,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261009-043158);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/save_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 29' --file leaves_farm_29.c sub_8132F78
 - method: difftest
   date: '2026-10-09'
@@ -63,7 +63,7 @@ evidence:
   detail: Its only listed caller is saveMenuTextGfx_8132F4C, which prepares the save menu text, so the function
     belongs to the save menu subsystem.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/save_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132F78|saveMenu_readPlayTimeBcdFields_8132F78' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -72,13 +72,13 @@ evidence:
   detail: It calls memory_bcd_8000D84, which the context describes as producing the packed-BCD play-time value used
     by the play-time display.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/save_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It takes the upper 16 bits of the BCD result, converts each digit pair to a 0 to 99 number with tens*10
     + ones, and stores the two pairs as words in the Unk200a220 structure.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/save_menu.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on story1 (first executed at game frame 9010; null deterministic): return:0: vram_bg@9011
@@ -148,7 +148,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/save_menu.c
 coverage:
 - battles1
 - fuzz

@@ -27,7 +27,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-205830);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 16' --file inbox_farm_old_16.c
     sub_81325F4
 - method: difftest
@@ -61,13 +61,13 @@ evidence:
   detail: 'The function is a bare table read: it loads the address of byte_8132600 and returns ldrb [table + r0]
     with no side effects.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_8132614 calls it with the byte at [r5+0x12] when the menu choice is 0x18 or 0x1C, and writes the result
     to [r5+2] as the sub-state code. This makes it a table that maps a stored index to a state code.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81325F4|menu_lookupSubStateByte_81325F4' bn6f | grep
     -v '// symdb:'
   result: '11 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
@@ -84,7 +84,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/net/link_match.c
 coverage:
 - menus3
 open_questions:

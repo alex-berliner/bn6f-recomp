@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/deepseek-v4.1-flash+old through the convert workflow (1 attempt(s), run convert-20261011-215930);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/screen_fade.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 17' --file inbox_farm_old_17.c
     subsystem_triggerTransition_800630A
 - method: difftest
@@ -66,7 +66,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/engine/screen_fade.c
 coverage:
 - battle
 - battles1

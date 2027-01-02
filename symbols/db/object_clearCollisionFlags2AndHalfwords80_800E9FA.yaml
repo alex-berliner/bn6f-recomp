@@ -25,12 +25,12 @@ evidence:
   detail: 'ldr r0, =0x301fe followed by bl object_clearFlag2. ldr r0, [r5, CollisionDataPtr], add r0,
     #0x80, mov r1, #0xe, bl ZeroFillByHalfword.'
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It loads 0x301FE into r0 and calls object_clearFlag2, which clears the given bits in ObjectFlags2.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800E9FA' bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/object.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: It loads CollisionDataPtr from r5, adds 0x80 and calls ZeroFillByHalfword with size 0xE. The
     readable C does the same.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 open_questions:
 - The context does not show what the cleared flag bits or the zeroed halfwords stand for.
 sources:

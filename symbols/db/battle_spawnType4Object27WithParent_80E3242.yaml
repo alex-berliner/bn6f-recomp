@@ -38,14 +38,14 @@ evidence:
     AllianceAndDirectionFlip is copied. str r6 to DamageAndStaminaDamageCounterDisabler and str r7 to
     the ChipID word of the new object.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code puts 0x27 in r0, calls object_spawnType4 and takes the new object from r5. The pop
     restores the saved r0-r2 into r1-r3 and the parent into r5 without changing the flags, so beq skips
     the writes when no object was made.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3242' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -53,7 +53,7 @@ evidence:
   detail: It writes PanelX, PanelY, Element and RelatedObject1Ptr, copies the halfword AllianceAndDirectionFlip
     from r5, and stores r6 and r7 as words at the damage and ChipID fields. The readable C does the same.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

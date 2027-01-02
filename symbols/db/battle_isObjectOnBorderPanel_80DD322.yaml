@@ -28,20 +28,20 @@ evidence:
     and 4; either match returns 1, otherwise r0 = 0. r1 still holds PanelX at return, and the C adapter
     returns it as a second result.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dark_mech_shot.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly compares 7 * Alliance with PanelX, then tests PanelY against 0 and 4. It returns
     1 on any match and 0 otherwise, and r1 still holds PanelX on every path.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dark_mech_shot.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD322' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: Both callers are movement step routines, which fits a check for reaching a border panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dark_mech_shot.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

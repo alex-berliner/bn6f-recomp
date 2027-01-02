@@ -25,13 +25,13 @@ evidence:
     go to [r3], [r3,#1] and [r3,#2], then mov pc, lr. The callers and referrers list is empty, and the
     readable C notes that coverage-exclude.tsv marks it unused.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads eOWPlayerObjectEnd, stores 0xFFFF with strh at +4 and +6, stores 0 with strb
     at +0, +1 and +2, then returns.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B694' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: No caller or referrer is listed, and the readable C notes that the coverage list marks the routine
     unused.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/link_battle_stats.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

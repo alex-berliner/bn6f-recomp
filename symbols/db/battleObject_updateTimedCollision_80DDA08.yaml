@@ -47,26 +47,26 @@ evidence:
     returns before the Timer decrement. Timer is decremented and ble goes to the destroy path (clear region, state
     word = CUR_STATE_DESTROY). Otherwise it calls object_presentCollisionData.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero result from battle_isBattleOver, a related action other than 0xA with Param3 set, or Timer reaching
     0 or less all lead to loc_80DDA50. That clears the region and stores CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DDA08' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: With Param3 nonzero and time stop active, the code returns before the Timer decrement and object_presentCollisionData.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The battle_isBattleOver description says 0 means the battle should end, but this code destroys on nonzero.
     That callee description may be inverted and is worth checking.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

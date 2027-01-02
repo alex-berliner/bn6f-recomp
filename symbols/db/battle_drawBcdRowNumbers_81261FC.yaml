@@ -13,7 +13,7 @@ evidence:
   detail: Readable C in cport/src/game/asm33.c, installed by recomp afdc958c; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: git log -1 --format=%h -S'Next sub_81261FC(' -- cport/src/game
   result: afdc958c
 - method: assembly-reading
@@ -21,13 +21,13 @@ evidence:
   detail: The function calls CopyHalfwords with a 0x54-halfword table, then loops seven times. Each pass converts
     start_value + row + 1 with memory_bcdConvert and writes the nonzero digits as tiles, skipping leading zeros.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are chip-select, folder-screen and battle background drawing routines. This fits drawing numbered
     rows on a menu screen.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81261FC|battle_drawBcdRowNumbers_81261FC' bn6f |
     grep -v '// symdb:'
   result: '9 lines in 1 files: bn6f/asm/asm33.s'
@@ -51,7 +51,7 @@ evidence:
   - when: calls(memory_bcdConvert) >= 1
     then: arg(memory_bcdConvert, 0) <= 999
     round: 2
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/library_menu.c
 open_questions:
 - What the numbers represent (for example slot indexes or chip counts) is not clear from the context. The row numbering
   is also inferred from the start_value + row + 1 pattern.

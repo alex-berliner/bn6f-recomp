@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-012758);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/background.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 10' --file leaves_farm_10.c map_lookupMapIdByGroupAndNumber_8001708
 - method: difftest
   date: '2026-10-09'
@@ -72,7 +72,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/engine/background.c
 coverage:
 - battle
 - battles1

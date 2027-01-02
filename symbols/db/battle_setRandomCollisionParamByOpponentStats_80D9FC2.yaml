@@ -30,13 +30,13 @@ evidence:
     by the count. The chosen entry indexes byte_80DA034 in steps of 2. r0 and r1 go to battle_collisionSetPackedParam,
     which writes (r1<<8)|r0 to collision data +0x12.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It calls GetBattleNaviStatsAddr with Alliance XOR 1. It lists option 0 if +0x18 is zero, 1 if
     +0x19 is zero, 2 if +0x12 is not 3, and 3 if +0x14 is zero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9FC2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,13 +44,13 @@ evidence:
   detail: An empty list is replaced by the bytes 0,1,2,3 loaded from byte_80DA040. The pick is the random
     value modulo the count (svc 6 remainder).
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The chosen pair from byte_80DA034, one of (0x18,1), (0x19,1), (0xF5,0) or (0x14,4), goes in
     r0 and r1 to battle_collisionSetPackedParam.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 open_questions:
 - The code does not show what the four stats bytes mean or what the packed collision value does.
 sources:

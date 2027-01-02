@@ -26,7 +26,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_80311B6
 - method: difftest
@@ -60,13 +60,13 @@ evidence:
   detail: Subtracts the recorded position (+0xC/+0x10) from the current position (+0/+4), writes both
     deltas to dword_200F3E0 (+0x18/+0x1C), zeroes both when both are nonzero, then calls sprite_worldToScreenPos_80310EC.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80311F4 and sub_803128E both call it to get the object's camera-relative position before
     moving the camera, which fits a delta-tracking step for scrolling.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80311B6|scroll_updateObjectDelta_80311B6'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -87,7 +87,7 @@ changes:
   what: rename sub_80311B6 -> scroll_updateObjectDelta_80311B6
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_triggers.c
 coverage:
 - fuzz
 - maps

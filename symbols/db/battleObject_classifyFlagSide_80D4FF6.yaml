@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 8b1ec2f0f; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
   reproduce: git log -1 --format=%h -S'Next sub_80D4FF6(' -- cport/src/game
   result: 8b1ec2f0f
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: The code tests the flag word against the 0x55000000 and 0xAA000000 masks and returns 0, 1, or
     0xFF, and it also loads both masks into r1 and r2 for the caller.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_runVanishPhase and battle_objectHandleDestroy are both battle object phase handlers that
     use the flag word, so this helper fits object flag handling.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/tuby_and_statues.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4FF6|battleObject_classifyFlagSide_80D4FF6'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/tuby_and_statues.c
 open_questions:
 - What the two sides represent in game terms, for example alliance or panel ownership, is only presumed
   in the comments.

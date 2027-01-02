@@ -26,12 +26,12 @@ evidence:
     and a zero value resets r2 and r4 to 0. strh r0, [r7] stores the first halfword. r0 then gets the
     halfword at +2 and r1 = r4 + 1. The only listed caller is battle_updateCursorPulsate_811F0C8.'
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/pet_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'sub r3, #1 then ble splits the countdown case, which returns r3-1 and r2, from the table step.'
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/pet_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811F184' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -39,13 +39,13 @@ evidence:
   detail: In the table step, a zero halfword resets the index to 0. The value is stored at r7, then r0
     gets the halfword at +2 and r1 gets the index plus 1.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/pet_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only caller, battle_updateCursorPulsate_811F0C8, is described as a cursor pulse update that
     uses it to advance an animation timer.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/pet_menu.c
 open_questions:
 - The function alone does not show what the stored halfword is used for, or what the selector byte at
   +6 stands for.

@@ -32,13 +32,13 @@ evidence:
     compared with r5, the low byte of r2. bcc leads to 0x500. The stores str [r4,#8], strb [r6], strh [r4,#4] and
     strb [r4,#2] sit between writing 0 to IME and restoring it.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_data_transfer.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly checks the slot against 3 and the slot header against 0x8024. It builds the 8-bit available
     count from the slot's +4 byte and the mode-dependent counter, and returns 0x500 (0xa0 << 3) if the size is larger.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_data_transfer.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_UNI_changeAndReadySendData' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -46,12 +46,12 @@ evidence:
   detail: On success it clears InterruptMasterEnableRegister, writes +8, the counter, +4 and +2, restores the register
     and returns 0.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_data_transfer.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The wireless link state machine calls it, which fits an RFU send routine.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_data_transfer.c
 open_questions: []
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

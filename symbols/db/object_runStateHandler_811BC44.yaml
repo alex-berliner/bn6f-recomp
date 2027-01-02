@@ -25,13 +25,13 @@ evidence:
     sprite_runUpdateStep_811BD34, sprite_makeUnscalableWrapper. entity_runStateHandler_8046450 refers
     to it. The C comment says symbols/coverage-exclude.tsv marks it unreachable.'
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at r5+8, reads a word from off_811BC58 at that offset, calls it
     with bx and returns.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BC44' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The table holds exactly the four listed handlers. The project marks this function as unreachable
     dead code, so the reading rests on the static code.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 open_questions:
 - What kind of object r5 is. The code shown does not bound the byte at r5+8.
 sources:

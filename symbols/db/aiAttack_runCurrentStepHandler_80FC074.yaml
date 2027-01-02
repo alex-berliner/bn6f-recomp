@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp eeaac6ece; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80FC074(' -- cport/src/game
   result: eeaac6ece
 - method: assembly-reading
@@ -18,14 +18,14 @@ evidence:
   detail: The function reads the byte at oAIAttackVars_HitElement from r7, uses it as an offset into a table of
     three handler addresses, and calls the chosen handler with the offset in r0 and the handler address in r1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The three handlers are aiAttack_chooseAndReserveFuturePanel, ai_attackStepCommit (commits the object onto
     its next panel) and ai_attackPhaseUpdate (advances the wind-up and active phases). Together they describe a
     step sequence for an AI attack, and the caller sub_80FB886 is an AI charge target check.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/protoman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC074|aiAttack_runCurrentStepHandler_80FC074' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -56,7 +56,7 @@ evidence:
     then: calls(aiAttack_chooseAndReserveFuturePanel_80FC094) + calls(ai_attackStepCommit) + calls(ai_attackPhaseUpdate)
       == 1
     round: 2
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/protoman_ai.c
 open_questions:
 - The meaning of the HitElement byte as a step index is inferred from the handler names and is not confirmed.
 sources:

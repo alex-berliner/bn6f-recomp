@@ -15,13 +15,13 @@ evidence:
     with the inverted mask in r0 (bic), and stores the result back. It sets r3 to the AI data pointer and r1 to
     the new flags.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_status.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Many callers are attack and turn routines, such as ai_beginAttack, battle_beginTurnForSide, and object_aiAttackVarsExitState_8014F04.
     These routines are described as resetting attack or turn state, which fits clearing a flag word.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/object_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ClearAIDataUnk0x48Flag' bn6f | grep -v '// symdb:'
   result: '46 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: runtime
@@ -44,7 +44,7 @@ evidence:
   - when: '1'
     then: out(r1) == after(AIData(BattleObject(r5).AIDataPtr).Flags)
     round: 2
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/object_status.c
 open_questions:
 - The meaning of each individual flag bit is not in the context. The name says 0x48, and the caller returnBoolIfAIDataFlagsAreSet_8012F3E
   refers to the 0x48 word, but the exact bit set by each caller is not shown.

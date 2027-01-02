@@ -22,7 +22,7 @@ evidence:
   detail: The code shifts r1 left by 2 to make a 4-byte pointer-table offset, then loads the pointer at off_807ED80
     plus that offset from the table.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GraveyardImmortalArea_LoadGFXAnims' bn6f | grep -v '//
     symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/GraveyardImmortalArea/loader.s'
@@ -31,13 +31,13 @@ evidence:
   detail: The routine then calls LoadGFXAnims with that pointer. The confirmed callee loads each GFX animation script
     from a terminated array of pointers, which fits a list of animation scripts.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The C comment describes r1 as the map index within the area, so the index is a per-area map number rather
     than a global map ID.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 open_questions:
 - Which caller passes r1 and what value it holds is not shown. The assumption that it is the map number is unverified.
 sources:

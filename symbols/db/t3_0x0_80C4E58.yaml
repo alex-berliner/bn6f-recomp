@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-002400);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/shot_hits.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 52' --file inbox_farm_52.c t3_0x0_80C4E58
 - method: difftest
   date: '2026-10-11'
@@ -58,7 +58,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/shot_hits.c
 coverage:
 - battle
 - battles1
@@ -107,7 +107,7 @@ signature:
   - 'liveness: r5 r8, but through a callee it could not narrow'
   - 'r4: captures: 40 calls, int 0x9'
   - 'r5: captures: 40 calls, struct eT3BattleObject0, eT3BattleObject1, eT3BattleObject2'
-  - 'r5: readable: battle_object_state_update(u32 object_ptr) in cport/src/game/asm31.c'
+  - 'r5: readable: battle_object_state_update(u32 object_ptr) in cport/src/game/battle/objects/shot_hits.c'
   - 'r7: captures: 40 calls, ram eT3BattleObjects, eT3BattleObject1_LinkedList_Prev, eT3BattleObject2_LinkedList_Prev'
   - 'r8: captures: 40 calls, struct eCollisionData0'
   - 'model minimax/MiniMax-M3: r4/r7/r8 are only saved/restored by callees (jump-table dispatch and object_updateSprite),

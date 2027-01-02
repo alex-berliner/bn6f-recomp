@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: git log -1 --format=%h -S'Next sub_80121BC(' -- cport/src/game
   result: 99d6513c1
 - method: assembly-reading
@@ -22,13 +22,13 @@ evidence:
   detail: The function clears the init flag, difficulty tier, charge flag, boosts and AttackBoost2. It then sets
     Damage to 0x32, StepTimer to 0x1E and ChipUseDelay to 0x46, and returns 0x5A.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller battle_dispatchBPwrAtkHandler is the same B plus power attack dispatcher as sub_801216E, which
     is a sibling reset with different default values.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80121BC|aiAttack_resetAttackVarsDefault_80121BC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -54,7 +54,7 @@ evidence:
   - when: '1'
     then: after(AIAttackVars(r7).ChipUseDelay) == 70
     round: 1
-readable_c: cport/src/game/asm00_2.c
+readable_c: cport/src/game/battle/power_attack_presets.c
 open_questions:
 - The context does not say which attack uses these default values, or why the caller picks this reset over the tier
   3 one.

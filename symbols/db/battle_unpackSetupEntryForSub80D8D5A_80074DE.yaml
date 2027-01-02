@@ -25,13 +25,13 @@ evidence:
     r2 and the low 3 bits in r0 and r1. ldrb r3,[r6,#2]; lsr r4,r3,#7; lsl r3,#0x19; lsr r3,#0x16; then bl sub_80D8D5A.
     r4 is bit 7 and r3 is the low 7 bits shifted left by 3.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/battle/battle_setup.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The shifts give r0 = r1 = byte1 & 7, r2 = byte1 >> 4, r3 = (byte2 & 0x7F) * 8 and r4 = byte2 >> 7, followed
     directly by the call to sub_80D8D5A.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/battle/battle_setup.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80074DE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The only referrer is the battle entity spawner, so r6 is plausibly a setup entry. The C comment says the
     function is marked unreachable. What each argument means rests on sub_80D8D5A, which is still a hypothesis.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/battle/battle_setup.c
 open_questions:
 - The code here does not show what each argument means inside sub_80D8D5A. The readable C header says coverage marks
   this function unreachable. SpawnBattleObjectUsingBattleEntityConfig_8007368 only refers to it.

@@ -36,7 +36,7 @@ evidence:
     while r4 < end. lsl #0x10 then lsr #0x17 gives bits 7..15. lsl #9 then lsr #0x19 gives bits 0..6.
     strh runs only when the 9-bit value is nonzero.'
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The end pointer is r0 + 0x1E * 0x20. The loop does add r4, #0x20 and blt, and reads [r4,#0x1c]
@@ -44,13 +44,13 @@ evidence:
     are combined with lsl r3, r1, #9 and orr r3, r0. beq skips only the strh. add r7, #2 runs on every
     pass.'
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'lsl #16 then lsr #23 takes bits 7..15. The further lsl #9 then lsr #25 takes bits 0..6. The
     strh is skipped when the 9-bit field is zero.'
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81207C4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -58,7 +58,7 @@ evidence:
   detail: The end pointer is r0 + 0x1E * 0x20. r7 advances by 2 and r4 by 0x20 on every pass. The one
     listed caller is the Beast SP text sequence tick, which does not show what the fields mean.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

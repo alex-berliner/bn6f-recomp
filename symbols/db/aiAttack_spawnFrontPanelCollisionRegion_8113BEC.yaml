@@ -22,7 +22,7 @@ evidence:
   detail: The assembly packs Damage and ExtraDamage into r6 with ldrh, shl and orr, which matches the
     packed damage word in the C.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113BEC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: It calls object_getFrontDirection, adds PanelX, and passes PanelY, InitFlag, r3 = 0, r4 = 0x0707FF01
     and r7 = 3 to object_spawnCollisionRegion. This matches the C argument order.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: object_aiAttackSequence is the only caller, and it fires the attack during its sequence, which
     fits the attack-region step.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/dark_mech_ai.c
 open_questions:
 - The meaning of the 0x0707FF01 flag word and the value 3 are not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

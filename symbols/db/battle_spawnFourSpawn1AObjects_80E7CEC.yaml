@@ -25,13 +25,13 @@ evidence:
     with mov r0, #CUR_STATE_UPDATE and str r0, [r5, CurStateActionPhaseAndPhaseInitialized]. type3Object_0xb6_80E7CCC
     refers to it.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly has four bl battle_spawn1A calls, and the shifts and ORs build exactly the four
     r4 values listed. Each r0 result is stored in the next ExtraVars word.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7CEC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The function ends by writing CUR_STATE_UPDATE to CurStateActionPhaseAndPhaseInitialized. type3Object_0xb6_80E7CCC,
     a state router, refers to it.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 open_questions:
 - The context does not show what the spawned objects are or what the fields packed in r4 mean. The callee's
   description suggests r0=6 and r1=2 are PanelX and PanelY.

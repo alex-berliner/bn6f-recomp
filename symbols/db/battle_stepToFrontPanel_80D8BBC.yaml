@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261020-180724);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/air_spin.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 112' --file leaves_farm_112.c
     sub_80D8BBC
 - method: difftest
@@ -62,7 +62,7 @@ changes:
   what: rename sub_80D8BBC -> battle_stepToFrontPanel_80D8BBC
   where: bn6f 74910594
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/air_spin.c
 coverage:
 - beastsp
 open_questions:

@@ -25,13 +25,13 @@ evidence:
     battle_phaseSpawnFrontPanelEffect and battle_stateWait6FramesThenClearRelatedAndDestroy. sub_80D8644
     calls it. The C comment says symbols/coverage-exclude.tsv marks it unreachable.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_front_hits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads a CurAction byte, reads a pointer from the table off_80D86A0 at that offset
     and branches to it. The table lists exactly these four handlers.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_front_hits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D868E' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The handler descriptions match the four steps in the meaning. The C header says the function
     is marked unreachable.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_front_hits.c
 open_questions:
 - What the object using this action table is in game terms is not shown.
 sources:

@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tomahawkman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B98C4(' -- cport/src/game
   result: b2e7974f5
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battle_runCurActionHandler dispatches per-action handlers by CurAction, and this function is a timed wait
     state in the same table as sub_80B989C.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tomahawkman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B98C4|battleObject_waitHalfSecondThenNextAction_80B98C4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,7 +28,7 @@ evidence:
     zero it writes action 0xC and clears the phase. The readable C names the timer constant BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT,
     which supports the half second label.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tomahawkman_chip.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -51,7 +51,7 @@ evidence:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
     then: after(BattleObject(r5).CurAction) == 0xC
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/tomahawkman_chip.c
 open_questions:
 - The meaning of action 0xC and whether the 0x1E frame count is exactly half a second are not confirmed in the context.
 sources:

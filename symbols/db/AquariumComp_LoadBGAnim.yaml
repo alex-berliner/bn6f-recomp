@@ -11,14 +11,14 @@ evidence:
     callbacks and an LCD bit value, and passes the callbacks to SetBGScrollCallbacks. It ORs the LCD bits into the
     current DISPCNT value. It then loads BG animation data chosen by the same map number.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callees match this purpose. SetBGScrollCallbacks installs scroll and HBlank callbacks, and the Get
     and Set LCD control pair handles display control. BGScrollCB_BG3FastLeftScroll is a scroll callback. AquariumComp_EnterMapGroup
     calls this function, which fits map setup on entry.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'AquariumComp_LoadBGAnim' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/AquariumComp/loader.s'
 - method: assembly-reading
@@ -26,8 +26,8 @@ evidence:
   detail: The BG data list points to names such as battleBgTilemapB, battleBgPaletteB and an unnamed tile set, which
     suggests the background uses tile graphics, a tilemap and a palette. This comes from the names only.
   refs:
-  - cport/src/game/loader.c
-readable_c: cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The three map entries are identical in the scroll data, so the per-map difference is not visible here. The BG
   animation data for each map is not decoded.

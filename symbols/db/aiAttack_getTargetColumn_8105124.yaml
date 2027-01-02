@@ -30,13 +30,13 @@ evidence:
     == 0 returns the popped r0, which is the object's column. r2 = TargetPanelX. sub r0,r0,r2 sets r3
     to +1 or -1, then add r0,r2,r3. The step starts from TargetPanelX toward the object's column.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It reads bytes +0x12 and +0x13 from TargetObjectPtr and passes them to object_isValidPanel.
     An invalid panel branches to loc_8105156, which loads TargetPanelX.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105124' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,13 +44,13 @@ evidence:
   detail: With SubStepIndex 0, r0 still holds the object's column at return. Otherwise a nonzero tier
     gives TargetPanelX plus or minus 1, chosen by the sign of column minus TargetPanelX.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller sub_8104B04 is described as taking a new column from a helper during an AI attack
     step, which is consistent with this.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
 open_questions:
 - The context does not show what SubStepIndex stands for here, or how the caller uses the column.
 sources:

@@ -24,13 +24,13 @@ evidence:
     The word store also clears +0xA, the sub-type byte that battle_dispatchObjectSubHandler reads. It
     then does bl battle_dispatchObjectSubHandler and pops.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/arm_status_and_cracks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly does exactly these four stores and one call. The word store at +8 also clears the
     sub-type byte at +0xA that the callee reads.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/arm_status_and_cracks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4B88' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The older wording about preset timers is not supported. Nothing shown treats +0x24 or +0x26
     as timers. The readable C marks this function as dead code.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/arm_status_and_cracks.c
 open_questions:
 - The roles of +0x28, +0x24 and +0x26 on this object are not shown. The readable C marks the function
   as unreachable, and no caller of it appears in the context.

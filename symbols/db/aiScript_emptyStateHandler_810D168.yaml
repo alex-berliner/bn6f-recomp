@@ -25,13 +25,13 @@ evidence:
   detail: The body is only push {lr} followed by pop {pc}, and the C rewrite notes an empty hook that
     does nothing in the original game.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: aiScriptStateHandlerTable_810D148 lists it as one of two handlers that run the current AI script
     state, the other being object_initType41State, so it serves as the no-op entry for one state.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D168|aiScript_emptyStateHandler_810D168'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
@@ -40,7 +40,7 @@ evidence:
   detail: The assembly is only push {lr} followed by pop {pc}, and the C stub body is empty. No state
     is read or written.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D168' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
@@ -48,7 +48,7 @@ evidence:
   detail: It is one of the two handlers in aiScriptStateHandlerTable_810D148, the other being object_initType41State.
     An empty entry fits a no-op slot in a per-state table.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/champy_ai.c
 open_questions:
 - What sub_810D168 does; its entry would settle this label.
 sources:

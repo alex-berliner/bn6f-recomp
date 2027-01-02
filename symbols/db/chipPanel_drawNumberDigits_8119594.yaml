@@ -47,7 +47,7 @@ evidence:
   detail: Its only listed caller is chipPanel_renderChipGfxAndText_8119438, which draws the selected chip's icon
     and text into the chip selection panel, so the number buffer belongs to that panel.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/chip_folder_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119594|chipPanel_drawNumberDigits_8119594' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
@@ -56,7 +56,7 @@ evidence:
   detail: It zero-fills a 0xC0 region at base+0x8C0, converts the value to packed BCD, then copies one 0x40-byte
     glyph per nibble from the digit tile table, moving right to left.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/chip_folder_sprites.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

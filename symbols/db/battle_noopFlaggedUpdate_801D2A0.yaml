@@ -22,12 +22,12 @@ evidence:
   detail: The whole body is push {lr} followed by pop {pc}. battle_dispatchFlaggedUpdates_801BEE0 refers
     to it.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The whole body is push {lr} then pop {pc}, with no other reads, writes or calls.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801D2A0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: battle_dispatchFlaggedUpdates_801BEE0 is listed as referring to it. The C comment marks it as
     unreachable dead code.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
 open_questions:
 - The context does not show which dispatch mask bit selects this empty handler.
 sources:

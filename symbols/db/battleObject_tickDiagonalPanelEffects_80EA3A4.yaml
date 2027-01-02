@@ -37,13 +37,13 @@ evidence:
     result bit 0x4 is ORed into its header flags before PlaySoundEffect(0x2F+0xFF). blt loc_80EA40C stores
     CUR_STATE_DESTROY at the CurState word once the count goes below zero.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_follower.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The halfword at +0x60 is decremented and returns while above zero. The byte at +0x64 is then
     decremented, and a negative result stores CUR_STATE_DESTROY.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_follower.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EA3A4' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,18 +51,18 @@ evidence:
   detail: The table byte_80EA418 holds the pairs (-1,-1), (1,1), (-1,1), (1,-1), so every offset is diagonal.
     The X offset is multiplied by the front direction, and a Y of 4 becomes 3.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_follower.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r4 is 0x68 for spawn_t1_0x0_EffectObject. A nonzero result gets flag 4 set, then sound 0x2F+0xFF
     is played.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_follower.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller sub_80EA384 initialises +0x60 to 0x1F and +0x64 to 4, according to its entry.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/barrier_follower.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

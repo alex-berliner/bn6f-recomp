@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121225);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_lists.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 95' --file inbox_farm_95.c TryUpdateEachOWPlayerObject_8003BA2
 - method: difftest
   date: '2026-10-12'
@@ -59,7 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1.c
+readable_c: cport/src/game/overworld/object_lists.c
 coverage:
 - battle
 - battles1
@@ -122,11 +122,11 @@ signature:
   - 'contract (lifter, refined): may read r8 r9 r11 r12; result none'
   - 'liveness: r11 r12 r8 r9, but through a callee it could not narrow'
   - 'r8: captures: 40 calls, int 0x0, 0x1'
-  - 'r8: readable: try_update_ow_players(u32 entryR8) in cport/src/game/asm00_1.c'
+  - 'r8: readable: try_update_ow_players(u32 entryR8) in cport/src/game/overworld/object_lists.c'
   - 'r9: captures: 40 calls, ram sub_3005FFA+0x1'
   - 'r11: captures: 40 calls, int 0x0'
   - 'r12: captures: 40 calls, int 0x421, 0x842, 0xc63, 0x1084'
-  - 'r12: readable: try_update_ow_players(u32 entryR12) in cport/src/game/asm00_1.c'
+  - 'r12: readable: try_update_ow_players(u32 entryR12) in cport/src/game/overworld/object_lists.c'
   - 'model minimax/MiniMax-M3: Saves r8/r9/r11/r12 and restores them at exit; the captured values (function pointers
     in r8/r9) are jump-table targets loaded at runtime, so they are real entry arguments.'
   - 'disagreement: r8: void (*)(void), captures saw integers (bool)'

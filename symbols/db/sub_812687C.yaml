@@ -26,7 +26,7 @@ evidence:
     r0. Both branches write offsets 0 to 7 and differ only at offsets 1 and 2 (0 or 0x0A). No callers or referrers
     were found, and the C comment says symbols/coverage-exclude.tsv marks the routine unused.'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldr r0,[r7,#0x1c] with r7 = r10, followed by strb of 0x3F, 0x32 and 0x32 at #8, #9 and #0xa. ldrh r0,[r5,#0x3a]
@@ -34,7 +34,7 @@ evidence:
     and the other six bytes are the same on both paths. No callers or referrers were found, and the C comment says
     symbols/coverage-exclude.tsv marks the routine unused.'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: '`ldr r0, [r7,#0x1c]` with r7 = r10, followed by `strb` of 0x3F, 0x32 and 0x32 to [r0,#8], [r0,#9] and
@@ -42,7 +42,7 @@ evidence:
     writes therefore go to addresses 0 to 7. Both paths write F0 at +0, 9A at +4 and +6, and 0 at +3, +5 and +7.
     Bytes +1 and +2 are 0 on the fall-through path and 0x0A at loc_81268B6.'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

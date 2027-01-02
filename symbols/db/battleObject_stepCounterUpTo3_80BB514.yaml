@@ -36,12 +36,12 @@ evidence:
     to +0x18, then mov r0, #0 and strb r0 to PhaseInitialized. battleObject_runPhaseAndDrawMarkers_80BB4CE
     refers to this function.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'cmp r1, #3 with blt takes the path that only adds 1 and stores the result back to ExtraVars+0x18.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB514' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,13 +49,13 @@ evidence:
   detail: The other path copies +0x10 to +0x14, stores 2 at +0x18 and stores a zero byte to PhaseInitialized.
     It does not write CurPhase or CurAction.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The only listed referrer is a probable attack object routine. It refers to this function, but
     the context does not show what the counter is used for.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

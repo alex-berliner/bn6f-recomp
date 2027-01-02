@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 0cfcd2565; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
   reproduce: git log -1 --format=%h -S'Next sub_802AF0E(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     enemy's current and future panel fields, then calls object_setCoordinatesFromPanels to update the
     pixel position.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callers are the battle panel target cursor handler and the object wait countdown step, both
     of which handle panel positions of battle objects.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/target_placement_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802AF0E|battle_placeEnemyOnSlotPanel_802AF0E'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/target_placement_screen.c
 open_questions:
 - The exact meaning of the slot record fields at offsets 8 and 9 is not shown. The function may be used
   for enemy spawn or for repositioning after a move.

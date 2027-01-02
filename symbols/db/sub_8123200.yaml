@@ -27,13 +27,13 @@ evidence:
   date: '2026-12-23'
   detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0x14]; mov pc, lr.'
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/navi_stat_refresh.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: '`ldr r2, =word_200DCF0`, `mov r1, #1`, `strh r1, [r2,#0x14]`, then `mov pc, lr`. There are no other reads,
     writes or calls.'
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/navi_stat_refresh.c
 open_questions:
 - What the halfword at +0x14 is used for, and what the block at word_200DCF0 holds, are not shown.
 sources:

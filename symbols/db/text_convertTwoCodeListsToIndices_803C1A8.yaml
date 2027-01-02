@@ -27,7 +27,7 @@ evidence:
   detail: The assembly pushes r2 and r3, loads r2 from [r5,#0x24] and calls the converter. It then pops
     the saved values into r0 and r1, loads r2 from [r5,#0x26] and calls it again.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C1A8' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: The callee's description says it zeroes 16 bytes at r0 and turns up to r2 halfwords at r1 into
     one byte index each. So r0 and r2 are the outputs and r1 and r3 are the inputs.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/list_drawing.c
 open_questions:
 - The context does not show what the two lists or the counts at +0x24 and +0x26 represent.
 sources:

@@ -22,21 +22,21 @@ evidence:
     code is copied in. It then checks the size against 0xE64 or 0x504 and returns 0, 1 or 2 in r0. On
     success it stores the area addresses in the globals and builds the slot and NI data tables.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_requests.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It calls STWI_init_all for the low-level driver, then rfu_STC_clearAPIVariables. It zeroes fields
     in each slot and NI block, and copies a block of halfwords from the rfu_STC_fastCopy region to a destination
     in the work area. Finally it writes 9 to a field in the driver struct.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_requests.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is rfu_initLinkSession, which the context describes as initializing the
     wireless adapter API on a fixed work buffer and installing its timer interrupt before resetting link
     state. That matches the setup done here.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_requests.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_initializeAPI' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: runtime
@@ -76,7 +76,7 @@ evidence:
   - when: out(r0) == 0
     then: after(u32(r0 + 0xe0)) == r0 + 0xe5 and after(u16(r0 + 0xe4)) == u16(rfu_STC_fastCopy & ~1)
     round: 3
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/net/wireless/rfu_requests.c
 open_questions:
 - The exact meaning of the 0x9 written to the driver struct, and why the helper code block is copied from
   rfu_STC_fastCopy.

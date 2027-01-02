@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 2bc76b990; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80CF080(' -- cport/src/game
   result: 2bc76b990
 - method: caller-analysis
@@ -20,7 +20,7 @@ evidence:
     its panel and configures its sprite, so this routine fits the setup step that picks the initial facing
     from the panel the object stands on.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF080|battleObject_updateDirectionFlipFromPanel_80CF080'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -29,8 +29,8 @@ evidence:
   detail: The routine reads PanelX and Alliance, compares the column against 1, 4 and 6, and writes DirectionFlip.
     It reads a reference column from ExtraVars at offset 0x12, which matches the C rewrite's facing logic.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
-readable_c: cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
+readable_c: cport/src/game/battle/objects/colonel_attacks.c
 open_questions:
 - The meaning of the reference column stored in ExtraVars is not known from this context.
 sources:

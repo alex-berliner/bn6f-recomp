@@ -41,12 +41,12 @@ evidence:
     9 function pointers. The callers are the state dispatcher t3_0x59_80CF954, which refers to it, and init_spawnTableObject,
     which calls it.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly ORs 2 into the header Flags and then makes the listed calls in that order, with no branches.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFA18' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -54,7 +54,7 @@ evidence:
   detail: off_80CFA48 holds nine handler pointers and is passed in r0 to the action dispatcher. The callers are
     the spawned object's state dispatcher and its init routine.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

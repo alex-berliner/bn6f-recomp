@@ -75,7 +75,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261012-004402);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 25' --file inbox_farm_old_25.c
     sub_812B430
 - method: difftest
@@ -109,7 +109,7 @@ evidence:
   detail: screens3_loadBackgroundTiles calls this function right after copying the full background tilemap, and
     its own summary says it renders the two text GFX panels, so this function is the panel step of that setup.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B430|screens3_redrawTextPanels_812B430' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -119,7 +119,7 @@ evidence:
     from the source record at +0x40 into the destination record at +0x38, and then calls CopyBackgroundTiles twice
     with tile block IDs 0x10 and 0x11.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu_sessions.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on menus3 (first executed at game frame 8624; null deterministic): return:0: vram_bg@8626
@@ -187,7 +187,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9fd1e43d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu_sessions.c
 coverage:
 - menus3
 open_questions:

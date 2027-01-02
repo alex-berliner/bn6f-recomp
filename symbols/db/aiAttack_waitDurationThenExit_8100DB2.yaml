@@ -25,7 +25,7 @@ evidence:
   detail: When AttackElement is 0, the code sets it to 4 and copies AttackDuration into StepTimer, then returns.
     This is the one-time timer start.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100DB2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,13 +34,13 @@ evidence:
     reaches 0 or below, it writes 0 to CurAnim and calls object_exitAttackState, which the neighbour entry describes
     as ending the current AI attack and setting the animation to 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller aiAttack_dispatchHitElementState_8100C1C dispatches attack step handlers, which fits this as
     one state of that machine.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

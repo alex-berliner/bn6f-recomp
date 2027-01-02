@@ -12,17 +12,17 @@ evidence:
     flags into the current DISPCNT value. It finally loads a BG animation data pointer chosen by map number from
     off_80664F8.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: RobotControlComp_EnterMapGroup calls it during map entry, right after the warp setup, which fits a per-map
     background setup step. The callee BGScrollCB_BG3UpScroll is a BG3 scroll callback, which matches the scroll
     callback installation.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RobotControlComp_LoadBGAnim' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/RobotControlComp/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The contents of the per-map tables are not in the context, so the specific callbacks and animations used for each
   map are unknown.

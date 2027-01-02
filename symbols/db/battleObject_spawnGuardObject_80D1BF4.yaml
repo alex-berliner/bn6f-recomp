@@ -32,13 +32,13 @@ evidence:
     of AllianceAndDirectionFlip and PanelXY from r5 to the new object. The only caller is ai_guardAttackStep,
     which is the basis for 'Guard' in the name.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/protoman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The pushed r0, r1 and r5 come back as r1, r2 and r5 after the spawn. r1 is stored as a word
     to RelatedObject1Ptr and r2 as a byte to Param1.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/protoman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1BF4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,13 +46,13 @@ evidence:
   detail: The halfwords AllianceAndDirectionFlip and PanelXY are copied from the parent, and all writes
     are skipped if the spawn returned 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/protoman_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only listed caller, ai_guardAttackStep (probable), turns the enemy into a guard object on
     its panel, which supports the guard name.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/protoman_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

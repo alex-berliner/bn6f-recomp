@@ -24,26 +24,26 @@ evidence:
     The C version names the written field `render_info->LCDControl`. It is called by playCreditsScene_81382D0
     and by sub_8138730.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It loads RenderInfoPtr from the toolkit in r10 into r0, then stores the halfword 0x40 at [r0].
     r0 is left holding the block address.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138758' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The readable C names the field LCDControl and returns the render info address.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It is called by playCreditsScene_81382D0 and by sub_8138730, so it is not tied to only one of
     those paths.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

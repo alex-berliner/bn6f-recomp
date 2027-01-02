@@ -22,13 +22,13 @@ evidence:
     and returns. The callee clears the bits selected by r0 in the word at eStruct2035280+0x44. dispatch_801DACC
     refers to this function.'
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code sets r0 to 1 shifted left by 22 and calls flags_clearBits_20352C4_801BEC2, which clears
     the masked bits in that word. It does nothing else.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EC84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -36,12 +36,12 @@ evidence:
   detail: dispatch_801DACC only refers to it. The context does not show what bit 22 stands for, so the
     HUD refresh wording in the C comment is not supported.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C comment says the function is marked unreachable (dead code).
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud_panels.c
 open_questions:
 - What bit 22 stands for is not shown. The C comment says the function is marked unreachable, although
   dispatch_801DACC refers to it.

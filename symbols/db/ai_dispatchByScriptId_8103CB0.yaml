@@ -28,13 +28,13 @@ evidence:
     lr, pc'' and ''bx r1''. The readable C notes that symbols/coverage-exclude.tsv marks this function
     as Gregar code that Falzar does not run.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads AIDataPtr from r5, forms r6 and r7, reads ScriptId at r6, loads the word
     at off_8103CCC plus that value and branches to it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103CB0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The listed reference from sub_8103B20 is not a call in its code. It probably comes from the
     data table that follows it, but that part of the table is cut from the context.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 open_questions:
 - The context does not show what is at AIData + 0xA0.
 sources:

@@ -29,13 +29,13 @@ evidence:
     then bx r7 calls it. There is no compare before the load. off_8079480 lists only nullsub_79+1 and nullsub_80+1,
     and both are described as only returning.'
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads the MapNumber byte from GameState, shifts it left by 2, loads a pointer from off_8079480
     and calls it with mov lr, pc and bx r7.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Underground_UnkFunction_8079468' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Underground/loader.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: The table lists only nullsub_79 and nullsub_80, which are described as empty, so map numbers 0 and 1 have
     no effect.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

@@ -22,7 +22,7 @@ evidence:
   detail: The assembly loads the object's X and Y from oBattleObject_X and oBattleObject_YFraction into r1 and
     r2, sets r3 to the literal 0x100000 and r4 to 0x12, then calls spawn_t1_0x0_EffectObject.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6544' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,20 +30,20 @@ evidence:
   detail: The readable C names the constants SPAWNED_EFFECT_ID (0x12) and SPAWNED_EFFECT_HEIGHT (16 pixels
     in 16.16 fixed point), and the assembly agrees with those values.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The existing summary is correct but omits the fixed 16 pixel raise and the effect ID 0x12. The
     spawner's callee note says effect type 0, but this caller passes 0x12 in r4, so the callee's r4 is
     a parameter rather than fixed.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The two callers, sub_80D62E8 (hit handling) and battle_slideXUpdate (sliding), are consistent
     with an effect spawned at the object's position.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/chargeman_attacks.c
 open_questions:
 - The meaning of effect id 0x12 and the 0x100000 argument is not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

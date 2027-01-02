@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/spoutman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80C91C4(' -- cport/src/game
   result: ea6a29c6
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: t3_0x29_80C91A0 is a per-frame state dispatcher for a battle object, so this setup routine is
     the start-up step that feeds into that update loop.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/spoutman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C91C4|battleObject_initSpriteAndStartUpdate_80C91C4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,8 +28,8 @@ evidence:
     sprite_setAnimation, sprite_loadAnimationData and sprite_setPalette, then writes CUR_STATE_UPDATE
     into the current state field.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
-readable_c: cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/spoutman_attacks.c
+readable_c: cport/src/game/battle/objects/spoutman_attacks.c
 open_questions:
 - The sprite ID 0x80 and animation ID 0x22 are not explained in the context, so the exact object type
   is unknown.

@@ -32,7 +32,7 @@ evidence:
   detail: battle_aiDispatchByState_8109FD6 is an AI dispatch trampoline that tail-calls per-state handlers, so this
     function is one of those per-state AI steps.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A004|aiAttack_mettaurTurnAttackStepTick_810A004'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -41,14 +41,14 @@ evidence:
   detail: It checks the current turn with battleObject_isCurrentTurnBattleObject_800AA06, and on the first frame
     (Param4 == 0) it sets Param4 to 0x1E, sets the step timer and calls object_setAttack0 with 9.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: When object_getFlag shows bit 14 set it returns early. Otherwise it writes AIState ScriptId and SubState
     to pick the next state, using battleObject_findClosestEnemyBattleObject_80103F8 and comparing PanelY to the
     enemy row.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

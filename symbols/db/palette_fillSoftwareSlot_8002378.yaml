@@ -19,7 +19,7 @@ evidence:
   detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks (captured
     calls + random inputs), then reviewed against the assembly and integrated by Claude.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/palette_transforms.c
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on random inputs.
@@ -80,7 +80,7 @@ evidence:
   detail: Several palette users, including sprite_loadPalettes, fade_tick_80064BE and e_stepColorCycle, call it
     to write palette slots, which fits a slot setter for the software palette table.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/palette_transforms.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002378|palette_fillSoftwareSlot_8002378' bn6f |
     grep -v '// symdb:'
   result: '22 lines in 3 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
@@ -89,7 +89,7 @@ evidence:
   detail: It indexes ePalette20097a0 by slot times the entry size, writes the priority, source, color count and
     pointer fields, and stores an active flag that is 1 only when both source and color count are nonzero.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/palette_transforms.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -149,7 +149,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9fd1e43d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_0.c
+readable_c: cport/src/game/engine/palette_transforms.c
 coverage:
 - battle
 - battles1

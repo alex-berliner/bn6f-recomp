@@ -27,7 +27,7 @@ evidence:
     the remainder, in r1. The chosen byte is split into r1 = byte >> 4 and r0 = byte & 7. A zero count
     goes to `mov r0, #0`.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: r1 is loaded from ExtraVars, then r0 and r1 are loaded from [r1,#0x12] and [r1,#0x13]. r4 =
@@ -35,13 +35,13 @@ evidence:
     The count returned in r0 is tested. If nonzero, GetPositiveSignedRNG is taken modulo the count (svc
     6) to index the buffer. The byte gives r1 = byte >> 4 and r0 = byte & 7.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: r1 is loaded from ExtraVars, then bytes 0x12 and 0x13 become the point. r4=0xA, r6=Alliance
     and r7 is a stack buffer for the list.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3F42' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,13 +49,13 @@ evidence:
   detail: A nonzero count divides the RNG value (svc 6) and uses the remainder as the index. The chosen
     byte gives Y from its high nibble and X from its low 3 bits. A zero count returns r0=0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The C comment says this function is marked unreachable (dead code), so the reading rests on
     the code, not on play.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
 open_questions:
 - The context does not show what the point at +0x12/+0x13 represents or which panels offset list 0xA covers.
   The C file marks this function as unreachable, although object_phaseTeleportToPanel is listed as a caller.

@@ -24,19 +24,19 @@ evidence:
   date: '2026-12-23'
   detail: The only instruction is mov pc, lr. The routine is in ow_player.s. No callers or referrers were found.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The only instruction is mov pc, lr, and the readable C body is empty.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_26' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/ow_player.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: No callers, referrers or callees were found, so the context shows no further role.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

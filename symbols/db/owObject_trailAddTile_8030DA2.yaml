@@ -21,7 +21,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c sub_8030DA2
 - method: difftest
   date: '2026-10-11'
@@ -55,7 +55,7 @@ evidence:
   detail: owObject_lineDraw_8030CAC walks a Bresenham line and calls this function to plot each tile along the way,
     so it adds one tile per step to a path record.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8030DA2|owObject_trailAddTile_8030DA2' bn6f | grep
     -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -64,7 +64,7 @@ evidence:
   detail: It flattens (x, y) to a tile index, compares it with the last recorded tile, and writes a 0x10-byte entry
     with the tile and aligned coordinates, returning early once the count reaches 16.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/map_triggers.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0_802F2C8.c
@@ -86,7 +86,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/map_triggers.c
 coverage:
 - battle
 - battles1
@@ -141,10 +141,10 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r4 r5 r7'
   - 'r0: captures: 40 calls, field eOWPlayerObject+0x1c'
   - 'r4: captures: 40 calls, int 0xa3'
-  - 'r4: readable: trail_add_tile(s32 x) in cport/src/game/asm03_0_802F2C8.c'
+  - 'r4: readable: trail_add_tile(s32 x) in cport/src/game/overworld/map_triggers.c'
   - 'r5: captures: 40 calls, ram dword_2011D10'
   - 'r7: captures: 40 calls, int 0x12'
-  - 'r7: readable: trail_add_tile(s32 y) in cport/src/game/asm03_0_802F2C8.c'
+  - 'r7: readable: trail_add_tile(s32 y) in cport/src/game/overworld/map_triggers.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

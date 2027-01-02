@@ -26,7 +26,7 @@ evidence:
   detail: sub_80FD158 is the BlastMan AI step that decides whether to attack, and this function is the second panel
     picker it relies on. The existing entry describes it as a BlastMan panel picker.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDAC4|aiBlastMan_pickTargetPanel_80FDAC4' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -37,7 +37,7 @@ evidence:
     modulo the count, and then calls object_removePanelReserve on its own panel. If no candidate exists, it falls
     back to the object's own panel.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

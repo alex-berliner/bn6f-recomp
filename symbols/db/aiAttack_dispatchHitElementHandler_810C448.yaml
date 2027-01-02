@@ -26,13 +26,13 @@ evidence:
     code address from the table at off_810C45C, and calls it with mov lr, pc and bx r1. It passes the
     attack variables in r7.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: caller-analysis
   date: '2026-12-16'
   detail: off_810C45C is the four-entry handler table it reads, and the state handler table off_810C6F0
     refers to the same dispatch data, so it belongs to the attack code path.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C448|aiAttack_dispatchHitElementHandler_810C448'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
@@ -42,7 +42,7 @@ evidence:
     the handler with ldr r1, [r1,r0] using the raw byte as offset, calls it with mov lr, pc; bx r1, and
     returns with pop {pc}.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C448' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
@@ -50,19 +50,19 @@ evidence:
   detail: The handler table off_810C45C holds four routines (sub_810C46C, aiAttack_spawnEffectAndHitObject_810C4B4,
     sub_810C4EE, sub_810C508), which fits a per-element dispatch.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The readable C divides the index by the element size, but the assembly indexes by the raw byte.
     The assembly is the reference, and the meaning is unaffected.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: off_810C6F0, the per-AI-index state table, refers to this routine's table, so it sits in the
     AI attack flow. The routine has no direct callees; the handler is reached only through the pointer.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 open_questions:
 - What sub_810C448 does; its entry would settle this label.
 sources:

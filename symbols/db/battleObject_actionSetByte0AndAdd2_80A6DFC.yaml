@@ -12,7 +12,7 @@ evidence:
   detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
   reproduce: git log -1 --format=%h -S'Next sub_80A6DFC(' -- cport/src/game
   result: fec93fb0e
 - method: caller-analysis
@@ -20,7 +20,7 @@ evidence:
   detail: battleObject_runActionSubroutineDispatch_80A6A62 dispatches to this function as one of its sub-action
     handlers, so it runs as a single step of an object action sequence.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6DFC|battleObject_setStateAndAdvanceCounter_80A6DFC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -29,19 +29,19 @@ evidence:
   detail: It writes 1 to the first byte of the work area (r5), then calls addToWordAt_80A6E70 with addend
     2 on the same work area, and returns 1 so the caller branches on a nonzero result.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: '`mov r0, #1; strb r0, [r5]` writes the first byte of the r5 area. `mov r0, #2; bl addToWordAt_80A6E70`
     then `mov r0, #1`. The C wrapper passes r5 and r6 to the callee.'
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly does strb of 1 to [r5], calls addToWordAt_80A6E70 with r0 = 2, then sets r0 = 1.
     The C matches this.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6DFC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
   detail: addToWordAt_80A6E70 is confirmed to add an addend to a word at base plus offset. The dispatcher
     refers to this function as one of its handlers.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_beast.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -76,7 +76,7 @@ evidence:
     then: arg(addToWordAt_80A6E70, 0) == 2 or arg(addToWordAt_80A6E70, 1) == 2 or arg(addToWordAt_80A6E70,
       2) == 2
     round: 1
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_beast.c
 open_questions:
 - What the byte at [r5] and the advanced word mean is not shown.
 sources:

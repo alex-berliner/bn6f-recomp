@@ -27,12 +27,12 @@ evidence:
     ChipUseDelay and AttackBoost. mov r0, #0x50; mov r1, #0xa; bl battle_beastPwrAtk_addScaledBase_8012642;
     strh r0 to Damage. str 0 to AttackBoost2, then mov r0, #0x13 before pop {pc}.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C and assembly store exactly these values to the named fields and return 0x13.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80120D6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -40,12 +40,12 @@ evidence:
   detail: Damage is the return value of the call with r0 = 0x50 and r1 = 0xA. The callee, marked probable,
     is described as adding a base damage scaled by a Beast Out multiplier.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The confirmed dispatcher refers to it as one of its B+power attack handlers.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 open_questions:
 - The context does not show what the caller does with the returned 0x13 or what 0x94 in ExtraDamage stands
   for. The C file marks this function as unreachable dead code.

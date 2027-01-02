@@ -2,14 +2,15 @@
 """The layout of cport/src/game: which file each readable function lives in (review 1 Area 8.4 and
 A11, joint plan S1 "db and layout": the regroup of the model farm's grab-bag files).
 
-The rule. Subsystems converted as a whole (a convert run's own file: npc_update.c, m4a_mixer.c, ...)
-keep their files. Every other readable function, one converted on its own (the model farm), lives in
-the file of the bn6f source that defines it: `object.c` holds those of bn6f/asm/object.s. A big
-source is cut into parts at fixed addresses (tools/layout.txt): the first part keeps the source's
-name, a later one is named after its first address (`asm00_2_8013BDA.c`). In a file the functions
+The rule (since 2027-01-02). tools/layout.tsv cuts the original's address space into ranges and gives each
+one a file in a folder named by purpose (`battle/panels.c`). The original was compiled module by module, so
+functions that belong together are neighbours. A file can have several ranges. In a file the functions
 are in address order, each in its own part, which starts with the line `/* ── NAME ── */` and holds
-everything the function needs (its comment, local enums and macros, static helpers), as the farm
-wrote it; the file's header is generated. Laying out never changes a part's text.
+everything the function needs (its comment, local enums and macros, static helpers), as it was
+written; the file's header is generated. Laying out never changes a part's text. Files that hold a subsystem
+converted as a whole (engine/m4a_mixer.c, ...) have no parts and are not in the table: they stay as they are.
+A file's name here and in the other tools is its path inside cport/src/game. No two files have the same
+last name, whatever their folders.
 
 Inbox files: the farm's old grab-bags (`leaves_*.c`) and `inbox_*.c` files (and a farm group the
 convert workflow is installing) are emptied into the laid-out files and deleted. A file without part
@@ -22,7 +23,7 @@ A part must be self-contained where it lands (a problem stops the layout):
   - no part uses a name another part of its file defines, unless it defines it itself: it would see the
     neighbour's definition (a macro counts from its `#define` on, so a part may come before a neighbour
     that defines a macro it takes from the shared headers). Two parts that break this only by order
-    are cut apart with a split address in tools/layout.txt. A neighbour's macro that defines a name of
+    are cut apart with one more range in tools/layout.tsv. A neighbour's macro that defines a name of
     the shared headers with the same value (`#define CUR_STATE_DESTROY 8` beside bn6f_syms.h's 0x8u) is
     shared: the part sees what it would see without it. One with another value, or that the neighbour
     `#undef`s again (which takes the headers' definition away too), is renamed apart in the part that
@@ -52,6 +53,7 @@ import os
 import re
 import subprocess
 import sys
+import textwrap
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import NamedTuple
@@ -64,9 +66,9 @@ import stamps  # noqa: E402  # tools/stamps.py: the C item parser, staged-tree r
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = "cport/src/game"
 DB = "symbols/db"
-TABLE = os.path.join(ROOT, "tools", "layout.txt")
+TABLE = os.path.join(ROOT, "tools", "layout.tsv")
 INBOX = ("leaves_*.c", "inbox_*.c")
-SPLIT_WARN_LINES = 4000           # a laid-out file longer than this wants a split address in tools/layout.txt
+SPLIT_WARN_LINES = 4000           # a laid-out file longer than this wants a further range in tools/layout.tsv
 PART = re.compile(r"^/\* ── (\w+) ── \*/$", re.M)
 GROUP_LINE = re.compile(r"^/\* ── bn6f [\w.]+ ─+ \*/\n", re.M)     # leaves_misc.c's per-source headings
 NEXT = re.compile(r"^(?:IWRAM_\w+\s+|ARM_CODE\s+)*Next\s+(\w+)\s*\(\s*void\s*\)\s*\{", re.M)
@@ -120,66 +122,60 @@ def bn6f(elf: str = gamepaths.ORIG_ELF) -> Bn6f:
     return Bn6f(symbols, tuple(starts), tuple(sources))
 
 
-# ── the files: which ones the layout owns, and the split table ──
+# ── the files: which ones the layout owns ──
 
-def read_table(path: str = TABLE) -> dict[str, tuple[int, ...]]:
-    """tools/layout.txt: a bn6f source's name without `.s`, then the first address of each part after
-    the first."""
-    out: dict[str, tuple[int, ...]] = {}
-    with open(path) as fh:
-        for line in fh:
-            words = line.split("#", 1)[0].split()
-            if words:
-                out[words[0]] = tuple(sorted(int(w, 16) for w in words[1:]))
-    return out
+@dataclass(frozen=True)
+class Table:
+    """tools/layout.tsv: ranges of addresses, each with its file and a sentence on what is in it."""
+    starts: tuple[int, ...]
+    files: tuple[str, ...]
+    texts: tuple[str, ...]
 
+    def file(self, address: int) -> str | None:
+        i = bisect.bisect_right(self.starts, address) - 1
+        return self.files[i] if i >= 0 else None
 
-def part_name(stem: str, start: int | None) -> str:
-    return f"{stem}.c" if start is None else f"{stem}_{start:X}.c"
+    def about(self, name: str) -> list[str]:
+        return list(dict.fromkeys(t for f, t in zip(self.files, self.texts) if f == name and t))
 
-
-def file_for(address: int, b: Bn6f, table: Mapping[str, tuple[int, ...]]) -> str | None:
-    source = b.source(address)
-    if source is None:
-        return None
-    stem = os.path.splitext(source)[0]
-    splits = table.get(stem, ())
-    i = bisect.bisect_right(splits, address) - 1
-    return part_name(stem, splits[i] if i >= 0 else None)
+    def problems(self) -> list[str]:
+        out = [f"tools/layout.tsv: 0x{b:08X} does not come after 0x{a:08X}" for a, b in zip(self.starts, self.starts[1:]) if b <= a]
+        out += [f"tools/layout.tsv: {f} is no path like battle/panels.c" for f in sorted(set(self.files)) if not re.fullmatch(r"(?:[a-z0-9_]+/)*[a-z0-9_]+\.c", f)]
+        last: dict[str, str] = {}
+        for f in sorted(set(self.files)):
+            if (other := last.setdefault(os.path.basename(f), f)) != f:
+                out.append(f"tools/layout.tsv: {other} and {f} have the same last name")
+        return out
 
 
-def owned_names(b: Bn6f, table: Mapping[str, tuple[int, ...]]) -> set[str]:
+def read_table(path: str = TABLE) -> Table:
+    """One range per line: its first address, its file, what is in it (tabs between them). `#` starts a comment line."""
+    with open(path, encoding="utf-8") as fh:
+        rows = [line.rstrip("\n").split("\t") for line in fh if line.strip() and not line.startswith("#")]
+    return Table(tuple(int(r[0], 16) for r in rows), tuple(r[1] for r in rows), tuple(r[2].strip() if len(r) > 2 else "" for r in rows))
+
+
+def file_for(address: int, table: Table) -> str | None:
+    return table.file(address)
+
+
+def owned_names(table: Table) -> set[str]:
     """Every file name the layout may write."""
-    names = {f"{stem}.c" for stem in b.stems()}
-    names |= {part_name(stem, a) for stem, splits in table.items() for a in splits}
-    return names
+    return set(table.files)
 
 
 def is_inbox(name: str, extra: Iterable[str] = ()) -> bool:
     return name in set(extra) or any(fnmatch.fnmatch(name, pattern) for pattern in INBOX)
 
 
-def header(name: str, b: Bn6f, table: Mapping[str, tuple[int, ...]]) -> str:
-    stem = name[:-2]
-    m = re.fullmatch(r"(\w+)_([0-9A-F]+)", stem)
-    if m and m.group(1) in table and int(m.group(2), 16) in table[m.group(1)]:
-        stem, start = m.group(1), int(m.group(2), 16)
-    else:
-        start = None
-    splits = table.get(stem, ())
-    later = [a for a in splits if start is None or a > start]
-    if start is None and splits:
-        span = f", up to 0x{splits[0]:08X}"
-    elif start is not None:
-        span = f", 0x{start:08X}-0x{later[0]:08X}" if later else f", from 0x{start:08X}"
-    else:
-        span = ""
+def header(name: str, table: Table) -> str:
+    lines = [line for text in table.about(name) for line in textwrap.wrap(text, 110)]
     return ("/*\n"
-            f" * {name}: readable functions of bn6f {stem}.s{span}, in address order.\n"
+            f" * {name}\n"
+            + "".join(f" * {line}\n" for line in lines) +
             " *\n"
-            " * Laid out by tools/layout.py: a function converted on its own (the model farm) lives in\n"
-            " * the file of the bn6f source that defines it, a big source in parts (tools/layout.txt).\n"
-            " * Each function's part starts at its `── NAME ──` line and holds what it needs.\n"
+            " * The functions are in the order of the original's addresses. Each part starts at its `── NAME ──` line and\n"
+            " * holds what it needs. tools/layout.py puts every function here by tools/layout.tsv.\n"
             " */\n"
             '#include "game.h"\n'
             '#include "runtime.h"\n')
@@ -334,26 +330,27 @@ def export_conflicts(base: Mapping[str, str], after: Mapping[str, str | None]) -
 
 
 def plan(files: Mapping[str, str], inbox: Iterable[str] = (), b: Bn6f | None = None,
-         table: Mapping[str, tuple[int, ...]] | None = None, base: Mapping[str, str] | None = None) -> Plan:
+         table: Table | None = None, base: Mapping[str, str] | None = None) -> Plan:
     """What laying out FILES (name -> text, every .c file of cport/src/game) changes. BASE (default: FILES
     without the inbox) is the tree to compare the exported names with."""
     b = b or bn6f()
     table = read_table() if table is None else table
-    owned = owned_names(b, table)
+    owned = owned_names(table)
     out = Plan()
+    out.problems += table.problems()
     placed: dict[str, list[tuple[int, Part]]] = {}
     for name in sorted(files):
         if name not in owned and not is_inbox(name, inbox):
             continue
         head, parts = parts_of(name, files[name])
-        if name in owned and parts and head != header(name, b, table) + "\n":
+        if name in owned and parts and head != header(name, table) + "\n":
             out.problems.append(f"{GAME}/{name}: text before its first part is not the generated header "
                                 "(it would be lost); move it into a part")
         for part in parts:
             address = b.address(part.owner)
             if address is None:
                 address = next((a for a in map(b.address, part.functions) if a is not None), None)
-            dest = file_for(address, b, table) if address is not None else None
+            dest = file_for(address, table) if address is not None else None
             if dest is None:
                 out.conflicts.append(Conflict(f"{GAME}/{name}: {part.owner} is not a bn6f symbol, so it has no place",
                                               (part.owner,)))
@@ -366,7 +363,7 @@ def plan(files: Mapping[str, str], inbox: Iterable[str] = (), b: Bn6f | None = N
         out.conflicts += part_problems(dest, [p for _, p in parts])
         for _, part in parts:
             out.parts[part.owner] = part
-        text = header(dest, b, table) + "\n" + "\n\n".join(p.text for _, p in parts) + "\n"
+        text = header(dest, table) + "\n" + "\n\n".join(p.text for _, p in parts) + "\n"
         if files.get(dest) != text:
             out.files[dest] = text
     for name in files:
@@ -465,11 +462,11 @@ def read_game(staged: bool = False, game_dir: str | None = None) -> dict[str, st
     (staged), or another tree."""
     if game_dir is not None:
         return {f: cformat.read(os.path.join(game_dir, f))
-                for f in sorted(os.listdir(game_dir)) if f.endswith(".c")}
+                for f in sorted(os.path.relpath(os.path.join(d, n), game_dir) for d, _, ns in os.walk(game_dir) for n in ns if n.endswith(".c"))}
     tree = stamps.Tree(staged=staged)
     paths = tree.listdir(GAME, ".c")
     tree.prefetch(paths)
-    return {os.path.basename(p): cformat.flat((tree.read(p) or b"").decode("utf-8")) for p in paths}
+    return {p[len(GAME) + 1:]: cformat.flat((tree.read(p) or b"").decode("utf-8")) for p in paths}
 
 
 def write_game(p: Plan, game_dir: str) -> None:
@@ -479,6 +476,7 @@ def write_game(p: Plan, game_dir: str) -> None:
             if os.path.exists(path):
                 os.unlink(path)
         else:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
             cformat.write(path, text)
 
 
@@ -497,7 +495,7 @@ def lay_out(game_dir: str = os.path.join(ROOT, GAME), inbox: Iterable[str] = (),
 
 def where(names: Iterable[str]) -> dict[str, str | None]:
     b, table = bn6f(), read_table()
-    return {n: (file_for(a, b, table) if (a := b.address(n)) is not None else None) for n in names}
+    return {n: (file_for(a, table) if (a := b.address(n)) is not None else None) for n in names}
 
 
 # ── symbols/db ──
@@ -520,8 +518,8 @@ def readable_c_mismatches(files: Mapping[str, str], entries: Iterable[Mapping[st
     return out
 
 
-def update_db(moves: Iterable[Move], db_dir: str, note: str = "") -> list[str]:
-    """Each moved function's entry: readable_c, refs that named the old file, and a changes item."""
+def update_db(moves: Iterable[Move], db_dir: str, note: str = "", items: bool = True) -> list[str]:
+    """Each moved function's entry: readable_c, refs that named the old file, and (ITEMS) a changes item."""
     by_entry: dict[str, list[Move]] = {}
     names = {f[:-5] for f in os.listdir(db_dir) if f.endswith(".yaml")}
     for move in moves:
@@ -539,8 +537,10 @@ def update_db(moves: Iterable[Move], db_dir: str, note: str = "") -> list[str]:
             old, dest = f"{GAME}/{m.old}", f"{GAME}/{m.new}"
             new = re.sub(rf"^readable_c: {re.escape(old)}$", f"readable_c: {dest}", new, flags=re.M)
             new = re.sub(rf"^(\s*- ){re.escape(old)}$", rf"\g<1>{dest}", new, flags=re.M)
+            if not items:
+                continue
             new = add_change(new, {"date": today, "what": f"moved from {old} to {dest} by tools/layout.py "
-                                   f"({note or 'the layout by bn6f source'}; the function's text unchanged)",
+                                   f"({note or 'tools/layout.tsv'}; the function's text unchanged)",
                                    "tool": "tools/layout.py"})
         if new != text:
             with open(path, "w", encoding="utf-8") as fh:
@@ -583,6 +583,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--where", nargs="+", metavar="NAME", help="the file each function belongs in")
     ap.add_argument("--sizes", action="store_true", help="functions and lines per laid-out file")
     ap.add_argument("--inbox", action="append", default=[], help="another file to empty into the layout")
+    ap.add_argument("--no-items", action="store_true", help="a move of whole files: no changes item in each symbols/db entry")
     ap.add_argument("--note", default="", help="why, for the changes items in symbols/db")
     args = ap.parse_args(argv)
     if args.where:
@@ -590,13 +591,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{name}\t{GAME}/{dest}" if dest else f"{name}\t(not a bn6f symbol)")
         return 0
     if args.sizes:
-        b, table = bn6f(), read_table()
-        owned = owned_names(b, table)
+        owned = owned_names(read_table())
         for name, text in read_game().items():
             if name in owned:
                 lines = text.count("\n")
-                warn = f"  (over {SPLIT_WARN_LINES}: add a split to tools/layout.txt)" if lines > SPLIT_WARN_LINES else ""
-                print(f"{name:28s} {len(NEXT.findall(text)):4d} functions {lines:6d} lines{warn}")
+                warn = f"  (over {SPLIT_WARN_LINES}: add a range to tools/layout.tsv)" if lines > SPLIT_WARN_LINES else ""
+                print(f"{name:52s} {len(NEXT.findall(text)):4d} functions {lines:6d} lines{warn}")
         return 0
     p = plan(read_game(staged=args.check and args.staged), args.inbox)
     for problem in p.problems:
@@ -615,7 +615,7 @@ def main(argv: list[str] | None = None) -> int:
               + (f"; {len(p.problems)} problems, nothing written" if p.problems else ""), file=sys.stderr)
         return 1 if p.problems else 0
     write_game(p, os.path.join(ROOT, GAME))
-    written = update_db(p.moves, os.path.join(ROOT, DB), args.note)
+    written = update_db(p.moves, os.path.join(ROOT, DB), args.note, not args.no_items)
     print(f"moved {len(p.moves)} functions; wrote {sum(t is not None for t in p.files.values())} files, deleted "
           f"{sum(t is None for t in p.files.values())}; updated {len(written)} symbols/db entries", file=sys.stderr)
     return 0

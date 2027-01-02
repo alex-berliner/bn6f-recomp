@@ -31,7 +31,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c sub_80FD4C8
 - method: difftest
   date: '2026-10-11'
@@ -66,7 +66,7 @@ evidence:
     r7. Fix: the Next adapter saves r7 on entry and puts it back before returning. preserves.py now reports nothing
     for it; tools/abi/leftovers.py --deep --check still passes on the file.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: python3 tools/abi/preserves.py --function sub_80FD4C8
 - method: difftest
   date: '2026-12-06'
@@ -89,13 +89,13 @@ evidence:
   detail: It loads a byte from the AI attack state block, indexes the jump table off_80FD4DC with it, and calls
     the selected handler through a register indirect branch.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The three handlers it can reach are attack-move, post-attack recovery, and timer expiry states, which
     together form an attack state machine that this dispatcher drives.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD4C8|aiAttack_dispatchEnemyAttack_80FD4C8' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -120,7 +120,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/blastman_ai.c
 coverage:
 - battlesweep
 - story7
@@ -159,7 +159,7 @@ signature:
   - 'r5: captures: 40 calls, struct eT1BattleObject1'
   - 'r6: captures: 40 calls, field eAIData1+0x80'
   - 'r7: captures: 40 calls, field eAIData1+0xa0'
-  - 'r7: readable: run_ai_attack(u32 state) in cport/src/game/asm31_80EBE00.c'
+  - 'r7: readable: run_ai_attack(u32 state) in cport/src/game/battle/enemies/blastman_ai.c'
   - 'model minimax/MiniMax-M3: Function reads oAIAttackVars_Unk_00 from av (r7) and dispatches via jump table; all
     three pointers are used by the dispatched callees.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

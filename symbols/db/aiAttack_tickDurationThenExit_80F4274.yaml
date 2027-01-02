@@ -26,7 +26,7 @@ evidence:
   detail: On the first call, when AttackElement is zero, the code sets AttackElement to 4 as a started
     marker and copies AttackDuration into StepTimer. The assembly matches this.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4274' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
     or below, the code sets CurAnim to 0 and calls object_exitAttackState, which is described as ending
     the current AI attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 open_questions:
 - The meaning of element value 4 and the exact source of AttackDuration are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

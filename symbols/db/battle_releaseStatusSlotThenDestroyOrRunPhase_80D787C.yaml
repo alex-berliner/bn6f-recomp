@@ -33,27 +33,27 @@ evidence:
     bne loc_80D7890 takes the destroy path. ldr r0, [r5,#oBattleObject_ExtraVars+4]; cmp r0, #0; bne loc_80D7896
     runs object_runPhaseHandler. A zero value falls through to battle_runObjectDestroy.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls battle_statusListReleaseSlot_801DD34 and battle_isBattleOver. A nonzero r0 branches
     to battle_runObjectDestroy.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D787C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: When r0 is 0, a zero word at ExtraVars+4 also leads to destroy. A nonzero word leads to object_runPhaseHandler.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The given meaning of battle_isBattleOver says 0 means the battle should end. That reads opposite to its
     name and to the C comment here, so this entry should state only the return value test and that callee should
     be rechecked.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -21,7 +21,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261012-161706);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
     m3'' --file inbox_farm_m_m3.c sub_80C6438'
 - method: difftest
@@ -55,7 +55,7 @@ evidence:
   detail: Its caller t3_0xf_80C6414 dispatches a battle object's CurState to one of three handlers, which fits a
     one-time init step that moves the object into its update state.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C6438|battleObject_initItemPickup_80C6438' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -64,12 +64,12 @@ evidence:
   detail: It sets the active flag, calls sprite_load with 0x80, 0x0C and 0x13, then sprite_noShadow. It sets CurAnim
     to 0, ZVelocity to 0x80000 and snaps X and Y from the panel coordinates via object_getCoordinatesForPanels.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: It calls PlaySoundEffect with 0xA1, sets CurState to the update state and then calls battle_objectUpdateByAction.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31.c
@@ -91,7 +91,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 coverage:
 - menus2
 - menus3
@@ -123,7 +123,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 3 calls, struct eT3BattleObject0, eT3BattleObject1, eT3BattleObject2'
-  - 'r5: readable: battleobject_item_react(u32 obj) in cport/src/game/asm31.c'
+  - 'r5: readable: battleobject_item_react(u32 obj) in cport/src/game/battle/objects/train_arrow_and_panel_grab.c'
   - 'model minimax/MiniMax-M3: Dropped nothing; only r5 is referenced in the upper/lower bounds.'
   - 'disagreement: r5: BattleObject *, captures pointed at T1BattleObject'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

@@ -15,7 +15,7 @@ evidence:
   detail: The caller playerObject_main_80EA460 dispatches the player's state machine by CurState and then runs a
     shared post-state hook. This routine is the per-frame body that runs inside that flow.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/player_control.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'playerObject_update_80EA484' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
@@ -24,27 +24,27 @@ evidence:
     then reads AIData.AIIndex, multiplies it by 4, and uses it to pick an entry from PlayerObjectAIAttackJumptables.
     It calls ai_eventuallyRunsAIAttack_801AF44 with that entry, then calls a second table entry from playerObjectUpdateJumptable_80EA93C.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/player_control.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The routine ends with the tick of battle_tickBattleObject, the counter-hit ring spawn, the navi palette
     refresh, and an isPaused check. The collision presentation call runs only when the battle is not paused.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/player_control.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battleObject_playerCounterSpawnPinkRingIfReady_80139C4 spawns the pink counter-hit ring when the player
     is in beast-out mode, which matches the code comment about the pink ring appearing on a counter hit. battle_isPaused
     reads the battle-paused flag, which matches the early exit before presenting collision data.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/player_control.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The attack jump tables are indexed by NaviStats.NaviIndex, and the symdb note lists index 0 as MegaMan.
     Each entry is a list of action handlers such as flinch, paralyze, push and jump land, plus the playerAI_update
     entry.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/ai/player_control.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -80,7 +80,7 @@ evidence:
   - when: calls(battle_isPaused) >= 1 and result(battle_isPaused, 0) != 0
     then: calls(object_presentCollisionData) == 0
     round: 2
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/ai/player_control.c
 open_questions:
 - What playerObjectUpdateJumptable_80EA93C dispatches to, what ai_eventuallyRunsAIAttack_801AF44 does with its table
   entry, and the exact meaning of the later numbered action slots in the attack tables.

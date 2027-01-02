@@ -34,13 +34,13 @@ evidence:
     comes before the load. off_812F918 holds sub_812F920+1 and sub_812FA0C+1. The function is wrapped
     in push {r4-r7,lr} and pop {r4-r7,pc}.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: ldrb r1, [r5,#3] then ldr r0, [r0,r1] indexes the table with the unscaled byte, and no compare
     comes before the bx.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F904' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: caller-analysis
@@ -48,7 +48,7 @@ evidence:
   detail: off_812F918 holds two words, sub_812F920+1 and sub_812FA0C+1. The function pushes and pops r4
     to r7 around the call.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 open_questions:
 - The context does not show what object r5 points to or which subsystem the two handlers belong to. It
   is referred to from the table off_812F0C0.

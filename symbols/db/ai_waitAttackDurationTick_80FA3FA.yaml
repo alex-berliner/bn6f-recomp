@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp eeaac6ece; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80FA3FA(' -- cport/src/game
   result: eeaac6ece
 - method: assembly-reading
@@ -19,17 +19,17 @@ evidence:
     from AttackDuration. On later calls it decrements StepTimer and calls object_exitAttackState when
     the timer is 0 or below.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: ai_attackPhaseDispatchStep_80FA1AE dispatches the attack phase handler for the object, so this
     step is one phase handler. Its only exit is object_exitAttackState, which ends the current AI attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA3FA|ai_waitAttackDurationTick_80FA3FA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/groundman_ai.c
 open_questions:
 - Exact game-side meaning of the AttackElement value 4 as a started marker is not stated in the context.
 sources:

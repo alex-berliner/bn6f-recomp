@@ -25,13 +25,13 @@ evidence:
     sub_80EEF70 and ai_attackTimeout. The Beast Jump name comes from the first handler's name. The C comment
     says this is Gregar-only code that Falzar does not run.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly reads the HitElement byte, loads the word at that offset from off_80EEE74 and branches
     to it. The table has exactly five handlers.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEE60' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,13 +39,13 @@ evidence:
   detail: The Beast Jump identity rests on the probable neighbours aiAttack_beastJumpMoveToTargetPanel_80EEE88
     and aiAttack_spawnFrontHitboxTick_80EEF02. The dispatcher's own code does not show it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The readable C marks this as Gregar code that no Falzar player runs, so the C is only a lifted
     body with a typed interface.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_beast.c
 open_questions:
 - The context shows only a table reference from the attack jumptable region, not what selects this attack.
 sources:

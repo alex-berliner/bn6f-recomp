@@ -27,13 +27,13 @@ evidence:
   detail: 'ldrh [r7,#0xa] / strh [r5,#2]; ldr [r7,#0x1c] / str [r5,#4]; mov r0, #0x62 / strh [r5]. The
     only listed referrer, ho_803E114, dispatches link state handlers with r5 = byte_200DD10 and r7 = eLinkState.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly does ldrh and strh from r7+0xA to r5+2, ldr and str from r7+0x1C to r5+4, and strh
     of 0x62 to r5. The C matches.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E1C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: ho_803E114 refers to this function and is described as calling link state handlers with r5 =
     byte_200DD10 and r7 = eLinkState. This supports the linkState prefix.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 open_questions:
 - The context does not show what 0x62 or the two copied fields mean, or who reads the record.
 sources:

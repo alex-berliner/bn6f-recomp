@@ -28,13 +28,13 @@ evidence:
     from the parent. The only listed caller is sub_80EDE98, whose proposed meaning is an Aqua Spiral attack
     step.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/risky_honey_and_air_raid.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0x76 before object_spawnType3. The saved r0 to r2 are popped into r1 to r3, and
     a null new object skips all the writes.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/risky_honey_and_air_raid.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D398E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The new object gets Element, PanelX, PanelY, Timer from its own Param1, the damage word from
     r6, and Alliance copied from the parent in r5.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/risky_honey_and_air_raid.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

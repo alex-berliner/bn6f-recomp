@@ -10,25 +10,25 @@ evidence:
   detail: On the first call, the init byte at offset 2 is zero, so the code calls uses_svc_8084308 once and then
     sets that byte to 1.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The timer byte at offset 0x10 counts down each call. When it reaches zero, the code reads the stage byte
     at offset 7 and calls LoadGFXAnim with one entry from each of two pointer tables indexed by that stage.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: After loading, the init byte is cleared so setup can run again, and the stage advances by one while it
     is below 5.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only caller listed is loc_8083E56, and only its label is given, so the calling context does not confirm
     the game role.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'load_gfx_anim_8083FC0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: runtime
@@ -45,7 +45,7 @@ evidence:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function load_gfx_anim_8083FC0 --intervention return:0 --route story6 --frames 120
   result: 'return:0: palette@10015 x89, display_io@9986 x1008, sound_io@9986 x168, screen@160 x45'
-readable_c: cport/src/game/dat21.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - What the object is and what the two stage tables hold. The setup routine uses_svc_8084308 is not described, and
   the caller loc_8083E56 is not explained.

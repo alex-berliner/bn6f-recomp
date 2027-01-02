@@ -24,19 +24,19 @@ evidence:
   detail: The body is only push {r4-r7,lr} and pop {r4-r7,pc}. The C is an empty noop_8115098. The words
     and bytes that follow inside the func markers are data, not executed code.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/snake_arm_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The body is `push {r4-r7,lr}` followed by `pop {r4-r7,pc}`. The words and bytes after it are
     data, not part of the body. The readable C is an empty function followed by a return to the caller.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/snake_arm_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The body is only push {r4-r7,lr} followed by pop {r4-r7,pc}. The words and bytes after it are
     data, not code that runs here.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/snake_arm_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115098' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: The C version calls an empty noop helper. battle_8108F74 refers to it, which fits an empty table
     entry.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/snake_arm_ai.c
 open_questions:
 - battle_8108F74 is listed as referring to it, but the context does not show through which table or pointer,
   or what role the empty routine fills there.

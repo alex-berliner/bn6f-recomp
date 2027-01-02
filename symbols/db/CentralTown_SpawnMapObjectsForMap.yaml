@@ -11,13 +11,13 @@ evidence:
     index the off_804E738 table, and passes the chosen list to SpawnObjectsFromList. The table has five entries:
     CentralTownObjectSpawns, LansHouseObjectSpawns, LansRoomObjectSpawns, BathroomObjectSpawns and AsterLandObjectSpawns.'
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: CentralTown_EnterMapGroup calls this function during map entry, which matches a spawn step in the map
     loading sequence. SpawnObjectsFromList is the callee that does the actual spawning of entries from the list.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CentralTown_SpawnMapObjectsForMap' bn6f | grep -v '//
     symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/CentralTown/loader.s'
@@ -26,8 +26,8 @@ evidence:
   detail: sub_80343B0 is also listed as a referrer. Its described purpose is world map animation, which does not
     match Central Town spawning, so that link is unexplained.
   refs:
-  - cport/src/game/loader.c
-readable_c: cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
+readable_c: cport/src/game/overworld/maps_real_world.c
 open_questions:
 - The reference from sub_80343B0 is unexplained, since its described purpose is world map animation. The table lists
   fifteen spawns for the town and four for Lan's house, but the ordering and effect of each object type are not

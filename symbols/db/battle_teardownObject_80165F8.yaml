@@ -30,7 +30,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (3 attempt(s), run convert-20261011-005019);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/actor_states.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 61' --file inbox_farm_61.c
     battle_teardownObject_80165F8
 - method: difftest
@@ -73,7 +73,7 @@ changes:
   what: rename sub_80165F8 -> battle_teardownObject_80165F8
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/actor_states.c
 coverage:
 - battles1
 - battles2
@@ -123,7 +123,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 19 calls, struct eT1BattleObject1, eT1BattleObject2, eT1BattleObject3'
-  - 'r5: readable: teardown_battle_object(u32 obj_ptr) in cport/src/game/asm00_2_8012BA2.c'
+  - 'r5: readable: teardown_battle_object(u32 obj_ptr) in cport/src/game/battle/actor_states.c'
   - 'result: captures at exit: r0 int 0x4'
   - 'result: readable: teardown_battle_object returns u32'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

@@ -21,7 +21,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/net/wireless_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_804900C
 - method: difftest
@@ -55,7 +55,7 @@ evidence:
   detail: The caller cb_8048FD4 is a subsystem tick callback that runs during the scene's completion path, which
     fits a transition step that resets the scene.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/net/wireless_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804900C|scene_teardownAndSetNextState_804900C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -65,7 +65,7 @@ evidence:
     toolkit_applyOverlayPalette_80015FC with 0x11, and resetAllGraphicsState_8005F40, then stores 0xC or 0x8 into
     the struct at r5 depending on a flag and a halfword at offset 0x22.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/net/wireless_scene.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -87,7 +87,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/net/wireless_scene.c
 coverage:
 - menus3
 open_questions:

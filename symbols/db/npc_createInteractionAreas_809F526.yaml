@@ -26,7 +26,7 @@ evidence:
     on 40 calls captured from the original on tools/traces/wander.trace and on random inputs; reviewed and integrated
     by Claude (offset enums, LDS16 for ldrsh).
   refs:
-  - cport/src/game/npc.c
+  - cport/src/game/overworld/npc.c
   reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 npc_createInteractionAreas_809F526
 
     ./wf farm --model hyper/glm-5.3-flash --snapshots build/repro/snaps npc_createInteractionAreas_809F526   # accepted
@@ -140,7 +140,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf0c22b
   tool: tools/symdoc.py
-readable_c: cport/src/game/npc.c
+readable_c: cport/src/game/overworld/npc.c
 coverage:
 - battle
 - battles1

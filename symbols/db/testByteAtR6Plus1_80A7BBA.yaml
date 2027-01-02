@@ -27,13 +27,13 @@ evidence:
   date: '2026-12-23'
   detail: The whole body is ldrb r1,[r6,#1], then tst r1,r0, then mov pc,lr.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is ldrb r1,[r6,#1], tst r1,r0, then mov pc,lr. TST sets the flags from r1 AND r0
     and stores nothing.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7BBA' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm29.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: The C returns only the byte and drops the flag result. Its comment says callers do not use the
     flags, but no callers were found, so the context does not support that claim.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

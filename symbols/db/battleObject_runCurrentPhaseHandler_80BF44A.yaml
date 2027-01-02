@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sun_and_moon.c
   reproduce: git log -1 --format=%h -S'Next sub_80BF44A(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
@@ -19,18 +19,18 @@ evidence:
     addresses, loads the handler address, and calls it through blx-style indirection with the phase in
     r0 and the handler in r1. The table holds two entries: object_phase100SpawnT3b6 and battle_phaseIntroDelay.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sun_and_moon.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller battle_dispatchObjectActionUpdate is described as the state-update dispatcher that
     jumps to the handler for the object's current action. This routine is the phase-level step of that
     dispatch.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sun_and_moon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF44A|battleObject_runCurrentPhaseHandler_80BF44A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/sun_and_moon.c
 open_questions:
 - A separate function named battle_objectRunPhaseHandler, which dispatches phase 0 or 1, appears in the
   context. It may be the same routine or a close relative, and the context does not settle which.

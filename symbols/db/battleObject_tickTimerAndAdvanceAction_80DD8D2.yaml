@@ -21,7 +21,7 @@ evidence:
   detail: The assembly compares the timer with 0x1C and calls object_clearCollisionRegion on a match, exactly as
     the C describes.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD8D2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,13 +29,13 @@ evidence:
   detail: The assembly decrements the timer and branches out when it is not zero. When it reaches zero, it stores
     0x14 to TimerAndTimer2 and 0xC to CurAction, matching the C.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee object_clearCollisionRegion is confirmed and clears the object's collision region, which fits
     the collision step.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/panel_hit_child.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

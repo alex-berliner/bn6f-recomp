@@ -22,13 +22,13 @@ evidence:
     is .word 0x10101414, which is the bytes 0x14, 0x14, 0x10, 0x10 in little-endian order. sub_800FE28
     reads a byte table, so the word is read as four byte entries and not as one word value.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: dword_8106AE0 is 0x10101414, which is the bytes 0x14, 0x14, 0x10, 0x10 in little-endian order.
     Its address goes in r0 to sub_800FE28.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106AD0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: The readable C returns the tier byte from sub_800FE28 (probable) for the object in r5. The listed
     caller is the routine that sets up the attack vars and starts the attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 open_questions:
 - The context does not show what the caller aiAttack_initVarsAndStartAttack_8106C0E uses this byte for.
 sources:

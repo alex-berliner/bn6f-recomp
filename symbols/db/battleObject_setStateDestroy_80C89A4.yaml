@@ -22,13 +22,13 @@ evidence:
     with only a push and pop of r4, r6, r7 and lr around it. battle_dispatchObjectAction refers to it.
     The C file''s comment says symbols/coverage-exclude.tsv marks it unreachable.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_thrown_bomb.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly moves CUR_STATE_DESTROY into r0 and stores it as a full word to the state field
     of the object in r5. It does nothing else besides saving and restoring registers.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_thrown_bomb.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C89A4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: The readable C notes that this is dead code, marked unreachable in the coverage exclusions.
     battle_dispatchObjectAction is listed as a referrer.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_thrown_bomb.c
 open_questions:
 - The context does not show which action slot refers to it or whether it is ever run.
 sources:

@@ -16,7 +16,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-133908);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file leaves_farm_97.c
     sub_80A7BA2
 - method: difftest
@@ -58,7 +58,7 @@ changes:
   what: rename sub_80A7BA2 -> addToByteAtR6_80A7BA2
   where: bn6f 4f2b973a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_effects.c
 coverage:
 - beastsp
 open_questions:

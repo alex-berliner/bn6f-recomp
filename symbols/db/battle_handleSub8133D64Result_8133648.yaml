@@ -24,20 +24,20 @@ evidence:
     then chatbox_runScript_803FD9C_on_eTextScript2028A20 with 0x1A. `cmp r0, #0x10` selects between storing 0xC
     with no call, and calling chatbox_showCantJackInMsg then storing 8.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'tst r0 branches to the success path on zero, and cmp r0, #0x10 separates the 0xC case from the refusal
     case. Each path matches the calls and the values stored to [r5,#0x68].'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8133648' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller object_dispatchState selects handlers by [r5,#0x68], so the stored word chooses a later handler.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/folder_edit_menu.c
 open_questions:
 - What the result codes of sub_8133D64 mean and what script 0x1A says.
 sources:

@@ -25,12 +25,12 @@ evidence:
   detail: 'The body is mov r0, #0, mov r1, #0, mov r2, #0 and mov pc, lr. battle_dispatchObjectContactHandler_800E498
     refers to it, and is described as selecting one of four contact handlers by index.'
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The body is three mov #0 instructions and a return through lr.'
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800E4C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/object.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The confirmed dispatcher battle_dispatchObjectContactHandler_800E498 refers to it, and that
     dispatcher is described as calling one of four contact handlers by index.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/object_basics.c
 open_questions:
 - The context does not show which index selects this handler or how the zero results are used.
 sources:

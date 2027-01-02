@@ -21,13 +21,13 @@ evidence:
   detail: '`mov r1, #8` then `str r1, [r0,#8]` then `mov pc, lr`. It is a 32-bit store, little-endian.
     The only listed caller is aiAttack_landOnFuturePanelTick_80F0DEC.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/cross_beast_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is mov r1, #8, then str r1, [r0,#8], then return. A word store of 8 sets the low
     byte to 8 and zeroes the three bytes above it.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/cross_beast_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1A00' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
     which object it passes. The C header's wording about landing on a panel describes the caller, not
     this code.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/cross_beast_attacks.c
 open_questions:
 - The context does not show which object the caller passes in r0 or what the value 8 selects. The C file
   marks this function as not run by Falzar.

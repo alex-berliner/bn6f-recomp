@@ -41,13 +41,13 @@ evidence:
     + [r5,#0x2e] with strh at [r0,#0xa]. add r3, #2 is never stored back to r5+0x40, so this function
     does not advance the offset in memory.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When r5+0x40 equals r5+0x34, the code does mov r1,#0 and neg r1, which is still 0, and stores
     it at r0+8. Otherwise it loads the halfword from 0x202523C indexed by r5+0x40.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81317F0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -55,13 +55,13 @@ evidence:
   detail: Both paths store 0xFEDA plus the halfword at r5+0x2E at r0+0xA. The add of 2 to r3 is not written
     back to r5+0x40 here.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller looks for a link record whose value is based on 0xFEDA, which supports the link and
     tag reading. The words 'sprite-info' in the C comment are not supported by this context.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

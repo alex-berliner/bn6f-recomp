@@ -37,13 +37,13 @@ evidence:
     submenu_renderSelectedWindow, battle_resetEStructRecords_8046664, submenu_initEntryTable, submenu_spawnEStructRecordsFromTable
     and CopyBackgroundTiles812EAAC, then stores 4 at r5+2.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: menu_moveCursorUpDown_811FA22 is given the pressed keys and r5+0x14, and the result is stored
     back if it changed.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812DFAC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
@@ -51,19 +51,19 @@ evidence:
   detail: Handler result 1 returns and 4 calls submenu_setState1cAndRunScript_812ED58. Bit 8 with a zero
     jump offset calls chatbox_runScript41AndSetState30_812F000(0xC).
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: Both records must match link state +0x1C and +0xA. link_checkModeByteOrStateBits_803DD60 picks
     the first or second record, and its +0xA must equal 0xFEDC.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The success path calls SetScreenFade(8, 0x10), renders the selected window, resets and respawns
     the entry records, copies background tiles and sets r5+2 = 4.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 open_questions:
 - What the value 0xFEDC means in the record, and whether the e_compareLinkStates result is used, are not
   shown.

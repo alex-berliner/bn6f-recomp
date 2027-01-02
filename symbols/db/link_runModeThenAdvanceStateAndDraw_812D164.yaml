@@ -41,13 +41,13 @@ evidence:
     chatbox_8040818. At loc_812D1C0: 0x20 copies BG tiles, renders and draws; 8 calls t4_restoreBgTilemapAfterBattle
     only if byte r5+3 is below 8; 0x10 does nothing; other values clear field elements, render and draw.'
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: Results 4 and 1 skip to loc_812D1C0. Otherwise the code does the camera write, the countdown
     on r5+0x28 and the state copy from r5+0x1F to r5+2.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D164' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
@@ -55,7 +55,7 @@ evidence:
   detail: At loc_812D1C0 the value 0x20 draws the chip pack screen, 8 restores the BG tilemap while r5+3
     is below 8, 0x10 does nothing, and other values clear field elements and redraw.
   refs:
-  - cport/src/game/dat33.c
+  - cport/src/game/net/chip_trade.c
 open_questions:
 - The context does not show what the handler's result values and the r5+0x1F values stand for.
 sources:

@@ -10,7 +10,7 @@ evidence:
   detail: 'SubMenuControl is the per-frame dispatcher for the pause sub-menu and calls this routine. The three jump
     table entries match the listed callees: init, the phase step, and 8124350.'
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'DispatchSubChipMenu8123F5C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
@@ -19,8 +19,8 @@ evidence:
     and 8 reach real entries. Entry 0 is the init handler, which writes 4 to state+1, so later frames go to offset
     4 (submenu_subchip_dispatch_812407C).
   refs:
-  - cport/src/game/asm33.c
-readable_c: cport/src/game/asm33.c
+  - cport/src/game/menu/sub_chip_menu.c
+readable_c: cport/src/game/menu/sub_chip_menu.c
 open_questions:
 - Which code first sets the phase byte to 0, and what submenu_subchip_8124350 does is not shown. The phase step
   is named submenu_subchip_dispatch_812407C in the callee list but submenu_subchip_dispatch_8124144 in another caller

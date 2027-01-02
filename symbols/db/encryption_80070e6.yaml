@@ -12,17 +12,17 @@ evidence:
     XORs the byte at byte_2001600 plus index with 0xFE, and compares it with the live byte at table plus index.
     A match returns unchanged, and a mismatch returns 1 with Z clear.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: encryption_800710a calls it in its first two loops and branches on the result, so a mismatch makes that
     check report failure. submenu_drawChipNameTiles and sub_8006F1E also call it, which fits a check on the pack
     data used by the chip menus, but their code is not in the context.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'encryption_80070e6' bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm33.s'
-readable_c: cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/engine/save_encryption.c
 open_questions:
 - What the stored table at byte_2001600 holds, and whether the pack entries are chip codes. The callers' bodies
   are not in the context.

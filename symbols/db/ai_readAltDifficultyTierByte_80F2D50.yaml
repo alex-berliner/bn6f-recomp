@@ -21,7 +21,7 @@ evidence:
   detail: The assembly loads the address of dword_80F2D60 into r0, calls sub_800FE28 with r5 unchanged, and returns
     its result through pop {pc}. The function is a thin wrapper around that lookup.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2D50' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,7 +29,7 @@ evidence:
   detail: The table word 0x18182430 gives bytes 0x30, 0x24, 0x18, 0x18 in little-endian order, matching the C comment.
     The byte selection itself depends on sub_800FE28, which is still a hypothesis.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 open_questions:
 - The reason for a second table and what its values control are not visible in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

@@ -19,7 +19,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tenguman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B9F0E(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
@@ -27,19 +27,19 @@ evidence:
   detail: It calls object_spawnType1 with object index 0xC and, if the spawn succeeds, writes the panel X, panel
     Y and element into the new object and stores the parent pointer in its RelatedObject1Ptr field.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tenguman_chip.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: It copies the parent's AllianceAndDirectionFlip into the child, stores the damage word and ExtraVars pointer,
     and sets the byte at ExtraVars to 1. This makes the child a sub-object that belongs to the parent.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tenguman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_802CCAE, which has no name or description, so the effect that spawns the
     child is not confirmed.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tenguman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9F0E|battleObject_spawnPanelChild_80B9F0E' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
@@ -48,7 +48,7 @@ evidence:
   detail: The assembly calls object_spawnType1 with object index 0xC and passes the panel Y, element, z and params
     in its y, z and params slots, which matches the C wrapper and the spawn call.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tenguman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9F0E' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -56,19 +56,19 @@ evidence:
   detail: On success the assembly stores panelX, panelY and element into PanelX, PanelY and Element, stores the
     parent in RelatedObject1Ptr, and copies the parent's AllianceAndDirectionFlip halfword, all of which the C shows.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tenguman_chip.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The assembly stores r6 as the damage word and r7 as ExtraVars, then writes 1 to the byte at [r7]. The
     C sets the same fields and writes 1 to extraVars.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tenguman_chip.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The Z flag is set only when the spawn returns zero, matching the SET_FLAGS_ADD(object != 0, 0) and the
     beq that skips the stores.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/tenguman_chip.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -107,7 +107,7 @@ evidence:
       (r0 >> 8) & 0xFF]) or ((arg(object_spawnType1, 4) & 0xFF) in [1, 2, 3, 4, 5, 6] and ((arg(object_spawnType1,
       4) >> 8) & 0xFF) in [1, 2, 3])
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/tenguman_chip.c
 open_questions:
 - What object type 0xC is and which attack or effect calls sub_802CCAE are not shown in the context.
 sources:

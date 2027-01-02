@@ -37,13 +37,13 @@ evidence:
     from unk_2020A20, (-30,2) 60x17 from unk_201CA20 and (19,2) 11x17 from unk_2035C8C, all with tile
     block 1. The only listed caller is chipTrader_initChipSelectScreen_804A360.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop reads four 16-byte records, looks up each key and index, writes 12-byte entries to
     eDecompInitRefsBuffer, adds a zero terminator and passes the list to decompAndCopyData.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A61C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -51,13 +51,13 @@ evidence:
   detail: A second decompAndCopyData call loads initRefs_804A6E4, then three CopyBackgroundTiles calls
     use tile block 1 with sizes 30x20, 60x17 and 11x17.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only listed caller is chipTrader_initChipSelectScreen_804A360 (status probable), which supports
     the screen named here.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

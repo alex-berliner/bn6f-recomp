@@ -22,7 +22,7 @@ evidence:
   detail: The assembly only saves lr, calls object_genericDestroy and returns. The C passes r5 straight
     through as the object argument, so the function does nothing else.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE428' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: object_genericDestroy is confirmed and described as releasing the panel reserves, collision
     data and object memory, which matches a destroy step.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The 'final step of a state machine' part comes from the caller t3_0xc9_80DE404, which is only
     probable and describes an unnamed final handler. This function does not show that by itself.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dragon_attacks.c
 open_questions:
 - Whether the caller always reaches this handler only when the object is finished is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

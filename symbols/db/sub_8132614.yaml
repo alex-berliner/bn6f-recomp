@@ -26,7 +26,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053938);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file inbox_farm_old_5.c
     sub_8132614
 - method: difftest
@@ -60,13 +60,13 @@ evidence:
   detail: The function calls the menu state dispatcher, then compares the returned state against 0x18, 0x1C, 0x20
     and 0x24. It stores 8 in [r5+1], a looked-up or fixed code in [r5+2], and 4 in [r5+3].
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: chatbox_dispatchEventByOffset and chatbox_checkMaskPollInputs_812AEFC both call it to advance the menu-choice
     handler, which fits a per-tick step of a menu state machine.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132614|menu_advanceChoiceSubState_8132614' bn6f
     | grep -v '// symdb:'
   result: '18 lines in 5 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s, bn6f/data/dat34.s, and 1
@@ -148,7 +148,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/net/link_match.c
 coverage:
 - menus3
 open_questions:

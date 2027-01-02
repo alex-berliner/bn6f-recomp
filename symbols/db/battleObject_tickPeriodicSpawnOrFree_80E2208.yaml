@@ -29,7 +29,7 @@ evidence:
   detail: The assembly tests the result of battle_isBattleOver first and branches to object_freeMemory
     on nonzero, which matches the C check battle.r0 != 0.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2208' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,26 +37,26 @@ evidence:
   detail: The parent pointer from RelatedObject1Ptr is read, and CurAction is compared to 0xC. A mismatch
     branches to the free path, matching the C.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: A nonzero battle_isTimeStop result returns without changes (bne locret), matching the C test
     if (!time_stop.z) return obj.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: Timer2 is decremented and a result of zero or less frees the object (ble). Timer is decremented
     and a result of zero or more returns (bge). Otherwise Param1 goes to r4, battleObject_spawnType1BChild_80E2388
     is called, and Timer is set to 0xA. This matches the C.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The callee description says battleObject_spawnType1BChild_80E2388 spawns a type-4 object with
     ID 0x1B, so the child is a type-4 object rather than a plain type 0x1B object.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/blink_and_panel_change.c
 open_questions:
 - What the type 0x1B child looks like on screen and what action 0xC means for the linked object are not
   known from this context.

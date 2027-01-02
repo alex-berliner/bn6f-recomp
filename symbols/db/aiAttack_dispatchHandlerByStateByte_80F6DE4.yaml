@@ -42,13 +42,13 @@ evidence:
     is no shift on r0. off_80F6DF8 holds five Thumb addresses: aiAttack_resetAttackVars_80F6E0C, ai_attackStageTargetPanel,
     ai_applyAttackHitToTarget, battle_aiRandomElementCycler and battle_attackTimeoutToHiddenHitbox.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly does ldrb r0 from r7 at the HitElement offset, then ldr r1, [table, r0] and calls through
     r1. There is no shift, so the byte is a byte offset.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6DE4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -56,13 +56,13 @@ evidence:
   detail: The table holds exactly the five handlers listed, which match the reset, target panel, apply hit, element
     cycler and timeout callees.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The byte selects a handler, so it acts as a state or step byte here, whatever the field is named. The
     one listed referrer only refers to this function and does not show how it is entered.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

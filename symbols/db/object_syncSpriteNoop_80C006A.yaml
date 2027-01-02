@@ -27,7 +27,7 @@ evidence:
   date: '2026-12-25'
   detail: The body is only push {lr} and pop {pc}, and the C version is an empty routine.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/dark_mech_object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C006A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: The confirmed function object_syncSpriteWithRelated refers to it. The context does not show
     how it is used there.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/enemies/dark_mech_object.c
 open_questions:
 - The context does not show which action selects this entry.
 sources:

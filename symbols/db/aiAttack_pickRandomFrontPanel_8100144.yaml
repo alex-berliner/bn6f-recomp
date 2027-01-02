@@ -17,7 +17,7 @@ evidence:
   detail: ai_judgeManChargeAttack picks a random target panel once and then charges at it, which matches
     this function's random choice among filtered front panels.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100144|aiAttack_pickRandomFrontPanel_8100144'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,7 +27,7 @@ evidence:
     collects the passing panels into a stack buffer, and uses GetPositiveSignedRNG modulo the count (svc
     6) to select one entry.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/judgeman_ai.c
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:

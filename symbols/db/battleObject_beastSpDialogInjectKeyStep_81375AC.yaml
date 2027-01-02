@@ -23,7 +23,7 @@ evidence:
   detail: The assembly checks [r7,#2] against 0x2C and [r7,#3] against 0x30, calls ow_forceKeyState with
     1 only when both match, then stores 0x90 to [r5]. The readable C matches this exactly.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81375AC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -33,7 +33,7 @@ evidence:
     into the joypad held, just-pressed and repeat fields, which fits the fake button press described in
     the name and summary.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
 open_questions:
 - The key bit 1 is not mapped to a button name in the context, so it is unclear which button is simulated.
   The meaning of the 0x2c and 0x30 trigger values is also unknown.

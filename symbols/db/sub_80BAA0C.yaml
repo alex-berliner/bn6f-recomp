@@ -12,7 +12,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/judgeman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BAA0C(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -20,18 +20,18 @@ evidence:
   detail: It reads panel bytes from offset 0x68 of the object, splits each into X (low 3 bits) and Y (high nibble),
     and calls sub_80D7C7E for each one, using a spawn work address at offset 0x74.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/judgeman_chip.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: The loop repeats while the index is below the count stored at ExtraVars+4, so it visits every listed panel.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/judgeman_chip.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_objTimedWaitHandler calls it as a one-shot helper at the halfway point of a timed wait, which fits
     an effect spawned across the object's panels.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/judgeman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BAA0C|battleObject_spawnOnListedPanels_80BAA0C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -41,14 +41,14 @@ evidence:
     << 16) | (Damage & 0xF000); r3 = Damage & 0xF000; r2 = 0; r7 = r5+0x74. Do-while loop: add r7, #1, compare with
     the word at ExtraVars+4, blt loc_80BAA10. battle_objTimedWaitHandler calls it.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/judgeman_chip.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop reads the byte at r5+0x68+i and splits it into r0 = byte AND 7 and r1 = byte shifted right by
     4. It passes r4 = i OR 0x100, r7 = r5+0x74, and r6 built from Param1, StaminaDamageCounterDisabler and the top
     nibble of Damage.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/judgeman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BAA0C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -56,13 +56,13 @@ evidence:
   detail: The index is compared with the word at ExtraVars+4 after each call, using a signed less-than branch, so
     the body always runs once.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/judgeman_chip.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: battle_objTimedWaitHandler calls it.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/judgeman_chip.c
+readable_c: cport/src/game/battle/chips/judgeman_chip.c
 open_questions:
 - The context does not show who fills the panel list and count, or what the spawned children do in game.
 sources:

@@ -25,13 +25,13 @@ evidence:
     r0,#1 and str r0 to ExtraVars+8. The passing path also loads r2, r3, r4, r6 and r7, but no call follows,
     and the pop restores r4, r6 and r7.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code stores 0 to ExtraVars+8, adds object_getEnemyDirection to PanelX, loads PanelY and
     calls the panel test. On a nonzero result it stores 1 to the same word.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6338' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: After the test it also loads r2, r3, r4, r6 and r7, but nothing in this function uses them.
     The C comment marks the function as unreachable dead code.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 open_questions:
 - What reads the word at ExtraVars+8 and what the unused register setup was for are not shown. The readable
   C marks this function as unreachable dead code.

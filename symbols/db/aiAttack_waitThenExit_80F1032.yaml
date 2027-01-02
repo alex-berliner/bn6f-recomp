@@ -24,13 +24,13 @@ evidence:
     other path decrements StepTimer; when it is not greater than 0 it stores 0 to CurAnim and does bl
     object_exitAttackState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first path writes 4 to AttackElement and 0x1E to StepTimer. The later path decrements StepTimer,
     and at zero or below writes 0 to CurAnim and calls object_exitAttackState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1032' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: object_exitAttackState is described as ending the object's current AI attack, and battle_dispatchHitElement
     refers to this function as a handler.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 open_questions:
 - Which table reaches this function and which attack it belongs to are not shown. The coverage list marks
   it as Gregar code that Falzar does not run.

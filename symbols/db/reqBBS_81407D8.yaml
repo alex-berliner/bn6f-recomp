@@ -15,7 +15,7 @@ evidence:
   detail: tryStartBbsGuiCutscene_809CF2C calls it as the entry point for the BBS GUI cutscene, only when the player
     can advance and a BBS request is pending. This matches the return value of 1 for an advanced index.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_81407D8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm28_0.s, bn6f/asm/reqBBS.s'
 - method: assembly-reading
@@ -25,13 +25,13 @@ evidence:
     at +0xE, then looks up byte_8140828[index]. If the entry is nonzero and not above the limit, it increments the
     index at +0xE and returns 1.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The routine only writes the index back on the success path. All other paths return 0 without changing
     the GUI state.
   refs:
-  - cport/src/game/reqBBS.c
+  - cport/src/game/menu/request_bbs_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -65,7 +65,7 @@ evidence:
   - when: out(r0) == 0
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/reqBBS.c
+readable_c: cport/src/game/menu/request_bbs_menu.c
 open_questions:
 - What the table at byte_8140828 holds, and what the limit at eReqBBSGui+0xD represents in game terms, are not shown
   in the context.

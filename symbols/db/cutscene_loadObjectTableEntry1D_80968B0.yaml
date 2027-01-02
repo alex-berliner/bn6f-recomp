@@ -24,13 +24,13 @@ evidence:
   detail: 'The routine is identical in shape to sub_8095C58 but uses index 0x1D. It calls getIndexed20ByteTableEntry_80355DE
     and stores the result at [r5, #0x34].'
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: cutscenescript_8096847 is a cutscene loop body that shakes the camera, moves the player and
     sets a flag. It calls this helper to load a table entry before the object is used.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80968B0|cutscene_loadObjectTableEntry1D_80968B0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
@@ -39,7 +39,7 @@ evidence:
   detail: 'The assembly loads 0x1D into r0, calls getIndexed20ByteTableEntry_80355DE, stores r0 at [r5,
     #0x34], then zeroes r0 and returns. The C matches this.'
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80968B0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
   detail: This routine is the same as sub_8095C58 except for the index (0x1D instead of 0x1C), so the
     two share one behaviour and differ only in the table entry chosen.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller cutscenescript_8096847 is a probable cutscene loop body, which supports the idea
     of a cutscene helper, but it is not confirmed that this routine is called from it.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 open_questions:
 - What sub_80968B0 does; its entry would settle this label.
 sources:

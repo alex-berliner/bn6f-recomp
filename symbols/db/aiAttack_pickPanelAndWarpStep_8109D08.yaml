@@ -35,7 +35,7 @@ evidence:
   detail: sub_8109CE6 dispatches the battle AI attack step to one of four handlers, so this is one of the attack
     states of that dispatch.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109D08|aiAttack_pickPanelAndWarpStep_8109D08' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -44,13 +44,13 @@ evidence:
   detail: The function gates on object_canMove, calls a per-alliance panel-chooser callback from AIAttackVars, writes
     FuturePanelX and FuturePanelY, and calls object_reservePanel and object_setFlag1 with CANNOT_SLIDE.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: On success it calls spawn_t1_0x0_EffectObject, sets StepTimer to 3 and HitElement to 4. On failure it
     clears HasMoved and calls object_exitAttackState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/mettaur_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

@@ -27,13 +27,13 @@ evidence:
   detail: 'ldrb r0,[r5,#3]; tst; bne skips the setup that stores 0x1e at [r5,#8] and 4 at [r5,#3]. ldrh,
     sub #1, strh on [r5,#8]; bgt returns, otherwise strh of 8 to [r5,#2]. The only referrer is battle_dispatchStateStep_8008A7C.'
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly tests [r5,#3], arms [r5,#8] with 0x1e and [r5,#3] with 4, then decrements [r5,#8]
     on every path. When bgt is not taken it does strh 8 to [r5,#2].
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008B10' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: The confirmed battle state dispatcher refers to it as part of a 4-entry step table, which supports
     the battle state step role. loc_8008B20 is only a local branch label, not a real callee.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
 open_questions:
 - The context does not show what state 8 does or what the 30-call wait is for.
 sources:

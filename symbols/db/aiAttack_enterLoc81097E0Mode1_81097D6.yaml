@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01f; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
   reproduce: git log -1 --format=%h -S'Next sub_81097D6(' -- cport/src/game
   result: f78f8d01f
 - method: caller-analysis
@@ -28,7 +28,7 @@ evidence:
   detail: The only referrer, aiAttack_pickRandomStepOffset_810EF40, is a Puffy AI step that picks a random
     step offset, so this stub probably belongs to the same routine.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81097D6|aiAttack_pickRandomStepOffsetMode1_81097D6'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
@@ -37,18 +37,18 @@ evidence:
   detail: It pushes r6 and lr, sets r6 to 1, and branches to loc_81097E0 without any other work, so it
     only selects a variant of the shared routine.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The body is `push {r6,lr}`, `mov r6, #1`, `b loc_81097E0`. aiAttack_pickRandomStepOffset_810EF40
     refers to this function.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is only push {r6,lr}, mov r6, #1 and b loc_81097E0.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81097D6' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -56,13 +56,13 @@ evidence:
   detail: The readable C notes that loc_81097E0 pops the new frame and returns to the caller. The body
     of loc_81097E0 is not shown, so what r6 = 1 selects is unknown.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: aiAttack_pickRandomStepOffset_810EF40 refers to this function, which is the only support shown
     for the aiAttack prefix.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
@@ -87,7 +87,7 @@ evidence:
   - when: '1'
     then: out(r6) == r6
     round: 3
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/virus_ai_common.c
 open_questions:
 - The body of loc_81097E0 is not shown, so what r6 = 1 selects is unknown.
 sources:

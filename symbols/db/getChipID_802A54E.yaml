@@ -18,13 +18,13 @@ evidence:
   detail: The routine saves r0, calls tooManyGigasMegasAntiCheatHappensHere_800B022 with it, and returns r0 unchanged
     when the call's result is zero. Otherwise it returns 0x3785.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Nine chip-related callers, including custMenuSomeHandler_8028B74, customScreen_confirmPlaceChip and classifyActiveChipElements_8028E4C,
     use this routine to get a chip ID. Several of them work with the chip select screen and the battle chip icons.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'getChipID_802A54E' bn6f | grep -v '// symdb:'
   result: '14 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -32,7 +32,7 @@ evidence:
   detail: custMenuSomeHandler_8028B74 calls it right before it fetches the chip script, so the ID it returns is
     the one used for the chip text display.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -57,7 +57,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/custom_screen_cross_window.c
 open_questions:
 - What tooManyGigasMegasAntiCheatHappensHere_800B022 actually checks is not in the context. Only its Z flag result
   is known. Also unknown is why 0x3785 is the fallback value.

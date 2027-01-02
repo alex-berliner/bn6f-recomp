@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261011-013438);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_commands.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 70' --file inbox_farm_70.c chatbox_EF_checkflag
 - method: difftest
   date: '2026-10-11'
@@ -61,7 +61,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_commands.c
 coverage:
 - battle
 - battles1
@@ -122,7 +122,7 @@ signature:
   - 'liveness: r11 r12 r2 r4 r5 r7 r9, but through a callee it could not narrow'
   - 'r2: captures: 40 calls, rom TextScriptBytecodeJumptable'
   - 'r4: captures: 40 calls, ram eTextScript201BF20+0xb6, eTextScript201BF20+0xc2, reqBBS_eTextScript+0x52, byte_2034A10+0x48'
-  - 'r4: readable: chatbox_dispatch_command(u32 ctx) in cport/src/game/chatbox.c'
+  - 'r4: readable: chatbox_dispatch_command(u32 ctx) in cport/src/game/text/chatbox_commands.c'
   - 'r5: captures: 40 calls, struct eChatbox'
   - 'r7: captures: 40 calls, struct eJoypad or NULL'
   - 'r9: captures: 40 calls, int 0x2009ec8, 0x3005f57, 0x3005fc1, 0x3005ffb'

@@ -24,7 +24,7 @@ evidence:
   detail: Hand-written readable replacement of the IWRAM copy (SoundMainRAM_iwram_03005700); later reworked by hand
     for speed (word-at-a-time mixing, loops without a sub-word counter, Thumb in IWRAM where size matters).
   refs:
-  - cport/src/game/m4a_mixer.c
+  - cport/src/game/engine/m4a_mixer.c
   - recomp 069af1b
   - recomp 2a173b0
   - recomp 4971f7e
@@ -52,7 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c15b5e67
   tool: tools/symdoc.py
-readable_c: cport/src/game/m4a_mixer.c
+readable_c: cport/src/game/engine/m4a_mixer.c
 coverage: []
 related:
 - m4aSoundInit

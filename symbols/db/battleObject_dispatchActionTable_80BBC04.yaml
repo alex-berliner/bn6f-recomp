@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/groundman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80BBC04(' -- cport/src/game
   result: 5d3abded4
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: t1_0x17_80BBB98 calls sub_80BBC04 on state 1 of its per-frame dispatcher, so this is the action
     step of that object type.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/groundman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BBC04|battleObject_dispatchActionTable_80BBC04'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,8 +28,8 @@ evidence:
     and calls it. The table holds five handlers: hover, step back, slide to own panel, earthquake attack,
     and timed self-destruct.'
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/groundman_chip.c
+readable_c: cport/src/game/battle/chips/groundman_chip.c
 open_questions:
 - The exact object type that owns this table is not shown in the context.
 sources:

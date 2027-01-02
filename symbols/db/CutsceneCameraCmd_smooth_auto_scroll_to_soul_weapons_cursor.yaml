@@ -10,7 +10,7 @@ evidence:
   detail: RunCutsceneCameraCommand dispatches to this handler. The name and header comment say it scrolls to the
     soul weapon's cursor, and GetSoulWeaponCursorCameraCoords is the callee that supplies that location.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_camera.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
@@ -20,15 +20,15 @@ evidence:
     passes it to GetSoulWeaponCursorCameraCoords, and stores the returned X and Y as the target. The Z target is
     taken from the camera's backed up Z value.
   refs:
-  - cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_camera.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: On later frames it compares the stored target with the old camera position. If all three axes match, it
     ends the scroll. Otherwise it continues the sine based glide through the shared update routine. The callee comment
     says GetSoulWeaponCursorCameraCoords takes a packed tile pair and returns X and Y.
   refs:
-  - cport/src/game/map_script_cutscene.c
-readable_c: cport/src/game/map_script_cutscene.c
+  - cport/src/game/overworld/cutscene_camera.c
+readable_c: cport/src/game/overworld/cutscene_camera.c
 open_questions:
 - The assembly loads the backed up Z value from the player object pointer (r7) but uses a CutsceneCameraInfo offset
   name for it, which looks like a mismatch. It is unclear whether the offset is correct or whether the value really

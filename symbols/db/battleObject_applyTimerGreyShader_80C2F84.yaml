@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: git log -1 --format=%h -S'Next sub_80C2F84(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
@@ -18,18 +18,18 @@ evidence:
   detail: The function multiplies the byte at WobbleOrEffectTimer by 0x421 (computed as shifts and adds), which
     replicates the same value in all three 5-bit channels of a BGR555 colour, giving a grey.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: The computed colour is passed with the object in r5 to sprite_setColorShader, which sets the object's
     sprite colour shader.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80C2AF8 calls this function with the battle object in r5, so it is a per-object visual effect step.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/delta_ray.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2F84|battleObject_applyTimerGreyShader_80C2F84'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -53,7 +53,7 @@ evidence:
     then: (arg(sprite_setColorShader, 0) & 0x1F) in [BattleObject(r5).WobbleOrEffectTimer, 31 - BattleObject(r5).WobbleOrEffectTimer,
       BattleObject(r5).WobbleOrEffectTimer >> 1]
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/delta_ray.c
 open_questions:
 - The exact meaning of the WobbleOrEffectTimer value is not stated in the context.
 sources:

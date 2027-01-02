@@ -33,13 +33,13 @@ evidence:
     (0, 0x20). object_getPanelsFiltered is called with r7 = sp, and cmp r0, #9 / bgt returns 1 when the
     count is above 9.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Param2 selects three branches. The first compares two bytes with two words and reaches the 0
     return only if both pairs match.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3F96' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,19 +47,19 @@ evidence:
   detail: The second branch passes mask 0x40 and Alliance XOR 1 to battle_testActorAiFlags, and returns
     1 if the result is nonzero.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The table gives (r2, r3) as (0x20, 0) for alliance 0 and (0, 0x20) for alliance 1. A panel count
     above 9 returns 1.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: battle_countdownPhaseStep calls it, but the context does not show how the result is used. The
     readable C marks it as dead code.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_ranked_enemy.c
 open_questions:
 - The context does not show what the ExtraVars pointer points to (+0x12 and +0x13 are the PanelX and PanelY
   offsets in a battle object), or what AI flag 0x40 and panel flag 0x20 mean. The C header says this code

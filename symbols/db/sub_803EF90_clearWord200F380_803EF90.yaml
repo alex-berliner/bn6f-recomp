@@ -25,20 +25,20 @@ evidence:
   detail: 'ldr r0, =unk_200F380; mov r1, #4; bl ZeroFillByWord. ZeroFillByWord zero-fills a buffer a word
     at a time.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads r0 with unk_200F380 and r1 with 4, then calls ZeroFillByWord. That callee
     is confirmed to zero-fill a buffer a word at a time.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF90' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: No callers or referrers were found, so the context does not show what the word is used for.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

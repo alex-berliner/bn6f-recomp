@@ -9,13 +9,13 @@ evidence:
   detail: The map number from the game state indexes the pointer table pt_8077E9C. The found list pointer is passed
     to SpawnObjectsFromList, and r5 is left as it was.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: GreenArea_EnterMapGroup calls this function, which fits a map entry step that places objects. sub_80343B0
     is also listed as referring to it.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GreenArea_SpawnMapObjectsForMap' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/GreenArea/loader.s'
 - method: runtime
@@ -34,7 +34,7 @@ evidence:
   - when: '1'
     then: arg(SpawnObjectsFromList, 0) == u32(pt_8077E9C + 4 * GameState.MapNumber)
     round: 1
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_internet.c
 open_questions:
 - The meaning of r5 when it is passed on is not known from the context. The object types in the spawn lists are
   also not shown.

@@ -23,19 +23,19 @@ evidence:
   date: '2026-12-22'
   detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}, with no instruction between them.
   refs:
-  - cport/src/game/asm35.c
+  - cport/src/game/menu/program_trade_screen.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The body is `push {r4-r7,lr}` followed by `pop {r4-r7,pc}`. The readable C computes nothing
     and leaves r4-r7 unchanged.
   refs:
-  - cport/src/game/asm35.c
+  - cport/src/game/menu/program_trade_screen.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The body is only push {r4-r7,lr} followed by pop {r4-r7,pc}, with no calls, loads or stores
     of other data.
   refs:
-  - cport/src/game/asm35.c
+  - cport/src/game/menu/program_trade_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812EFD4' bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/asm/asm35.s, bn6f/data/dat34.s, bn6f/data/dat35.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: The readable C likewise computes nothing and returns to the caller. Three code labels are listed
     as calling it.
   refs:
-  - cport/src/game/asm35.c
+  - cport/src/game/menu/program_trade_screen.c
 open_questions:
 - The listed callers are unnamed code labels in dat34.s and dat35.s. The context does not show whether
   these are real calls or why an empty routine is called.

@@ -28,20 +28,20 @@ evidence:
   detail: r5 is loaded with eStruct2001010, then strb stores 1 at [r5,#0xe]. r0 is set to 0 before pop
     {r4-r7,pc}, which also restores r5.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly stores 1 with strb at offset 0xE of eStruct2001010, then sets r0 to 0 and returns.
     The readable C does the same.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81418CE' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm37_1.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: No callers or callees are known, so the purpose of the byte is not shown.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

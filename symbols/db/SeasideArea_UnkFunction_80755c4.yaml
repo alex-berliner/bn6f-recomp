@@ -10,19 +10,19 @@ evidence:
   detail: The function reads the map number from the game state, uses it to index a three-entry jump table, and
     calls the chosen handler through a register branch.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The table entries are nullsub_74, nullsub_75, and nullsub_76, and each one is an empty placeholder that
     returns at once. The per-map hook therefore has no effect in this build.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only linked caller is sub_80343B0, which the context proposes to name ow_worldMapAnimTableAdvance_80343B0.
     This suggests the hook runs during a world-map animation step, but that is not confirmed by the code here.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SeasideArea_UnkFunction_80755c4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/SeasideArea/loader.s'
 - method: caller-analysis
@@ -30,7 +30,7 @@ evidence:
   detail: The assembly loads GameStatePtr, reads MapNumber, shifts it by 2, reads the handler from off_80755DC,
     and calls it with bx r7. The C does the same lookup with LD32 on A_off_80755DC plus map_number times 4.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SeasideArea_UnkFunction_80755c4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/SeasideArea/loader.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The jump table has three entries, nullsub_74+1, nullsub_75+1 and nullsub_76+1. Each callee is described
     as an empty no-op routine, which supports the claim that all three do nothing. The callees are only probable.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -65,7 +65,7 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_internet.c
 open_questions:
 - Whether the handlers are filled in another build or revision, and what sub_80343B0 needs from this hook. The generic
   name is kept because the purpose is not clear from the code.

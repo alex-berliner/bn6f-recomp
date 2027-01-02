@@ -21,7 +21,7 @@ evidence:
   detail: chatbox_EF_checkflag dispatches script opcode handlers through the jump table jt_ctrl_8041580, and this
     function is one of those handlers, so it runs when the script reaches its opcode.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8043A5C' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
@@ -30,20 +30,20 @@ evidence:
     GiveNaviCustPrograms with an ID from script offset 2 (or a stored value when that byte is 0xff) and a count
     from offset 3. Branch 1 calls TakeNaviCustPrograms with the same kind of arguments, with no sound.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Branch 2 plays sound 0x73 and calls sub_803D118 with the same argument pattern. The default branch calls
     npc_checkKeyItemTrampoline_803D138 to test a key item and compares the result with the byte at script offset
     3 to choose one of three jump paths.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: After a give, take or sub call the function adds 5 to the script pointer. The key item branch either calls
     chatbox_config_80408D0 with a script ID or adds 8 to the script pointer.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -76,7 +76,7 @@ evidence:
   - when: '1'
     then: out(r0) == 1
     round: 2
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_interfaces.c
 open_questions:
 - The readable C above the assembly calls run_navi_cust_command with register arguments, but the assembly never
   calls it, so that C does not match this code and should not be trusted. The exact game meaning of the sub-types

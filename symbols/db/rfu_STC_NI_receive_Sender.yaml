@@ -40,7 +40,7 @@ evidence:
   detail: Header byte 2 values 1, 2 and 3 must pair with states 0x8021, 0x8022 and 0x8023. Header byte 5 must equal
     the phase at +0x21 (indexed by header byte 4) before bit r1 is set at +0x1b.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_data_transfer.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_receive_Sender' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -48,13 +48,13 @@ evidence:
   detail: When the mask covers +0x1a, the phase steps modulo 4 and the mask is cleared. States 0x8021 and 0x8022
     advance a pointer at +4 and subtract +0x2e from +0x14, and state 0x8023 is set to 0x8020.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_data_transfer.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The assembly is cut shortly after loc_814BD48, so what the tail of the function does was not checked.
     The caller rfu_STC_analyzeLLSF routes received frames to the receive handlers.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_data_transfer.c
 open_questions:
 - The assembly is cut after loc_814BD48, so what the function does after a state, phase or ack change is not shown.
 sources:

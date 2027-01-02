@@ -24,20 +24,20 @@ evidence:
     and popped back into r0, and the second is moved to r1. The data bytes are 0xA,0xA,0xA,0xA,0x14,0x10,0xC,0xA.
     The caller sub_8100614 stores r0 to AttackBoost2 and r1 to TimerOrCycles.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: sub_800FE28 is called with byte_81004C0 and again with byte_81004C0+4. The first result is saved
     on the stack and restored to r0, and the second is moved to r1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81004A4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller sub_8100614 stores r0 in AttackBoost2 and r1 in TimerOrCycles.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

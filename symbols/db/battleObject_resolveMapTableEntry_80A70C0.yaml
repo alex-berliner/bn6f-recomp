@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
   reproduce: git log -1 --format=%h -S'Next sub_80A70C0(' -- cport/src/game
   result: ea6a29c6
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: battleObject_initBeastSpEnemy_80A6EBC sets up a beast-type overworld enemy and copies position
     from a parameter table, which fits a per-map table lookup during init.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A70C0|battleObject_resolveMapTableEntry_80A70C0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -28,8 +28,8 @@ evidence:
     group and slot 3 otherwise, writes the slot to obj+5, and returns a table pointer plus obj+4 times
     4.
   refs:
-  - cport/src/game/asm29.c
-readable_c: cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_effects.c
+readable_c: cport/src/game/overworld/map_objects_effects.c
 open_questions:
 - The contents of the tables at off_80A70EC are not known, so the exact data they hold is unclear.
 sources:

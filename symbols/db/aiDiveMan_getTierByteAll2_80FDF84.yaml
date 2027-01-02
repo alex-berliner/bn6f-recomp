@@ -30,7 +30,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (7 attempt(s), run convert-20261009-010742);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 9' --file leaves_farm_9.c sub_80FDF84
 - method: difftest
   date: '2026-10-09'
@@ -63,7 +63,7 @@ evidence:
   detail: sub_80FDE04 calls this function as part of the DiveMan AI step, so it returns one of several fixed lookup
     values used by that step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDF84|battle_ai_getFixedTierValueA_80FDF84' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -72,25 +72,25 @@ evidence:
   detail: The function loads the address of the constant word 0x02020202 into r0, calls sub_800FE28, and returns
     its r0 and r2 directly. It does not read r5 or write memory.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r0, =dword_80FDF94; bl sub_800FE28; pop {pc}. The word at dword_80FDF94 is 0x02020202, and r5 is not
     touched before the call. sub_800FE28 is described as returning the byte of the r0 table at the AI difficulty
     tier of r5. The only listed caller is aiDiveMan_advanceTurnAndPickAttack_80FDE04.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r0, =dword_80FDF94 (0x02020202), then bl sub_800FE28, then pop {pc}. The only listed caller is aiDiveMan_advanceTurnAndPickAttack_80FDE04.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the address of dword_80FDF94 (0x02020202) into r0, calls sub_800FE28 with r5 untouched,
     and returns.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDF84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -98,7 +98,7 @@ evidence:
   detail: sub_800FE28 (probable) indexes the table by AI difficulty tier. The only listed caller is the DiveMan
     AI step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -176,7 +176,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/diveman_ai.c
 coverage:
 - battle
 - battlesweep

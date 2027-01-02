@@ -27,12 +27,12 @@ evidence:
     push {lr} and pop {pc}. The callee''s known meaning is that it appends a custom-screen OAM entry and
     uploads a chip-cursor tile to VRAM, gated on the chip-cursor state.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/area_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly is only push, two constant moves, the bl and pop.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/area_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132810' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
   detail: The callee (probable) appends a custom screen OAM entry and uploads a chip cursor tile. The
     context does not show what 0xDA or 2 select.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/area_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: sub_8132764 refers to this function, but its table listing is cut off before showing which state
     reaches it.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/area_scene.c
 open_questions:
 - The context does not show what the arguments 0xDA and 2 mean to the callee.
 sources:

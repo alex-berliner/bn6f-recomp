@@ -29,7 +29,7 @@ evidence:
     SubStepIndex and, from sub_80FA01A(3), ScratchVar. PanelChooseCallback is set to object_pickFilteredPanelFacingOrRandom+1.
     TargetObjectPtr is battle_findPlayer(Alliance eor 1). The last call is object_setAttack0 with r0=0xC.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: It stores the battle_getAiDifficultyTier_800FE36 result to AiDifficultyTier and 0 to InitFlag,
@@ -39,14 +39,14 @@ evidence:
     It calls battle_findPlayer with the object's Alliance eor 1, stores the result in TargetObjectPtr,
     then calls object_setAttack0 with r0=0xC.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly stores each callee result into the r7 AI attack vars: tier, InitFlag 0, AttackDuration,
     AttackBoost2, TimerOrCycles, SubStepIndex and ScratchVar. sub_80F9FEC is called with 2 and, by its
     confirmed meaning, stores the damage value itself.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9FA6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -54,7 +54,7 @@ evidence:
   detail: It stores object_pickFilteredPanelFacingOrRandom as the panel callback, finds the player for
     alliance XOR 1 as the target, and ends with object_setAttack0(0xC).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 open_questions:
 - The context does not show which attack action 0xC is.
 sources:

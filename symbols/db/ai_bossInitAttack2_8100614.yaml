@@ -42,13 +42,13 @@ evidence:
     with Alliance eor 1, stores the result to TargetObjectPtr, then calls object_setAttack0 with r0=0xD. The only
     listed caller is ai_bossTurnThink.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly stores the tier, InitFlag 4, the callback aiAttack_pickReservedColumnPanel_810102A+1, the
     duration, and the two bytes from sub_81004A4. It calls battle_aiLoadVersionedAttackPair with r0 = 2.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100614' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -56,7 +56,7 @@ evidence:
   detail: It flips the object's Alliance bit, stores the battle_findPlayer result as TargetObjectPtr, and calls
     object_setAttack0 with 0xD. The caller ai_bossTurnThink supports the boss AI context.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

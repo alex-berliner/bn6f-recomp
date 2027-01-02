@@ -10,7 +10,7 @@ evidence:
   detail: Eleven callers read it. battle_playerHPRegenTick reads a regen stat at offset 0x3E, and battleObject_initPlayerMaxHPFromStats
     sets HP and MaxHP from stats. Both fit a stat lookup by offset.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_stats.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetBattleNaviStatsHword_AllianceFromBattleObject' bn6f
     | grep -v '// symdb:'
   result: '19 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
@@ -19,14 +19,14 @@ evidence:
   detail: battle_damagePlayerLeave1HP, battle_pickRandomEntryByStatTier and countActiveNaviBonuses also read stats
     through this routine. Callers describe it as a way to fetch navi stat values for the object's side.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_stats.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The code loads the alliance from r5, calls GetBattleNaviStatsAddr to get the stats block, then does ldrh
     at r0 plus r6, which is the offset from r1. The readable C wrapper matches this.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
-readable_c: cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_stats.c
+readable_c: cport/src/game/battle/navi_stats.c
 open_questions:
 - The meaning of most individual offsets is unknown. Only offset 0x3E (regen) is described by a caller.
 sources:

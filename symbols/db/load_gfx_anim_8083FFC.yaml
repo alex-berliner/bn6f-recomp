@@ -10,20 +10,20 @@ evidence:
   detail: When the started byte at offset 1 is zero, the code sets the delay byte at offset 0x10 to 5 and sets the
     started byte to 1.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Each call counts the delay byte down. At zero, the code reads the step byte at offset 7, calls LoadGFXAnim
     with one entry from each of two pointer tables, clears the started byte, and lowers the step by one if it is
     above 0.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The caller loc_8083EC6 and the callee loc_808400C are listed by label only, so the wider purpose is not
     confirmed.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'load_gfx_anim_8083FFC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: caller-analysis
@@ -31,7 +31,7 @@ evidence:
   detail: The assembly arms the delay (state+0x10) to 5 when the started flag (state+1) is 0, decrements it each
     call, and returns early while it is nonzero. The C matches this exactly.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'load_gfx_anim_8083FFC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: caller-analysis
@@ -40,14 +40,14 @@ evidence:
     (gfxAnimStagePtrsA and gfxAnimStagePtrsB), each passed to LoadGFXAnim. The step is decremented only when it
     is nonzero, so it stops at 0.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only caller in context is loc_8083EC6 inside cutscene_runIntroStateMachine_8083DF0, which fits a timed
     graphics step during an intro sequence, but the context does not confirm that role.
   refs:
-  - cport/src/game/dat21.c
-readable_c: cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - Which object owns this state block and why the step counts down while the sibling routine load_gfx_anim_8083FC0
   counts up. The caller loc_8083EC6 is not described.

@@ -29,7 +29,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_80ECF8E
 - method: difftest
@@ -64,20 +64,20 @@ evidence:
     to screen coordinates and spawns an effect object with spawn_t1_0x0_EffectObject. Each bounce ticks a step timer
     and then moves the target panel row or column.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Bounce logic reverses the scratch direction when the row leaves the 1 to 3 range, and uses battle_findFilteredPanelCountAhead
     to pick the next column. The sub-step counter counts down, and when it reaches zero the function clears the
     related object pointers and calls object_exitAttackState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80ECF2E dispatches to this function as the state 1 handler, the second step after sub_80ECF48 sets
     up the attack, so it is the repeating part of the attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECF8E|aiAttack_bouncePanelTick_80ECF8E' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -102,7 +102,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/ai/attack_steps_shots.c
 coverage:
 - story9
 open_questions:

@@ -15,7 +15,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261012-115808);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 93' --file inbox_farm_93.c
     sub_80A55CC
 - method: difftest
@@ -49,13 +49,13 @@ evidence:
   detail: The function pushes lr, calls FreeOverworldMapObject with r5 unchanged, and returns, so it is
     a pure forwarding wrapper.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee FreeOverworldMapObject clears the object's allocation bit and frees its slot, which
     matches the name freeMapObject from the existing interface line.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_scenery.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A55CC|freeMapObject_80A55CC' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -76,7 +76,7 @@ changes:
   what: rename sub_80A55CC -> freeMapObject_80A55CC
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_scenery.c
 coverage:
 - story5
 - story6

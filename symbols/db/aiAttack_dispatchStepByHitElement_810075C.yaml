@@ -24,7 +24,7 @@ evidence:
     sub_81007E4 and ai_stepAttackUpdate, so the function is a dispatcher that returns after the call rather than
     a pure jump.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810075C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,13 +32,13 @@ evidence:
   detail: 'The C form matches the assembly: the table offset is the hit element value, and the handler is looked
     up with it. The comment about r7 being restored is consistent with the push and pop in the assembly.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The only caller in the context is sub_8100144, the JudgeMan picker, which is consistent with it being
     an AI attack dispatch step. The name says dispatch by hit element, which describes the code.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

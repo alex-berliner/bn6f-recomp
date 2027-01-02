@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: git log -1 --format=%h -S'Next sub_80CDAFC(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: The function decrements the 16-bit oBattleObject_Timer, and on reaching zero calls sprite_setUnk0x2c,
     reloads the timer with 0x3C, calls PlaySoundEffect with 0xC1, and stores 4 into oBattleObject_CurPhase.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller, sub_80CDAD8, is a sibling that uses the same timer-and-phase pattern (sub_80CDB50
     and sub_80CDB80 are also called from it).
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CDAFC|battleObject_tickPhaseTimerToPhase4_80CDAFC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -57,7 +57,7 @@ evidence:
   - when: BattleObject(r5).Timer == 1
     then: after(BattleObject(r5).CurPhase) == 4
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/bombs_and_mines.c
 open_questions:
 - The game meaning of phase 4 and of the 0xC1 sound is not shown in the context.
 sources:

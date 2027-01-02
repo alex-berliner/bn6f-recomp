@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-231345);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/save_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 40' --file inbox_farm_40.c
     decomposeTileBlock_8132FD0
 - method: difftest
@@ -65,7 +65,7 @@ changes:
   what: rename sub_8132FD0 -> decomposeTileBlock_8132FD0
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/menu/save_menu.c
 coverage:
 - battles1
 - battles2
@@ -109,7 +109,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 1 calls, struct sSubmenu'
-  - 'r5: readable: decompose_tile_block(u32 tile_block_header) in cport/src/game/asm36.c'
+  - 'r5: readable: decompose_tile_block(u32 tile_block_header) in cport/src/game/menu/save_menu.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

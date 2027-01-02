@@ -34,13 +34,13 @@ evidence:
     to ExtraVars, and 0 to ExtraVars+4 and +8. Writes CUR_STATE_UPDATE to the state word and calls battleObject_runPerFrameUpdate_80DB148.
     It is referred to by the state dispatcher t3_0xad_80DB0E4.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code calls object_setCoordinatesFromPanels, zeroes Z, initializes sprite and collision,
     then calls object_presentCollisionData. The tst and bne only fall through to the next instruction.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB108' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -48,13 +48,13 @@ evidence:
   detail: It stores Timer 0x708, NameID 0xCF, HP and MaxHP 100, and ExtraVars +0, +8 and +4 as 0xFF, 0
     and 0. It then writes CUR_STATE_UPDATE and calls battleObject_runPerFrameUpdate_80DB148.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: t3_0xad_80DB0E4 refers to it and picks state handlers by CurState, which supports reading it
     as the init state of type-3 object 0xAD.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

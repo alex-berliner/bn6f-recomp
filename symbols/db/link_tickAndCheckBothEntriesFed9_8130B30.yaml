@@ -25,13 +25,13 @@ evidence:
     work. Otherwise bit 0x10 clear copies [r5+0x26] and [r5+0x2A] to +8 and +0xA of the pointer returned by camera_copyLinkStateToEnd,
     and bit 8 set skips the match. Every path ends by calling e_copyBgTileBlock11x3 and sub_8131458.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop covers two 0x10-byte entries. It compares word +4 with eLinkState+0x1C, halfword +2 with eLinkState+0x0A
     and halfword +0xA with 0xFED9, and any mismatch leaves the loop.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130B30' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: Only when both entries pass does it call sub_81317A8, write 0x10 to [r5+2] and zero halfword [r5+0x2E].
     A handler result of 4 instead calls npc_eventShowDialogState24, and a result of 1 skips the checks.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 open_questions:
 - What the value 0xFED9 stands for, what state 0x10 is and what the handler result values mean are not shown.
 sources:

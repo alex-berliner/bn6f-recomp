@@ -37,13 +37,13 @@ evidence:
     a zero result calls object_freeMemory and returns. Timer = 0x20 (0x10 if Param1 == 3), Timer2 = 0x1C
     + 2 * Param1, ExtraVars+4 = Param3, PlaySoundEffect(0x140), state word = CUR_STATE_UPDATE.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bass_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: X16 gets 0x18 times the front direction added. XVelocity is 0x38000 times the front direction,
     negated. YVelocity is 0xC000 times the signed byte at +5, shifted left once when Param1 is 3.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bass_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD382' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,13 +51,13 @@ evidence:
   detail: It loads the sprite, sets flag bit 2 and creates and sets up collision data with a hit effect,
     freeing the object if creation returns 0. It then sets both timers, plays 0x41 + 0xFF and stores CUR_STATE_UPDATE.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bass_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: t3_0xc1_80DD34C is a per-object state handler that refers to this routine, which fits an init
     state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bass_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

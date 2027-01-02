@@ -21,7 +21,7 @@ evidence:
   detail: The assembly is only push lr, bl object_exitAttackState, pop pc. The function does nothing else, so it
     is a plain forwarder.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9932' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,13 +29,13 @@ evidence:
   detail: 'The C version confirms this: end_object_attack passes the object and r6/r7 straight to object_exitAttackState
     with no extra logic.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee summary says object_exitAttackState clears the attack's animation, invincibility, and hit-element
     data, which is what 'ending the attack' means here. Its status is only probable, so this rests on that summary.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tenguman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

@@ -32,13 +32,13 @@ evidence:
     and bx r1. off_80F5944 holds ai_decideAttackPattern+1 and ai_resetAttackIfNotMoved+1. r6 and r7 are pushed and
     popped around the call.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads AIDataPtr, forms r6 at +0x80 and r7 at +0xA0, reads oAIState_ScriptId and does ldr
     r1,[r1,r0] on off_80F5944 before the indirect call.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5928' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: The table holds exactly ai_decideAttackPattern and ai_resetAttackIfNotMoved. ai_spawnIllusionOfSelf is
     listed only as referring to it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

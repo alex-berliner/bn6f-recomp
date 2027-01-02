@@ -33,7 +33,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_804634C
 - method: difftest
@@ -67,13 +67,13 @@ evidence:
   detail: 'The body is only a call to sub_8046356 followed by mov r3, #0 and a return. The existing entry says that
     sub_8046356 advances the byte_200A220 column-reveal effect, so this is a wrapper around that step.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sprite_queueTileGrid calls this entry point while drawing a grid of sprite metatiles, which suggests the
     reveal step runs during tile grid drawing.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804634C|sprite_advanceColumnRevealStep_804634C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -82,19 +82,19 @@ evidence:
   detail: 'The whole body is push {lr}; bl bitmapRevealStep_8046356; mov r3, #0; pop {pc}. The callee''s known meaning
     is one step of a column-reveal effect on a bitmap. sprite_queueTileGrid refers to this function.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The whole body is push {lr}, bl bitmapRevealStep_8046356, mov r3, #0, pop {pc}. sprite_queueTileGrid
     is listed as referring to this function.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is push {lr}, bl bitmapRevealStep_8046356, mov r3, #0, pop {pc}. It has no other effect
     of its own.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804634C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -102,7 +102,7 @@ evidence:
   detail: The callee is confirmed as one step of a column reveal bitmap effect. sprite_queueTileGrid only refers
     to this function, so it does not show why r3 is zeroed.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -172,7 +172,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/text/text_graphics.c
 coverage:
 - battles2
 - maps

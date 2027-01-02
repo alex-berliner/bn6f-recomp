@@ -47,7 +47,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (5 attempt(s), run convert-20261011-224100);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 84' --file inbox_farm_84.c sub_81297DC
 - method: difftest
   date: '2026-10-11'
@@ -80,13 +80,13 @@ evidence:
   detail: Reads the byte at r5+3, indexes the five-entry table off_81297F4 with it, and indirect-calls the chosen
     handler. It then calls battle_runFrameUpdate with r0 = 0x12.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its table entries include sub_8129808 and sub_812982C, which both work on battle objects or battle state.
     The caller menu_screens3Dispatch is a menu state dispatcher, so the wider context is not fully clear.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81297DC|battleState_dispatchPhaseHandler_81297DC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -95,7 +95,7 @@ evidence:
   detail: The assembly loads the byte at [r5,#3], indexes the table at off_81297F4 with it, and calls the handler
     with mov lr, pc and bx r0. The handler returns to the instruction after bx.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81297DC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -104,19 +104,19 @@ evidence:
     callee sub_812B25C, which the generated wrapper also maps to battle_runFrameUpdate, so the posting of message
     0x12 matches.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The table holds sub_8129808, sub_812982C, menu_verticalListTickInput_8129870, battleObj_setCanceledPose_81298D4
     and sub_81298F8, all handlers of battle objects or battle state. This matches a phase dispatcher.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller menu_screens3Dispatch is a state-machine dispatcher that jumps through a table by a state byte,
     the same pattern used here.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/comm_menu.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -183,7 +183,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/comm_menu.c
 coverage:
 - menus3
 open_questions:
@@ -217,13 +217,13 @@ signature:
   - 'contract (lifter, refined): may read r4 r5 r6 r7; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r4: captures: 40 calls, int 0xffff0000'
-  - 'r4: readable: battle_dispatch_and_post(u32 r4) in cport/src/game/asm33_81263D0.c'
+  - 'r4: readable: battle_dispatch_and_post(u32 r4) in cport/src/game/menu/comm_menu.c'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  - 'r5: readable: battle_dispatch_and_post(u32 r5) in cport/src/game/asm33_81263D0.c'
+  - 'r5: readable: battle_dispatch_and_post(u32 r5) in cport/src/game/menu/comm_menu.c'
   - 'r6: captures: 40 calls, int 0xfc00'
-  - 'r6: readable: battle_dispatch_and_post(u32 r6) in cport/src/game/asm33_81263D0.c'
+  - 'r6: readable: battle_dispatch_and_post(u32 r6) in cport/src/game/menu/comm_menu.c'
   - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
-  - 'r7: readable: battle_dispatch_and_post(u32 r7) in cport/src/game/asm33_81263D0.c'
+  - 'r7: readable: battle_dispatch_and_post(u32 r7) in cport/src/game/menu/comm_menu.c'
   - 'model minimax/MiniMax-M3: Dropped r4, r6, r7 from upper bound: callee sub_812B25C reads only r0 (set here),
     and the jump-table dispatch reads r0/r1 derived from r5; r4/r6/r7 are never used by this function.'
   - 'disagreement: drops r4, which it passes unchanged to sub_812B25C (an argument there)'

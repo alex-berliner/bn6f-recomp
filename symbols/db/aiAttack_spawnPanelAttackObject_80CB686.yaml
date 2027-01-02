@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wide_shot_and_tank_cannon.c
   reproduce: git log -1 --format=%h -S'Next sub_80CB686(' -- cport/src/game
   result: 6acee8792
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: The caller ai_attackStepFire fires a single shot one panel in front of the object. This function takes
     a panel X and Y and an element, which matches placing a shot on a chosen panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wide_shot_and_tank_cannon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CB686|aiAttack_spawnPanelAttackObject_80CB686'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,13 +28,13 @@ evidence:
     onto the new object. It copies the spawner's AllianceAndDirectionFlip, the same way the other spawn helpers
     do.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wide_shot_and_tank_cannon.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: For variants with Param1 below 3, it stores the attack vars pointer in RelatedObject1Ptr and sets the
     attack vars HitElement to 2. This ties the spawned object to the attack that created it.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/wide_shot_and_tank_cannon.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -61,7 +61,7 @@ evidence:
   - when: result(object_spawnType3, 5) != 0
     then: after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/wide_shot_and_tank_cannon.c
 open_questions:
 - The game-side name of object type 0x3B is not in the context, so the name only describes its role as a panel-placed
   attack object.

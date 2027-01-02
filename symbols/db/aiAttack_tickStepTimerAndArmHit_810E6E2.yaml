@@ -26,7 +26,7 @@ evidence:
   detail: The readable C decrements StepTimer and returns early when the result is nonzero. This matches the bne
     after the sub in the assembly.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/kettle_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E6E2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -34,13 +34,13 @@ evidence:
   detail: The assembly writes 0x18 to HitElement and 0 to AttackElement only on the zero path. The C does the same,
     so HIT_ELEMENT_ARMED is just a name for the value 0x18.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/kettle_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The function makes no other calls and touches only the attack variables passed in r7. The caller ai_dispatchAttackByType
     selects it through the dispatch table.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/kettle_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

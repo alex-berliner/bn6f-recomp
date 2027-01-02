@@ -27,13 +27,13 @@ evidence:
     r5 itself is stored as RelatedObject1Ptr. When Param1 is not 0: str r7 to ExtraVars+4, then strb of
     1 to [r7]. A source comment says r7 is a jump table pointer there and not RAM.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The push of r0-r2 and pop into r1-r3 shifts the entry values, so the byte stores are entry r0
     to PanelX and DirectionAngle, r1 to PanelY and MoveSubState, and r2 to Element.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EA11C' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,13 +41,13 @@ evidence:
   detail: When Param1 is nonzero, r7 is stored at ExtraVars+4 and 1 is written through r7. An assembly
     comment says r7 is a jump table pointer and not RAM, so this looks like an original bug.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly returns the new object with mov r0, r5. The C shown does not set R0 explicitly,
     which may be worth checking. The two listed referrers only refer to it and do not show its purpose.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 open_questions:
 - The context does not show what object 0x8C is, or whether any caller passes a writable address in r7.
 sources:

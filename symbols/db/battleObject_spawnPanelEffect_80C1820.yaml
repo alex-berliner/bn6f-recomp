@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
   reproduce: git log -1 --format=%h -S'Next sub_80C1820(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -18,23 +18,23 @@ evidence:
   detail: Reads the object's Alliance and DirectionFlip, XORs them and shifts left by 8 to form a mirror
     bit, then ORs it into the effect parameter.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: Converts panel X and Y to screen coordinates with object_getCoordinatesForPanels, then calls
     spawn_t1_0x0_EffectObject with Z set to 0.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Both callers spawn something at the object's panel before hiding or moving it, which fits a
     panel-positioned effect spawn.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1820|battleObject_spawnPanelEffect_80C1820'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/summon_black.c
 open_questions:
 - The meaning of the effect variants 0x15 and 0x14 is not known from the context.
 sources:

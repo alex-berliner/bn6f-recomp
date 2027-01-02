@@ -27,7 +27,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-205830);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 16' --file inbox_farm_old_16.c
     sub_81322D8
 - method: difftest
@@ -61,13 +61,13 @@ evidence:
   detail: The function loads the byte at [r5+0x12], uses it as an index into the constant table byte_81322E4 (values
     0x28, 0x2C, 0x30, 0x00), and returns the entry in r0 with the table address in r1.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only listed caller is menu_dispatchStateHandler, which suggests the lookup is used by menu code, but
     that caller is not confirmed to be the only user.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322D8|menu_lookupSubIndexTableByte_81322D8' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -87,26 +87,26 @@ evidence:
     is four bytes: 0x28, 0x2C, 0x30, 0x00. The r0 result is the selected entry and r1 still holds the table address,
     so both outputs match the meaning.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322D8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: The function makes no memory writes and has no callees, so the lookup is the whole behaviour.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The readable C names the +0x12 byte PanelX. That name is a guess from the summary and is not confirmed,
     so the meaning should describe it only as the object's +0x12 sub-index byte.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The only caller, menu_dispatchStateHandler, is a probable menu state dispatcher, which is consistent with
     a small menu-side table lookup. The caller does not prove the purpose of the table.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -162,7 +162,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9fd1e43d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/net/link_match.c
 coverage:
 - menus3
 open_questions:

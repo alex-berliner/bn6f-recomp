@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261011-232534);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 21' --file inbox_farm_old_21.c
     sub_81288E4
 - method: difftest
@@ -56,13 +56,13 @@ evidence:
   detail: The routine calls battleObjectAffineEnqueue_8128B4C and battle_queueHpUpdate_8128C20 in turn, then calls
     IsScreenFadeActive. It calls pet_menuExitToMap_811F708 only when the zero flag shows no fade is active.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee pet_menuExitToMap_811F708 is described as starting the fade that leaves the PET menu and returning
     to the map. This matches a PET menu close step, and the pet_ prefix follows that callee.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81288E4|pet_menuFlushUpdatesAndExit_81288E4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -87,7 +87,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/key_item_menu.c
 coverage:
 - menus3
 open_questions:

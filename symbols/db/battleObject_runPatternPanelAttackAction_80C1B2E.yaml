@@ -22,7 +22,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
   reproduce: git log -1 --format=%h -S'Next sub_80C1B2E(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -30,19 +30,19 @@ evidence:
   detail: On first entry it calls battleObject_pickPatternTargetPanel_80C1EF4, sets the facing and panel,
     calls object_reservePanel, sets CurAnim to 5, plays sound 0xB0, and spawns an attack object with spawn_t1_0x5_tempAttackObject_80B8E30.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: Later entries count the Timer down, call battle_spawnEffectOnFrontPanel and battleObject_spawnFrontDimmingRegion_80C2000
     at one timer value, and then reset the action to 0xC.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: It is one case of battle_objectRunCurrentAction, which dispatches on the object's CurAction
     value, so it is a single action phase of the object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1B2E|battleObject_runPatternStrikePhase_80C1B2E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -56,13 +56,13 @@ evidence:
     ExtraVars+4. A zero result from the panel pick sets Param3=1. That path only counts down, then clears
     Param3, sets CurAction=0xC and clears the CurPhaseAndPhaseInitialized halfword.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first run sets Timer to 0x1E and calls the panel picker. On success it writes PanelX and
     PanelY, reserves the panel, sets CurAnim 5, plays 0xB0 and spawns the attack object with r4 = 0x10C03.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1B2E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -70,7 +70,7 @@ evidence:
   detail: Later runs count Timer down, act at 0x12, and at expiry clear CurAnim and set CurAction 0xC.
     A failed pick sets Param3 to 1, which skips the 0x12 step and the anim reset.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/double_beast.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -116,7 +116,7 @@ evidence:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
     then: after(u16(r5 + 0xa)) == 0
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/double_beast.c
 open_questions:
 - Which attack or enemy uses this action is not shown.
 sources:

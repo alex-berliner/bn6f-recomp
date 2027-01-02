@@ -35,7 +35,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (3 attempt(s), run convert-20261012-121931);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 97' --file inbox_farm_97.c sub_80C088C
 - method: difftest
   date: '2026-10-12'
@@ -68,20 +68,20 @@ evidence:
   detail: On the first visit (PhaseInitialized == 0) it calls spawn_t1_0x0_EffectObject with values read from object+0x34,
     plays sound 0x94 with PlaySoundEffect, and resets the timer.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: On later visits it toggles the hide bit in oObjectHeader_Flags on alternating ticks, which makes the object
     flash, and counts down oBattleObject_WobbleOrEffectTimer by 2 until it ends the phase by writing 4 to the phase
     halfword.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80C0870 selects this handler when the object's phase byte is 0, so it is the phase 0 handler of the
     dispatch table.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C088C|battleObject_runIntroFlashPhase_80C088C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -106,7 +106,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/roll_chip.c
 coverage:
 - story9
 open_questions:
@@ -134,7 +134,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 34 calls, struct eT1BattleObject3, eT1BattleObject4'
-  - 'r5: readable: advance_battle_object_phase(u32 object) in cport/src/game/asm31.c'
+  - 'r5: readable: advance_battle_object_phase(u32 object) in cport/src/game/battle/chips/roll_chip.c'
   - 'model minimax/MiniMax-M3: Only r5 is read by own code; callees use their own arguments not passed in here.'
   - 'disagreement: r5: BattleObject *, captures pointed at T1BattleObject'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

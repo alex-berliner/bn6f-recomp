@@ -19,7 +19,7 @@ evidence:
   detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks (captured
     calls + random inputs), then reviewed against the assembly and integrated by Claude.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on random inputs.
@@ -80,7 +80,7 @@ evidence:
     turn text script strings into tile buffers, and battle_drawChipSelectFighterNames_81200EC, which fills a name
     row with chip-name tiles.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81202B4|text_encodeStringToTileIndexPairs_81202B4'
     bn6f | grep -v '// symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s'
@@ -90,7 +90,7 @@ evidence:
     writes base plus 2*code into one table and that value plus 1 into the second table, then zero-pads up to the
     slot count.
   refs:
-  - cport/src/game/asm32_811CAEC.c
+  - cport/src/game/menu/chip_folder_data.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -149,7 +149,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf0c22b
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32_811CAEC.c
+readable_c: cport/src/game/menu/chip_folder_data.c
 coverage:
 - battles1
 - battlesweep

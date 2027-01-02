@@ -29,13 +29,13 @@ evidence:
     + PanelX and r1 = dy + PanelY are passed to object_highlightPanel. byte_8102B68 decodes to (1,0),(2,-1),(2,0),(2,1),(3,-1),(3,0),(3,1).
     byte_8102B78 decodes to (1,0),(2,0),(3,-1),(3,0),(3,1).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop reads signed (dx, dy) pairs until 0x7F. It multiplies dx by the front direction, adds
     PanelX and PanelY, and calls object_highlightPanel with the result.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102B34' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: byte_8102B68 decodes to (1,0), (2,-1), (2,0), (2,1), (3,-1), (3,0), (3,1). byte_8102B78, used
     when the tier is nonzero, decodes to (1,0), (2,0), (3,-1), (3,0), (3,1).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/bass_ai.c
 open_questions:
 - The context does not show which attack this area belongs to.
 sources:

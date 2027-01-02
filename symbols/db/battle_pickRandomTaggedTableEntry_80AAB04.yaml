@@ -23,19 +23,19 @@ evidence:
     modulo the count to pick one. If no entry qualifies, it uses the RNG low bit to choose between the
     first two entries.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: A threshold derived from r2 (r2 >> 3) * 3 selects a second 10-entry table when the level r1
     is at or below it.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: battle_pickChipAttr_80AA910 uses this routine for the random table-column scan case, which matches
     a random pick from a table.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/random_encounters.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AAB04|battle_pickRandomTaggedTableEntry_80AAB04'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'

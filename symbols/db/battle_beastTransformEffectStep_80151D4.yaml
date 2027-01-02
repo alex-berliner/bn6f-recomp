@@ -21,7 +21,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 99d6513c1; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: git log -1 --format=%h -S'Next sub_80151D4(' -- cport/src/game
   result: 99d6513c1
 - method: caller-analysis
@@ -29,7 +29,7 @@ evidence:
   detail: Its only caller is battle_runBeastTransformationAction_8014A38, which dispatches the per-actor AI step
     for a beast transformation attack. That places this function inside the transformation attack flow.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80151D4|battle_beastTransformEffectStep_80151D4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -39,7 +39,7 @@ evidence:
     0x19B plus 0xFF, shakes the camera and spawns a linked type 4 object. A later pass plays sound on specific timer
     values and sets the hit element to 8 when the timer ends.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -76,7 +76,7 @@ evidence:
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
       AIAttackVars(r7).AttackElement)
     round: 3
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/form_change.c
 open_questions:
 - The exact visual of the effects and the meaning of the Y offset are not clear from the context. The name describes
   the step shape, not the specific beast.

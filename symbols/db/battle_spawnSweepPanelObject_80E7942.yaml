@@ -22,7 +22,7 @@ evidence:
   detail: 'The C loads 0x62 as the type and passes panelY and the spawn arguments to object_spawnType4.
     The assembly does the same: mov r0, #0x62 followed by bl object_spawnType4.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7942' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,19 +30,19 @@ evidence:
   detail: The assembly stores the original r1 and r2 (panelX and panelY) into the new object's PanelX
     and PanelY bytes. The C does the same through the BattleObject fields.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The assembly loads AllianceAndDirectionFlip from the parent (r5) with ldrh and stores it into
     the new object with strh. This matches the copy in the C, which also returns that value.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The beq after the spawn call skips the copy when no object was made, and the C returns the spawner's
     r3 in that case. The 'spawned object' reading is consistent with the spawner callee.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/navi_helpers.c
 open_questions:
 - The exact visual effect of object type 0x62 is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

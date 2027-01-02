@@ -22,13 +22,13 @@ evidence:
     The table holds object_clearFuturePanelAndSetTimer, battleObject_tickTimedStateOrDestroy_80E9CBA and object_freeMemoryWrapper_8016C9C.
     The C comment says the coverage list marks this function as gregar dead code.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads CurState from r5, uses it as a byte offset into the table at off_80E9C9C, and calls
     that entry with mov lr, pc and bx r1. The C does the same.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x8a_80E9C88' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,13 +36,13 @@ evidence:
   detail: 'The table holds exactly three handlers in this order: object_clearFuturePanelAndSetTimer, battleObject_tickTimedStateOrDestroy_80E9CBA
     and object_freeMemoryWrapper_8016C9C. Their known meanings match the three steps.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C comment marks this as dead code on Falzar (gregar only), so only its interface is typed. The reference
     from sub_80042A6 does not show how this dispatcher is used.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/body_chips_and_boss_helpers.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): gregar: every static root is a Cybeast Gregar slot

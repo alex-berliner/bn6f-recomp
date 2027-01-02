@@ -40,13 +40,13 @@ evidence:
     0x32 it calls sprite_makeUnscalableByIndex(6) and clears r5+0x2E. When the count would reach 0 it
     writes 0x20 to r5+0x26 and to +8 of the pointer from camera_copyLinkStateToEnd, and 0xFEDC to +0xA.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r5+0x2E grows by 8. Sprite 0 is placed at 0x3C plus that offset and sprite 1 at 0xB4 minus it,
     both clamped at the far end and set with sprite_setCoordinatesIfEntityExists.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E440' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
@@ -54,13 +54,13 @@ evidence:
   detail: At each end the code calls t3_renderTextByWindowId with the low 15 bits of r5+0x2C (index 0)
     or r5+0x2A (index 1), then loc_812EE38.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: When the countdown reaches zero, it writes 0x20 to r5+0x26 and the link entry, and 0xFEDC to
     the entry at +0xA. The listing is cut after this, so the later code was not checked.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 open_questions:
 - The listing is cut off, so loc_812E504 and loc_812E56E are not shown. The context also does not show
   what the two sprites stand for.

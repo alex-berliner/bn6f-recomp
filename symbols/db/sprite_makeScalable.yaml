@@ -31,7 +31,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261011-001228);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 53' --file inbox_farm_53.c sprite_makeScalable
 - method: difftest
   date: '2026-10-11'
@@ -69,7 +69,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/sprite.c
+readable_c: cport/src/game/engine/sprite.c
 coverage:
 - battles1
 - battles2
@@ -112,7 +112,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eOWPlayerObject'
-  - 'r5: readable: sprite_make_scalable(u32 obj_ptr) in cport/src/game/sprite.c'
+  - 'r5: readable: sprite_make_scalable(u32 obj_ptr) in cport/src/game/engine/sprite.c'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

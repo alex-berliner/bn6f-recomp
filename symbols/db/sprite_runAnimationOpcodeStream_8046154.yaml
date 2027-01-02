@@ -42,7 +42,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-115748);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 92' --file inbox_farm_92.c sub_8046154
 - method: difftest
   date: '2026-10-12'
@@ -78,8 +78,8 @@ evidence:
     the wrappers'' result structs (a field still read would fail to compile). Host object code (gcc -O1, the difftest''s
     flags) is identical before and after.'
   refs:
-  - cport/src/game/asm03_2.c
-  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
+  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/text/text_graphics.c
 - method: difftest
   date: '2026-12-06'
   detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
@@ -99,7 +99,7 @@ evidence:
   detail: sprite_runAnimationScript selects an animation entry and passes its opcode stream straight into this function,
     and the existing summary says it decodes commands until a finalizer runs.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046154|sprite_runAnimationOpcodeStream_8046154'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -109,7 +109,7 @@ evidence:
     or above 0xE5 go through a jump table, 0xE4 takes a two-byte form, and other bytes call sprite_blitTileEntryToBitBuffer.
     It ends by calling sub_8046290.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/text/text_graphics.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -131,7 +131,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/text/text_graphics.c
 coverage:
 - battles2
 - maps
@@ -183,17 +183,17 @@ signature:
   - 'contract (lifter, refined): may read r0 r2 r3 r4 r5 r6 r7; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r2 r4 r5 r6 r7'
   - 'r0: captures: 40 calls, int 0x2024a02, 0x2024a0a, 0x2024a12, 0x2024a1a'
-  - 'r0: readable: parse_stream(u32 stream_ptr) in cport/src/game/asm03_2.c'
+  - 'r0: readable: parse_stream(u32 stream_ptr) in cport/src/game/text/text_graphics.c'
   - 'r2: captures: 40 calls, ram unk_202CA00, byte_202CE00, byte_202D200, byte_202D600'
-  - 'r2: readable: parse_stream(u32 src) in cport/src/game/asm03_2.c'
+  - 'r2: readable: parse_stream(u32 src) in cport/src/game/text/text_graphics.c'
   - 'r4: captures: 40 calls, int 0x1, 0x3, 0x4'
-  - 'r4: readable: parse_stream(u32 entry_r4) in cport/src/game/asm03_2.c'
+  - 'r4: readable: parse_stream(u32 entry_r4) in cport/src/game/text/text_graphics.c'
   - 'r5: captures: 40 calls, int 0x1'
-  - 'r5: readable: parse_stream(u32 entry_r5) in cport/src/game/asm03_2.c'
+  - 'r5: readable: parse_stream(u32 entry_r5) in cport/src/game/text/text_graphics.c'
   - 'r6: captures: 40 calls, rom byte_86ACD60'
-  - 'r6: readable: parse_stream(u32 entry_r6) in cport/src/game/asm03_2.c'
+  - 'r6: readable: parse_stream(u32 entry_r6) in cport/src/game/text/text_graphics.c'
   - 'r7: captures: 40 calls, ram unk_202CC00, byte_202D000, byte_202D400, byte_202D800'
-  - 'r7: readable: parse_stream(u32 entry_r7) in cport/src/game/asm03_2.c'
+  - 'r7: readable: parse_stream(u32 entry_r7) in cport/src/game/text/text_graphics.c'
   - 'result: captures at exit: r0 int 0x80, 0x180, 0x200'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

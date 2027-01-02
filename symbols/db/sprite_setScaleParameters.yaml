@@ -21,14 +21,14 @@ evidence:
     flags are clear, the function pops its saved registers and returns with the offset still in r3. Otherwise it
     reads a 5-bit index from the SpriteFlags3 field and calls sprite_setAffineTransform_802FE7A.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sprite_setupScalableObjectScale and battle_initScalableSpriteObject_811A11C set up scalable sprites, and
     object_dashUpdate changes sprite scale. These fit a helper that applies the scale state that those callers set
     up.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_setScaleParameters' bn6f | grep -v '// symdb:'
   result: '24 lines in 5 files: bn6f/asm/asm29.s, bn6f/asm/asm32.s, bn6f/asm/npc.s, bn6f/asm/ow_player.s, and 1
     more'
@@ -37,7 +37,7 @@ evidence:
   detail: The callee computes two affine matrices for sprite rendering, which matches the scale work this function
     hands off.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -60,7 +60,7 @@ evidence:
     then: arg(sprite_setAffineTransform_802FE7A, 0) == r0 and arg(sprite_setAffineTransform_802FE7A, 1) == r1 and
       arg(sprite_setAffineTransform_802FE7A, 2) == r2
     round: 2
-readable_c: cport/src/game/sprite.c
+readable_c: cport/src/game/engine/sprite.c
 open_questions:
 - The meaning of the SpriteFlags3 index and of the early-return offset in r3 is not described in the context. The
   early return may be used by callers to read the sprite offset, which the context does not confirm.

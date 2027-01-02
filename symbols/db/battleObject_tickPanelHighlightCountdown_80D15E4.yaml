@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 2bc76b990; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80D15E4(' -- cport/src/game
   result: 2bc76b990
 - method: assembly-reading
@@ -19,13 +19,13 @@ evidence:
     Timer, and when Timer goes below zero it sets CurAction to 4 and resets the phase. It calls object_highlightPanel
     with PanelX and PanelY on every call.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller sub_80D15A4 runs the per-frame action of a linked related object, which matches a per-frame
     countdown routine that is called each frame.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/eraseman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D15E4|battleObject_tickPanelHighlightCountdown_80D15E4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -51,7 +51,7 @@ evidence:
   - when: changed(BattleObject(r5).CurAction)
     then: after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction + 4
     round: 1
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/eraseman_attacks.c
 open_questions:
 - The meaning of action 4 and the specific attack that uses this countdown are not shown here.
 sources:

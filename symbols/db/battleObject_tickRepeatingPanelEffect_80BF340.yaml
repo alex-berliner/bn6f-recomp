@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sun_and_moon.c
   reproduce: git log -1 --format=%h -S'Next sub_80BF340(' -- cport/src/game
   result: 524760e34
 - method: caller-analysis
@@ -28,7 +28,7 @@ evidence:
   detail: sub_80BF324 selects this function as phase 0 of the object's phase table, so it is one timed phase of
     the battle object.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sun_and_moon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF340|battleObject_tickRepeatingPanelEffect_80BF340'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -37,7 +37,7 @@ evidence:
   detail: The code sets a 15 frame timer, calls sub_80DC0C0 with the object's panel X and Y, and counts down a repeat
     counter initialized to 6 before writing phase 4.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/sun_and_moon.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -68,7 +68,7 @@ evidence:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer2 > 1
     then: unchanged(BattleObject(r5).CurPhase)
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/sun_and_moon.c
 open_questions:
 - What sub_80DC0C0 does with the panel coordinates and the 0x32 based parameter is not known from this context.
 sources:

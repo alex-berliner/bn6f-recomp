@@ -26,7 +26,7 @@ evidence:
   detail: The C function store_groundman_state_word assigns its argument to eStruct2001010.Unk_10, and the assembly
     does str r0, [r5,#0x10] with r5 loaded from eStruct2001010. The two match.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143F58' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_1.s'
 - method: caller-analysis
@@ -34,7 +34,7 @@ evidence:
   detail: Nothing else happens in the function apart from register saving and restoring, so it is a plain store
     with no other side effects.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/groundman_minigame.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

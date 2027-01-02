@@ -61,7 +61,7 @@ evidence:
     when r5+3 is 0. The loop at loc_812F31C checks two 0x10-byte records, but every exit, pass or fail,
     goes to loc_812F350, so its result does not change the path.'
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: In the record loop every failing compare branches to loc_812F350, and both the tst r3 branch
@@ -70,14 +70,14 @@ evidence:
     to loc_812F376, which calls battle_initBgAndLayers and callSub3005EBAWithFixedArgs_8130850, stores
     4 to r5+3 and calls SetScreenFade(8, 0x10).
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: It writes 0x13 to r5+0x10 and calls the link handler. Result 1 returns, and result 4 calls npc_startDialogScript
     and then branches to the fade start at loc_812F376. Bits 0x10 and 8 gate the copy and the rest of
     the step.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F2D0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat35.s'
 - method: caller-analysis
@@ -85,13 +85,13 @@ evidence:
   detail: Every exit of the record loop, pass or fail, goes to loc_812F350, so the comparisons do not
     select a different path.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: On one fade check result it draws the choice and player box if r5+3 is 0, else returns. On the
     other, r5+3=4 advances to 8 with r5+0x26=4, and any other value starts SetScreenFade and sets r5+3=4.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

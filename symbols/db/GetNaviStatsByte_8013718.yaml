@@ -20,14 +20,14 @@ evidence:
   detail: 'cmp r0, #0 and beq keep 0, otherwise mov r0, #1. r0 times oNaviStats_Size is added to oToolkit_NaviStatsPtr,
     then ldrb r0, [r3,r1] reads the byte and mov pc, lr returns.'
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_stats.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'cmp r0, #0 and beq skip mov r0, #1, so any nonzero r0 becomes index 1. The index is multiplied by oNaviStats_Size
     and added to the pointer at oToolkit_NaviStatsPtr off r10. Then ldrb r0, [r3,r1] reads the byte. No callers
     or referrers were found. The C comment says it is marked unused in coverage-exclude.tsv.'
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/navi_stats.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

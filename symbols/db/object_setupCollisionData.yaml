@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-115748);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/collision.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 92' --file inbox_farm_92.c object_setupCollisionData
 - method: difftest
   date: '2026-10-12'
@@ -65,7 +65,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 90fa2c5c
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_2_801728E.c
+readable_c: cport/src/game/battle/collision.c
 coverage:
 - battle
 - battles1

@@ -22,7 +22,7 @@ evidence:
     calls the handler through bx r1. The table holds exactly three entries: sub_8115E6C, ai_startAttack0IfNoActorsHaveParams
     and sub_8115F74.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115E4C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -30,13 +30,13 @@ evidence:
   detail: The push and pop of r4, r6 and lr around the call match the C comment that the caller's registers must
     survive the handler call.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The per-frame part of the name is not shown by this function alone, so only the dispatch behaviour is
     confirmed here.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/nightmare_ai.c
 open_questions:
 - The two unnamed targets (sub_8115E6C and sub_8115F74) are not described, so the meaning of script ids 0 and 2
   is unclear.

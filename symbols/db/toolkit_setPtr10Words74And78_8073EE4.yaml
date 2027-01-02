@@ -28,26 +28,26 @@ evidence:
     r0 as the return value. Its entry says it clears the byte at +0x19 of the object in r5 and returns
     0.'
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly builds 0x20000 and 0x2000 with shifts and stores them at +0x74 and +0x78 of the
     pointer at toolkit +0x10. It then calls sub_809F904 and leaves r0 as returned.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8073EE4' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/maps/CentralArea/data.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: sub_809F904 is described as clearing the byte at +0x19 of the object in r5 and returning 0.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The description of sub_8073EFC suggests these two fields are a speed and its decrement step.
     The readable C calls them mask words in a battle-state block, which nothing shown here supports.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_internet.c
 open_questions:
 - The context does not show which struct toolkit +0x10 points to or what the fields at +0x74 and +0x78
   mean.

@@ -31,13 +31,13 @@ evidence:
     applied to r0, so values above 3 also set higher bits of the stored byte. ldrb SpriteFlags2, orr #0x40,
     strb back.'
   refs:
-  - cport/src/game/sprite_8002F2C.c
+  - cport/src/game/engine/sprite.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The assembly does bic #0xC on CurFrame, then orr with r0 lsl 2 and strb. It then does orr #0x40
     on SpriteFlags2 and strb.'
   refs:
-  - cport/src/game/sprite_8002F2C.c
+  - cport/src/game/engine/sprite.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800302A' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/sprite.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: The only known caller is a clone object sprite setup routine, which is consistent with a sprite
     state setter. It does not show what the two fields control.
   refs:
-  - cport/src/game/sprite_8002F2C.c
+  - cport/src/game/engine/sprite.c
 open_questions:
 - What CurFrame bits 2-3 and SpriteFlags2 bit 0x40 control is not shown. The only listed caller sets up
   a clone battle object's sprite.

@@ -21,20 +21,20 @@ evidence:
   detail: The assembly loads the literal address of unk_2011CE0 into r0 and returns with mov pc, lr, with no other
     work.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138750' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: The C wrapper returns A_unk_2011CE0 as the function result, matching the assembly.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: 'The scene state meaning depends on the hypothesis callers: sub_8138294 is said to clear the scene state
     block, and cb_81382AC uses the block. This function alone does not show what the block holds.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

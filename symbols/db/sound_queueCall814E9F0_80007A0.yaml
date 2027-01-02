@@ -35,13 +35,13 @@ evidence:
     a 16-byte request to a pending queue and dropping it if the queue is full. `push {r1-r7,lr}` with
     a saved copy of r10, both restored before return.'
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/sound_requests.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly copies r10 into r1, loads sub_814E9F0+1 into r3 and calls sound_8000808, leaving
     r0 and r2 untouched. The push and pop restore r1-r7 and r10.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/sound_requests.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80007A0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
   detail: sound_8000808 is confirmed as appending a 16-byte request to the pending sound queue, and it
     drops the request if the queue is full.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/sound_requests.c
 open_questions:
 - No caller is known, so the meaning of r0 and r2 is not shown. The context does not show when or how
   the queued sub_814E9F0 is run.

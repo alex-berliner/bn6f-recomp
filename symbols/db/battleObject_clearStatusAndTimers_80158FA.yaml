@@ -38,7 +38,7 @@ evidence:
     ai_finishPanelEmerge, ai_attackStepLandAtTargetPanel). Their summaries mention clearing invulnerability
     and restarting the AI attack, which fits a reset of the object's status after it lands.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80158FA|battleObject_clearStatusAndTimers_80158FA'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -48,7 +48,7 @@ evidence:
     and then zeroes HitStunTimer, HitInvulTimer, StatusEffectTimer1, Unk_58 and StunSubTimer in the collision
     data.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 coverage:
 - beastsp
 open_questions:

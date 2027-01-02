@@ -38,13 +38,13 @@ evidence:
     the count at ExtraVars+0x14. `ldrb r0, [r1,r0]` uses the old index, and the two shift sequences split the byte
     before `bl sub_80CF5B2`.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly decrements Timer, reloads it with 0xa, decrements Timer2 and on a negative result stores
     0xc to CurPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4220' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -52,13 +52,13 @@ evidence:
   detail: The list index is at ExtraVars+0x18 and wraps to 0 at ExtraVars+0x14. The byte at r5+0x60 plus the old
     index is split with lsr 4 and an lsl/lsr by 29, then passed to sub_80CF5B2.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: sub_80E41CC dispatches it as one of the phase handlers. That sub_80CF5B2 spawns a type 0x56 object rests
     on its hypothesis entry.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

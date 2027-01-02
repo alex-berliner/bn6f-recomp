@@ -25,12 +25,12 @@ evidence:
   date: '2026-12-23'
   detail: 'add r0, #0xb; ldrb r1, [r0]; ldrb r0, [r0,#1]; lsl r0, r0, #8; orr r1, r0; mov r0, r1; bx lr.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: add r0,#0xb; ldrb r1,[r0]; ldrb r0,[r0,#1]; lsl r0,r0,#8; orr r1,r0; mov r0,r1; bx lr.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/net/wireless/rfu_session.c
 open_questions:
 - The context does not show what the halfword at +0x0B holds. One caller is an RFU drawing routine and the other
   a sprite value drawing routine.

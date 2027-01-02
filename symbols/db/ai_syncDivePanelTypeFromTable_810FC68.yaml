@@ -35,7 +35,7 @@ evidence:
   detail: The assembly checks x against 0 and 7 and y against 0 and 4, then exits if the position is off
     the grid. This matches the bounds in the C.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/earth_dragon_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FC68' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -43,19 +43,19 @@ evidence:
   detail: It calls object_isPanelSolid and returns early if the result is zero. Only solid panels get
     the change.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/earth_dragon_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: It reads byte_810FC9C at index oAIData_Version_16, exits if the value is 0xFF, and otherwise
     calls object_setPanelType with that value as the panel type. This matches the existing summary.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/earth_dragon_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller ai_syncPanelHighlight is described as keeping the panel of a diving or swooping enemy
     in sync, which fits the name ai_sync prefix and the dive reference.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/earth_dragon_ai.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

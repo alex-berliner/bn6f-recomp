@@ -21,12 +21,12 @@ evidence:
   detail: 'The assembly is push {lr}; mov r0, #0x8e; bl loc_80126EA; pop {pc}. battle_dispatchBPwrAtkHandler
     is listed as the only referrer. It is described as choosing handlers from a jump table.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is push lr, mov r0 #0x8e, bl loc_80126EA, pop pc. The C matches it.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012536' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -34,7 +34,7 @@ evidence:
   detail: battle_dispatchBPwrAtkHandler (confirmed) refers to it. loc_80126EA has no description, so what
     0x8E means is not shown. The C comment's 'step id' and 'shared step routine' reading is not supported.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 open_questions:
 - loc_80126EA is not described, so what 0x8E selects or means is not shown. The readable C says the function
   is marked unreachable in symbols/coverage-exclude.tsv.

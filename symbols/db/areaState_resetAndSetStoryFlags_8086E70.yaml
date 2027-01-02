@@ -14,7 +14,7 @@ evidence:
   detail: Readable C in cport/src/game/dat21.c, installed by recomp f8202096; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_8086E70(' -- cport/src/game
   result: f8202096
 - method: assembly-reading
@@ -22,18 +22,18 @@ evidence:
   detail: The function loads the area state pointer, zero-fills 0x94 bytes with ZeroFillByWord, clears event 0x5F2
     and sets events 0x1641 to 0x1644 through the flag helpers.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The readable C comment describes it as resetting this area's state, and it returns the state block pointer
     in r5.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8086E70 and its callers and callees in bn6f.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086E70|areaState_resetAndSetStoryFlags_8086E70'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/AquariumComp/data.s, bn6f/maps/PavilionComp/data.s'
@@ -57,7 +57,7 @@ evidence:
     then: max(calls(ZeroFillByWord), calls(ZeroFillByEightWords), calls(ZeroFillByHalfword), calls(ZeroFillByByte))
       >= 1
     round: 1
-readable_c: cport/src/game/dat21.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - The meaning of the area state block and the specific story events is not named in the context, and there are no
   callers listed.

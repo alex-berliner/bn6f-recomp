@@ -38,20 +38,20 @@ evidence:
     being the ID word of the GBA m4a sound library. This is outside knowledge and is not shown by the
     context.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The loop writes r8 to [r4,#0x19] for selected entries with bit 0x80 set, and calls setEntryStateFromFlag
     only when the value is 0.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FB88' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: The word at +0x34 is raised by 1 during the loop and restored to 0x68736D53 afterwards.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 open_questions:
 - No caller was found. The context does not show what the byte at +0x19 controls.
 sources:

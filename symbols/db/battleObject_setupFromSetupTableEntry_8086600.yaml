@@ -12,7 +12,7 @@ evidence:
   detail: Readable C in cport/src/game/dat21.c, installed by recomp f8202096; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_8086600(' -- cport/src/game
   result: f8202096
 - method: assembly-reading
@@ -21,13 +21,13 @@ evidence:
     saves the entry pointer at +0x34, copies bytes 0x13, 0x10 and 0x11 into object bytes 5 to 7, and stores
     byte 0x12 into the state at [toolkit+0x3C] when it is not 0xFF.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The listed referrer byte_80865AC refers to this function, and the table name battleObjSetupTable_8086584
     suggests a setup table for battle objects.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086600|battleObject_setupFromSetupTableEntry_8086600'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
@@ -36,27 +36,27 @@ evidence:
   detail: The C and assembly both compute entry = battleObjSetupTable_8086584 + index * 0x14, where index
     is the byte at object+4, and store entry at +0x34.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086600' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: Both copy bytes 0x13, 0x10 and 0x11 of the entry into object offsets 5, 6 and 7.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Both read [toolkit+0x3C] as the target. When byte 0x12 is not 0xFF, both store it at target+0x16
     and store 0x10 at target+0x17. The +0x17 store is not in the existing summary.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The return path in loc_8086628 sets r0 to 0 and returns, which matches the C's SET_FLAGS_NZ(0)
     and the r1/r2 outputs.
   refs:
-  - cport/src/game/dat21.c
-readable_c: cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - The meaning of the individual entry bytes and which battle objects use this table.
 sources:

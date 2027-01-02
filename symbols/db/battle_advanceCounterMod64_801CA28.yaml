@@ -23,13 +23,13 @@ evidence:
   detail: ldrb r0,[r5]; add r0,#1; and r0 with 0x3F; strb r0,[r5]; return through lr. The only referrer
     is battle_dispatchFlaggedUpdates_801BEE0.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly does ldrb from r5, add 1, AND with 0x3F, strb back to r5, then returns with the
     value in r0.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801CA28' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: battle_dispatchFlaggedUpdates_801BEE0 refers to it, which supports the battle prefix. The context
     does not show what the counter is used for.
   refs:
-  - cport/src/game/asm00_2_801B9E6.c
+  - cport/src/game/battle/hud.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

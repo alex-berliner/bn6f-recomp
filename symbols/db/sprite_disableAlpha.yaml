@@ -11,18 +11,18 @@ evidence:
     it to the object base to find the sprite block, then clears bits 0x0C in the sprite flags byte and stores it
     back.
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: 'Its callers are alpha and fade routines: the hit-flash tick, the intro ramp that clears alpha, the Beast-Out
     setup that optionally turns alpha off, the lunge afterimage routine, and the fade-out routine that disables
     alpha before destroying the object. This matches the name.'
   refs:
-  - cport/src/game/sprite.c
+  - cport/src/game/engine/sprite.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_disableAlpha' bn6f | grep -v '// symdb:'
   result: '17 lines in 7 files: bn6f/asm/asm00_2.s, bn6f/asm/asm29.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, and 3
     more'
-readable_c: cport/src/game/sprite.c
+readable_c: cport/src/game/engine/sprite.c
 open_questions:
 - The exact meaning of the 0x0C bits is not in the context. The C comment says the carry and overflow flags come
   from an ADDS, but the assembly has no flag-setting add, so the flag behaviour is unclear.

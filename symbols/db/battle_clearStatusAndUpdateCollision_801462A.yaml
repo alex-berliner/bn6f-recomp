@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 99d6513c1; that batch's
     commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: git log -1 --format=%h -S'Next sub_801462A(' -- cport/src/game
   result: 99d6513c1
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: The function reads the battle phase byte from the battle state. If the phase is not 1, it calls
     battle_clearObjectStatusFlagsAndTimers_801A264. It then always calls object_updateCollisionAndResolveCleared_8014606.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only caller, sub_8014536 (proposed as battle_dispatchTransformationAiHandler_8014536), runs
     object AI handlers, so this is a per-object step inside that dispatch.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801462A|battle_clearStatusAndUpdateCollision_801462A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -33,8 +33,8 @@ evidence:
   detail: The callee battle_clearObjectStatusFlagsAndTimers_801A264 clears affliction flags and collision
     status timers, which matches the status clearing part of the name.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
-readable_c: cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/form_change.c
+readable_c: cport/src/game/battle/form_change.c
 open_questions:
 - The exact meaning of battle phase 1 and why the status reset is skipped in that phase is not shown in
   the context.

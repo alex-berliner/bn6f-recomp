@@ -25,7 +25,7 @@ evidence:
   detail: The assembly sets r0 to 0x85 and calls object_spawnType3. It then copies r5 (the new object, from the
     spawn result) to r0 and restores r1-r3 and the owner into r5 before the branch.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/moon_blade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5D34' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -33,19 +33,19 @@ evidence:
   detail: The beq after the spawn skips BasicBattleObjectInitialize when the spawn failed. The C checks spawned.newObject
     != 0 for the same condition.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/moon_blade.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The setup values in r1-r3 are preserved through the push and pop, so the spawner receives the same second
     and third values the C shows.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/moon_blade.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The label 'charge shot effect' comes only from the caller ai_chargeShotUpdate, which is probable. The
     code itself does not show what object 0x85 is, so that part is an inference.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/moon_blade.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

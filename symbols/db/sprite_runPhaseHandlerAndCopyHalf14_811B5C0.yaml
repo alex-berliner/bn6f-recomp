@@ -26,13 +26,13 @@ evidence:
   detail: 'ldrb r1, [r5,#0xa]; ldr r0, [r0,r1] with r0 = jt_811B5DC; mov lr, pc; bx r0. bl sub_811B984; mov r2,
     #0x14; ldrsh r1, [r5,r2]; strh r1, [r0,#0xe]. sprite_updateStateDispatch is the listed referrer.'
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly indexes jt_811B5DC with the byte at [r5,#0xa] and calls the entry. It then calls sub_811B984,
     reads a halfword at r5+0x14 and stores it at [r0,#0xe].
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B5C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: sub_811B984 is described, as a hypothesis, as returning r5 plus the high nibble of the byte at r5+2. The
     reading of that record as sprite data rests on that neighbour and is not shown by this function alone.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_session_sprites.c
 open_questions:
 - The table contents are not shown. The meaning of the halfword at r5+0x14 and of offset +0xE in the returned record
   is not established here.

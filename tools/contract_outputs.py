@@ -177,6 +177,14 @@ class Func:
     falls_off: bool = False
 
 
+# A register the original reads although its callers leave only a remnant there, and the one it means (docs/ORIGINAL_BUGS.md):
+# function -> (operands of the instruction, operands the repaired references use)
+REPAIRED = {
+    "object_presentCollisionData": ("r1, [r4,#oCollisionData_CollisionFlagsAccumulator]",       # bug 25
+                                    "r0, [r4,#oCollisionData_CollisionFlagsAccumulator]"),
+}
+
+
 class Program:
     def __init__(self, asm_dirs: list[str] | None = None, scan_root: str | None = None,
                  texts: dict[str, str] | None = None, whole: bool | None = None, frames: bool = False, copies: bool = False) -> None:
@@ -203,6 +211,7 @@ class Program:
                 self.fns.update(asmparse.parse_files({path: self.file_of(path) for path in maps}))
                 for path in maps:
                     self._arm_names(open(path, encoding="utf-8", errors="replace").read())
+        self._repair()
         self.scan_root = scan_root or os.path.join(ROOT, "bn6f")
         self.owner: dict[str, str | None] = {}           # label -> its function (None: more than one)
         for name, fn in self.fns.items():
@@ -212,6 +221,13 @@ class Program:
         self.sites: dict[str, list[tuple[str, int, str]]] = {}   # callee -> (caller, index, "call"|"tail")
         self.analysed_lines: set[tuple[str, int]] = set()
         self._build()
+
+    def _repair(self) -> None:
+        """Read the instructions that tools/lifter/repairs.txt replaces as the repaired references run them (REPAIRED)."""
+        for name, (old, new) in REPAIRED.items():
+            for ins in self.fns[name].ins if name in self.fns else ():
+                if ins.args == old:
+                    ins.args = new
 
     @staticmethod
     def file_of(path: str) -> str:

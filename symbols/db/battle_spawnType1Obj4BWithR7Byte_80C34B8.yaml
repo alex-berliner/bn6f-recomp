@@ -35,13 +35,13 @@ evidence:
     of r0. The caller entry for sub_80E9074 says it passes r7 = the address object+5 and the Params word
     in r4.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/hand_stealers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: r0 is set to 0x4B before bl object_spawnType1. r5 is saved around the call, the new object is
     moved to r0, and beq skips the setup when it is 0.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/hand_stealers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C34B8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,13 +49,13 @@ evidence:
   detail: The assembly does the Alliance copy, the str of r7, the strb of 1 to [r7] and the orr of 0x10
     into the header flags of r0.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/hand_stealers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The caller sub_80E9074 passes r4 = Params and r7 = object+5, which agrees with r7 being the
     address of a byte.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/hand_stealers.c
 open_questions:
 - The context does not show what object 0x4B is, what the byte at r7 means or what header flag bit 0x10
   does.

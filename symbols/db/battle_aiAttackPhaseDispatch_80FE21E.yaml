@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-235200);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/diveman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 44' --file inbox_farm_44.c
     battle_aiAttackPhaseDispatch_80FE21E
 - method: difftest
@@ -67,7 +67,7 @@ changes:
   what: rename sub_80FE21E -> battle_aiAttackPhaseDispatch_80FE21E
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/diveman_ai.c
 coverage:
 - battle
 - battlesweep
@@ -115,7 +115,7 @@ signature:
   - 'r5: captures: 40 calls, struct eT1BattleObject1'
   - 'r6: captures: 40 calls, field eAIData1+0x80'
   - 'r7: captures: 40 calls, field eAIData1+0xa0'
-  - 'r7: readable: ai_attack_dispatch_sub_80FE21E(u32 vars) in cport/src/game/asm31_80EBE00.c'
+  - 'r7: readable: ai_attack_dispatch_sub_80FE21E(u32 vars) in cport/src/game/battle/enemies/diveman_ai.c'
   - 'model minimax/MiniMax-M3: r2 in upper bound is not read by own code or callees and not in lower bound; dropped.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

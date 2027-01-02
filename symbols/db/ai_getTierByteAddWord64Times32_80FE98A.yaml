@@ -23,7 +23,7 @@ evidence:
     add r0, r0, r4. The listed caller is sub_80FEAFC, which starts an AI attack aimed at the opposing
     player.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: The first call to ai_getTableByteByDifficultyTier_800FE28 passes byte_80FE9A8 (0xE, 0x8, 0x4,
@@ -32,13 +32,13 @@ evidence:
     aiCircusMan_unusedStartAttack9_80FEAFC uses the result, and the C header says the function is marked
     unused.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The first call reads the table at byte_80FE9A8 (14, 8, 4, 2) by tier and keeps the byte in r4.
     The second call reads the table 4 bytes later, whose four entries are all 0x20.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE98A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,12 +46,12 @@ evidence:
   detail: The code multiplies that second byte by the word at r5+0x64 and adds r4, then returns the result
     in r0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The only listed caller, an unused CircusMan attack setup, stores this result.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: its only referrers are unused: aiCircusMan_unusedStartAttack9_80FEAFC

@@ -11,19 +11,19 @@ evidence:
     index a table of handler pointers, then branches to the chosen pointer with lr set. The table at off_8066534
     holds nullsub_29 and nullsub_30.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: Both table entries point to nullsub functions, so the dispatch does no real work for the map numbers that
     have entries.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is sub_80343B0, which is proposed as a world-map animation function. That does
     not match the robot control module, so the caller link does not confirm the purpose.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RobotControlComp_UnkFunction_806651c' bn6f | grep -v
     '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/RobotControlComp/loader.s'
@@ -43,7 +43,7 @@ evidence:
   detail: The assembly loads GameStatePtr, reads MapNumber, shifts it by 2, reads the handler from the table at
     off_8066534, and calls it with bx r7. This is the dispatch described.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RobotControlComp_UnkFunction_806651c' bn6f | grep -v
     '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/RobotControlComp/loader.s'
@@ -53,14 +53,14 @@ evidence:
     routines, so the claim that it does nothing visible holds. Those callees are only probable, so the stub claim
     rests on their descriptions.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: 'The readable C follows the same steps: it saves and restores r4 to r7 around the indirect call and passes
     the map-indexed handler address. The C matches the assembly.'
   refs:
-  - cport/src/game/loader.c
-readable_c: cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - Which map numbers the table is meant to cover beyond the two words shown, and whether any real handler is ever
   installed there. The index is taken from the map number with no bounds check.

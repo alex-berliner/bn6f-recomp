@@ -21,13 +21,13 @@ evidence:
   detail: 'The body is push {lr}; mov r0, #0x14; bl loc_80126EA; pop {pc}. battle_dispatchBPwrAtkHandler
     refers to this function as part of its handler jump table.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is only push lr, mov r0 #0x14, bl loc_80126EA, pop pc, so r0 after the call is
     returned unchanged.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80124CC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
     has no description, so what 0x14 selects is not shown. The C comment calling it a step id run by a
     shared step routine goes further than the code shows.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 open_questions:
 - What loc_80126EA does with 0x14 is not shown. The function's own index in the jump table is not shown
   either. The source comment marks it as unreachable.

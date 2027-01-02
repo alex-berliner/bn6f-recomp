@@ -32,13 +32,13 @@ evidence:
     r1=0x52, r2=0 before the other two checks. beq after navicust_countBeastOutUses and bne after chatbox_mask_eFlags2009F38(0x80)
     both exit. Otherwise clearBeastSpState, RunTextScriptNaviCustDialog(0x1e), then strb 0x60 to [r5].
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly returns early on beq after the EVENT_EE test, on beq after navicust_countBeastOutUses, and
     on bne after the chatbox mask 0x80 check.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137334' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -46,12 +46,12 @@ evidence:
   detail: When all checks pass it calls clearBeastSpState, then RunTextScriptNaviCustDialog with r0 = 0x1E, then
     writes 0x60 to [r5]. The call to sub_81375F4 happens whenever the flag is set.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The Beast SP context comes from the caller, the Beast SP dialog state machine, which refers to this function.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_dialogs.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

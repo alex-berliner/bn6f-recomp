@@ -42,13 +42,13 @@ evidence:
     sub_80931FA(0x1e), which the C calls setMinigameCountdown, then PlaySoundEffect(0x182), then strb
     0x14 to [r5]. The other path calls e_bounceValue, and all paths end with mov r0, #1.'
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The halfword at +2 of the joypad struct (pointer at r10+4) is tested with 2 (B) first and then
     with 1 (A). The C names it the newly pressed buttons.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F76' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
@@ -56,13 +56,13 @@ evidence:
   detail: The B path calls battle_clearGroundmanMinigameEntries3and4, PlaySoundEffect with SOUND_EXIT_SUBMENU
     and sub_80931FA(0xA), which the C shows sets the minigame countdown, then stores 0x10.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The A path sets the countdown to 0x1E, plays 0x83+0xFF = 0x182 and stores 0x14. The fallthrough
     calls e_bounceValue, and all paths end with r0 = 1.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 open_questions:
 - The context does not show what states 0x10 and 0x14 lead to, or what e_bounceValue changes here.
 sources:

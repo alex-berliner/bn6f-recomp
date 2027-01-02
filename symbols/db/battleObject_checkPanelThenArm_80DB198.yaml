@@ -33,7 +33,7 @@ evidence:
   detail: The assembly loads PanelX and PanelY, sets r2 to 0x10 and r3 to 0xF800000, then calls object_checkPanelParameters.
     If the result is zero, it stores action 2 and clears the phase, which matches the failure branch in the C.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB198' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,13 +42,13 @@ evidence:
     4. Later frames decrement Timer2, and when it is no longer positive it calls object_setCollisionRegion(1) and
     stores action 8.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The callees object_checkPanelParameters, PlaySoundEffect and object_setCollisionRegion are confirmed and
     their descriptions match how they are used here. The caller battleObject_runPerFrameUpdate_80DB148 is probable.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/otenko_and_justice.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

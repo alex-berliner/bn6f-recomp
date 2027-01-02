@@ -36,7 +36,7 @@ evidence:
   detail: The assembly calls battle_isTimeStop first and branches to the return when r0 is nonzero, so the handler
     is skipped during a time stop. The C matches this with the early return.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D41FC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,13 +44,13 @@ evidence:
   detail: 'When the time stop is clear, it reads CurPhase as a byte, uses it as an offset into off_80D4218, and
     calls the handler through blx. The table holds four handlers: sub_80D4228, sub_80D4242, sub_80D42B0, and battle_waitBattleOverThenAdvanceAction.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battle_isTimeStop is confirmed and matches the time-stop test here. battle_objectPerFrameTick is the caller
     that runs this function each frame, which fits the per-frame dispatch.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/musical_instruments.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -29,7 +29,7 @@ evidence:
   date: '2026-12-15'
   detail: The assembly adds XVelocity to X and YVelocity to Y each frame, which is the movement the summary describes.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bass_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD4B0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,20 +37,20 @@ evidence:
   detail: It calls object_stepAccelXWhileTimer, then object_setPanelsFromCoordinates and object_updateCollisionPanels.
     These match the acceleration and the panel and collision sync in the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bass_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: It decrements the Timer halfword. When the result is zero, it stores 4 in CurAction and clears CurPhaseAndPhaseInitialized.
     This matches the timer countdown. The meaning of action 4 is not shown, so calling it the end of the flight
     is an inference.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bass_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The call to object_stepSpawnAfterimage at the start is the afterimage step. The summary does not mention
     it, but it does not contradict it.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bass_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

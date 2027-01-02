@@ -26,13 +26,13 @@ evidence:
     + r5 + r6. ldrb r0,[r7] is followed by add r7,#1 on each step, and r7 is not saved or restored. The
     only listed referrer is battleObject_runAIDispatchTable_813B7A0.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r5 counts from 6 down to 0 and r6 steps 0, 7, up to 42. Each pass stores the next byte from
     r7 at r4 + r5 + r6.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813B7FC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
   detail: r7 is incremented once per byte and is not restored by the pop. The C rewrite does not write
     the advanced value back to R7, so that detail rests on the assembly.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The battle prefix rests only on a reference from battleObject_runAIDispatchTable_813B7A0. The
     code does not show what the grid is used for.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

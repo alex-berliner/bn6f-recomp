@@ -13,7 +13,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 99d6513c1; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/chip_use_decision.c
   reproduce: git log -1 --format=%h -S'Next sub_8012DB8(' -- cport/src/game
   result: 99d6513c1
 - method: caller-analysis
@@ -21,7 +21,7 @@ evidence:
   detail: object_transferPanelReserve stores this function's result byte into the destination panel slot after claiming
     a panel, so the result is a panel location chosen for the object.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/chip_use_decision.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012DB8|battle_pickRandomAlliancePanel_8012DB8' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -31,7 +31,7 @@ evidence:
     then calls sub_8015C94, which the context describes as a random panel picker. It returns 0 when the picker finds
     nothing, otherwise it packs the second result shifted by 4 bits into the first.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/chip_use_decision.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -54,7 +54,7 @@ evidence:
   - when: out(r0) != 0
     then: calls(GetPositiveSignedRNG) + calls(GetRNG) >= 1
     round: 1
-readable_c: cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/battle/chip_use_decision.c
 open_questions:
 - The exact meaning of the alliance parameter table at byte_8012DD4 is not known.
 sources:

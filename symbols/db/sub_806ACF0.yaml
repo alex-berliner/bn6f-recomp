@@ -10,20 +10,20 @@ evidence:
   detail: Readable C in cport/src/game/loader.c, installed by recomp ccf17f17d; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: git log -1 --format=%h -S'Next sub_806ACF0(' -- cport/src/game
   result: ccf17f17d
 - method: assembly-reading
   date: '2026-12-11'
   detail: The body is only push {lr} and pop {pc}, so it changes no state and has no callees.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: PavilionComp_UnkFunction_806acc0 picks one of five map-specific routines by map number. This function
     is one of those entries and does nothing when called.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806ACF0|pavilionComp_mapRoutineNoop_806ACF0' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/PavilionComp/loader.s'
@@ -31,22 +31,22 @@ evidence:
   date: '2026-12-19'
   detail: The assembly is only push {lr} followed by pop {pc}, so the function has no effect beyond returning.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806ACF0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/PavilionComp/loader.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C stub body is empty and the wrapper only calls the stub and returns, which matches the assembly.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller PavilionComp_UnkFunction_806acc0 selects one routine from a five-entry table by map number.
     This function being a no-op fits a table slot for a map that needs no special routine, but the table itself
     is not shown here.
   refs:
-  - cport/src/game/loader.c
-readable_c: cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - Which pavilion map number uses this slot, and whether a later build or hack was meant to fill it.
 sources:

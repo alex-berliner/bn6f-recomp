@@ -61,8 +61,8 @@ evidence:
     the wrappers'' result structs (a field still read would fail to compile). Host object code (gcc -O1, the difftest''s
     flags) is identical before and after.'
   refs:
-  - cport/src/game/asm00_1_800801C.c
-  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_phases.c
+  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/battle/battle_phases.c
 - method: difftest
   date: '2026-12-06'
   detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.

@@ -25,13 +25,13 @@ evidence:
     stores the result through r7, then converts both tiles to map coordinates and passes them to sub_809323A with
     step count 0xA.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller sub_8093054 and the label loc_80930DC inside sub_80930A4 fall in the same GroundMan minigame
     data region, consistent with a per-step movement helper.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093074|groundmanMinigame_startMotionToTileAhead_8093074'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat26.s'
@@ -39,7 +39,7 @@ evidence:
   date: '2026-12-19'
   detail: The assembly gets the player's grid index, converts it to map coordinates and saves them with push {r0,r1}.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093074' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
@@ -47,19 +47,19 @@ evidence:
   detail: It gets the facing direction, calls grid_stepPackedTileCoordsInDirection with step count 1, and stores
     the result with str r0, [r7]. This is the destination tile.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: It converts the destination tile to map coordinates, pops the saved player position into r2 and r3, sets
     r4 to 0xa (10 steps), and calls sub_809323A. The target is in r0 and r1 and the start is in r2 and r3.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C comment says it records the tile ahead and starts moving toward its center, which matches the conversion
     step that centers the coordinates.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 open_questions:
 - What sub_8093074 does; its entry would settle this label.
 sources:

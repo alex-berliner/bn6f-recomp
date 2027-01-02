@@ -23,7 +23,7 @@ evidence:
   detail: The assembly calls object_spawnType3 with r0 = 0xD2 and r1 to r3 = 0. If the result is non-null,
     it stores the parent pointer at oBattleObject_RelatedObject1Ptr on the new object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DFD74' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,13 +32,13 @@ evidence:
     0 to oBattleObject_Element. The C wrapper shows the same steps and names the flag as SPAWNED_HEADER_FLAG_10
     (0x10), which is ORed into oObjectHeader_Flags.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The C wrapper returns r5 unchanged so the caller still has the parent. The only listed caller,
     battle_storeMode9Extras, is probable and is not enough to confirm the usage beyond this.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 open_questions:
 - The game role of object type 0xd2 and of the child object is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

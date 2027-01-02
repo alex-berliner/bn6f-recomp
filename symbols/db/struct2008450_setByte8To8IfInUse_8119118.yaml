@@ -39,7 +39,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-205827);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/chip_folder_sprites.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 15' --file inbox_farm_old_15.c
     sub_8119118
 - method: difftest
@@ -73,13 +73,13 @@ evidence:
   detail: The function calls getStructFrom2008450, branches past the store if the lookup fails (Z flag set), and
     otherwise writes the constant 8 to byte offset 8 of the returned struct.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/chip_folder_sprites.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: petNaviMenuFrame_812368C is the PET navi sub-menu per-frame handler and calls this routine, which suggests
     the write marks a PET menu entry as selected or sent.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/chip_folder_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119118|petNaviMenu_setLookedUpEntryState_8119118'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
@@ -89,20 +89,20 @@ evidence:
     is described as returning the first byte of entry index in the 0x58-byte array at eStructArr2008450, with flags
     set from that byte. The only listed caller is petNaviMenuFrame_812368C.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/chip_folder_sprites.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: '`bl getStructFrom2008450` receives the incoming r0 unchanged. `beq locret_8119124` skips the write when
     the entry''s first byte is zero. `mov r0, #8` / `strb r0, [r1,#8]` stores 8 at offset 8 of the returned entry.
     The only listed caller is petNaviMenuFrame_812368C.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/chip_folder_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: After bl getStructFrom2008450, beq skips the store when the first byte is zero. Otherwise strb writes
     8 to [r1,#8].
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/chip_folder_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119118' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -110,7 +110,7 @@ evidence:
   detail: The confirmed callee gives the array, the 0x58-byte stride and the NZ flags taken from the first byte.
     The code does not show what the byte at +8 means.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/chip_folder_sprites.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -177,7 +177,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm32.c
+readable_c: cport/src/game/menu/chip_folder_sprites.c
 coverage:
 - battles2
 - fuzz

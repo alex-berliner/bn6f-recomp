@@ -27,14 +27,14 @@ evidence:
     loc_80F13F8 writes dword_80F145C[alliance] OR (r3<<4) for r3 = 1..3. loc_80F1414 loops calling ai_dispatchAttack
     while index < total and index < 5.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: object_getPanelsExceptCurrentFiltered is called twice with mask pairs indexed by alliance, and
     the second result is appended after the first. ShuffleByteList_PrimaryRNG gets only the start and
     count of the second group.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F13B4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
     4. The final loop splits each byte and calls ai_dispatchAttack, stopping at the list length or at
     five.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 open_questions:
 - What the two panel filter masks select is not decoded here. The list bytes look like panel column and
   row, but the context does not state that format.

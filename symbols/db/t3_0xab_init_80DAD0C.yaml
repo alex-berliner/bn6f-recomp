@@ -29,13 +29,13 @@ evidence:
     r2=5, r3=0), object_setCollisionRegion(1), object_setCollisionHitEffect(9) and object_presentCollisionData,
     then stores CUR_STATE_UPDATE to the state word.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The branch on Param3 skips all the sprite calls and goes straight to loc_80DAD56, where the
     collision setup starts.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAD0C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: A zero result from object_createCollisionData leads to object_freeMemory. Otherwise the code
     sets region 1 and hit effect 9, presents the data and stores CUR_STATE_UPDATE.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 open_questions:
 - What the object is in game terms is not shown. The C comment says this is Gregar-only code that Falzar
   never runs.

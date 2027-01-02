@@ -32,7 +32,7 @@ evidence:
   detail: The C and assembly both call object_isCurrentPanelSolid first. The branch to the debris step is taken
     only when the panel is solid, so the debris and crack steps apply only on solid panels.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D54C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,25 +40,25 @@ evidence:
   detail: Param3 gates object_crackPanel at PanelX and PanelY. object_crackPanel's summary says a solid panel first
     becomes cracked and a cracked, empty panel then breaks, which matches the summary's 'crack or break' wording.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Param4 gates the PlaySoundEffect call with 0xD9. The summary says it plays a sound, but the condition
     on Param4 is not stated.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The function ends with object_clearCollisionRegion and a write of CUR_STATE_DESTROY, which matches the
     'clears the collision region and moves to destroy' part of the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80D53F4 calls this function from its jump table as one of its actions, so it is a working action of
     the battle object rather than a standalone state.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/groundman_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

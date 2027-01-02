@@ -25,7 +25,7 @@ evidence:
     0x100 bytes of unk_2016400. Four calls to sub_8117B38 pass r0 = [r4+2] and r1 = byte +3 of each entry, with
     r6 as the running destination. QueueEightWordAlignedGFXTransfer(unk_2016400, 0x6013C40, 0x100) ends the function.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'r6 = byte_30016A8, bl sub_8117B5C, then battleObject_getByIndex_813B780([r4,#2]). Four times: ldrb r0,[r7,#3],
@@ -33,13 +33,13 @@ evidence:
     0x100). Four calls of sub_8117B38 follow with r0 = [r4,#2] and r1 = entry byte +3. QueueEightWordAlignedGFXTransfer(unk_2016400,
     0x6013C40, 0x100).'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads r6 with byte_30016A8, calls sub_8117B5C, then calls palette_appendColourByIndex_8117B4A
     with byte +3 of four entries spaced 0x10 apart.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117AB4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
   detail: It zeroes 0x100 bytes at unk_2016400, calls sub_8117B38 four times with [r4+2] and each entry's byte +3,
     then queues 0x100 bytes to 0x6013C40.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: That sub_8117B38 draws two digits when r1 is nonzero rests on that callee's probable meaning, not on this
     function's code.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/menu/list_cursor_sprites.c
 open_questions:
 - What the four entries and their byte +3 stand for is not shown. What sub_8117B38 draws comes only from its proposed
   meaning (a two-digit count when r1 is nonzero).

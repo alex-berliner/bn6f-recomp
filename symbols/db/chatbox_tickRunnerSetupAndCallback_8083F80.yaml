@@ -36,13 +36,13 @@ evidence:
     pointers and advances the step. Otherwise, if the counter is 1 or less, it calls run_eStruct200a6a0_Callback_8002484
     and clears the step.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The routine is called from the cutscene_runIntroStateMachine_8083DF0 state machine, and the handler pointers
     it passes are the chatbox dispatch and clear-event routines, which fits a chatbox text runner.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083F80|chatbox_tickRunnerSetupAndCallback_8083F80'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
@@ -66,7 +66,7 @@ evidence:
     bgt. A zero step leads to the Initialize_eStruct200a6a0 call with the dispatch table and clear handler pointers,
     then the step is incremented and stored back. This matches the C.'
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083F80' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: caller-analysis
@@ -74,19 +74,19 @@ evidence:
   detail: At loc_8083F9A the code compares the counter in r6 with 1 using cmp and bgt. When the counter is 1 or
     less it calls run_eStruct200a6a0_Callback_8002484 and stores 0 back to the step byte, which matches the C.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: Initialize_eStruct200a6a0 is a confirmed callee that zeroes the eStruct and marks it active. The dispatch
     table and clear handler are the chatbox routines the first step passes in.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: loc_8083E40 is listed as a caller in cutscene_runIntroStateMachine_8083DF0, but that link is only a hypothesis
     in this context.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

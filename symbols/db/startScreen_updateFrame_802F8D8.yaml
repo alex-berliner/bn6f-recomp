@@ -27,7 +27,7 @@ evidence:
     calls out through generated wrappers. This function is internal: the static typed function `start_screen_update_frame`,
     which the subsystem calls directly; no register adapter (the lifted original stays as L_ code for the difftest).'
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/menu/title_screen.c
   reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/subsys_prompt.py
     asm03_0/start_802F544 --file start_screen.c --skip dead_802FA44 --entries startscreen_render_802F544 sub_802FDB0
     copyObjAttributesToIWRAM_802FE0C > build/repro/prompt.txt
@@ -152,7 +152,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/menu/title_screen.c
 related:
 - playOamSeq_802F9EC
 - sprite_submitOamSet_802F994

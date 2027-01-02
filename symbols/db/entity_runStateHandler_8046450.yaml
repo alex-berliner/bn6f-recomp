@@ -50,7 +50,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (4 attempt(s), run convert-20261012-115808);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/engine/gui_objects.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 93' --file inbox_farm_93.c
     sub_8046450
 - method: difftest
@@ -85,14 +85,14 @@ evidence:
     from the table at dword_8046464, and calls it via mov lr, pc / bx r1. The handler receives the entity
     pointer in r0.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/engine/gui_objects.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The dispatch table holds many per-state handlers of sprite and battle object routines, such
     as sprite_dispatchStateHandler and battleObject_beastOutDispatch, so this is a generic state dispatch
     used across subsystems.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/engine/gui_objects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046450|entity_runStateHandler_8046450'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -113,7 +113,7 @@ changes:
   what: rename sub_8046450 -> entity_runStateHandler_8046450
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/engine/gui_objects.c
 coverage:
 - battles2
 - maps
@@ -146,7 +146,7 @@ signature:
   - 'contract (lifter, refined): may read r0; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
   - 'r0: captures: 40 calls, rom text_87E36F8+0x65a, text_87E36F8+0x65e'
-  - 'r0: readable: run_entity_state_handler(u32 entity) in cport/src/game/asm03_2.c'
+  - 'r0: readable: run_entity_state_handler(u32 entity) in cport/src/game/engine/gui_objects.c'
   - 'result: captures at exit: r0 ram byte_200DD20'
   - 'result: readable: run_entity_state_handler returns u32'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run

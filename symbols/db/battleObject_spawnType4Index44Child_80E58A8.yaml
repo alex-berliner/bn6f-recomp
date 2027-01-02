@@ -29,13 +29,13 @@ evidence:
     r0 and the old r5 restored, and beq exits if the new object is 0. ldrh/strh at +0x16, str r5 at +0x4C,
     str r7 at +0x60, str r0 to [r7] unless r7 is 0, str r6 at +0x64, then bic with #0x10 on byte 0.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code sets r0 to 0x44, calls object_spawnType4, moves the returned r5 into r0 and skips all
     setup if it is zero. The pop of the caller's r5 keeps those flags.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E58A8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,13 +43,13 @@ evidence:
   detail: The stores are ldrh/strh at +0x16, str r5 at +0x4C, str r7 at +0x60, a conditional str r0 to
     [r7], str r6 at +0x64, and a bic with 0x10 on byte 0.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: No callers or referrers were found, and the C comment says the project marks it as unused. Nothing
     in the context shows what object 0x44 is for.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_navis_and_music.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

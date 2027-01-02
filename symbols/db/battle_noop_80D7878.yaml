@@ -23,12 +23,12 @@ evidence:
   date: '2026-12-22'
   detail: The whole body is push {lr} followed by pop {pc}. battle_updateStaticActor refers to it.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is only push {lr} and pop {pc}. The readable C calls an empty do_nothing and returns.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7878' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: battle_updateStaticActor refers to it. The context does not show which state or table slot it
     fills.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 open_questions:
 - The context does not show how battle_updateStaticActor uses the reference, or why the stub exists.
 sources:

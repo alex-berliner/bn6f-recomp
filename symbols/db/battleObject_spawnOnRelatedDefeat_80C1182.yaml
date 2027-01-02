@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
   reproduce: git log -1 --format=%h -S'Next sub_80C1182(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: The function reads the HP of the related object. If it is nonzero, it returns that HP. If it is zero,
     it calls battle_spawnLinkedObject_80E1A6A, stores 0x20 into the object's Timer and stores 8 into its CurAction.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_spawnLinkedObject_80E1A6A is documented as spawning a type-0x11 object cross-linked to a parent,
     which matches the spawn step. sub_80C1094 is the only listed caller and it has no description.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/earth_dragon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1182|battleObject_spawnOnRelatedDefeat_80C1182'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -52,7 +52,7 @@ evidence:
   - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).HP == 0
     then: after(BattleObject(r5).CurAction) == 8
     round: 1
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/earth_dragon.c
 open_questions:
 - What the spawned linked object is in game terms, and what action 8 does.
 sources:

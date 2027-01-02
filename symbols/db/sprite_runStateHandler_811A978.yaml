@@ -22,13 +22,13 @@ evidence:
   detail: ldrb r1, [r5,#8] then ldr r0, [r0,r1] with r0 = off_811A98C, followed by bx r0 with lr set to return here.
     off_811A98C holds entity_initSpriteAtSpawnPoint_811A998, entity_tickStateHandlerAndSprite_811AA14 and sub_811AB0C.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly does ldrb r1, [r5,#8], then ldr r0, [r0,r1] from off_811A98C, then bx r0. The state byte
     is an unscaled byte offset.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A978' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: The table holds exactly the init, tick and sub_811AB0C routines in that order. entity_runStateHandler_8046450
     refers to this function.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 open_questions:
 - The context does not show what kind of object r5 is. The sprite_ prefix rests only on the neighbouring handlers.
 sources:

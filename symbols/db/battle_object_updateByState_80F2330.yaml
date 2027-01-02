@@ -45,7 +45,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261012-120932);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/navi_ai_common.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c
     sub_80F2330
 - method: difftest
@@ -79,7 +79,7 @@ evidence:
   detail: t1_0x0_80B81EC is the main routine for battle object type 0. It calls this function for the
     navi actor kind, so this function is the per-state update for navi battle objects.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/navi_ai_common.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2330|battle_object_updateByState_80F2330'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -89,7 +89,7 @@ evidence:
     and calls the chosen handler. The handlers are the init, the main dispatch and the destroy routines.
     It then calls object_updateSprite.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/navi_ai_common.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -107,7 +107,7 @@ changes:
   what: rename sub_80F2330 -> battle_object_updateByState_80F2330
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/ai/navi_ai_common.c
 coverage:
 - battle
 - battlesweep

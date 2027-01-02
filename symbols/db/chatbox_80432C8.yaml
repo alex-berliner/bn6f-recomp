@@ -33,13 +33,13 @@ evidence:
     The record offset is count*0xC + 0x154. It stores id, then oChatbox_TileBufferOffset at +4 and oChatbox_TextDrawBitPos
     at +8, and writes count+1 to r5+0x1CC. add r4,#3; mov r0,#1. chatbox_FE_numberinput refers to this function.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly stores 1 only when byte r4+1 equals 4. Values 2 and all others store 0 at r5+0x4C plus byte
     r4+2.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80432C8' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -47,12 +47,12 @@ evidence:
   detail: 'It computes count*0xC+0x154, increments the count at 0x1CC, writes the three fields, then does add r4,
     #3 and mov r0, #1.'
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: chatbox_FE_numberinput refers to it. The body alone does not show what the records are used for.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 open_questions:
 - The context does not show what the records or the flags at +0x4C are used for.
 sources:

@@ -21,7 +21,7 @@ evidence:
   detail: The assembly loads the address of dword_810047C into R0, does not change R5, and calls sub_800FE28. The
     function is a thin wrapper that passes the tier index through unchanged.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810046C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,13 +29,13 @@ evidence:
   detail: 'The C matches this: read_boss_init_tier_byte(R5) passes the fixed table address and the tier index to
     the same callee and returns the tier_byte result from R0.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller ai_bossInitAttack0 sets the difficulty tier during boss attack setup, which matches reading
     a tier byte at setup time.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 open_questions:
 - The exact meaning of the 0x0A0C0E10 table values is not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

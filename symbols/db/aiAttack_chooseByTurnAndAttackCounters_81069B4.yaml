@@ -33,13 +33,13 @@ evidence:
     through into loc_81069E8. eor of StepCounter with 1 is stored, then tst on the old value: beq goes
     to ai_initAttack, else 8106CAC is called.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly compares TurnCounter with 5 and AttackCounter with 3. It takes loc_8106A04 only
     when RNG&0xF is at least 15, and otherwise falls through to the panel target attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81069B4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -47,13 +47,13 @@ evidence:
   detail: StepCounter is XORed with 1, and the old value in r0 picks ai_initAttack (0) or the timed panel
     target attack (nonzero).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C comment says the project marks this function as unreachable dead code. This does not change
     what the code does.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 open_questions:
 - The context does not show what the opponent's 0x800 flag means. The readable C header says this function
   is marked unreachable.

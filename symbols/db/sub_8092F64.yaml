@@ -23,13 +23,13 @@ evidence:
   detail: The routine calls e_resetStateFields, then sub_8093212 to get the state block in r5, then stores 0x0C
     at [r5] and returns 1.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only referrer is the data block off_8092E90, which suggests it is an entry in a state dispatch table.
     The callee e_resetStateFields resets the state struct before entering state 0xC.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F64|e_resetAndEnterState0C_8092F64' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
@@ -38,7 +38,7 @@ evidence:
   detail: The assembly calls e_resetStateFields first, then battle_initAIChipQueueSlots_8093212, then stores 0x0C
     with strb to [r5], then sets r0 to 1 before returning.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F64' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
@@ -46,13 +46,13 @@ evidence:
   detail: The C wrapper reset_and_enter_state_0c does the same steps in order and returns 1, with r5 preserved by
     the outer routine via push and pop of r4-r7.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: e_resetStateFields is described as initializing the state struct fields before state 0xC is entered, which
     fits the reset step.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 open_questions:
 - What sub_8092F64 does; its entry would settle this label.
 sources:

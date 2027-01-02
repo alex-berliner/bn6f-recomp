@@ -32,13 +32,13 @@ evidence:
     byte_8111328[AIData Version_16], whose first six entries are 3 to 8, then ORs in the timer and the
     two AttackBoost2 fields. r6 holds the two damage halfwords. The only listed caller is ai_sweepAttackFireAndRecover_811128C.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/big_hat_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly builds r6 and r4 exactly as described, taking the low byte of r4 from byte_8111328
     indexed by Version_16. It adds facing * 16 << 16 to X and 0x20 << 16 to Z, keeps Y, and calls sub_80D9CA4.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/big_hat_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81112DC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: The caller ai_sweepAttackFireAndRecover_811128C runs it as the setup when StepTimer reaches
     zero. The comment in the readable C says 8 units on Z, but the code adds 0x20, which is 32.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/big_hat_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

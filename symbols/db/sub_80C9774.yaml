@@ -59,7 +59,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-101418);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 76' --file inbox_farm_76.c sub_80C9774
 - method: difftest
   date: '2026-10-11'
@@ -92,13 +92,13 @@ evidence:
   detail: The function adds its own X, Y and Z velocity to the related object's coordinates and stores the results
     back into its own position. It then copies bit 0x02 of the related object's header flags into its own flags.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is the action 0 handler in the table that sub_80C9726 dispatches through, so it runs as the object's
     per-frame action.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thunder_and_reflector.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C9774|battleObject_followRelatedPosition_80C9774'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -177,7 +177,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/thunder_and_reflector.c
 coverage:
 - battles1
 - battles2

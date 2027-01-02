@@ -24,7 +24,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261011-003940);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm02.c
+  - cport/src/game/battle/chip_data.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 56' --file inbox_farm_56.c
     battle_countValidChipSlots_8021CA8
 - method: difftest
@@ -67,7 +67,7 @@ changes:
   what: rename sub_8021CA8 -> battle_countValidChipSlots_8021CA8
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm02.c
+readable_c: cport/src/game/battle/chip_data.c
 coverage:
 - battles1
 - battles2

@@ -31,13 +31,13 @@ evidence:
     cleared. r1 = byte[r5+0x62] - PanelX, then asr #1. cmp r0, r1 with beq stores r3=0, and the other path stores
     r3=1.'
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/snake_arm_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly stores 0 to DirectionFlip before calling object_getFrontDirection. It then compares the result
     with (byte[0x62] - PanelX) asr 1 and stores 0 on equality, else 1.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/snake_arm_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_setDirectionFlipBasedOffEnemyPanelX_8114DAC'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
@@ -46,13 +46,13 @@ evidence:
   detail: This is not a general face-toward-the-column test. With direction +1 the flip stays 0 only for a difference
     of 2 or 3, and with -1 only for -1 or -2.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/snake_arm_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller sub_8114AF0 finds the closest enemy and moves the snake arm near it. This function does not
     itself show what the byte at +0x62 holds.
   refs:
-  - cport/src/game/asm32.c
+  - cport/src/game/battle/enemies/snake_arm_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

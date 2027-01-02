@@ -24,13 +24,13 @@ evidence:
     r7. ChipUseDelay is first written 0 and then 0x28. mov r0, #0x2b comes just before mov pc, lr, and
     the function makes no calls. battle_dispatchBPwrAtkHandler is listed as referring to it.'
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Each store in the assembly and lifted C matches the listed field and value. ChipUseDelay is
     first cleared and then set to 0x28, and r0 is 0x2B on return.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80125AC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: battle_dispatchBPwrAtkHandler (confirmed) refers to it. The C file marks it as unreachable dead
     code. The context does not show what 0x214 or the returned 0x2B mean.
   refs:
-  - cport/src/game/asm00_2.c
+  - cport/src/game/battle/power_attack_presets.c
 open_questions:
 - The context does not show what the returned 0x2B or the value 0x214 means.
 sources:

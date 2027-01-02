@@ -27,13 +27,13 @@ evidence:
   detail: Fills a 16-byte stack buffer with 0x20, calls pickWeightedIndex_8000E3A with 3 choices, then stores the
     table entry at byte_8143464 into dword_200101C. The table is {5, 5, 5}, so the stored value is always 5.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
 - method: caller-analysis
   date: '2026-12-17'
   detail: sub_8143314 spawns a crow into a free slot, and the earlier summary identifies dword_200101C as the Cybercrow
     spawn cooldown. e_initMinigameEffectSlot2 also calls this function during setup.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/minigames/crow_lesson.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814343A|ow_cybercrowPickSpawnCooldown_814343A' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_1.s'

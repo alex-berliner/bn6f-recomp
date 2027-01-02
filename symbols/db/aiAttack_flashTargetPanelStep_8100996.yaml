@@ -36,13 +36,13 @@ evidence:
     then lsr #3 with bcs skips object_highlightPanel when bit 2 is set. StepTimer is decremented, and
     when it is not above 0 halfword 8 is stored at HitElement.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The panel bytes are read from TargetObjectPtr, while object_isCurrentPanelValid works on r5,
     the acting object. On failure, 0xC is stored at HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100996' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -50,12 +50,12 @@ evidence:
   detail: 'ChargeCycles is incremented each later call, and object_highlightPanel is called on the saved
     coordinates only when bit 2 of the count is clear (lsr #3, then bcs skips).'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: StepTimer counts down and 8 is stored at HitElement when it reaches 0 or less.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elementman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

@@ -24,19 +24,19 @@ evidence:
     pet_processPETNaviStatSlots_813CBCC refers to it, and that function''s entry describes a NaviCust
     bug dispatch through byte_813CC18.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The assembly is push {lr}; mov r2, #1; bl sub_813CE6A; pop {pc}. The known meaning of sub_813CE6A
     is that it writes the caller''s r2 into NaviStats byte 0x62 of the current PET navi. pet_processPETNaviStatSlots_813CBCC
     refers to this function. The C comment says symbols/coverage-exclude.tsv marks it unreachable.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly is push, mov r2 #1, bl sub_813CE6A and pop.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE60' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -44,13 +44,13 @@ evidence:
   detail: The callee (probable) is described as writing the caller's r2 into NaviStats byte 0x62 of the
     current PET navi.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A comment in the C says the project marks this function as unreachable dead code. This does
     not change what the code does.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - The context does not show what NaviStats byte 0x62 controls in the game.
 sources:

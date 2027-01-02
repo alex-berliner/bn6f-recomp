@@ -42,13 +42,13 @@ evidence:
     row, not 1. With no match, bl object_isValidPanel. A zero result gives mov r0, #1 and a nonzero result
     gives mov r0, #0.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r2 is loaded with 0x10010 and r3 with 0 before object_checkPanelParameters. A nonzero result
     branches straight to the return after popping r0 and r1, which hold the column and row.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F71A8' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -56,7 +56,7 @@ evidence:
   detail: On no match, object_isValidPanel returning 0 gives r0 = 1 and nonzero gives r0 = 0. The C expression
     agrees, but its comment ("panel_x = 1 when the panel is valid") says the opposite and is wrong.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

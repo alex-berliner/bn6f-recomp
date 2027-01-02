@@ -31,13 +31,13 @@ evidence:
     cmp r0, #0x19; bne to the return. On the fall-through path: mov r0, #1; strb r0, [r5,#oBattleObject_PhaseInitialized];
     bl sub_810D516.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'Two compares branch to the return: AttackElement not equal to 0, and StepTimer not equal to
     0x19.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D44E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: On the remaining path it stores 1 with strb to oBattleObject_PhaseInitialized and then calls
     sub_810D516. The function is referred to by the difficulty handler table.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/trumpy_ai.c
 open_questions:
 - The context does not show which attack uses this step, or how the table aiDifficultyAttackHandlers_810D3B8
   leads to it.

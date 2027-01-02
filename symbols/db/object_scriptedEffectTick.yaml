@@ -25,7 +25,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (5 attempt(s), run convert-20261020-123728);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/arm_status_and_cracks.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file leaves_farm_94.c object_scriptedEffectTick
 - method: difftest
   date: '2026-10-20'
@@ -60,8 +60,8 @@ evidence:
     readable code read them: call_sub_80CE6E6 (sub_80CE6E6: r2). The fields are dropped from the wrappers'' result
     structs (a field still read would fail to compile). Host object code differs only in register allocation.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
-  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/arm_status_and_cracks.c
+  reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/battle/objects/arm_status_and_cracks.c
 - method: difftest
   date: '2026-12-06'
   detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
@@ -86,7 +86,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 214cb7a1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/arm_status_and_cracks.c
 coverage:
 - beastsp
 open_questions:

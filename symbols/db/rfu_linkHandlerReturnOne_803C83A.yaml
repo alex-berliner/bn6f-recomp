@@ -26,20 +26,20 @@ evidence:
   detail: 'The whole body is `mov r0, #1`, `mov r1, #0`, then return. It has no memory access and no calls.
     dispatch_803C620 refers to it, and that dispatcher calls a handler picked by the link step index.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly only moves 1 into r0 and 0 into r1 between push and pop. It reads and writes no
     memory.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C83A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: dispatch_803C620 refers to it, and that dispatcher calls handlers picked by the link step index.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 open_questions:
 - The context does not show which link step index selects it, or what the results 1 and 0 mean to the
   caller.

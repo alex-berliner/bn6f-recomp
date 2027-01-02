@@ -26,7 +26,7 @@ evidence:
     table at off_80F3D38, and calls the handler found there. The table holds sub_80F3D44, aiAttack_advanceMoveAndArrive_80F3DC0
     and ai_attackDurationTick, which are offsets 0, 4 and 8.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3D24' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,13 +34,13 @@ evidence:
   detail: The callees are the three handlers in that table, and their own summaries describe move start, per-frame
     movement and timer ticking. This fits a per-step dispatcher for a move attack.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The per-frame wording is only partly backed. The dispatcher itself does not show a frame loop, and the
     one caller shown, ai_highlightPanelUnderObject, is a panel highlight routine.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

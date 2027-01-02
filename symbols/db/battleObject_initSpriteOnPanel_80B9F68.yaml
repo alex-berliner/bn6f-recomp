@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/slashman_chip.c
   reproduce: git log -1 --format=%h -S'Next sub_80B9F68(' -- cport/src/game
   result: b2e7974f5
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: t1_0xd_80B9F44 is a per-frame state dispatcher for battle object type 0xd, which fits a one-time
     init routine that hands the object over to the update state.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/slashman_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9F68|battleObject_initSpriteOnPanel_80B9F68'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,8 +28,8 @@ evidence:
     0x80 with its animation data, enables the shadow, sets animation 0, and finally writes CUR_STATE_UPDATE
     into the object's state word.
   refs:
-  - cport/src/game/asm31.c
-readable_c: cport/src/game/asm31.c
+  - cport/src/game/battle/chips/slashman_chip.c
+readable_c: cport/src/game/battle/chips/slashman_chip.c
 open_questions:
 - The exact meaning of sprite 0x80 and the palette choice is not clear from the context.
 sources:

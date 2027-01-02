@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80FE950(' -- cport/src/game
   result: f78f8d01
 - method: assembly-reading
@@ -18,17 +18,17 @@ evidence:
   detail: The function pushes LR, calls battle_endRelatedObjectAnims on the object in r5, then branches
     to loc_80FE95A, which pops the pushed return address.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee battle_endRelatedObjectAnims ends the animations of related objects, and the caller
     sub_80F2354 is the Navi battle object main dispatch, which fits an end-of-action cleanup step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE950|battleObject_endRelatedAnimsThenContinue_80FE950'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/circusman_ai.c
 open_questions:
 - The contents of loc_80FE95A are not shown, so the exact continuation is unknown.
 sources:

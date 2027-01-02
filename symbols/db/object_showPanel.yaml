@@ -24,13 +24,13 @@ evidence:
   detail: 'bl object_getPanelDataOffset comes right after push {lr}, with no register set up in between. tst r0,
     r0 / beq skips the store. Otherwise mov r1, #1 and strb r1, [r0] write 1 at offset 0.'
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: '`bl object_getPanelDataOffset` is reached with r0 and r1 unchanged since entry. `tst r0, r0; beq` skips
     the write when the result is zero. Otherwise `mov r1, #1; strb r1, [r0]` stores byte 1 at offset 0.'
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

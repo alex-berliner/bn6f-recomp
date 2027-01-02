@@ -16,7 +16,7 @@ evidence:
   detail: Readable C in cport/src/game/asm00_2_801728E.c, installed by recomp 07c94114; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/collision.c
   reproduce: git log -1 --format=%h -S'Next sub_801A3DA(' -- cport/src/game
   result: 07c94114
 - method: caller-analysis
@@ -24,7 +24,7 @@ evidence:
   detail: object_tickIcePanelFreeze_801A36A is the only listed caller. It handles frozen objects on cracked panels,
     which suggests this function is a panel-state check run on the same objects.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/collision.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801A3DA|object_checkAndMarkContact_801A3DA' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -33,13 +33,13 @@ evidence:
   detail: The function reads the collision data, skips element 2, tests flags with object_getFlag, and on a match
     calls object_setFlag2 with 0x10 and stores 2 to the contact state field. The name follows that sequence.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/collision.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The readable C matches the assembly. It checks the primary element against 2, then tests the object_getFlag
     result against 0x24 and the timer bit, and returns early on each failure.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/collision.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801A3DA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -47,19 +47,19 @@ evidence:
   detail: On the qualifying path it calls object_setFlag2 with 0x10 and stores 2 at oBattleObject_ContactState.
     This matches the contact flag and contact state in the summary.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/collision.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: object_setFlag2 writes to the flags 2 word in collision data, so the 0x10 contact flag lives there rather
     than in the object header. The summary does not say this, but it does not contradict it.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/collision.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The name checkAndMarkContact fits the check-then-mark behaviour. The only caller, object_tickIcePanelFreeze_801A36A,
     is only probable.
   refs:
-  - cport/src/game/asm00_2_801728E.c
+  - cport/src/game/battle/collision.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -89,7 +89,7 @@ evidence:
       & 0x24) != 0 or (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & 0x2000000) == 0
     then: stores() == 0
     round: 2
-readable_c: cport/src/game/asm00_2_801728E.c
+readable_c: cport/src/game/battle/collision.c
 open_questions:
 - The meaning of the 0x2000000 timer bit and the 0x10 flag is not established by the context, so the word contact
   is a guess.

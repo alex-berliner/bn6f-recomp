@@ -31,7 +31,7 @@ evidence:
   detail: The assembly loads a byte from the object's CurAction, uses it as an offset into the table at
     off_80E35D8, and calls the handler through blx. This is a table dispatch on the current action.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E35C4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,13 +39,13 @@ evidence:
   detail: The table entries are object_dimScreen, object_drawChipName, sub_80E35E8 and object_undimScreen,
     in that order. This matches the sequence in the proposed meaning.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller t4_0x2b_80E35A4 is a state dispatcher for the same object type, which supports the
     idea that this routine is one step of a larger sequence.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_wind_bombs_traps.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

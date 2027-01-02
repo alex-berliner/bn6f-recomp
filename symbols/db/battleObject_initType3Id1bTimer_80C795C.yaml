@@ -42,13 +42,13 @@ evidence:
     The table bytes are 0x18, 0x12, 0x0C, 0x0C as halfwords. str r0 = CUR_STATE_UPDATE to oBattleObject_CurStateActionPhaseAndPhaseInitialized
     writes the whole word. The dispatcher t3_0x1b_80C793C runs sub_80C795C for state 0.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: strh writes 0 at Param3, so the following byte is cleared too. Param1 times 2 indexes the halfword
     table byte_80C7978 (0x18, 0x12, 0x0C, 0x0C), and the result goes to Timer2.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C795C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -56,7 +56,7 @@ evidence:
   detail: A word store of CUR_STATE_UPDATE covers state, action, phase and initialized. The dispatcher
     t3_0x1b_80C793C runs this function when CurState is 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elecman_attacks.c
 - method: runtime
   date: '2027-01-02'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

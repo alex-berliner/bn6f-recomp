@@ -29,13 +29,13 @@ evidence:
     and [r4,#0x3c] goes to [r5,#0x20]. Each word goes through and with r2 then lsr #8, and with r3 then
     lsl #8, then orr and ror by r1 = 0x10.'
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'Source offsets 0x00 to 0x1C are stored at 0x1C down to 0x00, and 0x20 to 0x3C at 0x3C down
     to 0x20. Each word gets the same mask, shift, OR and ror #16.'
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80021CE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
     referrer is the graphics animation frame builder, which fits the gfx prefix but does not show what
     the masks are.
   refs:
-  - cport/src/game/asm00_0.c
+  - cport/src/game/engine/graphics_animations.c
 open_questions:
 - The values of the masks r2 and r3 are not shown, so the pixel-level effect of the transform is not established.
 sources:

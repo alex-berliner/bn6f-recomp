@@ -28,7 +28,7 @@ evidence:
   detail: The assembly adds XVelocity to X and stores the result back into the object, then calls object_setPanelsFromCoordinates
     and stores the returned panel X and Y into the collision data.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF8F8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,12 +37,12 @@ evidence:
     to CUR_STATE_DESTROY. The C says the same thing, and the callee summary for object_isValidPanel describes a
     6x3 grid check.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80CF8B0 is its only caller, and it runs this step once per frame before presenting collision data.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/rock_cube_and_fire_hit.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

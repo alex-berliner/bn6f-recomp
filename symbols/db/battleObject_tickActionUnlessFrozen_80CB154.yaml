@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80CB154(' -- cport/src/game
   result: ea6a29c6
 - method: assembly-reading
@@ -20,18 +20,18 @@ evidence:
     check only when Param1 equals 4, and otherwise returns early under time stop. It then runs the action
     handler from a table indexed by CurAction.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is structurally the same as battle_objectNextTick (sub_80CAF9C), with the extra Param1 exemption.
     The caller t3_0x39_80CB0DC is a per-frame update, and one handler callee is a per-frame phase handler
     that destroys its object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CB154|battleObject_tickActionUnlessFrozen_80CB154'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/diveman_attacks.c
 open_questions:
 - The meaning of Param1 equal to 4 as a freeze exemption is not explained in the context.
 sources:

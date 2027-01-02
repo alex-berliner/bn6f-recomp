@@ -20,7 +20,7 @@ evidence:
   detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261009-074159); reviewed
     by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: ./wf convert --subsystem 'routine drawChipListFiveRows_8047594 (asm03_2) and the helpers only it calls'
     --file routine_8047594.c drawChipListFiveRows_8047594 drawPlainChipRow_804760E drawCodedChipRow_8047664 drawBlankChipRow_8047760
     sub_8047790 dimUnownedChipStrip_8047CFA
@@ -66,7 +66,7 @@ changes:
 - date: '2026-12-23'
   what: moved from cport/src/game/routine_8047594.c to cport/src/game/asm03_2.c by tools/layout.py (typed C in the layout's part form; the function's text unchanged)
   tool: tools/layout.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/shop.c
 coverage:
 - story2
 related:

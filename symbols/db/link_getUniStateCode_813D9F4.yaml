@@ -21,13 +21,13 @@ evidence:
   detail: mov r4,#2; ldrb r0 from uniConnectionState; cmp r0,#1; ble skips mov r4,#4; mov r0,r4 returns
     the value. The caller e_stepState is described as returning this value, with 4 meaning done.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r4 to 2, loads the byte at uniConnectionState, sets r4 to 4 only if it is
     above 1, and returns r4.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D9F4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -35,7 +35,7 @@ evidence:
   detail: The e_stepState description says it returns this value and treats 4 as done. The C comment marks
     the function as unreachable dead code.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 open_questions:
 - The function does not show what the values of uniConnectionState stand for. The readable C notes mark
   it as unreachable dead code.

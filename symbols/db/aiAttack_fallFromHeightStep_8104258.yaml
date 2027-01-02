@@ -30,13 +30,13 @@ evidence:
     and decrements StepTimer. bgt skips the strh of 0x10 to oAIAttackVars_HitElement while the timer is
     still positive.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first path stores exactly these constants. The later path does Z = Z - ZVelocity, decrements
     StepTimer, and on a result of 0 or less stores 0x10 with strh to HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104258' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,13 +44,13 @@ evidence:
   detail: sub_8104188 uses the byte at r7+0 as an offset into a step table, so writing 0x10 there fits
     a move to a later step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Z starts high and a positive velocity is subtracted, so the object descends. The readable C
     comment that says it launches upward does not match the code.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai.c
 open_questions:
 - Which attack uses this step, and what step value 0x10 selects, are not shown. The code is the same as
   sub_81043E8.

@@ -29,26 +29,26 @@ evidence:
     it sets r3 to 0. add r3,#2 and ldrh load the second halfword. Then r3 = (r0 - 0x40) * 2 + 0x50 and
     strh r2,[r5,r3]. The only listed caller is chatbox_printPendingChars_8127718.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The loop steps r3 by 4 while it is below 0x20 and compares the halfword at unk_2024394 + r3
     with r0. On no match it resets r3 to 0.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127760' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-23'
   detail: It loads the halfword at entry + 2 and stores it with strh at r5 + (r0 - 0x40) * 2 + 0x50.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The confirmed caller is the chatbox pending character printer. The code alone does not show
     what the keys and values stand for.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
 open_questions:
 - The context does not show what the keys (r0) or the table values mean, what object r5 points to, or
   who fills unk_2024394.

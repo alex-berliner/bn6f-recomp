@@ -23,7 +23,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-205830);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 16' --file inbox_farm_old_16.c
     sub_813DBC0
 - method: difftest
@@ -58,13 +58,13 @@ evidence:
   detail: The function stores the BRE5 magic dword at offset 0, three halfword arguments at offsets 4,
     6 and 8, and 0x3C at offset 0xA, which is the layout of a tag block.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_resetStateForNewBattle_803F6B0 resets eLink and battle state blocks and calls this function,
     and e_pickBre5TagBlock reads the same BRE5 tag blocks, so the e_ prefix fits.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813DBC0|e_writeBre5TagBlock_813DBC0' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm37_0.s'
@@ -74,33 +74,33 @@ evidence:
     str of 0x42523545 at +0 puts the bytes 45 35 52 42 (ASCII E5RB) in memory. mov r0, #0x3c; strh r0,
     [r4,#0xa] writes the last field, and r0 is not changed again before the pop.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'strh r0, [r4, #8], strh r1, [r4, #6] and strh r2, [r4, #4] with r4 = dword_200B1B0. str of
     0x42523545 at [r4, #0], then mov r0, #0x3c and strh r0, [r4, #0xa]. The callers are battle_resetStateForNewBattle_803F6B0
     and sub_803F6F4, a state reset routine.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The stores match the offsets and registers exactly: r0 to +0x8, r1 to +0x6, r2 to +0x4, the
     constant word to +0x0 and 0x3C to +0xA.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813DBC0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: Both callers are reset routines (battle and link state), which fits initialising a block.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly makes no call, so the listed callee e_pickBre5TagBlock is not called here. At most
     it is a related reader of the same kind of tag.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -165,7 +165,7 @@ changes:
   what: rename sub_813DBC0 -> battle_writeTagBlock200B1B0_813DBC0
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm37_0.c
+readable_c: cport/src/game/net/link_callbacks.c
 coverage:
 - battle
 - battles1

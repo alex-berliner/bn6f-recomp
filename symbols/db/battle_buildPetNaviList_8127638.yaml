@@ -49,7 +49,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (2 attempt(s), run convert-20261010-221358);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 37' --file inbox_farm_37.c
     battle_buildPetNaviList_8127638
 - method: difftest
@@ -84,7 +84,7 @@ evidence:
     (push {r4-r7,lr} ... pop {r4-r7,pc}), but the readable version set R4 = start index for battle_getCurNaviTableEntry
     (which takes it in r4) and returned with it. The adapter now saves r4 on entry and restores it before returning.'
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/megaman_status_menu.c
   reproduce: 'python3 tools/abi/preserves.py --function battle_buildPetNaviList_8127638   # reports nothing; before
     the fix it reported r4'
 - method: difftest
@@ -122,7 +122,7 @@ changes:
   what: readable C fixed to leave r4 as the original does (tools/abi/preserves.py)
   where: cport/src/game/asm33_81263D0.c (uncommitted)
   tool: by hand (Claude)
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/megaman_status_menu.c
 coverage:
 - menus3
 - story2
@@ -157,7 +157,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 2 calls, struct sSubmenu'
-  - 'r5: readable: process_pet_navi_table(u32 toolkit) in cport/src/game/asm33_81263D0.c'
+  - 'r5: readable: process_pet_navi_table(u32 toolkit) in cport/src/game/menu/megaman_status_menu.c'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge
   derived: '2026-10-12'

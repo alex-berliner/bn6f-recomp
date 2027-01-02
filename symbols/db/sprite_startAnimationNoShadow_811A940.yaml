@@ -25,13 +25,13 @@ evidence:
     sprite_loadAnimationData and sprite_noShadow. cmp r4, #1 and bne skip mov r0, #0 and bl sprite_setUnk0x2c.
     The value compared is the animation number, not the entry index.'
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is saved in r4 and r1 is passed to getStructFrom2008450. The returned r1 becomes r5, the
     object used by all the sprite calls.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A940' bn6f | grep -v '// symdb:'
   result: '13 lines in 4 files: bn6f/asm/asm32.s, bn6f/data/dat33.s, bn6f/data/dat34.s, bn6f/data/dat35.s'
 - method: caller-analysis
@@ -39,13 +39,13 @@ evidence:
   detail: r4 goes to sprite_setAnimation, followed by sprite_loadAnimationData and sprite_noShadow. Only
     when r4 is 1 does it call sprite_setUnk0x2c with 0.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The known meaning of getStructFrom2008450 mentions only the first byte, but this code relies
     on its r1 result as the entry pointer.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 open_questions:
 - The context does not show what the unk0x2c sprite field does, or why only animation 1 clears it.
 sources:

@@ -33,13 +33,13 @@ evidence:
     which stores 0 to [r5,#0x2c] and calls sub_809F904. sub_809F904 is described as clearing the byte
     at offset 0x19 of the NPC object in r5.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The assembly loads the pointer at toolkit+0x10, does sub r1, r1, r2 and stores +0x74, then
     adds it to r5+0x2C. The cmp r0, #0 and ble path stores 0 and calls sub_809F904, and the C matches.'
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061422' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SkyTown/data.s'
 - method: caller-analysis
@@ -47,7 +47,7 @@ evidence:
   detail: sub_809F904 (probable) clears byte +0x19 of the object in r5. The sibling sub_8061B84 names
     toolkit+0x10 as CutsceneStatePtr.
   refs:
-  - cport/src/game/data.c
+  - cport/src/game/overworld/maps_real_world.c
 open_questions:
 - The context shows no caller, and does not show what the object word +0x2C or byte +0x19 stand for.
 sources:

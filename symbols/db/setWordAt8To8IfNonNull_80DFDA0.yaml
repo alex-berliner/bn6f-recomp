@@ -23,20 +23,20 @@ evidence:
   detail: 'cmp r0, #0 and beq skip the store. Otherwise mov r1, #8 then str r1, [r0,#8]. No callers or referrers
     were found, and the C comment says coverage-exclude.tsv marks it unused.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly skips the store when r0 is 0, and otherwise stores the value 8 as a word at r0+8. The instruction
     sequence is the same as in sub_80DFB20.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DFDA0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The C comment says symbols/coverage-exclude.tsv marks it unused, and no callers or referrers were found.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/enemy_shots.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

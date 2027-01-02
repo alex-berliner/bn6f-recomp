@@ -23,20 +23,20 @@ evidence:
     is loaded from r10 + oToolkit_Unk2005038_Ptr. No callers or referrers are found, and the C comment says it is
     marked unused.'
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: After bl encryption_800708c, r0 indexes both ldrb from byte_2000670 and strb into the pointer loaded at
     oToolkit_Unk2005038_Ptr. eor r1, r2 with r2 = 0x8D is followed by mvn r1, r1 before the strb, which keeps the
     low byte. The context lists 0 callers and referrers.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The code does ldrb from byte_2000670, eor 0x8D, mvn, then strb into the buffer loaded from oToolkit_Unk2005038_Ptr,
     all at index r0.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'anticheat_modCardsUnset_800701c' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: The stored byte is the complement of the value that anticheat_modCardsTest_8007068 compares against, so
     that test would fail at this index afterwards.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/save_encryption.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

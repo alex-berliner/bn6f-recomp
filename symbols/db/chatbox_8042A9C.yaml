@@ -10,7 +10,7 @@ evidence:
   detail: chatbox_EF_checkflag dispatches the chatbox script opcode at work-area offset 1 to this handler, so the
     byte at script plus 1 selects the command.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042A9C' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
@@ -19,15 +19,15 @@ evidence:
     meaning use the chatbox ParamC value. Case 1 calls TakeItem. Case 2 calls keyItems_RemoveFromInventoryAndGive_803CDF8.
     Failed gives and removes play SOUND_UNK_73 through PlaySoundEffect.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The default branch calls CheckKeyItem and compares its result with a script byte to pick an offset. If
     the byte read there is 0xFF it advances the script by 7, otherwise it calls chatbox_config_80408D0 with that
     byte as the config id.
   refs:
-  - cport/src/game/chatbox.c
-readable_c: cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
+readable_c: cport/src/game/text/chatbox_interfaces.c
 open_questions:
 - What the item and key item ids mean in game terms, what SOUND_UNK_73 is, and what the value in chatbox ParamC
   represents. The readable C in the context is cut off, so the remainder of the C wrapper was not checked.

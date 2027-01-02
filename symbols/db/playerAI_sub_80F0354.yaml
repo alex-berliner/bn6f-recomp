@@ -10,25 +10,25 @@ evidence:
   detail: It checks alliance with battle_networkInvert and battle_canAllianceAct_800A772, and sets dispatch flags
     0x40 or 0x2 through dispatch_801DA48 and dispatch_801DACC.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/player_chip_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It runs a phase timer at oBattleObject_Timer and sets AI data flags with SetAIDataUnk0x48Flag and ClearAIDataUnk0x48Flag.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/player_chip_ai.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It reads a NaviStats byte through GetBattleNaviStatsByte_AllianceFromBattleObject. If the value is 0x17
     or more, it takes a custom path. Otherwise it checks the alliance entry status and then picks chip use or attacks
     (the readable C shows the attack setters and ai_useChipAttack).
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/player_chip_ai.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is nullsub_103, which is a null stub, so the caller gives little extra evidence
     about its role.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/player_chip_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'playerAI_sub_80F0354' bn6f | grep -v '// symdb:'
   result: '27 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,7 +36,7 @@ evidence:
   detail: The function checks alliance with battle_networkInvert and battle_canAllianceAct_800A772, then calls dispatch_801DA48
     or dispatch_801DACC depending on the result, so it gates battle actions by alliance.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/player_chip_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'playerAI_sub_80F0354' bn6f | grep -v '// symdb:'
   result: '27 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,21 +44,21 @@ evidence:
   detail: It reads oBattleObject_CurPhase, PhaseInitialized and Timer, sets up the phase on first entry, and decrements
     the timer. When the timer expires it writes phase 4, which shows the phase timer logic.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/player_chip_ai.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: It reads the NaviStats byte at 0x2c through GetBattleNaviStatsByte_AllianceFromBattleObject. If the value
     is 0x17 or more, it calls ai_tickPlayerCustomState and branches to chip use or the custom state path.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/player_chip_ai.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Otherwise it reads the AI data flags through GetAIData_Unk_44_Flag. Flag mask 0x600 calls ai_useChipAttack,
     bit 0x20 calls object_setAttack1, and bit 2 chooses between object_setAttack1 and object_setAttack2 based on
     the buster power value. This matches the summary's chip, attack and custom state choices.
   refs:
-  - cport/src/game/asm31_80EBE00.c
-readable_c: cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/player_chip_ai.c
+readable_c: cport/src/game/battle/ai/player_chip_ai.c
 open_questions:
 - What the NaviStats byte at offset 0x2c holds, why the threshold is 0x17, and what the dispatch flags 0x40, 0x2
   and 0x10 control. The cut part of the assembly also has more branches that are not read here.

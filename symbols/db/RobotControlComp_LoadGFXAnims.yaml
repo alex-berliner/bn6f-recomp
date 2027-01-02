@@ -10,16 +10,16 @@ evidence:
   detail: The routine shifts r1 left by 2 (index times 4), loads the pointer at that offset in the table at off_8066464,
     and passes it to LoadGFXAnims. That callee loads each GFX animation script from a pointer array.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The readable C comment names r1 as the robot control computer index. The only listed referrer is copyTilemapLayerRowsToWindow_8030892,
     which does not confirm the caller's intent.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_comps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RobotControlComp_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/RobotControlComp/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_comps.c
 open_questions:
 - The meaning of the index in r1 is taken from the readable C comment. The caller that passes it is not identified
   in the context.

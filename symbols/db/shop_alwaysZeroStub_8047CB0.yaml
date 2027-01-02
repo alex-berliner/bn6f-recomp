@@ -13,7 +13,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-220911);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map
     scripts and 10 more bn6f files)' --file leaves_farm_1.c sub_8047CB0
 - method: difftest
@@ -47,13 +47,13 @@ evidence:
   detail: Pushes lr, sets r0 to 0, and pops pc. It has no memory access and no side effects other than
     the zero result and the NZ flags.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Shares its only caller, shop_buildFilteredList_8047B88, with sub_8047CA8. The two are near-identical
     stubs, which suggests both are disabled hooks in the same filter routine.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047CB0|shop_alwaysZeroStub_8047CB0' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -62,20 +62,20 @@ evidence:
   detail: 'The assembly is push {lr}, mov r0, #0, pop {pc}. It only sets r0 to 0 and returns, and touches
     no memory or game state.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047CB0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C wrapper sets the result to 0 and returns, which matches the assembly.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: Its only known caller is shop_buildFilteredList_8047B88. That caller's code is not in the context,
     so the claim that callers branch on the flags is unverified.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -106,7 +106,7 @@ changes:
   what: rename sub_8047CB0 -> shop_alwaysZeroStub_8047CB0
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/shop.c
 coverage:
 - battles1
 - story2

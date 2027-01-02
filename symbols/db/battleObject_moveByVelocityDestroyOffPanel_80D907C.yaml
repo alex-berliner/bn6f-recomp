@@ -28,7 +28,7 @@ evidence:
     and to the collision data's PanelX, and calls object_getCoordinatesForPanels to write X and Y. This
     matches the 'moves by X velocity along the panel row and updates screen position' part of the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D907C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,13 +37,13 @@ evidence:
     calls object_clearCollisionRegion, clears flag 0x02, and writes CUR_STATE_DESTROY. This matches the
     'destroys it if it has moved onto an invalid panel' part of the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only caller is sub_80D9024, which runs this as its action handler from the jump table. That
     fits the object being a moving battle object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/erase_beam.c
 open_questions:
 - The name of flag bit 2 and whether the object is always a moving projectile type is not shown in this
   context.

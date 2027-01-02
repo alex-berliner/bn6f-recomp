@@ -25,13 +25,13 @@ evidence:
     999. mov r0, #0x52; ldrb r1, [r5,#0x15]; add r0, r0, r1; bl loc_8039578. The only referrer, sub_8039ECC, picks
     a handler from a jump table using the byte at r5+0x14.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly sets r0 to 0 and calls sub_803C3B6. It then loads the byte at r5+0x15, adds it to 0x52 and
     calls loc_8039578.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F24' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The counter effect comes from the entry for sub_803C3B6, which is still a hypothesis. The context does
     not show what loc_8039578 does with the value.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/wireless_connect_scene.c
 open_questions:
 - The context does not show what the two counters count, or what loc_8039578 does with the value 0x52 plus the byte.
 sources:

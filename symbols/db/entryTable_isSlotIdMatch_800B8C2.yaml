@@ -38,7 +38,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (6 attempt(s), run convert-20261008-231243);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 4' --file leaves_farm_4.c sub_800B8C2
 - method: difftest
   date: '2026-10-08'
@@ -71,13 +71,13 @@ evidence:
   detail: The function calls byte_203CF00_getEntryPtr_800BF5C with the slot, loads the byte at offset 0 of the returned
     pointer, and returns 1 only if it equals the original slot argument.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callers object_drawChipName, battle_chipUseStep and battleObject_stepSnakeArm_800BA8A all handle chip
     use or battle object state, so the check probably asks whether a slot currently owns a chip or action.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B8C2|entryTable_isSlotIdMatch_800B8C2' bn6f |
     grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/object.s'
@@ -86,7 +86,7 @@ evidence:
   detail: The routine saves r0, calls byte_203CF00_getEntryPtr_800BF5C with the slot index, and loads the byte at
     the returned pointer. The index is then restored into r2 and compared with that byte.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B8C2' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/object.s'
 - method: caller-analysis
@@ -95,13 +95,13 @@ evidence:
     argument on return. The callee is confirmed as a slot-to-entry address helper for a 0x50-byte-per-entry array,
     which fits the ''first byte is the slot id'' reading.'
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Whether callers depend on r2 holding the slot index is not shown by the context, so that detail is not
     confirmed here.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/time_freeze.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -167,7 +167,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/time_freeze.c
 coverage:
 - chips
 - menus2

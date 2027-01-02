@@ -24,13 +24,13 @@ evidence:
     four function pointers. sub_80F1284, entry 4 of the table, stores 8 to the same offset when its timer
     runs out. This shows the field selects the next routine here.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It loads the byte at [r7,#0], uses it directly as a byte offset into off_80F11AC, and calls
     the loaded pointer with bx. The table holds four code pointers.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1198' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: sub_80F1284, an entry in this table, stores 8 at offset 0 when its timer ends. This shows the
     field works as a step selector rather than an element.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 open_questions:
 - The field is labelled HitElement but is used here as a table offset. The readable C header marks this
   as Gregar-only code that Falzar does not run.

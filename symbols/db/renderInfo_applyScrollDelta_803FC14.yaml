@@ -26,7 +26,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (2 attempt(s), run convert-20261011-011542);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/menu/game_over_screen.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 65' --file inbox_farm_65.c renderInfo_applyScrollDelta_803FC14
 - method: difftest
   date: '2026-10-11'
@@ -71,7 +71,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/menu/game_over_screen.c
 coverage:
 - battle
 - battlesweep

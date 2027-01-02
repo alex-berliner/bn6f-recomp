@@ -61,7 +61,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3 through the convert workflow (3 attempt(s), run convert-20261011-005019);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/emotion.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 61' --file inbox_farm_61.c canBattleObjectBeastOut_80159C6
 - method: difftest
   date: '2026-10-11'

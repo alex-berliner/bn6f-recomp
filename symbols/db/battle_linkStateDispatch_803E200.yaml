@@ -25,13 +25,13 @@ evidence:
     r0 is not changed after bx r0 returns, so the handler''s r0 passes to the caller. The listed caller
     is battle_updateLinkState_803DEB4.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly stores 1 with strb at [r6,#5], reads the byte at [r6,#1] and does ldr r0,[r1,r0]
     with no scaling. It then calls the loaded handler.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E200' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -39,14 +39,14 @@ evidence:
   detail: off_803E21C lists sub_803E234, sub_803E564, sub_803E6F8 and sub_803E740. r5 and r6 are loaded
     with unk_2009480 and eLinkState before the call.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only listed caller is battle_updateLinkState_803DEB4 (probable), which supports the link
     state reading. The code does not show what the byte at +0x5 means, so calling it an active flag is
     not established.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_cable_state.c
 open_questions:
 - The context does not show what the byte at +0x5 is used for, or what the four values of the byte at
   +0x1 stand for.

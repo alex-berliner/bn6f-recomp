@@ -28,19 +28,19 @@ evidence:
     is read as the byte offset and r2 as the value. This matches sub_813CEF8, which passes r1=0x12 and
     r2=3 and is described as setting byte 0x12. pet_processPETNaviStatSlots_813CBCC refers to this function.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: mov r0,#0; mov r1,#0x1a; mov r2,#9; bl SetCurPETNaviStatsByte; pop {pc}. There are no other
     reads or writes. The callee writes one byte into the NaviStats record of the navi currently selected
     in the PET. pet_processPETNaviStatSlots_813CBCC, the NaviCust bug dispatch, refers to this function.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads r0=0, r1=0x1A and r2=9, makes one call to SetCurPETNaviStatsByte and returns.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE7C' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -49,13 +49,13 @@ evidence:
     so reading 0x1A as the offset and 9 as the value is inferred. The comment in the readable C calls
     0x1A the value, which disagrees with this reading.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only referrer is the confirmed NaviCust bug dispatch, which fits a routine that sets a navi
     stat.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

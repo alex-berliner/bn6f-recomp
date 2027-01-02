@@ -17,7 +17,7 @@ evidence:
   detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: git log -1 --format=%h -S'Next sub_809A1B4(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
@@ -26,18 +26,18 @@ evidence:
     0x30, updates entities and sprites, redraws with ow_bugfragTraderDrawScreen, and returns the result of testing
     EVENT_F5.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: When the slide passes its end, the code reloads two trader fields from a data block, which fits a one-time
     end-of-slide setup.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_809A1B4 and its callers and callees in bn6f.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A1B4|ow_bugfragTrader_slideInFrame_809A1B4' bn6f
     | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm28_0.s'
@@ -74,7 +74,7 @@ evidence:
   - when: '1'
     then: calls(ow_bugfragTraderDrawScreen) == 1 and arg(ow_bugfragTraderDrawScreen, 0) == u32(r5 + 0x74)
     round: 2
-readable_c: cport/src/game/asm28_0.c
+readable_c: cport/src/game/overworld/trader_scenes.c
 open_questions:
 - No callers are listed, so it is unknown what starts the slide and what EVENT_F5 gates in the game.
 sources:

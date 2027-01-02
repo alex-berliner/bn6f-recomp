@@ -31,7 +31,7 @@ evidence:
   detail: The assembly loads the CurAction byte, uses it as an offset into the table off_80E6FBC, and calls the
     entry with mov lr, pc and bx r1. It then pops pc, so it returns straight to the caller.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_strikes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6FA8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,14 +39,14 @@ evidence:
   detail: The table holds object_dimScreen, object_drawChipName, sub_80E6FCC and object_undimScreen, in that order.
     This matches the dim, middle, undim sequence described in the summary.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_strikes.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller t4_0x58_80E6F88 is a state dispatcher that starts, runs a middle state and ends. That order
     matches the table, though the caller's description frames the sequence as a time freeze, so the screen dim is
     inferred to be part of it.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_strikes.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

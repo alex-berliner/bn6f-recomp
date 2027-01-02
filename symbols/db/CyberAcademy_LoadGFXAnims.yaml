@@ -10,16 +10,16 @@ evidence:
   detail: It takes the map index in r1, shifts it by 2 to make a word offset, reads one pointer from the table at
     off_8052778, and passes that pointer to LoadGFXAnims.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee LoadGFXAnims loads GFX animation scripts from a NULL or negative terminated array. Each table
     entry here points to such a list ending in 0xFFFFFFFF, and some entries are empty, which matches that use.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_real_world.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CyberAcademy_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/CyberAcademy/loader.s'
-readable_c: cport/src/game/loader.c
+readable_c: cport/src/game/overworld/maps_real_world.c
 open_questions:
 - The index is not bounds checked, and the table has 11 entries. The only listed referrer, copyTilemapLayerRowsToWindow_8030892,
   does not obviously match a tilemap row copy, so the real caller is unknown.

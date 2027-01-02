@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
     routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: git log -1 --format=%h -S'Next sub_80BB42E(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
@@ -29,14 +29,14 @@ evidence:
     and sets CurAnim to 0xC when Timer equals 4. When Timer goes negative it calls PlaySoundEffect with 0xB4 and
     then battle_fieldBreakAttack, and then sets Timer to 0x3C and the phase to 0xC.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_fieldBreakAttack is documented as breaking a group of panels around the object, so the callee confirms
     the field-break purpose. The caller sub_80BB35C is a phase handler that dispatches this step, which matches
     the phase-based design.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/burning_square_and_magnum.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB42E|battleObject_tickFieldBreakWindup_80BB42E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -67,7 +67,7 @@ evidence:
     then: after(BattleObject(r5).Timer) == 60 and after(BattleObject(r5).CurPhase) == 12 and after(BattleObject(r5).PhaseInitialized)
       == 0
     round: 2
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/burning_square_and_magnum.c
 open_questions:
 - The name of the caller sub_80BB35C is not known, so the exact attack that uses this wind-up is not confirmed.
 sources:

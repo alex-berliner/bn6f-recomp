@@ -703,7 +703,7 @@ def tables_with_gaps(known: set[str]) -> dict[str, Any]:
     for n, a in names.items():
         at[a].append(n)
     starts = sorted(at)
-    used = set(re.findall(r"\b(?:A_)?([A-Za-z_]\w*)\b", "".join(f.read_text(errors="replace") for f in cc.GAME.glob("*.c"))))
+    used = set(re.findall(r"\b(?:A_)?([A-Za-z_]\w*)\b", "".join(f.read_text(errors="replace") for f in cc.GAME.rglob("*.c"))))
     out = {}
     for n in sorted((used & set(names)) - known - set(units)):
         addr = names[n]
@@ -950,7 +950,7 @@ def caller_needs(name: str) -> dict[str, list[str]]:
 
 @functools.lru_cache(None)
 def sources() -> dict[str, list[str]]:
-    return {p.name: cformat.read(p).splitlines() for p in sorted(cc.GAME.glob("*.c"))}
+    return {cformat.game_name(p): cformat.read(p).splitlines() for p in sorted(cc.GAME.rglob("*.c"))}
 
 
 @functools.lru_cache(None)
@@ -1292,7 +1292,7 @@ def laid_out(decls: str, rows: list[tuple[str, str]]) -> subprocess.CompletedPro
 @functools.lru_cache(None)
 def farm_includes() -> str:
     """The #include lines of a game file."""
-    return "\n".join(re.findall(r"^#include .*$", (cc.GAME / "asm31.c").read_text(), re.M)) + "\n"
+    return '#include "game.h"\n#include "runtime.h"\n'
 
 
 def overlays(name: str, code: str, old: str) -> list[tuple[str, str, str, str]]:
@@ -1701,7 +1701,7 @@ def unlike_file(codes: dict[str, str], files: dict[str, str]) -> dict[str, str]:
 def defined_functions() -> set[str]:
     """The functions of cport/src/game that other files can call."""
     head = re.compile(r"^(?!static|typedef)(?:const |struct )?\w+ \*?(\w+)\([^;{}]*\) \{", re.M)
-    return {m[1] for f in sorted((ROOT / "cport/src/game").glob("*.c")) for m in head.finditer(f.read_text())}
+    return {m[1] for f in sorted((ROOT / "cport/src/game").rglob("*.c")) for m in head.finditer(f.read_text())}
 
 
 def current_prototypes() -> dict[str, str]:
@@ -2222,7 +2222,7 @@ def broken(inst: set[str], jobs: int) -> dict[str, str]:
     try:
         new, reports = retest.check(names, jobs)
     except retest.BuildError as e:                # gcc for the host refuses more than arm-none-eabi-gcc (int from pointer)
-        for m in re.finditer(r"src/game/(\w+\.c):(\d+):\d+: error: ([^\n]*)", str(e)):
+        for m in re.finditer(r"src/game/([\w/]+\.c):(\d+):\d+: error: ([^\n]*)", str(e)):
             above = files[m[1]].splitlines()[:int(m[2])]
             if (who := next((p[1] for line in reversed(above) if (p := layout.PART.match(line))), "")) in inst:
                 out[who] = "does not compile in the finished program: " + m[3]

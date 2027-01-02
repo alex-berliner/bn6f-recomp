@@ -29,13 +29,13 @@ evidence:
     The count at [sp,#0x10] goes up only when ldrb [r0,#3] equals the saved r1 and ldrb [r0,#2] equals the saved
     r0. It is returned in r0.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The nested loop runs x from 1 to 6 and y from 1 to 3, and calls object_getPanelDataOffset with (x, y)
     for each panel.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_dead_getPanelsTypeAllianceCount' bn6f | grep -v
     '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
@@ -44,13 +44,13 @@ evidence:
   detail: The count goes up only when byte +3 equals the saved r1 and byte +2 equals the saved r0. The count is
     returned in r0.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: No caller or referrer was found. Reading +2 as type and +3 as alliance rests on the function name and
     the C comment, not on anything else shown here.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
 open_questions:
 - No caller or referrer was found. The reading of byte +2 as panel type and byte +3 as alliance comes from the function
   name.

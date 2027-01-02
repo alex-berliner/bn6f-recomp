@@ -25,7 +25,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053933);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file inbox_farm_old_4.c
     sub_8049F50
 - method: difftest
@@ -59,7 +59,7 @@ evidence:
   detail: sub_8049FA4 is a top-level dispatcher that runs the current menu or battle substate handler, and it calls
     this function.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049F50|battle_runSceneSetupSequence_8049F50' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -68,7 +68,7 @@ evidence:
   detail: The function calls five helpers in order with fixed arguments (0, 0x0A, 0x28, 1). It includes sub_803B674,
     which loads a background tile block, and sub_803A8B4, which stamps a graphic onto the background.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The assembly is five bl calls in a row with r0 set to 0, 0xA, 0x28 and 1 before the last four. It has
@@ -76,20 +76,20 @@ evidence:
     animation phase, text table entry, 32x32 background tile block load and 2x2 tile stamp. The only listed caller
     is battleObj_dispatchSubstateAndRefresh_8049FA4.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The body is five calls in order: sub_803BA64, sub_803BAE2 (r0=0), sub_803B522 (r0=0xA), battle_loadBackgroundTileBlockByIndex_803B674
     (r0=0x28) and battleObject_stepAndDrawTileBlockAtRow_803A8B4 (r0=1). The known meanings say sub_803B522 runs
     a text script entry and sub_803BAE2 advances an animation phase counter. The only listed caller is battleObj_dispatchSubstateAndRefresh_8049FA4.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: The assembly is five `bl` calls in this order, with `mov r0` setting 0, 0xa, 0x28 and 1 before the last
     four. r4 to r7 are pushed on entry and popped on return. The only caller listed is battleObj_dispatchSubstateAndRefresh_8049FA4.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -127,7 +127,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/ereader_scene.c
 coverage:
 - battles2
 - maps

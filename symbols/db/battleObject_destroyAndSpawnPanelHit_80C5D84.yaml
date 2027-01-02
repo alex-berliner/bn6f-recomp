@@ -34,7 +34,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053933);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/fire_and_seed_bombs.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file inbox_farm_old_4.c
     sub_80C5D84
 - method: difftest
@@ -68,7 +68,7 @@ evidence:
   detail: battle_processCollisionEvent_80C5C40 handles collision hits and destroys the object when needed, and this
     function is the destruction path that it refers to.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/fire_and_seed_bombs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5D84|battleObject_destroyAndSpawnPanelHit_80C5D84'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -78,13 +78,13 @@ evidence:
     calls object_spawnType3PanelHit and value 2 calls object_spawnType17PanelHit, both fed with the panel X/Y, element
     and damage fields of the object. It finishes by writing CUR_STATE_DESTROY into the object''s state field.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/fire_and_seed_bombs.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee names object_spawnType3PanelHit and object_spawnType17PanelHit describe panel-area hit spawners,
     which matches the sword and wind hit flavors selected by Param1.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/fire_and_seed_bombs.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on story6 (first executed at game frame 26607; null deterministic): return:0: display_io@26608
@@ -101,7 +101,7 @@ evidence:
     with spawn params 0x3C << 8) and Param1 == BATTLE_OBJECT_PARAM1_PANEL_BREAK (spawns via object_spawnType17PanelHit).
     It always writes CUR_STATE_DESTROY at the end. The assembly does the same.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/fire_and_seed_bombs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5D84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -109,19 +109,19 @@ evidence:
   detail: In the Param1 == 2 branch the assembly never sets r4, so it passes the inherited spawn parameters from
     the caller. This matches the C, which passes inherited_spawn_params.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/fire_and_seed_bombs.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The sword and wind flavor labels come from the existing entry and the callee descriptions. The code itself
     only shows the Param1 values and the callee names, so the flavor labels are not confirmed by this code alone.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/fire_and_seed_bombs.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller battle_processCollisionEvent_80C5C40 is probable and fits a routine that destroys a hit object
     after a collision.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/fire_and_seed_bombs.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -190,7 +190,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/fire_and_seed_bombs.c
 coverage:
 - story6
 open_questions:

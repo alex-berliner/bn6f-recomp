@@ -25,13 +25,13 @@ evidence:
   detail: The function sets flag 0xE3 unconditionally. It then tests the byte at 0x200AD04 and, if nonzero,
     sets flag 0x7A and clears flag 0x7B, which the C names EVENT_FLAG_PRESS_START_BLINK.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its listed caller cutsceneSkipExitScript_809634C is a shared exit script for skipped cutscenes
     that clears EVENT_137, so this function is part of the cutscene exit flag setup.
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80963C4|event_updatePressStartBlinkFlags_80963C4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
@@ -41,13 +41,13 @@ evidence:
     skips the set of (0, 0x7A) and the clear of (0, 0x7B). Both paths reach mov r0, #0 and pop {pc}. The
     readable C names flag (0, 0x7B) EVENT_FLAG_PRESS_START_BLINK.'
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly and the C agree: one unconditional set, then beq skips the second set and the
     clear when the byte is zero.'
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80963C4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
 - method: caller-analysis
@@ -55,7 +55,7 @@ evidence:
   detail: 'Both paths reach mov r0, #0 at loc_80963E4 before returning. cutsceneSkipExitScript_809634C
     refers to this function.'
   refs:
-  - cport/src/game/dat27.c
+  - cport/src/game/overworld/cutscene_graphics_steps.c
 open_questions:
 - The context does not show what the byte at 0x200AD04 or flags (1, 0xE3) and (0, 0x7A) stand for.
 sources:

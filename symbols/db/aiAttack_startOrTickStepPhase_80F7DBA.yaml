@@ -17,7 +17,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
     of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: git log -1 --format=%h -S'Next sub_80F7DBA(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
@@ -25,7 +25,7 @@ evidence:
   detail: ai_dispatchAttackElement dispatches to this routine based on the current attack element, which matches
     the two-phase start and count-down structure.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7DBA|aiAttack_startOrTickStepPhase_80F7DBA' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -35,7 +35,7 @@ evidence:
     a step timer from a per-difficulty table and calls sub_80C6EE0 with packed step parameters. Otherwise it decrements
     StepTimer and, on expiry, sets the animation to 0x10 and HitElement from the remaining boost count.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -75,7 +75,7 @@ evidence:
     then: after(AIAttackVars(r7).HitElement) == (0x18 if AIAttackVars(r7).AttackBoost2 == 1 else 0x14) and after(AIAttackVars(r7).AttackElement)
       == 0
     round: 2
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/spoutman_ai.c
 open_questions:
 - The exact meaning of the animation IDs and the hit element values is not established by the context.
 sources:

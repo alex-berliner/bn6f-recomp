@@ -21,7 +21,7 @@ evidence:
   detail: 'The assembly loads r0 = 0, r1 = 0x26 and r2 = 1 and then calls SetCurPETNaviStatsByte. The
     offset and value match the summary: byte 0x26 is set to 1.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDA0' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -30,20 +30,20 @@ evidence:
     record of the navi currently selected in the PET. This matches the 'currently selected' part of the
     meaning.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C comment calls r0 = 0 the 'first navi stats entry'. The context does not confirm that meaning
     for index 0, so only the byte offset and value are firmly shown. The function's meaning does not depend
     on it.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The confirmed caller pet_processPETNaviStatSlots_813CBCC is the probable context for this flag-setting
     step, but the context does not say which bug category uses it.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_programs.c
 open_questions:
 - What the byte at offset 0x26 means in the NaviStats record, and which bug category this flag belongs
   to.

@@ -33,7 +33,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (7 attempt(s), run convert-20261009-010742);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_800801C.c
+  - cport/src/game/battle/battle_state.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 9' --file leaves_farm_9.c
     pet_getCurNaviChainedLookup_800A4E0
 - method: difftest

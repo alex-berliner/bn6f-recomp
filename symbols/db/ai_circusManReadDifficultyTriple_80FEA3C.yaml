@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-142756);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80FEA3C
 - method: difftest
   date: '2026-10-20'
@@ -56,7 +56,7 @@ evidence:
   detail: Its only caller, sub_80FEB64, is the CircusMan attack-initialization step that fills the AIAttackVars
     block, so the three returned values are likely per-attack setup values.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEA3C|ai_circusManReadDifficultyTriple_80FEA3C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -65,13 +65,13 @@ evidence:
   detail: It calls sub_800FE28 three times on table offsets 0, 4 and 8 of byte_80FEA68, passing r5 through each
     time. sub_800FE28 is a difficulty tier table lookup, so the three results are tier-indexed values.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C fetches entries at tierTable + entry*4 for entry 0 to 2 and stores them in values[0..2]. The assembly
     calls sub_800FE28 at table+0, +4 and +8, which matches.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEA3C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -79,14 +79,14 @@ evidence:
   detail: The assembly saves the first result on the stack and restores it into r0, with the second in r1 and the
     third in r2. The return order is therefore r0 = first, r1 = second, r2 = third, as the C shows.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The only caller is aiCircusMan_setupStepAttackVars_80FEB64, which fits a function that supplies setup
     values for an attack. The 'difficulty' part of the name depends on sub_800FE28 being a tier-table lookup, which
     is still a hypothesis.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -153,7 +153,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c2b402b7
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/circusman_ai.c
 coverage:
 - battlesweep
 - beastsp

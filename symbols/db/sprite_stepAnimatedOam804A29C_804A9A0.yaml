@@ -13,7 +13,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
   reproduce: git log -1 --format=%h -S'Next sub_804A9A0(' -- cport/src/game
   result: ccf17f17d
 - method: caller-analysis
@@ -21,7 +21,7 @@ evidence:
   detail: menu_processFrameInput and e_giveChipStep both call this function, so it is a shared helper
     for drawing a fixed on-screen element.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A9A0|menu_queueFixedLayoutOam_804A9A0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -30,7 +30,7 @@ evidence:
   detail: It loads a fixed data pointer (byte_804A29C) and fixed screen values, then calls sub_804A9F0
     with the caller's r5 preserved. It does no logic of its own.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: r0 is 0xF0 minus (0x1E << 3), which is 0. r1, r2 and r3 are immediates, r4 is byte_804A29C and
@@ -38,13 +38,13 @@ evidence:
     queues an OAM entry for the current animation frame and advances its timer. The callers are menu_processFrameInput
     and e_giveChipStep.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is 0xF0 minus (0x1E shifted left by 3), which is 0. The other registers are loaded with the
     listed constants and r5 is not changed before the call.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A9A0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -52,7 +52,7 @@ evidence:
   detail: The function pushes and pops r4 to r7 around its single call. The callee, with status probable,
     queues the current animation frame's OAM entry and steps the frame timer.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
@@ -81,7 +81,7 @@ evidence:
   - when: '1'
     then: out(r4) == r4 and out(r5) == r5 and out(r6) == r6 and out(r7) == r7
     round: 1
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/chip_trader.c
 open_questions:
 - The code shown does not say what the animation depicts or what the individual numeric arguments mean.
 sources:

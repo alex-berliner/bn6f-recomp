@@ -20,7 +20,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash+old through the convert workflow (1 attempt(s), run convert-20261011-231414);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 20' --file inbox_farm_old_20.c
     sub_80C5F2C
 - method: difftest
@@ -55,14 +55,14 @@ evidence:
     word to the new object. It copies the AllianceAndDirectionFlip halfword from the parent in r5 to the new object
     when the spawn succeeds.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_spawnObjectFromPanelList spawns a type 3/9 object at a panel from a list, which matches this routine.
     sub_80ECF8E is an AI attack step that spawns an effect object at each bounce, which also fits a panel-based
     attack spawn.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5F2C|battleObject_spawnAttackAtPanel_80C5F2C'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
@@ -71,7 +71,7 @@ evidence:
   detail: battleObject_spawnSummonWithFlag tail-calls this function and then sets a flag on the returned object,
     so this is the generic panel attack spawn that other spawners build on.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31.c
@@ -93,7 +93,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/objects/train_arrow_and_panel_grab.c
 coverage:
 - story9
 open_questions:

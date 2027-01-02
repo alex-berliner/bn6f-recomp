@@ -20,19 +20,19 @@ evidence:
   detail: 'r0 starts at 0. The loop loads the word at r4 + r3*4, and ''tst r1, r1'' with ''bne locret_80F38A8''
     leaves with 0 on any nonzero word. ''mov r0, #1'' is reached only after r3 counts to 3 with every word zero.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: r0 is set to 0, then ldr r1,[r4,r3<<2] runs for r3 = 0 to 2, and bne leaves with r0 still 0 on a non-zero
     word. mov r0,#1 is reached only after all three words tested zero.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'r0 starts at 0. The loop loads [r4, r3*4] for r3 = 0 to 2, and bne goes to the exit with r0 = 0 on any
     non-zero word. mov r0, #1 is reached only after all three loads were zero.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

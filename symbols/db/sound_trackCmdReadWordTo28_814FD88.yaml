@@ -28,13 +28,13 @@ evidence:
     r4. str r4, [r1,#0x28]; add r3, #4; str r3, [r1,#0x40]. It is referred to by mplayCommandHandlerTable_81C06C0,
     described as the table of music player track command handlers.'
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: Four ldrb loads from [r1+0x40] at offsets 0 to 3 are shifted by 0, 8, 16 and 24 and merged in
     r4. Then str r4, [r1,#0x28] stores the word, and the pointer plus 4 is written back to r1+0x40.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FD88' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: Its only referrer is the music player command handler table (status probable), which supports
     the command handler role.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 open_questions:
 - The context does not show what the word at +0x28 is used for.
 sources:

@@ -33,7 +33,7 @@ evidence:
   detail: The assembly calls battle_isBattleOver first. If r0 is nonzero, it stores CUR_STATE_DESTROY into the state
     word and returns. This matches the battle-over branch in the C and the name's 'DestroyOnBattleEnd' part.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEB66' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,14 +42,14 @@ evidence:
     time stop skips the action, which matches the C check and the 'skips the action while time is stopped' part
     of the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The handler is loaded from off_80CEB8C plus the byte CurAction and called with mov lr, pc / bx r1. The
     table entries are sub_80CEB9C, battle_swoopAcrossFieldUpdate, sub_80CEC1A and battle_bombFlightPhase, so this
     is the 'run the handler for the current action' step.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/colonel_attacks.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

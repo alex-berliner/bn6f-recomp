@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
     says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: git log -1 --format=%h -S'Next sub_80CDB50(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
@@ -20,17 +20,17 @@ evidence:
     reloads the timer with 0x1E, tests bit 0 of ExtraVars byte 4 to skip the sound, otherwise plays sound
     0xC2, and stores 0xC into oBattleObject_CurPhase.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its listed caller sub_80CDAD8 also calls the sibling timer functions sub_80CDAFC and sub_80CDB80,
     so it belongs to the same timed state sequence.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/bombs_and_mines.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CDB50|battleObject_tickPhaseTimerToPhaseC_80CDB50'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/bombs_and_mines.c
 open_questions:
 - The meaning of phase 12, the silent flag in ExtraVars, and the sound 0xC2 are not shown in the context.
 sources:

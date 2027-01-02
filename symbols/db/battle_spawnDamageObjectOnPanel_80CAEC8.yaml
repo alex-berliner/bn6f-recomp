@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_80CAEC8
 - method: difftest
@@ -61,7 +61,7 @@ evidence:
   detail: battle_applyElementAttackModIfEnabled_80CAD14 calls this function while forwarding an element,
     an attack parameter and a damage-counter-disable word, which matches the arguments the spawn takes.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CAEC8|battle_spawnDamageObjectOnPanel_80CAEC8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -70,7 +70,7 @@ evidence:
   detail: It calls object_spawnType3 with type 0x37, then stores PanelX, PanelY, Element and the damage-counter-disabler
     word in the new object, copies AllianceAndDirectionFlip from the template object, and sets flag 0x10.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/diveman_attacks.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -88,7 +88,7 @@ changes:
   what: rename sub_80CAEC8 -> battle_spawnDamageObjectOnPanel_80CAEC8
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/diveman_attacks.c
 coverage:
 - battle
 - battlesweep

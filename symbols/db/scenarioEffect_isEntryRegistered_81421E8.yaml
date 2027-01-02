@@ -26,7 +26,7 @@ evidence:
     at zero, and returns found = 1 on a match. The assembly loop matches this exactly, setting r4 = 1 on a hit and
     returning it in r0.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81421E8' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_1.s'
 - method: caller-analysis
@@ -34,7 +34,7 @@ evidence:
   detail: The callers sub_8142A84 and sub_8142BB6 both scan tables for entries, which fits using this as a membership
     test.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/story_effect_state.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

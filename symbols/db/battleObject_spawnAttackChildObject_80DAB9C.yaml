@@ -24,7 +24,7 @@ evidence:
     object, passing the saved position and the parent in r5. This matches the 'spawn on behalf of parent'
     part of the meaning.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/corn_fiesta_shots.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAB9C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,19 +32,19 @@ evidence:
   detail: The assembly stores r7 at oBattleObject_ExtraVars+4 and, if r7 is non-zero, writes 1 to that
     byte. This matches the marker-byte description.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/corn_fiesta_shots.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The assembly ORs 0x10 into oObjectHeader_Flags of the new object, matching the 'flag bit' part
     of the meaning.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/corn_fiesta_shots.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The only caller, battle_phaseAttackPanelInFront, is an attack-phase handler, which supports
     calling the spawned object an attack child. The object's own code does not show that it is an attack.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/corn_fiesta_shots.c
 open_questions:
 - The meaning of type code 0xAA and of the pointer stored at ExtraVars+4 is not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

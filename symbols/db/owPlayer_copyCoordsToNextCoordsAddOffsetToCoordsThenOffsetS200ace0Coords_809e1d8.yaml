@@ -29,13 +29,13 @@ evidence:
     After pop {r7} there is no return instruction. The C version calls owPlayer_offsetS200ace0Coords_809e1fa with
     R0 to R2 set to the offsets and R3 set to z + dz.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: Each of X, Y and Z is loaded, stored to its Next field, added to r0, r1 or r2, and stored back. r0 to
     r2 are never written, and r3 last holds the new Z.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'owPlayer_copyCoordsToNextCoordsAddOffsetToCoordsThenOffsetS200ace0Coords_809e1d8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
@@ -44,12 +44,12 @@ evidence:
   detail: The function ends with pop {r7} and no return, and the C calls owPlayer_offsetS200ace0Coords_809e1fa.
     That callee's body is not shown, so what it offsets rests on its name.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The only listed referrer is cutscene command 0x41, which moves or offsets the overworld player's coordinates.
   refs:
-  - cport/src/game/ow_player.c
+  - cport/src/game/overworld/player.c
 open_questions:
 - The code of owPlayer_offsetS200ace0Coords_809e1fa is not in the context, so what it changes is known only from
   its name.

@@ -26,13 +26,13 @@ evidence:
     and branches to the return. loc_80F0C7E decrements StepTimer, returns while it is greater than 0,
     else does strh 4 to HitElement. The caller dispatches by hit element.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The first path writes 4 to AttackElement, 0xC to CurAnim and 0xF to StepTimer, calls ai_attackFrontAndVertical
     and returns.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0C64' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -40,7 +40,7 @@ evidence:
   detail: The other path decrements StepTimer and stores 4 to HitElement once it is not greater than 0.
     The callee is described as damaging the front panel and the panels above and below it.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_heat_elec_slash.c
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

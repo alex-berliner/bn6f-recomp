@@ -63,8 +63,8 @@ def texts(ref: str = "") -> dict[str, str]:
     if ref == "HEAD" and os.environ.get(FROM_TREE):
         return texts_in(WORK / "head" / "game")
     out = {}
-    for f in sorted(GAME.glob("*.c")):
-        t = cformat.flat(git("show", f"{ref}:cport/src/game/{f.name}")) if ref else cformat.read(f)
+    for f in sorted(GAME.rglob("*.c")):
+        t = cformat.flat(git("show", f"{ref}:cport/src/game/{cformat.game_name(f)}")) if ref else cformat.read(f)
         if layout.PART.search(t):
             out.update({p.owner: p.text for p in layout.parts_of(f.name, t)[1]})
     return out
@@ -73,7 +73,7 @@ def texts(ref: str = "") -> dict[str, str]:
 def texts_in(folder: Path) -> dict[str, str]:
     import layout
     out = {}
-    for f in folder.glob("*.c"):
+    for f in folder.rglob("*.c"):
         t = cformat.read(f)
         if layout.PART.search(t):
             out.update({p.owner: p.text for p in layout.parts_of(f.name, t)[1]})
@@ -95,8 +95,8 @@ def save(name: str) -> None:
 def load(name: str) -> None:
     """Put a saved tree back; only files that differ are written (the difftest build goes by time)."""
     d = WORK / name
-    for f in [*(d / "game").iterdir(), d / "typed_calls.h"]:
-        to = TYPES if f.name == "typed_calls.h" else GAME / f.name
+    for f in [*(p for p in (d / "game").rglob("*") if p.is_file()), d / "typed_calls.h"]:
+        to = TYPES if f.name == "typed_calls.h" else GAME / f.relative_to(d / "game")
         if not to.exists() or to.read_bytes() != f.read_bytes():
             to.write_bytes(f.read_bytes())
 
@@ -126,7 +126,7 @@ def broken(done: set[str]) -> set[str]:
     """The parts in DONE that hold a line of build.log's errors, or a function an error of another part names."""
     log, bad, named = (WORK / "build.log").read_text(errors="replace"), set(), set()
     for f, l, msg in re.findall(r"([\w./]+\.c):(\d+):\d+: error: (.*)", log):
-        t = (GAME / os.path.basename(f)).read_text(errors="replace").split("\n")
+        t = (GAME / cformat.game_name(f)).read_text(errors="replace").split("\n")
         i = next((i for i in range(min(int(l), len(t)) - 1, -1, -1) if t[i].startswith("/* ── ")), -1)
         who = t[i].split()[2] if i >= 0 else ""
         if who in done:
@@ -173,7 +173,7 @@ def not_given_back(game: Path, only: set[str]) -> dict[str, dict[str, list[str]]
     import leftovers
     import preserves as pv
     import unwrap
-    an = pv.Analyzer(pv.Source(sorted(map(str, game.glob("*.c")))),
+    an = pv.Analyzer(pv.Source(sorted(map(str, game.rglob("*.c")))),
                      pv.Originals(convert.leftover_contracts(), leftovers.DEFAULT_GRAPH))
     an.orig.use_sim = True
     typed: dict[str, list[str]] = {}
@@ -236,7 +236,7 @@ def _round(out: str) -> None:
     skip = names(WORK / "skip.txt")
     # a round done again without some parts starts from the same files: its plans are the same
     h = hashlib.sha1(os.environ.get("UNWRAP_STRICT", "").encode())
-    for f in [*sorted(GAME.glob("*.c")), TYPES, *(ROOT / "tools" / x for x in ("unwrap.py", "adapters.py", "contract_outputs.py")), REFUSED]:
+    for f in [*sorted(GAME.rglob("*.c")), TYPES, *(ROOT / "tools" / x for x in ("unwrap.py", "adapters.py", "contract_outputs.py")), REFUSED]:
         h.update(f.read_bytes() if f.exists() else b"")
     cache = WORK / "plans" / h.hexdigest()
     if cache.exists():
@@ -282,7 +282,7 @@ def with_old(which: set[str], new: dict[str, str]) -> None:
 def search(name: str, reg: str, done: list[str]) -> set[str]:
     """The part of DONE whose old text takes away the violation (NAME, REG), which its report does not trace to one:
     the change reaches NAME through a jump table. Halving, about 10 runs of preserves.py on NAME alone."""
-    new = {f.name: cformat.read(f) for f in GAME.glob("*.c")}
+    new = {cformat.game_name(f): cformat.read(f) for f in GAME.rglob("*.c")}
 
     def gone(which: list[str]) -> bool:
         with_old(set(which), new)
@@ -309,7 +309,7 @@ def blamed(done: set[str]) -> set[str]:
     heads: dict[str, list[tuple[int, str]]] = {}
 
     def owner(f: str, line: int) -> str:
-        f = os.path.basename(f)
+        f = cformat.game_name(f)
         if f not in heads:
             t = (GAME / f).read_text(errors="replace")
             heads[f] = [(t.count("\n", 0, m.start()) + 1, m[1]) for m in re.finditer(r"^/\* ── (\w+) ── \*/", t, re.M)]
@@ -474,7 +474,7 @@ def finish() -> None:
 
 
 def sites() -> int:
-    return sum(len(re.findall(r"\bGUEST_CALL\(\w+\)", f.read_text(errors="replace"))) for f in GAME.glob("*.c"))
+    return sum(len(re.findall(r"\bGUEST_CALL\(\w+\)", f.read_text(errors="replace"))) for f in GAME.rglob("*.c"))
 
 
 def main() -> None:

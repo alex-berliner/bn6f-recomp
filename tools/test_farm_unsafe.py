@@ -53,7 +53,7 @@ class TestUnsafeReads(unittest.TestCase):
 
     def test_the_tree_writes_nothing_over_the_ports_iwram_code(self):
         import re
-        for file in sorted((ROOT / "cport/src/game").glob("*.c")):
+        for file in sorted((ROOT / "cport/src/game").rglob("*.c")):
             bare = farm.blank_comments(file.read_text())
             found = [m[1] for m in re.finditer(r"\b(A_\w+)(?!\w)(?!\s*[+|]\s*1\b)", bare) if m[1] in farm.port_iwram()
                      and not bare[:m.start()].endswith("IWRAM_ROM(")]
@@ -61,7 +61,7 @@ class TestUnsafeReads(unittest.TestCase):
 
     def test_the_tree_reads_no_iwram_table(self):
         import re
-        for file in sorted((ROOT / "cport/src/game").glob("*.c")):
+        for file in sorted((ROOT / "cport/src/game").rglob("*.c")):
             bare = farm.blank_comments(file.read_text())
             found = [m[0] for m in re.finditer(r"\bA_\w+", bare) if m[0] in farm.iwram_tables()
                      and not bare[:m.start()].endswith("IWRAM_ROM(")]
@@ -71,7 +71,7 @@ class TestUnsafeReads(unittest.TestCase):
         """FillByEightWords was installed before the rule: its fill word lay there, an interrupt overwrote it during the
         fill, and battles2 failed for whatever shifted the timing (batch 421 took two correct functions out)."""
         import layout
-        for file in sorted((ROOT / "cport/src/game").glob("*.c")):
+        for file in sorted((ROOT / "cport/src/game").rglob("*.c")):
             text = file.read_text()
             parts = [(p.owner, p.text) for p in layout.parts_of(file.name, text)[1]] if layout.PART.search(text) else [(file.name, text)]
             found = [n for n, code in parts if farm.uses_memory_below_sp(n, farm.blank_comments(code))]

@@ -43,7 +43,7 @@ evidence:
     A zero count or invalid panel stores 1 to AttackStepIndex. Both paths reach strh 0x18 to HitElement,
     which also clears AttackElement. Offset 0x18 in off_80FF25C is aiAttack_jumpArcAndLandTick_80FF42E.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: A zero AttackElement byte is set to 4 and StepTimer takes SubStepIndex. Later runs return while
@@ -52,13 +52,13 @@ evidence:
     an invalid panel reaches loc_80FF400, which writes 1 to AttackStepIndex. Both paths reach loc_80FF404,
     which stores halfword 0x18 to HitElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: A zero AttackElement takes the setup path. Later calls decrement StepTimer and return while
     it is still above 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF3C4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -66,13 +66,13 @@ evidence:
   detail: The bytes at TargetObjectPtr+0x12 and +0x13 go to object_isValidPanel and are stored to TargetPanelX/Y
     only when it returns nonzero. A zero cycle count or an invalid panel sets AttackStepIndex to 1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Both paths reach loc_80FF404, which stores 0x18 as a halfword. This sets the step byte that
     sub_80FF248 uses to pick a handler and clears AttackElement.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/circusman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

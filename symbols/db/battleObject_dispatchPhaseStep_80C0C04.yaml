@@ -18,7 +18,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (1 attempt(s), run convert-20261011-223927);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 19' --file inbox_farm_old_19.c
     sub_80C0C04
 - method: difftest
@@ -52,13 +52,13 @@ evidence:
   detail: 'The routine is nearly identical to sub_80C0B76: it reads CurPhase from r5 and calls through a two-entry
     table at off_80C0C18 with mov lr, pc; bx r1, so it is the same kind of phase dispatcher with a different table.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its listed caller is sub_80C0840, the per-action update that also calls sub_80C0B76, which places it in
     the same battle object update path.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0C04|battleObject_dispatchPhaseStep_80C0C04' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -67,7 +67,7 @@ evidence:
   detail: Its handlers are battleObject_tickPhase3_80C0C20, which seeds a timer and advances the phase once it expires,
     and sub_80C0C48, which runs a 90-frame timer before destroying the object. Both are timed phase steps.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/roll_chip.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31.c
@@ -89,7 +89,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31.c
+readable_c: cport/src/game/battle/chips/roll_chip.c
 coverage:
 - story9
 open_questions:

@@ -23,21 +23,21 @@ evidence:
     `add r4, r4, r0`, `lsl r4, r4, #0x10`, then `bl battle_spawnA5SetDamageAlliance`. r1-r3 are pushed
     and popped around the direction call. The caller is ai_tieredAttackStep.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'object_getFrontDirection, then mul by 3; ldrh r4, [PanelXY]; add r4, r4, r0; lsl r4, r4, #0x10;
     bl battle_spawnA5SetDamageAlliance. r1-r3 are pushed and popped around the direction call, and r4
     is pushed on entry and popped on return.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The front direction is multiplied by 3, added to the PanelXY halfword and shifted left by 16
     into r4 before the spawn call. r1 to r3 are saved around the direction call, and r4 is pushed and
     popped.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9FA8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -45,7 +45,7 @@ evidence:
   detail: The context does not show how the type 0xA5 object uses r4. 'Three columns ahead' describes
     the value passed in.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/thrown_objects.c
 open_questions:
 - The context does not show what the type 0xA5 object does with r1-r3 and r6.
 sources:

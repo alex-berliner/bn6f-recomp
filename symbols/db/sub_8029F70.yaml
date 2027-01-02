@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261012-121255);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 27' --file inbox_farm_old_27.c
     sub_8029F70
 - method: difftest
@@ -58,19 +58,19 @@ evidence:
   detail: The function reads the battle mode and returns a yes or no value. Mode 8 always passes, modes 0, 0xA and
     0xB run further checks, and every other mode returns 0.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: It tests a battle effect bit, event flag 163, the battle flag 0x40, and the byte at offset 0x10 of the
     unit object passed in r5. Together these look like permission checks for an action.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is battle_initCustomScreen_8026840, so the exact action being gated is not visible
     from the context.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/custom_screen_cross_window.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029F70|battle_isUnitActionAllowed_8029F70' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -87,7 +87,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/custom_screen_cross_window.c
 coverage:
 - battle
 - battles1

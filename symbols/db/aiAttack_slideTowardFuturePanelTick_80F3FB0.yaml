@@ -34,7 +34,7 @@ evidence:
   detail: The routine adds XVelocity to X and YVelocity to Y each frame, then calls object_setPanelsFromCoordinates
     and object_updateCollisionPanels. This is the per-frame movement the summary describes.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3FB0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,26 +42,26 @@ evidence:
   detail: StepTimer is decremented, and the bge branch returns while the result is 0 or above. Only when the timer
     goes negative does the snap-and-commit path run.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: On expiry the routine copies FuturePanelX and FuturePanelY into PanelX and PanelY, calls object_removePanelReserve,
     object_setCoordinatesFromPanels and object_setCollisionPanelsToCurrent, then clears flag 0x40 and sets the currently-moving
     flag bit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: HitElement is set to 0xC when PanelY equals AttackBoost2 and to 4 otherwise. The C calls the comparison
     the attack panel, but the code only compares a row value against AttackBoost2.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The caller ai_tryStepTowardTargetRow is described as a vertical step that sets slide velocity and reserves
     a panel, which fits this slide routine.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

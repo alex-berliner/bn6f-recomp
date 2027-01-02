@@ -29,7 +29,7 @@ evidence:
     and strb r0 to StaminaDamageCounterDisabler, with r0 holding the low 16 bits. The high half shifted into r1
     is not stored. AIDataPtr+0xa0 gives TargetPanelX and TargetPanelY, which are passed to object_removePanelReserve.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'In order: `object_clearFlag(0x40)`, `battle_statusListClaimSlot_801DC7C(0,0)`, `object_updateCollisionData`
@@ -38,7 +38,7 @@ evidence:
     before any use. r0 and r1 are loaded from TargetPanelX and TargetPanelY at AIData+0xA0, then `object_removePanelReserve`
     is called. battleObject_runTableDrivenAiTick_80F2354 refers to this function.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'Calls in order: object_clearFlag(0x40), battle_statusListClaimSlot_801DC7C(0,0), object_updateCollisionData(1,2,3),
@@ -46,7 +46,7 @@ evidence:
     where r0 is the low 16 bits of the object word. ldrb of TargetPanelX and TargetPanelY from AIDataPtr+0xa0, then
     bl object_removePanelReserve.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'mov r0,#0x40 / object_clearFlag, then battle_statusListClaimSlot_801DC7C with r0=0, r1=0, object_updateCollisionData
@@ -55,7 +55,7 @@ evidence:
     r1 is never stored. r0 and r1 are loaded from TargetPanelX and TargetPanelY at AIData+0xA0 before object_removePanelReserve,
     which releases a reservation rather than making one.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 open_questions:
 - The context does not show what object flag 0x40 means or in which game situation this runs.
 sources:

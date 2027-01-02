@@ -22,20 +22,20 @@ evidence:
   date: '2026-12-19'
   detail: The assembly is only the return instruction (mov pc, lr), so the routine does nothing.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_73' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/CentralArea/loader.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: The readable C has an empty body and only calls RETURN_TO_CALLER, which matches the assembly.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: CentralArea_UnkFunction_8071cc4 selects this routine from a table of three per-map hook pointers by map
     number. The caller's description is cut off, so it does not confirm that the other two are also empty.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 changes:
 - date: '2026-12-19'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'

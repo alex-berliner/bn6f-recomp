@@ -28,12 +28,12 @@ evidence:
   detail: The whole body is mov pc, lr. The only listed referrer is Undernet_UnkFunction_807cfcc, which calls a
     per-map handler chosen from a four entry table.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The whole body is `mov pc, lr`, and the C body is empty.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_87' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/Undernet/loader.s'
 - method: caller-analysis
@@ -41,7 +41,7 @@ evidence:
   detail: Undernet_UnkFunction_807cfcc is listed as referring to it. Its entry says it picks a handler from a four
     entry table by map number.
   refs:
-  - cport/src/game/loader.c
+  - cport/src/game/overworld/maps_internet.c
 open_questions:
 - The context does not show what work, if any, this slot was meant to do.
 sources:

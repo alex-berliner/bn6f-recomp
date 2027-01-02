@@ -30,13 +30,13 @@ evidence:
     the stores on failure. `str r6` and `str r7` write the register values, while only the alliance and
     flip halfword is loaded from the r5 object.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly sets r0 to 0x34, calls object_spawnType4, moves the new object from r5 to r0 and
     skips all writes if it is 0.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4288' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: The stores after the pop match each listed field. The parent halfword is read from the restored
     r5.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_statues_and_rocks.c
 open_questions:
 - The listed referrer does not show who calls this with these arguments, or what object 0x34 is.
 sources:

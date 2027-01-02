@@ -29,7 +29,7 @@ evidence:
     to the object''s PanelXY halfword (ldrh r4, [r5,#oBattleObject_PanelXY]). This matches the C''s SPAWN_PANELS_AHEAD
     step.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7A96' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,19 +37,19 @@ evidence:
   detail: 'The target panel is shifted into the upper halfword (lsl r4, r4, #0x10) and ORed with the saved caller
     r4 before calling battle_spawnObjectType93. This matches the C''s (target_panel << 16) | params.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_getFrontDirection (confirmed) returns a +1/-1 facing multiplier, which fits the C's use of it as
     the X step. battle_spawnObjectType93 (probable) passes r1-r4 through, as the C assumes.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The only caller, ai_tieredAttackStep (probable), is an enemy attack step, which supports the word 'Attack'
     in the name, though this function does not show that by itself.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/number_ball_and_aura_head.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

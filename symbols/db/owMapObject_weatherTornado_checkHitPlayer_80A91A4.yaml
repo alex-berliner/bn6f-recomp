@@ -22,7 +22,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (5 attempt(s), run convert-20261020-123728);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_weather.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file leaves_farm_94.c owMapObject_weatherTornado_checkHitPlayer_80A91A4
 - method: difftest
   date: '2026-10-20'
@@ -56,7 +56,7 @@ evidence:
     {r4,lr} ... pop {r4,pc}), but the readable version passed the box half-extent 0x140000 to overworldObject_withinBoxCheck_signed_80011D6
     in R4 and returned with it. The adapter now saves r4 on entry and restores it before returning.'
   refs:
-  - cport/src/game/asm29.c
+  - cport/src/game/overworld/map_objects_weather.c
   reproduce: 'python3 tools/abi/preserves.py --function owMapObject_weatherTornado_checkHitPlayer_80A91A4   # reports
     nothing; before the fix it reported r4'
 - method: difftest
@@ -90,7 +90,7 @@ changes:
   what: readable C fixed to leave r4 as the original does (tools/abi/preserves.py)
   where: cport/src/game/asm29.c (uncommitted)
   tool: by hand (Claude)
-readable_c: cport/src/game/asm29.c
+readable_c: cport/src/game/overworld/map_objects_weather.c
 coverage:
 - beastsp
 open_questions:

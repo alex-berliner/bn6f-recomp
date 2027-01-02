@@ -29,7 +29,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261011-223115);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 81' --file inbox_farm_81.c
     sub_80EC7A6
 - method: difftest
@@ -63,14 +63,14 @@ evidence:
   detail: The function loads the byte at oAIAttackVars_HitElement from r7, uses it to index the two-entry
     jump table at off_80EC7B8, and calls the selected handler with mov lr, pc and bx r1, then returns.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The two callees are AI attack controllers (a thunder attack and a wind-up countdown), so the
     table selects between attack handlers. nullsub_105 sits at the start of the same attack jump table
     region.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC7A6|dispatchAIAttackHandler_80EC7A6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -79,7 +79,7 @@ evidence:
   detail: The existing entry gives the interface name dispatchAIAttackHandler, which matches what the
     code does.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -97,7 +97,7 @@ changes:
   what: rename sub_80EC7A6 -> dispatchAIAttackHandler_80EC7A6
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c
 coverage:
 - battles2
 - story8
@@ -138,7 +138,7 @@ signature:
   - 'r5: captures: 40 calls, struct eT1BattleObject0'
   - 'r6: captures: 40 calls, field eAIData0+0x80'
   - 'r7: captures: 40 calls, field eAIData0+0xa0'
-  - 'r7: readable: run_ai_attack_handler(u32 ai_vars) in cport/src/game/asm31_80EBE00.c'
+  - 'r7: readable: run_ai_attack_handler(u32 ai_vars) in cport/src/game/battle/ai/attack_steps_vulcan_and_dash.c'
   - 'model minimax/MiniMax-M3: Only r7 is read in own code, but r5/r6 are needed as the dispatch context
     (object/AI pointer pair)'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run

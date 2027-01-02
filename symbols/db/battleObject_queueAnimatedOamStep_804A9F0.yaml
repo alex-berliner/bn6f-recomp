@@ -17,7 +17,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says 123 of
     123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
   reproduce: git log -1 --format=%h -S'Next sub_804A9F0(' -- cport/src/game
   result: ccf17f17d
 - method: assembly-reading
@@ -25,19 +25,19 @@ evidence:
   detail: The function reads a variant and an animation byte from the object, queues a sprite OAM entry through
     battleObject_queueOamFromTableRow_811FAF4, and splits the animation byte into a frame nibble and a timer nibble.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
 - method: assembly-reading
   date: '2026-12-11'
   detail: When the timer reaches zero, it calls battleObject_advanceAnimTableBy0xFF_8120CC8 to load the next frame
     and its duration, then writes both back into the object.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only caller is sub_804A9A0, which passes it a fixed layout, so it is the generic per-frame animated
     sprite step.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/chip_trader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A9F0|battleObject_queueAnimatedOamStep_804A9F0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -74,7 +74,7 @@ evidence:
     then: after(u8(r5 + r3)) == (((result(battleObject_advanceAnimTableBy0xFF_8120CC8, 0) & 0xF) | (result(battleObject_advanceAnimTableBy0xFF_8120CC8,
       1) << 4)) & 0xFF)
     round: 2
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/chip_trader.c
 open_questions:
 - The objects it animates and the exact meaning of the high and base halfword arguments are not known from the context.
 sources:

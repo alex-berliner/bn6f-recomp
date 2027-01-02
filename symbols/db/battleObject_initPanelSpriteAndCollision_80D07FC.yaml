@@ -23,7 +23,7 @@ evidence:
   detail: The readable C is only a wrapper around init_battle_object_sub_80D07FC, so the assembly carries
     the detail. It calls object_setCoordinatesFromPanels first, which positions the object on its panel.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D07FC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -31,14 +31,14 @@ evidence:
   detail: It loads the sprite with sprite_load, turns on the shadow, sets the animation to 0, and calls
     sprite_loadAnimationData, which covers the sprite and animation part of the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: It calls object_createCollisionData. If that returns zero, it calls object_freeMemory and returns,
     which is the failure path. Otherwise it calls object_setupCollisionData and object_presentCollisionData,
     then sets the state to CUR_STATE_UPDATE.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/slashman_attacks.c
 open_questions:
 - The exact sprite 0x80 and the collision parameters (1, 2, 3, 5 and hit effect 0xff) are not identified,
   so the specific attack type is unknown.

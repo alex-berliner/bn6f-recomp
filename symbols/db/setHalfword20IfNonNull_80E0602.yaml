@@ -25,13 +25,13 @@ evidence:
     r1, [r0,#0x20]` write the halfword 1 at r0+0x20. The push and pop of r4-r7 surround no use of those
     registers.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'The assembly does tst r0, r0 and beq to the exit, then mov r1, #1 and strh r1, [r0,#0x20].
     The push and pop of r4-r7 and lr only save and restore registers.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0602' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The lifted C matches this. It marks the code as unused, and no callers were found, so the purpose
     of the field is not shown.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/screen_and_arm_effects.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

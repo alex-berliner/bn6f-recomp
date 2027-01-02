@@ -19,7 +19,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp ccf17f17d; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: git log -1 --format=%h -S'Next sub_802B8B0(' -- cport/src/game
   result: ccf17f17d
 - method: assembly-reading
@@ -28,13 +28,13 @@ evidence:
     gets the BG2 X scroll in tile units and copies the block with bg_copyTilesIfRequested. The row is slot * 3 +
     5.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Both callers are chip screen animation routines. chipAnimFolderCycle renders the next chip name into glyph
     buffers and updates the BG tilemap row, which matches this strip draw.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B8B0|chip_drawNameGlyphStrip_802B8B0' bn6f | grep
     -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
@@ -43,7 +43,7 @@ evidence:
   detail: get_bg2ScrollXTile is described as the chip-preview BG2 X scroll getter, so the strip is placed on the
     chip screen background.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/chip_select_list_screen.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -77,7 +77,7 @@ evidence:
   - when: '1'
     then: arg(CopyBackgroundTiles, 1) == r1 * 3 + 5
     round: 2
-readable_c: cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/battle/chip_select_list_screen.c
 open_questions:
 - The exact content of the 9 by 2 tile block is inferred from the caller descriptions, not from the data it copies.
 sources:

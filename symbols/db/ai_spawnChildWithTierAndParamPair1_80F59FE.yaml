@@ -22,20 +22,20 @@ evidence:
     r6,r0 and mov r2,#0 then bl sub_80E9A1C, which is described as spawning a child battle object that copies fields
     from its parent.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly moves the tier to r4, calls ai_getVersionedParamPair with r0 = 1, copies the result to r6,
     sets r2 = 0 and calls sub_80E9A1C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F59FE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: That sub_80E9A1C spawns a child object (type 4, 0x88) rests on its own description, which is still a hypothesis.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 open_questions:
 - The context does not show what the parameter pair or the tier control in the spawned object, or which object is
   spawned.

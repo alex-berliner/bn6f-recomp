@@ -64,7 +64,7 @@ evidence:
     When StepTimer goes negative, SubStepIndex is incremented. Below 5 the HitElement halfword is set to 4. Otherwise,
     or when sub_80F716E returns 0, the blocker call runs and it is set to 0x10.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: On first entry it sets AttackElement to 4 and CurAnim to 0xF, takes the column from dword_80F6D90 (7 or
@@ -75,7 +75,7 @@ evidence:
     battle_deactivateObject, changes object flags and increments SubStepIndex. Below 5 it stores 4 in HitElement,
     otherwise it falls to loc_80F6D6C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: When the AttackElement byte is 0 it writes 4 there, sets CurAnim to 0xF, and calls battle_calcPanelSlideStep
@@ -87,14 +87,14 @@ evidence:
     match the alliance mask, then sets panels from coordinates and updates collision panels. It calls object_setCollisionRegion(1)
     if PanelX changed. When StepTimer goes below 0 it calls battle_deactivateObject, changes objec
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: On first entry it sets animation 0xF, reads target column 7 or 0 by alliance and a speed of 0x30000 to
     0x48000 by AI tier, then stores the velocity and step timer from battle_calcPanelSlideStep. Each frame it adds
     XVelocity to X.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6C96' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -103,14 +103,14 @@ evidence:
     it sets counter time 0xC, plays sound 0x146 and calls sub_80E7BD8. It then updates the collision panels and
     the collision region.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: When the timer goes below 0 it deactivates the object, changes its flags and increments SubStepIndex,
     then writes 4 below 5 passes. On the 5th pass, or when sub_80F716E returns 0, it calls battle_spawnBlockerIfPanelAheadSolid
     and writes 0x10.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/chargeman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

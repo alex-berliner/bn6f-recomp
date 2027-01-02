@@ -27,31 +27,31 @@ evidence:
   detail: The loop runs 0x38 times, adds 0x78 to r5 each pass, and increments r6 only when the panel-chip lookup
     returns nonzero (bl then beq skip) and sub_81421E8 also returns nonzero.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142A84' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: The count is moved to r0 and tst r0, r0 sets the flags before return, which matches the C.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: battleObject_getPanelChipByIndexAtPlayerPos_8142B28 is described as returning the panel chip id at the
     player's tile, or 0 if none, which matches the zero-flag test.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller battleObject_scenarioEffectInputHandler_8089704 is confirmed and handles the scenario effect
     selection menu. That fits a function that counts usable effects, though the context does not state it directly.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The meaning of the follow-up check rests on sub_81421E8, which is still only a hypothesis.
   refs:
-  - cport/src/game/asm37_1.c
+  - cport/src/game/overworld/soul_weapons.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

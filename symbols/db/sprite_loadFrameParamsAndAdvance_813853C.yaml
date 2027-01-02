@@ -24,7 +24,7 @@ evidence:
     ldrb of [r5,#0xb] at block+0xc, then branches to sprite_advanceAnimFrame. This matches the existing
     summary.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813853C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -32,7 +32,7 @@ evidence:
   detail: The sprite_advanceAnimFrame neighbour entry says it copies frame parameters into the 0x200a220
     struct and advances the animation, which agrees with the call at the end of this function.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/credits.c
 open_questions:
 - The meaning of the two parameter bytes at [r5+0xa] and [r5+0xb] is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

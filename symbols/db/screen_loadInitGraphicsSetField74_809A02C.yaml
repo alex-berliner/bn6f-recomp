@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: git log -1 --format=%h -S'Next sub_809A02C(' -- cport/src/game
   result: fec93fb0e
 - method: caller-analysis
@@ -18,7 +18,7 @@ evidence:
   detail: Its only caller is mysteryData_gatherForNavi, which runs a prerequisite step and then fills
     a per-navi work structure, so this routine is likely part of preparing navi data.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A02C|petNavi_initObjectField74_809A02C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
@@ -27,20 +27,20 @@ evidence:
   detail: It calls sub_809A2DC, which leaves the object in r5, then stores 0x20 at offset 0x74 of that
     object and returns 0.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'bl screen_loadInitGraphics_809A2DC, then mov r0, #0x20 and str r0, [r5,#0x74]. mov r0, #0 sets
     the return value, and pop {r4-r7,pc} restores the caller''s r4 to r7. mysteryData_gatherForNavi refers
     to this routine.'
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls screen_loadInitGraphics_809A2DC, then stores 0x20 with str r0, [r5,#0x74]
     and sets r0 to 0.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A02C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
@@ -48,8 +48,8 @@ evidence:
   detail: The readable C takes r5 from the callee's result, and the caller's own r5 is restored on return.
     The purpose of the field at 0x74 is not shown.
   refs:
-  - cport/src/game/asm28_0.c
-readable_c: cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
+readable_c: cport/src/game/overworld/trader_scenes.c
 open_questions:
 - The context does not show what structure r5 points to or what the field at +0x74 is for.
 sources:

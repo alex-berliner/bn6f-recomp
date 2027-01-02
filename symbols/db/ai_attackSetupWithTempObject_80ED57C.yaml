@@ -39,13 +39,13 @@ evidence:
     to spawn_t1_0x5_tempAttackObject_80B8E30. mov r0, #4; strh r0, [r7,#oAIAttackVars_HitElement]. In sub_80ED55C''s
     table, offset 4 is ai_attackStepFire. ChargeCycles is byte_80ED5BC[AiDifficultyTier] and StepTimer is 5.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly calls these functions in this order, picks r4 by comparing AiDifficultyTier with 2, and passes
     AIDataPtr + 0x68 in r7 to the spawn.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED57C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -54,7 +54,7 @@ evidence:
     table lists only two bytes (1 and 3), so a tier of 2 would read past it. The context does not show whether tier
     2 can reach this point.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_ground_and_water.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

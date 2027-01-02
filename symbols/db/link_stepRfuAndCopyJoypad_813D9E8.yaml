@@ -22,19 +22,19 @@ evidence:
   detail: The body is push {lr}; bl sub_8148FC0; bl sub_813DAF4; pop {pc}. e_stepState refers to it, and
     that function dispatches through a 2-entry handler table indexed by the byte at eS200BC50+1.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The body is push {lr}, bl sub_8148FC0, bl sub_813DAF4, pop {pc}. It has no tests or writes of
     its own apart from the stack. The callee entries describe sub_8148FC0 as running one RFU connection
     step and sub_813DAF4 as copying the joypad halfword into eStruct2036780.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly is two calls in order, sub_8148FC0 then sub_813DAF4, with no other logic.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D9E8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -42,7 +42,7 @@ evidence:
   detail: The callee entries (both probable) describe an RFU connection step and a joypad halfword copy.
     Nothing shown supports the 'shutdown' wording in the readable C comment.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/net/link_callbacks.c
 open_questions:
 - The code does not show that this is a shutdown step. The C comment marks the function as unreachable
   dead code. The listed referrer e_stepState does not show how it reaches this function.

@@ -53,7 +53,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (1 attempt(s), run convert-20261012-162938);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
   reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
     qwen'' --file inbox_farm_m_qwen.c sub_80E3C14'
 - method: difftest
@@ -87,25 +87,25 @@ evidence:
   detail: When the next panel fails object_checkPanelParameters and Param2 is zero, the code negates XVelocity and
     resets CurPhase, which is the bounce. Otherwise it adds XVelocity to X and recomputes the panel coordinates.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: Timer is seeded from Timer2 on phase 0 and decremented each tick. When it goes non-positive, object_setCoordinatesFromPanels
     snaps the object to the grid and CurPhase is reset, so each step is a fixed-length walk.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: If the current panel is invalid or the related object is gone, the function sets the state to destroy
     (8), which matches a walker that stops when its ground disappears.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: It is called once per update by battle_objectUpdatePosAndRunAction_80E3BEA, which runs the position update
     before dispatching a per-action handler. That fits a movement step inside the object's per-frame update.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/cursors_and_followers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3C14|battleObject_walkOneStepBounce_80E3C14' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -130,7 +130,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/cursors_and_followers.c
 coverage:
 - battles2
 - battlesweep
@@ -168,7 +168,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, struct eT4BattleObject0'
-  - 'r5: readable: battle_walk_step(u32 obj) in cport/src/game/asm31_80E0F02.c'
+  - 'r5: readable: battle_walk_step(u32 obj) in cport/src/game/battle/objects/cursors_and_followers.c'
   - 'model minimax/MiniMax-M3: Only r5 is in the upper bound and only r5 is read; the rest of r5''s lower-bound
     claim comes from callees that themselves only need self.'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3

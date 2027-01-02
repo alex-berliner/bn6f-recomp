@@ -19,13 +19,13 @@ evidence:
   detail: The code loads the byte at eReqBBSGui plus 0xF, uses it as an index into byte_813F380, adds 1, and stores
     the result at chatbox plus 0x4C. It then adds 2 to r4 and returns r0 = 1.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is chatbox_FC_interface, which does not have a description, so the game-level role
     of this step is inferred from the BBS request block it reads.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80427E4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
@@ -33,20 +33,20 @@ evidence:
   detail: The assembly loads the byte at eReqBBSGui + 0xF, uses it as an index into byte_813F380, adds 1, and stores
     the result at [r5 + 0x4C]. This matches the C.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80427E4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-11'
   detail: The routine adds 2 to r4 and returns 1, which matches the text cursor advance in the summary and the C.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The C names the store offset oChatbox_TextParam1. The assembly uses the literal 0x4C, so that name is
     not verified here, but the stored value and the cursor advance match the summary.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_interfaces.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
@@ -67,7 +67,7 @@ evidence:
   - when: '1'
     then: out(r0) == 1
     round: 2
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_interfaces.c
 open_questions:
 - What the table at byte_813F380 holds, what the value stored at chatbox plus 0x4C is used for, and what the 0xF
   offset in the BBS request block selects in game terms.

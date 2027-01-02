@@ -35,13 +35,13 @@ evidence:
     r0, r1 and r5 are not changed first. r4, r6 and r7 are pushed and popped around the call. Callers
     are ai_chargePanelAttackStep and aiAttack_windUpThenSpawnRandomPattern_80FA4FE.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The body only loads r2, r3, r4, r6 and r7 and calls object_spawnCollisionRegion. r0, r1 and
     r5 pass through unchanged.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAB2C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -49,7 +49,7 @@ evidence:
   detail: Both callers are AI attack steps that charge or wind up before attacking. The code here does
     not show what the InitFlag byte means to the spawner.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/groundman_ai.c
 open_questions:
 - The context does not show what each byte of 0x0605FF01 controls, or what the InitFlag byte means to
   the spawner.

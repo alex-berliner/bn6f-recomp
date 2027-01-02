@@ -40,13 +40,13 @@ evidence:
     goes to ai_swordyBeginAttack. Otherwise ai_swordyTryStepOrFlipDir must return nonzero, or the function
     just returns.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The front panel is PanelX plus the front direction, with the same PanelY. A nonzero reach mask
     leads to battle_configureAiAttack_810B6F0 and object_setAttack0 with 0xB, then return.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B3E4' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -54,13 +54,13 @@ evidence:
   detail: The other path tests flags against 0xA000 and reaches ai_swordyBeginAttack only when the chosen
     check returns nonzero.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It is an entry in the version handler table off_810B3B4 used by sub_810B36C. The readable C
     is only a stub, so the assembly is the evidence.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

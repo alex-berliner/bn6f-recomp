@@ -30,13 +30,13 @@ evidence:
     object_freeMemory is called and the function returns. Otherwise it sets hit effect 0xFF, clears and presents
     the collision region, stores CUR_STATE_UPDATE and calls sub_80CA9CA. t3_0x35_80CA938 dispatches to it by state.'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_bomb_arc.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the sprite, turns on the shadow, sets flag bit 2 in the object header, sets animation
     1, and sets palette 4 only when Param1 is not 2.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_bomb_arc.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA95C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -44,13 +44,13 @@ evidence:
   detail: A zero result from object_createCollisionData leads to object_freeMemory. Otherwise it sets up collision
     with r1 = 4 or 0x15, r2 = 5 and r3 = 3, sets hit effect 0xFF, writes CUR_STATE_UPDATE and calls sub_80CA9CA.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_bomb_arc.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The dispatcher t3_0x35_80CA938 refers to it as a state handler. The C comment says the project marks this
     code unreachable.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/unused_bomb_arc.c
 open_questions:
 - What this object is in game terms is not shown. The C comment says the code is marked unreachable.
 sources:

@@ -20,7 +20,7 @@ evidence:
   detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp e12c889ee; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dustman_attacks.c
   reproduce: git log -1 --format=%h -S'Next sub_80DB726(' -- cport/src/game
   result: e12c889ee
 - method: assembly-reading
@@ -29,13 +29,13 @@ evidence:
     is nonzero, battle_isTimeStop gates the action. The CurAction entry is then called from a table holding battle_stepMoveToPanel
     and battle_objFallAndShatter.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dustman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller t3_0xb0_80DB6A4 is a per-frame state handler for battle objects, which matches this per-frame
     update.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/dustman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB726|battleObject_tickFallingShatterAction_80DB726'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -65,7 +65,7 @@ evidence:
   - when: result(battle_isBattleOver, 0) == 0
     then: calls(battle_isTimeStop) == (BattleObject(r5).Param1 == 0)
     round: 2
-readable_c: cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/battle/objects/dustman_attacks.c
 open_questions:
 - The name reflects the two actions reached in the table. The exact meaning of Param1 is not in the context.
 sources:

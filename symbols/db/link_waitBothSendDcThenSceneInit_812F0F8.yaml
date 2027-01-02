@@ -36,13 +36,13 @@ evidence:
     and any mismatch leaves. After IsScreenFadeActive, beq leaves. Otherwise it stores 4 at r5+2, 0 at
     r5+0x14 and 0xDC at r5+0x2A, then calls t4_sceneInit.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: It clears r5+0x1B and sets r5+0x10 to 0xC. A handler result of 4 calls npc_startDialogScript
     and returns, and a result of 1 returns at once.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F0F8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: caller-analysis
@@ -50,13 +50,13 @@ evidence:
   detail: If result bit 0x10 is clear, it clears r5+0x26 and writes 0 and 0xDC at +8 and +0xA of the block
     from camera_copyLinkStateToEnd. If bit 8 is set, it returns.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: 'The loop checks two 0x10-byte entries: +4 against link state +0x1C, +2 against +0xA, and +0xA
     against 0xDC. Then IsScreenFadeActive gates the state writes and t4_sceneInit.'
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 open_questions:
 - What 0xDC stands for and what the link handler result bits 8 and 0x10 mean are not shown.
 sources:

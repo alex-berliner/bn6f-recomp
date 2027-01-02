@@ -36,13 +36,13 @@ evidence:
     object_updateCollisionPanels, PlaySoundEffect(0xC8), multiplies XVelocity by -1 and stores 4 to HitElement.
     The other branch does sub #1.'
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: It handles the collision region on flags 0xC000000 and the saved PanelXY, then adds XVelocity
     to X.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C686' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
@@ -51,13 +51,13 @@ evidence:
     the timer, calls object_setPanelsFromCoordinates and object_updateCollisionPanels, plays sound 0xC8,
     negates XVelocity and stores 4 in HitElement.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The bounce back is an inference from the reversed velocity and from sub_810C544 writing 8 when
     it reserves the object's own panel.
   refs:
-  - cport/src/game/dat31.c
+  - cport/src/game/battle/enemies/catack_ai.c
 open_questions:
 - The context does not show which object or attack uses this step, or what the value 4 in HitElement selects.
 sources:

@@ -29,7 +29,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_8049F70
 - method: difftest
@@ -64,7 +64,7 @@ evidence:
     which all handle fade or scene transitions. This suggests the function runs as a scene setup step after those
     transitions.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049F70|battle_runSceneInitSequence_8049F70' bn6f
     | grep -v '// symdb:'
   result: '9 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -73,27 +73,27 @@ evidence:
   detail: It calls sub_803BA64, sub_803B522 with 0x0A, sub_803B674 with 0x28, and sub_803A8B4 with 1. This is nearly
     the same sequence as sub_8049F50 without the sub_803BAE2 call.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: The assembly is four bl calls with r0 set to 0xA, 0x28 and 1 before the last three. It has no branches
     and no memory access of its own. sub_8049F50 makes the same calls with the same constants, plus sub_803BAE2(0)
     after the first call. Its callers include screen fade, chatbox wait and scene update steps.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The body is four calls: sub_803BA64, sub_803B522 (r0=0xA), battle_loadBackgroundTileBlockByIndex_803B674
     (r0=0x28) and battleObject_stepAndDrawTileBlockAtRow_803A8B4 (r0=1). sub_8049F50 makes the same calls with the
     same arguments, plus sub_803BAE2 (r0=0) after the first one.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'The assembly is four `bl` calls in this order, with `mov r0` setting 0xa, 0x28 and 1 before the last
     three. sub_8049F50 has the same sequence plus `mov r0, #0` and `bl sub_803BAE2` after the first call.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/ereader_scene.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -131,7 +131,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/ereader_scene.c
 coverage:
 - battles2
 - maps

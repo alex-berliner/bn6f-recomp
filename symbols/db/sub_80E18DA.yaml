@@ -36,7 +36,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (3 attempt(s), run convert-20261011-053938);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file inbox_farm_old_5.c
     sub_80E18DA
 - method: difftest
@@ -69,7 +69,7 @@ evidence:
   date: '2026-12-09'
   detail: sub_80E1830 dispatches per-phase handlers by CurPhase, and this function is one of those handlers.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E18DA|battleObject_waitThirtyFramesToPhaseC_80E18DA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -78,7 +78,7 @@ evidence:
   detail: It seeds the timer with 0x1E and PhaseInitialized with 4 on first entry, decrements the timer on every
     call, and writes 0x0C to the phase field when the timer goes negative. It makes no notify call.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/time_freeze_runner.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on story9 (first executed at game frame 2174; null deterministic): return:0: oam@2226 x68,
@@ -139,7 +139,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80E0F02.c
+readable_c: cport/src/game/battle/objects/time_freeze_runner.c
 coverage:
 - story9
 open_questions:

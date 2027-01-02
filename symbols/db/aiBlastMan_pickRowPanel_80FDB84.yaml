@@ -26,7 +26,7 @@ evidence:
   detail: Like sub_80FDAC4, this picker is referenced by sub_80FD158, the BlastMan AI step, and by battle_aiGetVersionedParamPair.
     It is one of the panel pickers that the BlastMan AI uses.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDB84|aiBlastMan_pickRowPanel_80FDB84' bn6f | grep
     -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -36,7 +36,7 @@ evidence:
     and, when the list is non-empty, uses GetPositiveSignedRNG modulo the count to choose one entry. If the list
     is empty, it returns the object's bytes at offsets 0x12 and 0x13.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/blastman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -24,13 +24,13 @@ evidence:
   date: '2026-12-23'
   detail: '`ldr r0, =word_2006770`, `mov r1, #1`, `strb r1, [r0,#0x2]`. The only listed caller is battle_waitFadeThenInit.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads word_2006770, puts 1 in r1 and stores it as a byte at offset 2. There is
     nothing else in the body.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3D8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The only listed caller is battle_waitFadeThenInit (probable), which supports the battle prefix.
     The context does not show what the byte is used for.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_status.c
 open_questions:
 - The context does not show what reads this byte or what the value 1 signals.
 sources:

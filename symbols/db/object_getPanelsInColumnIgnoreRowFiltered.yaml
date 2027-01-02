@@ -15,7 +15,7 @@ evidence:
     it calls object_checkPanelParameters with the column in r0 and the row in r1, then stores (row << 4) | column
     at r7 plus the count. It returns the count in r0 and leaves r1 at 4.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: ai_pickRandomFilteredPanelInFront gathers filtered panels from the columns between the object and the
@@ -23,7 +23,7 @@ evidence:
     CircusMan, JudgeMan, ElementMan) choose a random entry from the list this function builds, which fits a candidate-gathering
     role.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panel_search.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getPanelsInColumnIgnoreRowFiltered' bn6f | grep
     -v '// symdb:'
   result: '18 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
@@ -56,7 +56,7 @@ evidence:
   - when: calls(object_checkPanelParameters) == 2 and result(object_checkPanelParameters, 0) == 0
     then: stores() <= 1
     round: 1
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/panel_search.c
 open_questions:
 - The first argument is named bits in the C stub, but the assembly treats it as the column number in the low nibble.
   The exact filter applied by object_checkPanelParameters is not shown here.

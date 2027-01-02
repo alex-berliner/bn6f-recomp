@@ -11,14 +11,14 @@ evidence:
     There is no compare, no branch on map state, and no other logic. The data at dword_80351C4 is a single word
     with value 0xFF.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee description says it frees every overworld NPC object and then spawns one NPC per list entry
     until a 0xFF terminator. With the list holding only 0xFF, this wrapper frees the NPCs and spawns none. CutsceneCmd_spawn_or_free_ow_map_or_npc_objects
     calls this function, which fits a cutscene command that clears overworld NPCs.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_freeAllObjectsIfDifferentMap_80351b4' bn6f | grep
     -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm03_1_0.s, bn6f/asm/chatbox.s, bn6f/asm/map_script_cutscene.s'
@@ -28,14 +28,14 @@ evidence:
     The body has no compare or branch, so nothing tests the current map. The callee frees all NPC objects, stores
     the list pointer in the game state and spawns entries until 0xFF.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: ldr r0, =dword_80351C4 then bl npc_freeAllObjectsThenSpawnObjectsFromList, with no compare or branch before
     it. dword_80351C4 is .word 0xFF. The callee frees all NPC objects, stores the list pointer and spawns one NPC
     per entry until 0xFF.
   refs:
-  - cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: '`ldr r0, =dword_80351C4` then `bl npc_freeAllObjectsThenSpawnObjectsFromList`, and dword_80351C4 is `.word
@@ -43,8 +43,8 @@ evidence:
     game state and spawns entries until a 0xFF terminator. The body has no compare or branch other than the call.
     It only saves and restores r4-r7 around it.'
   refs:
-  - cport/src/game/asm03_1_0.c
-readable_c: cport/src/game/asm03_1_0.c
+  - cport/src/game/overworld/map_events.c
+readable_c: cport/src/game/overworld/map_events.c
 open_questions: []
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)

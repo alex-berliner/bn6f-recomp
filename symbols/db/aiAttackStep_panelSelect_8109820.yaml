@@ -24,7 +24,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-203743);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 13' --file inbox_farm_old_13.c
     sub_8109820
 - method: difftest
@@ -58,7 +58,7 @@ evidence:
   detail: Its caller sub_8109804 is a tail-call dispatcher that picks one of two AI attack handlers, so
     this routine is one of those handlers.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109820|aiAttackStep_panelSelect_8109820'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -68,13 +68,13 @@ evidence:
     target X/Y into the future panel slot and calls object_reservePanel. On failure it clears HasMoved
     and calls object_exitAttackState_801171C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: On success it sets the cannot-slide flag, sets the hit element to 4, and calls sub_81098C4 (slide
     setup) or sub_810990E depending on AiDifficultyTier, then advances the move.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/virus_ai_common.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -92,7 +92,7 @@ changes:
   what: rename sub_8109820 -> aiAttackStep_panelSelect_8109820
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/virus_ai_common.c
 coverage:
 - battlesweep
 - story4

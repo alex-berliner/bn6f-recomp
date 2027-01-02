@@ -21,13 +21,13 @@ evidence:
   detail: ldrb r0 from HitElement, ldr r1,[off_8104AB4 + r0], then bx r1 with lr set, and return. off_8104AB4 holds
     the four function pointers. There is no bounds check.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_strikes.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It loads the byte at HitElement, reads the word at off_8104AB4 plus that byte, and calls it with mov lr,
     pc and bx r1. The table holds exactly those four functions.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_strikes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104AA2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:

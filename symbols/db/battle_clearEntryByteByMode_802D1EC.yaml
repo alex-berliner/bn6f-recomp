@@ -26,13 +26,13 @@ evidence:
     state byte in r0 is the entry index. ldrb r1, [r0,#0x12]; value 2 leads to strb of 0 at [r0,#0xd],
     value 1 to strb of 0 at [r0,#0xf], and any other value just returns.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_settings.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The result of battle_getStateByte0d_800A7E2 goes straight into getTableEntryPtr32_802D064, which
     returns an entry in the array at byte_203C4A0.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_settings.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D1EC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
@@ -40,13 +40,13 @@ evidence:
   detail: The code loads byte +0x12 of the entry. It returns on 0, stores 0 at +0xD on 2, stores 0 at
     +0xF on 1, and returns on any other value.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_settings.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: No callers are found, and the readable C marks it unused. Nothing shows that the cleared bytes
     are counters or that the entry belongs to a side.
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_settings.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

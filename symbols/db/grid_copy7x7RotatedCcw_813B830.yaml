@@ -35,14 +35,14 @@ evidence:
     at r4 + r5 + r6 before r7 is incremented. Source row s, column t lands at destination row 6 - t, column
     s. That is a counterclockwise rotation, not a plain transpose.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The outer counter r5 runs 0 to 6 as the column. The inner offset r6 runs 42 down to 0 in steps
     of 7 as the row, so source byte (c, k) lands at destination (6 - k, c). That is a counterclockwise
     turn.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813B830' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
@@ -50,13 +50,13 @@ evidence:
   detail: 'The assembly does add r7, #1 once per byte, 49 times in all, and does not restore r7. The readable
     C uses a local source pointer and does not show this advance, so that part rests on the assembly.'
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only referrer is a battle AI dispatcher. It does not show what the grid is used for, and
     the name claims no use.
   refs:
-  - cport/src/game/asm37_0.c
+  - cport/src/game/menu/navicust_board.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

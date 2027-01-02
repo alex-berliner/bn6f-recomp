@@ -25,13 +25,13 @@ evidence:
     / Timer). If PanelX equals Param2: XVelocity = 0, YVelocity is +r4 or -r4, and Timer = |dY|*0x180000
     / r4. Both paths store ZVelocity = -(Z / Timer).'
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: When PanelX differs from Param2, XVelocity is plus or minus the table speed, Timer is |dx| *
     0x280000 / speed, and YVelocity is the signed |dy| * 0x180000 / Timer.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DA736' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,19 +39,19 @@ evidence:
   detail: When the X panels match, XVelocity is 0, YVelocity is plus or minus the speed and Timer is |dy|
     * 0x180000 / speed. Both paths set ZVelocity to -(Z / Timer).
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: All four words in the table at byte_80DA7DC are 0x00140000, so the four listed Param1 values
     give the same speed.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The caller object_lobbedObjectUpdate is described as integrating velocity toward a target panel,
     which agrees with this setup.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/gregar_attacks.c
 open_questions:
 - No gravity is applied here, so the code does not show whether the path is an arc. It also does not show
   what happens when both panel coordinates already match, which gives Timer 0 as a divisor.

@@ -22,13 +22,13 @@ evidence:
     function does nothing else. The bytes at off_8106AB8 are 0x10, 0x10, 0x8, 0x8. The known meaning of
     sub_800FE28 is that it takes a byte table in r0 and returns the byte at the difficulty tier for r5.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the address of off_8106AB8 (bytes 0x10, 0x10, 0x8, 0x8) into r0, calls sub_800FE28
     and returns without changing the result.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106AA8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
     The listed caller is the random panel attack setup. The C header marks this code as unreachable and
     types only its interface.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 open_questions:
 - The context does not show what the caller aiAttack_setupRandomPanelAttack_8106BB8 uses this byte for.
   The C file says the function is marked unreachable.

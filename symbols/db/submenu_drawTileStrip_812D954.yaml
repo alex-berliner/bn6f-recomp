@@ -35,13 +35,13 @@ evidence:
     then gets (r7, y, 2, r3, 8, 2). The readable C types r5 as SubMenu and calls the +0x30 field PageScroll.
     It describes the first call as filling the home rectangle with tile 0.
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The index times 4 picks the tile ID pointer from off_812D9D4, x from byte_812D9E0, and y from
     byte_812D9E0 plus 8. Both calls use block 2 and size 8 by 2.
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D954' bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
 - method: caller-analysis
@@ -49,13 +49,13 @@ evidence:
   detail: sub_3005EBA gets r3 = 0 at the unshifted x. CopyBackgroundTiles gets the table pointer at x,
     or at x + 8 - [r5+0x30] for a nonzero index.
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The context does not describe what sub_3005EBA itself does, so reading it as a clear is only
     likely.
   refs:
-  - cport/src/game/asm34.c
+  - cport/src/game/menu/chip_trade_screen.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

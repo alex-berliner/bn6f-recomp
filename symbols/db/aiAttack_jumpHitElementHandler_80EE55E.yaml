@@ -24,7 +24,7 @@ evidence:
     and calls the loaded address with mov lr, pc and bx r1, then returns with pop pc. This is a table-driven call,
     not a tail jump.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE55E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -32,13 +32,13 @@ evidence:
   detail: The table holds three handler addresses at offsets 0, 4 and 8. The C comment lists them as ai_beginTempAttack,
     ai_updateChargeAttack and ai_chipAttackWaitStep, which matches the callees in the context.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: nullsub_105 is confirmed as a neighbour in the same AI attack jumptable region and is listed as a caller.
     This supports the attack-state dispatch role, though it does not prove the table contents by itself.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/attack_steps_special_chips.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw

@@ -31,13 +31,13 @@ evidence:
     negative values, then `and r0, #0xff` and `cmp r0, #7` choose between 1 and 2. The only listed caller
     is sub_803F26C.'
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The r2 nonzero path loads r7[0xD] and r6[1]. The zero path loads r7[1] and r6[0xD]. Each path
     subtracts the second from the first.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F214' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -45,12 +45,12 @@ evidence:
   detail: A zero difference returns 0 and a positive one returns 1. A negative one is masked with 0xFF,
     then returns 1 if below 7 and 2 otherwise.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The caller sub_803F26C is described as matching ring entries, which fits this use.
   refs:
-  - cport/src/game/asm03_1_1.c
+  - cport/src/game/net/link_buffers.c
 open_questions:
 - What the bytes at +1 and +0xD hold is not shown. The wrap test suggests 8-bit sequence counters, but
   this is not confirmed.

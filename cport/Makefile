@@ -30,7 +30,7 @@ LDFLAGS += -flto=$(shell nproc) $(LIFTED_OPT)
 endif
 
 LIFTED  := $(sort $(wildcard src/lifted/*.c))
-GAME    := $(sort $(wildcard src/game/*.c))
+GAME    := $(sort $(shell find src/game -name "*.c"))
 RUNTIME := $(sort $(wildcard src/runtime/*.c)) $(sort $(wildcard src/gba/*.c)) $(GAME)
 OBJS    := $(patsubst src/%.c,$(BUILD)/%.o,$(LIFTED) $(RUNTIME)) $(BUILD)/base.o
 

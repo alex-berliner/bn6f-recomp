@@ -23,7 +23,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (1 attempt(s), run convert-20261020-142756);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80F77D4
 - method: difftest
   date: '2026-10-20'
@@ -56,13 +56,13 @@ evidence:
   detail: The function only loads a fixed pointer (dword_80F77E4, value 0x03030302), passes the caller's r5 through,
     and calls sub_800FE28, then returns that result.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80F78C4 is named aiAttack_startChargeAtPanel_80F78C4 and sets a charge attack duration and boost,
     which suggests the returned value is a charge-related tuning value.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F77D4|aiAttack_lookupChargeTierByte_80F77D4' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -72,20 +72,20 @@ evidence:
     unchanged. sub_800FE28 is described as returning the table byte at the AI difficulty tier for r5. The only listed
     caller is sub_80F78C4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r0, =dword_80F77E4, then bl sub_800FE28, then pop {pc}. The word 0x03030302 is the bytes 2,3,3,3 in
     little-endian order. The known meaning of sub_800FE28 is that it returns the byte of the r0 table at the enemy
     AI difficulty tier of r5.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The word at dword_80F77E4 is 0x03030302, which is the bytes 2, 3, 3, 3 in little-endian order. It is passed
     in r0 to sub_800FE28, and that result is returned unchanged.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F77D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -93,7 +93,7 @@ evidence:
   detail: sub_800FE28 (probable) returns the table byte at the difficulty tier of r5. The caller sub_80F78C4 sets
     up an AI attack, but the context does not show what the returned 2 or 3 controls.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/spoutman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -167,7 +167,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm31_80EBE00.c
+readable_c: cport/src/game/battle/enemies/spoutman_ai.c
 coverage:
 - battlesweep
 - beastsp

@@ -30,13 +30,13 @@ evidence:
     fall-through path does mov r0, #1; strb r0, [r5,#8]; mov r0, #0 and returns. The e_countdownExpired
     entry says it decrements the halfword at r5+0x18 and returns 1 on underflow, else 0.'
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: beq goes to loc_8092FCE, which only returns 1. The other path does strb of 1 to [r5,#8] and
     returns 0.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092FBE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
@@ -44,7 +44,7 @@ evidence:
   detail: e_countdownExpired is described as returning 1 on underflow, and the wrapper in sub_8092F1E
     treats a result of 0 as the branch case. So Z set means not yet expired.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 open_questions:
 - The code of e_countdownExpired is not shown, so it is not confirmed that Z set means the timer has not
   expired. The use of the byte at r5+8 is not shown.

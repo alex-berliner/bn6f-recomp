@@ -24,13 +24,13 @@ evidence:
   detail: ldrb r0, [r7, HitElement]; ldr r1, [off_80F1068, r0]; bx r1. It pushes and restores r7 around the call.
     The table holds sub_80F1074, sub_80F10A0 and ai_attackRecoverState.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code loads the HitElement byte, reads a pointer at off_80F1068 plus that value and calls it. The table
     holds sub_80F1074, sub_80F10A0 and ai_attackRecoverState, with no bounds check.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1056' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: The neighbour names for the first two entries end in ThenStep4 and ThenStep8, which fits the value being
     a step offset. playerObject_update_80EA484 is described as running the current attack action from a table.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/form_attacks_erase_charge.c
 open_questions:
 - Which attack these three steps make up is not shown. The coverage list marks it as Gregar code that Falzar does
   not run.

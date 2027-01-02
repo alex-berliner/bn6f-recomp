@@ -10,7 +10,7 @@ evidence:
   detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: git log -1 --format=%h -S'Next sub_8047CA8(' -- cport/src/game
   result: ccf17f17d
 - method: assembly-reading
@@ -18,13 +18,13 @@ evidence:
   detail: Sets r0 to 0, runs tst r0, r0 so Z is set and N is clear, then restores the saved registers
     and returns. It touches no game state.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its only listed caller is shop_buildFilteredList_8047B88, which builds the filtered item list
     for the shop. The stub most likely acts as a disabled filter test in that routine.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047CA8|shop_alwaysFalseCheck_8047CA8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -33,7 +33,7 @@ evidence:
   detail: 'The assembly is mov r0 #0 followed by tst r0, r0, which sets Z and clears N. The push and pop
     of r1-r7 restore those registers, so only r0 and the flags change.'
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047CA8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
@@ -42,14 +42,14 @@ evidence:
     The context does not show the branch itself, so the no-result effect on the caller comes from the
     stub's behaviour.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The readable C comment says every register the callers use is unchanged, but r0 is set to 0.
     This is a comment error and does not change the meaning.
   refs:
-  - cport/src/game/asm03_2.c
-readable_c: cport/src/game/asm03_2.c
+  - cport/src/game/menu/shop.c
+readable_c: cport/src/game/menu/shop.c
 open_questions:
 - The filter condition it stubs out is not visible in the context, so the exact check it was meant to
   perform is unknown.

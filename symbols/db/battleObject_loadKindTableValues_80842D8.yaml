@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: git log -1 --format=%h -S'Next sub_80842D8(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
@@ -20,13 +20,13 @@ evidence:
     adds 6 or 15 to the row for variants 1 and other, then writes byte_8140A74 and byte_8140A8C values
     into object +0x14, +0x16 and +0xB.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its only listed caller is loc_8083E18, which gives no description, so the game-level purpose
     is inferred from the table lookups alone.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80842D8|battleObject_loadKindTableValues_80842D8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
@@ -35,7 +35,7 @@ evidence:
   detail: The C and the assembly both read the kind from object+4 and the variant from the state struct
     at [toolkit+0x3C]+5. Variant 0 adds nothing, variant 1 adds 6, and any other value adds 15.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80842D8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: caller-analysis
@@ -43,14 +43,14 @@ evidence:
   detail: The assembly stores byte_8140A74[row] as a halfword at object+0x14 and byte_8140A8C[row] as
     a halfword at object+0x16. It also stores that second byte at object+0xB, which matches the C.
   refs:
-  - cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only caller in the context is loc_8083E18, inside cutscene_runIntroStateMachine_8083DF0.
     That fits a setup step that prepares per-kind object values before the intro state runs.
   refs:
-  - cport/src/game/dat21.c
-readable_c: cport/src/game/dat21.c
+  - cport/src/game/overworld/story_cutscene_steps.c
+readable_c: cport/src/game/overworld/story_cutscene_steps.c
 open_questions:
 - What the two tables hold and which object type loc_8083E18 is setting up.
 sources:

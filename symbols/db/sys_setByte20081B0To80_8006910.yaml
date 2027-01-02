@@ -33,7 +33,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/window_effects.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_8006910
 - method: difftest
   date: '2026-10-08'
@@ -65,13 +65,13 @@ evidence:
   date: '2026-12-09'
   detail: The function stores the single byte 0x80 at byte_20081B0 and does nothing else, so it is a pure flag setter.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/window_effects.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are the warp arrival setup, the start screen reset, and the main init routine, which are all
     points where the game is changing state and may need to block input or other work.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/window_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006910|sys_setBusyFlagByte20081B0_8006910' bn6f
     | grep -v '// symdb:'
   result: '8 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s, bn6f/asm/asm03_1_1.s, bn6f/asm/main.s'
@@ -90,18 +90,18 @@ evidence:
   detail: '`ldr r1, =byte_20081B0; mov r0, #0x80; strb r0, [r1]`, then `pop {pc}`. Listed callers include map_setupEnterMapAfterWarp_803423C,
     maybeResetStartScreen_803FBC2 and main_initToolkitAndOtherSubsystems.'
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/window_effects.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'ldr r1, =byte_20081B0; mov r0, #0x80; strb r0, [r1]; then pop {pc} with no other work.'
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/window_effects.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly loads the address of byte_20081B0 into r1, moves 0x80 into r0, stores that byte and returns.
     It does nothing else.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/window_effects.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006910' bn6f | grep -v '// symdb:'
   result: '8 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s, bn6f/asm/asm03_1_1.s, bn6f/asm/main.s'
 - method: caller-analysis
@@ -109,7 +109,7 @@ evidence:
   detail: The busy flag reading in the old details and in the readable C names is a guess. No code shown reads the
     byte or tests bit 7.
   refs:
-  - cport/src/game/asm00_1_8005C04.c
+  - cport/src/game/engine/window_effects.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -189,7 +189,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 459ec84d
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/engine/window_effects.c
 coverage:
 - battle
 - battles1

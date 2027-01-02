@@ -24,7 +24,7 @@ evidence:
     strh r1, [r0,#0x16]; ldrb, orr with 4 and strb on [r0]. No callers or referrers are listed, and the
     readable C header says it is marked unused.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r0, #0x2b then bl object_spawnType1, which returns the new object in r5. So 0x2B is the
@@ -32,13 +32,13 @@ evidence:
     beq skips the writes when the result is 0. Otherwise str r5, [r0,#0x4c], the ldrh/strh at +0x16 and
     the orr #4 on byte 0 run.'
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is set to 0x2B before object_spawnType1, and the result in r5 is moved to r0 before the caller's
     r5 is popped. A zero result skips all the writes.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0790' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,12 +46,12 @@ evidence:
   detail: For a nonzero result it does str r5 at +0x4C, copies the halfword at +0x16 from r5 to the new
     object and ORs 4 into byte 0.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: No callers are found, and the C comment says the coverage list marks it unused.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/objects/unused_linked_actors.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

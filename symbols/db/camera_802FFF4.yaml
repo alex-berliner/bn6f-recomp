@@ -10,7 +10,7 @@ evidence:
   detail: 'Three callers are listed: the overworld per-frame tick, the overworld frame render, and the battle update.
     This suggests the camera is updated once per frame in both the overworld and battle.'
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/camera.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'camera_802FFF4' bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/asm36.s'
 - method: assembly-reading
@@ -19,14 +19,14 @@ evidence:
     picked from a word table by the shake index. It then calls camera_doShakeEffect_80301e8, camera_dispatchUpdate_8030054,
     a mode handler picked from a table by the camera mode byte, and camera_SavePosition_803011A.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/camera.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callees named camera_* match the per-frame steps. The mode handler table holds scroll and position
     functions (camera_applyDeltaToRenderInfoScroll, camera_applyScrollToBgLayers, camera_applyScrollDeltaToBgScroll),
     which suggests the mode handlers move the view and the background.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/overworld/camera.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
@@ -58,7 +58,7 @@ evidence:
   - when: Camera.Mode == 0
     then: calls(camera_LoadPositionFromSource_8030126) + calls(nullsub_7) >= 1
     round: 2
-readable_c: cport/src/game/asm03_0_802F2C8.c
+readable_c: cport/src/game/overworld/camera.c
 open_questions:
 - The handler tables hold a few entries that are not named here, and the exact meaning of each shake and mode index
   is not in the context. The function name is only an address, so the description is what the code does, not a name

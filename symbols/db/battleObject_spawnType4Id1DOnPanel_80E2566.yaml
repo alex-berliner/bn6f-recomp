@@ -37,13 +37,13 @@ evidence:
     parent), DamageAndStaminaDamageCounterDisabler (r6) and ChipID (r7). The panel functions listed as
     callees come from the data bytes after the return. This code does not call them.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: It calls object_spawnType4 with r0 = 0x1D. It pops the saved r0 to r2 into r1 to r3, and skips
     the stores if no object was returned.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2566' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,13 +51,13 @@ evidence:
   detail: The stores go to PanelX, PanelY, Element, RelatedObject1Ptr, Alliance (copied from r5), the
     damage word (r6) and the chip ID word (r7).
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The other listed callees are only data words in the table after the return. This function does
     not call them.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_panels.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

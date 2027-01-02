@@ -24,13 +24,13 @@ evidence:
   detail: r3 starts at eT4BattleObject0. Each pass stores r2 = 0 at r3+0x80+0x24, then adds 0xC8 to r3. r0 counts
     up from 0 and the blt loops while it is below 0x20. The function then returns with mov pc, lr.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_lists.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: r3 starts at eT4BattleObject0. Each pass stores r2 = 0 at r3 + 0x80 + 0x24, then adds 0xC8 to r3. r0 counts
     up from 0 and the loop repeats while r0 < 0x20, so it runs 32 times before mov pc, lr.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/overworld/object_lists.c
 - method: assembly-reading
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unreachable: no static root from run code; no referrer

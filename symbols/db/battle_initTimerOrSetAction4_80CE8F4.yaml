@@ -28,13 +28,13 @@ evidence:
     The value at ExtraVars+0xC is Param3 minus the Param3 just stored, so it is 0. Only when Param2 ==
     1 does it call object_restorePanelPositions with r0 = RelatedObject1Ptr and r2 = 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly stores Timer 8, ExtraVars = Param3 and phase halfword 4 before testing Param2 and
     ExtraVars+8.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE8F4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -42,13 +42,13 @@ evidence:
   detail: ExtraVars+0xC gets Param3 minus the copy just saved, so it is always 0. CurAction becomes 4
     and the phase halfword is reset to 0.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Only when Param2 equals 1 is object_restorePanelPositions called, with r0 loaded from RelatedObject1Ptr
     and r5 still the current object.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/golem_fist_and_yoyo.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

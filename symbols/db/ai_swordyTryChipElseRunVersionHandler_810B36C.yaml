@@ -45,13 +45,13 @@ evidence:
     handler, a nonzero ExtraVars+4 returns. Otherwise object_getFlag is tested against byte_810B758 (0x8000 in the
     tested C), and strb writes 4 to [r6,#oAIState_ScriptId].
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly does strh to object+0x6C and str to ExtraVars+4, calls battle_tryUseSelectedChip, and returns
     early on a nonzero result.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B36C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -59,13 +59,13 @@ evidence:
   detail: It indexes off_810B3B4 by oAIData_Version_16 and calls the entry. The six entries are three Swordy-related
     handlers repeated twice.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: If ExtraVars+4 is 0 and object_getFlag passes the mask, it stores 4 in oAIState_ScriptId. The mask value
     0x8000 comes from the C, and what script 4 does is not shown here.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/swordy_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

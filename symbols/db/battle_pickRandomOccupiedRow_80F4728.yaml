@@ -32,13 +32,13 @@ evidence:
     [r0], [r0,#4] and [r0,#8], skipping null ones. Each matching value is stored once in a stack array.
     GetPositiveSignedRNG modulo the count (svc 6) picks the returned entry, and a count of 0 returns 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The loop runs r4 from 1 to 3 and stores r4 once if any of the three non-null entries has that
     byte at +0x13.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4728' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -46,7 +46,7 @@ evidence:
   detail: If the count is nonzero, the RNG value modulo the count selects a stored value. Otherwise r0
     is 0. The caller is described as picking a target row, which fits reading the values as rows.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/elecman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

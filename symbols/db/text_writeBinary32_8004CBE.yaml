@@ -24,13 +24,13 @@ evidence:
     zeros are written from the first position. If clear, zeros are skipped until a 1 bit or the last bit. push {r0,r5-r7,lr}
     and pop {r0,r5-r7,pc} preserve those registers. mov r4, #1 follows the call.'
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly pushes r0 and r5-r7, does sub r3,#0x11 and mov r6,#0x20, calls sub_8004CCC, sets r4 to 1
     and pops.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004CBE' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
@@ -38,7 +38,7 @@ evidence:
   detail: sub_8004CCC writes a zero before the first one bit only if bit 0 of r3 is set or it is the last bit. It
     writes no space glyph, so the 'space padded' comment in the readable C is not supported.
   refs:
-  - cport/src/game/asm00_1.c
+  - cport/src/game/text/number_text.c
 open_questions:
 - The code does not show why r3 is offset by 0x11. The unit is marked as dead code in the readable C.
 sources:

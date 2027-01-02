@@ -36,25 +36,25 @@ evidence:
   detail: The assembly loads HitElement into r0 with ldrb and indexes off_80F8B58 with it. It then calls the entry
     with mov lr, pc / bx r1, which matches the C dispatch.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8B44' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C sets R0 to the element and R1 to the handler before the call, the same as the assembly does.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: All seven table entries are per-frame attack tick or update functions (move to panel, delayed tick, wind
     update, panel strike windup), which supports 'per-frame attack handler'.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The C saves and restores R7 around the call, matching the push {r7,lr} and pop {r7,pc} in the assembly.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/tomahawkman_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

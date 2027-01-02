@@ -21,7 +21,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261012-121941);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/chip_folder_sprites.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 28' --file inbox_farm_old_28.c
     sub_81195E4
 - method: difftest
@@ -55,7 +55,7 @@ evidence:
   detail: battle_spriteInit_8119384 initializes a battle sprite object, and chipPanel_renderChipGfxAndText_8119438
     redraws panel graphics, so clearing the object's tile sheets fits both setup and refresh.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/chip_folder_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81195E4|clearObjectTileBlocks_81195E4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
@@ -64,7 +64,7 @@ evidence:
   detail: It reads byte +5 of the object as an index into a descriptor table, computes two tile addresses
     in vObjectTiles, and calls ZeroFillByEightWords for 0xA00 and 0x780 bytes.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/chip_folder_sprites.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm32_8119438.c
@@ -82,7 +82,7 @@ changes:
   what: rename sub_81195E4 -> clearObjectTileBlocks_81195E4
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm32_8119438.c
+readable_c: cport/src/game/menu/chip_folder_sprites.c
 coverage:
 - battles1
 - battles2

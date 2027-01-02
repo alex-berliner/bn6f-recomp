@@ -37,7 +37,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003921);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c sub_812365C
 - method: difftest
   date: '2026-10-09'
@@ -70,7 +70,7 @@ evidence:
   detail: Its only listed caller, battleObject_runUpdateHandlerByType_8123514, is the per-frame object update dispatcher,
     so this stub is one branch of that per-frame work.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812365C|battleObject_dispatchMenuFrameByState_812365C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -79,7 +79,7 @@ evidence:
   detail: It loads the byte at [r5,#3], uses it as an index into a two-entry handler table, and branches to sub_8123678
     or petNaviMenuFrame_812368C. The callee names show the two menu-related targets.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/chip_folder_menu.c
 - method: runtime
   date: '2026-12-15'
   detail: 'interventions on menus3 (first executed at game frame 2249; null deterministic): return:0: oam@2256 x97,
@@ -118,7 +118,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/chip_folder_menu.c
 coverage:
 - battles1
 - fuzz

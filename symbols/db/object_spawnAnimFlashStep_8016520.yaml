@@ -48,13 +48,13 @@ evidence:
     computes Timer2 * 1057 (0x421), calls sprite_setColorShader and ORs 2 into the object''s flags. loc_8016574
     calls sprite_zeroColorShader and stores 8 to oBattleObject_CurPhaseAndPhaseInitialized.'
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/actor_states.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: While Timer is still nonzero after its decrement, the code branches to loc_801655A and skips
     the Timer2 decrement. When Timer is or becomes 0, it runs Timer2 down at loc_8016552.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/actor_states.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8016520' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
@@ -62,13 +62,13 @@ evidence:
   detail: The shifts and adds compute Timer2 * 0x421 for sprite_setColorShader. The zero branch calls
     sprite_zeroColorShader and stores 8 to CurPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/actor_states.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The spawned object also gets flag 0x4 set. object_spawnAnimPhaseDispatch refers to this function
     as a phase handler.
   refs:
-  - cport/src/game/asm00_2_8012BA2.c
+  - cport/src/game/battle/actor_states.c
 open_questions:
 - The context does not show what effect r4 = 3 selects or what object flag bits 0x2 and 0x4 mean.
 sources:

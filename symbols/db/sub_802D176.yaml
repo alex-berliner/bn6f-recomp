@@ -23,19 +23,19 @@ evidence:
   detail: 'ldr r2, [r1]; sub r2, r2, r0; bge loc_802D180; mov r2, #0; str r2, [r1], with r1 = dword_2006740. No
     callers or referrers were found, and the C comment says the coverage list marks it unused.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldr r2, [r1] then sub r2, r2, r0. bge skips the mov r2, #0, then str r2, [r1] writes the result back.
     No caller or referrer was found, and the C comment says it is marked unused.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'ldr r2, [r1] with r1 = dword_2006740, then sub r2, r2, r0 and bge loc_802D180. mov r2, #0 runs only when
     bge is not taken. str r2, [r1] then stores the value and mov pc, lr returns.'
   refs:
-  - cport/src/game/asm03_0_80299B6.c
+  - cport/src/game/battle/battle_results.c
 - method: caller-analysis
   date: '2026-12-30'
   detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): unused: no bl/b to it, no pointer to it or into it

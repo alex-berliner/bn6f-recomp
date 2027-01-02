@@ -19,7 +19,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (1 attempt(s), run convert-20261011-203740);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 12' --file inbox_farm_old_12.c
     sub_8049D70
 - method: difftest
@@ -53,13 +53,13 @@ evidence:
   detail: The function calls GetRNG, then stores the returned value with strh into the global at word_2001800,
     which is the shared RNG seed. Nothing else is written.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: initPostBattleScene and chatbox_closeFadeHandler_80499CE both call it during scene setup and
     cleanup, which fits reseeding the random sequence at a scene boundary.
   refs:
-  - cport/src/game/asm03_2.c
+  - cport/src/game/menu/folder_name_scene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D70|storeNextRngSeed_8049D70' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
@@ -80,7 +80,7 @@ changes:
   what: rename sub_8049D70 -> storeNextRngSeed_8049D70
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm03_2.c
+readable_c: cport/src/game/menu/folder_name_scene.c
 coverage:
 - menus3
 open_questions:

@@ -30,7 +30,7 @@ evidence:
   detail: The assembly loads a sprite with sprite_load, enables the shadow with sprite_hasShadow, and sets the 0x02
     bit in the object flags, which matches the sprite and shadow setup in the summary.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6F04' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -38,25 +38,25 @@ evidence:
   detail: object_createCollisionData is tested. On success the code calls object_setupCollisionData, object_setCollisionHitEffect
     with 6, and object_presentCollisionData, which matches the collision and hit effect setup.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The Param1 value is doubled and used to index byte_80D6ED8. The loaded halfword is stored to both oBattleObject_HP
     and oBattleObject_MaxHP, which matches setting HP from a table.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The state is set to CUR_STATE_UPDATE, and on the failure branch (loc_80D6F6E) object_freeMemory is called,
     so the summary's update-state step is correct.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The readable C is only a wrapper around init_object_sub_80D6F04, so the assembly is the main evidence
     here. The callers are the probable state handler and not confirmed, so they do not add much weight.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/elementman_attacks.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

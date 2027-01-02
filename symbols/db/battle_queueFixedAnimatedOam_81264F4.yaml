@@ -30,7 +30,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003921);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c sub_81264F4
 - method: difftest
   date: '2026-10-09'
@@ -63,14 +63,14 @@ evidence:
   detail: The routine loads r0-r3 with 0x5A, 0x20, 0x14, 0x0C, then sets r4, r6 and r7 to fixed table and flag values
     and calls battle_queueAnimatedOamEntry. Its only job is building one fixed argument set for that callee.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called from a menu per-frame update (sub_8124C94) and from the battle scene update (battle_runUpdatesAndCheckFade_81250E0),
     both of which call it as a plain per-frame step, consistent with a routine that queues one overlay sprite each
     frame.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81264F4|battle_queueFixedAnimOamSize20_81264F4' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
@@ -81,20 +81,20 @@ evidence:
     overlay element, using an animation state byte and a 0xFF-terminated animation table. Called by sub_8124C94
     and battle_runUpdatesAndCheckFade_81250E0.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: Four mov immediates and three literal loads set r0-r4, r6 and r7 right before bl battle_queueAnimatedOamEntry.
     push {r4-r7,lr} and pop {r4-r7,pc} preserve r4-r7, and r5 is not written before the call. It is called by sub_8124C94
     and battle_runUpdatesAndCheckFade_81250E0.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly pushes r4 to r7, loads exactly these constants, leaves r5 untouched, calls battle_queueAnimatedOamEntry
     and pops r4 to r7.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81264F4' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
@@ -102,13 +102,13 @@ evidence:
   detail: The callee is described as queueing one sprite OAM entry for an animated overlay element, and both listed
     callers call this function. The roles of the constants, such as screen position or size, are not confirmed.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The existing details name the callee sub_8126570, but the assembly calls battle_queueAnimatedOamEntry.
     That part of the entry should be updated.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/library_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -183,7 +183,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/library_menu.c
 coverage:
 - maps
 - story2

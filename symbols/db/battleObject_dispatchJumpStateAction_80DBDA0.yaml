@@ -21,7 +21,7 @@ evidence:
   detail: The assembly loads CurAction as a byte, uses it as an offset into the word table at off_80DBDB4, and calls
     the selected entry with bx r1. The table holds exactly two handlers, sub_80DBDBC+1 and sub_80DBE4C+1.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBDA0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -29,13 +29,13 @@ evidence:
   detail: The C wrapper saves r7 around the indirect call and returns to the caller, matching the push and pop of
     r7 and lr in the assembly.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller t3_0xb4_80DBCEC describes this as the middle state of its per-frame dispatch, which fits a
     dispatcher for the jump phase.
   refs:
-  - cport/src/game/asm31_80C6CE4.c
+  - cport/src/game/battle/objects/meteor_knuckle_and_sun_moon.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

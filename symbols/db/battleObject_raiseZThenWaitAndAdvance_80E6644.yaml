@@ -28,7 +28,7 @@ evidence:
   detail: While PhaseInitialized is zero, the assembly adds 0x40000 to Z each frame. Shifting right by 16 gives
     4 pixels per frame, which matches the rising phase.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6644' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -36,21 +36,21 @@ evidence:
   detail: The assembly compares the height with 0x10 (16). When it reaches 16, Z is set to 16 << 16, Timer is set
     to 16, and PhaseInitialized is set to 4.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: 'The countdown uses ldrh, sub #1, strh and bge. The branch falls through only when the timer was zero
     before the decrement, and then the function sets CurAction to 8 and clears CurPhaseAndPhaseInitialized, which
     matches the summary''s next-action switch.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: loc_80E666A is a local label inside this same function, not a separate callee, so it adds no meaning.
     battle_objectDispatchByAction is probable and dispatches by action, which fits this function being one of its
     handlers.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/chip_starts_support.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

@@ -27,14 +27,14 @@ evidence:
     mov r3, #0x78; lsl r3, #0x10; ldrb r2 from Element; bl battle_setObjectFlag10Param24. push and pop {r4,r6,r7}
     restore those registers.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: '`mov r4, r2`, then `ldrh r3, [Z16Save]; ldr r6, [DamageAndStaminaDamageCounterDisabler]; add r6, r6,
     r3` builds r6. `mov r3, #0x78; lsl r3, r3, #0x10; ldrb r2, [r5,#oBattleObject_Element]; bl battle_setObjectFlag10Param24`,
     between `push {r4,r6,r7,lr}` and the matching pop.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: mov r4, r2 keeps the incoming r2 before ldrb r2, [r5,#oBattleObject_Element] overwrites it. r6 = word
@@ -42,7 +42,7 @@ evidence:
     the bl. push and pop keep r4, r6 and r7. The only caller, sub_80E8B70, is described as ticking a panel effect
     spread.
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'mov r4, r2 moves the incoming r2. ldrb r2, [r5,#oBattleObject_Element] then loads the element, and mov
@@ -50,7 +50,7 @@ evidence:
     are added into r6 before the bl. The callee''s known meaning is that it spawns a new battle object at a panel,
     sets flag 0x10 in its Flags and sets its Param2 to 4. The one caller is battleObject_tickPanelEffectSpread_80E8B70.'
   refs:
-  - cport/src/game/asm31_80E0F02.c
+  - cport/src/game/battle/objects/mega_chip_starts.c
 open_questions:
 - The context does not show what the incoming r2 (passed on in r4) means, or what kind of object is spawned.
 sources:

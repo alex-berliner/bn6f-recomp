@@ -29,7 +29,7 @@ evidence:
     StepTimer is decremented; when not above 0, strh 0xc to [r7,#oAIAttackVars_HitElement]. Table offset
     0xC is aiAttack_slideAcrossPanelsTick_8104CC6.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The first path stores 4 to AttackElement, 0x10 to StepTimer and 0 to ChargeCycles, then returns.
@@ -37,13 +37,13 @@ evidence:
     the new count is set. `sub #1` on StepTimer then `bgt`; otherwise `strh #0xc` at HitElement (+0),
     which the referrer sub_8104BEA uses as its step table offset.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: 'After the increment, lsr #3 puts bit 2 of ChargeCycles in carry, and bcs skips object_highlightSelfPanel
     when that bit is set. This gives alternating runs of four calls with and without the highlight.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104C94' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -51,7 +51,7 @@ evidence:
   detail: StepTimer starts at 16 and is decremented on each later call. When it is no longer above 0,
     0xC is stored at +0, which the caller sub_8104BEA uses to pick the step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_ai_charge.c
 open_questions:
 - The context does not show which attack this step belongs to.
 sources:

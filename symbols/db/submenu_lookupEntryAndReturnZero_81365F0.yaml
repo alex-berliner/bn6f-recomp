@@ -25,13 +25,13 @@ evidence:
     The pointer goes to r7, which pop {r4-r7,pc} overwrites. mov r6,#0; mov r0,r6; tst r0,r0 makes the
     result 0 with Z set. The only listed caller is e_confirmSelection.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The pointer is moved to r7, which the final pop restores. r0 is then set from r6, which is 0,
     and tst sets the Z flag.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81365F0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -39,7 +39,7 @@ evidence:
   detail: The readable C sets the flags but does not appear to write 0 to R0, so R0 would keep the pointer.
     The assembly returns 0 in R0, so the C should be checked on this point.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/menu/navicust_menu.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

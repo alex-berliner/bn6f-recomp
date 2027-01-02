@@ -28,26 +28,26 @@ evidence:
     r5+0x65, strb r1 at r5+0x66 and CurAction = 4. loc_80C16B4 sets CurAction = 8. Both paths store halfword 0 to
     CurPhaseAndPhaseInitialized. battleObject_runCurPhaseHandler_80C1610 refers to this routine.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: After bl sub_80C18B0, tst r0, r0 selects the path. The nonzero path stores r0 and r1 at r5+0x65 and r5+0x66
     and writes 4 to CurAction.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1698' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The zero path writes 8 to CurAction. Both paths store a zero halfword at CurPhaseAndPhaseInitialized.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: sub_80C18B0 returns a panel position in r0 and r1, or r0 = 0 when it has no candidate. battleObject_runCurPhaseHandler_80C1610
     refers to this routine.
   refs:
-  - cport/src/game/asm31.c
+  - cport/src/game/battle/chips/summon_black.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They

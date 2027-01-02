@@ -37,13 +37,13 @@ evidence:
     The result of battle_getPlayerCurState_8137884 is shifted right by 4 and passed to chatbox_getTextScriptPointerByIndex_804A24C.
     The returned pointer is in r0 at the renderer call, with r4=8, r5=1, r6=dword_86B7AE0 and r7=0.'
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The code stores 4 at [r5,#9] and reads the slot from [r5,#3]. It indexes off_811AA90 (EWRAM
     buffers) and byte_811AAA0 (0x06010600, 0x06010800, 0x06010A00) by slot times 4.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AA4C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
@@ -52,13 +52,13 @@ evidence:
     passed in r0 to the renderer. This relies on r2 and r3 surviving the two calls, which the context
     does not show directly.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The callee's description gives state values such as 0, 4 and 8, which would all shift to script
     0. What the value read here stands for should be treated as unsettled.
   refs:
-  - cport/src/game/asm32_8119438.c
+  - cport/src/game/menu/link_menu_sprites.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

@@ -18,7 +18,7 @@ evidence:
   detail: chatbox_FA_print dispatches to this handler by the command byte and passes the 4-byte command
     in r4, which matches the command read at offsets 2 and 3 here.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041FB4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
@@ -27,19 +27,19 @@ evidence:
     of the command and adds a 16-bit offset. It copies 0x40 bytes with CopyBytes into the slot at chatboxTextSlots
     plus slot index times 64, then increments the slot counter at chatbox+0x64.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The text table points to TextScript, ChipNames, FolderNames, NaviNames and reqBBS requestNames
     data, so the strings it prints are game text such as chip, folder, navi and BBS request names.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: A non-zero high nibble of the command reads a saved value from an outer nesting level (at chatbox+0x4C)
     and adjusts the text index with it. Some selector values also shift the result right by 2.
   refs:
-  - cport/src/game/chatbox.c
+  - cport/src/game/text/chatbox_actions.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
@@ -84,7 +84,7 @@ evidence:
   - when: '1'
     then: out(r0) == 1
     round: 3
-readable_c: cport/src/game/chatbox.c
+readable_c: cport/src/game/text/chatbox_actions.c
 open_questions:
 - The exact meaning of each command code and of the saved-value adjustment path is not known. It is also
   unclear which screen or menu uses each text table entry.

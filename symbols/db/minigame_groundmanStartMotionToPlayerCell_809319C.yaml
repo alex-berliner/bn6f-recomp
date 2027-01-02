@@ -38,14 +38,14 @@ evidence:
     converts the grid word at [r7] and the player's cell to map coordinates, passes both to sub_809323A
     with r4 = 0x40, and calls sub_80931FA with 0x10.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The callees agree on the purpose. sub_809323A computes a linear velocity over a step count,
     sub_80931FA stores the frame countdown, and the grid helpers map cells to coordinates. Together they
     describe a timed move toward the player's cell.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809319C|groundmanMinigame_startMotionToPlayerCell_809319C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
@@ -57,7 +57,7 @@ evidence:
     bl sub_80931FA stores the countdown. mov r0,#0x30; strb r0,[r5]. loc_80931C6 does mov r0,#1 before
     returning.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: 'bl e_countdownExpired; beq loc_80931C6 skips the setup while the callee returns 0. Both paths
@@ -66,13 +66,13 @@ evidence:
     as start to sub_809323A, with 0x40 steps and r7 as the motion block. mov r0, #0x10; bl minigame_setCountdown_80931FA;
     mov r0, #0x30; strb r0, [r5].'
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: beq after e_countdownExpired skips the setup while that function returns 0, which is while the
     timer is still counting. Both paths end with r0 = 1.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809319C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
@@ -81,13 +81,13 @@ evidence:
     coordinates stay in r0 and r1. With r4 = 0x40 and sub_809323A computing velocity from start to target,
     the motion runs from the [r7] cell to the player.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: After the setup it calls minigame_setCountdown_80931FA with 0x10 and stores the byte 0x30 at
     [r5].
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 open_questions:
 - The context does not show what is being moved or what state 0x30 does next.
 sources:

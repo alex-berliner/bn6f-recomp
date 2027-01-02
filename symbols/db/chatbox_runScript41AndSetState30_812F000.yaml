@@ -30,12 +30,12 @@ evidence:
   detail: strb r0,[r5,#0x1f], then mov r0,#0x30 and strb r0,[r5,#2]. mov r0,#0x41 and bl chatbox_runScript_803FD9C_on_eTextScript201BA20,
     then mov r0,#0xf0 and strh r0,[r5,#0x28].
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 - method: caller-analysis
   date: '2026-12-23'
   detail: The assembly does exactly these four steps in this order, with no branches. The C matches it.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F000' bn6f | grep -v '// symdb:'
   result: '9 lines in 2 files: bn6f/data/dat34.s, bn6f/data/dat35.s'
 - method: caller-analysis
@@ -43,7 +43,7 @@ evidence:
   detail: sub_812E898 counts down r5+0x28 and then copies r5+0x1F to r5+2. If it works on the same r5
     struct, r0 is the state to enter after the wait.
   refs:
-  - cport/src/game/dat35.c
+  - cport/src/game/net/folder_exchange.c
 open_questions:
 - The context does not show which menu or screen owns the r5 struct, what script 0x41 says, or how the
   value at +0x28 is used.

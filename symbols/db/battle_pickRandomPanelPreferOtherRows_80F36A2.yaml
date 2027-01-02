@@ -29,13 +29,13 @@ evidence:
     followed by svc 6 takes the random value modulo the count. From that list byte, r1 is the high nibble
     and r0 is the low 3 bits.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: Both searches receive byte 0x13 (PanelY) of the r0 object. The first skips that row, despite
     'Column' in its name, and the second scans only that row when the first count is 0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F36A2' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -43,13 +43,13 @@ evidence:
   detail: The RNG value modulo the count (svc 6) indexes the list. The low 3 bits of the entry go to r0
     and the high nibble to r1.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The r5 object's panel is passed to object_reservePanel before the searches and to object_removePanelReserve
     before returning.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/heatman_ai.c
 open_questions:
 - The context does not show what the r2 and r3 filter values select for each caller, or why the r5 panel
   is reserved during the search.

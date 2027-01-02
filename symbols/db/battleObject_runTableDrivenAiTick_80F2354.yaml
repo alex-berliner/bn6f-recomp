@@ -33,19 +33,19 @@ evidence:
     and off_80F25A0, with ai_eventuallyRunsAIAttack_801AF44 run in between. It then decrements AIData.ChipLockoutTimer
     and calls object_presentCollisionData.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/navi_ai_common.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: When GetBattleMode returns 10, sub_800E9FA is called as an extra step. This matches the per-frame AI tick
     pattern in the readable C.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/navi_ai_common.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80F2330 runs a battle object's per-state update and calls this function, so it is one frame step of
     the object's update loop.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/ai/navi_ai_common.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2354|battleObject_runTableDrivenAiTick_80F2354'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'

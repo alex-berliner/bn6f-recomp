@@ -43,7 +43,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (3 attempt(s), run convert-20261010-235203);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0.c
+  - cport/src/game/battle/custom_screen_selection.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 45' --file inbox_farm_45.c custMenu_80298F4
 - method: difftest
   date: '2026-10-11'
@@ -81,7 +81,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm03_0.c
+readable_c: cport/src/game/battle/custom_screen_selection.c
 coverage:
 - battle
 - battles1
@@ -127,7 +127,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result r0'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, struct eS20364C0'
-  - 'r5: readable: first_battle_tutorial_menu(u32 menu) in cport/src/game/asm03_0.c'
+  - 'r5: readable: first_battle_tutorial_menu(u32 menu) in cport/src/game/battle/custom_screen_selection.c'
   - 'result: captures at exit: r0 int 0x0'
   - 'result: readable: first_battle_tutorial_menu returns u32'
   - 'model minimax/MiniMax-M3: Only r5 is in scope; upper bound matches.'

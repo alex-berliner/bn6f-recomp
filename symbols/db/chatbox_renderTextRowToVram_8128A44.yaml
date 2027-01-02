@@ -36,7 +36,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (3 attempt(s), run convert-20261012-121240);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 96' --file inbox_farm_96.c sub_8128A44
 - method: difftest
   date: '2026-10-12'
@@ -70,13 +70,13 @@ evidence:
     is read from the text script table with a stride of 2, and each tile is written 0x280 bytes apart starting at
     VRAM 0x6004020.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8128750 is a screen init routine that starts a fade, and menu_gridCursorScreenUpdate is a per-frame
     cursor menu handler. Both use this routine to render text, which fits a text row drawing helper.
   refs:
-  - cport/src/game/asm33_81263D0.c
+  - cport/src/game/menu/key_item_menu.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128A44|chatbox_renderTextRowToVram_8128A44' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
@@ -101,7 +101,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm33_81263D0.c
+readable_c: cport/src/game/menu/key_item_menu.c
 coverage:
 - menus3
 open_questions:

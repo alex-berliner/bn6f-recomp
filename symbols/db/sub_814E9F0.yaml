@@ -29,7 +29,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash+old through the convert workflow (2 attempt(s), run convert-20261011-232534);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 21' --file inbox_farm_old_21.c
     sub_814E9F0
 - method: difftest
@@ -63,19 +63,19 @@ evidence:
   detail: The routine maps the song id to a music table entry, finds the gMPlayTable player for it, and compares
     the player's current song header with the entry's header. Only on a match does it call sound_musicPlayerSetStopFlag_814F1E8.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The callee's own description says it sets the stop flag on a music player and tears down the channel.
     That matches a stop action rather than a restart.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are sound_80006A2, which plays a BGM track and records the song id, and two other sound routines,
     so it belongs to the music playback subsystem.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E9F0|sound_stopMusicIfSongPlaying_814E9F0' bn6f
     | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/libs.s'
@@ -92,7 +92,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
-readable_c: cport/src/game/libs.c
+readable_c: cport/src/game/engine/sound_driver.c
 coverage:
 - story9
 open_questions:

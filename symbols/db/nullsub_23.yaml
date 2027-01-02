@@ -24,7 +24,7 @@ evidence:
   date: '2026-12-25'
   detail: The assembly is a single bx lr. The C calls an empty function and returns to the caller.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_23' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
@@ -32,7 +32,7 @@ evidence:
   detail: soundInit is listed only as referring to it. The context does not show how or why, so no purpose follows
     from that.
   refs:
-  - cport/src/game/libs.c
+  - cport/src/game/engine/sound_driver_control.c
 open_questions:
 - The context does not show how soundInit uses the reference, for example whether it stores the address as a callback.
 sources:

@@ -44,7 +44,7 @@ evidence:
   detail: Written by minimax/MiniMax-M3+old through the convert workflow (2 attempt(s), run convert-20261011-205830);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: ./wf convert --subsystem 'functions from the model farm, old prompt, set 16' --file inbox_farm_old_16.c
     sub_8132358
 - method: difftest
@@ -78,14 +78,14 @@ evidence:
   detail: Reads the byte at r5+0x13, doubles it to index the halfword table at byte_8132368 (0x0020, 0x0021), and
     stores the result at r2+0xA. It is a pure table lookup with no other effects.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8132310 is a dispatcher that forwards r2 and r5 to a handler chosen by a state byte, so this routine
     is one of the small per-state helpers it can reach. The dispatcher reads its selector at +0x12, not +0x13, so
     the link is only structural.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132358|battleObject_mapFlagToHalfwordField_8132358'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -104,20 +104,20 @@ evidence:
   detail: 'ldrb r0, [r5,#0x13], lsl r0, r0, #1 and ldrh r0, [r1,r0] read a u16 from byte_8132368, whose bytes are
     0x20, 0x0, 0x21, 0x0. strh r0, [r2,#0xa] is the only store. There is no bounds check on the index.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r0,[r5,#0x13]; lsl r0,r0,#1; ldrh r0,[r1,r0]; strh r0,[r2,#0xa], with r1 = byte_8132368. The table
     bytes 20 00 21 00 are the halfwords 0x0020 and 0x0021. No compare or mask limits the index. The only listed
     referrer is sub_8132310, described as a dispatcher on the byte at object+0x12 that forwards r2 and r5.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads the byte at r5+0x13, doubles it, loads a halfword from byte_8132368 and stores it at
     r2+0xA. The table holds 0x0020 and 0x0021.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132358' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -125,7 +125,7 @@ evidence:
   detail: sub_8132310 refers to this function and forwards r2 and r5. Nothing in the context names the byte or the
     destination field, whatever the struct names in the C suggest.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
@@ -192,7 +192,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-readable_c: cport/src/game/asm36.c
+readable_c: cport/src/game/net/link_match.c
 coverage:
 - menus3
 open_questions:

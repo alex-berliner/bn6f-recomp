@@ -38,7 +38,7 @@ evidence:
     sub_803DD60 is nonzero, compares +0xa with 0xFEDC, then calls SetScreenFade(8,0x10), sets r5+3=4,
     calls sub_812EE78 twice and the submenu routines.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: After loc_812E2A8 the loop compares word +4 with [r6+0x1c] and halfword +2 with [r6+0xa] for
@@ -48,14 +48,14 @@ evidence:
     non-zero, then tests +0xA for 0xFEDC before SetScreenFade(8, 0x10), strb 4 to r5+3 and the redraw
     calls.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: It writes 0x13 to r5+0x10 and calls the link handler. Result 4 calls submenu_setState1cAndRunScript_812ED58
     and result 1 returns. With bit 0x10 clear it copies r5+0x26 and r5+0x2A to +8 and +0xA of the camera_copyLinkStateToEnd
     pointer, and bit 8 ends the step.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E280' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
@@ -63,14 +63,14 @@ evidence:
   detail: Both 0x10-byte records must match the link state at +4 and +2. If both have 0xFEDB at +0xA and
     the compare returns 4, it sets r5+2=0x18, r5+0x14=0 and r5+0x28=0x78.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: If the two are not both 0xFEDB, it picks a record by link_checkModeByteOrStateBits_803DD60 and
     tests it for 0xFEDC. When the fade check also passes, it calls SetScreenFade, sets r5+3=4 and rebuilds
     the submenu entries and graphics.
   refs:
-  - cport/src/game/dat34.c
+  - cport/src/game/net/program_trade.c
 open_questions:
 - What the record values 0xFEDB and 0xFEDC stand for, and what handler results 1, 4 and bits 8 and 0x10
   mean.

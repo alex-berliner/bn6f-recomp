@@ -34,7 +34,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (7 attempt(s), run convert-20261011-003728);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/main.c
+  - cport/src/game/engine/main_loop.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 51' --file inbox_farm_51.c
     main_static_screen_fade_8000454
 - method: difftest

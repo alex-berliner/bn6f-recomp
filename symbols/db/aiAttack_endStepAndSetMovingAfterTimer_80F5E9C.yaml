@@ -33,14 +33,14 @@ evidence:
     << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT). strh 0xC to oAIAttackVars_HitElement, which also clears the
     next byte (AttackElement in the C). The caller loads its handler at the HitElement byte offset.'
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: The assembly loads StepTimer, subtracts 1, stores it, and returns early on bgt. Otherwise it
     stores 0 to CurAnim, calls object_clearFlag with 0x40 and object_setFlag1 with the currently-moving
     bit.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5E9C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -48,7 +48,7 @@ evidence:
   detail: It then stores halfword 0xC to HitElement, and the C shows this also clears AttackElement. The
     dispatcher refers to this function and picks its handler by the HitElement offset.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/eraseman_ai.c
 - method: runtime
   date: '2026-12-24'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).

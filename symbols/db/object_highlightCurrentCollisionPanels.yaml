@@ -11,14 +11,14 @@ evidence:
     byte with the DirectionFlip byte, then calls object_highlightPanelRegion with those four values. The C wrapper
     matches this.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_BDT_update_80c94bc is described as highlighting the active collision panels, and it calls this
     function. Other callers (object_runCollisionState_80D1D14, snakearm_hitUpdate) refresh collision panels in the
     same per-frame flow.
   refs:
-  - cport/src/game/object.c
+  - cport/src/game/battle/panels.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_highlightCurrentCollisionPanels' bn6f | grep -v
     '// symdb:'
   result: '17 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
@@ -45,7 +45,7 @@ evidence:
   - when: calls(object_highlightPanelRegion) >= 1
     then: arg(object_highlightPanelRegion, 3) == (BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip)
     round: 1
-readable_c: cport/src/game/object.c
+readable_c: cport/src/game/battle/panels.c
 open_questions:
 - The meaning of the alliance XOR flip bit as a highlight variant is inferred from the code only. The exact highlight
   colors are not shown.

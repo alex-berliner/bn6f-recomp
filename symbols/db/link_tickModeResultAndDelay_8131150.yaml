@@ -45,7 +45,7 @@ evidence:
     is stored to r5+2, then script 0x68 is run or chatbox_8040818 is called. At loc_813119C byte r5+0x1F
     is compared with 4 to choose between the two final paths.'
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: cmp r0,#4 branches to npc_eventShowDialogState24, and cmp r0,#1 skips to loc_813119C. The tst
@@ -55,13 +55,13 @@ evidence:
     byte r5+0x1F equal to 4 leads to e_copyBgTileBlock11x3 and link_stepAnimAndQueueOam_8131458. Any other
     value leads to battleObject_setFlag40AndDispatchUpdate with r0 = 1.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: The result is compared with 4 and 1, then tested against 0x8. The test against 0x10 branches
     to the same place either way, so it has no effect.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131150' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
@@ -69,13 +69,13 @@ evidence:
   detail: A nonzero halfword at r5+0x28 is decremented. At zero, byte r5+0x1F is stored to r5+2, and the
     value 4 selects script 0x68 while other values call chatbox_8040818.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 - method: caller-analysis
   date: '2026-12-25'
   detail: At loc_813119C, byte r5+0x1F equal to 4 leads to the tile copy and the animation step. Any other
     value calls battleObject_setFlag40AndDispatchUpdate with r0 = 1.
   refs:
-  - cport/src/game/asm36.c
+  - cport/src/game/net/link_match.c
 open_questions:
 - The context does not show what the mode handler results 1 and 4 or bit 0x8 mean, or what byte r5+0x1F
   selects.

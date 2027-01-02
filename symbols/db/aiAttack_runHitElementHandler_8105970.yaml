@@ -27,7 +27,7 @@ evidence:
   detail: The assembly loads HitElement from the attack vars, uses it as a byte offset into off_8105984, and calls
     the handler it reads with bx r1. It pushes and pops r7, so the attack vars pointer is preserved.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105970' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -35,13 +35,13 @@ evidence:
   detail: The table off_8105984 holds four code addresses. Their callees are a windup timer step, a reserve panel
     and windup step, a move and arm hit timer step, and a timed pause step.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: The function only selects and calls one step routine, so the summary of running the handler chosen by
     hit element is accurate.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/falzar_ai.c
 - method: runtime
   date: '2026-12-25'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which

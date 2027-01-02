@@ -36,13 +36,13 @@ evidence:
     The handler found there is called with the area pointer at +0x70 in r7, and the result sets N and
     Z.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: off_8092E90 is the 13-entry handler table this function reads, and the table entries are the
     state handler routines. groundmanMinigameDialogueCutscene_8092DE8 refers to this dispatch path.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092E78|ow_player_dispatchStateHandler_8092E78'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
@@ -51,7 +51,7 @@ evidence:
   detail: The assembly loads the state byte with ldrb from [r5], loads the table entry with ldr from [r1,r0],
     and calls it with bx r0, so the state value is used directly as a byte offset into the table.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092E78' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
@@ -59,19 +59,19 @@ evidence:
   detail: The assembly sets r7 to r5 + 0x70 before the call, matching the C comment that handlers get
     the area at +0x70 in r7.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: The tst r0, r0 after the call sets N and Z from the handler result, and the C helper restores
     r4 to r7 and lr as the push and pop require.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: off_8092E90 is a 13-entry table of thumb handler addresses, which fits a state dispatch table.
     The caller groundmanMinigameDialogueCutscene_8092DE8 is probable and is the only known caller.
   refs:
-  - cport/src/game/dat26.c
+  - cport/src/game/minigames/groundman_player.c
 - method: runtime
   date: '2026-12-26'
   detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),

@@ -27,7 +27,7 @@ evidence:
   detail: Written by hyper/qwen3.8-flash through the convert workflow (4 attempt(s), run convert-20261010-231345);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm33.c
+  - cport/src/game/menu/library_menu.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 40' --file inbox_farm_40.c
     battle_init_8124B5C
 - method: difftest
@@ -69,7 +69,7 @@ changes:
   what: rename sub_8124B5C -> battle_init_8124B5C
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
-readable_c: cport/src/game/asm33.c
+readable_c: cport/src/game/menu/library_menu.c
 coverage:
 - maps
 - story2
@@ -113,7 +113,7 @@ signature:
   - 'contract (lifter, refined): may read r5; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 4 calls, struct sSubmenu'
-  - 'r5: readable: init_battle_data(u32 battle_data) in cport/src/game/asm33.c'
+  - 'r5: readable: init_battle_data(u32 battle_data) in cport/src/game/menu/library_menu.c'
   - 'result: readable: init_battle_data returns u32'
   reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
     tools/sig/ask.py merge

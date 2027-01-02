@@ -24,12 +24,12 @@ evidence:
     the result is kept in r4. object_getFlag result is tested with tst against 0xa000; if any bit is set,
     add r4,#0x10. r4 is returned in r0.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 points to the word 0x10101010 for sub_800FE28, and the result is kept in r4.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106A84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -37,7 +37,7 @@ evidence:
   detail: object_getFlag is tested against 0xA000, and 0x10 is added to r4 only if a bit is set. The caller's
     description says it uses the value for the attack duration.
   refs:
-  - cport/src/game/asm31_80EBE00.c
+  - cport/src/game/battle/enemies/gregar_beast_ai.c
 open_questions:
 - The function itself does not show what the returned value is used for, or what the 0xA000 flag bits
   mean.

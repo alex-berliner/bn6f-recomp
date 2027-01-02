@@ -11,7 +11,7 @@ evidence:
   detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says
     123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: git log -1 --format=%h -S'Next sub_809A8E4(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
@@ -20,23 +20,23 @@ evidence:
     chatbox (offsets 0x4C and 0x50) and the state object (offsets 0x7C and 0x80), then clears the request
     fields. The readable C comment says it consumes the pending request.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: assembly-reading
   date: '2026-12-15'
   detail: It chooses step 3 for mode 3 and step 9 otherwise, which is a start-step selection. It then
     calls the effect reset helpers and decompAndCopyData to load graphics from a ROM table.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its only listed caller is get_bugfragTraderCost, which is a trader menu function. That link
     is weak, so the purpose rests mainly on the callees and the assembly.
   refs:
-  - cport/src/game/asm28_0.c
+  - cport/src/game/overworld/trader_scenes.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A8E4|scenario_initScreenFromPendingRequest_809A8E4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
-readable_c: cport/src/game/asm28_0.c
+readable_c: cport/src/game/overworld/trader_scenes.c
 open_questions:
 - The exact scene it belongs to (cutscene, trade screen or Beast Out) is not clear from the context. The
   meaning of the two values is also unknown.
