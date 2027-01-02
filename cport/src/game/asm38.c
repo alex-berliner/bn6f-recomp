@@ -1564,6 +1564,13 @@ static void shell_sort_by_key(SortEntry *entries, s32 count, u32 keyWord, SortFr
     }
 }
 
+/* The sort for C callers: nothing of the caller's is on its stack frame. */
+void sort_entries_ascending(ChipSearchEntry *entries, s32 count, u32 key_index) {
+    SortFrame frame;
+    SortSavedWords saved = {0};
+    shell_sort_by_key((SortEntry *)entries, count, key_index, &frame, &saved);
+}
+
 /* Entry: r0 = entry array, r1 = entry count, r2 = key word index.
  * SP is lowered over the sort as in the original: the held entry is on the guest stack, and an interrupt handler
  * pushes below SP. */
@@ -1639,6 +1646,11 @@ static void shell_sort_records_by_field(SortRecord *records, s32 count, u32 keyI
             records[j + gap] = held;
         }
     }
+}
+
+/* The sort for C callers, whose key index is always inside the record. */
+void sort_entries_descending(ChipSearchEntry *entries, s32 count, u32 key_index) {
+    shell_sort_records_by_field((SortRecord *)entries, count, key_index, NULL, (SortSavedRegs){0});
 }
 
 /* sprite_shellSortRecordsByField_3006A5E(r0 = records, r1 = count, r2 = key word index) */

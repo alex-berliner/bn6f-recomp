@@ -5906,7 +5906,7 @@ CollisionSetupResult setup_collision_data_reporting_frozen_flags(CollisionData *
                                                                  u32 *frozen_self_flags);
 u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 
 enum {
     /* sprite loaded for this object */
@@ -5953,7 +5953,7 @@ void init_battle_object_battleObject_initSpriteAndCollision_80B9C38(BattleObject
         TARGET_COLLISION_TYPE_battleObject_initSpriteAndCollision_80B9C38, COLLISION_HIT_MODIFIER, &frozen_self_flags);
     set_collision_hit_effect(object, COLLISION_HIT_EFFECT);
     clear_collision_region_object_clearCollisionRegion(object);
-    present_collision_data(0, object); /* no collision flags */
+    present_collision_data(object);
 
     /* also resets the action, phase and phase-initialized bytes */
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
@@ -5979,7 +5979,7 @@ u32 update_slide(BattleObject *obj);
 void remove_collision_data_object_removeCollisionData(BattleObject *object);
 void spawn_collision_effect(BattleObject *object);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 
 /* CurAction values (byte offsets into the handler table) */
 enum { DASHER_PLAY_ANIM = 0, DASHER_WAIT = 4, DASHER_LIFT_OFF = 8, DASHER_DASH = 0xC, DASHER_FLY_FORWARD = 0x10 };
@@ -6015,7 +6015,8 @@ void update_object_action(BattleObject *object) {
     if (object->CollisionDataPtr->FlagsFromCollision != 0) {
         clear_collision_region_object_clearCollisionRegion(object);
     }
-    present_collision_data(run_dasher_action(object), object);
+    run_dasher_action(object);
+    present_collision_data(object);
 }
 
 /* battleObject_runCurActionAndCollision_80B9C9C(r5 = battle object) */
@@ -19018,7 +19019,6 @@ enum { PANEL_WAIT_FRAMES = 30, PANEL_WAIT_ACTION_SOLID = 4, PANEL_WAIT_ACTION_NO
 
 /* Wait 30 frames, then pick the object's next action by whether its panel is solid. */
 void wait_then_check_panel_solid(BattleObject *obj) {
-
     /* first frame: start the countdown */
     if (obj->PhaseInitialized == 0) {
         obj->Timer = PANEL_WAIT_FRAMES;
@@ -27185,7 +27185,6 @@ static inline void call_object_freeMemory_object_clearExtraFlagAndFree(BattleObj
 /* Despawn a battle object: if it has an extra-variables block, clear the flag
  * in its first byte, then release the object's memory slot. */
 void clear_extra_flag_and_free(BattleObject *object) {
-
     u8 *extra_vars = object->ExtraBytes60;
 
     if (extra_vars != NULL) {
@@ -42663,7 +42662,7 @@ Next battleObject_setupOnPlayerPanel_80C323C(void) {
 void remove_collision_data_object_removeCollisionData(BattleObject *object);
 u32 dispatch_object_phase_battle_objectDispatchPhaseHandler(BattleObject *object);
 CardDrawAnimResult dispatch_cur_phase_handler(BattleObject *object, u32 object_addr, u32 *handler_data);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 
 /* CurAction values (byte offsets into the handler table) */
 enum { CARD_OBJECT_APPEAR = 0, CARD_OBJECT_ACT = 4 };
@@ -42684,7 +42683,7 @@ void run_collision_action_step(BattleObject *object) {
     default: /* past the handler table */
         break;
     }
-    present_collision_data(collision_flags, object);
+    present_collision_data(object);
 }
 
 /* object_collisionActionStep(r5 = battle object) */
@@ -46645,7 +46644,6 @@ static void sync_visibility(BattleObject *object, BattleObject *related) {
 /* Keep an attached sprite object in step with the object it follows, then run its action handler.
  * The last two parameters are unused here; other files pass them. */
 void sync_sprite_with_related_battleObject_syncSpriteWithRelatedObject_80C43C4(BattleObject *object) {
-
     BattleObject *related = object->RelatedObject1Ptr;
 
     advance_animation(object, related);
@@ -49386,7 +49384,7 @@ CollisionSetupResult setup_collision_data(CollisionData *out_ptr, BattleObject *
 u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect);
 u32 set_collision_status_effect(u8 status, BattleObject *object);
 PackedParamResult set_collision_packed_param(BattleObject *object, u32 low, u32 high);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 void process_collision_phase(BattleObject *object);
 
 /* One entry of the attack definition table (off_80C4C78), indexed by Param1; layout as this function uses it. */
@@ -49453,7 +49451,7 @@ void init_attack_from_def_table(BattleObject *object) {
         collision_flags = set_collision_packed_param(object, bug_param_low, collision_flags).packed;
     }
 
-    present_collision_data(collision_flags, object);
+    present_collision_data(object);
 
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
@@ -49557,7 +49555,6 @@ static void strike_panel_and_end(BattleObject *object) {
 /* Update phase of an attack object that moves from panel to panel until it hits something, leaves the field or the
  * battle is over. */
 void process_collision_phase(BattleObject *object) {
-    u32 collision_flags = 0;
     remove_collision_data_object_removeCollisionData(object);
     spawn_collision_effect(object);
     if (check_battle_over().result != 0) {
@@ -49565,9 +49562,9 @@ void process_collision_phase(BattleObject *object) {
     } else if (object->CollisionDataPtr->FlagsFromCollision != 0) {
         strike_panel_and_end(object);
     } else {
-        collision_flags = advance_attack_object(object);
+        advance_attack_object(object);
     }
-    present_collision_data(collision_flags, object);
+    present_collision_data(object);
 }
 
 /* battle_object_collisionPhase_80C4F02(r5 = battle object) */
@@ -49803,7 +49800,7 @@ CollisionSetupResult setup_collision_data_reporting_frozen_flags(CollisionData *
                                                                  u32 *frozen_self_flags);
 u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect);
 u32 set_extra_element_damage_from_param(BattleObject *object);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 void panel_slide_step(u32 r4, BattleObject *obj, u32 r7, u32 r8);
 
 enum {
@@ -49831,9 +49828,8 @@ u32 init_sliding_object(BattleObject *obj, u32 caller_value, u32 caller_data, u3
                                                 SLIDE_COLLISION_TARGET_TABLE, obj->Param2, &frozen_self_flags);
     set_collision_hit_effect(obj, SLIDE_HIT_EFFECT);
 
-    /* the offset of the extra element damage entry is handed on as the collision flags */
-    u32 damage_offset = set_extra_element_damage_from_param(obj);
-    present_collision_data(damage_offset, obj);
+    set_extra_element_damage_from_param(obj);
+    present_collision_data(obj);
 
     /* presenting leaves this object's collision data as the current one, replacing the caller's */
     caller_collision = (uintptr_t)collision;
@@ -49862,7 +49858,7 @@ PanelOnGrid panel_on_grid(u32 column, u32 row);
 void set_coordinates_from_panels(BattleObject *battleObject_addr);
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 
 /* Advance the slide by one frame. When the step timer runs out, move one panel forward.
  * The object is destroyed if the battle is over, it has collided with something,
@@ -49910,9 +49906,9 @@ void panel_slide_step(u32 caller_value, BattleObject *obj, u32 caller_data, u32 
     remove_collision_data_object_removeCollisionData(obj);
     spawn_collision_effect(obj);
 
-    u32 present_flags = update_panel_slide(obj);
+    update_panel_slide(obj);
 
-    present_collision_data(present_flags, obj);
+    present_collision_data(obj);
 }
 
 /* object_panelSlideStep(r4, r5 = battle object, r7, r8) */
@@ -50061,8 +50057,8 @@ CollisionSetupResult setup_collision_data_reporting_frozen_flags(CollisionData *
                                                                  BattleObject *parent_ptr, u32 table_self,
                                                                  u32 table_target, u32 hit_modifier,
                                                                  u32 *frozen_self_flags);
-CollisionWalkCompare store_hit_and_cover_panels(u32 collision_flags, BattleObject *battle_object, u32 *row_out,
-                                                u32 *bitmap_out, u32 *filter_out);
+CollisionWalkCompare store_hit_and_cover_panels(BattleObject *battle_object, u32 *row_out, u32 *bitmap_out,
+                                                u32 *filter_out);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* Spawn-init for a straight-flying attack object.
@@ -50123,7 +50119,7 @@ static MovingHitboxInit init_moving_hitbox(BattleObject *object, u32 previous_va
     }
 
     u32 frozen_self_flags = TARGET_COLLISION_TYPE_battleObject_t3_0x2_initMovingHitbox_80C51CC;
-    CollisionSetupResult setup = setup_collision_data_reporting_frozen_flags(
+    setup_collision_data_reporting_frozen_flags(
         collision.data, object, object, SELF_COLLISION_TYPE_battleObject_t3_0x2_initMovingHitbox_80C51CC,
         TARGET_COLLISION_TYPE_battleObject_t3_0x2_initMovingHitbox_80C51CC, 0, &frozen_self_flags);
 
@@ -50132,7 +50128,7 @@ static MovingHitboxInit init_moving_hitbox(BattleObject *object, u32 previous_va
         call_object_setCollisionStatusEffect1_sub_80C51CC(statusEffect, object);
     }
     call_battle_setCollisionHitEffectFromElement_sub_80C51CC(object);
-    store_hit_and_cover_panels(setup.status_arg, object, walk_row, sound_param, walk_filter);
+    store_hit_and_cover_panels(object, walk_row, sound_param, walk_filter);
 
     /* the sound parameter is the collision bitmap that covering the panels left there */
     SoundQueueFlags sound = play_sound_effect(variant->unk_02, *sound_param);
@@ -50188,7 +50184,7 @@ BattleOverResult check_battle_over(void);
 u32 set_panels_from_object(BattleObject *obj);
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 call_object_isValidPanel_result_object_isCurrentPanelValid check_current_panel(BattleObject *battleObject);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
 
 enum { OBJECT_HEADER_FLAG_VISIBLE = 0x2 };
@@ -50234,7 +50230,7 @@ AdvanceResult advance_object_x_and_cull(BattleObject *object, u32 carried_value,
         return destroy_object_after_collision(obj);
     }
 
-    present_collision_data(panel.resultY, obj);
+    present_collision_data(obj);
     call_object_updateSprite_result_object_advanceXAndCull sprite =
         call_object_updateSprite_object_advanceXAndCull(object);
 
@@ -50422,7 +50418,7 @@ CollisionSetupResult setup_collision_data_reporting_frozen_flags(CollisionData *
 u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect);
 u32 set_collision_status_effect(u8 status, BattleObject *object);
 PackedParamResult set_collision_packed_param(BattleObject *object, u32 low, u32 high);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 void step_lifetime_destroy_on_hit(BattleObject *object);
 
 /* First step of a chained collision object: snap it to its panel, build and present
@@ -50464,15 +50460,13 @@ void init_chained_collision(BattleObject *obj) {
         set_collision_status_effect(status_effect, obj);
     }
 
-    /* the region is presented as the collision flags, unless a packed param is set */
-    u32 present_flags = region;
     u32 packed_low = obj->ExtraWord68;
     if (packed_low != 0) {
         u32 packed_high = obj->ExtraWord6c;
-        present_flags = set_collision_packed_param(obj, packed_low, packed_high).packed;
+        set_collision_packed_param(obj, packed_low, packed_high);
     }
 
-    present_collision_data(present_flags, obj);
+    present_collision_data(obj);
 
     /* switch to the update state and run its first step right away */
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
@@ -50504,7 +50498,7 @@ void step_lifetime_destroy_on_hit(BattleObject *object) {
         object->Timer = frames_left;
         if (frames_left > 0) {
             /* the original presents the address of the report here */
-            present_collision_data(object->ExtraWord70, object);
+            present_collision_data(object);
             return;
         }
     }
@@ -50710,7 +50704,7 @@ CollisionAlloc create_collision_data(BattleObject *object);
 CollisionSetupResult setup_collision_data(CollisionData *out_ptr, BattleObject *parent_addr, BattleObject *parent_ptr,
                                           u32 table_self, u32 table_target, u32 hit_modifier);
 u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 
 enum {
@@ -50726,7 +50720,6 @@ enum {
     SNAKE_ARM_HIT_MODIFIER = 3,
     SNAKE_ARM_COLLISION_REGION = 1,
     SNAKE_ARM_HIT_EFFECT = 1,
-    SNAKE_ARM_PRESENT_FLAGS = 1
 };
 
 /* battleObject_initSnakeArm_80C53FA: 080C53FA-080C54E0
@@ -50802,7 +50795,7 @@ void init_snake_arm_battleObject_initSnakeArm_80C53FA(BattleObject *obj) {
                          SNAKE_ARM_HIT_MODIFIER);
     collision->Region = SNAKE_ARM_COLLISION_REGION;
     set_collision_hit_effect(obj, SNAKE_ARM_HIT_EFFECT);
-    present_collision_data(SNAKE_ARM_PRESENT_FLAGS, obj);
+    present_collision_data(obj);
 
     obj->Timer = BATTLE_OBJECT_TIMER_DESPAWN_COUNTDOWN;
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
@@ -50821,7 +50814,7 @@ void remove_collision_data_object_removeCollisionData(BattleObject *object);
 void spawn_collision_effect(BattleObject *object);
 BattleOverResult check_battle_over(void);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 PanelHighlight highlight_panel_with_lookup(u32 column, u32 row, u32 lookupRoutine, u32 checkedIndex);
 snake_arm_result snake_arm_update_battleObject_snakeArmUpdate_80C552A(u32 incomingValue, BattleObject *obj);
 
@@ -50849,16 +50842,15 @@ void snake_arm_update_battleObject_snakeArmUpdate_80C54E0(BattleObject *battle_o
     }
 
     /* Run the handler for the current action. */
-    snake_arm_result action = {0, 0};
     switch (battle_object->CurAction) {
     case SNAKE_ARM_ACTION_UPDATE:
         /* The handler also takes its own table entry as its first argument. */
-        action = snake_arm_update_battleObject_snakeArmUpdate_80C552A(off_80C551C[0], battle_object);
+        snake_arm_update_battleObject_snakeArmUpdate_80C552A(off_80C551C[0], battle_object);
         break;
     default:
         break; /* the table has no other entries */
     }
-    present_collision_data(action.next_collision_accumulator, battle_object);
+    present_collision_data(battle_object);
 
     highlight_panel_with_lookup(battle_object->PanelX, battle_object->PanelY, 0, 0);
 }
@@ -51197,7 +51189,7 @@ static inline u32 call_object_clearCollisionRegion_battleObject_initBeastOut_80C
     return 0;
 }
 
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 
 void beast_out_update(BattleObject *bomb);
 
@@ -51259,7 +51251,7 @@ void init_beast_out(BattleObject *obj) {
         collision, BEAST_OUT_SELF_COLLISION_TYPE, BEAST_OUT_TARGET_COLLISION_TYPE, BEAST_OUT_HIT_MODIFIER, obj);
     call_object_setCollisionHitEffect_battleObject_initBeastOut_80C55E4(BEAST_OUT_HIT_EFFECT, obj);
     call_object_clearCollisionRegion_battleObject_initBeastOut_80C55E4(obj);
-    present_collision_data(0, obj); /* no collision flags */
+    present_collision_data(obj);
 
     /* Link the related object back through the address held in its first word. */
     link = (BeastOutLink *)obj->RelatedObject1Ptr;
@@ -51285,7 +51277,7 @@ u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_obje
 u32 battle_time_stop_flag(void);
 TossUpdateReport toss_update(BattleObject *obj);
 void update_bomb_fuse(BattleObject *bomb, u32 sound_param, u32 *left_value);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 
 enum { TOSSED_BOMB_END_EFFECT = 0x14 }; /* effect parameter */
 
@@ -51323,8 +51315,7 @@ void beast_out_update(BattleObject *bomb) {
             break;
         }
     }
-    /* only time stop keeps the flags, and then no action has run */
-    present_collision_data(BATTLE_FLAG_TIME_STOP, bomb);
+    present_collision_data(bomb);
 }
 
 /* battleObject_beastOutUpdate_80C5654(r5 = battle object) */
@@ -51539,19 +51530,13 @@ enum {
     SPAWNED_OBJECT_ELEMENT = 4 /* element given to the spawned object */
 };
 
-/* What the function leaves for its caller besides the spawned object's fields. */
-typedef struct {
-    u32 list_head_or_slot_map; /* the element if an object appeared, else what the spawner left */
-    u32 neighbor_or_slot_mask;
-} SpawnType5Result;
-
 /* Spawn a battle object at the given position with the given parameters and, if
  * one actually appeared, initialize it from the source object:
  *   - copy the source's alliance/direction-flip halfword,
  *   - set its element,
  *   - store the damage/stamina-counter value and the related-object link. */
-static SpawnType5Result spawn_type5_from_object(u32 x, u32 y, u32 z, u32 params, BattleObject *sourceObject, u32 damage,
-                                                BattleObject *relatedObject) {
+SpawnType5Result spawn_type5_from_object(u32 x, u32 y, u32 z, u32 params, BattleObject *sourceObject, u32 damage,
+                                         BattleObject *relatedObject) {
     SpawnType5Result result;
     SpawnedBattleObject spawned;
 
@@ -51665,7 +51650,7 @@ CollisionSetupResult setup_collision_data_reporting_frozen_flags(CollisionData *
                                                                  u32 *frozen_self_flags);
 u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 void update_or_destroy_aura(BattleObject *object);
@@ -51712,7 +51697,7 @@ static void init_aura_with_update_inputs(BattleObject *aura) {
                                                 AURA_TARGET_COLLISION_TYPE, AURA_HIT_MODIFIER, &frozenSelfFlags);
     set_collision_hit_effect(aura, AURA_HIT_EFFECT);
     clear_collision_region_object_clearCollisionRegion(aura);
-    present_collision_data(0, aura);
+    present_collision_data(aura);
 
     aura->Timer2 = AURA_INITIAL_TIMER;
 
@@ -51754,7 +51739,7 @@ void spawn_collision_effect(BattleObject *object);
 BattleOverResult check_battle_over(void);
 BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 u32 battle_time_stop_flag(void);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 u32 throw_and_land_tick(BattleObject *object);
 u32 blink_timed_despawn(BattleObject *obj_addr, BattleObject *obj, u32 result_in);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
@@ -51774,7 +51759,7 @@ void update_or_destroy_aura(BattleObject *aura) {
     if (check_battle_over().result != 0) {
         spawn_effect_object_0(aura->XCoord, aura->YCoord, aura->ZCoord, AURA_END_EFFECT);
     } else if (battle_time_stop_flag() != 0) {
-        present_collision_data(BATTLE_FLAG_TIME_STOP, aura);
+        present_collision_data(aura);
         return;
     } else if (aura->CollisionDataPtr->FlagsFromCollision == 0) {
         switch (aura->CurAction) {
@@ -51787,7 +51772,7 @@ void update_or_destroy_aura(BattleObject *aura) {
         default: /* past the handler table */
             break;
         }
-        present_collision_data(0, aura); /* outside time stop the flags are cleared anyway */
+        present_collision_data(aura);
         return;
     }
 
@@ -52077,7 +52062,7 @@ CollisionSetupResult setup_collision_data(CollisionData *out_ptr, BattleObject *
                                           u32 table_self, u32 table_target, u32 hit_modifier);
 u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 void update_attack_object_battleObject_tickCollisionHitStep_80C5AD4(u32 hit_value, BattleObject *self, u32 hit_context,
                                                                     u32 collision_value);
 
@@ -52136,7 +52121,7 @@ static void spawn_panel_effect_object_spawnPanelEffectInit(BattleObject *object,
                          PANEL_EFFECT_TARGET_COLLISION_TYPE, 1);
     set_collision_hit_effect(object, 1);
     clear_collision_region_object_clearCollisionRegion(object);
-    present_collision_data(0, object);
+    present_collision_data(object);
 
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
@@ -52169,7 +52154,7 @@ u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_obje
 u32 update_timed_animation(BattleObject *obj);
 void remove_collision_data_object_removeCollisionData(BattleObject *object);
 void spawn_collision_effect(BattleObject *object);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 
 #define PANEL_PARAM_HIT_BY_FLAGS   0x1000    /* panel bit: end on any collision flag, not on region */
 #define PANEL_PARAM_HIDE_ON_HIT    0x3800000 /* panel bits: hide the object once it has hit */
@@ -52215,16 +52200,14 @@ void update_attack_object_battleObject_tickCollisionHitStep_80C5AD4(u32 hit_valu
         destroy = timer <= 0;
     }
 
-    u32 collision_flags;
     if (destroy) {
         clear_collision_region_object_clearCollisionRegion(self);
         self->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-        collision_flags = 0;
     } else {
-        collision_flags = update_timed_animation(self);
+        update_timed_animation(self);
     }
 
-    present_collision_data(collision_flags, self);
+    present_collision_data(self);
 }
 
 /* battleObject_tickCollisionHitStep_80C5AD4(r4, r5 = object, r7, r8) */
@@ -52366,7 +52349,7 @@ CollisionSetupResult setup_collision_data_reporting_frozen_flags(CollisionData *
                                                                  u32 table_target, u32 hit_modifier,
                                                                  u32 *frozen_self_flags);
 u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 void process_collision_event(BattleObject *obj);
 
 enum {
@@ -52412,10 +52395,10 @@ static bool create_snake_arm_collision(BattleObject *object, const Rec_byte_80C5
     }
 
     u32 frozen_self_flags = variant->unk_01;
-    CollisionSetupResult setup = setup_collision_data_reporting_frozen_flags(
-        collision.data, object, object, variant->unk_00, variant->unk_01, variant->unk_02, &frozen_self_flags);
+    setup_collision_data_reporting_frozen_flags(collision.data, object, object, variant->unk_00, variant->unk_01,
+                                                variant->unk_02, &frozen_self_flags);
     set_collision_hit_effect(object, SNAKE_ARM_HIT_EFFECT_battleObject_initSnakeArmEvent_80C5BD4);
-    present_collision_data(setup.status_arg, object);
+    present_collision_data(object);
     return true;
 }
 
@@ -52448,7 +52431,7 @@ void spawn_collision_effect(BattleObject *object);
 BattleOverResult check_battle_over(void);
 BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 u32 battle_time_stop_flag(void);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 u32 update_bombPanelBomb(BattleObject *obj);
 u32 destroy_panel_hit_object(u32 inherited_spawn_params, BattleObject *object);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
@@ -52468,7 +52451,7 @@ void process_collision_event(BattleObject *bomb) {
     if (check_battle_over().result != 0) {
         spawn_effect_object_0(bomb->XCoord, bomb->YCoord, bomb->ZCoord, PANEL_BOMB_END_EFFECT);
     } else if (battle_time_stop_flag() != 0) {
-        present_collision_data(BATTLE_FLAG_TIME_STOP, bomb);
+        present_collision_data(bomb);
         return;
     } else if (bomb->CollisionDataPtr->FlagsFromCollision == 0) {
         switch (bomb->CurAction) {
@@ -52481,7 +52464,7 @@ void process_collision_event(BattleObject *bomb) {
         default: /* past the handler table */
             break;
         }
-        present_collision_data(0, bomb); /* outside time stop the flags are cleared anyway */
+        present_collision_data(bomb);
         return;
     }
 
@@ -52776,7 +52759,7 @@ CollisionSetupResult setup_collision_data(CollisionData *out_ptr, BattleObject *
                                           u32 table_self, u32 table_target, u32 hit_modifier);
 u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 
 enum {
     SELF_COLLISION_TYPE = 10,  /* index of the object's own collision-type flags */
@@ -52816,7 +52799,7 @@ void rebuild_object_collision(BattleObject *obj) {
     set_collision_hit_effect(obj, 0);
 
     clear_collision_region_object_clearCollisionRegion(obj);
-    present_collision_data(0, obj); /* no collision flags */
+    present_collision_data(obj);
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 }
 
@@ -52837,7 +52820,7 @@ enum { ACTION_PANEL_BREAK_TIMER = 0, ACTION_WAIT_FOR_FRAME_END = 4 };
 void remove_collision_data_object_removeCollisionData(BattleObject *object);
 void spawn_collision_effect(BattleObject *object);
 BattleOverResult check_battle_over(void);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
 u32 battle_highlight_teleport(BattleObject *obj);
 u32 update_object_phase_battleObject_waitForFrameEndThenDestroy_80C5F0C(BattleObject *object);
@@ -52846,8 +52829,6 @@ u32 update_object_phase_battleObject_waitForFrameEndThenDestroy_80C5F0C(BattleOb
  * effect, then either tear the object down (battle check returns nonzero) or run
  * its current action handler and present the collision data. */
 void resolve_battle_object_collision(BattleObject *object) {
-    u32 collision_flags = 0;
-
     remove_collision_data_object_removeCollisionData(object);
     spawn_collision_effect(object);
 
@@ -52859,19 +52840,19 @@ void resolve_battle_object_collision(BattleObject *object) {
         return;
     }
 
-    /* Run the current action; its handler supplies the flags to present. */
+    /* Run the current action. */
     switch (object->CurAction) {
     case ACTION_PANEL_BREAK_TIMER:
-        collision_flags = battle_highlight_teleport(object);
+        battle_highlight_teleport(object);
         break;
     case ACTION_WAIT_FOR_FRAME_END:
-        collision_flags = update_object_phase_battleObject_waitForFrameEndThenDestroy_80C5F0C(object);
+        update_object_phase_battleObject_waitForFrameEndThenDestroy_80C5F0C(object);
         break;
     default: /* no such action in the handler table */
         break;
     }
 
-    present_collision_data(collision_flags, object);
+    present_collision_data(object);
 }
 
 Next battleObject_runCollisionFrameStep_80C5E44(void) {
@@ -53165,7 +53146,7 @@ static inline void call_battle_setCollisionHitEffectFromElement(BattleObject *ob
     set_hit_effect_from_element(object);
 }
 
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 void battle_updateHitState(u32 update_context, BattleObject *obj);
 
 enum {
@@ -53203,10 +53184,10 @@ static void set_up_hit_state_object(BattleObject *object, u32 update_context) {
         return;
     }
 
-    u32 collision_flags = call_object_setupCollisionData_battleObject_initHitStateCollision_80C5F84(
+    call_object_setupCollisionData_battleObject_initHitStateCollision_80C5F84(
         collision.data, HIT_COLLISION_SELF_TABLE, HIT_COLLISION_TARGET_TABLE, HIT_COLLISION_MODIFIER, object);
     call_battle_setCollisionHitEffectFromElement(object);
-    present_collision_data(collision_flags, object);
+    present_collision_data(object);
 
     /* Move to the update state, then process the hit. */
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
@@ -53249,7 +53230,7 @@ static inline void call_object_clearCollisionRegion_battle_processObjectHitState
 
 void remove_collision_data_object_removeCollisionData(BattleObject *object);
 void spawn_collision_effect(BattleObject *object);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 
 /* Object hit-state update. While the battle runs, count the object's timer down and keep presenting it
  * until the timer runs out or something has hit it. Otherwise hide it, release its collision region
@@ -53278,7 +53259,7 @@ void battle_updateHitState(u32 update_context, BattleObject *obj) {
     }
 
     if (stillActive) {
-        present_collision_data(over.lastByte, obj);
+        present_collision_data(obj);
     } else {
         /* Hide the object, release the collision region, and set the state to DESTROY. */
         obj->Flags &= ~OBJECT_FLAG_VISIBLE;
@@ -53394,7 +53375,7 @@ CollisionSetupResult setup_collision_data(CollisionData *out_ptr, BattleObject *
                                           u32 table_self, u32 table_target, u32 hit_modifier);
 u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect);
 u32 set_collision_status_effect(u8 status, BattleObject *object);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 void update_train_arrow(BattleObject *arrow);
 
 enum {
@@ -53459,14 +53440,13 @@ void init_train_arrow_variant(BattleObject *obj, u32 collision_data) {
         release_battle_object_memory(obj);
         return;
     }
-    u32 collision_flags =
-        setup_collision_data(collision, obj, obj, entry->unk_00, entry->unk_01, entry->unk_02).status_arg;
+    setup_collision_data(collision, obj, obj, entry->unk_00, entry->unk_01, entry->unk_02);
     set_collision_hit_effect(obj, entry->unk_04);
     u8 status_effect = entry->unk_0B;
     if (status_effect != 0) {
         set_collision_status_effect(status_effect, obj);
     }
-    present_collision_data(collision_flags, obj);
+    present_collision_data(obj);
 
     u32 z_velocity = 0;
     if (obj->Param3 != 0) {
@@ -53503,7 +53483,7 @@ u32 set_panels_from_object(BattleObject *obj);
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 call_object_isValidPanel_result_object_isCurrentPanelValid check_current_panel(BattleObject *battleObject);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 void highlight_current_collision_panels(BattleObject *object);
 
 enum {
@@ -53584,7 +53564,7 @@ void update_train_arrow(BattleObject *arrow) {
         collisionFlags = advance_train_arrow(arrow);
     }
 
-    present_collision_data(collisionFlags, arrow);
+    present_collision_data(arrow);
     if (arrow->ExtraWord64 != 0) {
         highlight_current_collision_panels(arrow);
     }
@@ -54470,7 +54450,7 @@ static inline void call_object_setupCollisionData_battle_spawnPanelCollisionObje
     setup_collision_data(r0, r5, r5, table_self, table_target, hit_modifier);
 }
 
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 
 PanelRegion update_object_panel_region(BattleObject *object);
 /* generated wrapper: battle_collectFrontPanelRegion_80C673A calls its typed function update_object_panel_region directly (C values, no guest registers) */
@@ -54504,7 +54484,7 @@ void spawn_panel_collision_object(BattleObject *self) {
 
     CollisionData *collision = self->CollisionDataPtr;
     collision->PrimaryElement = 0;
-    present_collision_data((uintptr_t)collision, self);
+    present_collision_data(self);
 
     self->Param2 = PANEL_COLLISION_PARAM2;
     self->Timer2 = BATTLE_OBJ_TIMER2_SPAWN_COLLISION;
@@ -54541,7 +54521,7 @@ void spawn_collision_effect(BattleObject *object);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
 PanelRegion update_object_panel_region(BattleObject *object);
 BattleOverResult check_battle_over(void);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 panel_step_result step_object_panel_x(BattleObject *object, BattleObject *object_addr);
 void bomb_break_panel_exec_phase(BattleObject *obj, u32 blast_tick_arg, u32 *dispatch_value);
 
@@ -54587,7 +54567,7 @@ void object_hit_react(BattleObject *object, const u32 *blast_tick_slot, u32 *dis
             break;
         }
 
-        present_collision_data(*dispatch_value, object);
+        present_collision_data(object);
         return;
     }
 
@@ -55284,7 +55264,7 @@ CollisionAlloc create_collision_data(BattleObject *object);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 CollisionSetupResult setup_collision_data(CollisionData *out_ptr, BattleObject *parent_addr, BattleObject *parent_ptr,
                                           u32 table_self, u32 table_target, u32 hit_modifier);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 
 enum {
     TYPE_RECORD_SIZE = 6,             /* bytes per variant in the type record table */
@@ -55322,7 +55302,7 @@ void init_battle_object_on_panel(BattleObject *obj) {
     setup_collision_data(created, obj, obj, SPAWN_SELF_COLLISION_TYPE, SPAWN_TARGET_COLLISION_TYPE, SPAWN_HIT_MODIFIER);
     CollisionData *collision_data = obj->CollisionDataPtr;
     collision_data->PrimaryElement = 0;
-    present_collision_data((uintptr_t)collision_data, obj);
+    present_collision_data(obj);
 
     /* Hand the object over to the update state. */
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
@@ -55343,7 +55323,7 @@ u32 object_read_flags(BattleObject *object);
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 u32 battle_stepObjectXByVelocityAndDestroyIfInvalidPanel(BattleObject *object);
 void run_despawn_phase(BattleObject *object);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 
 enum { FLYING_SHOT_LANDED = 0x100 }; /* object flag: it has hit something */
 
@@ -55362,10 +55342,9 @@ void battle_object_step_tick(BattleObject *shot) {
         shot->CurPhaseAndPhaseInitialized = 0;
     }
 
-    u32 collision_flags = 0;
     switch (shot->CurAction) {
     case FLYING_SHOT_FLY:
-        collision_flags = battle_stepObjectXByVelocityAndDestroyIfInvalidPanel(shot);
+        battle_stepObjectXByVelocityAndDestroyIfInvalidPanel(shot);
         break;
     case FLYING_SHOT_DESPAWN:
         run_despawn_phase(shot);
@@ -55373,7 +55352,7 @@ void battle_object_step_tick(BattleObject *shot) {
     default: /* past the handler table */
         break;
     }
-    present_collision_data(collision_flags, shot);
+    present_collision_data(shot);
 }
 
 /* battle_object_stepTick_80C69AC(r5 = battle object) */
@@ -55554,7 +55533,6 @@ enum {
  * the ExtraVars hit modifier, re-apply the element, then apply the status-effect
  * collision if ExtraVars names one. */
 void refresh_object_collision_battle_refreshObjectCollisionFromExtraVars_80C6AB8(BattleObject *object) {
-
     Rec_refresh_object_collision_battle_refreshObjectCollisionFromExtraVars_80C6AB8_extraVars *extraVars =
         object->CollisionRefreshParams;
     u8 hitModifier = extraVars->unk_01;
@@ -55714,7 +55692,7 @@ CollisionSetupResult setup_collision_data_reporting_frozen_flags(CollisionData *
                                                                  u32 table_target, u32 hit_modifier,
                                                                  u32 *frozen_self_flags);
 u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 
@@ -55781,7 +55759,7 @@ u32 init_object_from_table(BattleObject *obj, u32 *handler_entry, u32 *handler_c
     /* Activate collision, set the default hit effect, and present */
     collision->Region = COLLISION_REGION;
     set_collision_hit_effect(obj, HIT_EFFECT_DEFAULT);
-    present_collision_data(COLLISION_REGION, obj);
+    present_collision_data(obj);
 
     /* Spawn sound and transition to the update phase */
     play_sound_effect(SPAWN_SFX, 0);
@@ -55807,7 +55785,7 @@ BattleOverResult check_battle_over(void);
 PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
 PanelQuery query_panel(u32 panelX, u32 panelY);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 present_collision_data(BattleObject *battle_object);
 HighlightRegionLeftovers highlight_collision_region(BattleObject *object);
 SnakearmStepResult snakearm_step(BattleObject *obj, u32 entry_r2, u32 entry_r4, u32 entry_r6);
 u32 dying_tick_despawn(BattleObject *obj, u32 carriedValue);
@@ -55861,8 +55839,8 @@ void update_kind0x16_object(BattleObject *self, u32 *spawn_carry, u32 step_param
                 clear_collision_region_object_clearCollisionRegion(self);
             }
 
-            u32 collision_flags = run_kind0x16_action(self, spawn_carry, step_param, step_extra);
-            present_collision_data(collision_flags, self);
+            run_kind0x16_action(self, spawn_carry, step_param, step_extra);
+            present_collision_data(self);
             highlight_collision_region(self);
             return;
         }

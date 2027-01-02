@@ -8997,7 +8997,7 @@ struct PanelElementSpawnRegs {
 typedef struct {
     u32 panelX;
     u32 panelY;
-    u32 r3;      /* element, or the parent's alliance/flip if the spawn succeeded */
+    u32 element_or_facing;      /* element, or the parent's alliance/flip if the spawn succeeded */
     u32 parent;
 } ThunderSpawnResult;
 
@@ -11678,7 +11678,14 @@ typedef struct {
     u32 timer_or_next_step;
     u32 cmpA;   /* SET_FLAGS_CMP operands that give the C and V flags */
     u32 cmpB;
+    bool finished;  /* the charge ended in this frame */
+    u32 left_value; /* then what the sweep effect leaves for the caller */
 } DashChargeTickResult;
+/* battle_spawnSweepPanelEffect */
+typedef struct {
+    bool swept;
+    u32 left_value; /* for the caller: what the sub-step or the effect's spawn leaves */
+} SweepPanelResult;
 
 /* ai_dashAttackStep */
 typedef struct {
@@ -16738,11 +16745,6 @@ typedef struct {
 } StartScreenStateRecord;
 
 /* ai_attackNextStep_80F8A9C */
-typedef struct {
-    u32 r1;
-    u32 r5;
-    u32 r10;
-} Sub80F8A9CResult;
 
 /* ow_releaseMapObject */
 typedef struct { u32 status, detail1, detail2, detail3; bool z, n, c, v; } call_FreeOverworldMapObject_result_ow_releaseMapObject;
@@ -20315,6 +20317,201 @@ typedef struct {
     u32 step_value;     /* the picked row, or what preparing the attack left */
     u32 object_address; /* the acting object, as preparing the attack hands it back */
 } TargetOrApproachResult;
+
+#define difficulty_attack_sounds ((const u16 *)(uintptr_t)A_aiDifficultySfxIdTable_810D3DE) /* one sound per difficulty (battle_attackRunTierHandlerWithSfx_810D378) */
+
+/* The steps of the link menus (dat33 to dat35) */
+#define chip_pack_choice_effects ((EmotionRecord *)(uintptr_t)A_battleEStructSpawnTableA_812C278) /* link_updateChoiceInput_812C884 */
+#define chip_pack_window_effects ((EmotionRecord *)(uintptr_t)A_battleEStructRecordTableB_812C280) /* link_initState10FromTwoHalfwords_812D204 */
+#define link_window_effects ((EmotionRecord *)(uintptr_t)A_byte_812DADC) /* link_storeValuePairAndShowWindow_812E910 */
+
+LinkSyncRecord *copy_link_state_to_end(void);
+
+/* Does a player's record carry the word and the mode id of our own link state? */
+static inline bool link_record_matches(const LinkSyncRecord *record, const LinkState *link) {
+    return record->unk_04 == link->Unk_1c && record->LinkModeId == link->LinkModeId;
+}
+
+/* Do both players' records? */
+static inline bool link_records_match(const LinkSyncRecord *records, const LinkState *link) {
+    return link_record_matches(&records[0], link) && link_record_matches(&records[1], link);
+}
+
+/* Put the menu's choice and value into the record that goes to the other player. */
+static inline void send_menu_position(const SubMenu *menu) {
+    LinkSyncRecord *outgoing = copy_link_state_to_end();
+    outgoing->State = menu->CursorBPrev;
+    outgoing->unk_0A = menu->ListRow;
+}
+
+/* What the two connection steps (link_checkRecordsThenSetState1C_812E718, t4_linkCheckEntriesAndTypes_812FE10) leave in
+ * registers that their callers keep. */
+typedef struct {
+    u32 status_or_records;   /* the link frame status, later the address of the records */
+    u32 link_address;        /* address of our link state */
+    u32 last_record_address; /* address of the second record */
+} LinkConnectionRest;
+
+/* battle_tryUseSelectedChip: whether the chip was used, and the selected chip's use frames */
+typedef struct {
+    u32 used;
+    u32 chip_stat;
+} ChipUseOutcome;
+/* aiAttack_startMoveToChosenPanel_80F3D44: the speed of the move for each attack variant */
+#define chosen_panel_move_speeds ((const u32 *)(uintptr_t)A_byte_80F3DB0)
+/* battle_findApproachPanelTowardEnemy, battle_pickRandomPanelNearRow_810C2B2: the panel flags that they look for */
+#define approach_panel_flags ((const u32 *)(uintptr_t)A_byte_810A290)
+#define near_row_panel_flags ((const u32 *)(uintptr_t)A_byte_810C310)
+
+/* aiAttack_spawnHitsOnPanelsAhead_80F08BA */
+typedef struct {
+    u32 lhs; /* operands of the last compare the original makes */
+    u32 rhs;
+    u32 rowOrChildFlag; /* from the last panel checked or the last hit spawned */
+    u32 lookupOrFlags;
+    u32 indexOrFlip;
+} SpawnHitsResult;
+
+/* The panel row of a search that started no attack; only the bits in panel_y_mask are valid.
+ * An empty mask keeps what the attack setup calls left behind. */
+typedef struct {
+    u32 panel_y;
+    u32 panel_y_mask;
+} SwordyStartAttackResult;
+
+/* battle_findApproachPanelTowardEnemy: a panel, or x = 0 for none */
+typedef struct {
+    u32 x;
+    u32 y;
+} ApproachPanel;
+
+/* The step tables of four attacks: code addresses */
+#define slash_attack_steps ((const u32 *)(uintptr_t)A_off_80EEC84)
+#define guard_attack_steps ((const u32 *)(uintptr_t)A_off_8109E8C)
+#define launch_attack_steps ((const u32 *)(uintptr_t)A_off_80ED388)
+#define thunder_attack_steps ((const u32 *)(uintptr_t)A_off_80EC7B8)
+
+/* What an attack step leaves for the caller */
+typedef struct {
+    u32 value;
+    u32 detail; /* a height, an address or a slot number */
+    u32 boost;  /* the last two are arguments of the last spawn */
+    u32 damage;
+} AttackStepRest;
+
+/* used_chip is 1 if the enemy used a chip, else 0.
+ * last_value is the selected chip's use frames, or the frame counter threshold
+ * when the counter has not reached it yet. */
+typedef struct {
+    u32 used_chip;
+    u32 last_value;
+} EnemyAiPrecheckResult;
+
+/* sub_810D9C4 */
+typedef struct {
+    u32 tested_flag;
+    u32 object_address;
+} PickPanelTickResult;
+
+/* ai_setClosestEnemyPanelTarget */
+typedef struct {
+    u32 success;  /* 1 if a target was set, else 0 */
+    u32 packed_y; /* the shifted y on success, else what the panel check passed back */
+} ai_target_result;
+
+/* ai_countEnemyFilteredPanels */
+typedef struct {
+    u32 count;
+    u32 columnResult;
+} EnemyPanelCountResult;
+
+/* What the function leaves for its caller besides the spawned object's fields. */
+typedef struct {
+    u32 list_head_or_slot_map; /* the element if an object appeared, else what the spawner left */
+    u32 neighbor_or_slot_mask;
+} SpawnType5Result;
+
+/* Panel flags by alliance: of ai_attackSpawnVariant, ai_pickFilteredPanelOrRandom, ai_pickPanelInFrontOfEnemies and
+ * ai_pickRandomPanelExcludingSelf */
+#define landing_panel_filters ((const u32 *)(uintptr_t)A_off_8111D70)
+#define landing_region_filters ((const u32 *)(uintptr_t)A_byte_8111D80)
+#define row_search_filters ((const u32 *)(uintptr_t)A_byte_81125F0)
+#define front_panel_filters ((const u32 *)(uintptr_t)A_byte_8115BA0)
+#define other_panel_filters ((const u32 *)(uintptr_t)A_byte_8112B60)
+
+/* dispatchStateHandler_81179AE: the palette that the detail window writes to */
+#define detail_palette_entries ((Rec_init_entry_pair_entries *)(uintptr_t)A_byte_30016A8)
+
+/* AI data block, layout as this function uses it: the script state inside it. */
+typedef struct {
+    u8 pad_00[0x80];
+    AIState State;
+} AIDataStateRecord;
+
+/* Where the sprites of spriteDispatchState stand, by their kind (byte_811A810, byte_811A813) */
+#define slot_sprite_columns ((const u8 *)(uintptr_t)A_byte_811A810)
+#define slot_sprite_rows ((const u8 *)(uintptr_t)A_byte_811A813)
+/* The background tiles of the frame of the bar in battleObject_beastSpAdvanceAndDrawTiles_8119A48 */
+#define bar_frame_tiles ((u16 *)(uintptr_t)A_hword_8119904)
+/* The text archives with the descriptions of the chips, 0x100 chips each */
+#define chip_descriptions_first ((u16 *)(uintptr_t)A_TextScriptChipDescriptions0)
+#define chip_descriptions_second ((u16 *)(uintptr_t)A_TextScriptChipDesc1)
+
+/* copyBgTilesFromTable: 08119AA0-08119ACC THUMB, bn6f asm32.s:24929
+ * Calls CopyBackgroundTiles once per row of a 10-row tile-ID table, starting at
+ * column j and stepping the table pointer by 4 bytes per row. Runs `count` calls
+ * (at least one), stopping early after 10 rows.
+ * Returns the final count and table pointer. */
+typedef struct {
+    u32 remainingCount;
+    u32 tablePtr;
+} CopyBgTilesResult;
+
+/* object_scaleGrowStep */
+typedef struct {
+    u32 value;              /* the scale read back, or what the finishing step produced */
+    u32 x_or_second;        /* second word left by the last sprite call */
+    u32 y_or_palette;       /* third word left by the last sprite call */
+    u32 transform_or_block; /* fourth word left by the last sprite call */
+    u32 nz_value;
+    bool carry, overflow;
+} ScaleStepResult;
+
+/* An object that flickers out; layout as this function uses it. */
+typedef struct {
+    u8 Flags;
+    u8 pad_01[7];
+    u8 State;
+    u8 Action;
+    u8 pad_0A[2];
+    u8 Duration; /* requested blink length in frames; 0 = none yet */
+    u8 pad_0D[5];
+    u8 Timer;
+} BlinkOutObject;
+
+/* A sprite that fills a bar while it is shown */
+typedef struct {
+    u8 pad_00[4];
+    u8 BarHidden; /* 0x04 */
+    u8 pad_05[0x0B];
+    s32 Filled; /* 0x10: in quarters of a tile */
+    s32 Tiles;  /* 0x14: how many tiles get filled */
+    u32 Ticks;  /* 0x18 */
+} BarSprite;
+
+/* The chip of a panel and the one that it shows: another view of S2008450 */
+typedef struct {
+    u8 pad_00[9];
+    u8 Action; /* 0x09 */
+    u8 pad_0A[2];
+    u8 Code;       /* 0x0C */
+    u8 ShownCode;  /* 0x0D */
+    u16 Chip;      /* 0x0E */
+    u16 ShownChip; /* 0x10 */
+    u8 pad_12[6];
+    u16 Value;      /* 0x18 */
+    u16 ShownValue; /* 0x1A */
+} PanelChipState;
 
 #endif
 

@@ -4553,14 +4553,14 @@ void zero_fill_halfwords(u32 dest, u32 size);
 CollisionWalkCompare update_collision_panels_object_updateCollisionPanels_300777C(CollisionData *object, u32 *row_out,
                                                                                   u32 *bitmap_out, u32 *filter_out);
 
-/* Store this hit's collision flags, clear the results of the last hit and put the object on the panels its
+/* Add the flags of this frame's collisions to the collected ones, clear the results of the last hit and put the object on the panels its
  * collision region covers. Time stop keeps the hit modifier, the flip mask and the collision flags.
  * The out values are what the walk over the panels leaves behind. */
-CollisionWalkCompare store_hit_and_cover_panels(u32 collision_flags, BattleObject *battle_object, u32 *row_out,
-                                                u32 *bitmap_out, u32 *filter_out) {
+CollisionWalkCompare store_hit_and_cover_panels(BattleObject *battle_object, u32 *row_out, u32 *bitmap_out,
+                                                u32 *filter_out) {
     CollisionData *collision_data = battle_object->CollisionDataPtr;
 
-    collision_data->CollisionFlagsAccumulator = collision_flags;
+    collision_data->CollisionFlagsAccumulator |= collision_data->FlagsFromCollision;
     if (battle_time_stop_flag() == 0) {
         collision_data->HitModifierFinal = 0;
         collision_data->HitFlipMask = 0;
@@ -4577,16 +4577,16 @@ CollisionWalkCompare store_hit_and_cover_panels(u32 collision_flags, BattleObjec
 }
 
 /* store_hit_and_cover_panels() for C callers. Returns the address of the collision data. */
-u32 present_collision_data(u32 collision_flags, BattleObject *battle_object) {
+u32 present_collision_data(BattleObject *battle_object) {
     u32 row, bitmap, filter;
-    store_hit_and_cover_panels(collision_flags, battle_object, &row, &bitmap, &filter);
+    store_hit_and_cover_panels(battle_object, &row, &bitmap, &filter);
     return (uintptr_t)battle_object->CollisionDataPtr;
 }
 
-/* object_presentCollisionData(r1 = collision flags, r5 = battle object) -> r0 to r3, flags */
+/* object_presentCollisionData(r5 = battle object) -> r0 to r3, flags */
 Next object_presentCollisionData(void) {
     BattleObject *battle_object = G(BattleObject, R5);
-    CollisionWalkCompare walk = store_hit_and_cover_panels(R1, battle_object, &R1, &R2, &R3);
+    CollisionWalkCompare walk = store_hit_and_cover_panels(battle_object, &R1, &R2, &R3);
     R0 = (u32)(uintptr_t)battle_object->CollisionDataPtr;
     SET_FLAGS_CMP(walk.compared, walk.limit);
     RETURN_TO_CALLER();

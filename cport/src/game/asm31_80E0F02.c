@@ -3086,7 +3086,6 @@ static inline void call_object_freeMemory_sub_80E1B0A(BattleObject *obj) {
  * then free the object's memory. The owner slot is only cleared when it still
  * points at this object. */
 void clear_extra_owner_and_free(BattleObject *object) {
-
     u32 *owner_slot = object->ExtraWords60;
 
     if (*owner_slot == object) {
@@ -4644,7 +4643,6 @@ static inline void call_object_freeMemory_object_freeClearingOwnerRef(BattleObje
  * object's ExtraVars) still points at this object, clear it so that the owner
  * does not keep a dangling reference. */
 void free_object_clearing_owner_ref(BattleObject *object) {
-
     BattleObject **owner_ref_slot = (BattleObject **)object->ExtraBytes60;
 
     /* The slot may already refer to a different object; leave it alone then. */
@@ -24631,7 +24629,6 @@ typedef struct {
 /* Store the object in the first empty slot of its Param2 record.
  * If all three slots are in use, nothing is written. */
 void store_first_free_slot_of_3(BattleObject *entry, BattleObject *object) {
-
     Param2ObjectRecord *record = (Param2ObjectRecord *)call_battle_getParam2RecordPtr(entry, object);
 
     for (u32 i = 0; i < PARAM2_RECORD_SLOT_COUNT; i++) {
@@ -56778,7 +56775,6 @@ enum {
 };
 
 WindupTickResult windup_tick(u32 name_id, u32 ai_data_value, BattleObject *battleObject, AIAttackVars *attackVars) {
-
     if (attackVars->StepInitialized == 0) {
         /* First tick: clear the attack object links and start the animation. */
         battleObject->RelatedObject1Ptr = NULL;

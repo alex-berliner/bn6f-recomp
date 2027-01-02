@@ -1233,3 +1233,5 @@ cb_8049E04	filled	2	steps 0x80 and 0x88 of filled calls, past the three entries 
 battle_RunObjectActorEndHandler_8011450	filled	1	the filled object has 4 as its related object: the original ends the animation of a record in the BIOS and leaves what it read in r2 and r3
 stateMachine_updateAndDispatch_802B734	filled	6	state 0x40 of the filled calls, past the three entries of off_802B750: the original jumps through the words behind the table
 e_linkDispatchSubStateTick_8131C04	filled	6	sub state 0xE8 of the filled calls, past the three entries of off_8131C20: the original jumps through the words behind the table
+battle_findApproachPanelTowardEnemy	filled	3	no enemy is left in these made-up states: the original reads the row from address 0x13 (docs/ORIGINAL_BUGS.md 83)
+battle_attackRunTierHandlerWithSfx_810D378	filled	1	made-up difficulty 0x6E, past the six entries of aiDifficultyAttackHandlers_810D3B8: the original jumps through whatever lies behind the table

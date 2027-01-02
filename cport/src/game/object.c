@@ -5117,7 +5117,7 @@ static bool is_next_to_object(const BattleObject *object, s32 column, s32 row) {
 /* Collect the panels outside the 3x3 block around the object whose flags include all of
  * required_flags and none of excluded_flags. Each one is stored packed in panel_list.
  * Returns how many there are. */
-static u32 collect_distant_panels(u32 required_flags, u32 excluded_flags, const BattleObject *object, u8 *panel_list) {
+u32 collect_distant_panels(u32 required_flags, u32 excluded_flags, const BattleObject *object, u8 *panel_list) {
     u32 count = 0;
 
     for (s32 row = PANEL_ROW_COUNT_battle_collectAdjacentPanelsByFlags; row >= 1; row--) {

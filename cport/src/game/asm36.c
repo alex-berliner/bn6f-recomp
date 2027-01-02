@@ -93,7 +93,7 @@ enum { LINK_PAN_STATE = 8, LINK_PAN_MODE = 2, LINK_PAN_FLAG = 0x8000 };
 
 /* Start the camera pan of a link step: store the pan value in the menu, and send the mode
  * and the value to the other player. */
-static void begin_link_pan(SubMenu *menu) {
+void begin_link_pan(SubMenu *menu) {
     menu->JumpOffset02 = LINK_PAN_STATE;
     menu->JumpOffset03 = 0;
     menu->ListRow = t4_work_area_address()->unk_0C | LINK_PAN_FLAG;
@@ -10189,7 +10189,7 @@ submenu_tick_result submenu_tick(u32 r2, u32 r4, SubMenu *r5, u32 r8, u32 r9, u3
 FolderEditStepResult folder_edit_step(u32 sound_param, u32 b_press_arg, SubMenu *folder_obj, u32 list_last_row,
                                       u32 list_wrap);
 u32 submenuFolderEditTick(SubMenu *obj, u32 caller_value_a, u32 caller_value_b);
-void battleObject_submenuLoopStep(u32 ctxA, SubMenu *obj, u32 aiArg);
+void battleObject_submenuLoopStep(u32 ctxA, SubMenu *obj);
 
 /* Byte offsets into the state handler table, as held in the submenu's state byte. */
 enum {
@@ -10220,7 +10220,7 @@ u32 folder_edit_dispatch(SubMenu *menu, u32 sound_param, u32 b_press_arg, u32 pa
     case STATE_PANEL_TICK:
         return submenuFolderEditTick(menu, b_press_arg, panel_arg);
     case STATE_LOOP:
-        battleObject_submenuLoopStep(sound_param, menu, *ai_arg);
+        battleObject_submenuLoopStep(sound_param, menu);
         break;
     default: /* past the end of the handler table: out of domain */
         break;
@@ -10540,7 +10540,7 @@ Next battleObject_submenuFolderEditTick_81338D4(void) {
 
 /* ── battleObject_submenuLoopStep_8133944 ── */
 s32 handle_submenu_toggle(SubMenu *menu, u32 sound_extra);
-bool confirm_ai_selection(u32 sound_param, SubMenu *menu, u32 dispatch_context);
+bool confirm_ai_selection(u32 sound_param, SubMenu *menu);
 CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
 void copy_background_tiles_813471C(BattleObject *object);
 void process_object_tiles(SubMenu *obj);
@@ -10570,10 +10570,10 @@ static void submenu_stepCursorFromJoypad(SubMenu *obj) {
 
 /* Per-frame update for the battle submenu. Unless the Start/B handling takes over, the A-button
  * handler runs and the cursor may move; the rendering and battle-turn steps run either way. */
-void battleObject_submenuLoopStep(u32 sound_param, SubMenu *obj, u32 dispatch_context) {
+void battleObject_submenuLoopStep(u32 sound_param, SubMenu *obj) {
     if (handle_submenu_toggle(obj, sound_param) == 0) {
         /* A was not pressed: the d-pad moves the cursor */
-        if (!confirm_ai_selection(sound_param, obj, dispatch_context)) {
+        if (!confirm_ai_selection(sound_param, obj)) {
             submenu_stepCursorFromJoypad(obj);
         }
 
@@ -10595,7 +10595,7 @@ void battleObject_submenuLoopStep(u32 sound_param, SubMenu *obj, u32 dispatch_co
 /* battleObject_submenuLoopStep_8133944(r2 = ctx, r5 = object, r8 = AI argument) */
 Next battleObject_submenuLoopStep_8133944(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    battleObject_submenuLoopStep(R2, G(SubMenu, R5), R8);
+    battleObject_submenuLoopStep(R2, G(SubMenu, R5));
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -13111,7 +13111,7 @@ static inline bool call_IsButtonPressed_battleObject_selectAIDataHandler_81347A4
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8);
+FieldLockResult field_lock_dispatch(ChipSearchEntry *entries, u32 count, u32 index, u32 mode);
 
 enum {
     ENTRY_COUNT = 30,              /* entries in the selection table */
@@ -13137,7 +13137,7 @@ static const Rec_sel_entry_battleObject_selectAIDataHandler_81347A4_table_base *
 /* A-button confirm in the AI selection menu. Remembers which table entries the menu's indices point at,
  * plays the select sound, records the chosen row, runs the field-lock dispatch, then finds the remembered
  * entries again and updates the indices. Returns whether A was pressed. */
-bool confirm_ai_selection(u32 sound_param, SubMenu *menu, u32 dispatch_context) {
+bool confirm_ai_selection(u32 sound_param, SubMenu *menu) {
     u32 cursor_entry = 0;
     u32 pending_entry = 0;
     u32 history_entry = 0;
@@ -13187,7 +13187,7 @@ bool confirm_ai_selection(u32 sound_param, SubMenu *menu, u32 dispatch_context) 
 
     u16 entry_total = side == 0 ? menu->EntryCount : menu->PieceXOrCount;
 
-    field_lock_dispatch(dispatch_base, entry_total, row, choice->state, dispatch_context);
+    field_lock_dispatch((ChipSearchEntry *)dispatch_base, entry_total, row, choice->state);
 
     /* Find the remembered entries again and point the indices at them. */
     if (menu->YesNoCursor == 0) {
@@ -13227,7 +13227,7 @@ bool confirm_ai_selection(u32 sound_param, SubMenu *menu, u32 dispatch_context) 
 /* battleObject_selectAIDataHandler_81347A4(r2, r5, r8, r9, r10, r11, r12) -> nz r8-r12 */
 Next battleObject_selectAIDataHandler_81347A4(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    bool confirmed = confirm_ai_selection(R2, G(SubMenu, R5), R8);
+    bool confirmed = confirm_ai_selection(R2, G(SubMenu, R5));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

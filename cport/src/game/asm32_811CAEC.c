@@ -435,34 +435,32 @@ Next battleObject_getUnk_0cPtr_811CC68(void) {
 
 /* ── object_dispatchByStateByte08_811CC74 ── */
 void init_variant_object_object_initVariant(S2008450 *object);
-u32 run_object_state_object_runStateHandler(S2008450 *object);
+void run_object_state_object_runStateHandler(S2008450 *object);
 u32 clear_scale_counter_and_unscalable(ObjectHeader *sprite_addr);
 
 /* Byte offsets into the handler table, as held in the object's state byte. */
 enum { STATE_INIT_VARIANT = 0, STATE_RUN_HANDLER = 4, STATE_CLEAR_SPRITE_SCALE = 8 };
 
-/* Runs the handler for the object's current state. Returns the object address the
- * caller continues with: the one the state handler runner hands back, otherwise
- * the incoming one. */
-static u32 run_object_state_handler_sub_811CC74(S2008450 *object, u32 object_address) {
+/* Runs the handler for the object's current state. */
+static void run_object_state_handler_sub_811CC74(S2008450 *object) {
     switch (object->CurState) {
     case STATE_INIT_VARIANT:
         init_variant_object_object_initVariant(object);
         break;
     case STATE_RUN_HANDLER:
-        return run_object_state_object_runStateHandler(object);
+        run_object_state_object_runStateHandler(object);
+        break;
     case STATE_CLEAR_SPRITE_SCALE:
         clear_scale_counter_and_unscalable((ObjectHeader *)object);
         break;
     default: /* past the end of the handler table: out of domain */
         break;
     }
-    return object_address;
 }
 
 Next object_dispatchByStateByte08_811CC74(void) {
     u32 caller_lr = LR;
-    R5 = run_object_state_handler_sub_811CC74(G(S2008450, R5), R5);
+    run_object_state_handler_sub_811CC74(G(S2008450, R5));
     LR = caller_lr;
     RETURN_TO_CALLER();
 }
@@ -547,80 +545,110 @@ Next object_initVariant(void) {
 }
 
 /* ── object_runStateHandler ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5;
-    bool z, n, c, v;
-} call_sprite_update_result_object_runStateHandler;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_object_runStateHandler call_sprite_update_object_runStateHandler(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_object_runStateHandler){
-        R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+BlinkResult update_blink_out_object_blinkThenSetState8_811CD60(BlinkOutObject *object, BlinkResult entry);
+SubStateLeftovers run_sub_state_handler_object_runSubStateHandler_811CD94(S2008450 *object,
+                                                                          BattleObject *object_address, u32 sound_param,
+                                                                          u32 sprite_block);
+void tick_countdown_object_countDownByte12ThenSetByte8To8_811CF94(S2008450 *obj);
+void dispatch_behavior(S2008450 *object, u32 sound_arg, u32 *shader_dest);
+void run_current_action_object_dispatchByByte9_811D0AC(u32 sound_param, S2008450 *object, u32 *sound_result,
+                                                       u32 *priority_mask);
+void run_object_state_handler_sub_811D124(Rec_run_object_state_handler_sub_811D124_object *object,
+                                          Rec_reset_object_state_obj *obj, S2008450 *sprite_addr,
+                                          Rec_tick_countdown_timer_obj_2 *obj_2);
+void dispatch_object_state_objectDispatch(Rec_dispatch_object_state_objectDispatch_object *object,
+                                          Rec_set_timer_from_table_obj *obj, ObjectHeader *object_2, S2008450 *obj_2);
+void empty_leaf_routine(void);
+SpriteUpdateResult object_countWaitTimer(S2008450 *object);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
-/* Object state handlers, indexed by the byte at object+4 (table off_811CD28). */
+/* What the object is: indices of off_811CD28 (object_blinkThenSetState8_811CD60, object_runSubStateHandler_811CD94,
+ * object_countDownByte12ThenSetByte8To8_811CF94, object_runSubStateHandler_811CD94, object_blinkThenSetState8_811CD60,
+ * object_runSubStateHandler_811CD94, object_behaviorDispatch, object_dispatchByByte9_811D0AC,
+ * object_dispatchByState_811D124, objectDispatch twice, object_emptyStateHandler_811D2C4, object_waitTimerGotoState23,
+ * objectDispatch) */
+enum {
+    OBJECT_BLINKS = 0,
+    OBJECT_SUB_STATES = 1,
+    OBJECT_COUNTS_DOWN = 2,
+    OBJECT_SUB_STATES_2 = 3,
+    OBJECT_BLINKS_2 = 4,
+    OBJECT_SUB_STATES_3 = 5,
+    OBJECT_BEHAVIOR = 6,
+    OBJECT_ACTIONS = 7,
+    OBJECT_STATES = 8,
+    OBJECT_DISPATCH = 9,
+    OBJECT_DISPATCH_2 = 10,
+    OBJECT_STILL = 11,
+    OBJECT_WAITS = 12,
+    OBJECT_DISPATCH_3 = 13
+};
 
-/* register form: the handler is reached through a code address loaded from the
- * state table, which no typed wrapper can express. Sets r0 (handler address),
- * r1 (state offset) and r5 (object) as the original does, calls the handler,
- * and returns the r5 it leaves behind. */
-static S2008450 *call_state_handler_object_runStateHandler(u32 handler_addr, u32 state_offset, u32 object) {
-    R0 = handler_addr;
-    R1 = state_offset;
-    R5 = object;
-    GUEST_CALL_ADDR(handler_addr);
-    return G(S2008450, R5);
-}
-
-/* Runs the object's current state handler. Otherwise runs sprite_update on the object and keeps its
- * flags. */
-u32 run_object_state_object_runStateHandler(S2008450 *object) {
-    u32 out;
-    u32 state = object->Param1;
-    u32 state_offset = state << 2;
-    u32 handler_addr = off_811CD28[state_offset / sizeof(*off_811CD28)];
-
-    object = call_state_handler_object_runStateHandler(handler_addr, state_offset, (u32)(uintptr_t)object);
-
-    u32 gate = object->Param4;
-    if (gate != 0) {
-        out = (u32)(uintptr_t)object;
-        return out;
+/* Run what belongs to the object's kind. */
+static void run_object_kind(S2008450 *object) {
+    u32 sound_result, shader_or_mask;
+    switch (object->Param1) {
+    case OBJECT_BLINKS:
+    case OBJECT_BLINKS_2:
+        update_blink_out_object_blinkThenSetState8_811CD60((BlinkOutObject *)object, (BlinkResult){0});
+        break;
+    case OBJECT_SUB_STATES:
+    case OBJECT_SUB_STATES_2:
+    case OBJECT_SUB_STATES_3:
+        run_sub_state_handler_object_runSubStateHandler_811CD94(object, (BattleObject *)object, 0, 0);
+        break;
+    case OBJECT_COUNTS_DOWN:
+        tick_countdown_object_countDownByte12ThenSetByte8To8_811CF94(object);
+        break;
+    case OBJECT_BEHAVIOR:
+        dispatch_behavior(object, 0, &shader_or_mask);
+        break;
+    case OBJECT_ACTIONS:
+        run_current_action_object_dispatchByByte9_811D0AC(0, object, &sound_result, &shader_or_mask);
+        break;
+    case OBJECT_STATES:
+        run_object_state_handler_sub_811D124((Rec_run_object_state_handler_sub_811D124_object *)object,
+                                             (Rec_reset_object_state_obj *)object, object,
+                                             (Rec_tick_countdown_timer_obj_2 *)object);
+        break;
+    case OBJECT_DISPATCH:
+    case OBJECT_DISPATCH_2:
+    case OBJECT_DISPATCH_3:
+        dispatch_object_state_objectDispatch((Rec_dispatch_object_state_objectDispatch_object *)object,
+                                             (Rec_set_timer_from_table_obj *)object, (ObjectHeader *)object, object);
+        break;
+    case OBJECT_STILL:
+        empty_leaf_routine();
+        break;
+    case OBJECT_WAITS:
+        object_countWaitTimer(object);
+        break;
+    default: /* no such kind in the table */
+        break;
     }
+}
 
-    call_sprite_update_result_object_runStateHandler update = call_sprite_update_object_runStateHandler(object);
-    out = update.r5;
-    return out;
+/* One frame of an object: run what belongs to its kind, and update its sprite unless the object holds it. */
+void run_object_state_object_runStateHandler(S2008450 *object) {
+    run_object_kind(object);
+    if (object->Param4 == 0) {
+        sprite_update_frame((ObjectHeader *)object);
+    }
 }
 
 Next object_runStateHandler(void) {
-    u32 res = run_object_state_object_runStateHandler(G(S2008450, R5));
-    R5 = res;
+    run_object_state_object_runStateHandler(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── object_blinkThenSetState8_811CD60 ── */
-/* An object that flickers out; layout as this function uses it. */
-typedef struct {
-    u8 Flags;
-    u8 pad_01[7];
-    u8 State;
-    u8 Action;
-    u8 pad_0A[2];
-    u8 Duration; /* requested blink length in frames; 0 = none yet */
-    u8 pad_0D[5];
-    u8 Timer;
-} BlinkOutObject;
-
 #define BLINK_VISIBLE_BIT 0x02 /* toggled in the object's flags to flicker it */
 #define BLINK_TIMER_PHASE 0x02 /* flicker only while this timer bit is clear */
 #define BLINK_DONE_STATE  8
 
 /* Flicker an object for a set number of frames, then move it to its next state.
  * `entry` is handed back unchanged, except for the value, while the blink has not started. */
-static BlinkResult update_blink_out_object_blinkThenSetState8_811CD60(BlinkOutObject *object, BlinkResult entry) {
+BlinkResult update_blink_out_object_blinkThenSetState8_811CD60(BlinkOutObject *object, BlinkResult entry) {
     BlinkResult result = entry;
 
     result.value = 0;
@@ -10093,124 +10121,74 @@ Next chip_giveFlaggedChipsAllCodes_811FFC0(void) {
 }
 
 /* ── battle_fieldLockDispatch_8120018 ── */
-/* battle_fieldLockDispatch_8120018 (bn6f 0x08120018)
- *
- * Sweeps count rows (last row down to 0, at least once) over a table of
- * 32-byte rows, touching one 32-bit entry per row at base + 32*row + index*4.
- * mode == 0: entries with an empty low halfword are marked 0x7FFFFFFF, the
- *            dispatch target is called, then the markers are cleared.
- * mode != 0: the low halfword of each entry is inverted (high half kept),
- *            the dispatch target is called, then the sweep is inverted again.
- */
+void sort_entries_ascending(ChipSearchEntry *entries, s32 count, u32 key_index);
+void sort_entries_descending(ChipSearchEntry *entries, s32 count, u32 key_index);
 
-#define LOCK_ROW_STRIDE   0x20u
-#define LOCK_SENTINEL_MAX 0x7FFFFFFFu
+enum {
+    SORT_BY_VALUE = 0,         /* smallest value first */
+    SORT_BY_VALUE_REVERSED = 4 /* largest value first */
+};
 
-typedef struct {
-    u32 row; /* row counter after the sweep (r7) */
-    u32 r6;  /* 32 * last row visited */
-    u32 r4;  /* high half of the last entry (invert sweep only) */
-} LockSweep;
+#define ENTRY_NUMBER_MASK 0xFFFFu     /* the low half of a sort word; the value is above it */
+#define NO_NUMBER_MARK    0x7FFFFFFFu /* sorts after every real word */
 
-/* Pre-call pass for mode 0: an entry whose low halfword is empty becomes the marker. */
-static LockSweep lock_sweep_mark_empty(u32 base, u32 count, u32 off) {
-    LockSweep sweep = {0};
-    u32 row = count - 1;
-    do {
-        u32 *addr = G(u32, base + LOCK_ROW_STRIDE * row + off);
-        if ((*addr & 0xFFFFu) == 0) {
-            *addr = LOCK_SENTINEL_MAX;
+/* One word of an entry: the (value << 16) | number that the list is sorted by. */
+static u32 *sort_word(ChipSearchEntry *entry, u32 key_index) {
+    return &entry->by_number + key_index;
+}
+
+/* Sort by value, smallest first; words without a number go to the end. */
+static void sort_smallest_first(ChipSearchEntry *entries, u32 count, u32 key_index) {
+    for (u32 i = 0; i < count; i++) {
+        u32 *word = sort_word(&entries[i], key_index);
+        if ((*word & ENTRY_NUMBER_MASK) == 0) {
+            *word = NO_NUMBER_MARK;
         }
-        sweep.r6 = LOCK_ROW_STRIDE * row;
-    } while ((s32)row-- > 0);
-    sweep.row = row;
-    return sweep;
-}
-
-/* Invert the low halfword of every entry and keep the high halfword.
- * Used before and after the call when mode != 0. */
-static LockSweep lock_sweep_invert_low(u32 base, u32 count, u32 off) {
-    LockSweep sweep = {0};
-    u32 row = count - 1;
-    do {
-        u32 *addr = G(u32, base + LOCK_ROW_STRIDE * row + off);
-        u32 entry = *addr;
-        u32 high = entry & 0xFFFF0000u;
-        *addr = high | (~entry & 0xFFFFu);
-        sweep.r4 = high;
-        sweep.r6 = LOCK_ROW_STRIDE * row;
-    } while ((s32)row-- > 0);
-    sweep.row = row;
-    return sweep;
-}
-
-/* Post-call pass for mode 0: markers become 0.
- * FIXED BUG (docs/ORIGINAL_BUGS.md, 6): every row is looked at. The original loses the base address at the first row
- * without a marker (its bne skips restoring r0) and reads the other rows at wild addresses. */
-static LockSweep lock_sweep_clear_marks(u32 base, u32 count, u32 off) {
-    LockSweep sweep = {0};
-    u32 row = count - 1;
-    do {
-        u32 *addr = G(u32, base + LOCK_ROW_STRIDE * row + off);
-        if (*addr == LOCK_SENTINEL_MAX) {
-            *addr = 0;
+    }
+    sort_entries_ascending(entries, count, key_index);
+    /* FIXED BUG (docs/ORIGINAL_BUGS.md, 6): every row is looked at. The original loses the base address at the first
+     * row without a mark (its bne skips restoring r0) and reads the other rows at wild addresses. */
+    for (u32 i = 0; i < count; i++) {
+        u32 *word = sort_word(&entries[i], key_index);
+        if (*word == NO_NUMBER_MARK) {
+            *word = 0;
         }
-        sweep.r6 = LOCK_ROW_STRIDE * row;
-    } while ((s32)row-- > 0);
-    sweep.row = row;
-    return sweep;
+    }
 }
 
-/* register form: the dispatch target is entered through a code address, with
- * r6/r7 still holding the sweep's values. The caller's r4 output is whatever the
- * target leaves in r4, which C cannot read any other way, so it is handed back. */
-static u32 call_dispatch_target(u32 target, u32 a0, u32 a1, u32 a2, u32 a3, u32 r6_in, u32 r7_in) {
-    R0 = a0;
-    R1 = a1;
-    R2 = a2;
-    R3 = a3;
-    R6 = r6_in;
-    R7 = r7_in;
-    R4 = target;
-    GUEST_CALL_ADDR(target);
-    return R4;
+static void invert_numbers(ChipSearchEntry *entries, u32 count, u32 key_index) {
+    for (u32 i = 0; i < count; i++) {
+        *sort_word(&entries[i], key_index) ^= ENTRY_NUMBER_MASK;
+    }
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8) {
-    /* the guest calls below take these registers from here */
-    R8 = entry_r8;
-    FieldLockResult result;
-    u32 off = index << 2;
-    LockSweep before;
-    LockSweep after;
-    u32 target;
-    u32 r4_after_call;
+/* Sort by value, largest first. The numbers are inverted meanwhile, so entries of one value keep their rising order. */
+static void sort_largest_first(ChipSearchEntry *entries, u32 count, u32 key_index) {
+    invert_numbers(entries, count, key_index);
+    sort_entries_descending(entries, count, key_index);
+    invert_numbers(entries, count, key_index);
+}
 
-    if (mode == 0) {
-        before = lock_sweep_mark_empty(base, count, off);
-    } else {
-        before = lock_sweep_invert_low(base, count, off);
+/* Sort a chip list by the word at key_index. The result holds what the original's row loops leave. */
+FieldLockResult field_lock_dispatch(ChipSearchEntry *entries, u32 count, u32 key_index, u32 order) {
+    FieldLockResult left = {0, 0, -1};
+    switch (order) {
+    case SORT_BY_VALUE:
+        sort_smallest_first(entries, count, key_index);
+        left.sweepValue = byte_81200E0[SORT_BY_VALUE];
+        break;
+    case SORT_BY_VALUE_REVERSED:
+        sort_largest_first(entries, count, key_index);
+        left.sweepValue = *sort_word(&entries[0], key_index) & ~ENTRY_NUMBER_MASK;
+        break;
+    default: /* no such order in the table */
+        break;
     }
-
-    /* Dispatch target comes from the table indexed by mode (read after the sweep). */
-    target = LD32(A_byte_81200E0 + mode);
-    r4_after_call = call_dispatch_target(target, base, count, index, mode, before.r6, before.row);
-
-    if (mode == 0) {
-        after = lock_sweep_clear_marks(base, count, off);
-        result.sweepValue = r4_after_call; /* this sweep leaves r4 as the target did */
-    } else {
-        after = lock_sweep_invert_low(base, count, off);
-        result.sweepValue = after.r4;
-    }
-    result.sweepOffset = after.r6;
-    result.row = after.row;
-    return result;
+    return left;
 }
 
 Next battle_fieldLockDispatch_8120018(void) {
-    FieldLockResult res = field_lock_dispatch(R0, R1, R2, R3, R8);
+    FieldLockResult res = field_lock_dispatch(G(ChipSearchEntry, R0), R1, R2, R3);
     R4 = res.sweepValue;
     R6 = res.sweepOffset;
     R7 = res.row;

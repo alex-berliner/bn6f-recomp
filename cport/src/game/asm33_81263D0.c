@@ -3996,9 +3996,9 @@ Next story_checkEventGate_81279A8(void) {
 }
 
 /* ── HandleEmailMenu81279F8 ── */
-void init_battle_scene_battle_sceneReset_8127A1C(SubMenu *state, u32 arena_param, u32 row_work_a, u32 row_work_b);
+void init_battle_scene_battle_sceneReset_8127A1C(SubMenu *state, u32 row_work_a, u32 row_work_b);
 void run_entity_update_pipeline(u32 entity, SubMenu *sub_menu, u32 entry_value6, u32 entry_value7, u32 r2, u32 r4,
-                                u32 r8, u32 *last_row, u32 *wrap_mode);
+                                u32 *last_row, u32 *wrap_mode);
 void run_closing_scene(SubMenu *work, SubMenu *work_address);
 
 /* Selectors of off_8127A10 (a byte offset; the ROM words, in order: 0x08127a1d, 0x08127acd, 0x08127c65). */
@@ -4009,18 +4009,18 @@ enum {
 };
 
 /* Run the handler of the current email menu state. The selector is a byte offset into the handler table. */
-void run_email_submenu_handler(u32 sound_param, u32 row_work_a, u32 row_work_b, u32 entry_value7, u32 arena_param) {
+void run_email_submenu_handler(u32 sound_param, u32 row_work_a, u32 row_work_b, u32 entry_value7) {
     /* what the handlers leave in these is not read after the call */
     u32 last_row = 0;
     u32 wrap_mode = 0;
     SubMenu *menu = &sSubmenu;
     switch (menu->JumpOffset01) {
     case RUN_BATTLE_SCENE_RESET:
-        init_battle_scene_battle_sceneReset_8127A1C(menu, arena_param, row_work_a, row_work_b);
+        init_battle_scene_battle_sceneReset_8127A1C(menu, row_work_a, row_work_b);
         break;
     case RUN_EMAIL_MENU_RUN_SUB_STATE_TICK:
-        run_entity_update_pipeline((uintptr_t)menu, menu, row_work_b, entry_value7, sound_param, row_work_a,
-                                   arena_param, &last_row, &wrap_mode);
+        run_entity_update_pipeline((uintptr_t)menu, menu, row_work_b, entry_value7, sound_param, row_work_a, &last_row,
+                                   &wrap_mode);
         break;
     case RUN_SCENE_UPDATE_CLOSING:
         run_closing_scene(menu, menu);
@@ -4033,7 +4033,7 @@ void run_email_submenu_handler(u32 sound_param, u32 row_work_a, u32 row_work_b, 
 /* HandleEmailMenu81279F8(no arguments) */
 Next HandleEmailMenu81279F8(void) {
     u32 saved_r5 = R5, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
-    run_email_submenu_handler(R2, R4, R6, R7, R8);
+    run_email_submenu_handler(R2, R4, R6, R7);
     R5 = saved_r5, R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
@@ -4061,7 +4061,7 @@ void reset_entity_records(void);
 void setup_battle_scene_tiles(SubMenu *submenu);
 anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
 void build_battle_objects(SubMenu *object_ptr);
-FieldLockResult field_lock_apply(SubMenu *submenu, u32 dispatch_context);
+FieldLockResult field_lock_apply(SubMenu *submenu);
 void fill_palette_fade_buffer(void);
 SubMenu *npc_run_flag_text(SubMenu *npc);
 npc_entry_regs npc_render_entry_rows_body(u32 entryR4, SubMenu *entryR5, u32 entryR6, u32 entryR7, Toolkit *toolkit);
@@ -4077,7 +4077,7 @@ u32 tick_unflagged_sub_flag_slots(SubMenu *object);
  * sets up the transition/fade state, loads a fade palette entry,
  * writes the field-lock config bytes, and rebuilds backgrounds & palettes.
  */
-void init_battle_scene_battle_sceneReset_8127A1C(SubMenu *state, u32 arena_param, u32 row_work_a, u32 row_work_b) {
+void init_battle_scene_battle_sceneReset_8127A1C(SubMenu *state, u32 row_work_a, u32 row_work_b) {
     /* 1. Clear display memory */
     zero_fill_vram_zeroFillVRAM();
     zero_fill_palette_3001960();
@@ -4136,7 +4136,7 @@ void init_battle_scene_battle_sceneReset_8127A1C(SubMenu *state, u32 arena_param
     byte_2000FE0.unk_01 = FIELD_LOCK_CONFIG_PARAM;
 
     /* 12. Rebuild display: field lock, palettes, text, entry rows, background, icons */
-    field_lock_apply(state, arena_param);
+    field_lock_apply(state);
     fill_palette_fade_buffer();
     SubMenu *npc = npc_run_flag_text(state);
     npc_render_entry_rows_body(row_work_a, npc, row_work_b, A_eToolkit, &eToolkit);
@@ -4149,7 +4149,7 @@ void init_battle_scene_battle_sceneReset_8127A1C(SubMenu *state, u32 arena_param
 
 /* battle_sceneReset_8127A1C(r5 = transition-state ptr, r10 = toolkit ptr) — full scene reset */
 Next battle_sceneReset_8127A1C(void) {
-    init_battle_scene_battle_sceneReset_8127A1C(G(SubMenu, R5), R8, R4, R6);
+    init_battle_scene_battle_sceneReset_8127A1C(G(SubMenu, R5), R4, R6);
     RETURN_TO_CALLER();
 }
 
@@ -4245,7 +4245,7 @@ call_battle_updateEStructSprites_80465F8_emailMenu_runSubStateTick_8127ACC(void)
 void set_fade_mode_if_active(SubMenu *menu);
 void submenu_handle_input_8127B18(SubMenu *state, u32 sound_param, u32 *last_row, u32 *wrap_mode);
 SubMenu *chatbox_complete_cutscene_step(SubMenu *chatbox, u32 entry_value6, u32 entry_value7);
-void submenu_frame(u32 r2, u32 r4, SubMenu *r5, u32 r6, u32 r7, u32 r8);
+void submenu_frame(u32 r2, u32 r4, SubMenu *r5, u32 r6, u32 r7);
 
 /* Selectors of off_8127AF8 (a byte offset; the ROM words, in order: 0x08127b09, 0x08127b19, 0x08127b95, 0x08127be5). */
 enum {
@@ -4256,7 +4256,7 @@ enum {
 };
 
 void run_entity_update_pipeline(u32 entity, SubMenu *sub_menu, u32 entry_value6, u32 entry_value7, u32 r2, u32 r4,
-                                u32 r8, u32 *last_row, u32 *wrap_mode) {
+                                u32 *last_row, u32 *wrap_mode) {
     /* The state byte is a byte offset into the handler table. */
     u32 state_offset = LD8(entity + 2);
 
@@ -4271,7 +4271,7 @@ void run_entity_update_pipeline(u32 entity, SubMenu *sub_menu, u32 entry_value6,
         chatbox_complete_cutscene_step(sub_menu, entry_value6, entry_value7);
         break;
     case RUN_EMAIL_MENU_SORT_MENU_INPUT_TICK_8127BE4:
-        submenu_frame(r2, r4, sub_menu, entry_value6, entry_value7, r8);
+        submenu_frame(r2, r4, sub_menu, entry_value6, entry_value7);
         break;
     default: /* out of domain: byte offset 16 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf6deb500) */
         break;
@@ -4289,7 +4289,7 @@ void run_entity_update_pipeline(u32 entity, SubMenu *sub_menu, u32 entry_value6,
 /* emailMenu_runSubStateTick_8127ACC(r2 r4 r5 r6 r7 r10 lr) -> r8 r9 r10 r11 r12 */
 Next emailMenu_runSubStateTick_8127ACC(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    run_entity_update_pipeline(R5, G(SubMenu, R5), R6, R7, R2, R4, R8, &R9, &R12);
+    run_entity_update_pipeline(R5, G(SubMenu, R5), R6, R7, R2, R4, &R9, &R12);
     R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -4475,7 +4475,7 @@ static inline bool call_IsButtonPressed_sub_8127BE4(u32 r0) {
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-FieldLockResult field_lock_apply(SubMenu *submenu, u32 dispatch_context);
+FieldLockResult field_lock_apply(SubMenu *submenu);
 npc_entry_regs npc_render_entry_rows_body(u32 entryR4, SubMenu *entryR5, u32 entryR6, u32 entryR7, Toolkit *toolkit);
 u32 redraw_submenu_region(const SubMenu *submenu, u32 last_cell_offset);
 CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
@@ -4499,8 +4499,7 @@ enum {
  * background. Otherwise the d-pad moves the cursor. Then the menu marker is
  * queued and the sort menu tiles are drawn. Returns the values the field lock
  * produced, or the ones passed in when A was not handled. */
-static FieldLockResult run_sort_menu_frame(u32 sound_param, u32 lock_param, SubMenu *submenu, u32 lock_flags, u32 row,
-                                           u32 dispatch_context) {
+static FieldLockResult run_sort_menu_frame(u32 sound_param, u32 lock_param, SubMenu *submenu, u32 lock_flags, u32 row) {
     FieldLockResult lock = {lock_param, lock_flags, row};
 
     if (!call_IsButtonPressed_sub_8127BE4(JOYPAD_START | JOYPAD_B)) {
@@ -4519,7 +4518,7 @@ static FieldLockResult run_sort_menu_frame(u32 sound_param, u32 lock_param, SubM
             /* same order again: flip the toggle */
             byte_2000FE1 = byte_2000FE1 ^ SORT_TOGGLE_BIT;
         }
-        lock = field_lock_apply(submenu, dispatch_context);
+        lock = field_lock_apply(submenu);
         npc_render_entry_rows_body(lock.sweepValue, submenu, lock.sweepOffset, lock.row, &eToolkit);
         redraw_submenu_region(submenu, 0);
     } else {
@@ -4534,13 +4533,13 @@ static FieldLockResult run_sort_menu_frame(u32 sound_param, u32 lock_param, SubM
     return lock;
 }
 
-void submenu_frame(u32 sound_param, u32 lock_param, SubMenu *submenu, u32 lock_flags, u32 row, u32 dispatch_context) {
-    run_sort_menu_frame(sound_param, lock_param, submenu, lock_flags, row, dispatch_context);
+void submenu_frame(u32 sound_param, u32 lock_param, SubMenu *submenu, u32 lock_flags, u32 row) {
+    run_sort_menu_frame(sound_param, lock_param, submenu, lock_flags, row);
 }
 
 Next emailMenu_sortMenuInputTick_8127BE4(void) {
     u32 object = R5;
-    FieldLockResult result = run_sort_menu_frame(R2, R4, G(SubMenu, object), R6, R7, R8);
+    FieldLockResult result = run_sort_menu_frame(R2, R4, G(SubMenu, object), R6, R7);
     R4 = result.sweepValue;
     R5 = object;
     R6 = result.sweepOffset;
@@ -5869,22 +5868,22 @@ Next battle_countFlaggedActions_81284B4(void) {
 }
 
 /* ── battle_fieldLockApply ── */
-FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8);
+FieldLockResult field_lock_dispatch(ChipSearchEntry *entries, u32 count, u32 index, u32 mode);
 
 /* Apply the field lock: pass the lock work area, the submenu's entry count and
  * the two bytes of lock state to the field-lock dispatcher, along with the
  * caller's context value, and hand back what the dispatcher produces. */
-FieldLockResult field_lock_apply(SubMenu *submenu, u32 dispatch_context) {
+FieldLockResult field_lock_apply(SubMenu *submenu) {
     u32 lock_index = byte_2000FE0.unk_00;
     u32 lock_mode = byte_2000FE1;
     u32 entry_count = submenu->EntryCount;
 
-    return field_lock_dispatch(A_dword_2027590, entry_count, lock_index, lock_mode, dispatch_context);
+    return field_lock_dispatch((ChipSearchEntry *)A_dword_2027590, entry_count, lock_index, lock_mode);
 }
 
 /* battle_fieldLockApply(r5 = submenu, r8 = passthrough) -> r4..r12 (set by the dispatcher) */
 Next battle_fieldLockApply(void) {
-    FieldLockResult res = field_lock_apply(G(SubMenu, R5), R8);
+    FieldLockResult res = field_lock_apply(G(SubMenu, R5));
     R4 = res.sweepValue;
     R6 = res.sweepOffset;
     R7 = res.row;

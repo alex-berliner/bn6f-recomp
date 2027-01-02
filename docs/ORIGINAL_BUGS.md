@@ -206,6 +206,13 @@ the original.
   background hangs on that. With the repair it moves down as fast as across.
 - **Show:** `grep -n -A8 '^battle_addDriftToBg3Scroll_804CE0C:' bn6f/asm/asm03_2.s`
 
+### 25. Collision flags joined and then lost: `object_presentCollisionData`
+- **Original:** joins the flags of this frame's collisions with the collected ones in r0, but stores r1, which is whatever the
+  caller left there: an address, a coordinate, a count. Outside a time stop the word is cleared again at once; in a time stop it stays.
+- **Meant:** store the joined flags, so that hits during a time stop are collected.
+- **C:** does that, and so do the references of the function test and of the routes. About 250 calls handed the leftover value on.
+- **Show:** `grep -n -A14 '^object_presentCollisionData:' bn6f/asm/asm00_2.s`
+
 ### 40. Row that a sword enemy avoids: `aiSwordy_selectTurnAction_810B49C`
 - **Original:** it calls the panel picker `aiSwordy_pickRandomFreePanel_810B65E` with the flag word of `object_getFlag` still in r0.
   The picker takes that as an object and reads its panel row (+0x13): a byte of the BIOS or of no meaning.
@@ -268,6 +275,53 @@ the original.
 - **C:** stores them only if there already is collision data.
 - **Seen:** no difference in the function test.
 - **Show:** `grep -n -A50 '^battleObject_initOnRandomPanel_80CDD64:' bn6f/asm/asm31.s`
+
+### 80. List of length zero is sorted: `battle_fieldLockDispatch_8120018`
+- **Original:** with no entries in the list, the sort loops still run once and compare and swap the 32 bytes in front of the
+  list.
+- **Meant:** there is nothing to sort.
+- **C:** sorts nothing.
+- **Seen:** not in a recorded game.
+- **Show:** `grep -n -A60 '^battle_fieldLockDispatch_8120018:' bn6f/asm/asm32.s`
+
+### 81. Entry written through a status number: `link_waitBothRecordsThenAdvancePuzzle_812F858`
+- **Original:** when the link status says that nothing is sent but the records are checked, no outgoing record is fetched. The
+  puzzle entry is then written through the status number, so it goes to an address near zero in the BIOS, which ignores it.
+- **Meant:** the entry belongs in the outgoing record.
+- **C:** writes the entry only when there is a record.
+- **Seen:** no difference in the function test.
+- **Show:** `grep -n -A50 '^link_waitBothRecordsThenAdvancePuzzle_812F858' bn6f/data/dat35.s`
+
+### 82. Comparison goes on at a jump offset: `link_updateChoiceInput_812C884`
+- **Original:** when the partner's record has the wrong marker and the menu's jump offset is not zero, the jump offset stays in
+  the record register, and the next test reads memory at the offset plus 0x10.
+- **Meant:** without a valid partner record there is nothing to compare.
+- **C:** returns.
+- **Seen:** not in a recorded game.
+- **Show:** `grep -n -A60 '^link_updateChoiceInput_812C884' bn6f/data/dat33.s`
+
+### 83. Row of no enemy: `battle_findApproachPanelTowardEnemy`
+- **Original:** when no enemy is left, the search returns zero and the row is read from address 0x13 in the BIOS.
+- **Meant:** there is no panel to approach.
+- **C:** returns no panel.
+- **Seen:** route `scn_vm_1`, game frame 3440: MegaMan has just been deleted, and a Mettaur hops one row down (the BIOS byte counts as a row
+  below its own). In the repaired original (`tools/verify/repaired_rom.py`) and in the port it stays.
+- **Show:** `grep -n -A30 '^battle_findApproachPanelTowardEnemy:' bn6f/asm/asm31.s`
+
+### 84. Random pick from an emptied list: `ai_pickPanelInFrontOfEnemies`
+- **Original:** the object's own panel is taken out of the list before the random pick. If two others stand so that the list
+  holds only that panel twice, the list is empty and the random number is divided by zero.
+- **Meant:** the object stays where it is, as it does when its own panel is the only entry.
+- **C:** stays there.
+- **Seen:** not in a recorded game.
+- **Show:** `grep -n -A90 '^ai_pickPanelInFrontOfEnemies:' bn6f/asm/asm32.s`
+
+### 85. An empty panel list is walked 2^32 times: `object_filterRebasedPanelRefs_8112426`
+- **Original:** the loop tests its counter after the first pass, so a count of 0 wraps around and the loop runs on past the list.
+- **Meant:** no panel is kept.
+- **C:** returns 0.
+- **Seen:** not in a recorded game.
+- **Show:** `grep -n -A40 '^object_filterRebasedPanelRefs_8112426:' bn6f/asm/asm32.s`
 
 ## Open
 Nothing at the moment.

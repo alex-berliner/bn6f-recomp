@@ -32,6 +32,13 @@ REPAIRS: list[tuple[int, int, list[int], list[int]]] = [
     (22, 0x081D7D04, [0x1C38, 0x4641], [0x1C30, 0x1C39]),       # refresh the panel (r6, r7) for (r7, r8)
     # battle_addDriftToBg3Scroll_804CE0C
     (24, 0x0804CE10, [0x7809, 0x784A], [0x784A, 0x7809]),       # load both bytes of the table, the one at its start last
+    # object_presentCollisionData
+    (25, 0x0801A022, [0x6561], [0x6560]),                       # str r0, the joined flags, for str r1
+    # battle_findApproachPanelTowardEnemy: the search for the enemy returns with Z set when there is none, so `beq` to the return fits once
+    # `sub r0, r0, r1` stands for the compare and for the `mov r0, #0` of the same row
+    (83, 0x0810A226,
+     [0x7CC0, 0x7CE9, 0x4288, 0xD002, 0xDB03, 0x3101, 0xE002, 0x2000, 0xE00C],
+     [0xD014, 0x7CC0, 0x7CE9, 0x1A40, 0xD010, 0xDB02, 0x3101, 0xE001, 0x46C0]),
 ]
 
 

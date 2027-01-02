@@ -12,3 +12,5 @@
 # 24: battle_addDriftToBg3Scroll_804CE0C loads the horizontal drift over its table pointer, then the vertical one from there
 0804CE0C | 0804CE10: | r2 = LD8(r1 + 1), r1 = LD8(r1);
 0804CE0C | 0804CE12: | (void)0;
+# 25: object_presentCollisionData joins the flags in r0 and stores r1, which its caller left
+0801A018 | 0801A022: | ST32(r4 + oCollisionData_CollisionFlagsAccumulator, r0);

@@ -63,7 +63,7 @@ static inline void call_removeFolderChipsFromPack(void) {
 }
 
 u32 build_chip_search_table(ChipSearchEntry *table, u32 filtered);
-FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8);
+FieldLockResult field_lock_dispatch(ChipSearchEntry *entries, u32 count, u32 index, u32 mode);
 
 enum { SEARCH_BUFFER_BYTES = 0x20, CHIP_LIST_WIDTH = 5, CHIP_LIST_HEIGHT = 4 };
 
@@ -78,7 +78,7 @@ typedef struct {
  * chip search list, record its entry count in the search record, then set the
  * list's 5x4 size. fieldLockArg is passed through to the field lock dispatch.
  * Returns the row that the dispatch ends on. */
-u32 init_battle_chip_search_list(T4BattleObject *record, u32 fieldLockArg) {
+u32 init_battle_chip_search_list(T4BattleObject *record) {
     /* Clear the scratch buffer and drop folder chips from the pack. */
     call_ZeroFillByEightWords_battle_initChipSearchList(A_word_2023FA0, SEARCH_BUFFER_BYTES);
     call_removeFolderChipsFromPack();
@@ -89,7 +89,7 @@ u32 init_battle_chip_search_list(T4BattleObject *record, u32 fieldLockArg) {
     record->NameID = entryCount;
 
     FieldLockResult lock =
-        field_lock_dispatch(A_battleChipSearchList, entryCount, CHIP_LIST_WIDTH, CHIP_LIST_HEIGHT, fieldLockArg);
+        field_lock_dispatch((ChipSearchEntry *)A_battleChipSearchList, entryCount, CHIP_LIST_WIDTH, CHIP_LIST_HEIGHT);
 
     ChipListSizeState *listSize = (ChipListSizeState *)eToolkit.S2001c04_Ptr;
     listSize->ListWidth = CHIP_LIST_WIDTH;
@@ -99,7 +99,7 @@ u32 init_battle_chip_search_list(T4BattleObject *record, u32 fieldLockArg) {
 }
 
 Next battle_initChipSearchList(void) {
-    R7 = init_battle_chip_search_list(G(T4BattleObject, R7), R8);
+    R7 = init_battle_chip_search_list(G(T4BattleObject, R7));
     RETURN_TO_CALLER();
 }
 
@@ -860,7 +860,7 @@ Rec_unk_2037780 *submenu_work_address(void);
 
 u32 submenu_toggle_nz(u32 aux, SubMenu *menu);
 
-u32 confirm_selection_entry(u32 soundParam, u32 fieldLockParam);
+u32 confirm_selection_entry(u32 soundParam);
 
 CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
 
@@ -885,14 +885,14 @@ enum {
  * else happens. Otherwise, when no selection was confirmed, the held D-pad moves
  * the cursor row of the submenu work struct. The background tiles are refreshed
  * unless the toggle returned early. */
-static void update_submenu_cursor_and_tiles(u32 toggleAux, SubMenu *menu, u32 confirmContext) {
+void update_submenu_cursor_and_tiles(u32 toggleAux, SubMenu *menu) {
     SubMenu *work = (SubMenu *)submenu_work_address();
 
     if (submenu_toggle_nz(toggleAux, menu) != 0) {
         return;
     }
 
-    u32 confirm = confirm_selection_entry(toggleAux, confirmContext);
+    u32 confirm = confirm_selection_entry(toggleAux);
 
     if (confirm == 0) {
         /* No selection confirmed: move the cursor up or down from the held D-pad. */
@@ -908,7 +908,7 @@ static void update_submenu_cursor_and_tiles(u32 toggleAux, SubMenu *menu, u32 co
  * The original pushes and pops r7, so the adapter restores it after the typed call. */
 Next submenu_updateCursorAndTiles(void) {
     u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
-    update_submenu_cursor_and_tiles(R2, G(SubMenu, R5), R8);
+    update_submenu_cursor_and_tiles(R2, G(SubMenu, R5));
     R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7;
     RETURN_TO_CALLER();
 }
@@ -998,7 +998,7 @@ static inline void call_PlaySoundEffect_battle_confirmSelectionEntry(u32 sound_i
     play_sound_effect(sound_id, sound_param);
 }
 
-FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8);
+FieldLockResult field_lock_dispatch(ChipSearchEntry *entries, u32 count, u32 index, u32 mode);
 
 void clear_selected_field_elements(void);
 /* generated wrapper: submenu_clearSelectedFieldElements calls its typed function clear_selected_field_elements directly (C values, no guest registers) */
@@ -1021,7 +1021,7 @@ typedef struct {
  * records the new selection in the toolkit's work area, and, if the chip list is not
  * down to a single entry, refreshes the field lock and clears the selected field elements.
  * Returns 1 when A was pressed, 0 otherwise. */
-u32 confirm_selection_entry(u32 soundParam, u32 fieldLockParam) {
+u32 confirm_selection_entry(u32 soundParam) {
     SubMenu *menu = (SubMenu *)call_submenu_getWork_battle_confirmSelectionEntry();
     if (call_IsButtonPressed_battle_confirmSelectionEntry(JOYPAD_A)) { /* true when A is not pressed */
         return 0;
@@ -1046,7 +1046,7 @@ u32 confirm_selection_entry(u32 soundParam, u32 fieldLockParam) {
 
     u16 chipCount = menu->PieceXOrCount;
     if (chipCount != 1) {
-        field_lock_dispatch(A_battleChipSearchList, chipCount - 1, newSelection, newFlags, fieldLockParam);
+        field_lock_dispatch((ChipSearchEntry *)A_battleChipSearchList, chipCount - 1, newSelection, newFlags);
         call_submenu_clearSelectedFieldElements();
     }
 
@@ -1057,7 +1057,7 @@ u32 confirm_selection_entry(u32 soundParam, u32 fieldLockParam) {
  * Outputs: nz from the pressed value, r4-r7 restored. */
 Next battle_confirmSelectionEntry(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    u32 confirmed = confirm_selection_entry(R2, R8);
+    u32 confirmed = confirm_selection_entry(R2);
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;
@@ -1519,7 +1519,7 @@ static inline void call_battle_spawnEStructGroupSlot3_812D54C(u32 leader) {
 u32 spawn_estructs_from_table(EmotionRecord *table_addr);
 /* generated wrapper: battle_spawnEStructsFromTablePair calls its typed function spawn_estructs_from_table directly (C values, no guest registers) */
 static inline void call_battle_spawnEStructsFromTablePair(void) {
-    spawn_estructs_from_table(G(EmotionRecord, A_battleEStructSpawnTableA_812C278));
+    spawn_estructs_from_table(chip_pack_choice_effects);
 }
 
 /* Registers the original saves with push {r4-r7,lr} and restores with pop. */
@@ -1582,13 +1582,13 @@ u32 spawn_estructs_from_table(EmotionRecord *table_addr) {
 /* Main entry (battle_spawnEStructsFromTablePair): spawns from spawn table A,
  * then returns to the caller. */
 Next battle_spawnEStructsFromTablePair(void) {
-    spawn_estructs_from_table(G(EmotionRecord, A_battleEStructSpawnTableA_812C278));
+    spawn_estructs_from_table(chip_pack_choice_effects);
     RETURN_TO_CALLER();
 }
 
 /* Second entry (loc_812D922): spawns from record table B and returns to the caller. */
 Next loc_812D922(void) {
-    R0 = spawn_estructs_from_table(G(EmotionRecord, A_battleEStructRecordTableB_812C280));
+    R0 = spawn_estructs_from_table(chip_pack_window_effects);
     RETURN_TO_CALLER();
 }
 
@@ -1781,7 +1781,7 @@ enum {
 
 /* Draw the shared submenu element only when its struct entry is unused.
  * The other arguments are the submenu work struct and the values the draw carries through. */
-static void draw_screen_element_if_unused(void) {
+void draw_screen_element_if_unused(void) {
     if (lookup_struct_entry(SCREEN_ELEMENT_STRUCT_INDEX).flagByte == 0) {
         draw_submenu_screen_element(0, 0, 0, 0);
     }

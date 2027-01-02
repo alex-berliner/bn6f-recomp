@@ -2232,12 +2232,6 @@ enum {
     EMPTY_STATE_HANDLER_ADDRESS = 0x0810D169,
 };
 
-/* The object's AI data with its AI state block, layout as this function uses it. */
-typedef struct {
-    u8 pad_00[0x80];
-    AIState State;
-} AIDataStateRecord;
-
 SpawnedBattleObject spawn_type41_helper_and_wait(u32 helperZ, AIData *aiData, BattleObject *object, AIState *aiState);
 void sub_810D168_stub(void);
 
@@ -2318,14 +2312,13 @@ Next aiScript_emptyStateHandler_810D168(void) {
 }
 
 /* ── aiAttack_dispatchHitElementHandler_810D258 ── */
-
 /* the handlers of off_810D26C (typed functions, called directly) */
 u32 try_start_attack_battle_attackChooseAndReservePanel_810D280(BattleObject *object, AIAttackVars *vars);
 void update_attack_step(BattleObject *obj, Rec_update_attack_step_attack_vars *attack_vars, u32 *effectXOrCollision,
                         u32 *effectZ);
 u32 update_attack_step_timer_object_updateAttackStepTimer(BattleObject *battery_object, AIAttackVars *attack_vars,
                                                           u32 actor_type_or_mask, u32 collision_address);
-void update_difficulty_attack(AIAttackVars *attack_vars, BattleObject *battle_object);
+u32 update_difficulty_attack(AIAttackVars *attack_vars, BattleObject *battle_object, u32 spawn_z);
 AttackTimerExitOutputs tick_attack_step_timer_sub_810D466(BattleObject *battle_object, AIAttackVars *attack_vars,
                                                           AttackTimerExitOutputs outputs);
 
@@ -2360,7 +2353,7 @@ static void run_attack_hit_handler(AIAttackVars *attack_vars, BattleObject *obje
         break;
     }
     case RUN_BATTLE_ATTACK_RUN_TIER_HANDLER_WITH_SFX_810D378:
-        update_difficulty_attack(attack_vars, object);
+        *last_value = update_difficulty_attack(attack_vars, object, effectZ);
         break;
     case RUN_BATTLE_TICK_STEP_TIMER_AND_EXIT_ATTACK_810D466: {
         AttackTimerExitOutputs result =
@@ -2544,65 +2537,86 @@ Next object_updateAttackStepTimer(void) {
 }
 
 /* ── battle_attackRunTierHandlerWithSfx_810D378 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline void call_PlaySoundEffect_sub_810D378(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
+CollisionRegionResult spawn_target_region(u32 param, u32 spawn_z, BattleObject *object);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void tick_target_invulnerability(BattleObject *object, AIAttackVars *attack_vars, u32 *last_flag);
+u32 advance_charge_cycle(Rec_advance_charge_cycle_attack_vars *attack_vars, u32 region_arg, BattleObject *object);
+u32 spawn_ai_target_region(u32 region_arg, BattleObject *object);
+bool attack_step_check(const Rec_attack_step_check_attackVars *attackVars, BattleObject *battleObj, u32 *result);
+
+/* The attack of each difficulty (aiDifficultyAttackHandlers_810D3B8: 0810D3EB, 0810D415, 0810D41F, 0810D445, 0810D44F,
+ * 0810D3EB) */
+enum {
+    DIFFICULTY_ATTACK_INVULNERABLE = 0,
+    DIFFICULTY_ATTACK_REGION = 1,
+    DIFFICULTY_ATTACK_CHARGE = 2,
+    DIFFICULTY_ATTACK_AI_REGION = 3,
+    DIFFICULTY_ATTACK_HEAL = 4,
+    DIFFICULTY_ATTACK_INVULNERABLE_AGAIN = 5
+};
+
+enum {
+    REGION_ATTACK_PARAM = 0x23,
+    ATTACK_SOUND_PERIOD = 0x40, /* frames between two sounds */
+    ATTACK_END_FRAMES = 0x28,
+    ATTACK_STEP_END = 0x10
+};
+
+/* One frame of the attack that belongs to this difficulty. Returns what it leaves for the caller. */
+static u32 run_difficulty_attack(AIAttackVars *attack_vars, BattleObject *object, u32 spawn_z) {
+    u32 left_value = A_aiDifficultyAttackHandlers_810D3B8;
+    switch (attack_vars->AttackVariant) {
+    case DIFFICULTY_ATTACK_INVULNERABLE:
+    case DIFFICULTY_ATTACK_INVULNERABLE_AGAIN:
+        tick_target_invulnerability(object, attack_vars, &left_value);
+        break;
+    case DIFFICULTY_ATTACK_REGION:
+        left_value = spawn_target_region(REGION_ATTACK_PARAM, spawn_z, object).panel_x;
+        break;
+    case DIFFICULTY_ATTACK_CHARGE:
+        left_value = advance_charge_cycle((Rec_advance_charge_cycle_attack_vars *)attack_vars, spawn_z, object);
+        break;
+    case DIFFICULTY_ATTACK_AI_REGION:
+        left_value = spawn_ai_target_region(spawn_z, object);
+        break;
+    case DIFFICULTY_ATTACK_HEAL: {
+        u32 unhealed_value;
+        if (attack_step_check((Rec_attack_step_check_attackVars *)attack_vars, object, &unhealed_value)) {
+            left_value = SECOND_NAME_RANGE_LOW;
+        }
+        break;
+    }
+    default: /* no such difficulty in the table */
+        break;
+    }
+    return left_value;
 }
 
-/* register form: the handler is reached through a code address from a table, and the
- * r2 it leaves behind is an argument of the sound effect call that may follow.
- * It gets its own address in r0 and the table address in r1, as in the original. */
-static u32 run_difficulty_handler(u32 handler, u32 table) {
-    R0 = handler;
-    R1 = table;
-    GUEST_CALL_ADDR(handler);
-    return R2;
-}
+/* AI attack step: run the attack of this difficulty, play its sound every time the sound countdown ends, and when the
+ * step timer runs out reset the object's animation and go to the last step. */
+/* Returns what the last call leaves for the caller. */
+u32 update_difficulty_attack(AIAttackVars *attack_vars, BattleObject *battle_object, u32 spawn_z) {
+    u32 left_value = run_difficulty_attack(attack_vars, battle_object, spawn_z);
 
-/* AI attack step: run the handler for this difficulty tier, play the tier's sound
- * effect every time the sound countdown expires, and when the step timer runs out
- * reset the object's animation and set up the next step. */
-/* register form: the callees leave stack addresses in output registers (r3), so they
- * must run at the original's stack depth (push {lr}); and PlaySoundEffect leaves r1,
- * an output of this function, holding the sound table address loaded before the call. */
-void update_difficulty_attack(AIAttackVars *attack_vars, BattleObject *battle_object) {
-    SP -= 4;
-    ST32(SP, LR);
-
-    u32 tier = LD8((u32)(uintptr_t)attack_vars + oAIAttackVars_AttackVariant);
-    u32 handler = LD32(A_aiDifficultyAttackHandlers_810D3B8 + tier * 4);
-    u32 handler_r2 = run_difficulty_handler(handler, A_aiDifficultyAttackHandlers_810D3B8);
-
-    /* ScratchVar counts down to the next sound effect */
-    u32 sfx_countdown = LD32((u32)(uintptr_t)attack_vars + oAIAttackVars_ScratchVar) - 1;
-    ST32((u32)(uintptr_t)attack_vars + oAIAttackVars_ScratchVar, sfx_countdown);
-    if (sfx_countdown == 0) {
-        ST32((u32)(uintptr_t)attack_vars + oAIAttackVars_ScratchVar, 0x40);
-        /* the tier is read again, as the handler has run since the first read */
-        u32 sfx_tier = LD8((u32)(uintptr_t)attack_vars + oAIAttackVars_AttackVariant);
-        u32 sfx_id = LD16(A_aiDifficultySfxIdTable_810D3DE + sfx_tier * 2);
-        R1 = A_aiDifficultySfxIdTable_810D3DE;
-        call_PlaySoundEffect_sub_810D378(sfx_id, handler_r2);
+    attack_vars->ScratchVarWord--;
+    if (attack_vars->ScratchVarWord == 0) {
+        attack_vars->ScratchVarWord = ATTACK_SOUND_PERIOD;
+        play_sound_effect(difficulty_attack_sounds[attack_vars->AttackVariant], 0);
+        left_value = (uintptr_t)difficulty_attack_sounds;
     }
 
-    u32 step_timer = LD16((u32)(uintptr_t)attack_vars + oAIAttackVars_StepTimer) - 1;
-    ST16((u32)(uintptr_t)attack_vars + oAIAttackVars_StepTimer, step_timer);
-    if (step_timer == 0) {
-        ST8((u32)(uintptr_t)battle_object + oBattleObject_CurAnim, 0);
-        ST16((u32)(uintptr_t)attack_vars + oAIAttackVars_StepTimer, 0x28);
-        ST16((u32)(uintptr_t)attack_vars + oAIAttackVars_HitElement, 0x10);
+    attack_vars->StepTimer--;
+    if (attack_vars->StepTimer == 0) {
+        battle_object->CurAnim = 0;
+        attack_vars->StepTimer = ATTACK_END_FRAMES;
+        attack_vars->StepAndInitFlag = ATTACK_STEP_END;
     }
-
-    LR = LD32(SP);
-    SP += 4;
+    return left_value;
 }
 
-/* battle_attackRunTierHandlerWithSfx_810D378(r5 = battle object, r7 = AI attack vars) */
+/* battle_attackRunTierHandlerWithSfx_810D378(r3 = spawn height, r5 = battle object, r7 = AI attack vars) */
 Next battle_attackRunTierHandlerWithSfx_810D378(void) {
-    update_difficulty_attack(G(AIAttackVars, R7), G(BattleObject, R5));
+    R1 = update_difficulty_attack(G(AIAttackVars, R7), G(BattleObject, R5), R3);
     RETURN_TO_CALLER();
 }
 
@@ -2615,7 +2629,7 @@ enum { LAST_STEP_TICK = 1 };
 /* Attack step: once, give the attack's targets the longest invulnerability and raise the flag word the attack was
  * given (StepInitialized serves as the "already done" flag). On the step timer's last tick, take both back.
  * last_flag receives the flag word's new value; it is not written on the other frames. */
-static void tick_target_invulnerability(BattleObject *object, AIAttackVars *attack_vars, u32 *last_flag) {
+void tick_target_invulnerability(BattleObject *object, AIAttackVars *attack_vars, u32 *last_flag) {
     /* PanelParamFlags2 holds panel flags or an object for other attacks, and here the address of a flag word */
     u32 *flag_word = (u32 *)(uintptr_t)attack_vars->PanelParamFlags2;
 
@@ -2666,8 +2680,7 @@ enum {
  * (counter was 0) start the charge-up camera shake. Once the counter reaches the
  * end of the cycle it wraps back to 0. Then spawn the attack's target region.
  * Returns panel_x, from spawn_target_region(). */
-static u32 advance_charge_cycle(Rec_advance_charge_cycle_attack_vars *attack_vars, u32 region_arg,
-                                BattleObject *object) {
+u32 advance_charge_cycle(Rec_advance_charge_cycle_attack_vars *attack_vars, u32 region_arg, BattleObject *object) {
     u32 cycles = attack_vars->ChargeCycles + 1;
     attack_vars->ChargeCycles = cycles;
 
@@ -2701,7 +2714,7 @@ enum {
 /* Spawn a battle target region for the object, with this routine's fixed parameter.
  * The second argument of the spawn is passed on from the caller unchanged.
  * Returns panel_x, from spawn_target_region(). */
-static u32 spawn_ai_target_region(u32 region_arg, BattleObject *object) {
+u32 spawn_ai_target_region(u32 region_arg, BattleObject *object) {
     return spawn_target_region(TARGET_REGION_PARAM, region_arg, object).panel_x;
 }
 
@@ -2732,8 +2745,7 @@ enum {
  *
  * Known gap: on the heal path the original's flags come from the heal routine;
  * here they are reported as an equal compare. */
-static bool attack_step_check(const Rec_attack_step_check_attackVars *attackVars, BattleObject *battleObj,
-                              u32 *result) {
+bool attack_step_check(const Rec_attack_step_check_attackVars *attackVars, BattleObject *battleObj, u32 *result) {
     u8 element = attackVars->StepInitialized;
     if (element != 0) {
         *result = element;

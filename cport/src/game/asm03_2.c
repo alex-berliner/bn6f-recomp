@@ -9437,7 +9437,7 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battl
 }
 
 u32 build_chip_search_table(ChipSearchEntry *table, u32 filtered);
-FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8);
+FieldLockResult field_lock_dispatch(ChipSearchEntry *entries, u32 count, u32 index, u32 mode);
 void load_screen_graphics(void);
 void spawn_and_link_sprites(EmotionRecord *spawn_table, BattleObject *first_sprite);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
@@ -9466,7 +9466,7 @@ typedef struct {
 /* Set up the chip trader's chip select screen: clear graphics and work memory,
  * build the chip search table, reset the display registers and start the fade-in.
  * `state` is the controlling submenu; its first byte is the current step. */
-static void init_chip_select_screen(SubMenu *state, EmotionRecord *spawn_table, u32 handler_context) {
+static void init_chip_select_screen(SubMenu *state, EmotionRecord *spawn_table) {
     call_zeroFillVRAM_sub_804A360();
     call_ZeroFill_byte_3001960();
     call_ZeroFillGFX30025c0_sub_804A360();
@@ -9478,8 +9478,8 @@ static void init_chip_select_screen(SubMenu *state, EmotionRecord *spawn_table, 
     u32 chip_count = build_chip_search_table((ChipSearchEntry *)CHIP_SEARCH_TABLE, 1);
     state->PieceXOrCount = chip_count;
 
-    field_lock_dispatch(CHIP_SEARCH_TABLE, chip_count, CHIP_SELECT_HANDLER_INDEX, CHIP_SELECT_HANDLER_MODE,
-                        handler_context);
+    field_lock_dispatch((ChipSearchEntry *)CHIP_SEARCH_TABLE, chip_count, CHIP_SELECT_HANDLER_INDEX,
+                        CHIP_SELECT_HANDLER_MODE);
 
     ChipSelectHandlerRecord *handler = (ChipSelectHandlerRecord *)eToolkit.S2001c04_Ptr;
     handler->HandlerIndex = CHIP_SELECT_HANDLER_INDEX;
@@ -9514,7 +9514,7 @@ static void init_chip_select_screen(SubMenu *state, EmotionRecord *spawn_table, 
 /* chipTrader_initChipSelectScreen_804A360(r5 = state, r8) */
 Next chipTrader_initChipSelectScreen_804A360(void) {
     u32 state = R5;
-    init_chip_select_screen(G(SubMenu, state), G(EmotionRecord, A_byte_804A2B0), R8);
+    init_chip_select_screen(G(SubMenu, state), G(EmotionRecord, A_byte_804A2B0));
     R5 = state;
     RETURN_TO_CALLER();
 }
@@ -9815,7 +9815,7 @@ Next chatbox_startFadeOnIdle(void) {
 
 /* ── submenu_updateCursorLoop ── */
 u32 toggle_submenu_state(SubMenu *menu, u32 sound_param);
-u32 confirm_selection_on_a_press(u32 sound_param, SubMenu *menu, u32 dispatch_context);
+u32 confirm_selection_on_a_press(u32 sound_param, SubMenu *menu);
 CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
 OwBlockKeptRegs copy_overworld_tiles_8x17_to_bg(u32 r4_in, u32 r5_in);
 void queue_anim_frame(Rec_queue_anim_frame_battle_object *battle_object);
@@ -9853,13 +9853,13 @@ static void submenu_refreshAnimAndTail(SubMenu *menu, u32 menu_address, u32 call
     submenu_drawTail(menu);
 }
 
-void submenu_updateCursorStep(u32 sound_param, SubMenu *menu, u32 confirm_context, u32 menu_address, u32 caller_value_a,
-                              u32 caller_value_b, u32 caller_value_c) {
+void submenu_updateCursorStep(u32 sound_param, SubMenu *menu, u32 menu_address, u32 caller_value_a, u32 caller_value_b,
+                              u32 caller_value_c) {
     if (toggle_submenu_state(menu, sound_param) != 0) { /* submenu not accepting cursor input: draw the tail only */
         submenu_drawTail(menu);
         return;
     }
-    if (confirm_selection_on_a_press(sound_param, menu, confirm_context) == 0) { /* not blocked: apply the D-pad */
+    if (confirm_selection_on_a_press(sound_param, menu) == 0) { /* not blocked: apply the D-pad */
         submenu_moveCursorFromInput(menu);
     }
     submenu_refreshAnimAndTail(menu, menu_address, caller_value_a);
@@ -9867,7 +9867,7 @@ void submenu_updateCursorStep(u32 sound_param, SubMenu *menu, u32 confirm_contex
 
 Next submenu_updateCursorLoop(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    submenu_updateCursorStep(R2, G(SubMenu, R5), R8, R5, R4, R6, R7);
+    submenu_updateCursorStep(R2, G(SubMenu, R5), R5, R4, R6, R7);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -11298,7 +11298,7 @@ Next submenu_copyListWithTerminator_804ADE0(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_pressed_buttons(void);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8);
+FieldLockResult field_lock_dispatch(ChipSearchEntry *entries, u32 count, u32 index, u32 mode);
 
 enum {
     SELECTION_TOGGLE_BIT = 1 << 2 /* flipped in the state's value byte on each A press */
@@ -11315,7 +11315,7 @@ typedef struct {
  * toggle a bit of the state's value byte (starting from the table's value if
  * the row changed), then run the field lock dispatch.
  * Returns 0 if A was not pressed, else the value the dispatch sets its N/Z flags from. */
-u32 confirm_selection_on_a_press(u32 sound_param, SubMenu *menu, u32 dispatch_context) {
+u32 confirm_selection_on_a_press(u32 sound_param, SubMenu *menu) {
     if ((read_pressed_buttons() & JOYPAD_A) == 0) {
         return 0;
     }
@@ -11337,14 +11337,14 @@ u32 confirm_selection_on_a_press(u32 sound_param, SubMenu *menu, u32 dispatch_co
     state->Value = value;
 
     FieldLockResult dispatch =
-        field_lock_dispatch(A_unk_202A3E0, menu->PieceXOrCount, selection, value, dispatch_context);
+        field_lock_dispatch((ChipSearchEntry *)A_unk_202A3E0, menu->PieceXOrCount, selection, value);
     return dispatch.row;
 }
 
 /* submenu_toggleEntryOnAPress_804AE04(r2, r5 = object, r8) -> nz; r4-r7 are preserved */
 Next submenu_toggleEntryOnAPress_804AE04(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    u32 flags = confirm_selection_on_a_press(R2, G(SubMenu, R5), R8);
+    u32 flags = confirm_selection_on_a_press(R2, G(SubMenu, R5));
     SET_FLAGS_NZ(flags);
     R4 = saved_r4;
     R5 = saved_r5;

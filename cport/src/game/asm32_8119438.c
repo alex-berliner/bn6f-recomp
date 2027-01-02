@@ -9,228 +9,119 @@
 #include "runtime.h"
 
 /* ── chipPanel_renderChipGfxAndText_8119438 ── */
-/* Chip graphics & description rendering for the menu/selection panel.
- * Reads the chip ID from the panel object, blits the chip's tile graphic and
- * palettes into VRAM, queues DMA, fills the special-effect region, and renders
- * the text description. */
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+u32 get_chip_field_1a_or_table_lookup(u32 which_chip);
+u32 chip_scale_or_raw(u32 chip_id);
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+void clear_object_tile_sheets(S2008450 *object);
+u32 draw_number_digits(u32 value, u32 panel_base, u32 saved_context);
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines,
+                               u32 glyph_tiles, u32 palette_offset);
 
-/* ChipData struct field offsets */
-#define oChipData_AttrByte     0x06
-#define oChipData_GfxFlags     0x09
-#define oChipData_AttackPower  0x1A
-#define oChipData_CustomGfxPtr 0x24
-#define oChipData_CustomPalPtr 0x28
+/* A chip's record, the members that its panel shows */
+typedef struct {
+    u8 pad_00[6];
+    u8 Element; /* 0x06 */
+    u8 pad_07[2];
+    u8 Flags; /* 0x09 */
+    u8 pad_0A[0x10];
+    u16 AttackPower; /* 0x1A */
+    u8 pad_1C[8];
+    u32 Picture;        /* 0x24: address of the tiles */
+    u32 PicturePalette; /* 0x28: address of the colours */
+} PanelChipData;
 
-/* VRAM / palette constants */
-#define TILE_VRAM_BASE            A_vObjectTiles /* 0x6010000 */
-#define TILESET_BYTE_SIZE         0x800
-#define GFX_SRC_ROW_BYTES         0xE0
-#define GFX_VRAM_ROW_STRIDE       0x100
-#define GFX_NUM_ROWS              6
-#define PAL_SET_BYTES             0x20
-#define ATTR_PAL_BYTES            0x40
-#define CUSTOM_PAL_BYTES          0x80
-#define FX_REGION_OFFSET          0x8C0
-#define FX_REGION_SIZE            0x100
-#define FX_FILL_PATTERN           0xAAAA
-#define CHIP_FX_HIGH_POWER_THRESH 1000 /* 0x3E8 */
+enum {
+    PANEL_CHIP_FLAG_HAS_POWER = 0x02,
+    PANEL_CHIP_FLAG_UNKNOWN_POWER = 0x10, /* shown as question marks */
+    HIGHEST_PLAIN_POWER = 1000,           /* the power of a higher number is worked out */
+    UNKNOWN_POWER_DIGITS = 0xAAAA
+};
+/* The tiles of a panel in the video memory, and what goes where */
+enum {
+    PANEL_TILES_SIZE = 0x800,
+    PICTURE_ROWS = 6,
+    PICTURE_ROW_SIZE = 0xE0,
+    TILE_ROW_SIZE = 0x100,
+    TILE_SIZE = 0x20,
+    PANEL_CODE_OFFSET = 0x800,
+    PANEL_CODE_SIZE = 0x40,
+    PANEL_ELEMENT_OFFSET = 0x840,
+    PANEL_ELEMENT_SIZE = 0x80,
+    PANEL_POWER_OFFSET = 0x8C0,
+    PANEL_POWER_SIZE = 0x100,
+    PALETTE_SIZE = 0x20,
+    PALETTE_WORDS = PALETTE_SIZE / 4
+};
+enum { DESCRIPTIONS_PER_ARCHIVE = 0x100, DESCRIPTION_COLUMNS = 0x0A, DESCRIPTION_ROWS = 3 };
+/* The submenu in which the power comes from the folder's own table */
+enum { POWER_TABLE_SUBMENU = 0x18, POWER_TABLE_SUBMENU_STEP = 0x1C };
 
-/* Text rendering constants */
-#define TEXT_LINE_LEN 0x0A
-#define TEXT_MODE     3
-
-/* Submenu state check values */
-#define SUBMENU_PAGE_CHIPS 0x18
-#define SUBMENU_SUB_CHIPS  0x1C
-
-/* register form: calls getChip8021DA8 outside this file, which has no typed C interface yet */
-static u32 fetch_chip_data(u16 chip_id) {
-    R0 = chip_id;
-    GUEST_CALL(getChip8021DA8);
-    return R0;
+static u32 panel_tile_address(u32 tile) {
+    return A_vObjectTiles + tile * TILE_SIZE;
 }
 
-/* register form: calls clearObjectTileBlocks_81195E4 outside this file, which has no typed C interface yet */
-static void draw_chip_placeholder(void) {
-    R0 = 0;
-    GUEST_CALL(clearObjectTileBlocks_81195E4);
+static void load_panel_palette(u32 source, const u8 *palette_number) {
+    copy_words_CopyWords(source, (uintptr_t)&byte_3001550[*palette_number * PALETTE_WORDS], PALETTE_SIZE);
 }
 
-/* register form: calls ZeroFillByEightWords outside this file, which has no typed C interface yet */
-static void zero_fill_vram(u32 dest, u32 size) {
-    R0 = dest;
-    R1 = size;
-    GUEST_CALL(ZeroFillByEightWords);
-}
-
-/* register form: calls QueueEightWordAlignedGFXTransfer outside this file, which has no typed C interface yet */
-static void queue_tile_dma(u32 src, u32 dest, u32 size) {
-    R0 = src;
-    R1 = dest;
-    R2 = size;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-}
-
-/* register form: calls CopyWords outside this file, which has no typed C interface yet */
-static void copy_palette_data(u32 src, u32 dest, u32 size) {
-    R0 = src;
-    R1 = dest;
-    R2 = size;
-    GUEST_CALL(CopyWords);
-}
-
-/* register form: calls getChipField1AOrTableLookup outside this file, which has no typed C interface yet */
-static u32 get_chip_filler_high_power(u16 chip_id) {
-    R0 = chip_id;
-    GUEST_CALL(getChipField1AOrTableLookup);
-    return R0;
-}
-
-/* register form: calls getChipScaleOrRaw outside this file, which has no typed C interface yet */
-static u32 get_chip_filler_low_power(u16 chip_id) {
-    R0 = chip_id;
-    GUEST_CALL(getChipScaleOrRaw);
-    return R0;
-}
-
-/* register form: calls chipPanel_drawNumberDigits_8119594 outside this file, which has no typed C interface yet */
-static void fill_chip_fx_region(u32 pattern, u32 vram_dest) {
-    R0 = pattern;
-    R1 = vram_dest;
-    GUEST_CALL(chipPanel_drawNumberDigits_8119594);
-}
-
-/* register form: calls renderTextGfx_8045F8C outside this file, which has no typed C interface yet */
-static void render_chip_description(u32 script, u32 chip_num, u32 desc_ptr, u32 text_vram, u32 line_len, u32 mode,
-                                    u32 color) {
-    R0 = script;
-    R1 = chip_num;
-    R2 = desc_ptr;
-    R3 = text_vram;
-    R4 = line_len;
-    R5 = mode;
-    R6 = color;
-    R7 = 0;
-    GUEST_CALL(renderTextGfx_8045F8C);
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void render_chip_gfx_and_text_inner(S2008450 *panel) {
-    u16 chip_id = panel->ChipIndex;
-    u8 vis_set = panel->Param2;
-
-    /* No chip selected or custom graphic missing: draw placeholder and stop. */
-    if (chip_id == 0) {
-        draw_chip_placeholder();
-        return;
+/* The power that the panel shows. */
+static u32 shown_attack_power(const S2008450 *panel, const PanelChipData *chip) {
+    if (chip->AttackPower <= HIGHEST_PLAIN_POWER) {
+        return chip->AttackPower;
     }
-
-    u32 chip_data = fetch_chip_data(chip_id);
-    u32 custom_gfx_src = LD32(chip_data + oChipData_CustomGfxPtr);
-    if (custom_gfx_src == 0) {
-        draw_chip_placeholder();
-        return;
+    if (panel->CurPhase != 0 && sSubmenu.idx_00 == POWER_TABLE_SUBMENU &&
+        sSubmenu.JumpOffset01 == POWER_TABLE_SUBMENU_STEP) {
+        return get_chip_field_1a_or_table_lookup(panel->ChipIndex);
     }
-
-    /* Determine VRAM destination from the visual-set pointer table. */
-    u32 tile_entry = (u32)(uintptr_t)off_8119128[vis_set];
-    u32 vram_dest = (LD32(tile_entry) << 5) + TILE_VRAM_BASE;
-
-    /* Zero-fill the entire tileset area, then DMA the 6 rows of chip art. */
-    zero_fill_vram(vram_dest, TILESET_BYTE_SIZE);
-
-    u32 src_row = custom_gfx_src;
-    u32 dst_row = vram_dest;
-    for (u32 row = 0; row < GFX_NUM_ROWS; row++) {
-        queue_tile_dma(src_row, dst_row, GFX_SRC_ROW_BYTES);
-        src_row += GFX_SRC_ROW_BYTES;
-        dst_row += GFX_VRAM_ROW_STRIDE;
-    }
-
-    /* Copy the chip's custom palette into work-RAM then DMA it to VRAM. */
-    u8 *pal_entry = off_8119170[vis_set];
-    u32 pal_dst = A_byte_3001550 + ((u32)*pal_entry << 5);
-    copy_palette_data(LD32(chip_data + oChipData_CustomPalPtr), pal_dst, PAL_SET_BYTES);
-
-    u8 attr_idx = panel->Animation;
-    u32 attr_pal_src = A_chipPanelGfxTable_86E2E98 + attr_idx * ATTR_PAL_BYTES;
-    queue_tile_dma(attr_pal_src, vram_dest + TILESET_BYTE_SIZE, ATTR_PAL_BYTES);
-
-    /* Copy and DMA the secondary palette set (from off_8119304). */
-    u8 *pal2_entry = off_8119304[vis_set];
-    u32 pal2_dst = A_byte_3001550 + ((u32)*pal2_entry << 5);
-    copy_palette_data(A_chipPanelGfxRows_86E587C, pal2_dst, PAL_SET_BYTES);
-
-    /* Copy and DMA the attribute-indexed palette (0x80 bytes). */
-    u8 attr_byte = LD8(chip_data + oChipData_AttrByte);
-    u32 attr_pfx_src = A_dword_86E3B9C + attr_byte * CUSTOM_PAL_BYTES;
-    queue_tile_dma(attr_pfx_src, vram_dest + 0x840, CUSTOM_PAL_BYTES);
-
-    /* Copy and DMA the third palette set (from off_8119330). */
-    u8 *pal3_entry = off_8119330[vis_set];
-    u32 pal3_dst = A_byte_3001550 + ((u32)*pal3_entry << 5);
-    copy_palette_data(A_dword_86E43DC, pal3_dst, PAL_SET_BYTES);
-
-    /* Fill the special-effects region based on chip graphics flags. */
-    u8 gfx_flags = LD8(chip_data + oChipData_GfxFlags);
-    u16 attack_power = LD16(chip_data + oChipData_AttackPower);
-
-    if (gfx_flags & 0x10) {
-        /* Bit 4: fill with 0xAAAA pattern. */
-        fill_chip_fx_region(FX_FILL_PATTERN, vram_dest);
-    } else if (gfx_flags & 0x02) {
-        /* Bit 1: power-dependent fill. */
-        u32 fill_val;
-        if (attack_power <= CHIP_FX_HIGH_POWER_THRESH) {
-            fill_val = attack_power;
-        } else {
-            /* High power: consult submenu context for the fill value. */
-            u8 power_flag = panel->CurPhase;
-            if (power_flag != 0 && sSubmenu.idx_00 == SUBMENU_PAGE_CHIPS &&
-                sSubmenu.JumpOffset01 == SUBMENU_SUB_CHIPS) {
-                fill_val = get_chip_filler_high_power(chip_id);
-            } else {
-                fill_val = get_chip_filler_low_power(chip_id);
-            }
-        }
-        fill_chip_fx_region(fill_val, vram_dest);
-    } else {
-        /* Neither flag: clear the FX region. */
-        zero_fill_vram(vram_dest + FX_REGION_OFFSET, FX_REGION_SIZE);
-    }
-
-    /* Render the chip description text into the tileset VRAM. */
-    u32 text_script = A_TextScriptChipDesc1;
-    if (chip_id <= 0xFF) {
-        text_script = A_TextScriptChipDescriptions0;
-    }
-
-    u32 desc_data = dword_811919C[vis_set];
-    u32 text_entry = (u32)(uintptr_t)off_8119128[vis_set];
-    u32 text_bg = (LD32(text_entry + 8) << 5) + TILE_VRAM_BASE;
-
-    render_chip_description(text_script, chip_id & 0xFF, desc_data, text_bg, TEXT_LINE_LEN, TEXT_MODE,
-                            A_textFontGlyphTiles_86A5D60);
+    return chip_scale_or_raw(panel->ChipIndex);
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+/* Draw the panel of a chip: its picture, code, element, power and description. Without a chip, the panel is empty. */
 void render_chip_gfx_and_text(S2008450 *panel) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)panel;
-    render_chip_gfx_and_text_inner(panel);
-    R5 = kept_r5;
+    u32 chip_id = panel->ChipIndex;
+    const PanelChipData *chip = NULL;
+    if (chip_id != 0) {
+        chip = (const PanelChipData *)chip_data_ptr_getChip8021DA8(chip_id).addr;
+    }
+    if (chip == NULL || chip->Picture == 0) {
+        clear_object_tile_sheets(panel);
+        return;
+    }
+
+    u32 panel_kind = panel->Param2;
+    u32 tiles = panel_tile_address(off_8119128[panel_kind]->HeaderTile);
+    zero_fill_by_eight_words(tiles, PANEL_TILES_SIZE);
+    for (u32 row = 0; row < PICTURE_ROWS; row++) {
+        queue_eight_word_transfer(chip->Picture + row * PICTURE_ROW_SIZE, tiles + row * TILE_ROW_SIZE,
+                                  PICTURE_ROW_SIZE);
+    }
+    load_panel_palette(chip->PicturePalette, off_8119170[panel_kind]);
+
+    queue_eight_word_transfer(A_chipPanelGfxTable_86E2E98 + panel->Animation * PANEL_CODE_SIZE,
+                              tiles + PANEL_CODE_OFFSET, PANEL_CODE_SIZE);
+    load_panel_palette(A_chipPanelGfxRows_86E587C, off_8119304[panel_kind]);
+
+    queue_eight_word_transfer(A_dword_86E3B9C + chip->Element * PANEL_ELEMENT_SIZE, tiles + PANEL_ELEMENT_OFFSET,
+                              PANEL_ELEMENT_SIZE);
+    load_panel_palette(A_dword_86E43DC, off_8119330[panel_kind]);
+
+    if (chip->Flags & PANEL_CHIP_FLAG_UNKNOWN_POWER) {
+        draw_number_digits(UNKNOWN_POWER_DIGITS, tiles, 0);
+    } else if (chip->Flags & PANEL_CHIP_FLAG_HAS_POWER) {
+        draw_number_digits(shown_attack_power(panel, chip), tiles, 0);
+    } else {
+        zero_fill_by_eight_words(tiles + PANEL_POWER_OFFSET, PANEL_POWER_SIZE);
+    }
+
+    render_text_entry(chip_id < DESCRIPTIONS_PER_ARCHIVE ? chip_descriptions_first : chip_descriptions_second,
+                      chip_id % DESCRIPTIONS_PER_ARCHIVE, dword_811919C[panel_kind],
+                      panel_tile_address(off_8119128[panel_kind]->BodyTile), DESCRIPTION_COLUMNS, DESCRIPTION_ROWS,
+                      A_textFontGlyphTiles_86A5D60, 0);
 }
 
-/* chipPanel_renderChipGfxAndText_8119438(r5 = chip_panel_ptr) -> outputs r1 r2 r3 + flags from callees;
- * r4-r7 are preserved (original restores them via push/pop). */
 Next chipPanel_renderChipGfxAndText_8119438(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     render_chip_gfx_and_text(G(S2008450, R5));
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -343,30 +234,31 @@ Next clearObjectTileBlocks_81195E4(void) {
 }
 
 /* ── battle_dispatchSpriteAction_81196A0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline void call_sprite_update_battle_dispatchSpriteAction_81196A0(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-}
+void submenu_dispatchByCurAction(S2008450 *panel, bool keep_target);
+u32 npc_dispatch_state_handler(OverworldNPCObject *npc, u32 object_address);
+void null_stub_8119800(void);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
-/* register form: The action handler can change the sprite pointer in r5. */
-static S2008450 *call_sprite_action_handler(u32 handler, u32 actionOffset, u32 sprite) {
-    R0 = handler;
-    R1 = actionOffset;
-    R5 = sprite;
-    SET_FLAGS_NZ(actionOffset); /* the original's lsl: a handler below branches on this Z */
-    GUEST_CALL_ADDR(handler);
-    return G(S2008450, R5);
-}
+/* What the sprite is: indices of off_81196B8 (submenu_dispatchByCurAction_81196C4, npc_dispatchStateHandler_811979C,
+ * nullStub_8119800) */
+enum { PANEL_KIND_CHIP = 0, PANEL_KIND_NPC = 1, PANEL_KIND_STILL = 2 };
 
+/* One frame of a sprite of the chip panel: run what belongs to its kind and update the sprite. */
 void dispatch_sprite_action(S2008450 *sprite) {
-    u32 actionOffset = sprite->Param1 * 4;
-    u32 handler = off_81196B8[actionOffset / sizeof(*off_81196B8)];
-
-    /* Update the sprite selected by the action handler. */
-    sprite = call_sprite_action_handler(handler, actionOffset, (uintptr_t)sprite);
-    call_sprite_update_battle_dispatchSpriteAction_81196A0(sprite);
+    switch (sprite->Param1) {
+    case PANEL_KIND_CHIP:
+        submenu_dispatchByCurAction(sprite, true); /* the index of the kind, 0, set the zero flag */
+        break;
+    case PANEL_KIND_NPC:
+        npc_dispatch_state_handler((OverworldNPCObject *)sprite, (uintptr_t)sprite);
+        break;
+    case PANEL_KIND_STILL:
+        null_stub_8119800();
+        break;
+    default: /* no such kind in the table */
+        break;
+    }
+    sprite_update_frame((ObjectHeader *)sprite);
 }
 
 Next battle_dispatchSpriteAction_81196A0(void) {
@@ -375,117 +267,80 @@ Next battle_dispatchSpriteAction_81196A0(void) {
 }
 
 /* ── submenu_dispatchByCurAction_81196C4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setUnk0x2cFromLoader_81198E8 has no typed C interface yet */
-static inline void call_sprite_setUnk0x2cFromLoader_81198E8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_setUnk0x2cFromLoader_81198E8);
+void sync_panel_chip(S2008450 *panel, bool keep_target);
+void init_scaled_sprite(S2008450 *sprite, u32 sprite_addr);
+void clear_busy_flag_and_set_mode(S2008450 *submenu);
+void npc_stepChainSetState0x10(S2008450 *panel);
+void sprite_zoom_shrink_step(S2008450 *sprite);
+void set_sprite_unk0x2c_from_loader(S2008450 *sprite);
+
+/* The actions of a chip panel: byte offsets into off_81196DC (submenu_updatePanelChipInfoIfDirty_81196F0,
+ * sprite_setupScaledSprite_8119730, submenu_clearBusyFlagAndSetMode_811974C, npc_stepChainSetState0x10_811975C,
+ * sprite_stepZoomShrinkOut_811976C) */
+enum {
+    PANEL_ACTION_REDRAW = 0,
+    PANEL_ACTION_START_ZOOM = 4,
+    PANEL_ACTION_CLEAR_BUSY = 8,
+    PANEL_ACTION_STEP_CHAIN = 12,
+    PANEL_ACTION_ZOOM_OUT = 16
+};
+
+/* Run the action of a chip panel, then set which tiles its sprite uses. keep_target: see sync_panel_chip. */
+void submenu_dispatchByCurAction(S2008450 *panel, bool keep_target) {
+    switch (panel->CurAction) {
+    case PANEL_ACTION_REDRAW:
+        sync_panel_chip(panel, keep_target);
+        break;
+    case PANEL_ACTION_START_ZOOM:
+        init_scaled_sprite(panel, (uintptr_t)panel);
+        break;
+    case PANEL_ACTION_CLEAR_BUSY:
+        clear_busy_flag_and_set_mode(panel);
+        break;
+    case PANEL_ACTION_STEP_CHAIN:
+        npc_stepChainSetState0x10(panel);
+        break;
+    case PANEL_ACTION_ZOOM_OUT:
+        sprite_zoom_shrink_step(panel);
+        break;
+    default: /* no such entry in the table */
+        break;
+    }
+    set_sprite_unk0x2c_from_loader(panel);
 }
 
-/* Calls the handler selected by the byte at r5+9 (table at off_81196DC), then
- * runs sprite_setUnk0x2cFromLoader. The handler may change r5, so its result is
- * carried back. */
-
-/* register form: the handler is reached through a code address (mov lr, pc; bx rN),
- * and it takes r1 (action index) and r5 as inputs and leaves r5 as an output. */
-static S2008450 *call_action_handler(u32 handler, u32 action, u32 r5_in) {
-    R1 = action;
-    R5 = r5_in;
-    GUEST_CALL_ADDR(handler);
-    return G(S2008450, R5);
-}
-
-static void submenu_dispatchByCurAction(S2008450 *r5) {
-    /* Byte at r5+9 is the current submenu action; it indexes the handler table. */
-    u8 action = r5->CurAction;
-    u32 handler = off_81196DC[action / sizeof(*off_81196DC)];
-
-    r5 = call_action_handler(handler, action, (uintptr_t)r5);
-    call_sprite_setUnk0x2cFromLoader_81198E8((uintptr_t)r5);
-}
-
-/* submenu_dispatchByCurAction_81196C4: inputs nz r5 r10 lr; outputs r5 r10 r11 */
 Next submenu_dispatchByCurAction_81196C4(void) {
-    /* The handler clobbers lr, so save the return address before the calls. */
-    u32 return_addr = LR;
-    submenu_dispatchByCurAction(G(S2008450, R5));
-    LR = return_addr;
+    submenu_dispatchByCurAction(G(S2008450, R5), ZERO_FLAG());
     RETURN_TO_CALLER();
 }
 
 /* ── submenu_updatePanelChipInfoIfDirty_81196F0 ── */
-/* register form: path-dependent condition flag propagation — gate-pass inherits flags
- * from chipPanel_renderChipGfxAndText_8119438 (opaque callee result) while gate-fail sets them from local CMP;
- * a no-branch thin adapter cannot express both without overwriting callee flags. */
-static void sync_battle_state_regs(void) {
-    S2008450 *obj = G(S2008450, R5); /* r5 = battle object pointer (preserved by push/pop) */
-    u32 save_r4 = R4, save_r6 = R6;  /* r4-r7 saved/restored by push/pop originally */
+void render_chip_gfx_and_text(S2008450 *panel);
+u32 check_submenu_diff(S2008450 *context, u32 previous_submenu, bool incoming_z, u32 *out_submenu);
 
-    GUEST_CALL(battleObject_checkPwrAtkTargetSwitch_8119880); /* gate check: Z=1 means "backup stale" */
-
-    if (ZERO_FLAG()) {
-        /* Gate-fail: compare primary fields vs their backups. */
-        u16 cur_hp = (u16)LD16((u32)(uintptr_t)obj + 0x0E);
-        u8 cur_id = (u8)LD8((u32)(uintptr_t)obj + 0x0C);
-        u16 cur_pos = (u16)LD16((u32)(uintptr_t)obj + 0x18);
-        u16 bk_pos = (u16)LD16((u32)(uintptr_t)obj + 0x1A);
-
-        R3 = cur_pos;
-        R1 = bk_pos;
-
-        SET_FLAGS_CMP(cur_pos, bk_pos);
-        if (cur_pos != bk_pos) {
-            goto do_writes;
-        }
-
-        u16 bk_hp = (u16)LD16((u32)(uintptr_t)obj + 0x10);
-        SET_FLAGS_CMP(cur_hp, bk_hp);
-        if (cur_hp != bk_hp) {
-            goto do_writes;
-        }
-
-        u8 bk_id = (u8)LD8((u32)(uintptr_t)obj + 0x0D);
-        SET_FLAGS_CMP((u32)cur_id, (u32)bk_id);
-        if (cur_id == bk_id) {
-            R0 = (u32)bk_id; /* all match: r0 = backup ID, Z=1 flags kept */
-            goto restore;
-        }
-
-    do_writes:
-        ST16((u32)(uintptr_t)obj + 0x1A, cur_pos);
-        ST16((u32)(uintptr_t)obj + 0x10, cur_hp);
-        ST8((u32)(uintptr_t)obj + 0x0D, cur_id);
-        R0 = 4;
-        ST8((u32)(uintptr_t)obj + 0x09, 4); /* state = 4 signals backup was stale */
-
-    restore:
-        R4 = save_r4;
-        R5 = (u32)(uintptr_t)obj;
-        R6 = save_r6;
-        /* r7, r8, r9 never touched by this path; r10-r12 untouched */
+/* Redraw the panel when the submenu has another target; otherwise, when the panel got another chip, remember it and start
+ * the zoom that shows it. keep_target: the original skips the look at the submenu when the zero flag is set on entry. */
+void sync_panel_chip(S2008450 *panel, bool keep_target) {
+    enum { PANEL_ZOOM_ACTION = 4 };
+    PanelChipState *state = (PanelChipState *)panel;
+    u32 submenu;
+    if (check_submenu_diff(panel, 0, keep_target, &submenu) != 0) {
+        render_chip_gfx_and_text(panel);
+    } else if (state->Value == state->ShownValue && state->Chip == state->ShownChip &&
+               state->Code == state->ShownCode) {
         return;
+    } else {
+        state->Action = PANEL_ZOOM_ACTION;
     }
-
-    /* Gate-pass: call frame update, then unconditional primary→backup copy. */
-    GUEST_CALL(chipPanel_renderChipGfxAndText_8119438); /* flags now from callee */
-
-    /* ldrh/strh/ldrb/strb do not modify CPSR — callee flags survive. */
-    u16 hp = (u16)LD16((u32)(uintptr_t)obj + 0x0E);
-    ST16((u32)(uintptr_t)obj + 0x10, hp);
-    u8 id = (u8)LD8((u32)(uintptr_t)obj + 0x0C);
-    ST8((u32)(uintptr_t)obj + 0x0D, id);
-    u16 pos = (u16)LD16((u32)(uintptr_t)obj + 0x18);
-    ST16((u32)(uintptr_t)obj + 0x1A, pos);
-    R0 = pos; /* r1, r2, r3 and flags remain from chipPanel_renderChipGfxAndText_8119438 */
-
-    R4 = save_r4;
-    R5 = (u32)(uintptr_t)obj;
-    R6 = save_r6;
+    state->ShownChip = state->Chip;
+    state->ShownCode = state->Code;
+    state->ShownValue = state->Value;
 }
 
-/* submenu_updatePanelChipInfoIfDirty_81196F0(r5 = battle object) -> r0, r1, r3, flags */
 Next submenu_updatePanelChipInfoIfDirty_81196F0(void) {
-    sync_battle_state_regs();
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    sync_panel_chip(G(S2008450, R5), ZERO_FLAG());
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -502,7 +357,7 @@ enum {
 
 /* Set up a scalable sprite: record its initial scale, make it scalable,
  * apply the scale parameters, then advance the object's action. */
-static void init_scaled_sprite(S2008450 *sprite, u32 sprite_addr) {
+void init_scaled_sprite(S2008450 *sprite, u32 sprite_addr) {
     sprite->Scale = INITIAL_SPRITE_SCALE;
     sprite_make_scalable((ObjectHeader *)sprite, 0);
     apply_scale_parameters(0, SCALE_PARAM_X, SCALE_PARAM_Y, (ObjectHeader *)sprite);
@@ -524,7 +379,7 @@ enum {
     SUBMENU_MODE_AFTER_BUSY = 0x0C
 };
 
-static void clear_busy_flag_and_set_mode(S2008450 *submenu) {
+void clear_busy_flag_and_set_mode(S2008450 *submenu) {
     submenu->Flags &= ~SUBMENU_FLAG_BUSY;
     submenu->CurAction = SUBMENU_MODE_AFTER_BUSY;
 }
@@ -543,7 +398,7 @@ enum { PANEL_STATE_AFTER_RENDER = 0x10 };
 
 /* Draw the selected chip's graphics and text into the panel, set the object's
  * state byte, then advance its zoom-shrink animation. */
-static void npc_stepChainSetState0x10(S2008450 *panel) {
+void npc_stepChainSetState0x10(S2008450 *panel) {
     render_chip_gfx_and_text(panel);
     /* the state byte is accessed through the overworld NPC layout */
     (panel)->CurAction = PANEL_STATE_AFTER_RENDER;
@@ -609,7 +464,7 @@ enum { STATE_UPDATE_CHIP_PALETTE = 0 };
 
 /* Runs the handler for the NPC's current action state and returns the object
  * address the handler leaves behind. */
-static u32 npc_dispatch_state_handler(OverworldNPCObject *npc, u32 object_address) {
+u32 npc_dispatch_state_handler(OverworldNPCObject *npc, u32 object_address) {
     switch (npc->CurAction) {
     case STATE_UPDATE_CHIP_PALETTE:
         object_address = update_chip_palette((ObjectHeader *)npc);
@@ -693,7 +548,7 @@ Next submenu_updateChipPalette_81197B4(void) {
 /* ── nullStub_8119800 ── */
 /* nullStub_8119800 (0x08119800): does nothing. The original pushes LR and pops it
  * straight into PC, which is just a return to the caller with the stack balanced. */
-static void null_stub_8119800(void) {
+void null_stub_8119800(void) {
 }
 
 /* nullStub_8119800: no inputs, no outputs; returns to the caller. */
@@ -882,7 +737,7 @@ static inline SubMenu *call_get_active_submenu(void) {
 }
 
 /* Compare the target selection slots unless the caller's comparison was equal. */
-static u32 check_submenu_diff(S2008450 *context, u32 previous_submenu, bool incoming_z, u32 *out_submenu) {
+u32 check_submenu_diff(S2008450 *context, u32 previous_submenu, bool incoming_z, u32 *out_submenu) {
     u32 press_index = context->Param2;
     (void)byte_811935C[press_index];
 
@@ -962,7 +817,7 @@ enum {
 
 /* Set the sprite's unk0x2c field according to the object's animation byte:
  * a special value when the animation is unset (0xFF), otherwise 0. */
-static void set_sprite_unk0x2c_from_loader(S2008450 *sprite) {
+void set_sprite_unk0x2c_from_loader(S2008450 *sprite) {
     u32 value = (sprite->Animation == ANIMATION_UNSET) ? UNK2C_ANIMATION_UNSET : 0;
     store_script_param((ObjectHeader *)sprite, value);
 }
@@ -1044,7 +899,7 @@ Next battleObject_initBeastSpChargeFromRecord_81199A0(void) {
 
 /* ── battleObject_beastSpChargeTick ── */
 void render_text_pair(S2008450 *textBlock, SubMenu *submenu);
-s32 beast_sp_advance_and_draw(S2008450 *obj);
+void beast_sp_advance_and_draw(BarSprite *bar);
 
 enum {
     SAVED_INDEX_NONE = 0xFF, /* no index saved: the text pair needs no redraw */
@@ -1057,7 +912,7 @@ void beast_sp_charge_tick(S2008450 *battleObject, SubMenu *chargeState) {
     }
 
     chargeState->SavedIndex = SAVED_INDEX_NONE;
-    beast_sp_advance_and_draw(battleObject);
+    beast_sp_advance_and_draw((BarSprite *)battleObject);
 }
 
 Next battleObject_beastSpChargeTick(void) {
@@ -1155,119 +1010,44 @@ Next renderTextPair(void) {
 }
 
 /* ── battleObject_beastSpAdvanceAndDrawTiles_8119A48 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
+CopyBgTilesResult copy_bg_tiles_from_table(u32 column, u32 row, u32 count, u32 tileIds);
 
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline void call_PlaySoundEffect_battleObject_beastSpAdvanceAndDrawTiles_8119A48(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-}
+enum {
+    BAR_FILL_SPEED = 2,
+    BAR_TILE_SHIFT = 2, /* quarters of a tile in a tile */
+    BAR_FULL = 0x28,
+    BAR_SOUND_PERIOD = 4, /* frames between two sounds */
+    CHATBOX_FLAG_QUIET = 0x80,
+    BAR_COLUMN = 0x12,
+    BAR_FRAME_ROW = 0x0D,
+    BAR_FRAME_COLUMNS = 0x0A,
+    BAR_FRAME_ROWS = 2,
+    BAR_ROW = 0x0F
+};
 
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_battleObject_beastSpAdvanceAndDrawTiles_8119A48(u32 r0, u32 r1, u32 r2,
-                                                                                            u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-}
-
-/* register form: generated wrapper: copyBgTilesFromTable has no typed C interface yet */
-static inline void call_copyBgTilesFromTable(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(copyBgTilesFromTable);
-}
-
-/* battleObject_beastSpAdvanceAndDrawTiles_8119A48:
- * Advance the chatbox scroll counter; every 4th advance (when flag 0x80 is clear)
- * play a tick sound. Redraw the chatbox background tile block, then optionally
- * draw a cursor row from a tile table if the gate byte at [obj+4] is zero.
- *
- * Outputs r2 = scroll offset used for drawing (shifted), r3 = last callee's r3. */
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static s32 beast_sp_advance_and_draw_inner(S2008450 *obj) {
-    /* Advance the scroll position stored at obj+0x10 by 2 per call. */
-    u32 new_advance = LD32((u32)(uintptr_t)obj + 0x10) + 2;
-    ST32((u32)(uintptr_t)obj + 0x10, new_advance);
-
-    /* Maximum scroll = field at obj+0x14 shifted left 2. */
-    u32 cap = LD32((u32)(uintptr_t)obj + 0x14) << 2;
-
-    /* scroll_target: default 0x28 (out-of-range), set to actual advance while in range. */
-    u32 scroll_target = 0x28;
-
-    if ((s32)new_advance < (s32)cap) {
-        scroll_target = new_advance;
-
-        /* Increment the per-object tick counter at obj+0x18. */
-        u32 ticks = LD32((u32)(uintptr_t)obj + 0x18) + 1;
-        ST32((u32)(uintptr_t)obj + 0x18, ticks);
-
-        /* Every 4th tick: check chatbox mask flag 0x80, play sound if clear. */
-        if ((ticks & 3) == 0) {
-            bool mask = call_chatbox_mask_eFlags2009F38(0x80);
-            if (mask) {
-                call_PlaySoundEffect_battleObject_beastSpAdvanceAndDrawTiles_8119A48(SOUND_UNK_7E, scroll_target);
-            }
+/* Fill the bar a little more, with a sound every few frames, and draw it. */
+void beast_sp_advance_and_draw(BarSprite *bar) {
+    s32 filled = BAR_FULL;
+    bar->Filled += BAR_FILL_SPEED;
+    if (bar->Filled < bar->Tiles << BAR_TILE_SHIFT) {
+        filled = bar->Filled;
+        bar->Ticks++;
+        if (bar->Ticks % BAR_SOUND_PERIOD == 0 && chatbox_mask_eFlags(CHATBOX_FLAG_QUIET) == 0) {
+            play_sound_effect(SOUND_UNK_7E, filled);
         }
     }
-
-    /* Redraw the 2-row × 10-col tile block for the chatbox area.
-     * The original pushes r2/r5, overwrites r5 with 2, calls the
-     * routine, then pops to restore r2 and r5. */
-    u32 saved_r2 = R2; /* register form: original push {r2,r5} before CopyBackgroundTiles */
-    /* CopyBackgroundTiles args: j=0x12, i=0xD, block=0, tile_ids, j_size=0xA, i_size=2 */
-    call_CopyBackgroundTiles_battleObject_beastSpAdvanceAndDrawTiles_8119A48(0x12, 0xD, 0, A_hword_8119904, 0xA, 2);
-    R2 = saved_r2; /* register form: original pop {r2,r5} restores r2 */
-
-    /* r3 now holds CopyBackgroundTiles' output r3 (from wrapper). */
-
-    /* If the gate byte at obj+4 is set, the cursor row is managed elsewhere. */
-    if (LD8((u32)(uintptr_t)obj + 4) != 0) {
-        /* r2 = scroll_target (or PlaySoundEffect's modification, restored by pop). */
-        R2 = scroll_target; /* register form: original pop {r2,r5} leaves r2 = pre-push value */
-        return 0;
+    copy_background_tile_block(BAR_COLUMN, BAR_FRAME_ROW, 0, bar_frame_tiles, BAR_FRAME_COLUMNS, BAR_FRAME_ROWS);
+    if (bar->BarHidden == 0) {
+        copy_bg_tiles_from_table(BAR_COLUMN, BAR_ROW, (u32)filled >> BAR_TILE_SHIFT, A_hword_811992C);
     }
-
-    /* Draw the cursor row via tile table: pass scroll_target >> 2 as r2. */
-    u32 shifted = scroll_target >> 2;
-    call_copyBgTilesFromTable(0x12, 0xF, shifted);
-    /* Wrapper leaves R2 = copyBgTilesFromTable's r2, R3 = its r3. */
-    return 1;
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-s32 beast_sp_advance_and_draw(S2008450 *obj) {
-    u32 kept_r5 = R5;
-    s32 closed_result = beast_sp_advance_and_draw_inner(obj);
-    R5 = kept_r5;
-    return closed_result;
-}
-
-/* battleObject_beastSpAdvanceAndDrawTiles_8119A48(r5 = object ptr, r10 = bg ptr) -> r2 r3 r5 r10 */
 Next battleObject_beastSpAdvanceAndDrawTiles_8119A48(void) {
-    /* register form: wrappers clobber preserved R4-R7,R10; outer push/pop
-     * in the original restores them. Save here, restore before return. */
-    u32 s4 = R4, s5 = R5, s6 = R6, s7 = R7, s10 = R10;
-    beast_sp_advance_and_draw(G(S2008450, R5));
-    R4 = s4;
-    R5 = s5;
-    R6 = s6;
-    R7 = s7;
-    R10 = s10;
+    beast_sp_advance_and_draw(G(BarSprite, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1291,17 +1071,7 @@ enum {
     TABLE_ROW_COUNT = 10, /* most rows copied in one run */
 };
 
-/* copyBgTilesFromTable: 08119AA0-08119ACC THUMB, bn6f asm32.s:24929
- * Calls CopyBackgroundTiles once per row of a 10-row tile-ID table, starting at
- * column j and stepping the table pointer by 4 bytes per row. Runs `count` calls
- * (at least one), stopping early after 10 rows.
- * Returns the final count and table pointer. */
-typedef struct {
-    u32 remainingCount;
-    u32 tablePtr;
-} CopyBgTilesResult;
-
-static CopyBgTilesResult copy_bg_tiles_from_table(u32 column, u32 row, u32 count, u32 tileIds) {
+CopyBgTilesResult copy_bg_tiles_from_table(u32 column, u32 row, u32 count, u32 tileIds) {
     u32 remaining = count;
     u32 tablePtr = tileIds;
     u32 rowIndex = 0;
@@ -2444,7 +2214,7 @@ void setup_object_sprite_sub_8119E60(S2008450 *obj) {
     object_run_type_update_then_sprite(obj);
 }
 
-/* entity_initSpriteForState_8119E60(r5 = object) -> r2 r3 r5 r10 r11 (left by the final callee) */
+/* entity_initSpriteForState_8119E60(r5 = object) */
 Next entity_initSpriteForState_8119E60(void) {
     setup_object_sprite_sub_8119E60(G(S2008450, R5));
     RETURN_TO_CALLER();
@@ -2591,39 +2361,34 @@ Next object_clearVramTileBlocks_8119F88(void) {
 }
 
 /* ── object_runTypeUpdateThenSpriteUpdate_811A0A4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline void call_sprite_update_object_runTypeUpdateThenSpriteUpdate_811A0A4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-}
+void dispatch_state_handler_stateObj_dispatchByStateByte_811A0CC(S2008450 *obj);
+ObjectHeader *object_runUpdateDispatch(S2008450 *menu);
+void return_to_caller_only_object_noOp_811A1E8(void);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
-/* Byte at +4 of the object selects one of four update handlers in the table at off_811A0BC.
- * Entry 0 and entry 3 are the same handler. */
-#define OBJECT_TYPE_HANDLER_TABLE off_811A0BC
+/* What the object is: indices of off_811A0BC (stateObj_dispatchByStateByte_811A0CC, object_runUpdateDispatch_811A190,
+ * object_noOp_811A1E8, stateObj_dispatchByStateByte_811A0CC) */
+enum { OBJECT_KIND_STATES = 0, OBJECT_KIND_MENU = 1, OBJECT_KIND_STILL = 2, OBJECT_KIND_STATES_2 = 3 };
 
-/* register form: the handler takes the object pointer in r5 and is reached through its
- * code address (mov lr, pc; bx rN), so r5 is set here and read back afterwards. The handler
- * may change r5, and the sprite update that follows uses the value it leaves there.
- * Returns r5 as the handler left it. */
-static u32 run_type_handler(u32 handler, u32 object) {
-    R5 = object;
-    GUEST_CALL_ADDR(handler);
-    return R5;
-}
-
-/* Runs the handler for the object's type, then the shared sprite update. */
+/* One frame of an object: run what belongs to its kind and update its sprite. */
 void object_run_type_update_then_sprite(S2008450 *object) {
-    u32 type_index = object->Param1;
-    u32 handler = OBJECT_TYPE_HANDLER_TABLE[type_index];
-    u32 object_after_handler = run_type_handler(handler, (uintptr_t)object);
-
-    call_sprite_update_object_runTypeUpdateThenSpriteUpdate_811A0A4(object_after_handler);
+    switch (object->Param1) {
+    case OBJECT_KIND_STATES:
+    case OBJECT_KIND_STATES_2:
+        dispatch_state_handler_stateObj_dispatchByStateByte_811A0CC(object);
+        break;
+    case OBJECT_KIND_MENU:
+        object_runUpdateDispatch(object);
+        break;
+    case OBJECT_KIND_STILL:
+        return_to_caller_only_object_noOp_811A1E8();
+        break;
+    default: /* no such kind in the table */
+        break;
+    }
+    sprite_update_frame((ObjectHeader *)object);
 }
 
-/* object_runTypeUpdateThenSpriteUpdate_811A0A4: 0811A0A4-0811A0CC THUMB
- * inputs: r5 r10 lr; outputs: r2 r3 r5 r10 r11
- * The outputs written by sprite_update are left in place by its wrapper call. */
 Next object_runTypeUpdateThenSpriteUpdate_811A0A4(void) {
     object_run_type_update_then_sprite(G(S2008450, R5));
     RETURN_TO_CALLER();
@@ -3676,7 +3441,7 @@ Next initGuiSprite_subEntry(void) {
  * (stored pre-multiplied by 4). */
 
 u32 setup_submenu_sprite(S2008450 *entry_sprite);
-void update_object_by_state_sub_811A4DC(u32 object);
+void update_object_by_state_sub_811A4DC(S2008450 *icon);
 u32 clear_sprite_scale_and_unscalable(ObjectHeader *scale_counter_addr);
 
 enum {
@@ -3692,7 +3457,7 @@ static u32 dispatch_object_state(S2008450 *icon, ObjectHeader *icon_addr) {
     case STATE_INIT_SPRITE_battle_objDispatchStateHandler_811A414:
         return setup_submenu_sprite(icon);
     case STATE_UPDATE_SPRITE:
-        update_object_by_state_sub_811A4DC((uintptr_t)icon_addr);
+        update_object_by_state_sub_811A4DC(icon);
         break;
     case STATE_CLEAR_SPRITE_SCALE:
         clear_sprite_scale_and_unscalable(icon_addr);
@@ -3727,8 +3492,8 @@ PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_80030
                                                                                    u32 object_addr);
 u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
 void sprite_setPositionByFlags(S2008450 *sprite);
-void dispatch_submenu_input_action(u32 caller);
-void update_object_by_state_sub_811A4DC(u32 object);
+void dispatch_submenu_input_action(const S2008450 *icon);
+void update_object_by_state_sub_811A4DC(S2008450 *icon);
 
 enum {
     SLOT_ICON_OBJECT_FLAGS = 0x23,  /* object header flags of a new slot icon */
@@ -3776,11 +3541,11 @@ u32 setup_submenu_sprite(S2008450 *sprite) {
     sprite_setPositionByFlags(sprite);
 
     if (sprite->Param1 != 0) {
-        dispatch_submenu_input_action((uintptr_t)sprite);
+        dispatch_submenu_input_action(sprite);
     }
 
     sprite->CurState = SLOT_ICON_STATE_AFTER_INIT;
-    update_object_by_state_sub_811A4DC((uintptr_t)sprite);
+    update_object_by_state_sub_811A4DC(sprite);
 
     return (uintptr_t)sprite;
 }
@@ -3794,51 +3559,37 @@ Next submenuSlotIcon_initSprite_811A434(void) {
 }
 
 /* ── sub_811A4DC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline void call_sprite_update_sub_811A4DC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
+void return_to_caller_stub(void);
+u32 update_object_dispatchUpdate_811A500(Rec_sub_811A4DC_5 *object_ptr);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+
+/* What the icon is: indices of off_811A4F4 (submenu_noOp_811A4FC, object_dispatchUpdate_811A500) */
+enum { ICON_KIND_STILL = 0, ICON_KIND_UPDATED = 1 };
+
+/* One frame of a submenu icon: run what belongs to its kind and update its sprite. */
+void update_object_by_state_sub_811A4DC(S2008450 *icon) {
+    switch (icon->Param1) {
+    case ICON_KIND_STILL:
+        return_to_caller_stub();
+        break;
+    case ICON_KIND_UPDATED:
+        update_object_dispatchUpdate_811A500((Rec_sub_811A4DC_5 *)icon);
+        break;
+    default: /* no such kind in the table */
+        break;
+    }
+    sprite_update_frame((ObjectHeader *)icon);
 }
 
-/* Offset of the current-state byte in the object pointed to by r5. */
-enum { STATE_OBJECT_CUR_STATE = 4 };
-
-/* Call a state handler through its Thumb address. r0 and r1 hold the handler
- * address and table offset, as the original leaves them on entry to it. */
-static void call_state_handler_sub_811A4DC(
-    u32 handler, u32 table_offset) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = table_offset;
-    GUEST_CALL_ADDR(handler);
-}
-
-/* Run the object's handler for its current state (table off_811A4F4:
- * submenu_noOp_811A4FC, object_dispatchUpdate_811A500), then update its sprite. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void update_object_by_state_sub_811A4DC(u32 object) {
-    /* the guest calls below take these registers from here */
-    R5 = object;
-    u32 table_offset = LD8(object + STATE_OBJECT_CUR_STATE) * 4;
-    u32 handler = LD32(A_off_811A4F4 + table_offset);
-
-    call_state_handler_sub_811A4DC(handler, table_offset);
-    call_sprite_update_sub_811A4DC(object);
-}
-
-/* sub_811A4DC(r5 = object) */
 Next sub_811A4DC(void) {
-    /* every handler of the table puts r4-r7 back, as its callers rely on */
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    update_object_by_state_sub_811A4DC(R5);
-    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
+    update_object_by_state_sub_811A4DC(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── submenu_noOp_811A4FC ── */
 /* submenu_noOp_811A4FC: a bare return stub. The original pushes LR and pops it straight
  * into PC, so it does no work and returns to the caller with SP unchanged. */
-static void return_to_caller_stub(void) {
+void return_to_caller_stub(void) {
     /* Nothing to do: the saved return address is passed through unchanged. */
 }
 
@@ -3864,7 +3615,7 @@ enum {
     UPDATE_TYPE_POSITION_AND_CLAMP = 1,
 };
 
-static u32 update_object_dispatchUpdate_811A500(Rec_sub_811A4DC_5 *object_ptr) {
+u32 update_object_dispatchUpdate_811A500(Rec_sub_811A4DC_5 *object_ptr) {
     switch (object_ptr->unk_07) {
     case UPDATE_TYPE_QUEUE_OAM_ROW:
         return queue_sprite_oam_row((BattleObject *)object_ptr);
@@ -4158,66 +3909,63 @@ Next sprite_setEntityAnimation(void) {
 }
 
 /* ── submenu_dispatchInputAction_811A640 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r10, r11;
-} call_submenu_showChapterBlurbEntry_result;
-/* register form: generated wrapper: submenu_showChapterBlurbEntry has no typed C interface yet */
-static inline call_submenu_showChapterBlurbEntry_result call_submenu_showChapterBlurbEntry(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(submenu_showChapterBlurbEntry);
-    return (call_submenu_showChapterBlurbEntry_result){R10, R11};
-}
+void show_chapter_blurb_entry(u16 *blurb_script, u32 chapter_index);
+void render_blurb_by_index(u16 *script, u32 index);
+void lookup_and_call_sub_811A718(u32 entryIndex);
+void render_bank_text_811A6C4(u32 bank);
+void render_bank_text_811A6D8(u32 bank);
+void render_table_entry(u16 *script, u32 index, SubMenu *menu);
 
-/* sSubmenu.jo_01 value that shows the chapter blurb instead of using the handler table */
-#define SUBMENU_JO_CHAPTER_BLURB 0x1C
+/* The steps of the submenu: byte offsets into dword_811A66C (none, submenu_renderTextByIndex_811A68C, sub_811A6A0,
+ * submenu_renderTextByIndex_811A6B4, submenu_call811A718WithTableByte_811A6C8,
+ * submenu_call811A718WithTableByte_811A6DC three times) */
+enum {
+    ICON_TEXT_NONE = 0,
+    ICON_TEXT_BLURB = 4,
+    ICON_TEXT_LOOKUP = 8,
+    ICON_TEXT_BANK = 12,
+    ICON_TEXT_BANK_2 = 16,
+    ICON_TEXT_TABLE = 20,
+    ICON_TEXT_TABLE_2 = 24,
+    ICON_TEXT_TABLE_3 = 28
+};
 
-/* Run one handler from the dword_811A66C table. The handlers get their own address in r0,
- * the argument byte in r1 and &sSubmenu in r7. The dispatcher preserves r4-r7 around them. */
-static void call_submenu_handler_submenu_dispatchInputAction_811A640(
-    u32 handler, u32 arg) { /* register form: calls through a guest code address (noted by the tool) */
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+enum { SUBMENU_MODE_CHAPTERS = 0x1C };
 
-    R0 = handler;
-    R1 = arg;
-    R7 = A_sSubmenu;
-    GUEST_CALL_ADDR(handler);
-
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
-}
-
-/* Run the current submenu's input action. `caller` is the object in r5; its byte at +6
- * is the argument passed to the action. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void dispatch_submenu_input_action_inner(u32 caller) {
-    if (LD8(A_sSubmenu + 1) == SUBMENU_JO_CHAPTER_BLURB) { /* sSubmenu.jo_01 */
-        call_submenu_showChapterBlurbEntry(LD8(caller + 6));
+/* Draw the text that belongs to a submenu icon. */
+void dispatch_submenu_input_action(const S2008450 *icon) {
+    u32 index = icon->Param3;
+    if (sSubmenu.JumpOffset01 == SUBMENU_MODE_CHAPTERS) {
+        show_chapter_blurb_entry(eTextScript201BA20, index);
         return;
     }
-
-    u32 tableOffset = LD8(A_sSubmenu + 2); /* sSubmenu.unk_02 */
-    u32 handler = LD32(A_dword_811A66C + tableOffset);
-    if (handler != 0) { /* entry 0: no action */
-        call_submenu_handler_submenu_dispatchInputAction_811A640(handler, LD8(caller + 6));
+    switch (sSubmenu.JumpOffset02) {
+    case ICON_TEXT_NONE:
+        break;
+    case ICON_TEXT_BLURB:
+        render_blurb_by_index(eTextScript201BA20, index);
+        break;
+    case ICON_TEXT_LOOKUP:
+        lookup_and_call_sub_811A718(index);
+        break;
+    case ICON_TEXT_BANK:
+        render_bank_text_811A6C4(index);
+        break;
+    case ICON_TEXT_BANK_2:
+        render_bank_text_811A6D8(index);
+        break;
+    case ICON_TEXT_TABLE:
+    case ICON_TEXT_TABLE_2:
+    case ICON_TEXT_TABLE_3:
+        render_table_entry(eTextScript201BA20, index, &sSubmenu);
+        break;
+    default: /* no such step in the table */
+        break;
     }
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void dispatch_submenu_input_action(u32 caller) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = caller;
-    dispatch_submenu_input_action_inner(caller);
-    R5 = kept_r5;
 }
 
 Next submenu_dispatchInputAction_811A640(void) {
-    u32 saved_r4 = R4; /* the original pushes and pops r4 */
-    dispatch_submenu_input_action(R5);
-    R4 = saved_r4;
+    dispatch_submenu_input_action(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4226,7 +3974,7 @@ void render_text_bank(u16 *script, u32 entry_index, u32 bank);
 
 /* Look up the chapter blurb's text script entry by blurb index in the small ROM byte table,
  * then render that entry of the script into the text bank chosen by the same index. */
-static void render_blurb_by_index(u16 *script, u32 index) {
+void render_blurb_by_index(u16 *script, u32 index) {
     u8 blurb_id = dword_811A69C[index]; /* table of blurb IDs */
     render_text_bank(script, blurb_id, index);
 }
@@ -4251,7 +3999,7 @@ static inline void call_sub_811A718_sub_811A6A0(u32 entry_index, u32 bank) {
 
 /* Show a chapter blurb: look up the byte for `entryIndex` in the ROM table and
  * pass it, along with the index, to the chapter blurb text renderer. */
-static void lookup_and_call_sub_811A718(u32 entryIndex) {
+void lookup_and_call_sub_811A718(u32 entryIndex) {
     u32 blurbEntry = dword_811A6B0[entryIndex];
     call_sub_811A718_sub_811A6A0(blurbEntry, entryIndex);
 }
@@ -4266,7 +4014,7 @@ Next sub_811A6A0(void) {
 void render_text_bank(u16 *script, u32 entry_index, u32 bank);
 
 /* Render the chatbox text that the byte table at dword_811A6C4 gives for a bank. */
-static void render_bank_text_811A6C4(u32 bank) {
+void render_bank_text_811A6C4(u32 bank) {
     const u8 *text_of_bank = (const u8 *)(uintptr_t)A_dword_811A6C4;
     render_text_bank(eTextScript201BA20, text_of_bank[bank], bank);
 }
@@ -4283,7 +4031,7 @@ Next submenu_renderTextByIndex_811A6B4(void) {
 void render_text_bank(u16 *script, u32 entry_index, u32 bank);
 
 /* Render the chatbox text that the byte table at dword_811A6D8 gives for a bank. */
-static void render_bank_text_811A6D8(u32 bank) {
+void render_bank_text_811A6D8(u32 bank) {
     const u8 *text_of_bank = (const u8 *)(uintptr_t)A_dword_811A6D8;
     render_text_bank(eTextScript201BA20, text_of_bank[bank], bank);
 }
@@ -4318,7 +4066,7 @@ static u8 pick_table_entry(u32 index, SubMenu *menu) {
 
 /* Looks up the entry for index and renders it from the script template, with
  * index itself choosing the destination bank. */
-static void render_table_entry(u16 *script, u32 index, SubMenu *menu) {
+void render_table_entry(u16 *script, u32 index, SubMenu *menu) {
     u8 entry = pick_table_entry(index, menu);
     render_text_bank(script, entry, index);
 }
@@ -4340,7 +4088,7 @@ void render_text_bank(u16 *script, u32 entry_index, u32 bank);
  * Looks up the one-byte blurb ID for the chapter index in the table at
  * dword_811A714, then renders that blurb from the given text script, using the
  * chapter index to pick the destination bank. */
-static void show_chapter_blurb_entry(u16 *blurb_script, u32 chapter_index) {
+void show_chapter_blurb_entry(u16 *blurb_script, u32 chapter_index) {
     u32 blurb_id = dword_811A714[chapter_index];
     render_text_bank(blurb_script, blurb_id, chapter_index);
 }
@@ -4419,330 +4167,89 @@ Next sub_811A768(void) {
 }
 
 /* ── spriteDispatchState ── */
-/*
- * spriteDispatchState: Thumb dispatch stub that jumps to one of three functions in a 3-entry table at
- * off_811A7A0, selected by the state byte [r5,#8], using a tail call (pop {pc}) so the handler's return passes
- * through.
- *
- * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
- * interface is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit
- * (0811A78C-0811A7AC THUMB, bn6f asm32.s:27505). Contract: inputs nz c v r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12
- * lr; outputs nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr.
- */
-/* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is spriteDispatchState_typed) */
-static Next L_spriteDispatchState(void) {
-#define SAVE                                                                                                           \
-    do {                                                                                                               \
-        R0 = r0;                                                                                                       \
-        R1 = r1;                                                                                                       \
-        LR = lr;                                                                                                       \
-    } while (0)
-#define LOAD                                                                                                           \
-    do {                                                                                                               \
-        r0 = R0;                                                                                                       \
-        r1 = R1;                                                                                                       \
-        r5 = R5;                                                                                                       \
-        lr = LR;                                                                                                       \
-    } while (0)
-    u32 r0 = R0, r1 = R1, r5 = R5, lr = LR;
-L_0811A78C:;
-    /* 0811A78C: push {lr} */
-    {
-        u32 a = SP - 4;
-        SP = a;
-        ST32(a, lr);
-    }
-    /* 0811A78E: ldr r0, off_811A79C // =off_811A7A0 */
-    r0 = A_off_811A7A0;
-    /* 0811A790: ldrb r1, [r5,#8] */
-    r1 = LD8(r5 + 8);
-    /* 0811A792: ldr r0, [r0,r1] */
-    r0 = LD32(r0 + r1);
-    /* 0811A794: mov lr, pc */
-    lr = 0x811A798;
-    /* 0811A796: bx r0 */
-    {
-        u32 x_ = r0;
-        R0 = r0;
-        R1 = r1;
-        LR = lr;
-        GuestFn f_ = dispatch_fast(x_);
-        if (f_) {
-            CALL_DIRECT(f_);
-        } else {
-            dispatch(x_);
-        }
-        r0 = R0;
-        r1 = R1;
-        r5 = R5;
-        lr = LR;
-        if (__builtin_expect(cpu.ret != (u32)0x811A798, 0)) {
-            RET_MISMATCH(0x811A798);
-        }
-    }
-    /* 0811A798: pop {pc} */
-    {
-        u32 a = SP;
-        u32 t = LD32(a);
-        SP = a + 4;
-        RETURN(t);
+SpriteUpdateResult init_slot_sprite(S2008450 *sprite);
+SpriteUpdateResult update_sprite_by_chatbox_flag(ObjectHeader *object);
+void clear_sprite_scale_counter(S2008450 *sprite);
+
+/* The states of the sprite: byte offsets into off_811A7A0 (initGuiSpriteObject, sprite_pickStateFromEventFlag_811A818,
+ * sprite_clearScaleCounterState_811A830) */
+enum { SLOT_STATE_INIT = 0, SLOT_STATE_UPDATE = 4, SLOT_STATE_END = 8 };
+
+/* One frame of the sprite. */
+static void run_slot_sprite(S2008450 *sprite) {
+    switch (sprite->CurState) {
+    case SLOT_STATE_INIT:
+        init_slot_sprite(sprite);
+        break;
+    case SLOT_STATE_UPDATE:
+        update_sprite_by_chatbox_flag((ObjectHeader *)sprite);
+        break;
+    case SLOT_STATE_END:
+        clear_sprite_scale_counter(sprite);
+        break;
+    default: /* no such state in the table */
+        break;
     }
 }
-#undef SAVE
-#undef LOAD
 
-/*
- * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in r2,
- * r3, r4, r5, r6, r7, r8, r9, r11, r12, flag nz, flag c, flag v, the result comes from r0, and LR is kept as
- * GUEST_CALL keeps it
- */
-static u32 spriteDispatchState_typed(u32 a2, u32 a3, u32 a4, u32 gui_sprite_object, u32 a6, u32 a7, u32 a8, u32 a9,
-                                     u32 a11, u32 a12, u32 flag_nz, u32 flag_c, u32 flag_v) {
-    R2 = a2;
-    R3 = a3;
-    R4 = a4;
-    R5 = gui_sprite_object;
-    R6 = a6;
-    R7 = a7;
-    R8 = a8;
-    R9 = a9;
-    R11 = a11;
-    R12 = a12;
-    cpu.nz = flag_nz;
-    cpu.c = flag_c;
-    cpu.v = flag_v;
-    u32 return_address = LR;
-    run(L_spriteDispatchState);
-    LR = return_address;
-    return R0;
-}
-
-/*
- * spriteDispatchState(r2 = a2, r3 = a3, r4 = a4, r5 = gui_sprite_object, r6 = a6, r7 = a7, r8 = a8, r9 = a9,
- * r11 = a11, r12 = a12, flag nz = flag_nz, flag c = flag_c, flag v = flag_v) -> r0. The other results its
- * contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr) stay in the guest registers as the lifted
- * body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
- */
 Next spriteDispatchState(void) {
-    R0 = spriteDispatchState_typed(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12, cpu.nz, cpu.c, cpu.v);
-    return DONE;
+    run_slot_sprite(G(S2008450, R5));
+    RETURN_TO_CALLER();
 }
 
 /* ── initGuiSpriteObject ── */
-/*
- * initGuiSpriteObject: Initializes a GUI sprite object (resource 0x2A) with fixed anim/palette/priority and
- * places it at one of three preset positions chosen by a variant byte.
- *
- * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
- * interface is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit
- * (0811A7AC-0811A818 THUMB, bn6f asm32.s:27526). Contract: inputs r5 lr; outputs nz c v r0 r1 r2 r3 r4 r5 r6 r7
- * lr.
- */
-/* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is initGuiSpriteObject_typed) */
-static Next L_initGuiSpriteObject(void) {
-#define SAVE                                                                                                           \
-    do {                                                                                                               \
-        R0 = r0;                                                                                                       \
-        R1 = r1;                                                                                                       \
-        R2 = r2;                                                                                                       \
-        R4 = r4;                                                                                                       \
-    } while (0)
-#define LOAD                                                                                                           \
-    do {                                                                                                               \
-        r0 = R0;                                                                                                       \
-        r1 = R1;                                                                                                       \
-        r2 = R2;                                                                                                       \
-        r4 = R4;                                                                                                       \
-        r5 = R5;                                                                                                       \
-        lr = LR;                                                                                                       \
-    } while (0)
-    u32 r0 = R0, r1 = R1, r2 = R2, r4 = R4, r5 = R5, lr = LR;
-L_0811A7AC:;
-    /* 0811A7AC: push {lr} */
-    {
-        u32 a = SP - 4;
-        SP = a;
-        ST32(a, lr);
-    }
-    /* 0811A7AE: mov r4, #0x23 */
-    r4 = 0x23;
-    /* 0811A7B0: strb r4, [r5] */
-    ST8(r5, r4);
-    /* 0811A7B2: ldr r1, off_811A804 // =eGuiSprite2022AA0 */
-    r1 = A_eGuiSprite2022AA0;
-    /* 0811A7B4: mov r0, #0x2a */
-    r0 = 0x2A;
-    /* 0811A7B6: bl initGuiSprite_8002770 // (int a1, int a2) -> void */
-    {
-        R0 = r0;
-        R1 = r1;
-        R4 = r4;
-        SYNC_SNAP(R5) LR = (u32)0x811A7BA | 1u;
-        CALL_LEAF(initGuiSprite_8002770, 0x811A7BA);
-        SYNC_CHECK(0x811A7BA, R5);
-        r2 = R2;
-        lr = LR;
-        RET_ASSERT(0x811A7BA);
-    }
-    /* 0811A7BA: mov r0, #0 */
-    r0 = 0;
-    /* 0811A7BC: bl sprite_setAnimation // (u8 a1) -> void */
-    {
-        R0 = r0;
-        SYNC_SNAP(R1, R2, R4, R5) LR = (u32)0x811A7C0 | 1u;
-        CALL_LEAF(sprite_setAnimation, 0x811A7C0);
-        SYNC_CHECK(0x811A7C0, R1, R2, R4, R5);
-        lr = LR;
-        RET_ASSERT(0x811A7C0);
-    }
-    /* 0811A7C0: bl sprite_loadAnimationData // () -> void */
-    {
-        SYNC_SNAP(R4, R5) LR = (u32)0x811A7C4 | 1u;
-        CALL_LEAF(sprite_loadAnimationData, 0x811A7C4);
-        SYNC_CHECK(0x811A7C4, R4, R5);
-        r2 = R2;
-        lr = LR;
-        RET_ASSERT(0x811A7C4);
-    }
-    /* 0811A7C4: bl sprite_noShadow // () -> void */
-    {
-        SYNC_SNAP(R2, R4, R5) LR = (u32)0x811A7C8 | 1u;
-        CALL_LEAF(sprite_noShadow, 0x811A7C8);
-        SYNC_CHECK(0x811A7C8, R2, R4, R5);
-        r1 = R1;
-        lr = LR;
-        RET_ASSERT(0x811A7C8);
-    }
-    /* 0811A7C8: mov r0, #0 */
-    r0 = 0;
-    /* 0811A7CA: bl sprite_setPalette // (int pallete) -> void */
-    {
-        R0 = r0;
-        SYNC_SNAP(R1, R2, R4, R5) LR = (u32)0x811A7CE | 1u;
-        CALL_LEAF(sprite_setPalette, 0x811A7CE);
-        SYNC_CHECK(0x811A7CE, R1, R2, R4, R5);
-        lr = LR;
-        RET_ASSERT(0x811A7CE);
-    }
-    /* 0811A7CE: mov r0, #2 */
-    r0 = 2;
-    /* 0811A7D0: bl sprite_setPriority_8002E14 */
-    {
-        R0 = r0;
-        SYNC_SNAP(R4, R5) LR = (u32)0x811A7D4 | 1u;
-        CALL_LEAF(sprite_setPriority_8002E14, 0x811A7D4);
-        SYNC_CHECK(0x811A7D4, R4, R5);
-        r1 = R1;
-        r2 = R2;
-        lr = LR;
-        RET_ASSERT(0x811A7D4);
-    }
-    /* 0811A7D4: ldr r0, off_811A800 // =0x1d0 */
-    r0 = 0x1D0;
-    /* 0811A7D6: bl slotList_storeHalfwordAndClearField_800306C */
-    {
-        R0 = r0;
-        SYNC_SNAP(R1, R2, R4, R5) LR = (u32)0x811A7DA | 1u;
-        CALL_LEAF(slotList_storeHalfwordAndClearField_800306C, 0x811A7DA);
-        SYNC_CHECK(0x811A7DA, R1, R2, R4, R5);
-        lr = LR;
-        RET_ASSERT(0x811A7DA);
-    }
-    /* 0811A7DA: mov r0, #0xa */
-    r0 = 0xA;
-    /* 0811A7DC: bl sprite_setSubEntryPaletteBank_800304A */
-    {
-        R0 = r0;
-        SYNC_SNAP(R4, R5) LR = (u32)0x811A7E0 | 1u;
-        CALL_LEAF(sprite_setSubEntryPaletteBank_800304A, 0x811A7E0);
-        SYNC_CHECK(0x811A7E0, R4, R5);
-        r1 = R1;
-        r2 = R2;
-        lr = LR;
-        RET_ASSERT(0x811A7E0);
-    }
-    /* 0811A7E0: mov r0, #3 */
-    r0 = 3;
-    /* 0811A7E2: bl sprite_setSubRecordFieldA_8003060 */
-    {
-        R0 = r0;
-        SYNC_SNAP(R1, R2, R4, R5) LR = (u32)0x811A7E6 | 1u;
-        CALL_LEAF(sprite_setSubRecordFieldA_8003060, 0x811A7E6);
-        SYNC_CHECK(0x811A7E6, R1, R2, R4, R5);
-        lr = LR;
-        RET_ASSERT(0x811A7E6);
-    }
-    /* 0811A7E6: ldrb r2, [r5,#4] */
-    r2 = LD8(r5 + 4);
-    /* 0811A7E8: ldr r1, off_811A808 // =byte_811A810 */
-    r1 = A_byte_811A810;
-    /* 0811A7EA: ldrb r0, [r1,r2] */
-    r0 = LD8(r1 + r2);
-    /* 0811A7EC: ldr r1, off_811A80C // =byte_811A813 */
-    r1 = A_byte_811A813;
-    /* 0811A7EE: ldrb r1, [r1,r2] */
-    r1 = LD8(r1 + r2);
-    /* 0811A7F0: mov r2, #6 */
-    r2 = 6;
-    /* 0811A7F2: bl guiSprite_setPosIfSlotActive_811A838 */
-    {
-        R0 = r0;
-        R1 = r1;
-        R2 = r2;
-        SYNC_SNAP(R4, R5) LR = (u32)0x811A7F6 | 1u;
-        CALL_LEAF(guiSprite_setPosIfSlotActive_811A838, 0x811A7F6);
-        SYNC_CHECK(0x811A7F6, R4, R5);
-        r1 = R1;
-        r2 = R2;
-        lr = LR;
-        RET_ASSERT(0x811A7F6);
-    }
-    /* 0811A7F6: mov r0, #4 */
-    r0 = 4;
-    /* 0811A7F8: strb r0, [r5,#8] */
-    ST8(r5 + 8, r0);
-    /* 0811A7FA: bl sprite_pickStateFromEventFlag_811A818 */
-    {
-        SYNC_SNAP(R4, R5) LR = (u32)0x811A7FE | 1u;
-        CALL_LEAF(sprite_pickStateFromEventFlag_811A818, 0x811A7FE);
-        SYNC_CHECK(0x811A7FE, R4, R5);
-        r0 = R0;
-        r1 = R1;
-        r2 = R2;
-        lr = LR;
-        RET_ASSERT(0x811A7FE);
-    }
-    /* 0811A7FE: pop {pc} */
-    {
-        u32 a = SP;
-        u32 t = LD32(a);
-        SP = a + 4;
-        RETURN(t);
-    }
-}
-#undef SAVE
-#undef LOAD
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
+                                                                                   u32 object_addr);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+void move_gui_sprite_of_slot(u32 x, u32 y, u32 slot);
+SpriteUpdateResult update_sprite_by_chatbox_flag(ObjectHeader *object);
 
-/*
- * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in r5,
- * the result comes from r0, and LR is kept as GUEST_CALL keeps it
- */
-static u32 initGuiSpriteObject_typed(u32 object_struct) {
-    R5 = object_struct;
-    u32 return_address = LR;
-    run(L_initGuiSpriteObject);
-    LR = return_address;
-    return R0;
+enum {
+    SLOT_SPRITE_ID = 0x2A,
+    SLOT_SPRITE_FLAGS = 0x23,
+    SLOT_SPRITE_FLAGS_2 = 0x80,
+    SLOT_SPRITE_PRIORITY = 2,
+    SLOT_SPRITE_TILE = 0x1D0,
+    SLOT_SPRITE_PALETTE_BANK = 0x0A,
+    SLOT_SPRITE_RECORD_FIELD = 3,
+    SLOT_SPRITE_STATE_UPDATE = 4,
+    MOVED_SLOT = 6
+};
+
+/* Set up the sprite, put it where its kind belongs and go on to its update state. Returns what the update leaves. */
+SpriteUpdateResult init_slot_sprite(S2008450 *sprite) {
+    ObjectHeader *header = (ObjectHeader *)sprite;
+    sprite->Flags = SLOT_SPRITE_FLAGS;
+    init_gui_sprite_initGuiSprite_8002770(SLOT_SPRITE_ID, A_eGuiSprite2022AA0, (uintptr_t)sprite, SLOT_SPRITE_FLAGS_2);
+    set_sprite_animation_sprite_setAnimation(header, 0);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sprite_palette(0, header);
+    set_sprite_priority_sprite_setPriority_8002E14(SLOT_SPRITE_PRIORITY, header);
+    slot_store_halfword_and_clear_field(SLOT_SPRITE_TILE, sprite);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(SLOT_SPRITE_PALETTE_BANK, header,
+                                                                     (uintptr_t)sprite);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, SLOT_SPRITE_RECORD_FIELD);
+    move_gui_sprite_of_slot(slot_sprite_columns[sprite->Param1], slot_sprite_rows[sprite->Param1], MOVED_SLOT);
+    sprite->CurState = SLOT_SPRITE_STATE_UPDATE;
+    return update_sprite_by_chatbox_flag(header);
 }
 
-/*
- * initGuiSpriteObject(r5 = object_struct) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6
- * r7 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret, so the
- * adapter returns DONE.
- */
 Next initGuiSpriteObject(void) {
-    R0 = initGuiSpriteObject_typed(R5);
-    return DONE;
+    SpriteUpdateResult update = init_slot_sprite(G(S2008450, R5));
+    R0 = update.sub_frame_offset;
+    R1 = update.palette_row;
+    R2 = update.palette_record;
+    R3 = update.last_sub_frame;
+    R4 = SLOT_SPRITE_FLAGS; /* the original keeps its value there */
+    RETURN_TO_CALLER();
 }
 
 /* ── sprite_pickStateFromEventFlag_811A818 ── */
@@ -4753,7 +4260,7 @@ enum { CHATBOX_FLAG_SPRITE_SHOWN = 0x80, SPRITE_STATE_SHOWN = 1, SPRITE_STATE_HI
 
 /* Show or hide the object's sprite by a chatbox flag, then update it. Dead code: nothing in
  * the game reaches it. */
-static SpriteUpdateResult update_sprite_by_chatbox_flag(ObjectHeader *object) {
+SpriteUpdateResult update_sprite_by_chatbox_flag(ObjectHeader *object) {
     u8 *state = (u8 *)object; /* the object's first byte */
     *state = chatbox_mask_eFlags(CHATBOX_FLAG_SPRITE_SHOWN) != 0 ? SPRITE_STATE_SHOWN : SPRITE_STATE_HIDDEN;
     return sprite_update_frame(object);
@@ -4838,134 +4345,20 @@ Next sprite_clearScaleCounterState_811A830(void) {
 }
 
 /* ── guiSprite_setPosIfSlotActive_811A838 ── */
-/*
- * guiSprite_setPosIfSlotActive_811A838: Proposed name: guiSprite_setPosIfSlotActive_811A838. Moves a GUI sprite
- * to the given x and y only when the in-use flag of the struct entry at index r2 is nonzero.
- *
- * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
- * interface is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit
- * (0811A838-0811A858 THUMB, bn6f asm32.s:27602). Contract: inputs r0 r1 r2 lr; outputs r4 r5 r6 r7.
- */
-/* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is guiSprite_setPosIfSlotActive_811A838_typed) */
-static Next L_guiSprite_setPosIfSlotActive_811A838(void) {
-#define SAVE                                                                                                           \
-    do {                                                                                                               \
-        R0 = r0;                                                                                                       \
-        R1 = r1;                                                                                                       \
-        R4 = r4;                                                                                                       \
-        R5 = r5;                                                                                                       \
-        R6 = r6;                                                                                                       \
-        R7 = r7;                                                                                                       \
-    } while (0)
-#define LOAD                                                                                                           \
-    do {                                                                                                               \
-        r0 = R0;                                                                                                       \
-        r1 = R1;                                                                                                       \
-        r2 = R2;                                                                                                       \
-        r4 = R4;                                                                                                       \
-        r5 = R5;                                                                                                       \
-        r6 = R6;                                                                                                       \
-        r7 = R7;                                                                                                       \
-        lr = LR;                                                                                                       \
-        nz = cpu.nz;                                                                                                   \
-        c = cpu.c;                                                                                                     \
-        v = cpu.v;                                                                                                     \
-    } while (0)
-    u32 r0 = R0, r1 = R1, r2 = R2, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
-    /* 0811A838: push {r4-r7,lr} */
-    {
-        u32 a = SP - 20;
-        SP = a;
-        ST32(a, r4);
-        ST32(a + 4, r5);
-        ST32(a + 8, r6);
-        ST32(a + 12, r7);
-        ST32(a + 16, lr);
-    }
-    /* 0811A83A: sub sp, sp, #8 */
-    SP = SP - 8;
-    /* 0811A83C: str r0, [sp] */
-    ST32(SP, r0);
-    /* 0811A83E: str r1, [sp,#4] */
-    ST32(SP + 4, r1);
-    /* 0811A840: mov r0, r2 */
-    r0 = r2;
-    /* 0811A842: bl getStructFrom2008450 */
-    {
-        R0 = r0;
-        SYNC_SNAP(R4, R5, R6, R7) LR = (u32)0x811A846 | 1u;
-        CALL_LEAF(getStructFrom2008450, 0x811A846);
-        SYNC_CHECK(0x811A846, R4, R5, R6, R7);
-        r1 = R1;
-        r2 = R2;
-        lr = LR;
-        nz = cpu.nz;
-        c = cpu.c;
-        v = cpu.v;
-        RET_ASSERT(0x811A846);
-    }
-    /* 0811A846: beq loc_811A852 */
-    if (COND_EQ) {
-        goto L_0811A852;
-    }
-    /* 0811A848: mov r5, r1 */
-    r5 = r1;
-    /* 0811A84A: ldr r0, [sp] */
-    r0 = LD32(SP);
-    /* 0811A84C: ldr r1, [sp,#4] */
-    r1 = LD32(SP + 4);
-    /* 0811A84E: bl sprite_setCoordinates */
-    {
-        R0 = r0;
-        R1 = r1;
-        R5 = r5;
-        SYNC_SNAP(R2, R4, R6, R7) LR = (u32)0x811A852 | 1u;
-        CALL_LEAF(sprite_setCoordinates, 0x811A852);
-        SYNC_CHECK(0x811A852, R2, R4, R6, R7);
-        lr = LR;
-        c = cpu.c;
-        v = cpu.v;
-        RET_ASSERT(0x811A852);
-    }
-L_0811A852:;
-    /* 0811A852: add sp, sp, #8 */
-    SP = SP + 8;
-    /* 0811A854: pop {r4-r7,pc} */
-    {
-        u32 a = SP;
-        r4 = LD32(a);
-        r5 = LD32(a + 4);
-        r6 = LD32(a + 8);
-        r7 = LD32(a + 12);
-        u32 t = LD32(a + 16);
-        SP = a + 20;
-        RETURN(t);
+StructEntryLookup lookup_struct_entry(u32 index);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+
+/* Move the sprite of a slot, if the slot is in use. */
+void move_gui_sprite_of_slot(u32 x, u32 y, u32 slot) {
+    StructEntryLookup entry = lookup_struct_entry(slot);
+    if (entry.flagByte != 0) {
+        set_sprite_coordinates(x, y, entry.address);
     }
 }
-#undef SAVE
-#undef LOAD
 
-/*
- * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in r0,
- * r1, r2, and LR is kept as GUEST_CALL keeps it
- */
-static void guiSprite_setPosIfSlotActive_811A838_typed(u32 a0, u32 a1, u32 a2) {
-    R0 = a0;
-    R1 = a1;
-    R2 = a2;
-    u32 return_address = LR;
-    run(L_guiSprite_setPosIfSlotActive_811A838);
-    LR = return_address;
-}
-
-/*
- * guiSprite_setPosIfSlotActive_811A838(r0 = a0, r1 = a1, r2 = a2) -> nothing. The other results its contract
- * lists (r4 r5 r6 r7) stay in the guest registers as the lifted body leaves them. The lifted body has set
- * cpu.ret, so the adapter returns DONE.
- */
 Next guiSprite_setPosIfSlotActive_811A838(void) {
-    guiSprite_setPosIfSlotActive_811A838_typed(R0, R1, R2);
-    return DONE;
+    move_gui_sprite_of_slot(R0, R1, R2);
+    RETURN_TO_CALLER();
 }
 
 /* ── sprite_runStateHandler_811A858 ── */
@@ -5351,69 +4744,40 @@ Next entity_initSpriteAtSpawnPoint_811A998(void) {
 }
 
 /* ── entity_tickStateHandlerAndSprite_811AA14 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_entity_tickStateHandlerAndSprite_811AA14(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
+void show_player_text(S2008450 *slotObj);
+void queue_sprite_strip(Rec_queue_sprite_strip_object *object);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+void sprite_apply_palette_bank_from_table(S2008450 *entry);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline void call_sprite_loadAnimationData_entity_tickStateHandlerAndSprite_811AA14(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-}
+/* The actions of the sprite: byte offsets into off_811AA44 (battle_renderPlayerStateText_811AA4C,
+ * sprite_queuePlayerTextStrip_811AAB8) */
+enum { STATE_TEXT_RENDER = 0, STATE_TEXT_STRIP = 4 };
 
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_entity_tickStateHandlerAndSprite_811AA14(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
-
-/* register form: generated wrapper: sprite_setSubEntryPaletteBankFromTable has no typed C interface yet */
-static inline void call_sprite_setSubEntryPaletteBankFromTable_entity_tickStateHandlerAndSprite_811AA14(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBankFromTable);
-}
-
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline void call_sprite_update_entity_tickStateHandlerAndSprite_811AA14(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-}
-
-/* Calls one entry of the state-handler table. The original sets r0 = handler
- * address and r1 = table address before `bx r0`. */
-static void call_state_handler_entity_tickStateHandlerAndSprite_811AA14(
-    u32 handler, u32 table) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = table;
-    GUEST_CALL_ADDR(handler);
-}
-
-/* Runs the entity's state handler (selected by the byte at +9, used as a raw
- * byte offset into the table). If the current state differs from the state
- * the sprite is showing (byte at +0xC), switches the sprite's animation and
- * palette bank. Always finishes by updating the sprite. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void tick_entity_state_and_sprite(S2008450 *entity) {
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)entity;
-    u32 table = A_off_811AA44;
-    u32 handler = LD32(table + entity->CurAction);
-    call_state_handler_entity_tickStateHandlerAndSprite_811AA14(handler, table);
-
-    u8 state = entity->Param1;
-    u8 shown_state = entity->Animation;
-    if (state != shown_state) {
-        entity->Animation = state;
-        call_sprite_setAnimation_entity_tickStateHandlerAndSprite_811AA14(state, (uintptr_t)entity);
-        call_sprite_loadAnimationData_entity_tickStateHandlerAndSprite_811AA14((uintptr_t)entity);
-        call_sprite_noShadow_entity_tickStateHandlerAndSprite_811AA14((uintptr_t)entity);
-        call_sprite_setSubEntryPaletteBankFromTable_entity_tickStateHandlerAndSprite_811AA14((uintptr_t)entity);
+/* One frame of a player's state text: run its action, load another animation when that asks for it, and update the
+ * sprite. */
+void tick_entity_state_and_sprite(S2008450 *sprite) {
+    switch (sprite->CurAction) {
+    case STATE_TEXT_RENDER:
+        show_player_text(sprite);
+        break;
+    case STATE_TEXT_STRIP:
+        queue_sprite_strip((Rec_queue_sprite_strip_object *)sprite);
+        break;
+    default: /* no such entry in the table */
+        break;
     }
-    call_sprite_update_entity_tickStateHandlerAndSprite_811AA14(entity);
+    ObjectHeader *header = (ObjectHeader *)sprite;
+    if (sprite->Param1 != sprite->Animation) {
+        sprite->Animation = sprite->Param1;
+        set_sprite_animation_sprite_setAnimation(header, sprite->Animation);
+        load_sprite_animation_data_sprite_loadAnimationData(header);
+        set_sprite_no_shadow(header);
+        sprite_apply_palette_bank_from_table(sprite);
+    }
+    sprite_update_frame(header);
 }
 
 Next entity_tickStateHandlerAndSprite_811AA14(void) {
@@ -5446,7 +4810,7 @@ typedef struct {
 } SavedRegs_sub_811AA4C;
 
 /* Shows the player's text for one battle slot. */
-static void show_player_text(S2008450 *slotObj) {
+void show_player_text(S2008450 *slotObj) {
     slotObj->CurAction = SLOT_ACTION_SHOW_TEXT;
 
     u32 slot = slotObj->ListIndex;
@@ -5492,7 +4856,7 @@ enum {
 
 /* Queue the 8 sprites of one horizontal strip; the object chooses which of the three strips (screen
  * position and first tile) is drawn. */
-static void queue_sprite_strip(Rec_queue_sprite_strip_object *object) {
+void queue_sprite_strip(Rec_queue_sprite_strip_object *object) {
     u32 row = object->unk_03;
     u32 attr2 = byte_811AB00[row];
     u32 attr01 = byte_811AAEC[row];
@@ -7165,43 +6529,31 @@ Next object_initVariantRowSprite(void) {
 }
 
 /* ── sprite_updateStateDispatch ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_updateFlashShader has no typed C interface yet */
-static inline void call_sprite_updateFlashShader(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_updateFlashShader);
+void run_state_sprite_setup(S2008450 *obj, u32 carried_a, u32 carried_b, u32 carried_c);
+void copy_field_to_record(S2008450 *row);
+void update_flash_shader(S2008450 *sprite);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+
+/* The actions of a list row: byte offsets into jt_811B58C (battle_stateSpriteSetupHandler,
+ * sprite_runPhaseHandlerAndCopyHalf14_811B5C0) */
+enum { LIST_ACTION_SET_UP = 0, LIST_ACTION_PHASE = 4 };
+
+/* One frame of a list row: run its action, then update how it flashes and its sprite. */
+void sprite_run_state(S2008450 *row) {
+    switch (row->CurAction) {
+    case LIST_ACTION_SET_UP:
+        run_state_sprite_setup(row, 0, 0, 0);
+        break;
+    case LIST_ACTION_PHASE:
+        copy_field_to_record(row);
+        break;
+    default: /* no such entry in the table */
+        break;
+    }
+    update_flash_shader(row);
+    sprite_update_frame((ObjectHeader *)row);
 }
 
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline void call_sprite_update_sprite_updateStateDispatch(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-}
-
-/* Call the state handler at a code address (Thumb bit included, passed through
- * unchanged). The sprite stays in r5 for the handler. */
-static void call_state_handler_sprite_updateStateDispatch(
-    u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(handler);
-}
-
-/* Run the state handler selected by the sprite's state index, then the flash
- * shader update and the generic sprite update. The index is a byte offset into
- * the jump table, not a scaled entry number. The results come from
- * sprite_update, which its wrapper leaves in the output registers. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void sprite_run_state(S2008450 *sprite) {
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)sprite;
-    u32 state_index = sprite->CurAction;
-    u32 handler = jt_811B58C[state_index / sizeof(*jt_811B58C)];
-
-    call_state_handler_sprite_updateStateDispatch(handler);
-    call_sprite_updateFlashShader((uintptr_t)sprite);
-    call_sprite_update_sprite_updateStateDispatch(sprite);
-}
-
-/* sprite_updateStateDispatch(r5 = sprite) -> results left by sprite_update */
 Next sprite_updateStateDispatch(void) {
     sprite_run_state(G(S2008450, R5));
     RETURN_TO_CALLER();
@@ -7223,7 +6575,7 @@ enum {
 
 /* The first visit only arms the phase; the next one loads the text glyph, draws the list entry,
  * configures and transforms the sprite, then advances the object's action. */
-static void run_state_sprite_setup(S2008450 *obj, u32 carried_a, u32 carried_b, u32 carried_c) {
+void run_state_sprite_setup(S2008450 *obj, u32 carried_a, u32 carried_b, u32 carried_c) {
     if (obj->CurPhase == 0) {
         obj->CurPhase = SPRITE_SETUP_PHASE_RUN;
         return;
@@ -7253,44 +6605,52 @@ Next battle_stateSpriteSetupHandler(void) {
 }
 
 /* ── sprite_runPhaseHandlerAndCopyHalf14_811B5C0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    Rec_copy_field_to_record_record *r0;
-    bool c, v;
-} call_sub_811B984_result_sub_811B5C0;
-/* register form: generated wrapper: object_getSubRecordFromByte2_811B984 has no typed C interface yet */
-static inline call_sub_811B984_result_sub_811B5C0 call_sub_811B984_sub_811B5C0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getSubRecordFromByte2_811B984);
-    return (call_sub_811B984_result_sub_811B5C0){G(Rec_copy_field_to_record_record, R0), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+void sprite_applyStateSpriteTransform_forward(S2008450 *sprite, u32 secondValue, u32 thirdValue, u32 keptFirst,
+                                              u32 keptSecond, u32 keptThird);
+void ease_actor_toward_target(S2008450 *actor);
+void popup_delay_step(S2008450 *popup, u32 carried_a, u32 carried_b, u32 carried_c);
+ScaleStepResult scale_grow_step(S2008450 *obj);
+ScaleStepResult scale_shrink_step(S2008450 *obj, u32 list_word_a, u32 list_word_b, u32 list_word_c);
+void finish_text_entry_setup(u32 carried_a, S2008450 *entry, u32 carried_b, u32 carried_c);
+NibbleAddress nibble_address(const ObjectHeader *obj);
 
-/* Calls the slot handler whose address is `handler`. The original passes the handler
- * address in r0, the slot index in r1, and the object in r5, then calls through
- * `mov lr, pc; bx r0`. The return value is unused (the record call overwrites r0).
- * Register form: the handler's arguments live in r0, r1 and r5 and the call goes
- * through a code address, so the helper sets those registers before GUEST_CALL_ADDR. */
-static void call_slot_handler(u32 handler, u32 slot, u32 obj) {
-    R0 = handler;
-    R1 = slot;
-    R5 = obj;
-    GUEST_CALL_ADDR(handler);
-}
+/* The phases of a list row: byte offsets into jt_811B5DC (sprite_applyStateSpriteTransformThunk,
+ * battle_easeObjectField14Toward16_811B5FC, battle_updatePopupDelay, object_scaleGrowStep, loc_811B66C,
+ * battle_initQueuedTextObject_811B6B8) */
+enum {
+    LIST_ROW_TRANSFORM = 0,
+    LIST_ROW_EASE = 4,
+    LIST_ROW_DELAY = 8,
+    LIST_ROW_GROW = 12,
+    LIST_ROW_SHRINK = 16,
+    LIST_ROW_SET_UP = 20
+};
 
-/* Two results of the copy: the record that object_getSubRecordFromByte2_811B984 returned, and the value copied into it. */
-
-/* Runs the handler selected by the object's slot byte, builds the record for the object,
- * and stores the object's signed halfword at +0x14 into the record at +0xE. */
-static void copy_field_to_record(S2008450 *obj) {
-    u32 slot = obj->CurPhase;                             /* per-object slot byte */
-    u32 handler = jt_811B5DC[slot / sizeof(*jt_811B5DC)]; /* handler address from the jump table */
-
-    call_slot_handler(handler, slot, (uintptr_t)obj);
-
-    Rec_copy_field_to_record_record *record =
-        call_sub_811B984_sub_811B5C0((uintptr_t)obj).r0; /* record returned by object_getSubRecordFromByte2_811B984 */
-    u32 value = obj->PosY;                               /* signed halfword, sign-extended */
-    record->unk_0E = value;
+/* Run the phase of a list row, then store where it is in its record. */
+void copy_field_to_record(S2008450 *row) {
+    switch (row->CurPhase) {
+    case LIST_ROW_TRANSFORM:
+        sprite_applyStateSpriteTransform_forward(row, 0, 0, 0, 0, 0);
+        break;
+    case LIST_ROW_EASE:
+        ease_actor_toward_target(row);
+        break;
+    case LIST_ROW_DELAY:
+        popup_delay_step(row, 0, 0, 0);
+        break;
+    case LIST_ROW_GROW:
+        scale_grow_step(row);
+        break;
+    case LIST_ROW_SHRINK:
+        scale_shrink_step(row, 0, 0, 0);
+        break;
+    case LIST_ROW_SET_UP:
+        finish_text_entry_setup(0, row, 0, 0);
+        break;
+    default: /* no such phase in the table */
+        break;
+    }
+    nibble_address((const ObjectHeader *)row).sum->unk_0E = row->PosY;
 }
 
 Next sprite_runPhaseHandlerAndCopyHalf14_811B5C0(void) {
@@ -7305,8 +6665,8 @@ SpriteTransformResult apply_state_sprite_transform(S2008450 *sprite, u32 entryR1
 /* Thunk for the sprite's state-driven transform (position offset or scale-in):
  * it only forwards the sprite and the incoming values to the per-frame update.
  * Nothing the update returns is needed by this function's callers. */
-static void sprite_applyStateSpriteTransform_forward(S2008450 *sprite, u32 secondValue, u32 thirdValue, u32 keptFirst,
-                                                     u32 keptSecond, u32 keptThird) {
+void sprite_applyStateSpriteTransform_forward(S2008450 *sprite, u32 secondValue, u32 thirdValue, u32 keptFirst,
+                                              u32 keptSecond, u32 keptThird) {
     apply_state_sprite_transform(sprite, secondValue, thirdValue, keptFirst, keptSecond, keptThird);
 }
 
@@ -7328,7 +6688,7 @@ enum {
 
 /* Move the actor's current value one step toward its target.
  * On arrival, also set the arrived phase and step timer. */
-static void ease_actor_toward_target(S2008450 *actor) {
+void ease_actor_toward_target(S2008450 *actor) {
     /* The target goes in as the first argument, the current value as the second. */
     actor->PosY = ease_toward(actor->TargetPos, actor->PosY);
 
@@ -7360,7 +6720,7 @@ SpriteSetupResult_battle_setupObjectSpriteFromEntry setup_object_sprite_from_ent
  * When it runs out, show the popup at its saved position, clear its phase and
  * rebuild its row sprite, text glyphs, list row and object sprite.
  * The carried values are only handed on to the list-row renderer. */
-static void popup_delay_step(S2008450 *popup, u32 carried_a, u32 carried_b, u32 carried_c) {
+void popup_delay_step(S2008450 *popup, u32 carried_a, u32 carried_b, u32 carried_c) {
     u16 timer = popup->StepTimer;
 
     popup->StepTimer = timer - 1;
@@ -7417,15 +6777,6 @@ enum {
     PHASE_FULLY_GROWN = 0x10  /* object phase once it has reached full size */
 };
 
-typedef struct {
-    u32 value;              /* the scale read back, or what the finishing step produced */
-    u32 x_or_second;        /* second word left by the last sprite call */
-    u32 y_or_palette;       /* third word left by the last sprite call */
-    u32 transform_or_block; /* fourth word left by the last sprite call */
-    u32 nz_value;
-    bool carry, overflow;
-} ScaleStepResult;
-
 /* Stores the new scale byte, applies it to the sprite, and returns the byte the
  * game reads back along with what the sprite scaling produced. */
 static ScaleStepResult apply_object_scale(S2008450 *obj, u32 scale) {
@@ -7447,7 +6798,7 @@ static ScaleStepResult apply_object_scale(S2008450 *obj, u32 scale) {
 
 /* Grow step: the scale rises each frame, capped at full size. At full size the
  * object moves to its fully grown phase. */
-static ScaleStepResult scale_grow_step(S2008450 *obj) {
+ScaleStepResult scale_grow_step(S2008450 *obj) {
     u32 scale = obj->Scale + SCALE_STEP;
     ScaleStepResult res;
 
@@ -7465,7 +6816,7 @@ static ScaleStepResult scale_grow_step(S2008450 *obj) {
 
 /* Shrink step: the scale falls each frame, floored at the minimum. When it gets
  * there the object is finished and its sprite is made unscalable. */
-static ScaleStepResult scale_shrink_step(S2008450 *obj, u32 list_word_a, u32 list_word_b, u32 list_word_c) {
+ScaleStepResult scale_shrink_step(S2008450 *obj, u32 list_word_a, u32 list_word_b, u32 list_word_c) {
     s32 scale = obj->Scale - SCALE_STEP;
     ScaleStepResult res;
     UnscalableResult unscaled;
@@ -7542,7 +6893,7 @@ SpriteSetupResult_battle_setupObjectSpriteFromEntry setup_object_sprite_from_ent
 /* Initialises a queued text entry: resets its phase, updates its shown state, loads its text glyph,
  * draws its list row and sets up its sprite, then clears a byte of the shared block unk_2037780.
  * The carried values are only handed on to the list-row renderer. */
-static void finish_text_entry_setup(u32 carried_a, S2008450 *entry, u32 carried_b, u32 carried_c) {
+void finish_text_entry_setup(u32 carried_a, S2008450 *entry, u32 carried_b, u32 carried_c) {
     entry->CurPhase = 0;
     update_object_state_sub_811B6E0(entry);
     load_queued_text_glyph((Rec_load_queued_text_glyph_glyphObj *)entry);
@@ -7860,7 +7211,7 @@ static inline void call_sprite_setColorShader(u32 color_shader, ObjectHeader *he
  * Clears the sprite's colour shader, then sets a new one. If the sprite's Param1
  * equals the flash counter + 2, the colour is looked up in a table by the low bits of
  * the current frame count (one entry per two frames). Otherwise a fixed colour is used. */
-static void update_flash_shader(S2008450 *sprite) {
+void update_flash_shader(S2008450 *sprite) {
     u32 flash_counter;
     u16 *frame_ptr;
     u16 frame_count;
@@ -10199,118 +9550,51 @@ Next battle_dispatchByClass_811C1AC(void) {
 }
 
 /* ── sprite_setupGuiResourceObject_811C1CC ── */
-/* ------------------------------------------------------------------ *
- * Register-form helpers for the sprite/GUI routines this function
- * drives. None of them has a typed C interface yet, so each one just
- * loads the guest argument registers and calls through.
- * ------------------------------------------------------------------ */
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object,
+                                                                                   u32 object_addr);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+u32 set_sprite_position_by_id(u32 x, u32 y, u32 id, u32 callerSprite);
+SpriteUpdatePassResult sprite_update_passthrough(S2008450 *sprite);
 
-/* register form: calls initGuiSprite_8002770 outside this file, which has no typed C interface yet */
-static void init_gui_sprite_sub_811C1CC(u32 spriteId, u32 template) {
-    R0 = spriteId;
-    R1 = template;
-    GUEST_CALL(initGuiSprite_8002770);
+enum {
+    STILL_SPRITE_ID = 0x69,
+    STILL_SPRITE_FLAGS = 0x23,
+    STILL_SPRITE_FLAGS_2 = 0x80,
+    STILL_SPRITE_PRIORITY = 2,
+    STILL_SPRITE_TILE = 0xF0,
+    STILL_SPRITE_PALETTE_BANK = 5,
+    STILL_SPRITE_RECORD_FIELD = 3,
+    STILL_SPRITE_STATE_UPDATE = 4,
+    SCREEN_CENTER_X = 0x78,
+    STILL_SPRITE_Y = 0x28
+};
+
+/* Set up the sprite in the middle of the screen and go on to its update state. */
+void setup_gui_sprite_object(S2008450 *sprite) {
+    ObjectHeader *header = (ObjectHeader *)sprite;
+    sprite->Flags = STILL_SPRITE_FLAGS;
+    init_gui_sprite_initGuiSprite_8002770(STILL_SPRITE_ID, A_unk_20222A0, (uintptr_t)sprite, STILL_SPRITE_FLAGS_2);
+    set_sprite_animation_sprite_setAnimation(header, 0);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sprite_palette(0, header);
+    set_sprite_priority_sprite_setPriority_8002E14(STILL_SPRITE_PRIORITY, header);
+    slot_store_halfword_and_clear_field(STILL_SPRITE_TILE, sprite);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(STILL_SPRITE_PALETTE_BANK, header,
+                                                                     (uintptr_t)sprite);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, STILL_SPRITE_RECORD_FIELD);
+    sprite->CurState = STILL_SPRITE_STATE_UPDATE;
+    set_sprite_position_by_id(SCREEN_CENTER_X, STILL_SPRITE_Y, sprite->ListIndex, 0);
+    sprite_update_passthrough(sprite);
 }
 
-/* register form: calls sprite_setAnimation outside this file, which has no typed C interface yet */
-static void sprite_set_animation_sub_811C1CC(u32 animation) {
-    R0 = animation;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-/* register form: calls sprite_loadAnimationData outside this file, which has no typed C interface yet */
-static void sprite_load_animation_data_sub_811C1CC(void) {
-    GUEST_CALL(sprite_loadAnimationData);
-}
-
-/* register form: calls sprite_noShadow outside this file, which has no typed C interface yet */
-static void sprite_no_shadow_sub_811C1CC(void) {
-    GUEST_CALL(sprite_noShadow);
-}
-
-/* register form: calls sprite_setPalette outside this file, which has no typed C interface yet */
-static void sprite_set_palette_sub_811C1CC(u32 palette) {
-    R0 = palette;
-    GUEST_CALL(sprite_setPalette);
-}
-
-/* register form: calls sprite_setPriority_8002E14 outside this file, which has no typed C interface yet */
-static void sprite_set_priority_sub_811C1CC(u32 priority) {
-    R0 = priority;
-    GUEST_CALL(sprite_setPriority_8002E14);
-}
-
-/* register form: calls slotList_storeHalfwordAndClearField_800306C outside this file, which has no typed C interface yet */
-static void slot_list_store_halfword_and_clear_field_sub_811C1CC(u32 value) {
-    R0 = value;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
-}
-
-/* register form: calls sprite_setSubEntryPaletteBank_800304A outside this file, which has no typed C interface yet */
-static void sprite_set_sub_entry_palette_bank_sub_811C1CC(u32 bank) {
-    R0 = bank;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-}
-
-/* register form: calls sprite_setSubRecordFieldA_8003060 outside this file, which has no typed C interface yet */
-static void sprite_set_sub_record_field_a_sub_811C1CC(u32 value) {
-    R0 = value;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-/* register form: calls sprite_setPositionById_811C23C outside this file, which has no typed C interface yet */
-static void sprite_set_position_by_id(u32 x, u32 y, u32 id) {
-    R0 = x;
-    R1 = y;
-    R2 = id;
-    GUEST_CALL(sprite_setPositionById_811C23C);
-}
-
-/* register form: calls sprite_updateAnimPassthrough_811C22C outside this file, which has no typed C interface yet */
-static void sprite_update_anim_passthrough(void) {
-    /* Called last with nothing after it: like the original, this call is
-     * what decides the final r0-r3 and the nz/c/v flags the caller sees. */
-    GUEST_CALL(sprite_updateAnimPassthrough_811C22C);
-}
-
-/* ------------------------------------------------------------------ *
- * Create and configure the on-screen GUI sprite (resource 0x69) for
- * the object at `work`:
- *   - tag the object and remember its position slot (offset 3),
- *   - give it animation 0, no shadow, palette 0, priority 2,
- *   - store 0xF0 (240) through the slot list,
- *   - set sub-entry/sub-record attributes and field at offset 8 to 4,
- *   - place it at (120, 40) using the id from offset 3,
- *   - run one animation passthrough update.
- * r4/r6/r7 are preserved; r0-r3 and the flags end up exactly as
- * sprite_updateAnimPassthrough_811C22C leaves them.
- * ------------------------------------------------------------------ */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void setup_gui_sprite_object(S2008450 *work) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)work;
-    work->Flags = 0x23; /* object type / handler id */
-
-    init_gui_sprite_sub_811C1CC(0x69, A_unk_20222A0); /* spawn the GUI sprite resource */
-    sprite_set_animation_sub_811C1CC(0);
-    sprite_load_animation_data_sub_811C1CC();
-    sprite_no_shadow_sub_811C1CC();
-    sprite_set_palette_sub_811C1CC(0);
-    sprite_set_priority_sub_811C1CC(2);
-    slot_list_store_halfword_and_clear_field_sub_811C1CC(0xF0);
-    sprite_set_sub_entry_palette_bank_sub_811C1CC(5);
-    sprite_set_sub_record_field_a_sub_811C1CC(3);
-
-    work->CurState = 4; /* sub-state for later updates */
-
-    sprite_set_position_by_id(0x78, 0x28, work->ListIndex);
-    sprite_update_anim_passthrough();
-    R5 = kept_r5;
-}
-
-/* sprite_setupGuiResourceObject_811C1CC(r4, r5 = object work area, r6, r7) -> r0-r3, nz, c, v from
- * the final sprite_updateAnimPassthrough call; r4-r7 preserved. */
 Next sprite_setupGuiResourceObject_811C1CC(void) {
     setup_gui_sprite_object(G(S2008450, R5));
     RETURN_TO_CALLER();
