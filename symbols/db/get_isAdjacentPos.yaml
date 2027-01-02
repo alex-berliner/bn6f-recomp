@@ -1,9 +1,10 @@
 name: get_isAdjacentPos
 address: '0x0814299C'
 kind: function
-status: probable
-summary: Returns 1 if two packed (x,y) tile positions are the same or 4-neighbors (Manhattan distance
-  <= 1), else 0.
+status: confirmed
+summary: 'Tells whether two packed tile positions (one coordinate in the low byte, the other in the bits
+  above it) are adjacent: it returns 1 for the same tile or orthogonal neighbours (Manhattan distance
+  at most 1) and 0 otherwise, with the zero flag set on 0.'
 interface: (r0 = packed pos A (hi=x<<8|lo? hi byte x, lo byte y), r1 = packed pos B) -> r0 = 1 if |dx|+|dy|
   <= 1 else 0; sets flags via tst
 details: 'Splits each 16-bit argument into high and low bytes, treating each as a coordinate pair (x =
@@ -11,7 +12,13 @@ details: 'Splits each 16-bit argument into high and low bytes, treating each as 
   deltas, sums them into a Manhattan distance, and sets the result flag to 1 only when the sum is <= 1
   — i.e. the two positions are identical or one step apart on a grid. Pure computation: no memory, structures,
   or callees touched; r4-r6 are saved but unused. Sign handling is done with neg/cmp rather than a helper,
-  and the result is returned in r0 with r7 as the internal flag.'
+  and the result is returned in r0 with r7 as the internal flag.
+
+
+  The summary before the check on recorded calls (2027-01-02): Returns 1 if two packed (x,y) tile positions
+  are the same or 4-neighbors (Manhattan distance <= 1), else 0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +40,28 @@ evidence:
     name prefix ''grid'' is not in the allowed list.; run wf investigate investigate-20261018-222121;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check get_isAdjacentPos
+  result: 3 predictions held on every call that met their condition (19 different calls from 4 routes
+    or scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r1 1 2 7 8 9 10 109 110; beastsp_r2b 1 2 13 14 21 57 58; scn_u2_soul 5 32; scn_u3_ghost
+    17 51
+  predictions:
+  - when: '1'
+    then: out(r0) == (abs((r0 >> 8) - (r1 >> 8)) + abs((r0 & 0xff) - (r1 & 0xff)) <= 1)
+    round: 3
+  - when: abs((r0 >> 8) - (r1 >> 8)) + abs((r0 & 0xff) - (r1 & 0xff)) > 1
+    then: out(r0) == 0
+    round: 3
+  - when: '1'
+    then: out(Z) == (out(r0) == 0)
+    round: 3
 coverage:
 - beastsp
 open_questions:
@@ -57,5 +86,11 @@ changes:
   what: rename sub_814299C -> get_isAdjacentPos
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns 1 if two packed (x,y) tile positions are the same or 4-neighbors (Manhattan distance
+    <= 1), else 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_814299C

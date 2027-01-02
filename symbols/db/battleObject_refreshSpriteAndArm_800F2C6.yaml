@@ -3,9 +3,10 @@ address: '0x0800F2C6'
 kind: function
 previous_names:
 - sub_800F2C6
-status: probable
-summary: Refresh the battle object's sprite facing/arm position each frame (player objects get a custom
-  arm-position write, others use the tracked-arm table).
+status: confirmed
+summary: 'Refreshes a battle object''s sprite flip from object_getFlip and then, if it has AI data, refreshes
+  its tracked on-screen element: players (actor type 2) pass the negated forward step offset to battleObject_setCustomGaugeBarAnimate_801DC06,
+  and other actors call battleRefreshTrackedObjectArmPos_801DBD4.'
 interface: '(r5 = battleObject) -> void ; side effects: updates the object''s sprite flip and arm-position
   table entry'
 details: "1. Calls object_getFlip to compute the object's effective horizontal facing\n     (Alliance\
@@ -24,7 +25,9 @@ details: "1. Calls object_getFlip to compute the object's effective horizontal f
   \ (snakearm AI, risky-honey update, the\n     0x800F2FC, 0x8014B18, 0x8014D08, 0x8014F40, 0x801516C,\
   \ 0x80153EC,\n     0x801562C, 0x8015766, 0x8016F56, 0x802D738/950/ACC, 0x80D1FD8,\n     0x80EA1BC, 0x80EB79C/B98,\
   \ 0x80EDF0C, 0x80EFDB2, 0x81096BA,\n     0x8113984/AB8, 0x8115EF4) all invoke it from inside their CurState\n\
-  \     update path, reinforcing the \"called every frame from each actor\"\n     pattern.\n"
+  \     update path, reinforcing the \"called every frame from each actor\"\n     pattern.\n\nThe summary\
+  \ before the check on recorded calls (2027-01-02): Refresh the battle object's sprite facing/arm position\
+  \ each frame (player objects get a custom arm-position write, others use the tracked-arm table).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -50,6 +53,37 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_refreshSpriteAndArm_800F2C6
+  result: 4 predictions held on every call that met their condition (16 different calls from 14 routes
+    or scenarios); the set passes for 4 of 24 other functions
+  calls: beastsp_r11 7; beastsp_r2a 138; beastsp_r6 2; scn_battles1_virus4 7; scn_c11_4 2; scn_n_r11_ai3
+    1; scn_r4_boss1 2; scn_st_r11_gs 1; scn_u1_tengu 3; scn_vm_1 1; scn_w4b_bxa_dustf3 1 2; scn_w4b_r9_c113
+    2; scn_w4b_r9_c122 1 2; scn_w4m_cs_ug 1
+  predictions:
+  - when: '1'
+    then: calls(object_getFlip) == 1 and calls(sprite_setFlip) == 1 and arg(sprite_setFlip, 0) == result(object_getFlip,
+      0)
+    round: 3
+  - when: BattleObject(r5).AIDataPtr != 0 and AIData(BattleObject(r5).AIDataPtr).ActorType == 2
+    then: arg(battleObject_computeAIStepForwardDeltaX_8018856, 0) == 3 and calls(battleObject_setCustomGaugeBarAnimate_801DC06)
+      == 1 and arg(battleObject_setCustomGaugeBarAnimate_801DC06, 1) == ((-result(battleObject_computeAIStepForwardDeltaX_8018856,
+      1)) & 0xffffffff) and calls(battleRefreshTrackedObjectArmPos_801DBD4) == 0
+    round: 3
+  - when: BattleObject(r5).AIDataPtr != 0 and AIData(BattleObject(r5).AIDataPtr).ActorType != 2
+    then: calls(battleRefreshTrackedObjectArmPos_801DBD4) == 1 and calls(battleObject_setCustomGaugeBarAnimate_801DC06)
+      == 0 and calls(battleObject_computeAIStepForwardDeltaX_8018856) == 0
+    round: 3
+  - when: BattleObject(r5).AIDataPtr == 0
+    then: calls(sprite_setFlip) == 1 and calls(battleRefreshTrackedObjectArmPos_801DBD4) == 0 and calls(battleObject_setCustomGaugeBarAnimate_801DC06)
+      == 0
+    round: 3
 open_questions:
 - The exact meaning of the value returned from sub_8018856 (r0=3 input)
 - and why it is negated before going into the table is not derivable
@@ -65,3 +99,9 @@ changes:
   what: rename sub_800F2C6 -> battleObject_refreshSpriteAndArm_800F2C6
   where: bn6f 448690a3
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Refresh the battle object''s sprite facing/arm position each frame (player objects get
+    a custom arm-position write, others use the tracked-arm table).'
+  where: recomp
+  tool: tools/func_claims.py promote

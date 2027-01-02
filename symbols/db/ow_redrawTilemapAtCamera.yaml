@@ -1,15 +1,23 @@
 name: ow_redrawTilemapAtCamera
 address: '0x080307D8'
 kind: function
-status: probable
-summary: Redraws both tilemap layers of the whole map window centered on the camera's current tile position.
+status: confirmed
+summary: 'Redraws the whole map tile window around the camera: it turns the camera''s signed scroll X
+  and Y into tile positions (divided by 8) and passes them to redrawBGTileMapWholeWindow_803086C, with
+  the map tile state at 0x200BE70 in r5.'
 interface: (r10 = toolkit) -> void; calls redrawBGTileMapWholeWindow_803086C(eMapTilesState200be70, camX>>3,
   camY>>3)
 details: 'Reads the camera struct pointer from the toolkit at oToolkit_CameraPtr, loads the signed halfword
   X at +4 and Y at +6, and converts pixel coordinates to tile coordinates with asr #3 (divide by 8). It
   then invokes the known whole-window redraw callback redrawBGTileMapWholeWindow_803086C with eMapTilesState200be70
   as the map state, redrawn at the camera''s tile. The heavy register save/restore (r8-r12) is boilerplate.
-  No other state is touched.'
+  No other state is touched.
+
+
+  The summary before the check on recorded calls (2027-01-02): Redraws both tilemap layers of the whole
+  map window centered on the camera''s current tile position.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -25,6 +33,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080307D8
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_redrawTilemapAtCamera
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2a 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(redrawBGTileMapWholeWindow_803086C) == 1 and signed(arg(redrawBGTileMapWholeWindow_803086C,
+      0), 32) == s16(Toolkit.CameraPtr + 4) >> 3 and signed(arg(redrawBGTileMapWholeWindow_803086C, 1),
+      32) == s16(Toolkit.CameraPtr + 6) >> 3
+    round: 3
+  - when: '1'
+    then: signed(arg(redrawBGTileMapWholeWindow_803086C, 0), 32) == signed(Camera.ScrollX, 16) >> 3
+    round: 3
+  - when: '1'
+    then: signed(arg(redrawBGTileMapWholeWindow_803086C, 1), 32) == signed(Camera.CameraYInt, 16) >> 3
+    round: 3
+  - when: '1'
+    then: arg(redrawBGTileMapWholeWindow_803086C, 5) == 0x200be70
+    round: 3
 coverage:
 - beastsp
 open_questions:
@@ -41,5 +75,11 @@ changes:
   what: rename sub_80307D8 -> ow_redrawTilemapAtCamera
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Redraws both tilemap layers of the whole map window centered on the camera''s current
+    tile position.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80307D8

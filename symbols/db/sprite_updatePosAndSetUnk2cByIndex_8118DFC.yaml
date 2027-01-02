@@ -1,48 +1,86 @@
 name: sprite_updatePosAndSetUnk2cByIndex_8118DFC
 address: '0x08118DFC'
 kind: function
-status: probable
-summary: 'Proposed name: sprite_updatePosAndSetUnk2cByIndex_8118DFC. Calls sub_8118E24, then passes 0x08000000 or
-  0x10000000, picked by the halfword at r6+0x30 (0 or 1), to sprite_setUnk0x2c.'
+status: confirmed
+summary: 'Proposed name: sprite_updatePosAndSetUnk2cByIndex_8118DFC. Places the attached sprite record
+  at its grid cell position, then calls sprite_setUnk0x2c, passing 0x08000000 when the halfword at r6+0x30
+  is 0.'
+details: 'Earlier reading by a model, judged not quite right: Per-state handler for a GUI sprite object
+  that writes a table value into the sprite''s field 0x2c, chosen by the state index at +0x30.
+
+
+  The summary before the check on recorded calls (2027-01-02): Proposed name: sprite_updatePosAndSetUnk2cByIndex_8118DFC.
+  Calls sub_8118E24, then passes 0x08000000 or 0x10000000, picked by the halfword at r6+0x30 (0 or 1),
+  to sprite_setUnk0x2c.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: the second table entry 0x10000000;
+  that the halfword at r6+0x30 selects between the two entries.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: spawn_updateGuiSpriteEntry dispatches per-state handlers for a type-0x23 GUI sprite object, so this function
-    is one of those handlers.
+  detail: spawn_updateGuiSpriteEntry dispatches per-state handlers for a type-0x23 GUI sprite object,
+    so this function is one of those handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118DFC|spawn_setGuiSpriteFieldFromState_8118DFC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads a halfword index at r6+0x30, scales it by 4, loads a word from a jump-style table, and passes it
-    to sprite_setUnk0x2c. It first calls sub_8118E24, which is not yet named.
+  detail: Reads a halfword index at r6+0x30, scales it by 4, loads a word from a jump-style table, and
+    passes it to sprite_setUnk0x2c. It first calls sub_8118E24, which is not yet named.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The table holds the values 0x8000000 and 0x10000000 at its entries, which look like per-state sprite parameters.
+  detail: The table holds the values 0x8000000 and 0x10000000 at its entries, which look like per-state
+    sprite parameters.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'bl sub_8118E24, whose entry says it writes the object''s on-screen x and y from a lookup table and grid
-    cell indices. ldrh r1,[r6,#0x30], lsl #2, then ldr from off_8118E14 = {0x08000000, 0x10000000}, then bl sprite_setUnk0x2c.
-    No bounds check is made on the index. spawn_updateGuiSpriteEntry refers to this function and dispatches state
-    handlers from a jump table.'
+  detail: 'bl sub_8118E24, whose entry says it writes the object''s on-screen x and y from a lookup table
+    and grid cell indices. ldrh r1,[r6,#0x30], lsl #2, then ldr from off_8118E14 = {0x08000000, 0x10000000},
+    then bl sprite_setUnk0x2c. No bounds check is made on the index. spawn_updateGuiSpriteEntry refers
+    to this function and dispatches state handlers from a jump table.'
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After bl sub_8118E24, the halfword at r6+0x30 is scaled by 4 and indexes off_8118E14, which holds 0x8000000
-    and 0x10000000. The loaded word goes to sprite_setUnk0x2c in r0. The code does not bounds check the index.
+  detail: After bl sub_8118E24, the halfword at r6+0x30 is scaled by 4 and indexes off_8118E14, which
+    holds 0x8000000 and 0x10000000. The loaded word goes to sprite_setUnk0x2c in r0. The code does not
+    bounds check the index.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118DFC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: spawn_updateGuiSpriteEntry refers to this function and is described as dispatching state handlers for
-    a GUI sprite object.
+  detail: spawn_updateGuiSpriteEntry refers to this function and is described as dispatching state handlers
+    for a GUI sprite object.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_updatePosAndSetUnk2cByIndex_8118DFC
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r11 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r8 1; beastsp_r9 1
+  predictions:
+  - when: '1'
+    then: calls(submenu_setAttachedRecordPosFromGridCell_8118E24) == 1
+    round: 3
+  - when: '1'
+    then: calls(sprite_setUnk0x2c) == 1
+    round: 3
+  - when: u16(r6 + 0x30) == 0
+    then: arg(sprite_setUnk0x2c,0) == 0x08000000
+    round: 3
 open_questions:
-- The context does not show what the sprite field at 0x2c controls or what the halfword at r6+0x30 stands for.
+- The context does not show what the sprite field at 0x2c controls or what the halfword at r6+0x30 stands
+  for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -70,7 +108,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 364f9d25
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Per-state handler for a GUI sprite object that writes
-  a table value into the sprite''s field 0x2c, chosen by the state index at +0x30.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: sprite_updatePosAndSetUnk2cByIndex_8118DFC. Calls sub_8118E24, then passes
+    0x08000000 or 0x10000000, picked by the halfword at r6+0x30 (0 or 1), to sprite_setUnk0x2c.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8118DFC

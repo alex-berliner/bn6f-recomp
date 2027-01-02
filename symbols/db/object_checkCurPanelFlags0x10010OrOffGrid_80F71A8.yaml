@@ -1,10 +1,23 @@
 name: object_checkCurPanelFlags0x10010OrOffGrid_80F71A8
 address: '0x080F71A8'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: object_checkCurPanelFlags0x10010OrOffGrid_80F71A8. Converts the object''s X and
-  Y to a panel and tests it for flags 0x10010. On a match it returns r0 = column and r1 = row. Otherwise
-  r0 is 1 if the panel is off the grid and 0 if it is on the grid.'
+  Y to a panel and checks it for flags 0x10010. When there is no match, r0 is 1 if the panel is off the
+  grid and 0 if it is on the grid.'
+details: 'Earlier reading by a model, judged not quite right: Checks whether the object''s current panel
+  is blocked by flags or lies off the battle grid, returning 1 if so and 0 if the panel is usable.
+
+
+  The summary before the check on recorded calls (2027-01-02): Proposed name: object_checkCurPanelFlags0x10010OrOffGrid_80F71A8.
+  Converts the object''s X and Y to a panel and tests it for flags 0x10010. On a match it returns r0 =
+  column and r1 = row. Otherwise r0 is 1 if the panel is off the grid and 0 if it is on the grid.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: returning the panel''s column
+  in r0 and row in r1 on a match.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -44,6 +57,34 @@ evidence:
     agrees, but its comment ("panel_x = 1 when the panel is valid") says the opposite and is wrong.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_checkCurPanelFlags0x10010OrOffGrid_80F71A8
+  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai5 1 2 11 12 54
+  predictions:
+  - when: '1'
+    then: arg(convertXYToPanelXY_800E258, 0) == BattleObject(r5).XCoord and arg(convertXYToPanelXY_800E258,
+      1) == BattleObject(r5).YCoord
+    round: 2
+  - when: '1'
+    then: arg(object_checkPanelParameters, 0) == result(convertXYToPanelXY_800E258, 0) and arg(object_checkPanelParameters,
+      1) == result(convertXYToPanelXY_800E258, 1) and arg(object_checkPanelParameters, 2) == 0x10010 and
+      arg(object_checkPanelParameters, 3) == 0
+    round: 2
+  - when: result(object_checkPanelParameters, 0) == 0
+    then: calls(object_isValidPanel) == 1 and out(r0) == (0 if result(object_isValidPanel, 0) != 0 else
+      1)
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - The meaning of the flag bits in 0x10010 is not shown. It is also not shown whether the callers use r0
   only as zero or nonzero.
@@ -70,7 +111,12 @@ changes:
   what: rename sub_80F71A8 -> object_checkCurPanelFlags0x10010OrOffGrid_80F71A8
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Checks whether the object''s current panel
-  is blocked by flags or lies off the battle grid, returning 1 if so and 0 if the panel is usable.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: object_checkCurPanelFlags0x10010OrOffGrid_80F71A8. Converts the object''s
+    X and Y to a panel and tests it for flags 0x10010. On a match it returns r0 = column and r1 = row.
+    Otherwise r0 is 1 if the panel is off the grid and 0 if it is on the grid.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F71A8

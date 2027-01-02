@@ -1,12 +1,10 @@
 name: camera_runScriptedMove
 address: '0x0808C948'
 kind: function
-status: probable
-summary: 'Ticks a scripted camera move driven by a halfword bitmask at [r10+4]: on the first call it initializes
-  state via camera_writeUnk03_14_80301b2 and sub_8089244(1), then each call dispatches on one of 8 mask
-  bits via byte_808CA18 to pick X/Y deltas from byte_808CA24, tests the new point with sub_80303FC (else
-  calls sub_8089370), and commits via SetCameraXYZ; returns 1 while running and 0 when bit 0x200 terminates
-  it (clears EVENT_9D4, plays SFX 0x83).'
+status: confirmed
+summary: 'Per-frame free camera pan: it sets up on the first call, then moves the camera while d-pad keys
+  are held, staying put and queueing an indexed OAM entry when sub_80303FC rejects the new point. It returns
+  1 while running; holding L ends the pan, playing sound 0x83 and returning 0.'
 interface: () -> r0 = 1 while the pan sequence is still running, 0 when it finishes; reads global state
   at unk_2000B40 and the word at [r10+4]
 details: 'On the first invocation (state byte at unk_2000B40+1 <= 0) it writes 0 into the camera struct
@@ -19,7 +17,20 @@ details: 'On the first invocation (state byte at unk_2000B40+1 <= 0) it writes 0
   moved to the new position with SetCameraXYZ, if nonzero the camera is left at the original position
   and sub_8089370(screenIndex) is called instead. It then calls sub_8089280 and returns 1. Deltas are
   sign-extended via lsl #0x10, and the point is passed as three stack words suggesting a fixed-point/world-coordinate
-  struct for the sub_80303FC test.'
+  struct for the sub_80303FC test.
+
+
+  The summary before the check on recorded calls (2027-01-02): Ticks a scripted camera move driven by
+  a halfword bitmask at [r10+4]: on the first call it initializes state via camera_writeUnk03_14_80301b2
+  and sub_8089244(1), then each call dispatches on one of 8 mask bits via byte_808CA18 to pick X/Y deltas
+  from byte_808CA24, tests the new point with sub_80303FC (else calls sub_8089370), and commits via SetCameraXYZ;
+  returns 1 while running and 0 when bit 0x200 terminates it (clears EVENT_9D4, plays SFX 0x83).
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: a second step table while
+  B is held; which step each d-pad key selects; clearing event flag 0x9D4 on exit.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -44,6 +55,42 @@ evidence:
     is a mask matcher of 8 bits used as a dispatch, not necessarily screens. A more conservative name
     is warranted.; run wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check camera_runScriptedMove
+  result: 7 predictions held on every call that met their condition (10 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u2_navi 1 2 3 125 126 151 152 204 205 215
+  predictions:
+  - when: '1'
+    then: out(r0) == (0 if Joypad.Held & 0x200 else 1) and calls(SetCameraXYZ) == out(r0)
+    round: 3
+  - when: out(r0) == 1 and (Joypad.Held & 0xF0) != 0 and result(sub_80303FC, 0) == 0
+    then: (arg(SetCameraXYZ, 0) != result(GetCameraXYZ, 0) or arg(SetCameraXYZ, 1) != result(GetCameraXYZ,
+      1)) and arg(SetCameraXYZ, 2) == 0
+    round: 3
+  - when: out(r0) == 1 and (Joypad.Held & 0xF0) == 0
+    then: arg(SetCameraXYZ, 0) == result(GetCameraXYZ, 0) and arg(SetCameraXYZ, 1) == result(GetCameraXYZ,
+      1)
+    round: 3
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x83) == (out(r0) == 0)
+    round: 3
+  - when: '1'
+    then: calls(camera_writeUnk03_14_80301b2) == (u8(unk_2000B40 + 1) == 0)
+    round: 3
+  - when: out(r0) == 1
+    then: (calls(sprite_queueIndexedOamEntry) > 0) == (result(sub_80303FC, 0) != 0)
+    round: 3
+  - when: out(r0) == 1 and result(sub_80303FC, 0) != 0
+    then: arg(SetCameraXYZ, 0) == result(GetCameraXYZ, 0) and arg(SetCameraXYZ, 1) == result(GetCameraXYZ,
+      1) and arg(SetCameraXYZ, 2) == 0
+    round: 3
 open_questions:
 - What sub_8089244, sub_8089370 and sub_8089280 do (init, per-screen handler, post-move update?)
 - What structure r10 points to and what the bitmask word at [r10+4] represents (active screens of a multi-screen
@@ -67,5 +114,14 @@ changes:
   what: rename sub_808C948 -> camera_runScriptedMove
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Ticks a scripted camera move driven by a halfword bitmask at [r10+4]: on the first call
+    it initializes state via camera_writeUnk03_14_80301b2 and sub_8089244(1), then each call dispatches
+    on one of 8 mask bits via byte_808CA18 to pick X/Y deltas from byte_808CA24, tests the new point with
+    sub_80303FC (else calls sub_8089370), and commits via SetCameraXYZ; returns 1 while running and 0
+    when bit 0x200 terminates it (clears EVENT_9D4, plays SFX 0x83).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_808C948

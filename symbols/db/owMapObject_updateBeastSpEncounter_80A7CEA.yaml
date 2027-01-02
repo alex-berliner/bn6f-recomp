@@ -3,7 +3,7 @@ address: '0x080A7CEA'
 kind: function
 previous_names:
 - sub_80A7CEA
-status: probable
+status: confirmed
 summary: 'Overworld map object tick for Beast SP encounter: checks bounds and starts the encounter, then
   runs the standard sprite update.'
 interface: '(in: r5 = some object pointer; r10 = toolkit; lr = return) -> side effects only; r0/flags
@@ -41,6 +41,29 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owMapObject_updateBeastSpEncounter_80A7CEA
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2; scn_u2_objects 1 2
+  predictions:
+  - when: '1'
+    then: calls(owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE) == 1
+    round: 2
+  - when: '1'
+    then: arg(owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE, 5) == r5
+    round: 2
+  - when: '1'
+    then: calls(sprite_update) == 1
+    round: 2
+  - when: '1'
+    then: arg(sprite_update, 5) == r5
+    round: 2
 open_questions:
 - What sub_80A7CFE actually checks (bounds, encounter roll, transition trigger) is unknown here
 - and would settle the exact "tick" semantics. Cross-referencing sub_80A7CFE's body would
@@ -58,3 +81,7 @@ changes:
   what: rename sub_80A7CEA -> owMapObject_updateBeastSpEncounter_80A7CEA
   where: bn6f ffe506a3
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

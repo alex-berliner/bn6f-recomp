@@ -1,11 +1,22 @@
 name: battle_attackRunTierHandlerWithSfx_810D378
 address: '0x0810D378'
 kind: function
-status: probable
-summary: 'Proposed name: battle_attackRunTierHandlerWithSfx_810D378. Each call runs the handler for the
-  AI difficulty tier and counts down ScratchVar, reloading it to 64 and playing the tier''s sound when
-  it hits zero. When StepTimer runs out it sets animation 0 and timer 40 and writes 0x10 at the HitElement
-  offset.'
+status: confirmed
+summary: 'Proposed name: battle_attackRunTierHandlerWithSfx_810D378. Per-frame step of a looping AI attack:
+  runs the handler selected by AttackVariant (variants 0 and 5 the step-timer handler) and counts down
+  a counter, reloading it to 64 and playing the variant''s sound from a table when it hits zero. When
+  the step-timer handler''s StepTimer runs out it sets animation 0, reloads StepTimer to 40 and writes
+  the halfword 0x10 at the start of the attack variables to move the attack to its next step.'
+details: 'The summary before the check on recorded calls (2027-01-02): Proposed name: battle_attackRunTierHandlerWithSfx_810D378.
+  Each call runs the handler for the AI difficulty tier and counts down ScratchVar, reloading it to 64
+  and playing the tier''s sound when it hits zero. When StepTimer runs out it sets animation 0 and timer
+  40 and writes 0x10 at the HitElement offset.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: variants 1 to 4 run their
+  own handlers; the sound values 0xA8 to 0xAC, then 0xA8.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -41,6 +52,37 @@ evidence:
   date: '2026-12-22'
   detail: When StepTimer reaches zero the code sets CurAnim to 0 and StepTimer to 0x28, and writes 0x10
     at the HitElement offset.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_attackRunTierHandlerWithSfx_810D378
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2 3 65 240 480
+  predictions:
+  - when: AIAttackVars(r7).AttackVariant in [0, 5]
+    then: calls(battle_aiAttackStepTimerHandler_810D3EA) == 1
+    round: 3
+  - when: u32(r7+0x30) != 1
+    then: after(u32(r7+0x30)) == (u32(r7+0x30) - 1) & 0xffffffff
+    round: 3
+  - when: u32(r7+0x30) == 1
+    then: after(u32(r7+0x30)) == 64
+    round: 3
+  - when: u32(r7+0x30) == 1
+    then: any_arg(PlaySoundEffect, 0, u16(0x810D3DE + 2 * AIAttackVars(r7).AttackVariant))
+    round: 3
+  - when: AIAttackVars(r7).AttackVariant in [0, 5] and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 3
+  - when: AIAttackVars(r7).AttackVariant in [0, 5] and AIAttackVars(r7).StepTimer == 1
+    then: after(BattleObject(r5).CurAnim) == 0 and after(AIAttackVars(r7).StepTimer) == 40 and after(u16(r7))
+      == 0x10
+    round: 3
 open_questions:
 - What the per-tier handlers do is not shown here.
 sources:
@@ -66,5 +108,13 @@ changes:
   what: rename sub_810D378 -> battle_attackRunTierHandlerWithSfx_810D378
   where: bn6f e130869b
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_attackRunTierHandlerWithSfx_810D378. Each call runs the handler
+    for the AI difficulty tier and counts down ScratchVar, reloading it to 64 and playing the tier''s
+    sound when it hits zero. When StepTimer runs out it sets animation 0 and timer 40 and writes 0x10
+    at the HitElement offset.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810D378

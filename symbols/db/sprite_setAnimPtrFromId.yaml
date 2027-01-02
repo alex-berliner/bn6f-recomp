@@ -1,9 +1,9 @@
 name: sprite_setAnimPtrFromId
 address: '0x080A6E50'
 kind: function
-status: probable
-summary: Interpreter opcode handler (0x24/0x25) that resolves an id byte through a pointer table and stores
-  the resulting pointer into the sprite work struct.
+status: confirmed
+summary: Looks up a pointer by an id byte of the object (when r6 is 0x24, byte r5+4 in PtrTable_80A6050),
+  stores it in the object at r5+r6 and returns it in r0.
 interface: (r0 = id byte from struct, r1 = pointer table) -> r0 = pointer stored at [r5,r6]; flags clobbered
   by cmp
 details: 'r6 is the opcode index passed by the caller''s dispatch: 0x24 takes the id byte at struct+4
@@ -12,7 +12,17 @@ details: 'r6 is the opcode index passed by the caller''s dispatch: 0x24 takes th
   into the struct field at its own offset (0x24 or 0x25). The routine is a tail helper (mov pc, lr) shared
   by two dispatch sites. The two id bytes likely hold the current animation/graphic id, and the tables
   map those ids to animation or frame-data pointers. Only r0/r1 setup differs between the two opcode cases;
-  all addressing is through r5 and r6.'
+  all addressing is through r5 and r6.
+
+
+  The summary before the check on recorded calls (2027-01-02): Interpreter opcode handler (0x24/0x25)
+  that resolves an id byte through a pointer table and stores the resulting pointer into the sprite work
+  struct.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: otherwise byte r5+5 in off_80A619C.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +37,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080A6E50
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_setAnimPtrFromId
+  result: 3 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r8 1; scn_u2_objects 1
+  predictions:
+  - when: '1'
+    then: after(u32(r5 + r6)) == u32((PtrTable_80A6050 + u8(r5 + 4) * 4) if r6 == 0x24 else (off_80A619C
+      + u8(r5 + 5) * 4)) and stores() <= 4
+    round: 2
+  - when: r6 == 0x24
+    then: out(r0) == u32(PtrTable_80A6050 + u8(r5 + 4) * 4) and out(r1) == PtrTable_80A6050
+    round: 2
+  - when: '1'
+    then: out(r0) == after(u32(r5 + r6))
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -43,5 +75,11 @@ changes:
   what: rename sub_80A6E50 -> sprite_setAnimPtrFromId
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Interpreter opcode handler (0x24/0x25) that resolves an id byte through a pointer table
+    and stores the resulting pointer into the sprite work struct.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A6E50

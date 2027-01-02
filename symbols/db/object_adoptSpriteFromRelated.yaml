@@ -1,18 +1,26 @@
 name: object_adoptSpriteFromRelated
 address: '0x080E77B8'
 kind: function
-status: probable
-summary: Copies the sprite descriptor from RelatedObject1Ptr+0x34 into the object's own slot, loads sprite
-  0x80/0x10/0x4f with animation 0 and palette 0, mirrors the related object's visibility bit 1 and effective
-  facing, then enters CUR_STATE_UPDATE.
+status: confirmed
+summary: 'Initialises an object attached to another: copies the X, Y and Z position of RelatedObject1,
+  loads sprite 0x80/0x10/0x4F without shadow, with animation 0, palette 0 and the object''s own flip,
+  and takes over the related object''s visibility (flag bit 1). It then enters the update state (CurState
+  4).'
 interface: (r5 = battle object, oBattleObject_RelatedObject1Ptr set) -> void; sets object state to CUR_STATE_UPDATE
-details: First it copies 12 bytes (3 words) from RelatedObject1Ptr+0x34 into the object's own +0x34 block
-  — almost certainly the sprite slot descriptor the sprite_* helpers operate on. It then loads the sprite
-  (r0=0x80, r1=0x10, r2=0x4f), calls sprite_loadAnimationData, forces no-shadow, clears animation index
-  0 into both CurAnim and CurAnimCopy, calls sprite_setAnimation(0) and reloads animation data, sets palette
-  0, and applies sprite_setFlip from object_getFlip() so the clone faces like the source. Finally it clears
-  bit 1 of its oObjectHeader_Flags and re-inserts bit 1 read from the related object's flags, mirroring
-  the source's visibility/active bit, and stores CUR_STATE_UPDATE into CurStateActionPhaseAndPhaseInitialized.
+details: 'First it copies 12 bytes (3 words) from RelatedObject1Ptr+0x34 into the object''s own +0x34
+  block — almost certainly the sprite slot descriptor the sprite_* helpers operate on. It then loads the
+  sprite (r0=0x80, r1=0x10, r2=0x4f), calls sprite_loadAnimationData, forces no-shadow, clears animation
+  index 0 into both CurAnim and CurAnimCopy, calls sprite_setAnimation(0) and reloads animation data,
+  sets palette 0, and applies sprite_setFlip from object_getFlip() so the clone faces like the source.
+  Finally it clears bit 1 of its oObjectHeader_Flags and re-inserts bit 1 read from the related object''s
+  flags, mirroring the source''s visibility/active bit, and stores CUR_STATE_UPDATE into CurStateActionPhaseAndPhaseInitialized.
+
+
+  The summary before the check on recorded calls (2027-01-02): Copies the sprite descriptor from RelatedObject1Ptr+0x34
+  into the object''s own slot, loads sprite 0x80/0x10/0x4f with animation 0 and palette 0, mirrors the
+  related object''s visibility bit 1 and effective facing, then enters CUR_STATE_UPDATE.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -39,6 +47,44 @@ evidence:
     clone; a name like ''sprite_adoptFromRelatedObject'' or ''object_adoptSpriteFromRelated'' is better.;
     run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_adoptSpriteFromRelated
+  result: 7 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r10 1; beastsp_r2b 1 2; scn_u1_ground 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord and
+      after(BattleObject(r5).YCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord and after(BattleObject(r5).ZCoord)
+      == BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord
+    round: 2
+  - when: '1'
+    then: calls(sprite_load) == 1 and arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and
+      arg(sprite_load, 2) == 0x4F and calls(sprite_noShadow) == 1
+    round: 2
+  - when: '1'
+    then: arg(sprite_setAnimation, 0) == 0 and after(BattleObject(r5).CurAnim) == 0 and after(BattleObject(r5).CurAnimCopy)
+      == 0
+    round: 2
+  - when: '1'
+    then: calls(sprite_setPalette) == 1 and arg(sprite_setPalette, 0) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_getFlip) == 1 and arg(sprite_setFlip, 0) == result(object_getFlip, 0)
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).Flags) & 2 == BattleObject(BattleObject(r5).RelatedObject1Ptr).Flags
+      & 2
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 8)) == 4
+    round: 2
 open_questions:
 - meaning of sprite_load's arguments 0x80/0x10/0x4f and the exact layout of the +0x34 sprite slot
 - which game context instantiates objects with RelatedObject1Ptr pointing at a sprite donor (no callers
@@ -65,5 +111,12 @@ changes:
   what: rename sub_80E77B8 -> object_adoptSpriteFromRelated
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Copies the sprite descriptor from RelatedObject1Ptr+0x34 into the object''s own slot,
+    loads sprite 0x80/0x10/0x4f with animation 0 and palette 0, mirrors the related object''s visibility
+    bit 1 and effective facing, then enters CUR_STATE_UPDATE.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E77B8

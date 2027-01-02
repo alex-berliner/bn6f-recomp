@@ -1,7 +1,7 @@
 name: battle_objectPerFrameTick
 address: '0x080D4144'
 kind: function
-status: probable
+status: confirmed
 summary: 'Per-frame tick helper for a battle object: re-arms flag 0x2, clears the sprite final-palette
   high nibble, then runs the standard pipeline (finishCollisionHitReaction, timerCountdown, dispatchActionHandler
   via a 10-entry local table, updateSprite, presentCollisionData).'
@@ -39,6 +39,45 @@ evidence:
     not the function''s identity. A neutral per-frame tick name is better.; run wf investigate investigate-20261018-223614;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectPerFrameTick
+  result: 9 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: scn_pa_r9_2 1 2; scn_u3_objects 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).Flags) & 2 == 2
+    round: 2
+  - when: '1'
+    then: calls(sprite_clearFinalPalette) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_finishCollisionHitReaction_801AD12) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_objectTimerCountdown) == 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_dispatchActionHandler_801B394) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_updateSprite) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_presentCollisionData) >= 1
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).OamPalettePriority) & 0xF0 == 0
+    round: 2
+  - when: '1'
+    then: u32(arg(battleObject_dispatchActionHandler_801B394, 0)) >> 24 == 8 and u32(arg(battleObject_dispatchActionHandler_801B394,
+      0) + 36) >> 24 == 8
+    round: 2
 open_questions:
 - Meaning of object-header flag bit 0x2 re-set every frame (palette-reload enable? visible flag?)
 - What object type this is — caller sub_80D40A8 and the local handlers sub_80D4198/80D41B6/80D41FC/80D42E8
@@ -61,5 +100,9 @@ changes:
   what: rename sub_80D4144 -> battle_objectPerFrameTick
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D4144

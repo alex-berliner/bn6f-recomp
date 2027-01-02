@@ -1,13 +1,25 @@
 name: aiAttack_firstFrontPanelStep_8100E26
 address: '0x08100E26'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_firstFrontPanelStep_8100E26. AI attack step: on first entry (AttackElement
-  byte 0) sets that byte to 4 and calls ai_attackFirstFrontPanel. A nonzero result loads StepTimer from
-  AttackBoost2, and zero writes halfword 0xC at HitElement. Later calls decrement StepTimer and write
-  halfword 8 at HitElement once the result is 0 or less.'
+status: confirmed
+summary: 'Proposed name: aiAttack_firstFrontPanelStep_8100E26. AI attack step that performs the first-front-panel
+  attack and then waits: on first entry it calls ai_attackFirstFrontPanel and on success marks the step
+  initialized (4) and loads StepTimer from AttackBoost2. Later calls count StepTimer down and set the
+  step halfword to 8 when it runs out.'
 details: 'Earlier reading by a model, judged not quite right: Waits until a front panel is found for the
-  attack, then counts down a timer before moving to the next attack phase.'
+  attack, then counts down a timer before moving to the next attack phase.
+
+
+  The summary before the check on recorded calls (2027-01-02): Proposed name: aiAttack_firstFrontPanelStep_8100E26.
+  AI attack step: on first entry (AttackElement byte 0) sets that byte to 4 and calls ai_attackFirstFrontPanel.
+  A nonzero result loads StepTimer from AttackBoost2, and zero writes halfword 0xC at HitElement. Later
+  calls decrement StepTimer and write halfword 8 at HitElement once the result is 0 or less.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: on failure sets the step halfword
+  to 0xC.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -48,6 +60,34 @@ evidence:
     The dispatcher reads HitElement as its step table offset.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_firstFrontPanelStep_8100E26
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 11; beastsp_r6 1 2 3 11
+  predictions:
+  - when: AIAttackVars(r7).StepInitialized != 0
+    then: after(AIAttackVars(r7).StepTimer) == ((AIAttackVars(r7).StepTimer - 1) & 0xFFFF)
+    round: 3
+  - when: AIAttackVars(r7).StepInitialized != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: after(u16(r7)) == 8
+    round: 3
+  - when: AIAttackVars(r7).StepInitialized != 0 and AIAttackVars(r7).StepTimer > 1
+    then: unchanged(u16(r7))
+    round: 3
+  - when: '1'
+    then: calls(ai_attackFirstFrontPanel) == (1 if AIAttackVars(r7).StepInitialized == 0 else 0)
+    round: 3
+  - when: AIAttackVars(r7).StepInitialized == 0 and result(ai_attackFirstFrontPanel, 0) != 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackBoost2 and after(AIAttackVars(r7).StepInitialized)
+      == 4
+    round: 3
 open_questions:
 - The context does not name the steps that HitElement values 8 and 0xC select.
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''On
@@ -76,5 +116,13 @@ changes:
   what: rename sub_8100E26 -> aiAttack_firstFrontPanelStep_8100E26
   where: bn6f e130869b
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_firstFrontPanelStep_8100E26. AI attack step: on first entry (AttackElement
+    byte 0) sets that byte to 4 and calls ai_attackFirstFrontPanel. A nonzero result loads StepTimer from
+    AttackBoost2, and zero writes halfword 0xC at HitElement. Later calls decrement StepTimer and write
+    halfword 8 at HitElement once the result is 0 or less.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8100E26

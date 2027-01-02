@@ -1,17 +1,28 @@
 name: ai_attackStepTimer
 address: '0x080F1BF4'
 kind: function
-status: probable
-summary: 'Per-frame step for an AI attack: on first call initializes AttackElement=4, CurAnim=7, StepTimer=20;
-  each call decrements StepTimer and when it reaches zero clears CurAnim and calls object_exitAttackState.'
+status: confirmed
+summary: 'Timed step of an AI attack: the first call (AttackElement 0) sets AttackElement to 4, CurAnim
+  to 7 and StepTimer to 20, and later calls decrement StepTimer while it is still running.'
 interface: (r0 = ? unused, r7 = AI attack vars block, r5 = battle object) -> r0 = clobbered; no meaningful
   return
-details: Reads oAIAttackVars_AttackElement from the r7 AI-attack struct; if it is zero the attack hasn't
+details: 'Reads oAIAttackVars_AttackElement from the r7 AI-attack struct; if it is zero the attack hasn''t
   started, so it stores element 4, sets oBattleObject_CurAnim (r5) to 7, and initializes oAIAttackVars_StepTimer
-  to 0x14 (20 frames). On subsequent frames it decrements StepTimer each call and returns while it's still
-  positive. When the timer hits zero it stores 0 back into AttackElement... wait, it clears oBattleObject_CurAnim
+  to 0x14 (20 frames). On subsequent frames it decrements StepTimer each call and returns while it''s
+  still positive. When the timer hits zero it stores 0 back into AttackElement... wait, it clears oBattleObject_CurAnim
   to 0 and tail-calls object_exitAttackState to leave the attack state. The element-4 value identifies
   which attack this is, but no caller is known so the owning enemy is unidentified.
+
+
+  The summary before the check on recorded calls (2027-01-02): Per-frame step for an AI attack: on first
+  call initializes AttackElement=4, CurAnim=7, StepTimer=20; each call decrements StepTimer and when it
+  reaches zero clears CurAnim and calls object_exitAttackState.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: when the timer runs out, sets
+  CurAnim to 0; ends the attack with object_exitAttackState.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -31,6 +42,32 @@ evidence:
     implies charging which isn''t shown in the code. A more neutral name reflecting just the attack-step
     timer is preferable.; run wf investigate investigate-20261019-022109; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackStepTimer
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_u1_ground 2 3 22 42
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).StepTimer
+      < 0x8000
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_exitAttackState)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and calls(object_exitAttackState) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 7
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 20
+    round: 2
 open_questions:
 - Which enemy/attack this handler belongs to (needs its caller in the AI dispatch table, which would also
   confirm r5/r7 roles)
@@ -52,5 +89,11 @@ changes:
   what: rename sub_80F1BF4 -> ai_attackStepTimer
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame step for an AI attack: on first call initializes AttackElement=4, CurAnim=7,
+    StepTimer=20; each call decrements StepTimer and when it reaches zero clears CurAnim and calls object_exitAttackState.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1BF4

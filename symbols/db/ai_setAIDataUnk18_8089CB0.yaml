@@ -3,8 +3,9 @@ address: '0x08089CB0'
 kind: function
 previous_names:
 - sub_8089CB0
-status: probable
-summary: Stores the halfword from r0 into AIData+0x18 (Unk_18) of the AIData struct pointed to by r5.
+status: confirmed
+summary: Stores the halfword in r0 at offset 0x18 of the structure at r5. When r5 is the cutscene state,
+  this sets CutsceneScript3LongPauseTimer.
 interface: '(r0 = halfword value, r5 = AIData*) -> (none, void); side effect: *(AIData* r5 + 0x18) = r0
   as u16'
 details: "Single-instruction helper: `strh r0, [r5,#0x18]` followed by `mov pc, lr`. Takes a halfword\
@@ -14,17 +15,18 @@ details: "Single-instruction helper: `strh r0, [r5,#0x18]` followed by `mov pc, 
   \ flow for battle objects (their `in` contracts all list `r5`, which by convention is\n  the AIData\
   \ pointer in this codebase — see AIData.inc and the battle AI caller pattern). The\n  variety of captured-call\
   \ r0 values (0x0a, 0x05, 0x1e, 0x00, 0x1e, 0x00) shows Unk_18 is used\n  as a small enum/state/flag\
-  \ field rather than a numeric accumulator.\n"
+  \ field rather than a numeric accumulator.\n\nThe summary before the check on recorded calls (2027-01-02):\
+  \ Stores the halfword from r0 into AIData+0x18 (Unk_18) of the AIData struct pointed to by r5.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- Instruction `strh r0, [r5,#0x18]` at ai_setAIDataUnk18_8089CB0:1731 in asm23.s writes exactly one halfword
-    to offset 0x18 of the struct r5 points to. - AIData.inc defines `u8 Unk_18 // loc=0x18`, so this helper
-    updates that field. - Contract `in=[''r0'', ''r5'', ''lr''] out=[]` confirms the function takes a
-    value (r0) and a struct pointer (r5) and returns nothing (callee-saved / leaf via `mov pc, lr`). -
-    All 17 callers'' `in` contracts include `r5`, consistent with r5 being the per-actor AIData pointer
-    threaded through the AI update switch. - Captured-call r0 values are all small constants (0x00, 0x05,
-    0x0a, 0x1e), suggesting Unk_18 is a state/index/flag rather than a numeric accumulator.'
+  detail: '- Instruction `strh r0, [r5,#0x18]` at ai_setAIDataUnk18_8089CB0:1731 in asm23.s writes exactly
+    one halfword to offset 0x18 of the struct r5 points to. - AIData.inc defines `u8 Unk_18 // loc=0x18`,
+    so this helper updates that field. - Contract `in=[''r0'', ''r5'', ''lr''] out=[]` confirms the function
+    takes a value (r0) and a struct pointer (r5) and returns nothing (callee-saved / leaf via `mov pc,
+    lr`). - All 17 callers'' `in` contracts include `r5`, consistent with r5 being the per-actor AIData
+    pointer threaded through the AI update switch. - Captured-call r0 values are all small constants (0x00,
+    0x05, 0x0a, 0x1e), suggesting Unk_18 is a state/index/flag rather than a numeric accumulator.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08089CB0
@@ -38,6 +40,29 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_setAIDataUnk18_8089CB0
+  result: 4 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1; scn_u2_soul 1
+  predictions:
+  - when: '1'
+    then: after(u16(r5 + 0x18)) == (r0 & 0xFFFF)
+    round: 2
+  - when: '1'
+    then: stores() <= 2
+    round: 2
+  - when: '1'
+    then: unchanged(u16(r5 + 0x16), u16(r5 + 0x1a))
+    round: 2
+  - when: r5 == Toolkit.CutsceneStatePtr
+    then: after(CutsceneState(r5).CutsceneScript3LongPauseTimer) == (r0 & 0xFFFF)
+    round: 2
 open_questions:
 - The semantic meaning of AIData.Unk_18 is unknown; resolving it would clarify what each caller
 - is configuring. Tracing the callers into the AI state machine would settle it.
@@ -52,3 +77,9 @@ changes:
   what: rename sub_8089CB0 -> ai_setAIDataUnk18_8089CB0
   where: bn6f 66c2a27e
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Stores the halfword from r0 into AIData+0x18 (Unk_18) of the AIData struct pointed to
+    by r5.'
+  where: recomp
+  tool: tools/func_claims.py promote

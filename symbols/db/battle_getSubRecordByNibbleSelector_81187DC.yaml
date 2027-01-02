@@ -1,10 +1,9 @@
 name: battle_getSubRecordByNibbleSelector_81187DC
 address: '0x081187DC'
 kind: function
-status: probable
-summary: 'Proposed name: battle_getSubRecordByNibbleSelector_81187DC. Returns a pointer to the sub-record
-  selected by the high nibble of the byte at [base+2]. The nibble, times 16, is added to the base pointer,
-  so 16 slots of 16 bytes each are addressable.'
+status: confirmed
+summary: 'Proposed name: battle_getSubRecordByNibbleSelector_81187DC. Returns the address r5 + 16 * n,
+  where n is the high nibble of the byte at r5+2.'
 interface: u32 *getSubRecordByNibbleSelector(void *base /* r5 */)
 details: 'Takes a record base pointer in r5, loads the byte at [r5+2], and keeps only its high nibble
   (lsl/lsr round the whole byte down to a multiple of 16). That value, 0x00-0xF0, is added to the base
@@ -13,6 +12,15 @@ details: 'Takes a record base pointer in r5, loads the byte at [r5+2], and keeps
   index << 4" field. Only r0 is returned; r5 and lr are the only inputs and nothing is preserved or clobbered
   beyond flags. The mechanics are certain from the code, but which structure this belongs to (and thus
   its game meaning) is not identifiable from this function alone.
+
+
+  The summary before the check on recorded calls (2027-01-02): Proposed name: battle_getSubRecordByNibbleSelector_81187DC.
+  Returns a pointer to the sub-record selected by the high nibble of the byte at [base+2]. The nibble,
+  times 16, is added to the base pointer, so 16 slots of 16 bytes each are addressable.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: In a game object header that
+  nibble is the sprite offset, so this locates the object''s sprite data.
 
   '
 evidence:
@@ -81,6 +89,27 @@ evidence:
     and battle_beastOutTransformAdvanceTimers, do not contradict the selector reading.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_getSubRecordByNibbleSelector_81187DC
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r6 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: out(r0) == r5 + (u8(r5 + 2) & 0xF0)
+    round: 3
+  - when: u8(r5 + 2) >= 16
+    then: (out(r0) - r5) // 16 == u8(r5 + 2) // 16
+    round: 3
+  - when: u8(r5 + 2) >= 16
+    then: out(r0) > r5 and (out(r0) - r5) % 16 == 0
+    round: 3
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm32.c
@@ -106,6 +135,13 @@ changes:
   what: rename sub_81187DC -> battle_getSubRecordByNibbleSelector_81187DC
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_getSubRecordByNibbleSelector_81187DC. Returns a pointer to the
+    sub-record selected by the high nibble of the byte at [base+2]. The nibble, times 16, is added to
+    the base pointer, so 16 slots of 16 bytes each are addressable.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm32.c
 coverage:
 - beastsp

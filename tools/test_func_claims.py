@@ -125,3 +125,12 @@ def test_the_fourth_round_splits_the_calls_anew():
     old_b = {k for k in range(40) if not fc.in_a(k, 2)}
     new_b = {k for k in range(40) if not fc.in_a(k, 3)}
     assert len(new_b) == len(old_b) == 20 and len(new_b & old_b) == 10
+
+
+def test_a_lowered_entry_retires_its_refuted_set():
+    e = {"open_questions": ["Calls recorded by X contradict a prediction (...)", "other"], "evidence": [{"method": "runtime", "predictions": [1]}, {"method": "x"}]}
+    fc.retire(e)
+    assert e["open_questions"] == ["other"] and e["evidence"] == [{"method": "runtime", "refuted_predictions": [1]}, {"method": "x"}]
+    same = {"open_questions": ["other"], "evidence": [{"predictions": [1]}]}
+    fc.retire(same)
+    assert same["evidence"] == [{"predictions": [1]}]

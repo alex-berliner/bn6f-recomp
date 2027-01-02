@@ -1,17 +1,26 @@
 name: object_moveByXVelocityAndCull
 address: '0x080D5280'
 kind: function
-status: probable
-summary: Advances a battle object's X by its X velocity, recomputes panels and updates collision tracking,
-  then despawns (sets CUR_STATE_DESTROY via sub_80D5348) if its current panel is no longer valid.
+status: confirmed
+summary: Moves a battle object along X by its X velocity, recomputes its panel and collision panels, and
+  clears its collision region if it has collided. If it has left the valid field it is despawned (collision
+  region cleared, state set to destroy); otherwise, on entering a new panel column, its collision region
+  is set to 1.
 interface: (r5 = battle object) -> r0 = 0 (state set); destroys object via state CUR_STATE_DESTROY when
   culled
-details: Reads oBattleObject_PanelX into r4 as the pre-move column, adds oBattleObject_XVelocity to oBattleObject_X,
+details: 'Reads oBattleObject_PanelX into r4 as the pre-move column, adds oBattleObject_XVelocity to oBattleObject_X,
   then recomputes PanelX/PanelY via object_setPanelsFromCoordinates and syncs collision via object_updateCollisionPanels.
-  If the collision data's FlagsFromCollision field is nonzero it clears the object's collision region.
+  If the collision data''s FlagsFromCollision field is nonzero it clears the object''s collision region.
   If the current panel is valid and the column changed, it sets collision region 1 (re-entering play area
   tracking); otherwise it clears the region, calls sub_80D5348 (likely cleanup/spawn-related), and sets
-  the object's state word to CUR_STATE_DESTROY, i.e. it despawns once it leaves the battlefield.
+  the object''s state word to CUR_STATE_DESTROY, i.e. it despawns once it leaves the battlefield.
+
+
+  The summary before the check on recorded calls (2027-01-02): Advances a battle object''s X by its X
+  velocity, recomputes panels and updates collision tracking, then despawns (sets CUR_STATE_DESTROY via
+  sub_80D5348) if its current panel is no longer valid.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -35,6 +44,42 @@ evidence:
     init flag), so describing it as setting state is slightly loose. Name is fine but the summary needs
     correction.; run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_moveByXVelocityAndCull
+  result: 7 predictions held on every call that met their condition (7 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 2 9 10 61 80 86
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
+    round: 3
+  - when: '1'
+    then: calls(object_setPanelsFromCoordinates) == 1 and calls(object_updateCollisionPanels) == 1
+    round: 3
+  - when: '1'
+    then: calls(object_clearCollisionRegion) == (CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      != 0) + (result(object_isCurrentPanelValid, 0) == 0)
+    round: 3
+  - when: result(object_isCurrentPanelValid, 0) == 0
+    then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).CurPhase)
+      == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 3
+  - when: '1'
+    then: calls(object_setCollisionRegion) == (result(object_isCurrentPanelValid, 0) != 0 and after(BattleObject(r5).PanelX)
+      != BattleObject(r5).PanelX)
+    round: 3
+  - when: calls(object_setCollisionRegion) == 1
+    then: arg(object_setCollisionRegion, 0) == 1
+    round: 3
+  - when: result(object_isCurrentPanelValid, 0) != 0
+    then: unchanged(BattleObject(r5).CurState, BattleObject(r5).CurAction)
+    round: 3
 open_questions:
 - No callers known, so which objects use this (e.g. enemy-side flyers crossing the field) is unconfirmed
 - Purpose of callee sub_80D5348 in the destroy path is unknown
@@ -56,5 +101,12 @@ changes:
   what: rename sub_80D5280 -> object_moveByXVelocityAndCull
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances a battle object''s X by its X velocity, recomputes panels and updates collision
+    tracking, then despawns (sets CUR_STATE_DESTROY via sub_80D5348) if its current panel is no longer
+    valid.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D5280

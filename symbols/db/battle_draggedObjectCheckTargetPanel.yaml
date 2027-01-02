@@ -1,18 +1,30 @@
 name: battle_draggedObjectCheckTargetPanel
 address: '0x080D1E08'
 kind: function
-status: probable
-summary: 'Gate called for a dragged battle object: finds the actor on a flagged target panel, stores its
-  pointer into ExtraVars+0x14; if none, clears the object''s collision region and sets CurState=DESTROY,
-  otherwise sets Timer2=5 and CurPhase=4 and tail-calls battle_objectDraggedPhaseHandler.'
+status: confirmed
+summary: 'Check made for a dragged battle object: it looks on the object''s panel, for its alliance, for
+  an actor with collision on a flagged panel and stores the result in ExtraWord74. When one is found it
+  sets CurPhase to 4, leaves Timer2 at 4 or 5 and runs the dragged-object phase handler.'
 interface: (r5 = battle object pointer) -> r0 = garbage from handler call; destroys object or sets Timer2=5
   and phase=4
-details: Reads the object's PanelX, PanelY and Alliance and calls the panel-flag/actor lookup, storing
+details: 'Reads the object''s PanelX, PanelY and Alliance and calls the panel-flag/actor lookup, storing
   the found actor pointer into ExtraVars+0x14. If no actor stands on the flagged panel, it clears the
-  object's collision region (removing it from collision processing) and sets CurState to CUR_STATE_DESTROY.
+  object''s collision region (removing it from collision processing) and sets CurState to CUR_STATE_DESTROY.
   If an actor is found, it sets Timer2=5 and CurPhase=4, then tail-continues into battle_objectDraggedPhaseHandler,
   which drives the subsequent dragged/attack behavior against the stored target. The panel flag likely
   marks the special tile (e.g. target/affected panel type) this dragged object acts on.
+
+
+  The summary before the check on recorded calls (2027-01-02): Gate called for a dragged battle object:
+  finds the actor on a flagged target panel, stores its pointer into ExtraVars+0x14; if none, clears the
+  object''s collision region and sets CurState=DESTROY, otherwise sets Timer2=5 and CurPhase=4 and tail-calls
+  battle_objectDraggedPhaseHandler.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: sets Timer2 to 5 (the prediction
+  only shows 4 or 5 on return).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -35,6 +47,38 @@ evidence:
     is fine but the summary should drop ''Per-frame step'' and clarify it is a one-shot gate.; run wf
     investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
     by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_draggedObjectCheckTargetPanel
+  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; scn_u1_ground 1 2; scn_u1_tengu 1 2
+  predictions:
+  - when: '1'
+    then: calls(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486) == 1 and arg(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486,
+      0) == BattleObject(r5).PanelX and arg(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486,
+      1) == BattleObject(r5).PanelY and arg(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486,
+      2) == BattleObject(r5).Alliance
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).ExtraWord74) == result(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486,
+      0)
+    round: 2
+  - when: result(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486, 0) != 0
+    then: after(BattleObject(r5).Timer2) in [4, 5]
+    round: 2
+  - when: result(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486, 0) != 0
+    then: after(BattleObject(r5).CurPhase) == 4
+    round: 2
+  - when: '1'
+    then: calls(battle_objectDraggedPhaseHandler) == (result(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486,
+      0) != 0)
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -58,5 +102,12 @@ changes:
   what: rename sub_80D1E08 -> battle_draggedObjectCheckTargetPanel
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Gate called for a dragged battle object: finds the actor on a flagged target panel, stores
+    its pointer into ExtraVars+0x14; if none, clears the object''s collision region and sets CurState=DESTROY,
+    otherwise sets Timer2=5 and CurPhase=4 and tail-calls battle_objectDraggedPhaseHandler.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D1E08

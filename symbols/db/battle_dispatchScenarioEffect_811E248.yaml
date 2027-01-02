@@ -3,8 +3,10 @@ address: '0x0811E248'
 kind: function
 previous_names:
 - sub_811E248
-status: probable
-summary: Tail-calls a scenario-effect step handler chosen by scenario-substate byte at r5+8
+status: confirmed
+summary: 'Runs the current step of the Beast SP scenario effect, chosen by the substate byte at r5+8:
+  0 initializes and goes on into the update in the same call, and 4 updates. The step handler gets r6
+  pointing to the effect state block eScenarioEffectState2000780.'
 interface: (r5 = scenario-effect state) -> r0 = 0x5e0 ; r5 preserved
 details: "Loads `eScenarioEffectState2000780` into r6 (held across the tail call into lr/lr's\n  bx is\
   \ not stored) and reads r5 byte at offset +8 as a 0..2 substate index. A two-entry\n  jump table at\
@@ -16,7 +18,10 @@ details: "Loads `eScenarioEffectState2000780` into r6 (held across the tail call
   \  its caller (`0x0804683c`) unchanged.\n  Behaviorally this is a substate-based dispatcher for an ongoing\
   \ scripted \"scenario\n  effect\" (likely a battle intro / beast-sp / post-battle cinematic state machine,\
   \ given\n  the captured snapshots from `snap_beastsp_*`); the r5 pointer is the per-effect state\n \
-  \ block at `0x02000780`.\n"
+  \ block at `0x02000780`.\n\nThe summary before the check on recorded calls (2027-01-02): Tail-calls\
+  \ a scenario-effect step handler chosen by scenario-substate byte at r5+8\n\nRead from the code, not\
+  \ shown by the recorded calls tested on 2027-01-02: 8 runs the clear-scale step (no recorded call had\
+  \ substate 8).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -41,6 +46,38 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_dispatchScenarioEffect_811E248
+  result: 6 predictions held on every call that met their condition (10 different calls from 4 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2 3 378; beastsp_r2b 1 2 3 147; scn_u2_soul 1; scn_u3_ghost 101
+  predictions:
+  - when: u8(r5 + 8) in [0, 4, 8]
+    then: calls(battleObject_beastSp_init_811E26C) == (u8(r5 + 8) == 0) and calls(battleObject_beastSp_update_811E2B4)
+      == (u8(r5 + 8) in [0, 4]) and calls(battle_scenarioEffectClearScaleStep_811E30C) == (u8(r5 + 8)
+      == 8)
+    round: 3
+  - when: '1'
+    then: calls(battleObject_beastSp_init_811E26C) == (u8(r5 + 8) == 0)
+    round: 3
+  - when: '1'
+    then: calls(battleObject_beastSp_update_811E2B4) == (u8(r5 + 8) in [0, 4])
+    round: 3
+  - when: '1'
+    then: calls(battle_scenarioEffectClearScaleStep_811E30C) == (u8(r5 + 8) == 8)
+    round: 3
+  - when: u8(r5 + 8) == 0
+    then: arg(battleObject_beastSp_init_811E26C, 6) == eScenarioEffectState2000780
+    round: 3
+  - when: u8(r5 + 8) == 4
+    then: arg(battleObject_beastSp_update_811E2B4, 6) == eScenarioEffectState2000780
+    round: 3
 open_questions:
 - The exact meaning of `0x5e0` (a step index, a tick counter, or a wait frame count) and what each of
   the three jumped-to handlers does — those would be settled by lifting sub_811E26C, sub_811E2B4, sub_811E30C
@@ -56,3 +93,8 @@ changes:
   what: rename sub_811E248 -> battle_dispatchScenarioEffect_811E248
   where: bn6f 438cfa55
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Tail-calls a scenario-effect step handler chosen by scenario-substate byte at r5+8'
+  where: recomp
+  tool: tools/func_claims.py promote

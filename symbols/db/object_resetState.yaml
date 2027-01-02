@@ -1,18 +1,25 @@
 name: object_resetState
 address: '0x081003AC'
 kind: function
-status: probable
-summary: Resets a battle object's flag, status-slot entry, collision data, region, damage fields and reserved
-  panel, operating on the object in r5.
+status: confirmed
+summary: 'Returns the battle object in r5 to its normal state: clears object flag 0x40, claims status-list
+  slot (0, 0), updates its collision data with parameters 1, 2, 3, sets collision region 1, and releases
+  the panel reservation at the panel stored in its AI data.'
 interface: (r5 = battle object ptr; no args) -> void; clobbers r0-r3
-details: Takes the battle object from r5 (never set up inside, so it relies on the battle code's register
+details: 'Takes the battle object from r5 (never set up inside, so it relies on the battle code''s register
   convention). It clears ObjectFlags1 bit 0x40 via object_clearFlag, claims/resets a status-UI slot with
   sub_801DC7C(r0=0), then calls object_updateCollisionData(1,2,3) and object_setCollisionRegion(1), which
   looks like restoring default collision values. It copies the low halfword of oBattleObject_DamageAndStaminaDamageCounterDisabler
   into oCollisionData_SelfDamage and its low byte into oCollisionData_StaminaDamageCounterDisabler, then
-  reads the AI attack vars' target panel X/Y (AIData+0xA0) to release the object's reserved panel with
-  object_removePanelReserve. Overall it looks like a reset/cleanup of an object's battle state, plausibly
+  reads the AI attack vars'' target panel X/Y (AIData+0xA0) to release the object''s reserved panel with
+  object_removePanelReserve. Overall it looks like a reset/cleanup of an object''s battle state, plausibly
   when it despawns or is recycled.
+
+
+  The summary before the check on recorded calls (2027-01-02): Resets a battle object''s flag, status-slot
+  entry, collision data, region, damage fields and reserved panel, operating on the object in r5.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +36,46 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081003AC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_resetState
+  result: 8 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_clearFlag) >= 1 and arg(object_clearFlag, 0) == 0x40
+    round: 3
+  - when: BattleObject(r5).CollisionDataPtr != 0
+    then: (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1) & 0x40) == 0
+    round: 3
+  - when: '1'
+    then: calls(battle_statusListClaimSlot_801DC7C) == 1 and arg(battle_statusListClaimSlot_801DC7C, 0)
+      == 0 and arg(battle_statusListClaimSlot_801DC7C, 1) == 0
+    round: 3
+  - when: '1'
+    then: calls(object_updateCollisionData) == 1 and arg(object_updateCollisionData, 1) == 1 and arg(object_updateCollisionData,
+      2) == 2 and arg(object_updateCollisionData, 3) == 3
+    round: 3
+  - when: '1'
+    then: calls(object_setCollisionRegion) == 1 and arg(object_setCollisionRegion, 0) == 1
+    round: 3
+  - when: BattleObject(r5).CollisionDataPtr != 0
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).SelfDamage) == BattleObject(r5).Damage
+    round: 3
+  - when: BattleObject(r5).CollisionDataPtr != 0
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).StaminaDamageCounterDisabler) == (BattleObject(r5).StaminaDamageCounterDisabler
+      & 0xFF)
+    round: 3
+  - when: '1'
+    then: calls(object_removePanelReserve) == 1 and arg(object_removePanelReserve, 0) == u8(BattleObject(r5).AIDataPtr
+      + 0xB6) and arg(object_removePanelReserve, 1) == u8(BattleObject(r5).AIDataPtr + 0xB7)
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -46,5 +93,13 @@ changes:
   what: rename sub_81003AC -> object_resetState
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Resets a battle object''s flag, status-slot entry, collision data, region, damage fields
+    and reserved panel, operating on the object in r5.; taken out as wrong against the assembly: copies
+    its Damage and stamina damage counter disabler into the collision data (the recorded calls changed
+    nothing, so the equality could have held beforehand)'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81003AC

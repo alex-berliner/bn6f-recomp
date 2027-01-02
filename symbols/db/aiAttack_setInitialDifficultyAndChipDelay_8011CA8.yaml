@@ -1,9 +1,15 @@
 name: aiAttack_setInitialDifficultyAndChipDelay_8011CA8
 address: '0x08011CA8'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_setInitialDifficultyAndChipDelay_8011CA8. Writes the starting difficulty
-  tier and chip use delay into the AI attack variables and returns a fixed result'
+status: confirmed
+summary: 'Proposed name: aiAttack_setInitialDifficultyAndChipDelay_8011CA8. Sets the starting values of
+  an AI''s attack variables (at r7): AttackVariant to 0x14 and the chip use delay ChipUseDelay to 0x28.
+  Returns 0x1C.'
+details: 'The summary before the check on recorded calls (2027-01-02): Proposed name: aiAttack_setInitialDifficultyAndChipDelay_8011CA8.
+  Writes the starting difficulty tier and chip use delay into the AI attack variables and returns a fixed
+  result
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -29,6 +35,30 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011CA8|aiAttack_setInitialDifficultyAndChipDelay_8011CA8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_setInitialDifficultyAndChipDelay_8011CA8
+  result: 4 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_dc_5 1; scn_u1_tengu 2; scn_w4b_bxa_tengu 1 2
+  predictions:
+  - when: '1'
+    then: after(AIAttackVars(r7).AttackVariant) == 0x14
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).ChipUseDelay) == 0x28
+    round: 2
+  - when: '1'
+    then: out(r0) == 0x1C
+    round: 2
+  - when: '1'
+    then: only(AIAttackVars(r7), AttackVariant, ChipUseDelay)
+    round: 2
 readable_c: cport/src/game/asm00_2.c
 open_questions:
 - It is not shown whether the dispatcher calls it only at setup or on every use of the step.
@@ -43,5 +73,11 @@ changes:
   what: rename sub_8011CA8 -> aiAttack_setInitialDifficultyAndChipDelay_8011CA8
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_setInitialDifficultyAndChipDelay_8011CA8. Writes the starting
+    difficulty tier and chip use delay into the AI attack variables and returns a fixed result'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8011CA8

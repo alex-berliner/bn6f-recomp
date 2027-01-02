@@ -1,10 +1,24 @@
 name: battleObject_zeroRelatedHeaderAndFree_80E29E6
 address: '0x080E29E6'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_zeroRelatedHeaderAndFree_80E29E6. If the battle object at r5 has
-  a RelatedObject1Ptr, writes 0 to that related object''s first word (ObjectHeader), then frees the r5
-  object with object_freeMemory.'
+status: confirmed
+summary: 'Proposed name: battleObject_zeroRelatedHeaderAndFree_80E29E6. Destroy step of a battle object
+  linked to another: it zeroes the word-aligned 32 bits at the address in RelatedObject1Ptr, clearing
+  the link data held in the other object (such as its parameter bytes), then frees the r5 object with
+  object_freeMemory.'
+details: 'Earlier reading by a model, judged not quite right: Clears the back-link from the related object,
+  then frees this battle object''s slot.
+
+
+  The summary before the check on recorded calls (2027-01-02): Proposed name: battleObject_zeroRelatedHeaderAndFree_80E29E6.
+  If the battle object at r5 has a RelatedObject1Ptr, writes 0 to that related object''s first word (ObjectHeader),
+  then frees the r5 object with object_freeMemory.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: if RelatedObject1Ptr is set
+  (the unset case was never exercised).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -39,6 +53,28 @@ evidence:
     from its state dispatch.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_zeroRelatedHeaderAndFree_80E29E6
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_hp_r11_bass 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_n_r11_aie 1; scn_u3_objects
+    1
+  predictions:
+  - when: BattleObject(r5).RelatedObject1Ptr != 0
+    then: after(u32(BattleObject(r5).RelatedObject1Ptr & ~3)) == 0
+    round: 3
+  - when: BattleObject(r5).RelatedObject1Ptr != 0
+    then: after(u8(BattleObject(r5).RelatedObject1Ptr)) == 0
+    round: 3
+  - when: '1'
+    then: calls(object_freeMemory) == 1
+    round: 3
 open_questions:
 - The context does not show what a zeroed header word does to the related object, or whether it is ever
   unlinked or freed elsewhere.
@@ -65,7 +101,12 @@ changes:
   what: rename sub_80E29E6 -> battleObject_zeroRelatedHeaderAndFree_80E29E6
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Clears the back-link from the related object,
-  then frees this battle object''s slot.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_zeroRelatedHeaderAndFree_80E29E6. If the battle object at
+    r5 has a RelatedObject1Ptr, writes 0 to that related object''s first word (ObjectHeader), then frees
+    the r5 object with object_freeMemory.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E29E6

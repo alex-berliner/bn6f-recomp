@@ -1,14 +1,21 @@
 name: submenu_setUnk26
 address: '0x0813175C'
 kind: function
-status: probable
-summary: Setter that stores a halfword argument into the submenu state struct field at offset 0x26.
+status: confirmed
+summary: Sets the submenu's CursorBPrev, the halfword at offset 0x26 of the submenu state that holds the
+  previous value of its second cursor, to the low 16 bits of r0.
 interface: (r0 = value to store) -> void; writes halfword to sSubmenu+0x26
-details: The function loads the address of sSubmenu and stores r0 as a 16-bit value at offset 0x26 of
+details: 'The function loads the address of sSubmenu and stores r0 as a 16-bit value at offset 0x26 of
   that struct, then returns. It has no other logic, no branches, and calls nothing, so it is purely a
   field setter for the submenu state. The meaning of the field (selection index, cursor, mode flag, etc.)
   is not determinable from this function alone. Both callers, sub_8133A68 and sub_8133B18, would need
   analysis to learn what value is being recorded.
+
+
+  The summary before the check on recorded calls (2027-01-02): Setter that stores a halfword argument
+  into the submenu state struct field at offset 0x26.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -22,6 +29,27 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0813175C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-033611'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_setUnk26
+  result: 3 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: link_random.a 0 1 2 3 4 5 6 7
+  predictions:
+  - when: '1'
+    then: after(SubMenu.CursorBPrev) == (r0 & 0xFFFF)
+    round: 3
+  - when: SubMenu.CursorBPrev != (r0 & 0xFFFF)
+    then: changed(SubMenu.CursorBPrev) and stores() <= 2
+    round: 3
+  - when: '1'
+    then: unchanged(SubMenu.CursorB, SubMenu.CursorAPrev, SubMenu.PieceXOrCount)
+    round: 3
 open_questions:
 - what sSubmenu field 0x26 means semantically (index, id, flag?)
 - what values sub_8133A68 / sub_8133B18 pass in r0 and under what conditions
@@ -36,5 +64,11 @@ changes:
   what: rename sub_813175C -> submenu_setUnk26
   where: bn6f efc3f1a6
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Setter that stores a halfword argument into the submenu state struct field at offset
+    0x26.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_813175C

@@ -1,14 +1,25 @@
 name: battle_aiGetAttackTimings
 address: '0x08105714'
 kind: function
-status: probable
-summary: Looks up three timing values (duration, boost, cycles) for the currently loaded AI attack from
-  a per-attack table.
+status: confirmed
+summary: 'Looks up an AI attack''s three timing values by difficulty tier: duration in r0, boost (20)
+  in r1 and cycle count in r2.'
 interface: () -> r0 = duration, r1 = boost, r2 = cycles; no flags set
-details: Calls sub_800FE28 three times to fetch 4-byte fields at offsets 0, 4, 8 of byte_8105740, returning
+details: 'Calls sub_800FE28 three times to fetch 4-byte fields at offsets 0, 4, 8 of byte_8105740, returning
   them in r0/r1/r2. The 12-byte table appears to hold 3 entries per attack slot. The caller (sub_8105828,
   an AI attack init) stores these as AttackDuration, AttackBoost2, and TimerOrCycles of oAIAttackVars,
   suggesting the table index is set elsewhere (likely by battle_aiLoadAttackParams just called).
+
+
+  The summary before the check on recorded calls (2027-01-02): Looks up three timing values (duration,
+  boost, cycles) for the currently loaded AI attack from a per-attack table.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: Higher tiers get a shorter
+  duration (30, 24, 20, 18) and more cycles (12, 18, 24, 30), as a full per-tier table; the same boost
+  (20) across all tiers.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
@@ -24,6 +35,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08105714
   result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-023329'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiGetAttackTimings
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bx_dust 1; scn_c11_1 1; scn_u3_objects 1; scn_w4p_cs5 1
+  predictions:
+  - when: '1'
+    then: calls(ai_getTableByteByDifficultyTier_800FE28) == 3 and arg(ai_getTableByteByDifficultyTier_800FE28,
+      0) == 0x8105740 and any_arg(ai_getTableByteByDifficultyTier_800FE28, 0, 0x8105744) and any_arg(ai_getTableByteByDifficultyTier_800FE28,
+      0, 0x8105748)
+    round: 2
+  - when: '1'
+    then: out(r0) == result(ai_getTableByteByDifficultyTier_800FE28, 0)
+    round: 2
+  - when: '1'
+    then: out(r1) == 20
+    round: 2
+  - when: '1'
+    then: out(r0) in [30, 24, 20, 18] and out(r2) == (12 if out(r0) == 30 else 18 if out(r0) == 24 else
+      24 if out(r0) == 20 else 30)
+    round: 2
 open_questions:
 - How is the table index into byte_8105740 selected - what does sub_800FE28 use as the index?
 - Is byte_8105740 a single attack's 3 fields or a multi-attack table of 3-field entries?
@@ -40,5 +78,11 @@ changes:
   what: rename sub_8105714 -> battle_aiGetAttackTimings
   where: bn6f 19aae262
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Looks up three timing values (duration, boost, cycles) for the currently loaded AI attack
+    from a per-attack table.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8105714

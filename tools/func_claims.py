@@ -1413,6 +1413,14 @@ def by_hand() -> dict[str, str]:
     return dict(x.split("\t")[:2] for x in p.read_text().splitlines() if "\t" in x) if p.exists() else {}
 
 
+def retire(e: dict) -> None:
+    """An entry that was lowered gets a new proof: the sets from before stay in the evidence as `refuted_predictions`, which recheck does not run."""
+    lowered = [x for x in e.get("open_questions") or [] if "contradict a prediction" in str(x)]
+    if lowered:
+        e["open_questions"] = [x for x in e["open_questions"] if x not in lowered]
+        e["evidence"] = [{("refuted_predictions" if k == "predictions" else k): v for k, v in x.items()} for x in e["evidence"]]
+
+
 def cmd_promote(a) -> None:
     """The confirmed functions into symbols/db; a summary the calls contradicted gets an open question with the corrected text."""
     import yaml
@@ -1459,6 +1467,7 @@ def cmd_promote(a) -> None:
                 e["details"] = (str(e.get("details") or "").rstrip() + f"\n\nThe summary before the check on recorded calls ({today}): {c['summary']}\n").lstrip()
             if left:
                 e["details"] = (str(e.get("details") or "").rstrip() + f"\n\nRead from the code, not shown by the recorded calls tested on {today}: " + "; ".join(left) + ".\n").lstrip()
+            retire(e)
             held = [r for r in res["predictions"] if verdict(r) == "held"]
             others = f"{sum(map(len, res['pass'].values()))} of {sum(res['tried'].values())}"
             how = ("A model wrote predictions from the name, the summary and the interface alone (no code, no values)"

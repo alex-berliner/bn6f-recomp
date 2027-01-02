@@ -1,17 +1,24 @@
 name: ai_spawnFrontHitRegion
 address: '0x08115D76'
 kind: function
-status: probable
-summary: Spawns a battle collision region on the panel in front of an AI attacker, carrying its damage/extra
-  damage.
+status: confirmed
+summary: Spawns a battle collision region for an AI attacker (r5) on the panel in front of it, in the
+  same row, so the attack can hit there. The region carries the attack's Damage, with ExtraDamage as the
+  upper half of the damage word, and its hit element flags.
 interface: (r5 = battle object, r7 = oAIAttackVars struct) -> r0 = spawned region?; flags clobbered by
   calls
-details: Reads Damage and ExtraDamage from the r7 AI attack vars struct and packs them (damage | extra<<16)
-  into r6 as the region's damage word. Calls object_getFrontDirection on r5 to get the +1/-1 facing multiplier,
-  adds it to the object's PanelX to get the target panel column, using PanelY as the row and InitFlag
+details: 'Reads Damage and ExtraDamage from the r7 AI attack vars struct and packs them (damage | extra<<16)
+  into r6 as the region''s damage word. Calls object_getFrontDirection on r5 to get the +1/-1 facing multiplier,
+  adds it to the object''s PanelX to get the target panel column, using PanelY as the row and InitFlag
   from the attack vars. Then calls object_spawnCollisionRegion with r4=0x705FF04 (a pointer, likely region
-  descriptor/callback data) and r7=3, then returns. Effectively a helper that materializes an AI attack's
+  descriptor/callback data) and r7=3, then returns. Effectively a helper that materializes an AI attack''s
   hitbox one panel ahead of the user.
+
+
+  The summary before the check on recorded calls (2027-01-02): Spawns a battle collision region on the
+  panel in front of an AI attacker, carrying its damage/extra damage.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +34,42 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08115D76
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_spawnFrontHitRegion
+  result: 7 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnCollisionRegion) == 1
+    round: 3
+  - when: '1'
+    then: calls(object_getFrontDirection) == 1 and (arg(object_spawnCollisionRegion,0) & 0xFF) == ((BattleObject(r5).PanelX
+      + result(object_getFrontDirection,0)) & 0xFF) and arg(object_spawnCollisionRegion,1) == BattleObject(r5).PanelY
+    round: 3
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == ((BattleObject(r5).PanelX + result(object_getFrontDirection,0))
+      & 0xFF) and after(BattleObject(out(r0)).PanelY) == BattleObject(r5).PanelY
+    round: 3
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Damage) == AIAttackVars(r7).Damage
+    round: 3
+  - when: '1'
+    then: arg(object_spawnCollisionRegion,6) == (AIAttackVars(r7).Damage | (AIAttackVars(r7).ExtraDamage
+      << 16))
+    round: 3
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).StaminaDamageCounterDisabler) == AIAttackVars(r7).ExtraDamage
+    round: 3
+  - when: '1'
+    then: arg(object_spawnCollisionRegion,2) == AIAttackVars(r7).HitElementFlags
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -43,5 +86,11 @@ changes:
   what: rename sub_8115D76 -> ai_spawnFrontHitRegion
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a battle collision region on the panel in front of an AI attacker, carrying its
+    damage/extra damage.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8115D76

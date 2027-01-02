@@ -1,10 +1,15 @@
 name: battleObject_dispatchCurPhaseHandler_80E9024
 address: '0x080E9024'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_dispatchCurPhaseHandler_80E9024. Runs the current phase handler
-  of a battle object by indexing a four-entry table with the CurPhase byte, covering waits and advances
-  to later phases.'
+status: confirmed
+summary: 'Proposed name: battleObject_dispatchCurPhaseHandler_80E9024. Runs the handler for a battle object''s
+  current phase (CurPhase): 0 waits and then advances, 4 spawns an object according to Param1 and waits
+  per Param2, 8 waits 30 frames and goes to phase 12, and 12 waits 30 frames and advances the action.'
+details: 'The summary before the check on recorded calls (2027-01-02): Proposed name: battleObject_dispatchCurPhaseHandler_80E9024.
+  Runs the current phase handler of a battle object by indexing a four-entry table with the CurPhase byte,
+  covering waits and advances to later phases.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -37,6 +42,34 @@ evidence:
   detail: Neighbour sub_80E9074 sets the phase to 8, and object_phaseWaitRelatedThenAdvance moves the
     object to phase 4. Both fit the unscaled byte offsets 0, 4, 8 and 12 as phase values, so CurPhase
     is probably read as a raw byte offset here too.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchCurPhaseHandler_80E9024
+  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u3_objects 1 2 32 33 123 124 154 155
+  predictions:
+  - when: '1'
+    then: calls(object_phaseWaitRelatedThenAdvance) + calls(battleObject_spawnByParam1AndWaitParam2_80E9074)
+      + calls(battle_objectWait30FramesThenPhase12) + calls(battle_phaseWait30ThenAdvanceAction) == 1
+    round: 3
+  - when: BattleObject(r5).CurPhase == 0
+    then: calls(object_phaseWaitRelatedThenAdvance) == 1
+    round: 3
+  - when: BattleObject(r5).CurPhase == 4
+    then: calls(battleObject_spawnByParam1AndWaitParam2_80E9074) == 1
+    round: 3
+  - when: BattleObject(r5).CurPhase == 8
+    then: calls(battle_objectWait30FramesThenPhase12) == 1
+    round: 3
+  - when: BattleObject(r5).CurPhase == 12
+    then: calls(battle_phaseWait30ThenAdvanceAction) == 1
+    round: 3
 open_questions:
 - What sub_80E9074 does, since it has no name yet.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -59,5 +92,12 @@ changes:
   what: rename sub_80E9024 -> battleObject_dispatchCurPhaseHandler_80E9024
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_dispatchCurPhaseHandler_80E9024. Runs the current phase handler
+    of a battle object by indexing a four-entry table with the CurPhase byte, covering waits and advances
+    to later phases.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E9024

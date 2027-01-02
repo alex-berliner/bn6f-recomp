@@ -3,9 +3,20 @@ address: '0x080FFFBC'
 kind: function
 previous_names:
 - sub_80FFFBC
-status: probable
-summary: 'Proposed name: ai_judgeMan_choosePanelTarget_80FFFBC. JudgeMan picker: GetPositiveSignedRNG
-  % count (svc 6) over the candidates.'
+status: confirmed
+summary: 'Proposed name: ai_judgeMan_choosePanelTarget_80FFFBC. Target panel picker: with the panel of
+  the object in r5 reserved during the search, it scans columns starting at that side''s back column and
+  picks at random one candidate panel outside the row of the object in r0, returning column in r0 and
+  row in r1.'
+details: 'The summary before the check on recorded calls (2027-01-02): Proposed name: ai_judgeMan_choosePanelTarget_80FFFBC.
+  JudgeMan picker: GetPositiveSignedRNG % count (svc 6) over the candidates.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: JudgeMan''s; toward the front;
+  fallback search returns the first matching panel, or picks at random among other candidates; r0 = 0
+  when there is none.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -29,6 +40,45 @@ evidence:
     GetPositiveSignedRNG and a modulo (svc 6). It returns the chosen panel code and an aux value.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_judgeMan_choosePanelTarget_80FFFBC
+  result: 7 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1; beastsp_r2b 1 2; beastsp_r3 1; beastsp_r4 1; scn_r3_boss1 1
+  predictions:
+  - when: calls(object_getFirstPanelInDirectionFiltered) == 0 and calls(GetPositiveSignedRNG) == 1
+    then: out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1) <= 3 and any_arg(object_getPanelsInColumnIgnoreRowFiltered,
+      0, out(r0))
+    round: 3
+  - when: calls(object_getPanelsInColumnIgnoreRowFiltered) >= 1 and calls(object_getFirstPanelInDirectionFiltered)
+      == 0
+    then: calls(GetPositiveSignedRNG) == 1
+    round: 3
+  - when: (1 if BattleObject(r5).Alliance == 0 else 6) != signed(result(battle_scanPanelsInFront_800D58C,
+      0) - result(object_getFrontDirection, 0), 32)
+    then: arg(object_getPanelsInColumnIgnoreRowFiltered, 0) == (1 if BattleObject(r5).Alliance == 0 else
+      6)
+    round: 3
+  - when: calls(object_getPanelsInColumnIgnoreRowFiltered) >= 1
+    then: arg(object_getPanelsInColumnIgnoreRowFiltered, 1) == BattleObject(r0).PanelY
+    round: 3
+  - when: calls(GetPositiveSignedRNG) == 1 and calls(object_getFirstPanelInDirectionFiltered) == 0
+    then: out(r1) != BattleObject(r0).PanelY
+    round: 3
+  - when: '1'
+    then: calls(object_reservePanel) == 1 and arg(object_reservePanel, 0) == BattleObject(r5).PanelX and
+      arg(object_reservePanel, 1) == BattleObject(r5).PanelY
+    round: 3
+  - when: '1'
+    then: calls(object_removePanelReserve) == 1 and arg(object_removePanelReserve, 0) == BattleObject(r5).PanelX
+      and arg(object_removePanelReserve, 1) == BattleObject(r5).PanelY
+    round: 3
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -49,3 +99,9 @@ changes:
   what: rename sub_80FFFBC -> ai_judgeMan_choosePanelTarget_80FFFBC
   where: bn6f 0d4a41e3
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_judgeMan_choosePanelTarget_80FFFBC. JudgeMan picker: GetPositiveSignedRNG
+    % count (svc 6) over the candidates.'
+  where: recomp
+  tool: tools/func_claims.py promote

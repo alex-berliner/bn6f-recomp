@@ -1,21 +1,49 @@
 name: t3_0x1a_80C740C
 address: '0x080C740C'
 kind: function
-status: probable
-summary: Per-frame state dispatcher for a battle object that sets a timer on start, runs its per-frame update, then
-  clears its back-pointer and destroys itself.
+status: confirmed
+summary: 'State dispatcher for a battle object: sets a timer in the initial state, runs battle_objectTick
+  in the update state, and frees the object in the final state.'
+details: 'Read from the code, not shown by the recorded calls tested on 2027-01-02: clears its back-pointer.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine dispatches on CurState through a three-entry table. The entries are a timer-setup state, a
-    standard tick state, and a destroy state, and each is called in turn as the object moves through its life.
+  detail: The routine dispatches on CurState through a three-entry table. The entries are a timer-setup
+    state, a standard tick state, and a destroy state, and each is called in turn as the object moves
+    through its life.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callees fit this pattern. battle_stateSetTimerFromParam1 seeds timers and advances the state, battle_objectTick
-    runs the per-frame update, and object_destroyClearBackref removes the object and clears its back-reference.
-    The caller's palette-count description does not clearly match, so it adds little.
+  detail: The callees fit this pattern. battle_stateSetTimerFromParam1 seeds timers and advances the state,
+    battle_objectTick runs the per-frame update, and object_destroyClearBackref removes the object and
+    clears its back-reference. The caller's palette-count description does not clearly match, so it adds
+    little.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x1a_80C740C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0x1a_80C740C
+  result: 4 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai2 1 2 3; scn_u3_objects 1 2 3
+  predictions:
+  - when: BattleObject(r5).CurState == 4
+    then: calls(object_freeMemory) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: after(BattleObject(r5).Timer) != 0 and calls(object_freeMemory) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battle_objectTick) == 1
+    round: 2
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_freeMemory) == 1 and stores() >= 1
+    round: 2
 open_questions:
 - Which battle object type uses this table, and what the timer values and Param1 table contain.
 sources:
@@ -25,3 +53,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state dispatcher for a battle object that sets a timer on start, runs its per-frame
+    update, then clears its back-pointer and destroys itself.'
+  where: recomp
+  tool: tools/func_claims.py promote

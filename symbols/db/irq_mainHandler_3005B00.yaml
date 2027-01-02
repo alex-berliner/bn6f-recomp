@@ -1,11 +1,28 @@
 name: irq_mainHandler_3005B00
 address: '0x03005B00'
 kind: function
-status: probable
-summary: 'Proposed name: irq_mainHandler_3005B00. Main interrupt handler: picks one pending IE & IF source
-  by priority, acknowledges it and calls its iInterruptCallbackTable entry in system mode with IE limited
-  to IE & 0x20C8 minus that source, then restores IE, IME and SPSR. A Game Pak interrupt instead writes
-  0 to 0x4000084 and hangs.'
+status: confirmed
+summary: 'Proposed name: irq_mainHandler_3005B00. Main interrupt handler: calls an interrupt source''s
+  entry in iInterruptCallbackTable. IE and IME hold their original values when it returns.'
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Interrupt handler: picks one pending IE & IF source
+  in priority order (VCount first with IME off if the word at dword_3001D60 is 0), acknowledges it, calls
+  its iInterruptCallbackTable entry in system mode with IE limited to IE & 0x20C8 minus that source, then
+  restores IE, IME and SPSR; a Game Pak interrupt instead writes to 0x4000084 and loops forever.
+
+
+  The summary before the check on recorded calls (2027-01-02): Proposed name: irq_mainHandler_3005B00.
+  Main interrupt handler: picks one pending IE & IF source by priority, acknowledges it and calls its
+  iInterruptCallbackTable entry in system mode with IE limited to IE & 0x20C8 minus that source, then
+  restores IE, IME and SPSR. A Game Pak interrupt instead writes 0 to 0x4000084 and hangs.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: picks a pending interrupt
+  source by priority.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
@@ -61,6 +78,35 @@ evidence:
     the code falls through and still calls the entry at offset 0x34.
   refs:
   - cport/src/game/asm38.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check irq_mainHandler_3005B00
+  result: 5 predictions held on every call that met their condition (12 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 4; beastsp_r6 1 2 1090; scn_n_r11_ai3 1 2; scn_w4b_bxa_dustf3 1 2; scn_w4m_unl 1
+    2; title_mash_a 1 372
+  predictions:
+  - when: calls(nullsub_38) >= 1
+    then: arg(nullsub_38, 0) == nullsub_38 + 1 and u32(arg(nullsub_38, 1)) == arg(nullsub_38, 0)
+    round: 3
+  - when: calls(nullsub_38) >= 1
+    then: arg(nullsub_38, 1) >= iInterruptCallbackTable and arg(nullsub_38, 1) <= iInterruptCallbackTable
+      + 0x34 and (arg(nullsub_38, 1) - iInterruptCallbackTable) % 4 == 0
+    round: 3
+  - when: calls(nullsub_38) >= 1
+    then: calls(nullsub_38) == 1
+    round: 3
+  - when: '1'
+    then: after(u16(0x4000200)) == u16(0x4000200)
+    round: 3
+  - when: '1'
+    then: after(u16(0x4000208)) == u16(0x4000208)
+    round: 3
 open_questions:
 - The context does not show who sets dword_3001D60 or how this handler is installed.
 sources:
@@ -95,12 +141,13 @@ changes:
   what: rename sub_3005B00 -> irq_mainHandler_3005B00
   where: bn6f b5e4ff77
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.
-
-  Earlier reading by a model, judged not quite right: Interrupt handler: picks one pending IE & IF source
-  in priority order (VCount first with IME off if the word at dword_3001D60 is 0), acknowledges it, calls
-  its iInterruptCallbackTable entry in system mode with IE limited to IE & 0x20C8 minus that source, then
-  restores IE, IME and SPSR; a Game Pak interrupt instead writes to 0x4000084 and loops forever.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: irq_mainHandler_3005B00. Main interrupt handler: picks one pending IE
+    & IF source by priority, acknowledges it and calls its iInterruptCallbackTable entry in system mode
+    with IE limited to IE & 0x20C8 minus that source, then restores IE, IME and SPSR. A Game Pak interrupt
+    instead writes 0 to 0x4000084 and hangs.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_3005B00

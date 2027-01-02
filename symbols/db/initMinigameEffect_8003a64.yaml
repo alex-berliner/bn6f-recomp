@@ -1,31 +1,71 @@
 name: initMinigameEffect_8003a64
 address: '0x08003A64'
 kind: function
-status: probable
-summary: Starts a minigame effect. It clears the effect block at eStruct2001010, stores the effect index from r0,
-  copies two fields from that effect's 16-byte table entry, and sets the active flags to 1. Returns r0 = 1 and r1
-  = 0x10.
+status: confirmed
+summary: 'always: Starts the minigame effect whose index is in r0: clears the 0x48-byte effect block at
+  eStruct2001010, stores the index in byte 1, copies the word at offset 8 of the effect''s 16-byte table
+  entry to offset 4 and the byte at offset 0xC to byte 2, and sets the active flags in bytes 0 and 3 to
+  1. Returns r0 = 1 and r1 = 0x10.'
+details: 'The summary before the check on recorded calls (2027-01-02): Starts a minigame effect. It clears
+  the effect block at eStruct2001010, stores the effect index from r0, copies two fields from that effect''s
+  16-byte table entry, and sets the active flags to 1. Returns r0 = 1 and r1 = 0x10.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Zero-fills 0x48 bytes at eStruct2001010 through ZeroFillByWord, then stores the argument byte at +1. It
-    reads the table at off_80039F8 indexed by that byte times 0x10, copies the word at entry+8 to +4 and the byte
-    at entry+0xC to +2, and writes 1 to the bytes at +0 and +3.
+  detail: Zero-fills 0x48 bytes at eStruct2001010 through ZeroFillByWord, then stores the argument byte
+    at +1. It reads the table at off_80039F8 indexed by that byte times 0x10, copies the word at entry+8
+    to +4 and the byte at entry+0xC to +2, and writes 1 to the bytes at +0 and +3.
   refs:
   - cport/src/game/asm00_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: MapScriptCutsceneCmd_init_minigame_effect calls it from a map-script command that reads an effect ID operand,
-    which fits a script command that starts an effect. e_resetEffectStruct calls it to select effect type 5, which
-    matches the index argument.
+  detail: MapScriptCutsceneCmd_init_minigame_effect calls it from a map-script command that reads an effect
+    ID operand, which fits a script command that starts an effect. e_resetEffectStruct calls it to select
+    effect type 5, which matches the index argument.
   refs:
   - cport/src/game/asm00_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'initMinigameEffect_8003a64' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'initMinigameEffect_8003a64' bn6f | grep -v
+    '// symdb:'
   result: '7 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s, bn6f/asm/map_script_cutscene.s'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check initMinigameEffect_8003a64
+  result: 7 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1 2; scn_u1_cs_drill 1 2
+  predictions:
+  - when: '1'
+    then: after(u8(eStruct2001010 + 1)) == (r0 & 0xff)
+    round: 2
+  - when: '1'
+    then: arg(ZeroFillByWord, 0) == eStruct2001010 and arg(ZeroFillByWord, 1) == 0x48
+    round: 2
+  - when: '1'
+    then: after(u32(eStruct2001010 + 8)) == 0 and after(u32(eStruct2001010 + 0x44)) == 0
+    round: 2
+  - when: '1'
+    then: after(u32(eStruct2001010 + 4)) == u32(u32(off_8003B44) + 16 * (r0 & 0xff) + 8)
+    round: 2
+  - when: '1'
+    then: after(u8(eStruct2001010 + 2)) == u8(u32(off_8003B44) + 16 * (r0 & 0xff) + 12)
+    round: 2
+  - when: '1'
+    then: after(u8(eStruct2001010)) == 1 and after(u8(eStruct2001010 + 3)) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == 1 and out(r1) == 0x10
+    round: 2
 readable_c: cport/src/game/asm00_1.c
 open_questions:
-- What the bytes at +0 and +3 of the effect block mean, and what the table fields at entry+8 and entry+0xC hold.
-  The table at off_80039F8 is not described in the context.
+- What the bytes at +0 and +3 of the effect block mean, and what the table fields at entry+8 and entry+0xC
+  hold. The table at off_80039F8 is not described in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -33,3 +73,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Starts a minigame effect. It clears the effect block at eStruct2001010, stores the effect
+    index from r0, copies two fields from that effect''s 16-byte table entry, and sets the active flags
+    to 1. Returns r0 = 1 and r1 = 0x10.'
+  where: recomp
+  tool: tools/func_claims.py promote

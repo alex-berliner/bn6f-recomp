@@ -1,11 +1,25 @@
 name: battleObject_tickHorizontalTravel_80DBC48
 address: '0x080DBC48'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_tickHorizontalTravel_80DBC48. Moves the object along X by its X
-  velocity each frame, initializing the travel on the first call. When the timer runs out or a collision
-  flag is set, it clears the collision region and sets the destroy state. On an invalid panel it only
-  clears the collision region.'
+status: confirmed
+summary: 'Proposed name: battleObject_tickHorizontalTravel_80DBC48. Per-frame horizontal flight of a battle
+  object: counts its timer down and moves it along X by its X velocity, updating its panels and collision
+  panels, and clears the collision region when the current panel is invalid.'
+details: 'Earlier reading by a model, judged not quite right: Per-frame step that moves a battle object
+  sideways across panels by its X velocity until its timer runs out or it hits something, then destroys
+  it.
+
+
+  The summary before the check on recorded calls (2027-01-02): Proposed name: battleObject_tickHorizontalTravel_80DBC48.
+  Moves the object along X by its X velocity each frame, initializing the travel on the first call. When
+  the timer runs out or a collision flag is set, it clears the collision region and sets the destroy state.
+  On an invalid panel it only clears the collision region.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: When the timer runs out, it
+  clears the collision region and sets the destroy state.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -41,6 +55,30 @@ evidence:
   date: '2026-12-22'
   detail: When object_isCurrentPanelValid returns 0, it calls object_clearCollisionRegion and returns
     without setting the destroy state.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickHorizontalTravel_80DBC48
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: scn_u3_objects 1 2 3 5 6 8
+  predictions:
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xffffffff
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: calls(object_setPanelsFromCoordinates) == 1 and calls(object_updateCollisionPanels) == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
+  - when: calls(object_isCurrentPanelValid) == 1 and result(object_isCurrentPanelValid, 0) == 0
+    then: calls(object_clearCollisionRegion) == 1 and unchanged(BattleObject(r5).CurState)
+    round: 2
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -65,8 +103,14 @@ changes:
   what: rename sub_80DBC48 -> battleObject_tickHorizontalTravel_80DBC48
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Per-frame step that moves a battle object
-  sideways across panels by its X velocity until its timer runs out or it hits something, then destroys
-  it.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_tickHorizontalTravel_80DBC48. Moves the object along X by
+    its X velocity each frame, initializing the travel on the first call. When the timer runs out or a
+    collision flag is set, it clears the collision region and sets the destroy state. On an invalid panel
+    it only clears the collision region.; taken out as wrong against the assembly: only clears the collision
+    region when the panel is invalid (the exclusivity)'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DBC48

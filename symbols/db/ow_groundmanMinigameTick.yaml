@@ -1,11 +1,11 @@
 name: ow_groundmanMinigameTick
 address: '0x08143978'
 kind: function
-status: probable
-summary: 'Groundman minigame overworld tick: sets event flags 0x1670..0x169F, returns early if sub_8143C18''s
-  flag is set, updates a coordinate state, spawns overworld map object 0x2B for each per-map grid entry
-  whose flag is unset, and if EVENT_D36 is set starts the cutscene script at byte_8093358 (param 0) before
-  clearing D30/D34/D35/D36.'
+status: confirmed
+summary: 'Groundman minigame overworld setup: sets event flags 0x1670..0x169F and, when the flag given
+  by get_groundmanMinigameMapId is not set, resets progress after a map change or when D30 is set, saves
+  the minigame data, switches the NPC list and clears D30, D34 and D35. It spawns map objects of type
+  0x2B and returns 0.'
 interface: () -> r0 = 0; no flags guaranteed — clears event flags 0x1670..0x169F, D30, D34, D35, D36 and
   spawns overworld map objects
 details: 'First sets a run of 0x30 consecutive event flags starting at EVENT_1670, then after sub_8143C18
@@ -16,7 +16,20 @@ details: 'First sets a run of 0x30 consecutive event flags starting at EVENT_167
   SpawnOverworldMapObject(0x2B, ConvertGroundmanMinigameGridCoordsToMapCoords(entry+2)). After the 0xFF
   terminator, entry+1 goes to sub_8143F58, then sub_8143C88/sub_8143C62 run; if EVENT_D36 is set it starts
   cutscene script byte_8093358 (param 0), runs sub_8143F38, and clears D36, then clears D30/D34/D35 and
-  returns 0.'
+  returns 0.
+
+
+  The summary before the check on recorded calls (2027-01-02): Groundman minigame overworld tick: sets
+  event flags 0x1670..0x169F, returns early if sub_8143C18''s flag is set, updates a coordinate state,
+  spawns overworld map object 0x2B for each per-map grid entry whose flag is unset, and if EVENT_D36 is
+  set starts the cutscene script at byte_8093358 (param 0) before clearing D30/D34/D35/D36.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: for each grid entry whose
+  flag is unset; nothing is spawned, saved or switched when the flag given by get_groundmanMinigameMapId
+  is set; starts the cutscene at byte_8093358 if D36 is set (then clears D36).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -40,6 +53,39 @@ evidence:
     flag test, not a separate ''TEST and return 0 early'' step. The proposed name is fine but could reflect
     the cutscene trigger.; run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_groundmanMinigameTick
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; scn_u1_cs_drill 1 2
+  predictions:
+  - when: '1'
+    then: arg(SetEventFlagRangeFromImmediate, 0) == 0x16 and arg(SetEventFlagRangeFromImmediate, 1) ==
+      0x70 and arg(SetEventFlagRangeFromImmediate, 2) == 0x30
+    round: 2
+  - when: not event_flag(result(get_groundmanMinigameMapId, 0))
+    then: calls(ow_resetGroundmanMinigameProgress) == (event_flag(0xD30) or GameState.MapGroup != GameState.LastMapGroup
+      or GameState.MapNumber != GameState.LastMapNumber)
+    round: 2
+  - when: calls(SpawnOverworldMapObject) >= 1
+    then: arg(SpawnOverworldMapObject, 0) == 0x2B
+    round: 2
+  - when: not event_flag(result(get_groundmanMinigameMapId, 0))
+    then: calls(saveGroundmanMinigameData) == 1 and calls(ow_switchGroundmanNpcList) == 1
+    round: 2
+  - when: not event_flag(result(get_groundmanMinigameMapId, 0))
+    then: after(event_flag(0xD30)) == 0 and after(event_flag(0xD34)) == 0 and after(event_flag(0xD35))
+      == 0
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 open_questions:
 - exact meaning of the r10+0x3C state fields (+4/+5 vs +0xC/+0xD) and what sub_8143C30/sub_8143F38 do
 - which map/what object id 0x2B represents in-game
@@ -59,5 +105,13 @@ changes:
   what: rename sub_8143978 -> ow_groundmanMinigameTick
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Groundman minigame overworld tick: sets event flags 0x1670..0x169F, returns early if
+    sub_8143C18''s flag is set, updates a coordinate state, spawns overworld map object 0x2B for each
+    per-map grid entry whose flag is unset, and if EVENT_D36 is set starts the cutscene script at byte_8093358
+    (param 0) before clearing D30/D34/D35/D36.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8143978

@@ -1,28 +1,38 @@
 name: battleObject_runCurActionHandler_80B951E
 address: '0x080B951E'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_runCurActionHandler_80B951E. Looks up the handler for the object''s current
-  action in a pointer table and calls it, passing the action offset and handler address through.'
+status: confirmed
+summary: 'Proposed name: battleObject_runCurActionHandler_80B951E. Per-frame action dispatcher for a battle
+  object: CurAction (a multiple of 4) selects and calls one of seven handlers: 0 landing, 4 wait then
+  pick a column action, 8 play animation then next, 0xC fire attack and wait, 0x10 linked panel attack
+  step, 0x14 column attack phase, 0x18 timed effect and destroy step. The handler receives the action
+  offset in r0 and its own address in r1.'
+details: 'The summary before the check on recorded calls (2027-01-02): Proposed name: battleObject_runCurActionHandler_80B951E.
+  Looks up the handler for the object''s current action in a pointer table and calls it, passing the action
+  offset and handler address through.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
-    routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80B951E(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads CurAction as a byte, loads the matching entry from the off_80B9530 table, and calls it with mov
-    lr, pc and bx r1. The table entries are the landing, play-animation and column-attack handlers.
+  detail: It reads CurAction as a byte, loads the matching entry from the off_80B9530 table, and calls
+    it with mov lr, pc and bx r1. The table entries are the landing, play-animation and column-attack
+    handlers.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: The per-frame state dispatcher t1_0x9_80B94BC calls it each frame. The callees include battle_landingPhase,
-    battle_actionPlayAnimThenNext and battle_runColumnAttackPhase, which are the action handlers it selects between.
+    battle_actionPlayAnimThenNext and battle_runColumnAttackPhase, which are the action handlers it selects
+    between.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B951E|battleObject_runCurActionHandler_80B951E'
@@ -30,15 +40,16 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
-    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
-    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
-    third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_runCurActionHandler_80B951E
-  result: 5 predictions held on every call that met their condition (22 different calls from 3 routes or scenarios);
-    the set passes for 0 of 24 other functions
-  calls: scn_c11_6 1 39 106; scn_c12_1 1 2 8 9 39 106 107 197 198; scn_w4b_r9_c121 1 2 8 9 39 40 106 107 197 198
-  predictions:
+  result: 5 predictions held on every call that met their condition (22 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_6 1 39 106; scn_c12_1 1 2 8 9 39 106 107 197 198; scn_w4b_r9_c121 1 2 8 9 39 40 106 107
+    197 198
+  refuted_predictions:
   - when: '1'
     then: calls(battleObject_runLinkedPanelAttackStep_80B966C) + calls(battleObject_waitThenPickColumnAction_80B95AC)
       + calls(battleObject_runTimedEffectDestroyStep_80B971E) + calls(battle_runColumnAttackPhase) + calls(battle_landingPhase)
@@ -48,8 +59,8 @@ evidence:
     then: BattleObject(r5).CurAction % 4 == 0
     round: 2
   - when: calls(battle_landingPhase) == 1
-    then: arg(battle_landingPhase, 0) == BattleObject(r5).CurAction and (arg(battle_landingPhase, 1) | 1) == (battle_landingPhase
-      | 1)
+    then: arg(battle_landingPhase, 0) == BattleObject(r5).CurAction and (arg(battle_landingPhase, 1) |
+      1) == (battle_landingPhase | 1)
     round: 2
   - when: calls(battle_runColumnAttackPhase) == 1
     then: arg(battle_runColumnAttackPhase, 0) == BattleObject(r5).CurAction and (arg(battle_runColumnAttackPhase,
@@ -59,12 +70,47 @@ evidence:
     then: arg(battleObject_waitThenPickColumnAction_80B95AC, 0) == BattleObject(r5).CurAction and (arg(battleObject_waitThenPickColumnAction_80B95AC,
       1) | 1) == (battleObject_waitThenPickColumnAction_80B95AC | 1)
     round: 2
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runCurActionHandler_80B951E
+  result: 8 predictions held on every call that met their condition (23 different calls from 4 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_6 1 39 106; scn_c12_1 2 8 9 39 106 107 197; scn_u3_objects 2 22 23 83; scn_w4b_r9_c121
+    1 8 9 39 40 106 107 197 198
+  predictions:
+  - when: '1'
+    then: calls(battle_landingPhase) == (BattleObject(r5).CurAction == 0)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_waitThenPickColumnAction_80B95AC) == (BattleObject(r5).CurAction == 4)
+    round: 2
+  - when: '1'
+    then: calls(battle_actionPlayAnimThenNext) == (BattleObject(r5).CurAction == 8)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_fireAttackAndWait_80B961A) == (BattleObject(r5).CurAction == 12)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_runLinkedPanelAttackStep_80B966C) == (BattleObject(r5).CurAction == 16)
+    round: 2
+  - when: '1'
+    then: calls(battle_runColumnAttackPhase) == (BattleObject(r5).CurAction == 20)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_runTimedEffectDestroyStep_80B971E) == (BattleObject(r5).CurAction == 24)
+    round: 2
+  - when: BattleObject(r5).CurAction == 24
+    then: arg(battleObject_runTimedEffectDestroyStep_80B971E, 0) == 24 and (arg(battleObject_runTimedEffectDestroyStep_80B971E,
+      1) | 1) == (battleObject_runTimedEffectDestroyStep_80B971E | 1)
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The table holds eight handlers but only three are named in the context, so the full action list is unknown.
-- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when 1: calls(battleObject_runLinkedPanelAttackStep_80B966C)
-  + calls(battleObject_waitThenPickColumnAction_80B95AC) + calls(battleObject_runTimedEffectDestroyStep_80B971E)
-  + calls(battle_runColumnAttackPhase) + calls(battle_landingPhase) == 1 (held on 20 of 23 calls)'
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -87,5 +133,12 @@ changes:
 - date: '2027-01-02'
   what: 'confirmed -> probable: new recorded calls contradict a prediction'
   tool: tools/func_claims.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_runCurActionHandler_80B951E. Looks up the handler for the
+    object''s current action in a pointer table and calls it, passing the action offset and handler address
+    through.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B951E

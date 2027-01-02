@@ -1,16 +1,22 @@
 name: e_resetEffectStruct
 address: '0x08143F20'
 kind: function
-status: probable
-summary: 'Initializes the eStruct2001010 effect state: selects effect type 5 and clears its 0x40-byte
-  data block.'
+status: confirmed
+summary: 'Resets the eStruct2001010 effect state: starts effect type 5 through initMinigameEffect_8003a64,
+  which leaves the struct''s first byte at 1, and clears its 0x40-byte data block. Returns 0.'
 interface: () -> r0 = 0; no flags meaningful
-details: Takes no arguments and first calls initMinigameEffect_8003a64 with 5, which presumably records
-  the active effect/kind in eStruct2001010's header. It then zero-fills the 0x40-byte payload at eStruct2001010+8
+details: 'Takes no arguments and first calls initMinigameEffect_8003a64 with 5, which presumably records
+  the active effect/kind in eStruct2001010''s header. It then zero-fills the 0x40-byte payload at eStruct2001010+8
   via ZeroFillByWord (BIOS CpuSet with a fixed zero word), wiping whatever per-effect state lives there.
   Returns 0 in r0, so callers can treat it as a success/status value. The unused r4-r7 push/pop suggests
-  copy-pasted boilerplate from larger sibling functions. It is effectively a 'reset the effect struct
-  to defaults' routine tied to effect id 5.
+  copy-pasted boilerplate from larger sibling functions. It is effectively a ''reset the effect struct
+  to defaults'' routine tied to effect id 5.
+
+
+  The summary before the check on recorded calls (2027-01-02): Initializes the eStruct2001010 effect state:
+  selects effect type 5 and clears its 0x40-byte data block.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -26,6 +32,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08143F20
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check e_resetEffectStruct
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; scn_u1_cs_drill 1 2
+  predictions:
+  - when: '1'
+    then: calls(initMinigameEffect_8003a64) == 1 and arg(initMinigameEffect_8003a64, 0) == 5
+    round: 2
+  - when: '1'
+    then: any_arg(ZeroFillByWord, 1, 0x40)
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
+  - when: '1'
+    then: after(u8(0x02001010)) == 1
+    round: 2
 open_questions:
 - what initMinigameEffect_8003a64 stores for type 5 (header field layout of eStruct2001010)
 - which game feature owns this struct — the name 'eStruct2001010' suggests an e-reader/modcard-related
@@ -41,5 +70,11 @@ changes:
   what: rename sub_8143F20 -> e_resetEffectStruct
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes the eStruct2001010 effect state: selects effect type 5 and clears its 0x40-byte
+    data block.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8143F20
