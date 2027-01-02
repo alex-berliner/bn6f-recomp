@@ -484,7 +484,7 @@ EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 void pick_bbs_choice(Rec_lookup_object_table_byte_object *state);
-void update_chatbox_runner(s32 counter, OverworldMapObject *obj, u32 callbackArg, u32 *setupWord);
+void update_chatbox_runner(s32 counter, OverworldMapObject *obj, u32 *setupWord);
 u32 place_object_next_to_player(Rec_place_object_next_to_player_object *object);
 void update_countdown(OverworldMapObject *obj, u32 *y, u32 *z);
 BbsClearResult bbs_clear_request_flag(void);
@@ -544,8 +544,8 @@ static bool is_intro_blocked(u32 *work_value, u32 *script_check) {
 
 /* Run one frame of the intro's steps. Steps fall through into the next one as soon
  * as they finish. Returns false once the intro should be torn down. */
-static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32 callback_arg, u32 *work_value,
-                       u32 *script_check, u32 *flag_location, bool *animation_loaded) {
+static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32 *work_value, u32 *script_check,
+                       u32 *flag_location, bool *animation_loaded) {
     EventFlagByte end_flag;
     u32 state;
 
@@ -569,7 +569,7 @@ static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32
     if (state <= STEP_FIRST_ANIM) {
         if (scene->unk_14 != 0) {
             if (--scene->unk_14 != 0) {
-                update_chatbox_runner(scene->unk_14, (OverworldMapObject *)scene, callback_arg, script_check);
+                update_chatbox_runner(scene->unk_14, (OverworldMapObject *)scene, script_check);
             }
         }
 
@@ -641,8 +641,7 @@ static void end_intro(Rec_end_intro_scene *scene, u32 *work_value, u32 *flag_loc
 }
 
 /* Per-frame update of the intro cutscene. Returns 1 while it is still going, 0 when done. */
-static u32 run_intro_state_machine(u32 callback_arg, u32 *work_value, u32 *script_check, u32 *flag_location,
-                                   bool *animation_loaded) {
+static u32 run_intro_state_machine(u32 *work_value, u32 *script_check, u32 *flag_location, bool *animation_loaded) {
     Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene =
         (Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *)scenarioStateBlockPtr_8083C38;
     EventFlagByte busy_flag;
@@ -657,7 +656,7 @@ static u32 run_intro_state_machine(u32 callback_arg, u32 *work_value, u32 *scrip
     }
     story_flag_clear_from_immediate(FLAG_GROUP_04, INTRO_FLAG_4FD);
 
-    if (step_intro(scene, callback_arg, work_value, script_check, flag_location, animation_loaded)) {
+    if (step_intro(scene, work_value, script_check, flag_location, animation_loaded)) {
         *work_value = copy_record_to_staging((BattleObject *)scene);
         return 1;
     }
@@ -670,7 +669,7 @@ static u32 run_intro_state_machine(u32 callback_arg, u32 *work_value, u32 *scrip
 Next cutscene_runIntroStateMachine_8083DF0(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     bool animation_loaded = false;
-    R0 = run_intro_state_machine(saved_r7, &R1, &R2, &R3, &animation_loaded);
+    R0 = run_intro_state_machine(&R1, &R2, &R3, &animation_loaded);
     /* an animation load leaves r9 and r12 there */
     R2 = set_or_kept(animation_loaded, R9, R2), R3 = set_or_kept(animation_loaded, R12, R3);
     R2 ^= (R2 ^ R9) & -(u32)(R0 == 0); /* unloading the animations puts r9 back through r2 */
@@ -681,7 +680,7 @@ Next cutscene_runIntroStateMachine_8083DF0(void) {
 
 /* ── cutscene_resetScenarioStateAndFlags_8083F34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void run_eStruct_callback_and_clear(u32 entry_r4, u32 entry_r6, u32 entry_r7);
+void run_eStruct_callback_and_clear(void);
 
 void load_two_gfx_anims(void);
 /* generated wrapper: load_gfx_anim_8084068 calls its typed function load_two_gfx_anims directly (C values, no guest registers) */
@@ -707,12 +706,11 @@ enum {
 };
 
 /* Reset the scenario state block after running the pending event callback and reloading
- * graphics, then clear the PET-disabled and related event flags and the BBS request flag.
- * The three callback values are passed through to the event callback. */
-static BbsClearResult reset_scenario_state(u32 callback_data, u32 callback_param, u32 callback_table) {
+ * graphics, then clear the PET-disabled and related event flags and the BBS request flag. */
+static BbsClearResult reset_scenario_state(void) {
     Rec_reset_state_8083F34_state *state = scenarioStateBlockPtr_8083C38;
 
-    run_eStruct_callback_and_clear(callback_data, callback_param, callback_table);
+    run_eStruct_callback_and_clear();
     call_load_gfx_anim_8084068_sub_8083F34();
 
     state->unk_08 = SCENARIO_FIELD_08_RESET;
@@ -729,11 +727,11 @@ static BbsClearResult reset_scenario_state(u32 callback_data, u32 callback_param
     return bbs_clear_request_flag();
 }
 
-/* cutscene_resetScenarioStateAndFlags_8083F34(r4, r6, r7 passed through to the callback) -> r1, r3 as the
+/* cutscene_resetScenarioStateAndFlags_8083F34() -> r1, r3 as the
  * BBS flag clear leaves them; N/Z are set for a result of 0 */
 Next cutscene_resetScenarioStateAndFlags_8083F34(void) {
     u32 saved_r5 = R5;
-    BbsClearResult out = reset_scenario_state(R4, R6, R7);
+    BbsClearResult out = reset_scenario_state();
     R1 = out.cleared_mask, R5 = saved_r5;
     R2 = R9; /* loading the animations puts r9 back through r2 */
     R3 = out.slot_position;
@@ -743,7 +741,7 @@ Next cutscene_resetScenarioStateAndFlags_8083F34(void) {
 
 /* ── chatbox_tickRunnerSetupAndCallback_8083F80 ── */
 InitEStructResult init_eStruct200a6a0(u32 first_word, u32 second_word, u32 third_word);
-void run_eStruct_callback_and_clear(u32 entry_r4, u32 entry_r6, u32 entry_r7);
+void run_eStruct_callback_and_clear(void);
 
 enum {
     STEP_SETUP_RUNNER = 0,
@@ -755,9 +753,8 @@ enum {
  * handlers, then on a later call run its callback once `counter` has dropped
  * to RUN_CALLBACK_COUNTER or below, and start over.
  * The object's Index byte holds the step.
- * `callbackArg` is only passed through to the callback.
  * `setupWord` receives the third word stored in the runner, on the setup step only. */
-void update_chatbox_runner(s32 counter, OverworldMapObject *obj, u32 callbackArg, u32 *setupWord) {
+void update_chatbox_runner(s32 counter, OverworldMapObject *obj, u32 *setupWord) {
     u32 step = obj->Index;
 
     if (step == STEP_SETUP_RUNNER) {
@@ -766,16 +763,16 @@ void update_chatbox_runner(s32 counter, OverworldMapObject *obj, u32 callbackArg
         *setupWord = setup.struct_word_0C;
         obj->Index = STEP_RUN_CALLBACK;
     } else if (counter <= RUN_CALLBACK_COUNTER) {
-        run_eStruct_callback_and_clear(step, counter, callbackArg);
+        run_eStruct_callback_and_clear();
         obj->Index = STEP_SETUP_RUNNER;
     }
 }
 
-/* chatbox_tickRunnerSetupAndCallback_8083F80(r0 = counter, r5 = state object, r7 = passed to the callback) */
+/* chatbox_tickRunnerSetupAndCallback_8083F80(r0 = counter, r5 = state object) */
 Next chatbox_tickRunnerSetupAndCallback_8083F80(void) {
     u32 kept_r5 = R5;
     u32 savedR4 = R4, savedR6 = R6; /* the caller keeps them across the callback */
-    update_chatbox_runner((s32)R0, G(OverworldMapObject, R5), R7, &R2);
+    update_chatbox_runner((s32)R0, G(OverworldMapObject, R5), &R2);
     R4 = savedR4;
     R6 = savedR6;
     R5 = kept_r5;

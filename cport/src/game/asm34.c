@@ -1436,135 +1436,40 @@ Next t4_transitionToTextState1C(void) {
 }
 
 /* ── t4_restoreBgTilemapAfterBattle ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void zero_fill_bg_tile_id_blocks(void);
-/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
-static inline void call_ZeroFillGFX30025c0_t4_restoreBgTilemapAfterBattle(void) {
-    zero_fill_bg_tile_id_blocks();
-}
-
 void reset_entity_records(void);
-/* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
-static inline void call_battle_resetEStructRecords_8046664_t4_restoreBgTilemapAfterBattle(void) {
-    reset_entity_records();
-}
-
-typedef struct {
-    u32 r4, r6, r7;
-} call_CopyBackgroundTiles_result_t4_restoreBgTilemapAfterBattle;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_t4_restoreBgTilemapAfterBattle
-call_CopyBackgroundTiles_t4_restoreBgTilemapAfterBattle(u32 r0, u32 r1, u32 r2, u32 *r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = (u32)(uintptr_t)r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_t4_restoreBgTilemapAfterBattle){R4, R6, R7};
-}
-
-typedef struct {
-    SubMenu *r5;
-    u32 r7;
-} call_battle_spawnEStructGroupSlot0_812D52E_result;
-/* register form: generated wrapper: battle_spawnEStructGroupSlot0_812D52E has no typed C interface yet */
-static inline call_battle_spawnEStructGroupSlot0_812D52E_result call_battle_spawnEStructGroupSlot0_812D52E(u32 r4,
-                                                                                                           SubMenu *r5,
-                                                                                                           u32 r6,
-                                                                                                           u32 r7) {
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_spawnEStructGroupSlot0_812D52E);
-    return (call_battle_spawnEStructGroupSlot0_812D52E_result){G(SubMenu, R5), R7};
-}
-
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
+void spawn_slot0_group_if_free(EmotionRecord *record_table, u32 x, u32 leader);
 u32 set_fields_from_packed_word(u32 packed_word, u32 first_index, u32 field_c);
-/* generated wrapper: setThreeTableEntryFieldsFromPacked_812D5D0 calls its typed function set_fields_from_packed_word directly (C values, no guest registers) */
-static inline u32 call_sub_812D5D0(u32 packed_word, u32 first_index, u32 field_c) {
-    return set_fields_from_packed_word(packed_word, first_index, field_c);
-}
-
-typedef struct {
-    u32 r4, r5, r7;
-} call_sub_812D934_result;
-/* register form: generated wrapper: chatbox_expandStringFromRamTable_812D934 has no typed C interface yet */
-static inline call_sub_812D934_result call_sub_812D934(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_expandStringFromRamTable_812D934);
-    return (call_sub_812D934_result){R4, R5, R7};
-}
-
-typedef struct {
-    u32 r3, r4, r7;
-} call_sub_812D954_result;
-/* register form: generated wrapper: submenu_drawTileStrip_812D954 has no typed C interface yet */
-static inline call_sub_812D954_result call_sub_812D954(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(submenu_drawTileStrip_812D954);
-    return (call_sub_812D954_result){R3, R4, R7};
-}
-
+u32 expand_string_from_ram_table(u32 string_id, u32 table_index);
+u32 draw_tile_strip_sub_812D954(u32 strip, SubMenu *state);
 void spawn_estruct_group_slot3(u32 leader);
-/* generated wrapper: battle_spawnEStructGroupSlot3_812D54C calls its typed function spawn_estruct_group_slot3 directly (C values, no guest registers) */
-static inline void call_battle_spawnEStructGroupSlot3_812D54C(u32 leader) {
-    spawn_estruct_group_slot3(leader);
-}
-
 u32 spawn_estructs_from_table(EmotionRecord *table_addr);
-/* generated wrapper: battle_spawnEStructsFromTablePair calls its typed function spawn_estructs_from_table directly (C values, no guest registers) */
-static inline void call_battle_spawnEStructsFromTablePair(void) {
-    spawn_estructs_from_table(chip_pack_choice_effects);
+
+enum { TRADE_SCREEN_COLUMNS = 30, TRADE_SCREEN_ROWS = 20, TRADE_GROUP_X = 0x30, SECOND_NUMBER_SPRITES = 3 };
+
+/* Draw the trade screen again: its background, the sprites of both sides, and the amount of the menu's row. */
+void restore_bg_tilemap_after_battle(SubMenu *menu) {
+    zero_fill_bg_tile_id_blocks();
+    reset_entity_records();
+    copy_background_tile_block(0, 0, 1, (u16 *)dword_201E420, TRADE_SCREEN_COLUMNS, TRADE_SCREEN_ROWS);
+
+    spawn_slot0_group_if_free((EmotionRecord *)(uintptr_t)A_byte_812C258, TRADE_GROUP_X, (uintptr_t)menu);
+    u32 amount = set_fields_from_packed_word(menu->ListRow, 0, 0);
+    expand_string_from_ram_table(amount, 0);
+    draw_tile_strip_sub_812D954(0, menu);
+
+    spawn_estruct_group_slot3((uintptr_t)menu);
+    set_fields_from_packed_word(0, SECOND_NUMBER_SPRITES, 0);
+    spawn_estructs_from_table((EmotionRecord *)(uintptr_t)A_battleEStructSpawnTableA_812C278);
 }
 
-/* Registers the original saves with push {r4-r7,lr} and restores with pop. */
-
-/* Rebuilds the battle background tilemap and spawns the post-battle effect groups.
- * The original copies its r5 argument into r7 (mov r7, r5) and uses that value as
- * the effect group base for both spawn calls. The entry values of r4-r7 are
- * restored by the pop, so they are passed in and returned unchanged. */
-RestoredRegs_t4_restoreBgTilemapAfterBattle restore_bg_tilemap_after_battle(u32 entry_r4, SubMenu *entry_r5,
-                                                                            u32 entry_r6, u32 entry_r7) {
-    SubMenu *group_base = entry_r5;
-
-    call_ZeroFillGFX30025c0_t4_restoreBgTilemapAfterBattle();
-    call_battle_resetEStructRecords_8046664_t4_restoreBgTilemapAfterBattle();
-
-    /* Fill a 30x20 background tile block from the table at dword_201E420. */
-    call_CopyBackgroundTiles_result_t4_restoreBgTilemapAfterBattle tiles =
-        call_CopyBackgroundTiles_t4_restoreBgTilemapAfterBattle(0, 0, 1, dword_201E420, 0x1E, 0x14);
-
-    /* Spawn the first effect group at group_base. The original passes the same
-     * value in r5 and r7. */
-    call_battle_spawnEStructGroupSlot0_812D52E_result group0 =
-        call_battle_spawnEStructGroupSlot0_812D52E(tiles.r4, group_base, tiles.r6, (uintptr_t)group_base);
-
-    /* Read a halfword from the group record at offset 0x2A and use it as the first argument. */
-    u16 record_field = group0.r5->ListRow;
-    u32 step1 = call_sub_812D5D0(record_field, 0, 0);
-
-    /* The first argument of chatbox_expandStringFromRamTable_812D934 is the r0 left by the previous call. */
-    call_sub_812D934_result step2 = call_sub_812D934(step1, 0);
-    call_sub_812D954_result step3 = call_sub_812D954(0, step2.r5);
-
-    call_battle_spawnEStructGroupSlot3_812D54C((uintptr_t)group_base);
-    call_sub_812D5D0(0, 3, 0);
-    call_battle_spawnEStructsFromTablePair();
-
-    return (RestoredRegs_t4_restoreBgTilemapAfterBattle){entry_r4, (uintptr_t)entry_r5, entry_r6, entry_r7};
-}
-
+/* t4_restoreBgTilemapAfterBattle(r5 = trade menu) */
 Next t4_restoreBgTilemapAfterBattle(void) {
-    RestoredRegs_t4_restoreBgTilemapAfterBattle saved = restore_bg_tilemap_after_battle(R4, G(SubMenu, R5), R6, R7);
-    R4 = saved.r4;
-    R5 = saved.r5;
-    R6 = saved.r6;
-    R7 = saved.r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    restore_bg_tilemap_after_battle(G(SubMenu, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

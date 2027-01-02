@@ -8851,13 +8851,14 @@ typedef struct Rec_read_stream_word_object {
 } Rec_read_stream_word_object;
 _Static_assert(sizeof(Rec_read_stream_word_object) == 68, "Rec_read_stream_word_object");
 
-/* 0x00000000 Rec_record_outgoing_entry_state: one record, 9 bytes, what these parameters point to: record_outgoing_entry(state); field names are offsets, not meanings (python3 tools/param_types.py show record_outgoing_entry) */
+/* 0x00000000 Rec_record_outgoing_entry_state: one record, 10 bytes, what these parameters point to: number_packet(link); field names are offsets, not meanings (python3 tools/param_types.py show record_outgoing_entry) */
 typedef struct Rec_record_outgoing_entry_state {
     u8 pad_00[7];   /* 0x00 */
     u8 unk_07;   /* 0x07 */
     u8 unk_08;   /* 0x08 */
+    u8 LinkDiff;   /* 0x09 */
 } Rec_record_outgoing_entry_state;
-_Static_assert(sizeof(Rec_record_outgoing_entry_state) == 9, "Rec_record_outgoing_entry_state");
+_Static_assert(sizeof(Rec_record_outgoing_entry_state) == 10, "Rec_record_outgoing_entry_state");
 
 /* 0x00000000 Rec_recover_link_state_state: one record, 13 bytes, what these parameters point to: recover_link_state(state), restart_wireless_link(state); field names are offsets, not meanings (python3 tools/param_types.py show recover_link_state) */
 typedef struct Rec_recover_link_state_state {
@@ -13165,7 +13166,7 @@ typedef struct Rec_stop_track_channels_channel {
     u8 pad_02[42];   /* 0x02 */
     u32 unk_2C;   /* 0x2C */
     u8 pad_30[4];   /* 0x30 */
-    u32 unk_34;   /* 0x34 */
+    struct Rec_stop_track_channels_channel *unk_34;   /* 0x34: the track's next channel */
 } Rec_stop_track_channels_channel;
 _Static_assert(sizeof(Rec_stop_track_channels_channel) == 56, "Rec_stop_track_channels_channel");
 
@@ -15588,7 +15589,10 @@ _Static_assert(sizeof(Rec_init_minigame_effect_table_entry) == 16, "Rec_init_min
 /* 0x00000000 Rec_spawn_enemy_objects_battle_settings: one record, 16 bytes, what these values point to: spawn_enemy_objects(battle_settings); field names are offsets, not meanings (python3 tools/value_types.py show) */
 typedef struct Rec_spawn_enemy_objects_battle_settings {
     u8 pad_00[12];   /* 0x00 */
-    u32 unk_0C;   /* 0x0C */
+    union {
+        u32 unk_0C;   /* 0x0C */
+        u8 *unk_0C_ptr;   /* 0x0C: the same word, the battle's setup list */
+    };
 } Rec_spawn_enemy_objects_battle_settings;
 _Static_assert(sizeof(Rec_spawn_enemy_objects_battle_settings) == 16, "Rec_spawn_enemy_objects_battle_settings");
 
@@ -20130,12 +20134,14 @@ _Static_assert(sizeof(ShopChipSlot) == 8, "ShopChipSlot");
 
 /* 0x00000000 JoypadInputBlock: Input words read by the joypad update layout as battle_copyMaskedJoypadState_8137670 uses it */
 typedef struct JoypadInputBlock {
-    u8 pad_00[8];
+    u8 Step; /* the step of the Navi Customizer screen */
+    u8 pad_01[7];
     u16 Held;
     u16 Pressed;
     u16 LowSensitivityHeld;
+    u16 Unk_0E;
 } JoypadInputBlock;
-_Static_assert(sizeof(JoypadInputBlock) == 14, "JoypadInputBlock");
+_Static_assert(sizeof(JoypadInputBlock) == 16, "JoypadInputBlock");
 
 /* 0x00000000 ActiveChipIconAttrs: attribute halfwords of one slot's two icon sprites; layout as recolorActiveChipIcons_80283C8 uses it */
 typedef struct ActiveChipIconAttrs {

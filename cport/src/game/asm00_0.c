@@ -432,118 +432,86 @@ Next zeroFill_80007B2(void) {
 }
 
 /* ── main_drainPendingRequestQueueAndForwardSoundReq_80007BE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    bool z, n, c, v;
-} call_sound_8000808_result_main_drainPendingRequestQueueAndForwardSoundReq_80007BE;
-/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
-static inline call_sound_8000808_result_main_drainPendingRequestQueueAndForwardSoundReq_80007BE
-call_sound_8000808_main_drainPendingRequestQueueAndForwardSoundReq_80007BE(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sound_8000808);
-    return (call_sound_8000808_result_main_drainPendingRequestQueueAndForwardSoundReq_80007BE){
-        ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+void start_song_by_number(u16 song_num);
+void change_bg_music(u32 new_music, u32 waiting_song, SoundRequest *request);
+void silence_all_music_players(void);
+u32 smash_apply(Rec_smash_apply_state_ptr *player, u32 track_mask, u32 volume, u32 change_bits_in);
+u32 apply_value_to_masked_entries(PitchMusicPlayer *player, u32 mask_in, u32 value_in);
+u32 object_setSmashFactor_typed(Rec_object_setSmashFactor_typed_object *object, u32 value);
+SmashFxSetParamsResult battle_smashFx_SetParams(Rec_battle_smashFx_SetParams_object *object, u32 value_arg);
+void mplay_stop(Rec_mplay_stop_player *player);
+void stop_track_if_matched(u32 song);
+u32 reset_tagged_sequence_step(BattleObject *object, u32 value);
+SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3);
 
-#define REQUEST_QUEUE_COUNT      A_dword_200A490         /* pending requests */
-#define REQUEST_QUEUE_GENERATION byte_200A494            /* cycles 0..25, one step per drain */
-#define REQUEST_QUEUE_SOUND      dword_200A498           /* pointer to a deferred sound request, or 0 */
-#define REQUEST_QUEUE_ENTRIES    (A_dword_200A490 + 0xC) /* { arg0, arg1, arg2, handler } */
-#define REQUEST_ENTRY_SIZE       16
-#define GENERATION_COUNT         26
+enum { DRAIN_COUNT_LIMIT = 26 };
 
-/* register form: calls a queued handler through its code address; like the original,
- * keeps r10 (the toolkit) intact across the handler. Handlers can see the drain loop's
- * r4-r7 and flags, so those are set as the original has them at the call. */
-static void run_queued_request(u32 arg0, u32 arg1, u32 arg2, u32 handler, u32 next_entry, u32 remaining, bool first) {
-    u32 toolkit = R10;
-    R0 = arg0;
-    R1 = arg1;
-    R2 = arg2;
-    R3 = handler;
-    R4 = A_loc_80007E8 + 1;
-    R5 = REQUEST_QUEUE_COUNT;
-    R6 = next_entry;
-    R7 = remaining;
-    if (first) {
-        SET_FLAGS_ADD(REQUEST_QUEUE_ENTRIES - REQUEST_QUEUE_COUNT, REQUEST_QUEUE_COUNT);
-    } else {
-        SET_FLAGS_CMP(remaining + 1, 1);
+/* Hand one request to the sound driver's function that it names. The first word is a music player for some of
+ * them, and a song number for others. */
+static void run_queued_request(SoundRequest *request) {
+    switch (request->Word3) {
+    case A_sound_8000822 + 1:
+        change_bg_music(request->Word0, request->Word1, request);
+        break;
+    case A_m4a_SongNumStart + 1:
+        start_song_by_number(request->Word0);
+        break;
+    case A_sound_tickAllMusicPlayers_814EA58 + 1:
+        silence_all_music_players();
+        break;
+    case A_battle_smashApplyState + 1:
+        smash_apply((Rec_smash_apply_state_ptr *)(uintptr_t)request->Word0, request->Word1, request->Word2, 0);
+        break;
+    case A_sound_setTrackBytesByMask_814FA14 + 1:
+        apply_value_to_masked_entries((PitchMusicPlayer *)(uintptr_t)request->Word0, request->Word1, request->Word2);
+        break;
+    case A_object_setSmashFactor + 1:
+        object_setSmashFactor_typed((Rec_object_setSmashFactor_typed_object *)(uintptr_t)request->Word0,
+                                    request->Word1);
+        break;
+    case A_battle_smashFx_SetParams_814E87C + 1:
+        battle_smashFx_SetParams((Rec_battle_smashFx_SetParams_object *)(uintptr_t)request->Word0, request->Word1);
+        break;
+    case A_sound_mplayStop + 1:
+        mplay_stop((Rec_mplay_stop_player *)(uintptr_t)request->Word0);
+        break;
+    case A_sub_814E9F0 + 1:
+        stop_track_if_matched(request->Word0);
+        break;
+    case A_sub_814EAF0 + 1:
+        reset_tagged_sequence_step((BattleObject *)(uintptr_t)request->Word0, request->Word1);
+        break;
+    default: /* nothing else is ever queued */
+        break;
     }
-    GUEST_CALL_ADDR(handler);
-    R4 = toolkit;
-    R10 = toolkit;
 }
 
-/* register form: the sound call can see the queue registers and the flags of
- * "cmp request, 0", so those are set as the original has them at the call. */
-static void prepare_sound_request(u32 sound_request) {
-    R5 = REQUEST_QUEUE_COUNT;
-    R6 = sound_request + REQUEST_ENTRY_SIZE;
-    R7 = 0;
-    SET_FLAGS_CMP(sound_request, 0);
-}
-
-/* register form: only when there is no deferred sound request does this function set
- * r0 = 0 and the flags of "cmp 0, #0" itself. Otherwise r0-r3 and the flags must stay
- * exactly as the sound call left them, which a typed result cannot express. */
-static void finish_without_sound_request(void) {
-    R0 = 0;
-    SET_FLAGS_CMP(0, 0);
-}
-
-/* Run every pending request, empty the queue, then forward the deferred sound request. */
+/* Run every request of the sound queue and empty it, then queue the one that has to wait again. */
 static void drain_pending_requests(void) {
-    u32 remaining = dword_200A490;
-    Rec_drain_pending_requests_sound_request *sound_request;
+    SoundQueue *queue = &eSoundQueue;
+    u32 count = queue->Count;
 
-    if (remaining != 0) {
-        u32 entry = REQUEST_QUEUE_ENTRIES;
-        u32 generation = (u32)REQUEST_QUEUE_GENERATION + 1;
-        bool first = true;
+    if (count != 0) {
+        u32 drains = queue->DrainCount + 1;
+        queue->DrainCount = drains < DRAIN_COUNT_LIMIT ? drains : 0;
+        queue->Deferred = NULL; /* the requests may set a new one */
 
-        if (generation >= GENERATION_COUNT) {
-            generation = 0;
+        for (u32 i = 0; i < count; i++) {
+            run_queued_request(&queue->Entries[i]);
         }
-        REQUEST_QUEUE_GENERATION = generation;
-        /* the handlers may post a new deferred sound request */
-        REQUEST_QUEUE_SOUND = 0;
-
-        do {
-            u32 arg0 = LD32(entry);
-            u32 arg1 = LD32(entry + 4);
-            u32 arg2 = LD32(entry + 8);
-            u32 handler = LD32(entry + 12);
-
-            entry += REQUEST_ENTRY_SIZE;
-            run_queued_request(arg0, arg1, arg2, handler, entry, remaining, first);
-            first = false;
-        } while (--remaining != 0);
     }
+    queue->Count = 0;
 
-    dword_200A490 = 0;
-
-    sound_request = G(Rec_drain_pending_requests_sound_request, REQUEST_QUEUE_SOUND);
-    if (sound_request != 0) {
-        prepare_sound_request((uintptr_t)sound_request);
-        call_sound_8000808_main_drainPendingRequestQueueAndForwardSoundReq_80007BE(
-            sound_request->unk_00, sound_request->unk_04, sound_request->unk_08, sound_request->unk_0C);
-    } else {
-        finish_without_sound_request();
+    const SoundRequest *deferred = queue->Deferred;
+    if (deferred != NULL) {
+        sound_queue_push(deferred->Word0, deferred->Word1, deferred->Word2, deferred->Word3);
     }
 }
 
 Next main_drainPendingRequestQueueAndForwardSoundReq_80007BE(void) {
-    /* the handlers and the sound call may change r4-r7; the caller gets its own back */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     drain_pending_requests();
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    R0 = 0, R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -559,24 +527,8 @@ Next main_drainPendingRequestQueueAndForwardSoundReq_80007BE(void) {
  *   queued:     the final ADDS of the entry's offset and the queue base
  */
 enum {
-    SOUND_QUEUE_CAPACITY = 0x20,
     SOUND_QUEUE_HEADER = 0x0C /* offset of the first entry from the queue base */
 };
-
-/* layout as this function uses it */
-typedef struct {
-    u32 Word0;
-    u32 Word1;
-    u32 Word2;
-    u32 Word3;
-} SoundRequest;
-
-/* layout as this function uses it */
-typedef struct {
-    u32 Count;
-    u8 pad_04[8];
-    SoundRequest Entries[SOUND_QUEUE_CAPACITY];
-} SoundQueue;
 
 SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3) {
     SoundQueue *queue = (SoundQueue *)&dword_200A490;
@@ -612,164 +564,36 @@ Next sound_8000808(void) {
 }
 
 /* ── sound_8000822 ── */
-/* sound_8000822: change the background music index, or store r6 - 16 into the caller's
- * struct when the song index already matches byte_2010B90.
- *
- * On the music-routine path, the flags are the ones the called sound routine leaves. */
+void start_song_by_number(u16 song_num);
+void silence_all_music_players(void);
 
-/* The return address a routine sees when it is called through GUEST_CALL_ADDR. */
-#define HOST_RETURN_ADDRESS 0xFFFFFFF1u
+enum { NO_BG_MUSIC = 0x63 };
 
-/* Condition flags as the original leaves them. */
-typedef struct {
-    bool n, z, c, v;
-} SoundFlags;
-
-/* Registers and flags the original leaves behind. r10 is the toolkit (A_eToolkit) except
- * on the music-routine path, where the original pops the saved r4 and copies it into r10. */
-typedef struct {
-    u32 r0, r1, r2, r3, r10;
-    SoundFlags flags;
-} SoundResult;
-
-/* What the music routine leaves in r0-r3 and the flags. */
-typedef struct {
-    u32 r0, r1, r2, r3;
-    SoundFlags flags;
-} MusicRoutineRegs;
-
-/* Calls the music routine at code address `target` the way the original does (bx r3, with
- * r4 holding the return address loc_800084E+1). The routine's r4-r7 are restored afterwards,
- * because the original's epilogue pops them back to their entry values. LR is restored too,
- * because the original returns to the address it pushed on entry.
- * register form: calls through a code address, which no generated wrapper covers. */
-static MusicRoutineRegs call_music_routine(u32 target, u32 newBgIndex, u32 oldIndicator, u32 gameState) {
-    u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
-    u32 entryLr = LR;
-
-    R0 = newBgIndex;
-    R1 = oldIndicator;
-    R2 = 0;
-    R3 = target;
-    R4 = A_loc_800084E + 1; /* return address the original sets in r4 */
-    LR = R4;
-    R7 = gameState;
-    GUEST_CALL_ADDR(target);
-
-    MusicRoutineRegs result;
-    result.flags.n = NEGATIVE_FLAG();
-    result.flags.z = ZERO_FLAG();
-    result.flags.c = CARRY_FLAG();
-    result.flags.v = OVERFLOW_FLAG();
-    result.r0 = R0;
-    /* A routine that returns with `pop {r0}; bx r0` leaves its return address in r0:
-     * give back the one the original passes. */
-    if (result.r0 == HOST_RETURN_ADDRESS) {
-        result.r0 = A_loc_800084E + 1;
+/* Change the background music. byte_2010B90 is the memory that the songs' scripts write (the music players' MemAccArea):
+ * while it still holds WAITING_SONG, the request is only put aside, and the next frame tries it again. */
+void change_bg_music(u32 new_music, u32 waiting_song, SoundRequest *request) {
+    if (waiting_song == byte_2010B90) {
+        eSoundQueue.Deferred = request;
+        return;
     }
-    result.r1 = R1;
-    result.r2 = R2;
-    result.r3 = R3;
-    R4 = entryR4;
-    R5 = entryR5;
-    R6 = entryR6;
-    R7 = entryR7;
-    LR = entryLr;
-    return result;
-}
-
-static SoundResult change_bg_music(u32 newBgIndex, u32 songIndex, u32 savedR4, Rec_change_bg_music_structPtr *structPtr,
-                                   u32 r6) {
-    SoundResult res;
-    u32 storedSongIndex = byte_2010B90;
-
-    /* Song index matches the stored one: store r6 - 16 into the caller's struct. */
-    if (songIndex == storedSongIndex) {
-        u32 value = r6 - 0x10;
-        structPtr->unk_08 = value;
-        res.r0 = value;
-        res.r1 = songIndex;
-        res.r2 = storedSongIndex;
-        res.r3 = A_byte_2010B90;
-        res.r10 = A_eToolkit;
-        /* flags of SUBS r0, r6, #0x10 */
-        res.flags.n = (s32)value < 0;
-        res.flags.z = value == 0;
-        res.flags.c = r6 >= 0x10;
-        res.flags.v = ((r6 ^ 0x10) & (r6 ^ value) & 0x80000000u) != 0;
-        return res;
-    }
-
-    /* Song index changed: clear the stored index and read the old BG music index. */
     byte_2010B90 = 0;
-    GameState *gameState = eToolkit.GameStatePtr;
-    u32 oldIndicator = gameState->BGMusicIndicator;
-    res.r1 = oldIndicator;
-    res.r2 = 0;
-    res.r3 = A_byte_2010B90;
-    res.r10 = A_eToolkit;
 
-    /* Nothing to do if the BG music index is unchanged. */
-    if (newBgIndex == oldIndicator) {
-        res.r0 = newBgIndex;
-        /* flags of CMP r0, r1 with equal values */
-        res.flags.n = false;
-        res.flags.z = true;
-        res.flags.c = true;
-        res.flags.v = false;
-        return res;
+    GameState *game = eToolkit.GameStatePtr;
+    if (new_music == game->BGMusicIndicator) {
+        return;
     }
+    game->BGMusicIndicator = new_music;
 
-    /* Store the new index, then call the matching music routine. */
-    gameState->BGMusicIndicator = newBgIndex;
-    u32 target;
-    if (newBgIndex == 0x63) {
-        target = A_sound_tickAllMusicPlayers_814EA58 + 1;
+    if (new_music == NO_BG_MUSIC) {
+        silence_all_music_players();
     } else {
-        target = A_m4a_SongNumStart + 1;
+        start_song_by_number(new_music);
     }
-
-    MusicRoutineRegs left = call_music_routine(target, newBgIndex, oldIndicator, (uintptr_t)gameState);
-    res.r0 = left.r0;
-    res.r1 = left.r1;
-    res.r2 = left.r2;
-    res.r3 = left.r3;
-    res.r10 = savedR4; /* the original pops r4 and copies it into r10 */
-    res.flags = left.flags;
-    return res;
 }
 
-/* A value whose N and Z flags are the given ones. */
-static u32 nz_value(SoundFlags flags) {
-    if (flags.z) {
-        return 0;
-    }
-    return flags.n ? 0x80000000u : 1;
-}
-
-/* Left operand of an addition that produces the given C and V flags. */
-static u32 cv_add_lhs(SoundFlags flags) {
-    if (flags.c) {
-        return flags.v ? 0x80000000u : 0xFFFFFFFFu;
-    }
-    return flags.v ? 0x7FFFFFFFu : 0;
-}
-
-/* Right operand of that addition. */
-static u32 cv_add_rhs(SoundFlags flags) {
-    if (flags.c) {
-        return flags.v ? 0x80000000u : 1;
-    }
-    return flags.v ? 1 : 0;
-}
-
+/* sound_8000822(r0 = music, r1 = song that has to end first, r6 = the request after this one) */
 Next sound_8000822(void) {
-    SoundResult res = change_bg_music(R0, R1, R4, G(Rec_change_bg_music_structPtr, R5), R6);
-    R0 = res.r0, R1 = res.r1;
-    R2 = res.r2, R3 = res.r3;
-    R10 = res.r10;
-    SET_FLAGS_ADD(cv_add_lhs(res.flags), cv_add_rhs(res.flags)); /* C and V */
-    SET_FLAGS_NZ(nz_value(res.flags));                           /* N and Z */
+    change_bg_music(R0, R1, G(SoundRequest, R6) - 1);
     RETURN_TO_CALLER();
 }
 
@@ -4428,28 +4252,17 @@ Next SetDummyBGScrollCallbacks(void) {
 }
 
 /* ── CallBGScrollCallback0 ── */
-/* CallBGScrollCallback0 (0x08001994): trampoline for slot 0 of the BG scroll
- * callback table.  It reads the handler pointer out of the table, calls it
- * with r0 = the handler pointer itself and r1 = the table base (the two
- * values the original has live at its `bx r0`), and returns straight back to
- * its own caller.  Everything the handler leaves in r4-r12 is what the
- * caller of this stub sees, which is why those registers are listed as
- * outputs; r0-r3 and the flags are clobbered by the handler. */
+void nullsub_39_impl(void);
 
-/* Helper for the original's `mov lr, pc; bx r0`: transfer control to guest
- * code at an address that is only known at run time (it was read from the
- * callback table), with the argument registers the original leaves behind. */
-static void call_bg_scroll_handler(
-    u32 handler, u32 tableBase) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = tableBase;
-    GUEST_CALL_ADDR(handler);
-}
-
-/* Typed body: load the slot-0 handler from eBGScrollCallbacks and invoke it. */
+/* Runs the first callback that the map's loader registered. Every map registers the empty one. */
 static void invoke_bg_scroll_callback0(void) {
-    u32 handler = eBGScrollCallbacks.Callback0;
-    call_bg_scroll_handler(handler, A_eBGScrollCallbacks);
+    switch (eBGScrollCallbacks.Callback0) {
+    case A_nullsub_39 + 1:
+        nullsub_39_impl();
+        break;
+    default: /* no map registers anything else */
+        break;
+    }
 }
 
 Next CallBGScrollCallback0(void) {
@@ -4458,22 +4271,37 @@ Next CallBGScrollCallback0(void) {
 }
 
 /* ── CallBGScrollCallback1 ── */
-/* Offset of the Callback1 slot within the eBGScrollCallbacks table.
- * Mirrors `ldr r0, [r1, #oBGScrollCallbacks_Callback1_CallBGScrollCallback1]` (off_200A888 - 0x200a880). */
-#define oBGScrollCallbacks_Callback1_CallBGScrollCallback1 8
+void scroll_bg3_up(void);
+void scroll_bg3_diagonal_3to2(void);
+void scroll_background_slowly_right(void);
+void bg3_fast_left_scroll(void);
+void bg1_diagonal_3to2_scroll_step(void);
 
-/* register form: loads Callback1's function pointer from eBGScrollCallbacks and
- * calls it. The target is a function living outside this file with no typed C
- * interface yet; it is reached via an indirect call (original `bx r0`). */
-static void call_bg_scroll_callback1(void) {
-    R0 = LD32((u32)A_eBGScrollCallbacks_Callback0 + oBGScrollCallbacks_Callback1_CallBGScrollCallback1);
-    GUEST_CALL_ADDR(R0);
+/* Runs the callback that moves the map's background, as the map's loader registered it. */
+static void invoke_bg_scroll_callback1(void) {
+    switch (eBGScrollCallbacks.Callback1) {
+    case A_BGScrollCB_BG3Diagonal3to2Scroll + 1:
+        scroll_bg3_diagonal_3to2();
+        break;
+    case A_BGScrollCB_BG1Diagonal3to2Scroll + 1:
+        bg1_diagonal_3to2_scroll_step();
+        break;
+    case A_BGScrollCB_BG3FastLeftScroll + 1:
+        bg3_fast_left_scroll();
+        break;
+    case A_BGScrollCB_BG3SlowRightScroll + 1:
+        scroll_background_slowly_right();
+        break;
+    case A_BGScrollCB_BG3UpScroll + 1:
+        scroll_bg3_up();
+        break;
+    default: /* nullsub_36 and nullsub_39: the background stands still */
+        break;
+    }
 }
 
 Next CallBGScrollCallback1(void) {
-    /* push {lr} / pop {pc} in the original just trampoline through to the callback,
-     * which returns directly to the caller of CallBGScrollCallback1. No locals survive. */
-    call_bg_scroll_callback1();
+    invoke_bg_scroll_callback1();
     RETURN_TO_CALLER();
 }
 
@@ -4511,7 +4339,7 @@ enum {
  * per frame, and both shared counters are stored back to the counter block.
  * Pixel offsets are the counters divided by 16. The toolkit is always the
  * global eToolkit. */
-static void bg1_diagonal_3to2_scroll_step(void) {
+void bg1_diagonal_3to2_scroll_step(void) {
 
     u32 x_counter = eBGScrollCBCounters.Counter0 - BG1_DIAGONAL_X_STEP;
     eBGScrollCBCounters.Counter0 = x_counter;
@@ -4542,7 +4370,7 @@ enum {
 /* Advance the BG3 diagonal scroll counters by one step: counter 0 moves 8 units
  * per frame (BG2 X) and counter 1 moves 4 units (BG3 Y). Both scroll values are
  * the counters divided by 16 and written to the render info block. */
-static void scroll_bg3_diagonal_3to2(void) {
+void scroll_bg3_diagonal_3to2(void) {
 
     u32 scroll_x = eBGScrollCBCounters.Counter0 - BG3_DIAG_COUNTER0_STEP;
     eBGScrollCBCounters.Counter0 = scroll_x;
@@ -4579,7 +4407,7 @@ Next BGScrollCB_BG1UpScroll(void) {
 enum { BG3_UP_SCROLL_STEP = 4 };
 
 /* Advance the BG3 scroll counter and apply the vertical scroll offset. */
-static void scroll_bg3_up(void) {
+void scroll_bg3_up(void) {
     u32 counter = eBGScrollCBCounters.Counter0 - BG3_UP_SCROLL_STEP;
     eBGScrollCBCounters.Counter0 = counter;
     eToolkit.RenderInfoPtr->BG3ScrollY = counter >> 4;
@@ -4633,7 +4461,7 @@ Next BGScrollCB_BG1SlowRightScroll(void) {
 
 /* ── BGScrollCB_BG3SlowRightScroll ── */
 /* Scroll BG2 to the right by one pixel every 16 frames. */
-static void scroll_background_slowly_right(void) {
+void scroll_background_slowly_right(void) {
     u32 counter = ++eBGScrollCBCounters.Counter0;
     eToolkit.RenderInfoPtr->BG2ScrollX = counter >> 4;
 }
@@ -4661,7 +4489,7 @@ Next BGScrollCB_BG1FastLeftScroll(void) {
 enum { BG3_FAST_LEFT_SCROLL_STEP = 8 };
 
 /* Scroll left by half a pixel each frame. */
-static void bg3_fast_left_scroll(void) {
+void bg3_fast_left_scroll(void) {
     u32 counter = eBGScrollCBCounters.Counter0;
     counter -= BG3_FAST_LEFT_SCROLL_STEP;
     eBGScrollCBCounters.Counter0 = counter;
@@ -4717,7 +4545,7 @@ Next BGScrollCB_BG1AccelToVeryFastDownScroll(void) {
 
 /* ── nullsub_39 ── */
 /* nullsub_39 does nothing and just returns to the caller. */
-static void nullsub_39_impl(void) {
+void nullsub_39_impl(void) {
 }
 
 Next nullsub_39(void) {
@@ -4868,79 +4696,100 @@ Next IsGFXAnimActive(void) {
 }
 
 /* ── ProcessGFXAnims ── */
-/* Commands of a GFX animation script. Each entry starts with a control word:
- * 0 = end of script, 1 = jump back to the saved loop address,
- * 2 = save the address in the next word as the loop point and jump there,
- * anything else = keep going with this entry.
- * Word 1 of the resulting entry is the frame duration. */
+void queue_anim_frame_gfx_upload(const u32 *anim_data, const GFXAnimState *anim_state);
+void render_anim_tile_sheet(const AnimTileSheetFrame *frame, GFXAnimState *state);
+void change_map_tiles(const MapTileChange *change, GFXAnimState *state);
+void gfxAnimState_gotoNext(const u32 *animDataNext, const GFXAnimState *animState);
+void play_frame_sound(u32 *param_next_addr, u32 sound_param);
+EventFlagByte apply_sprite_event_flag(const u32 *flagWord);
+void build_gfx_anim_frame(const AnimFrameData *anim_data, const GFXAnimState *state);
+
+/* The control word of a script entry; any other value is data of the frame. */
 enum {
     GFXANIM_CTRL_END = 0,
-    GFXANIM_CTRL_LOOP_BACK = 1,
-    GFXANIM_CTRL_SET_LOOP = 2,
+    GFXANIM_CTRL_LOOP_BACK = 1, /* go on at the loop entry */
+    GFXANIM_CTRL_SET_LOOP = 2,  /* the next word is the loop entry: remember it and go on there */
 };
 
-/* Run one frame handler of the command table (off_8001C24) through its code address.
- * Handlers take the state in r7 and the script entry in r0. The original keeps the
- * loop counter in r4 and restores r4-r9/r12 on exit, so they are saved around the call.
- * register form: indirect call through a code-address table; the callee reads r0/r7. */
-static void run_gfx_anim_handler(u32 handler, u32 entry, u32 command, u32 state, u32 index) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
-    R0 = entry;
-    R1 = command;
-    R2 = command;
-    R4 = index;
-    R6 = handler;
-    R7 = state;
-    GUEST_CALL_ADDR(handler);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    R8 = saved_r8;
-    R9 = saved_r9;
-    R12 = saved_r12;
+/* What an animation does with each entry (byte offsets into off_8001C24). */
+enum {
+    GFXANIM_UPLOAD_FRAME = 0,
+    GFXANIM_DRAW_TILE_SHEET = 4,
+    GFXANIM_CHANGE_MAP_TILES = 8,
+    GFXANIM_UPLOAD_PALETTE_FRAME = 12,
+    GFXANIM_PLAY_SOUND = 16,
+    GFXANIM_SET_EVENT_FLAG = 20,
+    GFXANIM_BUILD_FRAME = 24,
+};
+
+/* Show one entry of the script. */
+static void show_gfx_anim_entry(GFXAnimEntry *entry, GFXAnimState *state) {
+    switch (state->Command) {
+    case GFXANIM_UPLOAD_FRAME:
+        queue_anim_frame_gfx_upload(&entry->Control, state);
+        break;
+    case GFXANIM_DRAW_TILE_SHEET:
+        render_anim_tile_sheet((const AnimTileSheetFrame *)entry, state);
+        break;
+    case GFXANIM_CHANGE_MAP_TILES:
+        change_map_tiles((const MapTileChange *)entry, state);
+        break;
+    case GFXANIM_UPLOAD_PALETTE_FRAME:
+        gfxAnimState_gotoNext(&entry->Control, state);
+        break;
+    case GFXANIM_PLAY_SOUND:
+        play_frame_sound(&entry->Control, state->Command);
+        break;
+    case GFXANIM_SET_EVENT_FLAG:
+        apply_sprite_event_flag(&entry->Control);
+        break;
+    case GFXANIM_BUILD_FRAME:
+        build_gfx_anim_frame((const AnimFrameData *)entry, state);
+        break;
+    default: /* past the handler table */
+        break;
+    }
 }
 
-/* Step one active GFX animation: count down its timer and, once it runs out,
- * advance its script to the next entry and run the command's frame handler. */
-static void step_gfx_anim(GFXAnimState *state, u32 index) {
-    /* signed test: a timer already at 0 goes to -1 and also counts as run out */
-    s32 timer = (s32)state->Timer - 1;
+/* Count down the animation's timer and, once it has run out, show the next entry of its script. */
+static void step_gfx_anim(GFXAnimState *state) {
+    /* signed: a timer that was already 0 also counts as run out */
+    s32 timer = state->Timer - 1;
     state->Timer = timer;
     if (timer > 0) {
         return;
     }
 
-    u32 command = state->Command;
-    Rec_step_gfx_anim_entry *entry = G(Rec_step_gfx_anim_entry, state->CommandPos + LD32(A_byte_8001C08 + command));
-    u32 control = entry->unk_00;
+    /* every command's entries have the same size */
+    GFXAnimEntry *entry = state->NextEntry + byte_8001C08[state->Command / sizeof(*byte_8001C08)] / sizeof(*entry);
 
-    if (control == GFXANIM_CTRL_END) {
-        state->IsActive = 0; /* script finished */
+    switch (entry->Control) {
+    case GFXANIM_CTRL_END:
+        state->IsActive = 0;
         return;
-    }
-    if (control == GFXANIM_CTRL_SET_LOOP) {
-        entry = G(Rec_step_gfx_anim_entry, entry->unk_04);
-        state->LoopAddress = (u32)(uintptr_t)entry;
-    } else if (control == GFXANIM_CTRL_LOOP_BACK) {
-        entry = G(Rec_step_gfx_anim_entry, state->LoopAddress);
+    case GFXANIM_CTRL_SET_LOOP:
+        entry = entry->LoopStart;
+        state->LoopEntry = entry;
+        break;
+    case GFXANIM_CTRL_LOOP_BACK:
+        entry = state->LoopEntry;
+        break;
+    default:
+        break;
     }
 
-    state->CommandPos = (u32)(uintptr_t)entry;
-    state->Timer = entry->unk_04;
-
-    command = state->Command;
-    u32 handler = off_8001C24[command / sizeof(*off_8001C24)];
-    run_gfx_anim_handler(handler, (u32)(uintptr_t)entry, command, (u32)(uintptr_t)state, index);
+    state->NextEntry = entry;
+    state->Timer = entry->Duration;
+    show_gfx_anim_entry(entry, state);
 }
 
-/* Advance every active GFX animation (palette/tile animations, sounds, flags). */
+/* Advance every active GFX animation (tile and palette animations, sounds, flags). */
 static void process_gfx_anims(void) {
-    u32 state = A_eGFXAnimStates;
-    for (u32 i = 0; i < NUM_GFX_ANIMS; i++, state += sizeof(GFXAnimState)) {
-        if (G(GFXAnimState, state)->IsActive != 0) {
-            step_gfx_anim(G(GFXAnimState, state), i);
+    GFXAnimState *states = (GFXAnimState *)eGFXAnimStates;
+
+    for (u32 i = 0; i < NUM_GFX_ANIMS; i++) {
+        if (states[i].IsActive != 0) {
+            step_gfx_anim(&states[i]);
         }
     }
 }
@@ -5083,86 +4932,81 @@ Next gfx_renderAnimTileSheet_8001C94(void) {
 }
 
 /* ── buildGFXAnimFrame_8001CFC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3, r5, r6;
-    bool z, n, c, v;
-} call_QueueEightWordAlignedGFXTransfer_result_buildGFXAnimFrame_8001CFC;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_buildGFXAnimFrame_8001CFC
-call_QueueEightWordAlignedGFXTransfer_buildGFXAnimFrame_8001CFC(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_buildGFXAnimFrame_8001CFC){
-        R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
 /* buildGFXAnimFrame_8001CFC (08001CFC-08001D64, bn6f).
  * Each 16-bit entry in the anim data list picks a 64-byte source block (bits 0-9,
- * offset from Param0) and a copy handler (bits 10-15, jump table at off_8001D54).
- * The handler writes into the frame buffer slot, which advances by 64 bytes per entry.
+ * counted from ScriptParam0) and a copy handler (bits 10-15).
+ * The handler writes into the frame buffer slot, which advances by one block per entry.
  * Then the whole frame is queued as one GFX transfer. */
 
+enum {
+    ENTRY_BLOCK_MASK = 0x3FF,
+    ENTRY_HANDLER_SHIFT = 10,
+    BLOCK_WORDS_COUNT = 16,
+
+    /* byte offsets into the copy handler table */
+    HANDLER_COPY = 0,
+    HANDLER_BYTE_REVERSED = 4,
+    HANDLER_FLIPPED_VERTICALLY = 8,
+    HANDLER_REVERSED_MASKED = 12
+};
+
+/* One 64-byte block of tile graphics. */
+typedef struct {
+    u32 words[BLOCK_WORDS_COUNT];
+} AnimTileBlock;
+
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+u32 copy_64_bytes(u32 *dst, const u32 *src);
+u32 byte_reverse_block(u32 *src, u32 *dst);
+void copy_reversed_halves(const FlipTilePair *src, FlipTilePair *dst);
+void convert_and_store_block(u32 mask_a, u32 mask_b, u32 *src, u32 *dst);
+
 /* Frame buffer slot for this state, from the table indexed by Param3. */
-static u32 frame_buffer_slot(GFXAnimState *state) {
-    u32 slot_index = state->Param3;
-    return (u32)(uintptr_t)off_8001AB8[slot_index];
+static AnimTileBlock *frame_buffer_slot(const GFXAnimState *state) {
+    return (AnimTileBlock *)off_8001AB8[state->Param3];
 }
 
-/* Calls one copy handler through the jump table. The handler sees the registers the
- * original sets up: r0 = handler, r1 = list offset, r2 = table offset, r3 = source
- * offset, r4 = source pointer, r5 = frame destination, r6 = list pointer. */
-static void call_frame_handler(u32 handler, u32 list_offset, u32 table_offset, u32 src_offset, u32 src_ptr, u32 dest,
-                               u32 list) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = list_offset;
-    R2 = table_offset;
-    R3 = src_offset;
-    R4 = src_ptr;
-    R5 = dest;
-    R6 = list;
-    GUEST_CALL_ADDR(handler);
-}
+/* Builds the frame block by block, then queues it for transfer to Param1. */
+void build_gfx_anim_frame(const AnimFrameData *anim_data, const GFXAnimState *state) {
+    const u16 *entries = anim_data->entries;
+    AnimTileBlock *dest = frame_buffer_slot(state);
+    AnimTileBlock *src_blocks = (AnimTileBlock *)state->ScriptParam0Bytes;
+    s32 i = 0;
 
-/* The typed body. anim_data is the pointer to the list pointer; state is GFXAnimState. */
-void build_gfx_anim_frame(u32 *anim_data, GFXAnimState *state) {
-    u32 list = *anim_data;
-    u32 src_base = state->ScriptParam0;
-    u32 dest = frame_buffer_slot(state);
-    u32 list_offset = 0;
-
-    /* The loop body always runs at least once. The limit is re-read each pass,
-     * as the original does. */
+    /* The loop body always runs at least once. The limit is re-read each pass. */
     do {
-        u32 entry = LD16(list + list_offset);
-        u32 table_offset = (entry >> 10) << 2;
-        u32 src_offset = (entry & 0x3FF) << 6;
-        u32 handler = off_8001D54[table_offset / sizeof(*off_8001D54)];
+        u32 entry = entries[i];
+        u32 handler_offset = (entry >> ENTRY_HANDLER_SHIFT) << 2;
+        u32 block_index = entry & ENTRY_BLOCK_MASK;
+        AnimTileBlock *src = &src_blocks[block_index];
 
-        call_frame_handler(handler, list_offset, table_offset, src_offset, src_base + src_offset, dest, list);
-        dest += 0x40;
-        list_offset += 2;
-    } while ((s32)list_offset < (s32)((u32)state->CopyCount << 1));
+        switch (handler_offset) {
+        case HANDLER_COPY:
+            copy_64_bytes(dest->words, src->words);
+            break;
+        case HANDLER_BYTE_REVERSED:
+            byte_reverse_block(src->words, dest->words);
+            break;
+        case HANDLER_FLIPPED_VERTICALLY:
+            copy_reversed_halves((const FlipTilePair *)src, (FlipTilePair *)dest);
+            break;
+        case HANDLER_REVERSED_MASKED:
+            /* the two masks are the handler offset and the source byte offset */
+            convert_and_store_block(handler_offset, block_index * sizeof(AnimTileBlock), src->words, dest->words);
+            break;
+        default:
+            break; /* past the end of the handler table: out of domain */
+        }
+        dest++;
+    } while (++i < state->CopyCount);
 
-    /* Queue the built frame: source is the buffer slot (read again, as the original does),
-     * dest is Param1, size is Param2 * 64. The wrapper leaves the N/Z/C/V flags of the
-     * transfer in place, so the adapter sets no flags itself. */
-    call_QueueEightWordAlignedGFXTransfer_buildGFXAnimFrame_8001CFC(frame_buffer_slot(state), state->Param1,
-                                                                    (u32)state->CopyCount << 6);
+    /* Queue the built frame from the buffer slot (looked up again) to Param1. */
+    queue_eight_word_transfer((uintptr_t)frame_buffer_slot(state), state->Param1,
+                              state->CopyCount * sizeof(AnimTileBlock));
 }
 
-/* Thin adapter. The original restores r4, r7 and lr on return (pop {r4,r7,pc}),
- * so save them before the call and put them back after. */
 Next buildGFXAnimFrame_8001CFC(void) {
-    u32 entry_r4 = R4;
-    u32 entry_r7 = R7;
-    u32 entry_lr = LR;
-    build_gfx_anim_frame(G(u32, R0), G(GFXAnimState, entry_r7));
-    R4 = entry_r4;
-    R7 = entry_r7;
-    LR = entry_lr;
+    build_gfx_anim_frame(G(AnimFrameData, R0), G(GFXAnimState, R7));
     RETURN_TO_CALLER();
 }
 
@@ -5632,87 +5476,60 @@ Next e_anyPaletteFlagSet(void) {
 }
 
 /* ── getPalleteAndTransition_80023E0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r3;
-} call_CopyByEightWords_result_getPalleteAndTransition_80023E0;
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result_getPalleteAndTransition_80023E0
-call_CopyByEightWords_getPalleteAndTransition_80023E0(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result_getPalleteAndTransition_80023E0){R1, R3};
-}
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
+void tint_colors(u32 color, bool subtract, u16 *colors, s32 byte_count);
+void fade_colors(u32 factors, bool darken, u16 *colors, s32 byte_count);
 
-/* Calls one palette effect routine through its code address, with the registers the
- * original sets up: r0 = source, r1, r2 = priority, r5 = slot, r6 = byte count, r7 = dest.
- * The routine may change r5-r7, so the caller's values are put back afterwards.
- * register form: the routine is reached by address and takes its inputs in r0-r7. */
-static void call_palette_routine(u32 routine, u32 source, u32 r1_value, u32 priority, u32 slot, u32 byte_count,
-                                 u32 dest) {
-    u32 kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
-    R0 = source;
-    R1 = r1_value;
-    R2 = priority;
-    R5 = slot;
-    R6 = byte_count;
-    R7 = dest;
-    GUEST_CALL_ADDR(routine);
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
-}
+enum {
+    COLORS_PER_ROW = 16,
+    PALETTE_ROW_BYTES = COLORS_PER_ROW * 2,
+    PALETTE_BYTES = 0x200,
+    PALETTE_SLOTS = 22,
+    PALETTE_BLOCKS = 6 /* a smaller value in PalettePointerOrIndex names a block of the sprites' palette */
+};
 
-#define PALETTE_COPY_BYTES_getPalleteAndTransition_80023E0 0x200
-#define PALETTE_SLOTS_BYTES                                0x108
+/* What a slot does to its colours (byte offsets into byte_8002450). */
+enum { PALETTE_ADD_COLOR = 0, PALETTE_SUBTRACT_COLOR = 4, PALETTE_FADE_TO_WHITE = 8, PALETTE_FADE_TO_BLACK = 12 };
 
-/* Copy the two palette buffers, then run the effect routine of every active palette slot.
- * Each slot's routine is picked from a table by its Priority field. */
+/* Copy the two palettes to the buffers that are shown, then apply the effect of every active slot to the copy. */
 static void get_palette_and_transition(void) {
-    call_CopyByEightWords_getPalleteAndTransition_80023E0(A_palette_3001960, A_iPalette3001B60,
-                                                          PALETTE_COPY_BYTES_getPalleteAndTransition_80023E0);
-    call_CopyByEightWords_result_getPalleteAndTransition_80023E0 copy =
-        call_CopyByEightWords_getPalleteAndTransition_80023E0(A_byte_3001550, A_iPallete3001750,
-                                                              PALETTE_COPY_BYTES_getPalleteAndTransition_80023E0);
+    copy_by_eight_words_CopyByEightWords(A_palette_3001960, A_iPalette3001B60, PALETTE_BYTES, 0);
+    copy_by_eight_words_CopyByEightWords(A_byte_3001550, A_iPallete3001750, PALETTE_BYTES, 0);
 
-    /* The copy leaves r1 behind, and it is passed on to the routines unless a slot sets it.
-     * Note: the helper cannot return the r1 a routine leaves behind, so this value only
-     * carries the copy's r1 and the table value forward. */
-    u32 r1_value = copy.r1;
+    const Palette20097a0 *slots = (const Palette20097a0 *)ePalette20097a0;
 
-    u32 slot = A_ePalette20097a0;
-    const u32 slots_end = A_ePalette20097a0 + PALETTE_SLOTS_BYTES;
-
-    do {
-        if (G(Palette20097a0, slot)->ActiveFlag != 0) {
-            u32 source = G(Palette20097a0, slot)->SourceAddress;
-            u32 priority = G(Palette20097a0, slot)->EffectRoutineOffset;
-            u32 palette_index = G(Palette20097a0, slot)->PalettePointerOrIndex;
-            u32 dest;
-            u32 byte_count;
-
-            if ((s32)palette_index < 6) {
-                /* Small indices select a row of a lookup table: first and last colour index. */
-                Rec_get_palette_and_transition_entry *entry =
-                    G(Rec_get_palette_and_transition_entry, A_unk_200F388 + palette_index);
-                u32 first = entry->unk_00;
-                u32 last = entry->unk_01;
-                r1_value = first << 5;
-                dest = A_iPallete3001750 + r1_value;
-                byte_count = last - first;
-            } else {
-                dest = palette_index;
-                byte_count = G(Palette20097a0, slot)->PaletteCount;
-            }
-            byte_count <<= 5;
-
-            u32 routine = LD32(A_byte_8002450 + priority);
-            call_palette_routine(routine, source, r1_value, priority, slot, byte_count, dest);
+    for (u32 i = 0; i < PALETTE_SLOTS; i++) {
+        const Palette20097a0 *slot = &slots[i];
+        if (slot->ActiveFlag == 0) {
+            continue;
         }
-        slot += (u32)sizeof(Palette20097a0);
-    } while (slot < slots_end);
+
+        u16 *colors = (u16 *)(uintptr_t)slot->PalettePointerOrIndex;
+        s32 rows = slot->PaletteCount;
+        if ((s32)slot->PalettePointerOrIndex < PALETTE_BLOCKS) {
+            /* the blocks' first rows follow each other: a block ends where the next one starts */
+            const u8 *first_row = &unk_200F388[slot->PalettePointerOrIndex];
+            colors = (u16 *)(uintptr_t)A_iPallete3001750 + first_row[0] * COLORS_PER_ROW;
+            rows = first_row[1] - first_row[0];
+        }
+
+        switch (slot->EffectRoutineOffset) {
+        case PALETTE_ADD_COLOR:
+            tint_colors(slot->SourceAddress, false, colors, rows * PALETTE_ROW_BYTES);
+            break;
+        case PALETTE_SUBTRACT_COLOR:
+            tint_colors(slot->SourceAddress, true, colors, rows * PALETTE_ROW_BYTES);
+            break;
+        case PALETTE_FADE_TO_WHITE:
+            fade_colors(slot->SourceAddress, false, colors, rows * PALETTE_ROW_BYTES);
+            break;
+        case PALETTE_FADE_TO_BLACK:
+            fade_colors(slot->SourceAddress, true, colors, rows * PALETTE_ROW_BYTES);
+            break;
+        default: /* past the table */
+            break;
+        }
+    }
 }
 
 Next getPalleteAndTransition_80023E0(void) {
@@ -5755,52 +5572,58 @@ Next Initialize_eStruct200a6a0(void) {
 }
 
 /* ── run_eStruct200a6a0_Callback_8002484 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord_run_eStruct200a6a0_Callback_8002484(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-}
+void zero_fill_by_word(u32 dest, u32 size);
+ClearedRenderFlag clear_render_info_flag(void);
+void reset_render_info_and_state(void);
+u32 clear_render_flags(void);
+void clear_render_flag_0800(void);
+RenderInfoClearResult clear_render_info_flag11(void);
+void load_current_map(void);
+u32 clear_blend_effect(void);
+u32 hide_bg3_and_set_state(void);
 
-/* run_eStruct200a6a0_Callback_8002484: if the eStruct200a6a0 slot is active and
- * has a callback registered, run that callback. Then zero the 0x50-byte block. */
+enum { SCREEN_EFFECT_RECORD_BYTES = 0x50 };
 
-#define ESTRUCT_SIZE_BYTES      0x50
-#define ESTRUCT_CALLBACK_OFFSET (A_dword_200A6A8 - 0x200A6A0)
-
-/* Calls the guest function at target. The callee receives target in r0,
- * matching the original's `bx r0`. */
-static void run_guest_callback(u32 target) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(target);
-}
-
-/* Callback first (only if the slot is active and has one), then clear the block. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void run_eStruct_callback_and_clear(u32 entry_r4, u32 entry_r6, u32 entry_r7) {
-    u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
-    /* the guest calls below take these registers from here */
-    R4 = entry_r4;
-    R6 = entry_r6;
-    R7 = entry_r7;
-    Rec_eStruct200a6a0 *estruct = G(Rec_eStruct200a6a0, A_eStruct200a6a0);
-
-    bool slot_active = estruct->unk_00 != 0;
-    if (slot_active) {
-        u32 callback = LD32((u32)(uintptr_t)estruct + ESTRUCT_CALLBACK_OFFSET);
-        if (callback != 0) {
-            run_guest_callback(callback);
+/* End the screen effect that a script started: run its end function, then clear its record. */
+void run_eStruct_callback_and_clear(void) {
+    if (eStruct200a6a0.unk_00 != 0) {
+        switch (eStruct200a6a0.unk_08) {
+        case A_chatbox_clearEventAndRenderFlag_804C074 + 1:
+            clear_render_info_flag();
+            break;
+        case A_sub_804C328_clearRenderBit800SetByte8_804C328 + 1:
+            reset_render_info_and_state();
+            break;
+        case A_clearRenderFlags + 1:
+            clear_render_flags();
+            break;
+        case A_render_clearLcdControlBit800_804C52C + 1:
+            clear_render_flag_0800();
+            break;
+        case A_renderInfoClearFlag11 + 1:
+            clear_render_info_flag11();
+            break;
+        case A_ow_loadCurrentMap + 1:
+            load_current_map();
+            break;
+        case A_clear_renderBlendEffect + 1:
+            clear_blend_effect();
+            break;
+        case A_render_hideBg3AndSetUnk2009740State8_804CD3C + 1:
+            hide_bg3_and_set_state();
+            break;
+        default: /* no end function */
+            break;
         }
     }
 
-    call_ZeroFillByWord_run_eStruct200a6a0_Callback_8002484((u32)(uintptr_t)estruct, ESTRUCT_SIZE_BYTES);
-    R4 = kept_r4;
-    R6 = kept_r6;
-    R7 = kept_r7;
+    zero_fill_by_word(A_eStruct200a6a0, SCREEN_EFFECT_RECORD_BYTES);
 }
 
 Next run_eStruct200a6a0_Callback_8002484(void) {
-    run_eStruct_callback_and_clear(R4, R6, R7);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    run_eStruct_callback_and_clear();
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -5829,44 +5652,65 @@ Next zeroFill_80024A2(void) {
 }
 
 /* ── event_runArmedCallback_80024AE ── */
-/* Call the armed event callback. The callback gets its own address in r0 and the
- * callback record in r5; the caller's r4-r7 survive whatever it does to them. */
-static void call_armed_callback(u32 callback, u32 record) {
-    /* register form: the callee expects the record in r5, and the original restores
-     * r4-r7 after the call (push/pop), so they must be saved around it. */
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+void tick_flash_screen_effect(SubMenu *object, u32 caller_value_a, FlashScreenRecord *object_address,
+                              u32 caller_value_b, u32 caller_value_c, u32 *tile_offset, u32 *tile_address);
+u32 chatbox_run_state_handler(Chatbox *chatbox, u32 lastValue);
+void dispatch_actor_jump(Rec_dispatch_actor_jump_actorPtr *sprite);
+BackgroundStepFlags step_fullscreen_background(const Rec_run_object_handler_object_2 *object,
+                                               Rec_draw_fullscreen_background_tiles_ctx *draw_ctx,
+                                               FullscreenBgState *object_address, u32 *status, u32 *row, u32 *offset,
+                                               u32 *tile_ptr);
+void battle_step_dispatch(const Rec_battle_step_dispatch_battleObj *battleObj, Rec_sub_804C844_impl_obj *objectAddress);
+void update_full_screen_background(Rec_update_full_screen_background_object *object);
+void battleObject_dispatchBeastOutAction(Rec_battleObject_dispatchBeastOutAction_battleObj *battleObj);
+void run_cur_anim_handler(Rec_run_cur_anim_handler_object *object);
 
-    R0 = callback;
-    R5 = record;
-    GUEST_CALL_ADDR(callback);
+/* Run the tick function of the screen effect that a script started, if there is one. The effect's state is the
+ * record itself; each effect has its own view of it. */
+void run_armed_event_callback(void) {
+    Rec_eStruct200a6a0 *effect = &eStruct200a6a0;
+    u32 status, row, tile_offset, tile_address; /* what the tile copies leave: nobody needs it here */
 
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-}
-
-/* Run the registered event callback, if one is armed.
- * eStruct200a6a0 holds an "armed" byte at +0 and the callback's address at +4. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void run_armed_event_callback(u32 entry_r6, u32 entry_r7) {
-    u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
-    /* the guest calls below take these registers from here */
-    R6 = entry_r6;
-    R7 = entry_r7;
-    u32 record = A_eStruct200a6a0;
-
-    if (LD8(record) != 0) {
-        u32 callback = LD32(record + (A_dword_200A6A4 - A_eStruct200a6a0));
-        call_armed_callback(callback, record);
+    if (effect->unk_00 == 0) {
+        return;
     }
-    R4 = kept_r4;
-    R6 = kept_r6;
-    R7 = kept_r7;
+
+    switch (effect->unk_04) {
+    case A_chatbox_dispatchTable_804C058 + 1:
+        chatbox_run_state_handler((Chatbox *)effect, 0);
+        break;
+    case A_chatbox_dispatchByStateByte_804C30C + 1:
+        tick_flash_screen_effect((SubMenu *)effect, 0, (FlashScreenRecord *)effect, 0, 0, &tile_offset, &tile_address);
+        break;
+    case A_battle_dispatchJumpByActorSlotAndAction_804C404 + 1:
+        dispatch_actor_jump((Rec_dispatch_actor_jump_actorPtr *)effect);
+        break;
+    case A_cutscene_dispatchFullscreenBackgroundStep_804C510 + 1:
+        step_fullscreen_background((const Rec_run_object_handler_object_2 *)effect,
+                                   (Rec_draw_fullscreen_background_tiles_ctx *)effect, (FullscreenBgState *)effect,
+                                   &status, &row, &tile_offset, &tile_address);
+        break;
+    case A_battle_dispatchStepHandler_804C700 + 1:
+        battle_step_dispatch((const Rec_battle_step_dispatch_battleObj *)effect, (Rec_sub_804C844_impl_obj *)effect);
+        break;
+    case A_bgEffect_tickFullScreenBackground_804CA90 + 1:
+        update_full_screen_background((Rec_update_full_screen_background_object *)effect);
+        break;
+    case A_battleObject_dispatchBeastOutAction_804CBA4 + 1:
+        battleObject_dispatchBeastOutAction((Rec_battleObject_dispatchBeastOutAction_battleObj *)effect);
+        break;
+    case A_battleObject_runCurAnimHandler_804CD20 + 1:
+        run_cur_anim_handler((Rec_run_cur_anim_handler_object *)effect);
+        break;
+    default: /* no script starts anything else */
+        break;
+    }
 }
 
 Next event_runArmedCallback_80024AE(void) {
-    run_armed_event_callback(R6, R7);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    run_armed_event_callback();
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

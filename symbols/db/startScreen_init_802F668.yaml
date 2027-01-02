@@ -122,7 +122,7 @@ changes:
     in cport/src/game/start_screen.c
   where: recomp d834c9b6
   tool: tools/sig (subsystem pilot)
-readable_c: cport/src/game/start_screen.c
+readable_c: cport/src/game/asm03_0_802F2C8.c
 coverage:
 - battle
 - battles1

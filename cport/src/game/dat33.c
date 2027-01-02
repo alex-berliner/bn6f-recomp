@@ -389,8 +389,7 @@ LinkSyncRecord *scan_and_advance(LinkSyncRecord *records, SubMenu *menu);
 void enter_text_state(SubMenu *menu);
 saved_regs draw_submenu_screen_element(u32 held_first, u32 held_second, u32 held_third, u32 held_fourth);
 u32 screen_fade_active_flag(void);
-RestoredRegs_t4_restoreBgTilemapAfterBattle restore_bg_tilemap_after_battle(u32 entry_r4, SubMenu *entry_r5,
-                                                                            u32 entry_r6, u32 entry_r7);
+void restore_bg_tilemap_after_battle(SubMenu *menu);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 u32 run_npc_dialog_41(u8 dialogParam, T4BattleObject *npc);
 
@@ -422,7 +421,7 @@ static bool both_records_ready(const LinkSyncRecord *records, const LinkState *l
 /* Rebuild the background after battle and start the fade. */
 static void restore_screen_and_fade(SubMenu *menu, u32 restore_first, u32 restore_third) {
     /* the restore only hands these words back; nothing here reads its result */
-    restore_bg_tilemap_after_battle(restore_first, menu, restore_third, 0);
+    restore_bg_tilemap_after_battle(menu);
     menu->JumpOffset03 = FADE_STEP_RESTORED;
     set_screen_fade(FADE_KIND_submenu_updateLinkFadeState_812C50C, FADE_SPEED_submenu_updateLinkFadeState_812C50C, 0);
 }
@@ -2566,8 +2565,7 @@ void copy_bg_tiles_to_block0(void);
 SavedRegs_battle_renderChipPackScreenTilemap render_chip_pack_screen(
     SavedRegs_battle_renderChipPackScreenTilemap saved);
 saved_regs draw_submenu_screen_element(u32 held_first, u32 held_second, u32 held_third, u32 held_fourth);
-RestoredRegs_t4_restoreBgTilemapAfterBattle restore_bg_tilemap_after_battle(u32 entry_r4, SubMenu *entry_r5,
-                                                                            u32 entry_r6, u32 entry_r7);
+void restore_bg_tilemap_after_battle(SubMenu *menu);
 
 /* The submenu work struct, layout as this function uses it: the byte that picks what is redrawn. */
 typedef struct {
@@ -2646,7 +2644,7 @@ static u32 update_link_battle_text(SubMenu *menu, u32 link_value, u32 tile_flags
         redraw_chip_pack_screen(menu, link_value, tile_flags, draw_param);
     } else if (text_state == TEXT_STATE_RESTORE_BG) {
         if (menu->JumpOffset03 < RESTORE_BG_SUBSTATE_END) {
-            restore_bg_tilemap_after_battle(link_value, menu, tile_flags, draw_param);
+            restore_bg_tilemap_after_battle(menu);
         }
     } else if (text_state != TEXT_STATE_IDLE) {
         clear_selected_field_elements();

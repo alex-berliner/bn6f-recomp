@@ -23,7 +23,7 @@ Next scene_resetAllStateAndReturnZero_8088CA0(void) {
 /* ── dispatch_8089140 ── */
 /* prototypes of the state handlers */
 MenuEntryGfxResult setup_pet_effect_menu(CutsceneState *cutscene, u32 position_source);
-u32 update_camera_scroll(u32 soundArg, u32 state);
+u32 update_camera_scroll(CutsceneState *cutscene);
 TargetPlayerPetEffectResult target_player_and_play_pet_effect(void);
 
 /* Byte offsets into the handler table, as held in the state byte. */
@@ -31,7 +31,7 @@ enum { STATE_OPEN_MENU = 0, STATE_SCROLL_CAMERA = 4, STATE_TARGET_PLAYER = 8 };
 
 /* Run the handler selected by the state byte at the start of the cutscene state.
  * Returns the handler's status. */
-static u32 dispatch_by_state(CutsceneState *cutscene, u32 state_address, u32 sound_arg) {
+static u32 dispatch_by_state(CutsceneState *cutscene) {
     /* the state byte lies in the struct's leading gap */
     u32 selector = *(u8 *)cutscene;
     u32 status = 0;
@@ -42,7 +42,7 @@ static u32 dispatch_by_state(CutsceneState *cutscene, u32 state_address, u32 sou
         status = 1; /* this handler always reports 1 */
         break;
     case STATE_SCROLL_CAMERA:
-        status = update_camera_scroll(sound_arg, state_address);
+        status = update_camera_scroll(cutscene);
         break;
     case STATE_TARGET_PLAYER:
         status = target_player_and_play_pet_effect().status;
@@ -56,7 +56,7 @@ static u32 dispatch_by_state(CutsceneState *cutscene, u32 state_address, u32 sou
 /* dispatch_8089140: r5 = state pointer, returns the handler's status in r0 with nz set from it */
 Next dispatch_8089140(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = dispatch_by_state(G(CutsceneState, R5), R5, R2);
+    R0 = dispatch_by_state(G(CutsceneState, R5));
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -101,151 +101,66 @@ Next submenu_callThreeWithZeroSetState4_8089160(void) {
 }
 
 /* ── camera_scrollWithDpadUntilLPress_808917C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2;
-} call_GetCameraXYZ_result;
-/* register form: generated wrapper: GetCameraXYZ has no typed C interface yet */
-static inline call_GetCameraXYZ_result call_GetCameraXYZ(void) {
-    GUEST_CALL(GetCameraXYZ);
-    return (call_GetCameraXYZ_result){R0, R1, R2};
-}
-
-typedef struct {
-    u32 r4, r7, r8, r9;
-    bool z, n;
-} call_sub_80303FC_result;
-/* register form: generated wrapper: sub_80303FC has no typed C interface yet */
-static inline call_sub_80303FC_result call_sub_80303FC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_80303FC);
-    return (call_sub_80303FC_result){R4, R7, R8, R9, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r3;
-} call_SetCameraXYZ_result;
-/* register form: generated wrapper: SetCameraXYZ has no typed C interface yet */
-static inline call_SetCameraXYZ_result call_SetCameraXYZ(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCameraXYZ);
-    return (call_SetCameraXYZ_result){R3};
-}
-
+void get_camera_xyz(u32 *out_x, u32 *out_y, u32 *out_z);
+u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z);
+u32 position_outside_map(Rec_position_outside_map_pos *pos);
 void queue_fixed_oam_entry(u32 index);
-
 CmpOperands_sprite_runFrameAlternatingLists run_alternating_lists(void);
-/* generated wrapper: sprite_runFrameAlternatingLists calls its typed function run_alternating_lists directly (C values, no guest registers) */
-static inline void call_sprite_runFrameAlternatingLists(void) {
-    run_alternating_lists();
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
+enum { SCROLL_DIRECTIONS = 8, SCROLL_STEP_DONE = 8, PIXEL_UNITS = 1 << 16 };
 
 typedef struct {
-    u32 r1, r2, r3;
-    u8 *r5;
-    u32 r10;
-    bool c, v;
-} call_PlaySoundEffect_result_sub_808917C;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_808917C call_PlaySoundEffect_sub_808917C(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_808917C){R1, R2, R3, G(u8, R5), R10, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+    s8 x, y;
+} CameraScrollStep;
 
-enum {
-    CAMERA_KEY_B = 0x0002, /* held: scroll faster */
-    CAMERA_KEY_L = 0x0200, /* pressed: leave camera scrolling */
-    CAMERA_DIRECTIONS = 8,
-    CAMERA_FAST_STEPS = 0x10, /* byte offset of the fast step set in the step table */
-    CAMERA_STATE_EXIT = 8
-};
+/* One frame of looking around in the map: the D-pad moves the camera, faster with B held, and an arrow shows that the map
+ * ends there. L goes back to the menu. */
+u32 update_camera_scroll(CutsceneState *cutscene) {
+    /* off_8089214: the steps of the eight directions, for both speeds */
+    const CameraScrollStep(*steps)[SCROLL_DIRECTIONS] =
+        (const CameraScrollStep(*)[SCROLL_DIRECTIONS])(uintptr_t)A_off_8089214;
+    const u8 *direction_keys = (const u8 *)(uintptr_t)A_byte_8089208;
+    const Joypad *joypad = eToolkit.JoypadPtr;
+    u32 direction;
 
-/* Let the D-pad move the camera (B speeds it up). L leaves this mode.
- * state is the address of the caller's state byte. Always returns 1. */
-/* register form: the candidate camera position is a 3-word buffer on the guest
- * stack, whose guest address is passed to sub_80303FC. Also, the callees can
- * leave r1-r4 and r7 as they got them, and those values are visible afterwards,
- * so they are set here as the original has them at each call. */
-u32 update_camera_scroll(u32 soundArg, u32 state) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR7 = R7;
-    Rec_update_camera_scroll_joypad *joypad = G(Rec_update_camera_scroll_joypad, LD32(A_eToolkit + oToolkit_JoypadPtr));
-
-    if (LD16((u32)(uintptr_t)joypad + 2) & CAMERA_KEY_L) {
-        R1 = CAMERA_KEY_L;
-        call_PlaySoundEffect_result_sub_808917C sound = call_PlaySoundEffect_sub_808917C(SOUND_EXIT_SUBMENU, soundArg);
-        ST8((u32)(uintptr_t)sound.r5, CAMERA_STATE_EXIT);
-        R5 = savedR5;
+    if (joypad->Pressed & JOYPAD_L) {
+        play_sound_effect(SOUND_EXIT_SUBMENU, 0);
+        *(u8 *)cutscene = SCROLL_STEP_DONE;
         return 1;
     }
 
-    u32 heldKeys = LD16((u32)(uintptr_t)joypad);
-    u32 directionKeys = 0;
-    u32 direction;
-
-    /* Find the held D-pad direction; diagonals are listed first. */
-    for (direction = 0; direction < CAMERA_DIRECTIONS; direction++) {
-        directionKeys = LD8(A_byte_8089208 + direction);
-        if ((heldKeys & directionKeys) == directionKeys) {
+    /* the diagonals come first */
+    for (direction = 0; direction < SCROLL_DIRECTIONS; direction++) {
+        if ((joypad->Held & direction_keys[direction]) == direction_keys[direction]) {
             break;
         }
     }
 
-    if (direction < CAMERA_DIRECTIONS) {
-        u32 speedOffset = (heldKeys & CAMERA_KEY_B) ? CAMERA_FAST_STEPS : 0;
-        call_GetCameraXYZ_result camera = call_GetCameraXYZ();
+    if (direction < SCROLL_DIRECTIONS) {
+        const CameraScrollStep *step = &steps[joypad->Held & JOYPAD_B ? 1 : 0][direction];
+        Rec_position_outside_map_pos position;
 
-        /* Each table entry is a signed (x, y) step in whole units; positions are 16.16. */
-        Rec_update_camera_scroll_step *step =
-            G(Rec_update_camera_scroll_step, A_off_8089214 + (direction << 1) + speedOffset);
-        u32 stepX = (u32)LDS8((u32)(uintptr_t)step) << 16;
-        u32 stepY = (u32)LDS8((u32)(uintptr_t)step + 1) << 16;
-        u32 newX = camera.r0 + stepX;
-        u32 newY = camera.r1 + stepY;
-
-        SP -= 0xC;
-        ST32(SP, newX);
-        ST32(SP + 4, newY);
-        ST32(SP + 8, camera.r2);
-
-        R1 = newY;
-        R2 = camera.r2;
-        R3 = (u32)(uintptr_t)step;
-        R4 = direction;
-        R7 = stepY;
-        call_sub_80303FC_result check = call_sub_80303FC(SP);
-
-        /* Move the camera if the new position passes the check,
-         * otherwise queue the sprite for this direction. */
-        if (check.z) {
-            call_SetCameraXYZ(LD32(SP), LD32(SP + 4), LD32(SP + 8));
+        get_camera_xyz(&position.unk_00, &position.unk_04, &position.unk_08);
+        position.unk_00 += step->x * PIXEL_UNITS;
+        position.unk_04 += step->y * PIXEL_UNITS;
+        if (position_outside_map(&position)) {
+            queue_fixed_oam_entry(direction);
         } else {
-            queue_fixed_oam_entry(check.r4);
+            set_camera_xyz(position.unk_00, position.unk_04, position.unk_08);
         }
-
-        SP += 0xC;
-    } else {
-        /* No direction held: leave what the search loop left behind. */
-        R1 = heldKeys & directionKeys;
-        R2 = directionKeys;
-        R3 = A_byte_8089208;
     }
 
-    call_sprite_runFrameAlternatingLists();
-    R4 = savedR4;
-    R7 = savedR7;
+    run_alternating_lists();
     return 1;
 }
 
-/* camera_scrollWithDpadUntilLPress_808917C(r2 = passed to PlaySoundEffect, r5 = state address) -> r0 = 1 */
+/* camera_scrollWithDpadUntilLPress_808917C(r5 = cutscene state) -> r0 = 1 */
 Next camera_scrollWithDpadUntilLPress_808917C(void) {
-    R0 = update_camera_scroll(R2, R5);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = update_camera_scroll(G(CutsceneState, R5));
     SET_FLAGS_NZ(R0);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

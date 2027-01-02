@@ -62,5 +62,8 @@ changes:
   what: rename sub_811AE5C -> sprite_setCoordinatesIfActive
   where: bn6f dae34366
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: moved from cport/src/game/asm32.c to cport/src/game/asm32_8119438.c by tools/layout.py (the layout by bn6f source; the function's text unchanged)
+  tool: tools/layout.py
 previous_names:
 - sub_811AE5C

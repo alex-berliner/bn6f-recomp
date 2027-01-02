@@ -174,9 +174,11 @@ enum {
 
 /* Run the handler for the player object's current state (spawn, update or despawn). */
 static void run_player_state_handler(
-    u32 handler, u32 stateOffset) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler, u32 stateOffset,
+    OWPlayerObject *player) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = handler;
     R1 = stateOffset;
+    R5 = (u32)(uintptr_t)player;
     GUEST_CALL_ADDR(handler);
 }
 
@@ -256,9 +258,9 @@ static void apply_player_color_shader(OWPlayerObject *player, bool onInternet, u
 /* Per-frame update of the overworld player object.
  * Returns the game state pointer, which the original leaves behind for its caller.
  * spritePtr and scratchValue return the values the callees leave in their registers. */
-static GameState *update_ow_player(OWPlayerObject *player, u32 *spritePtr, u32 *scratchValue) {
+GameState *update_ow_player(OWPlayerObject *player, u32 *spritePtr, u32 *scratchValue) {
     OWPlayerObject *playerAddr = player;
-    u32 stateOffset, animation;
+    u32 animation;
     GameState *state;
     bool onInternet;
 
@@ -266,9 +268,7 @@ static GameState *update_ow_player(OWPlayerObject *player, u32 *spritePtr, u32 *
 
     update_slip_run_flag();
 
-    stateOffset = player->Unk_08;
-    /* Player state handler jump table */
-    run_player_state_handler(off_809D25C[stateOffset / sizeof(*off_809D25C)], stateOffset);
+    run_player_state_handler(off_809D25C[player->Unk_08 / sizeof(*off_809D25C)], player->Unk_08, player);
 
     /* restart the sprite animation only when the selection changes */
     animation = player->AnimationSelect;

@@ -8373,8 +8373,7 @@ Next MapScriptCutsceneCmd_stop_sound(void) {
 
 /* ── MapScriptCutsceneCmd_give_or_take_item ── */
 u8 read_map_script_byte(u8 *base, u32 offset);
-u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u32 entry_r9, u32 entry_r11,
-                       u32 entry_r12);
+u32 give_item_GiveItem(u32 item_id, u32 quantity);
 TakeItemResult take_item(u32 index, u32 amount);
 
 /* Layout of the script command: offsets of its argument bytes and its total size. */
@@ -8407,7 +8406,7 @@ static u32 give_or_take_item(u8 *script, u32 *script_addr, u32 *quantity_out, u3
         *key_items_out = taken.keyItems;
         *take_code_out = taken.result;
     } else {
-        give_item_GiveItem(item_id, quantity, cutscene_state, *script_addr, carried_a, carried_b, carried_c);
+        give_item_GiveItem(item_id, quantity);
     }
 
     *script_addr += SCRIPT_COMMAND_SIZE_MapScriptCutsceneCmd_give_or_take_item;
@@ -8687,13 +8686,13 @@ Next MapScriptCutsceneCmd_init_eStruct200a6a0(void) {
 }
 
 /* ── MapScriptCutsceneCmd_run_eStruct200a6a0_callback ── */
-void run_eStruct_callback_and_clear(u32 entry_r4, u32 entry_r6, u32 entry_r7);
+void run_eStruct_callback_and_clear(void);
 
 /* Map-script command "run cutscene callback": fire the installed cutscene
  * callback (which also clears its event block), then advance the map-script
  * program counter past this command. Always returns 1 ("keep running"). */
-static u32 run_cutscene_cmd(u32 callback_param, u32 callback_data, u32 *script_counter) {
-    run_eStruct_callback_and_clear(callback_param, callback_data, *script_counter);
+static u32 run_cutscene_cmd(u32 *script_counter) {
+    run_eStruct_callback_and_clear();
     ++*script_counter;
     return 1;
 }
@@ -8702,7 +8701,7 @@ static u32 run_cutscene_cmd(u32 callback_param, u32 callback_data, u32 *script_c
 Next MapScriptCutsceneCmd_run_eStruct200a6a0_callback(void) {
     u32 kept_r5 = R5;
     u32 script_counter = R7;
-    u32 status = run_cutscene_cmd(R4, R6, &script_counter);
+    u32 status = run_cutscene_cmd(&script_counter);
     R7 = script_counter;
     SET_FLAGS_NZ(status);
     R5 = kept_r5;
@@ -8935,13 +8934,12 @@ Next MapScriptCutsceneCmd_init_minigame_effect(void) {
 }
 
 /* ── MapScriptCutsceneCmd_end_minigame_effect ── */
-void end_minigame_effect(u32 entry_r4, u32 entry_r6);
+void end_minigame_effect(void);
 
 /* Run the minigame-end effect, then advance the cutscene script cursor past
- * this operand-free command. The handler arguments are only forwarded to the
- * effect. Returns the new cursor. */
-static u32 end_minigame_effect_and_advance(u32 script_cursor, u32 handler_arg_c, u32 handler_arg_d) {
-    end_minigame_effect(handler_arg_c, handler_arg_d);
+ * this operand-free command. Returns the new cursor. */
+static u32 end_minigame_effect_and_advance(u32 script_cursor) {
+    end_minigame_effect();
     return script_cursor + 1;
 }
 
@@ -8949,7 +8947,7 @@ static u32 end_minigame_effect_and_advance(u32 script_cursor, u32 handler_arg_c,
  * Returns 1 (success), with flags set from it. The advanced script cursor is
  * written back to the caller. */
 Next MapScriptCutsceneCmd_end_minigame_effect(void) {
-    R7 = end_minigame_effect_and_advance(R7, R4, R6);
+    R7 = end_minigame_effect_and_advance(R7);
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -9350,7 +9348,7 @@ Next CutsceneCmd_give_or_take_chips(void) {
 /* ── CutsceneCmd_give_or_take_navicust_programs ── */
 MapScriptHalfword read_map_script_halfword(const u8 *operand);
 u8 read_map_script_byte(u8 *base, u32 offset);
-u32 give_navi_cust_programs(u32 lookup_key, u32 lookup_ctx, u32 quantity, u32 ctx9, u32 ctx11, u32 ctx12);
+u32 give_navi_cust_programs(u32 lookup_key, u32 lookup_ctx, u32 quantity);
 void take_navicust_programs(u32 program, u32 variant, u32 count);
 
 /* Layout of the command in the map script (byte offsets from the script pointer). */
@@ -9375,7 +9373,7 @@ static u8 give_or_take_navicust_programs(u8 *script, u32 ctx9, u32 ctx11, u32 ct
     if (operation == OPERATION_TAKE) {
         take_navicust_programs(program, variant, count);
     } else {
-        give_navi_cust_programs(program, variant, count, ctx9, ctx11, ctx12);
+        give_navi_cust_programs(program, variant, count);
     }
 
     return operation;

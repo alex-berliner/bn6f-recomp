@@ -1656,7 +1656,7 @@ Next pickBBSMsgForMapGroup_80A5764(void) {
 u32 initPlayerBeastOutShrine(OverworldMapObject *obj, Rec_copy_position_offset_player *ai_state, u32 camera_moved_in,
                              u32 setup_context);
 SpriteUpdateResult updateBeastOutPwrAtk(OverworldMapObject *obj, Rec_copy_position_offset_player *owner,
-                                        u32 camera_moved_in, u32 setup_context);
+                                        u32 camera_moved_in);
 UnscalableResult release_map_object_on_custom_op(OverworldMapObject *map_object);
 
 /* Object states, as byte offsets into the original handler table. */
@@ -1672,7 +1672,7 @@ static void dispatch_shrine_object_state(OverworldMapObject *obj, Rec_copy_posit
         *palette_record = initPlayerBeastOutShrine(obj, owner, camera_moved, setup_context);
         break;
     case SHRINE_STATE_UPDATE:
-        *palette_record = updateBeastOutPwrAtk(obj, owner, camera_moved, setup_context).palette_record;
+        *palette_record = updateBeastOutPwrAtk(obj, owner, camera_moved).palette_record;
         break;
     case SHRINE_STATE_RELEASE:
         release_map_object_on_custom_op(obj);
@@ -1742,7 +1742,7 @@ static inline bool call_TestEventFlagFromImmediate_battleObject_initPlayerBeastO
 void restore_object_facing_player(OverworldMapObject *object);
 
 SpriteUpdateResult updateBeastOutPwrAtk(OverworldMapObject *obj, Rec_copy_position_offset_player *owner,
-                                        u32 camera_moved_in, u32 setup_context);
+                                        u32 camera_moved_in);
 
 enum {
     SHRINE_PLAYER_SPRITE_LOAD_FLAGS = 0x80,
@@ -1788,7 +1788,7 @@ u32 initPlayerBeastOutShrine(OverworldMapObject *obj, Rec_copy_position_offset_p
 
     obj->CurState = CUR_STATE_UPDATE;
 
-    SpriteUpdateResult update = updateBeastOutPwrAtk(obj, ai_state, camera_moved_in, setup_context);
+    SpriteUpdateResult update = updateBeastOutPwrAtk(obj, ai_state, camera_moved_in);
     return update.palette_record;
 }
 
@@ -1809,26 +1809,19 @@ static inline void call_battle_copyActorIndexToBattleFlags_80A5A5C(BattleObject 
     copy_actor_index_to_battle_flags(actor_addr);
 }
 
-u32 run_setup_and_enter(u32 startup_phase, u32 object_addr, u32 owner_addr, u32 setup_context, u32 return_addr);
+u32 follow_player_step(OverworldMapObject *obj, Rec_copy_position_offset_player *player);
 void pan_camera_to_beast_out_target(OverworldMapObject *object, Rec_copy_position_offset_player *beast_obj,
                                     u32 moved_in);
 void set_player_direction_and_anim_from_ai_state(OverworldMapObject *player_obj,
                                                  Rec_copy_position_offset_player *ai_state);
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
-enum {
-    ATTACK_STEP_IDLE = 0,
-    ATTACK_STEP_PLAYBACK = 1,
-    ATTACK_STEP_FINISH = 3,
-    STARTUP_PENDING = 0,
-    STARTUP_DONE = 1,
-    SETUP_RETURN_ADDRESS = 0x080A585D /* code address following the call of the setup routine */
-};
+enum { ATTACK_STEP_IDLE = 0, ATTACK_STEP_PLAYBACK = 1, ATTACK_STEP_FINISH = 3, STARTUP_PENDING = 0, STARTUP_DONE = 1 };
 
 /* Update the Beast Out Power Attack object each frame, driven by the owner's attack step.
  * The object's CurAction byte records whether the start-up copy has been done. */
 SpriteUpdateResult updateBeastOutPwrAtk(OverworldMapObject *obj, Rec_copy_position_offset_player *owner,
-                                        u32 camera_moved_in, u32 setup_context) {
+                                        u32 camera_moved_in) {
     u8 step = owner->unk_07;
 
     if (step == ATTACK_STEP_IDLE) {
@@ -1852,7 +1845,7 @@ SpriteUpdateResult updateBeastOutPwrAtk(OverworldMapObject *obj, Rec_copy_positi
         }
 
         /* Advance the playback; zero means it has finished. */
-        if (run_setup_and_enter(startup, (uintptr_t)obj, (uintptr_t)owner, setup_context, SETUP_RETURN_ADDRESS) == 0) {
+        if (follow_player_step(obj, owner) == 0) {
             /* Reset the attack step and start-up phase, then go idle. */
             owner->unk_07 = ATTACK_STEP_IDLE;
             obj->CurAction = STARTUP_PENDING;
@@ -1870,8 +1863,8 @@ SpriteUpdateResult updateBeastOutPwrAtk(OverworldMapObject *obj, Rec_copy_positi
 
 Next battleObject_updateBeastOutPwrAtk_80A5828(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
-    SpriteUpdateResult update = updateBeastOutPwrAtk(G(OverworldMapObject, entry_r5),
-                                                     G(Rec_copy_position_offset_player, entry_r6), entry_r4, entry_r7);
+    SpriteUpdateResult update =
+        updateBeastOutPwrAtk(G(OverworldMapObject, entry_r5), G(Rec_copy_position_offset_player, entry_r6), entry_r4);
     R2 = update.palette_record;
     R4 = entry_r4;
     R5 = entry_r5;
@@ -1965,95 +1958,24 @@ Next battleObject_panCameraToBeastOutTarget_80A58AC(void) {
 }
 
 /* ── owPlayer_setupPrologue_80A58E0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: owPlayer_copyPositionOffset has no typed C interface yet */
-static inline void call_sub_80A5954(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(owPlayer_copyPositionOffset);
+u32 pick_direction_value(OverworldMapObject *obj);
+void owplayer_reapply_direction_anim(OWPlayerObject *player);
+OffsetTriple copy_position_offset(Rec_copy_position_offset_player *player, OverworldMapObject *dest);
+u32 camera_stepShared(Rec_camera_stepShared_obj *obj, u32 step, u32 movedIn);
+
+/* One frame of an object that follows the player: it turns to the player's place and takes a step there, whose length
+ * depends on the direction. Returns 0 once it is there. */
+u32 follow_player_step(OverworldMapObject *obj, Rec_copy_position_offset_player *player) {
+    copy_position_offset(player, obj);
+    owplayer_reapply_direction_anim((OWPlayerObject *)obj);
+    return camera_stepShared((Rec_camera_stepShared_obj *)obj, pick_direction_value(obj), 0);
 }
 
-typedef struct {
-    u32 r5;
-} call_sub_80A596C_result;
-/* register form: generated wrapper: owPlayer_setDirectionAnimThunk has no typed C interface yet */
-static inline call_sub_80A596C_result call_sub_80A596C(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(owPlayer_setDirectionAnimThunk);
-    return (call_sub_80A596C_result){R5};
-}
-
-typedef struct {
-    u32 r0, r4;
-} call_sub_80A59B8_result;
-/* register form: generated wrapper: battleObject_selectDirectionTableValue_80A59B8 has no typed C interface yet */
-static inline call_sub_80A59B8_result call_sub_80A59B8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_selectDirectionTableValue_80A59B8);
-    return (call_sub_80A59B8_result){R0, R4};
-}
-
-/*
- * owPlayer_setupPrologue_80A58E0 - battle setup prologue shared with the routine that follows.
- *
- * It saves r4-r7 and its return address on the stack (the shared continuation
- * at loc_80A58FA pops that same frame when it finishes), then runs three
- * initialisation steps:
- *   1. owPlayer_copyPositionOffset with the incoming r5/r6,
- *   2. owPlayer_setDirectionAnimThunk with its counter argument r4 cleared to 0,
- *   3. battleObject_selectDirectionTableValue_80A59B8 with the r5 value step 2 produced.
- * Finally it copies the step 3 result into r2 and branches into the shared
- * body at loc_80A58FA, which produces the outgoing r0/r5/r6/r8-r12 and
- * returns straight to owPlayer_setupPrologue_80A58E0's caller through the saved lr.
- */
-
-/* Branch into the shared continuation at loc_80A58FA.
- * register form: the continuation is only ever entered by a bare branch in
- * the original, so it has to be invoked through its code address; it reads
- * the result pair r0/r2 and the counters r4/r5, and it pops the frame the
- * setup pushed in order to return to owPlayer_setupPrologue_80A58E0's caller. */
-static u32 enter_shared_body(u32 result, u32 counter, u32 value5) {
-    R0 = result;
-    R2 = result;
-    R4 = counter;
-    R5 = value5;
-    GUEST_CALL(loc_80A58FA);
-    return R0;
-}
-
-/* register form: the pushed r4-r7/lr frame has to sit on the guest stack,
- * because the shared body at loc_80A58FA pops it to return to the caller. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-u32 run_setup_and_enter(u32 r4, u32 r5, u32 r6, u32 r7, u32 return_addr) {
-    /* the guest calls below take these registers from here */
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    /* push {r4-r7,lr} - kept for the shared body's epilogue. */
-    SP -= 20;
-    ST32(SP, r4);
-    ST32(SP + 4, r5);
-    ST32(SP + 8, r6);
-    ST32(SP + 12, r7);
-    ST32(SP + 16, return_addr);
-
-    /* Step 1 works on r5/r6 as passed in. */
-    call_sub_80A5954(r5, r6);
-
-    /* Step 2 starts with its counter argument r4 cleared to 0; it updates
-     * r4/r5, and step 3 continues from the r5 it leaves behind. */
-    call_sub_80A596C_result step2 = call_sub_80A596C(0, r5);
-
-    /* Step 3 yields the value the shared body receives in r0 (the original
-     * copies it to r2 with "mov r2, r0"); its r4 is live at the branch. */
-    call_sub_80A59B8_result step3 = call_sub_80A59B8(step2.r5);
-
-    return enter_shared_body(step3.r0, step3.r4, step2.r5);
-}
-
+/* owPlayer_setupPrologue_80A58E0(r5 = object, r6 = player's record) -> r0 = not there yet */
 Next owPlayer_setupPrologue_80A58E0(void) {
-    R0 = run_setup_and_enter(R4, R5, R6, R7, LR);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = follow_player_step(G(OverworldMapObject, R5), G(Rec_copy_position_offset_player, R6));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2152,7 +2074,7 @@ void direction_anim_from_offset(OverworldMapObject *obj, u32 x, u32 y);
 
 /* Turn the overworld player's animation by the offset stored in two of its fields
  * (the header calls them Z and NextX). */
-static void owplayer_reapply_direction_anim(OWPlayerObject *player) {
+void owplayer_reapply_direction_anim(OWPlayerObject *player) {
     direction_anim_from_offset((OverworldMapObject *)player, player->Z, player->NextX);
 }
 
@@ -2263,7 +2185,7 @@ enum {
  *   - An angle of 45 or 225 degrees selects the second entry of each table.
  *   - B held (alone among A, B, Select, Start), or event flag 0x1716 set,
  *     selects the alternate table and also stores its value in the object. */
-static u32 pick_direction_value(OverworldMapObject *obj) {
+u32 pick_direction_value(OverworldMapObject *obj) {
     u32 dx = obj->Timer - obj->X;
     u32 dy = obj->ExtraWord28 - obj->Y;
     u32 angle = call_calcAngle_800117C_sub_80A59B8(dx, dy);
@@ -2370,7 +2292,7 @@ Next battle_copyActorIndexToBattleFlags_80A5A5C(void) {
 
 BeastOutInitRegs beastOutInit(u32 savedWord, OverworldMapObject *beastOut,
                               Rec_load_beast_out_form_params_dest *formParams);
-beast_out_regs beast_out_tick_battle_beastOutTick_80A5B70(u32 entry_r4, u32 entry_r5, u32 entry_r6);
+void tick_beast_out_object(OverworldMapObject *obj);
 UnscalableResult free_overworld_map_object_sub_80A5C6C(OverworldMapObject *map_object);
 
 static BeastOutInitRegs beast_out_dispatch(u32 savedWord, OverworldMapObject *beastOut) {
@@ -2382,15 +2304,9 @@ static BeastOutInitRegs beast_out_dispatch(u32 savedWord, OverworldMapObject *be
     case CUR_STATE_INITIALIZE:
         result = beastOutInit(savedWord, beastOut, (Rec_load_beast_out_form_params_dest *)&unk_2011A90);
         break;
-    case CUR_STATE_UPDATE: {
-        beast_out_regs ticked =
-            beast_out_tick_battle_beastOutTick_80A5B70(result.callerValue, result.object, result.formParams);
-
-        result.callerValue = ticked.callerValue;
-        result.object = ticked.object;
-        result.formParams = ticked.formParams;
+    case CUR_STATE_UPDATE:
+        tick_beast_out_object(beastOut);
         break;
-    }
     case CUR_STATE_DESTROY:
         free_overworld_map_object_sub_80A5C6C(beastOut);
         break;
@@ -2472,10 +2388,9 @@ static inline call_battle_loadBeastOutFormParams_result call_battle_loadBeastOut
     return (call_battle_loadBeastOutFormParams_result){(u32)(uintptr_t)object, (u32)(uintptr_t)dest};
 }
 
-beast_out_regs beast_out_tick_battle_beastOutTick_80A5B70(u32 entry_r4, u32 entry_r5, u32 entry_r6);
-/* generated wrapper: battle_beastOutTick_80A5B70 calls its typed function beast_out_tick_battle_beastOutTick_80A5B70 directly (C values, no guest registers) */
+void tick_beast_out_object(OverworldMapObject *obj);
 static inline void call_battle_beastOutTick_80A5B70(u32 r5, u32 r6) {
-    beast_out_tick_battle_beastOutTick_80A5B70(0, r5, r6);
+    tick_beast_out_object((OverworldMapObject *)(uintptr_t)r5);
 }
 
 enum {
@@ -2558,227 +2473,139 @@ Next battle_beastOutInit_80A5AF8(void) {
 }
 
 /* ── battle_beastOutTick_80A5B70 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r5, r6, r7, r10, r11;
-} call_battle_ai_checkBeastOutTrigger_80A5C74_result;
 u32 battle_ai_checkBeastOutTrigger(OverworldMapObject *obj);
-/* register form: generated wrapper: battle_ai_checkBeastOutTrigger_80A5C74 runs its typed function battle_ai_checkBeastOutTrigger directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_ai_checkBeastOutTrigger_80A5C74_result call_battle_ai_checkBeastOutTrigger_80A5C74(
-    AIData *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    R0 = battle_ai_checkBeastOutTrigger(G(OverworldMapObject, R5));
-    return (call_battle_ai_checkBeastOutTrigger_80A5C74_result){R0, R5, R6, R7, R10, R11};
-}
-
-EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
-/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
-static inline void call_SetEventFlagFromImmediate_battle_beastOutTick_80A5B70(u32 high, u32 low) {
-    story_flag_set_from_immediate(high, low);
-}
-
-typedef struct {
-    u32 r0;
-    OverworldMapObject *r5;
-    u32 r6;
-} call_battle_aiBeastSPageStep_80A5C9C_result;
-/* register form: generated wrapper: battle_aiBeastSPageStep_80A5C9C has no typed C interface yet */
-static inline call_battle_aiBeastSPageStep_80A5C9C_result call_battle_aiBeastSPageStep_80A5C9C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_aiBeastSPageStep_80A5C9C);
-    return (call_battle_aiBeastSPageStep_80A5C9C_result){R0, G(OverworldMapObject, R5), R6};
-}
-
-typedef struct {
-    u32 r5;
-} call_sprite_syncAnimation_result;
+u32 beast_s_page_step(OverworldMapObject *obj);
 u32 sync_animation(OverworldMapObject *sprite);
-/* generated wrapper: sprite_syncAnimation calls its typed function sync_animation directly (C values, no guest registers) */
-static inline call_sprite_syncAnimation_result call_sprite_syncAnimation(ObjectHeader *r5) {
-    u32 result = sync_animation(((OverworldMapObject *)r5));
-    return (call_sprite_syncAnimation_result){result};
-}
-
-EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
-/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
-static inline void call_ClearEventFlagFromImmediate(u32 high, u32 low) {
-    story_flag_clear_from_immediate(high, low);
-}
-
-EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
-/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
-static inline bool call_TestEventFlagFromImmediate_battle_beastOutTick_80A5B70(u32 high, u32 low) {
-    EventFlagByte result = story_flag_test_from_immediate(high, low);
-    return (result.value & result.mask) == 0;
-}
-
-void set_event_flag_from_index(OverworldMapObject *entry);
-/* generated wrapper: e_setFlagFromIndexTable calls its typed function set_event_flag_from_index directly (C values, no guest registers) */
-static inline void call_e_setFlagFromIndexTable_battle_beastOutTick_80A5B70(OverworldMapObject *entry) {
-    set_event_flag_from_index(entry);
-}
-
-void set_event_flag_e17_b0_f7(void);
-/* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
-static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
-    set_event_flag_e17_b0_f7();
-}
-
-typedef struct {
-    u32 r0, r5, r6, r10, r11;
-} call_sprite_initFromObject_result;
-/* register form: generated wrapper: sprite_initFromObject has no typed C interface yet */
-static inline call_sprite_initFromObject_result call_sprite_initFromObject(u32 r4,
-                                                                           Rec_copy_anim_target_from_object_sprite *r5,
-                                                                           u32 r6) {
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    GUEST_CALL(sprite_initFromObject);
-    return (call_sprite_initFromObject_result){R0, R5, R6, R10, R11};
-}
-
+u32 sprite_initFromObject_typed(u32 animContext, OverworldMapObject *sprite, SpriteInitSource *source);
 BeastOutRegs beast_out_update_sub_80A5EC8(OverworldMapObject *obj, BeastOutOwner *other);
-typedef struct {
-    u32 value;
-    u32 value2;
-} call_sub_80A5EC8_result;
-/* generated wrapper: battle_beastOutLogoutAnimStep_80A5EC8 calls its typed function beast_out_update_sub_80A5EC8 directly (C values, no guest registers) */
-static inline call_sub_80A5EC8_result call_sub_80A5EC8(OverworldMapObject *obj, BeastOutOwner *other) {
-    BeastOutRegs result = beast_out_update_sub_80A5EC8(obj, other);
-    return (call_sub_80A5EC8_result){result.r5, result.r6};
-}
-
 void load_ai_data_entry(OverworldMapObject *battleObject, Rec_load_ai_data_entry_aiData *aiData);
-/* generated wrapper: battleObject_loadAIDataEntry_80A6014 calls its typed function load_ai_data_entry directly (C values, no guest registers) */
-static inline OverworldMapObject *call_battleObject_loadAIDataEntry_80A6014(OverworldMapObject *battleObject,
-                                                                            Rec_load_ai_data_entry_aiData *aiData) {
-    load_ai_data_entry(battleObject, aiData);
-    return battleObject;
-}
-
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
-/* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
-static inline void call_sprite_update_battle_beastOutTick_80A5B70(ObjectHeader *header) {
-    sprite_update_frame(header);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+void set_event_flag_from_index(OverworldMapObject *entry);
+EventFlagByte set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00(void);
+
+enum {
+    FORM_REQUEST_HIDE = 1, /* what the form is asked to do next */
+    FORM_REQUEST_CHANGE = 2,
+    FORM_REQUEST_LOG_OUT = 3,
+
+    PAGE_STEP_CHOSEN = 1, /* what a frame of the dialogue says */
+    PAGE_STEP_RUNNING = 2,
+
+    EVENT_GROUP_MESSAGE = 0x17,
+    EVENT_PET_DISABLED_LOW = 0x07,
+    EVENT_L_MESSAGE_LOW = 0x28,
+    EVENT_GROUP_5 = 0x05,
+    EVENT_5F2_LOW = 0xF2,
+    EVENT_5F3_LOW = 0xF3,
+    EVENT_5F4_LOW = 0xF4
+};
+
+/* What is kept about the form of the player on the map, at 0x2011A90; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[5];
+    u8 Request;
+    u8 Form;
+    u8 pad_07;
+    u8 LastForm;
+    u8 pad_09[4];
+    u8 FormPlusOne;
+    u8 pad_0E[0x7A];
+    u32 X; /* 0x88 */
+    u32 Y;
+    u32 Z;
+} BeastOutForm;
+
+/* Keep the PET and the L message closed during the dialogue, or allow them again. */
+static void lock_pet_and_message(bool locked) {
+    if (locked) {
+        story_flag_set_from_immediate(EVENT_GROUP_MESSAGE, EVENT_PET_DISABLED_LOW);
+        story_flag_set_from_immediate(EVENT_GROUP_MESSAGE, EVENT_L_MESSAGE_LOW);
+    } else {
+        story_flag_clear_from_immediate(EVENT_GROUP_MESSAGE, EVENT_PET_DISABLED_LOW);
+        story_flag_clear_from_immediate(EVENT_GROUP_MESSAGE, EVENT_L_MESSAGE_LOW);
+    }
 }
 
-/* Event flags used by the beast-out sequence, as (group, index) pairs:
- * EVENT_PET_DISABLED = (0x17, 0x07), EVENT_L_MESSAGE_ACTIVE = (0x17, 0x28),
- * EVENT_5F2 = (0x05, 0xF2), EVENT_5F3 = (0x05, 0xF3), EVENT_5F4 = (0x05, 0xF4). */
+/* The player took the form of this object. */
+static void take_form(OverworldMapObject *obj, BeastOutForm *form) {
+    form->LastForm = form->Form;
+    form->Form = obj->Param3;
+    form->FormPlusOne = obj->Param3 + 1;
+    form->X = obj->X;
+    form->Y = obj->Y;
+    form->Z = obj->Z;
 
-/* One tick of the beast-out sequence. The original pushes and pops r4-r6, so
- * they come back as they went in; the callees' updated object and AI pointers
- * are used only inside this function. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-beast_out_regs beast_out_tick_battle_beastOutTick_80A5B70(u32 entry_r4, u32 entry_r5, u32 entry_r6) {
-    u32 kept_r5 = R5, kept_r6 = R6;
-    /* the guest calls below take these registers from here */
-    R5 = entry_r5;
-    R6 = entry_r6;
-    u32 beast = entry_r5;   /* battle object (r5) */
-    u32 ai = entry_r6;      /* beast-out AI record (r6) */
-    u32 mode = LD8(ai + 5); /* sequence stage (r4) */
-    u32 timer;
+    EventFlagByte flag = story_flag_test_from_immediate(EVENT_GROUP_5, EVENT_5F2_LOW);
+    if (flag.value & flag.mask) {
+        story_flag_set_from_immediate(EVENT_GROUP_5, EVENT_5F4_LOW);
+    } else {
+        story_flag_set_from_immediate(EVENT_GROUP_5, EVENT_5F3_LOW);
+        set_event_flag_from_index(obj);
+        set_bbs_request_flag_reqBBS_setFlag_e17b0f7_8140A00();
+    }
+}
 
-    if (mode == 3) {
-        /* Stage 3 is handled by battle_beastOutLogoutAnimStep_80A5EC8 alone. */
-        call_sub_80A5EC8_result stage = call_sub_80A5EC8(G(OverworldMapObject, beast), G(BeastOutOwner, ai));
-        beast = stage.value;
-        ai = stage.value2;
-    } else if (mode != 0 && LD32(beast + 0x24) == 1) {
-        /* Sequence was cancelled or ended: clear the message flags first. */
-        call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT,
-                                         EVENT_FLAG_BEAST_OUT_ACTIVE); /* EVENT_PET_DISABLED */
-        call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT,
-                                         EVENT_FLAG_BEAST_OUT_END); /* EVENT_L_MESSAGE_ACTIVE */
-        if (mode == 1) {
-            ST8(beast, 1);
-            ST8(beast + 7, 0);
-            ST8(ai + 5, 0);
-            ST32(beast + 0x24, 0);
-        } else if (mode == 2) {
-            call_sprite_initFromObject_result init =
-                call_sprite_initFromObject(mode, G(Rec_copy_anim_target_from_object_sprite, beast), ai);
-            beast = init.r5;
-            ai = init.r6;
-            if (init.r0 != 1) {
-                ST32(beast + 0x24, 0);
-                ST8(ai + 5, 0);
-            }
+/* The object waits for the player, then runs the dialogue about its form. */
+static void step_form_dialogue(OverworldMapObject *obj, BeastOutForm *form) {
+    if (obj->CurAction == 0) {
+        if (battle_ai_checkBeastOutTrigger(obj) == 0 || obj->Timer == 0) {
+            return;
         }
-    } else if (LD8(beast + 7) != 0) {
-        /* Idle: possibly start a beast-out, then advance the page step. */
-        bool run_page_step;
-
-        timer = LD8(beast + 9);
-        run_page_step = (timer != 0);
-        if (timer == 0) {
-            call_battle_ai_checkBeastOutTrigger_80A5C74_result check =
-                call_battle_ai_checkBeastOutTrigger_80A5C74(G(AIData, beast));
-            beast = check.r5;
-            ai = check.r6;
-            if (check.r0 != 0 && LD32(beast + 0x24) != 0) {
-                call_SetEventFlagFromImmediate_battle_beastOutTick_80A5B70(0x17, 0x07); /* EVENT_PET_DISABLED */
-                call_SetEventFlagFromImmediate_battle_beastOutTick_80A5B70(0x17, 0x28); /* EVENT_L_MESSAGE_ACTIVE */
-                timer = timer + 1;
-                ST8(beast + 9, timer);
-                run_page_step = true;
-            }
-        }
-
-        if (run_page_step) {
-            call_battle_aiBeastSPageStep_80A5C9C_result page = call_battle_aiBeastSPageStep_80A5C9C(beast);
-            beast = (uintptr_t)page.r5;
-            ai = page.r6;
-
-            if (page.r0 == 1) {
-                /* Stage ready: copy the record across and raise the event flags. */
-                u32 prev_stage = LD8(beast + 6);
-
-                ST8(beast + 9, 0);
-                ST8(ai + 8, LD8(ai + 6));
-                ST8(ai + 6, prev_stage);
-                ST8(ai + 0xD, prev_stage + 1);
-                ST32(ai + 0x88, LD32(beast + 0xC));
-                ST32(ai + 0x8C, LD32(beast + 0x10));
-                ST32(ai + 0x90, LD32(beast + 0x14));
-
-                if (!call_TestEventFlagFromImmediate_battle_beastOutTick_80A5B70(0x05, 0xF2)) {
-                    /* EVENT_5F2 is set: only raise EVENT_5F4. */
-                    call_SetEventFlagFromImmediate_battle_beastOutTick_80A5B70(0x05, 0xF4);
-                } else {
-                    call_SetEventFlagFromImmediate_battle_beastOutTick_80A5B70(0x05, 0xF3);
-                    call_e_setFlagFromIndexTable_battle_beastOutTick_80A5B70(G(OverworldMapObject, beast));
-                    call_reqBBS_setFlag_e17b0f7_8140A00();
-                }
-            } else if (page.r0 != 2) {
-                /* Sequence finished: reset the object and clear the message flags. */
-                beast = call_sprite_syncAnimation(G(ObjectHeader, beast)).r5;
-                ST32(beast + 0x24, 0);
-                ST8(beast + 9, 0);
-                call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT,
-                                                 EVENT_FLAG_BEAST_OUT_ACTIVE); /* EVENT_PET_DISABLED */
-                call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT,
-                                                 EVENT_FLAG_BEAST_OUT_END); /* EVENT_L_MESSAGE_ACTIVE */
-            }
-        }
+        lock_pet_and_message(true);
+        obj->CurAction = 1;
     }
 
-    beast = (uintptr_t)call_battleObject_loadAIDataEntry_80A6014(G(OverworldMapObject, beast),
-                                                                 G(Rec_load_ai_data_entry_aiData, ai));
-    call_sprite_update_battle_beastOutTick_80A5B70(G(ObjectHeader, beast));
-    beast_out_regs closed_result = (beast_out_regs){entry_r4, entry_r5, entry_r6};
-    R5 = kept_r5;
-    R6 = kept_r6;
-    return closed_result;
+    switch (beast_s_page_step(obj)) {
+    case PAGE_STEP_CHOSEN:
+        obj->CurAction = 0;
+        take_form(obj, form);
+        break;
+    case PAGE_STEP_RUNNING:
+        break;
+    default:
+        sync_animation(obj);
+        obj->Timer = 0;
+        obj->CurAction = 0;
+        lock_pet_and_message(false);
+        break;
+    }
 }
 
+/* One frame of a beast on the map that the player can talk to. */
+void tick_beast_out_object(OverworldMapObject *obj) {
+    BeastOutForm *form = (BeastOutForm *)&unk_2011A90;
+    u32 request = form->Request;
+
+    if (request == FORM_REQUEST_LOG_OUT) {
+        beast_out_update_sub_80A5EC8(obj, (BeastOutOwner *)form);
+    } else if (request != 0 && obj->Timer == 1) {
+        lock_pet_and_message(false);
+        if (request == FORM_REQUEST_HIDE) {
+            obj->Flags = OBJECT_FLAG_ACTIVE;
+            obj->Param4 = 0;
+            form->Request = 0;
+            obj->Timer = 0;
+        } else if (request == FORM_REQUEST_CHANGE &&
+                   sprite_initFromObject_typed(request, obj, (SpriteInitSource *)form) != 1) {
+            obj->Timer = 0;
+            form->Request = 0;
+        }
+    } else if (obj->Param4 != 0) {
+        step_form_dialogue(obj, form);
+    }
+
+    load_ai_data_entry(obj, (Rec_load_ai_data_entry_aiData *)form);
+    sprite_update_frame((ObjectHeader *)obj);
+}
+
+/* battle_beastOutTick_80A5B70(r5 = object); its dispatcher always has r6 = unk_2011A90 */
 Next battle_beastOutTick_80A5B70(void) {
-    beast_out_regs out = beast_out_tick_battle_beastOutTick_80A5B70(R4, R5, R6);
-    R4 = out.callerValue;
-    R5 = out.object;
-    R6 = out.formParams;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    tick_beast_out_object(G(OverworldMapObject, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2882,7 +2709,7 @@ enum {
  * Later steps: wait for the chatbox to finish, then unlock the player and
  * return 1 if the chatbox state is 0, else 0. While waiting, returns 2.
  * The object is handed back unchanged alongside that value. */
-BeastSPageStepResult beast_s_page_step(OverworldMapObject *obj) {
+u32 beast_s_page_step(OverworldMapObject *obj) {
     u32 step = obj->CurPhase;
 
     if (step == STEP_START_DIALOGUE) {
@@ -2892,12 +2719,12 @@ BeastSPageStepResult beast_s_page_step(OverworldMapObject *obj) {
         run_whoami_text_script(WHOAMI_PAGE_ARCHIVE, obj->Param3);
         obj->CurPhase = step + 1;
 
-        return (BeastSPageStepResult){STEP_RUNNING, obj};
+        return STEP_RUNNING;
     }
 
     if (!call_chatbox_mask_eFlags2009F38_battle_aiBeastSPageStep_80A5C9C(CHATBOX_FLAG_ACTIVE)) {
         /* chatbox flag still set: keep waiting */
-        return (BeastSPageStepResult){STEP_RUNNING, obj};
+        return STEP_RUNNING;
     }
 
     {
@@ -2905,17 +2732,15 @@ BeastSPageStepResult beast_s_page_step(OverworldMapObject *obj) {
         bool done = state == 0;
         obj->CurPhase = STEP_START_DIALOGUE;
         call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122();
-        return (BeastSPageStepResult){done, obj};
+        return done;
     }
 }
 
-/* battle_aiBeastSPageStep_80A5C9C(r5 = AI object) -> r0 result, r5
+/* battle_aiBeastSPageStep_80A5C9C(r5 = AI object) -> r0 result
  * r4 is preserved (the original pushes/pops it), so restore it after the callees. */
 Next battle_aiBeastSPageStep_80A5C9C(void) {
     u32 saved_r4 = R4;
-    BeastSPageStepResult res = beast_s_page_step(G(OverworldMapObject, R5));
-    R0 = res.r0;
-    R5 = (u32)(uintptr_t)res.r5;
+    R0 = beast_s_page_step(G(OverworldMapObject, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -3039,16 +2864,6 @@ static inline void call_sprite_noShadow_sprite_initFromObject(ObjectHeader *obje
 
 u32 sync_object_angles(u32 animContext, OverworldMapObject *obj, Rec_copy_anim_target_from_object_object *animSource);
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-
-/* The object a sprite is initialized from; layout as this function uses it. */
-typedef struct {
-    u8 pad_00[0x8];
-    u8 SpriteParam3; /* 0x08 */
-    u8 pad_09[0x7F];
-    s32 SpriteX; /* 0x88 */
-    s32 SpriteY; /* 0x8C */
-    s32 SpriteZ; /* 0x90 */
-} SpriteInitSource;
 
 /* Copy the object's sprite fields into a sprite and start its animation, without a shadow.
  * Returns 1 and copies nothing if the step toward the target reports a nonzero result, else 0. */
@@ -4941,7 +4756,7 @@ Next battleObject_getFromListPair_80A6E78(void) {
 
 /* ── battle_ai_dispatchBeastSp_80A6E98 ── */
 /* Prototypes of the three beast-SP state handlers. */
-void init_beast_sp_enemy(Rec_init_beast_sp_enemy_r4 *r4, OverworldMapObject *r5, u32 r6, u32 r7, u32 r10);
+void init_beast_sp_enemy(OverworldMapObject *obj);
 u32 battleObject_updateAnimationBody(OverworldMapObject *object, Rec_battleObject_updateAnimationBody_record *record);
 UnscalableResult free_map_object_slot(OverworldMapObject *object_slot);
 
@@ -4954,11 +4769,10 @@ enum {
 
 /* Runs the beast-SP handler for this object's current state: initialize the enemy,
  * update its animation, or release its map object slot. */
-static void battle_ai_dispatchBeastSp(BattleObject *obj, OverworldMapObject *object_address,
-                                      Rec_init_beast_sp_enemy_r4 *init_record, u32 init_context) {
+static void battle_ai_dispatchBeastSp(BattleObject *obj, OverworldMapObject *object_address) {
     switch (obj->CurState) {
     case STATE_INIT_battle_ai_dispatchBeastSp_80A6E98:
-        init_beast_sp_enemy(init_record, (OverworldMapObject *)obj, A_unk_2011A90, init_context, A_eToolkit);
+        init_beast_sp_enemy((OverworldMapObject *)obj);
         break;
     case STATE_UPDATE_battle_ai_dispatchBeastSp_80A6E98:
         /* The update handler works from the beast-SP record. */
@@ -4976,7 +4790,7 @@ static void battle_ai_dispatchBeastSp(BattleObject *obj, OverworldMapObject *obj
 Next battle_ai_dispatchBeastSp_80A6E98(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
     R6 = A_unk_2011A90;
-    battle_ai_dispatchBeastSp(G(BattleObject, R5), G(OverworldMapObject, R5), G(Rec_init_beast_sp_enemy_r4, R4), R7);
+    battle_ai_dispatchBeastSp(G(BattleObject, R5), G(OverworldMapObject, R5));
     R4 = saved_r4;
     R5 = saved_r5;
     R7 = saved_r7;
@@ -4984,189 +4798,73 @@ Next battle_ai_dispatchBeastSp_80A6E98(void) {
 }
 
 /* ── battleObject_initBeastSpEnemy_80A6EBC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    Rec_init_beast_sp_enemy_r4 *r4;
-    u32 r5;
-} call_sprite_load_result_battleObject_initBeastSpEnemy_80A6EBC;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_battleObject_initBeastSpEnemy_80A6EBC
-call_sprite_load_battleObject_initBeastSpEnemy_80A6EBC(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_battleObject_initBeastSpEnemy_80A6EBC){G(Rec_init_beast_sp_enemy_r4, R4), R5};
-}
-
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_battleObject_initBeastSpEnemy_80A6EBC(u32 animationIndex,
-                                                                                  ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
-typedef struct {
-    u32 r2;
-    Rec_init_beast_sp_enemy_r4 *r4;
-    u32 r5;
-} call_sprite_loadAnimationData_result_battleObject_initBeastSpEnemy_80A6EBC;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battleObject_initBeastSpEnemy_80A6EBC
-call_sprite_loadAnimationData_battleObject_initBeastSpEnemy_80A6EBC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battleObject_initBeastSpEnemy_80A6EBC){
-        R2, G(Rec_init_beast_sp_enemy_r4, R4), R5};
-}
-
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow_battleObject_initBeastSpEnemy_80A6EBC(ObjectHeader *object) {
-    set_sprite_no_shadow(object);
-}
-
-typedef struct {
-    u32 r0;
-    Rec_init_beast_sp_enemy_r4 *r4;
-    u32 r5, r6, r7, r8, r9, r10, r11, r12;
-} call_applyLayerEffectToOWObject_8035694_result;
-/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
-static inline call_applyLayerEffectToOWObject_8035694_result call_applyLayerEffectToOWObject_8035694(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result){
-        R0, G(Rec_init_beast_sp_enemy_r4, R4), R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
+u32 apply_layer_effect_to_ow_object(LayerPoint *object);
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
-/* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
-static inline void call_sprite_setPriority_8002E14_battleObject_initBeastSpEnemy_80A6EBC(u32 priority,
-                                                                                         ObjectHeader *object) {
-    set_sprite_priority_sprite_setPriority_8002E14(priority, object);
-}
-
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
-/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
-static inline void call_sprite_setPalette_battleObject_initBeastSpEnemy_80A6EBC(u32 palette, ObjectHeader *header) {
-    set_sprite_palette(palette, header);
-}
-
 u32 lookup_map_table_value(BattleObject *obj);
-/* generated wrapper: battleObject_resolveMapTableEntry_80A70C0 calls its typed function lookup_map_table_value directly (C values, no guest registers) */
-static inline Rec_init_beast_sp_enemy_r4 *call_sub_80A70C0(BattleObject *obj) {
-    return G(Rec_init_beast_sp_enemy_r4, lookup_map_table_value(obj));
-}
-
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
-/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
-static inline bool call_TestEventFlagFromImmediate_battleObject_initBeastSpEnemy_80A6EBC(u32 high, u32 low) {
-    EventFlagByte result = story_flag_test_from_immediate(high, low);
-    return (result.value & result.mask) == 0;
-}
+void load_beast_sp_enemy_stats(OverworldMapObject *obj);
+u32 battleObject_stepAnimation(OverworldMapObject *obj, Rec_battleObject_updateAnimationBody_record *record);
 
+enum {
+    BEAST_SP_SPRITE_FLAGS = 0x80,
+    BEAST_SP_MAP_SPRITE_CATEGORY = 0x1C,
+    BEAST_SP_MAP_SPRITE_INDEX = 0x2F,
+    BEAST_SP_PALETTE = 1,
+    BEAST_SP_ANIMATION = 0x11,
+    BEAST_SP_MAP_STATE_UPDATE = 4,
+    EVENT_5E5_HIGH = 0x05,
+    EVENT_5E5_LOW = 0xE5
+};
+
+/* A place on a map, in pixels */
 typedef struct {
-    Rec_init_beast_sp_enemy_r4 *r4;
-    u32 r5, r6, r7;
-} call_battle_loadBeastSpEnemyStats_result;
-/* register form: generated wrapper: battle_loadBeastSpEnemyStats has no typed C interface yet */
-static inline call_battle_loadBeastSpEnemyStats_result call_battle_loadBeastSpEnemyStats(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_loadBeastSpEnemyStats);
-    return (call_battle_loadBeastSpEnemyStats_result){G(Rec_init_beast_sp_enemy_r4, R4), R5, R6, R7};
-}
+    u16 X, Y;
+} MapPlace;
 
-/* register form: generated wrapper: battleObject_updateAnimation_80A6F2C has no typed C interface yet */
-static inline void call_battleObject_updateAnimation_80A6F2C(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battleObject_updateAnimation_80A6F2C);
-}
+/* Set up the beast that stands on the map, at the place that the map's table gives. A map without one leaves it without
+ * a place. */
+void init_beast_sp_enemy(OverworldMapObject *obj) {
+    ObjectHeader *header = (ObjectHeader *)obj;
 
-/* Initialize a Beast-type overworld enemy sprite: load graphics/animation,
- * apply layer effect, set priority and palette, then copy position data from
- * the beast parameter block (if available), optionally load battle stats for
- * event flag 0x5E5, and spawn the object via the animation update. */
-void init_beast_sp_enemy(Rec_init_beast_sp_enemy_r4 *r4, OverworldMapObject *r5, u32 r6, u32 r7, u32 r10) {
-    /* Mark sprite state as "loading" (3). */
-    r5->Flags = 3;
+    obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
+    load_object_sprite_sprite_load(BEAST_SP_SPRITE_FLAGS, BEAST_SP_MAP_SPRITE_CATEGORY, BEAST_SP_MAP_SPRITE_INDEX,
+                                   header);
+    set_sprite_animation_sprite_setAnimation(header, 0);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sprite_priority_sprite_setPriority_8002E14(apply_layer_effect_to_ow_object((LayerPoint *)&obj->X), header);
+    set_sprite_palette(BEAST_SP_PALETTE, header);
 
-    /* Load sprite graphics: VRAM slot 0x80, palette 0x1C, slot 0x2F. */
-    call_sprite_load_result_battleObject_initBeastSpEnemy_80A6EBC sl =
-        call_sprite_load_battleObject_initBeastSpEnemy_80A6EBC(0x80, 0x1C, 0x2F, (u32)(uintptr_t)r5);
-    r4 = sl.r4;
-    r5 = G(OverworldMapObject, sl.r5);
-
-    /* Set initial animation frame to 0. */
-    call_sprite_setAnimation_battleObject_initBeastSpEnemy_80A6EBC(0, ((ObjectHeader *)r5));
-
-    /* Load the full animation sequence data. */
-    call_sprite_loadAnimationData_result_battleObject_initBeastSpEnemy_80A6EBC lan =
-        call_sprite_loadAnimationData_battleObject_initBeastSpEnemy_80A6EBC((u32)(uintptr_t)r5);
-    r4 = lan.r4;
-    r5 = G(OverworldMapObject, lan.r5);
-
-    /* Disable shadow rendering for this sprite. */
-    call_sprite_noShadow_battleObject_initBeastSpEnemy_80A6EBC(((ObjectHeader *)r5));
-
-    /* Apply the overworld layer-effect to the object field at sprite + 0xC. */
-    call_applyLayerEffectToOWObject_8035694_result lye =
-        call_applyLayerEffectToOWObject_8035694((u32)(uintptr_t)r5 + 0xC);
-    r4 = lye.r4;
-    r5 = G(OverworldMapObject, lye.r5);
-    r6 = lye.r6;
-    r7 = lye.r7;
-
-    /* Set OAM draw priority. */
-    call_sprite_setPriority_8002E14_battleObject_initBeastSpEnemy_80A6EBC(lye.r0, (ObjectHeader *)r5);
-
-    /* Assign palette index 1. */
-    call_sprite_setPalette_battleObject_initBeastSpEnemy_80A6EBC(1, (ObjectHeader *)r5);
-
-    /* Retrieve the beast parameter block (position table pointer). */
-    Rec_init_beast_sp_enemy_r4 *params = call_sub_80A70C0(G(BattleObject, r5));
-    if (params == 0) {
-        return; /* No data available – exit early. */
+    const MapPlace *place = (const MapPlace *)(uintptr_t)lookup_map_table_value((BattleObject *)obj);
+    if (place == NULL) {
+        return;
     }
+    obj->X = place->X << 16;
+    obj->Y = place->Y << 16;
+    obj->Z = 0;
+    obj->ExtraWord2c = 0;
+    obj->ExtraWord34 = 0;
+    obj->Param3 = 0;
+    obj->ExtraWord38 = BEAST_SP_ANIMATION;
 
-    /* Store X and Y positions (16-bit, shifted into upper halfword). */
-    r4 = params;
-    r5->X = (u32)r4->unk_00 << 16;
-    r5->Y = (u32)r4->unk_02 << 16;
-
-    /* Zero-initialize remaining movement/animation fields. */
-    r5->Z = 0;
-    r5->ExtraWord2c = 0;
-    r5->ExtraWord34 = 0;
-    r5->Param3 = 0;
-
-    /* Behavior code 0x11 = Beast-type enemy. */
-    r5->ExtraWord38 = 0x11;
-
-    /* Load battle-specific stats only when event flag 0x5E5 is set
-     * (TestEventFlagFromImmediate returns Z clear ⇒ flag set). */
-    if (!call_TestEventFlagFromImmediate_battleObject_initBeastSpEnemy_80A6EBC(5, 0xE5)) {
-        call_battle_loadBeastSpEnemyStats_result st = call_battle_loadBeastSpEnemyStats((u32)(uintptr_t)r5);
-        r4 = st.r4;
-        r5 = G(OverworldMapObject, st.r5);
-        r6 = st.r6;
-        r7 = st.r7;
+    EventFlagByte flag = story_flag_test_from_immediate(EVENT_5E5_HIGH, EVENT_5E5_LOW);
+    if (flag.value & flag.mask) {
+        load_beast_sp_enemy_stats(obj);
     }
-
-    /* Mark animation state = 4 and spawn the object. */
-    r5->CurState = 4;
-    call_battleObject_updateAnimation_80A6F2C((u32)(uintptr_t)r4, (u32)(uintptr_t)r5, r6, r7);
+    obj->CurState = BEAST_SP_MAP_STATE_UPDATE;
+    battleObject_stepAnimation(obj, (Rec_battleObject_updateAnimationBody_record *)&unk_2011A90);
 }
 
-/* battleObject_initBeastSpEnemy_80A6EBC(r4, r5, r6, r7, r10, lr) */
+/* battleObject_initBeastSpEnemy_80A6EBC(r5 = object); its dispatcher always has r6 = unk_2011A90 */
 Next battleObject_initBeastSpEnemy_80A6EBC(void) {
-    u32 saved_r4 = R4, saved_r5 = R5; /* pop {r4-r7,pc} restores these */
-    init_beast_sp_enemy(G(Rec_init_beast_sp_enemy_r4, R4), G(OverworldMapObject, R5), R6, R7, R10);
-    R4 = saved_r4;
-    R5 = saved_r5;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    init_beast_sp_enemy(G(OverworldMapObject, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -12326,177 +12024,47 @@ Next owMapObject_weatherTornado_init_80A8E9C(void) {
 }
 
 /* ── owMapObject_weatherTornado_active_80A8F08 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
-/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
-static inline bool call_TestEventFlagFromImmediate_owMapObject_weatherTornado_active_80A8F08(u32 high, u32 low) {
-    EventFlagByte result = story_flag_test_from_immediate(high, low);
-    return (result.value & result.mask) == 0;
-}
-
 SpriteUpdateResult weather_tornado_caught(OverworldMapObject *tornado, u8 *data);
-typedef struct {
-    u32 tornado;
-    u32 data;
-} call_owMapObject_weatherTornado_caught_80A8FA0_result;
-/* generated wrapper: owMapObject_weatherTornado_caught_80A8FA0 calls its typed function weather_tornado_caught directly (C values, no guest registers) */
-static inline call_owMapObject_weatherTornado_caught_80A8FA0_result call_owMapObject_weatherTornado_caught_80A8FA0(
-    OverworldMapObject *tornado, u8 *data) {
-    weather_tornado_caught(tornado, data);
-    return (call_owMapObject_weatherTornado_caught_80A8FA0_result){(u32)(uintptr_t)tornado, (u32)(uintptr_t)data};
-}
-
-typedef struct {
-    u32 r2;
-    bool z, n;
-} call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result;
 u32 cutscene_isAtOriginalScriptPos(void);
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F40 runs its typed function cutscene_isAtOriginalScriptPos directly (the adapter's statements, no GUEST_CALL) */
-static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result
-call_cutscene_checkOriginalCutsceneScriptPos_8036F40(void) {
-    R2 = cutscene_isAtOriginalScriptPos();
-    SET_FLAGS_NZ(R2);
-    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result){R2, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
 u32 cutscene_checkOriginalCutsceneScriptPos(void);
-/* generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 calls its typed function cutscene_checkOriginalCutsceneScriptPos directly (C values, no guest registers) */
-static inline bool call_cutscene_checkOriginalCutsceneScriptPos_8036F58(void) {
-    u32 result = cutscene_checkOriginalCutsceneScriptPos();
-    return result == 0;
-}
-
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_owMapObject_weatherTornado_active_80A8F08(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
-
-typedef struct {
-    OverworldMapObject *r5;
-    u32 r6, r8, r9, r10, r11, r12;
-} call_owMapObject_weatherTornado_moveOrPause_80A8F48_result;
-void tornado_move_or_pause(OverworldMapObject *r5, u8 *r6);
-/* register form: generated wrapper: owMapObject_weatherTornado_moveOrPause_80A8F48 runs its typed function tornado_move_or_pause directly (the adapter's statements, no GUEST_CALL) */
-static inline call_owMapObject_weatherTornado_moveOrPause_80A8F48_result
-call_owMapObject_weatherTornado_moveOrPause_80A8F48(OverworldMapObject *r5, u8 *r6) {
-    R5 = (u32)(uintptr_t)r5;
-    R6 = (u32)(uintptr_t)r6;
-    tornado_move_or_pause(G(OverworldMapObject, R5), G(u8, R6));
-    return (call_owMapObject_weatherTornado_moveOrPause_80A8F48_result){
-        G(OverworldMapObject, R5), R6, R8, R9, R10, R11, R12};
-}
-
+void tornado_move_or_pause(OverworldMapObject *tornado, u8 *weather_table);
 void tornado_check_hit_player(OverworldMapObject *object);
-/* generated wrapper: owMapObject_weatherTornado_checkHitPlayer_80A91A4 calls its typed function tornado_check_hit_player directly (C values, no guest registers) */
-static inline void call_owMapObject_weatherTornado_checkHitPlayer_80A91A4(OverworldMapObject *object) {
-    tornado_check_hit_player(object);
-}
-
-typedef struct {
-    OverworldMapObject *r5;
-    u32 r6, r8, r9, r10, r11, r12;
-} call_owMapObject_weatherTornado_setPriority_80A91F4_result;
 void tornado_set_priority(ObjectHeader *obj);
-/* register form: generated wrapper: owMapObject_weatherTornado_setPriority_80A91F4 runs its typed function tornado_set_priority directly (the adapter's statements, no GUEST_CALL) */
-static inline call_owMapObject_weatherTornado_setPriority_80A91F4_result
-call_owMapObject_weatherTornado_setPriority_80A91F4(OverworldMapObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    tornado_set_priority(G(ObjectHeader, R5));
-    return (call_owMapObject_weatherTornado_setPriority_80A91F4_result){
-        G(OverworldMapObject, R5), R6, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r3, r4, r5;
-} call_sprite_update_result_owMapObject_weatherTornado_active_80A8F08;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_owMapObject_weatherTornado_active_80A8F08
-call_sprite_update_owMapObject_weatherTornado_active_80A8F08(OverworldMapObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_owMapObject_weatherTornado_active_80A8F08){R3, R4, R5};
-}
-
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 u32 tornado_save_state(Rec_tornado_save_state_map_obj *map_obj, TornadoSaveBuffer *save_buf);
-/* generated wrapper: owMapObject_weatherTornado_saveState_80A9218 calls its typed function tornado_save_state directly (C values, no guest registers) */
-static inline void call_owMapObject_weatherTornado_saveState_80A9218(Rec_tornado_save_state_map_obj *map_obj,
-                                                                     TornadoSaveBuffer *save_buf) {
-    tornado_save_state(map_obj, save_buf);
-}
 
-/* Event flag constants for TestEventFlagFromImmediate (group 0xB, index 0xEF). */
-#define EVENT_BEF       0xBu
-#define EVENT_BEF_INDEX 0xEFu
+enum {
+    EVENT_BEF_HIGH = 0x0B, /* the player was caught by a tornado */
+    EVENT_BEF_LOW = 0xEF,
+    TORNADO_STATE_CAUGHT_owMapObject_weatherTornado_active_80A8F08 = 8,
+    TORNADO_CHATBOX_OPEN = 0x80
+};
 
-/* Chatbox/dialog mask flag that suppresses tornado movement while talking. */
-#define CHATBOX_FLAG 0x80u
+/* One frame of a tornado: it moves while no cutscene runs and no chatbox is open. */
+void tornado_active_logic(OverworldMapObject *tornado, u8 *data) {
+    EventFlagByte caught = story_flag_test_from_immediate(EVENT_BEF_HIGH, EVENT_BEF_LOW);
 
-/* Tornado state byte written when the "tornado caught" event has fired. */
-#define TORNADO_CAUGHT_STATE 8u
-
-/* Advance the weather-tornado overworld object by one frame.
- * Dispatches between "caught" animation, cutscene/chatbox suppression,
- * and normal move-or-pause behavior, then refreshes sprite and state.
- *
- * obj  = pointer to the tornado's overworld map object (r5)
- * data = companion object / data pointer (r6)
- *
- * All guest output registers (r2, r3, r11, …) are left in place by the
- * last wrapper call in the sequence; this helper computes the values needed
- * for internal routing only. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void tornado_active_logic(OverworldMapObject *obj, u8 *data) {
-    u32 kept_r5 = R5, kept_r6 = R6;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)obj;
-    R6 = (u32)(uintptr_t)data;
-    OverworldMapObject *cur_r5 = obj;
-    u8 *cur_r6 = data;
-
-    /* If the "tornado caught before" event has fired, switch to caught state. */
-    bool flag = call_TestEventFlagFromImmediate_owMapObject_weatherTornado_active_80A8F08(EVENT_BEF, EVENT_BEF_INDEX);
-    if (!flag) {
-        obj->CurState = TORNADO_CAUGHT_STATE;
-        call_owMapObject_weatherTornado_caught_80A8FA0_result caught =
-            call_owMapObject_weatherTornado_caught_80A8FA0(cur_r5, cur_r6);
-        cur_r5 = G(OverworldMapObject, caught.tornado);
-        cur_r6 = G(u8, caught.data);
-    } else {
-        /* Not yet caught: suppress movement during a cutscene or chatbox. */
-        call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result c1 =
-            call_cutscene_checkOriginalCutsceneScriptPos_8036F40();
-        if (c1.z) {
-            bool c2 = call_cutscene_checkOriginalCutsceneScriptPos_8036F58();
-            if (c2) {
-                bool chat = call_chatbox_mask_eFlags2009F38_owMapObject_weatherTornado_active_80A8F08(CHATBOX_FLAG);
-                if (chat) {
-                    /* Free to animate: move or pause the tornado normally. */
-                    call_owMapObject_weatherTornado_moveOrPause_80A8F48_result mp =
-                        call_owMapObject_weatherTornado_moveOrPause_80A8F48(cur_r5, cur_r6);
-                    cur_r5 = mp.r5;
-                    cur_r6 = G(u8, mp.r6);
-                    call_owMapObject_weatherTornado_checkHitPlayer_80A91A4(cur_r5);
-                }
-            }
-        }
+    if (caught.value & caught.mask) {
+        tornado->CurState = TORNADO_STATE_CAUGHT_owMapObject_weatherTornado_active_80A8F08;
+        weather_tornado_caught(tornado, data);
+    } else if (cutscene_isAtOriginalScriptPos() == 0 && cutscene_checkOriginalCutsceneScriptPos() == 0 &&
+               chatbox_mask_eFlags(TORNADO_CHATBOX_OPEN) == 0) {
+        tornado_move_or_pause(tornado, data);
+        tornado_check_hit_player(tornado);
     }
 
-    /* Common frame-end: set draw priority, refresh sprite, persist state. */
-    call_owMapObject_weatherTornado_setPriority_80A91F4_result sp =
-        call_owMapObject_weatherTornado_setPriority_80A91F4(cur_r5);
-    call_sprite_update_result_owMapObject_weatherTornado_active_80A8F08 su =
-        call_sprite_update_owMapObject_weatherTornado_active_80A8F08(sp.r5);
-    call_owMapObject_weatherTornado_saveState_80A9218(G(Rec_tornado_save_state_map_obj, su.r5),
-                                                      G(TornadoSaveBuffer, sp.r6));
-    R5 = kept_r5;
-    R6 = kept_r6;
+    tornado_set_priority((ObjectHeader *)tornado);
+    sprite_update_frame((ObjectHeader *)tornado);
+    tornado_save_state((Rec_tornado_save_state_map_obj *)tornado, (TornadoSaveBuffer *)data);
 }
 
-/* owMapObject_weatherTornado_active_80A8F08(r5 = obj, r6 = data, r10 = ambient) -> r3, r11 */
+/* owMapObject_weatherTornado_active_80A8F08(r5 = tornado, r6 = weather data) */
 Next owMapObject_weatherTornado_active_80A8F08(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     tornado_active_logic(G(OverworldMapObject, R5), G(u8, R6));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -14856,7 +14424,7 @@ Next owMapObject_storyExplosionFree_80A98CC(void) {
 
 /* ── object_storyExplosionUpdate ── */
 void init_story_explosion(OverworldMapObject *explosion);
-TimerTick_sub_80A9908 emitter_tick(OverworldMapObject *obj);
+void emitter_tick(OverworldMapObject *emitter);
 UnscalableResult forward_free_overworld_map_object(OverworldMapObject *map_object);
 
 /* The state is a byte offset into the handler table off_80A98E8. */
@@ -14898,7 +14466,7 @@ Next object_storyExplosionUpdate(void) {
 }
 
 /* ── object_storyExplosionInit ── */
-TimerTick_sub_80A9908 emitter_tick(OverworldMapObject *obj);
+void emitter_tick(OverworldMapObject *emitter);
 
 /* Marks the story explosion as active, copies two byte-sized spawn parameters
  * into its working slots, then runs the first tick of the explosion emitter. */
@@ -14919,98 +14487,65 @@ Next object_storyExplosionInit(void) {
 }
 
 /* ── owMapObject_explosionEmitterTableSpawn_80A9908 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+PositiveRngResult step_positive_rng(void);
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+
+enum {
+    EXPLOSION_OBJECT_TYPE = 0x20,
+    EXPLOSION_PARAMS = 0x02140001,
+    EMITTER_PLACES = 8,
+    JITTER_RANGE_owMapObject_explosionEmitterTableSpawn_80A9908 = 16, /* the jitter runs from -7 to 8 */
+    JITTER_CENTRE = 7,
+    JITTER_Y_SHIFT_owMapObject_explosionEmitterTableSpawn_80A9908 = 8,
+    JITTER_Z_SHIFT = 16,
+    EMITTER_PIXEL_UNITS = 1 << 16, /* positions are 16.16 */
+    PLACE_TABLE_ENTRY_BYTES = 4
+};
+
+/* A place near the emitter, in pixels */
 typedef struct {
-    u32 r0, r2, r3, r7;
-} call_GetPositiveSignedRNG_result_sub_80A9908;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_sub_80A9908 call_GetPositiveSignedRNG_sub_80A9908(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_sub_80A9908){R0, R2, R3, R7};
+    s16 X, Y, Z;
+} EmitterPlace;
+
+/* One step of a count-down that starts again from its reload value. Returns true when it has run out. */
+static bool tick_reloading_timer(u32 *timer, u8 reload) {
+    s32 left = *timer - 1;
+
+    *timer = left > 0 ? left : reload;
+    return left <= 0;
 }
 
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline void call_SpawnOverworldMapObject_sub_80A9908(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
+static s32 emitter_jitter(u32 roll) {
+    return roll % JITTER_RANGE_owMapObject_explosionEmitterTableSpawn_80A9908 - JITTER_CENTRE;
 }
 
-/* owMapObject_explosionEmitterTableSpawn_80A9908: 080A9908-080A9A04 THUMB, bn6f asm29.s:9905
- * Emitter tick: two countdown timers on the emitter object (r5). Each time the first
- * timer runs out it reloads, spawns one object at a jittered point near the emitter,
- * and ticks the second timer. */
+/* Let an explosion go off at one of the emitter's places, moved a little at random. */
+static void spawn_explosion_near(const OverworldMapObject *emitter) {
+    const EmitterPlace *places = (const EmitterPlace *)off_80A999C[emitter->Param1 / PLACE_TABLE_ENTRY_BYTES];
+    const EmitterPlace *place = &places[step_positive_rng().value % EMITTER_PLACES];
+    u32 roll = step_positive_rng().value;
+    u32 x = emitter->X + (place->X + emitter_jitter(roll)) * EMITTER_PIXEL_UNITS;
+    u32 y = emitter->Y +
+            (place->Y + emitter_jitter(roll >> JITTER_Y_SHIFT_owMapObject_explosionEmitterTableSpawn_80A9908)) *
+                EMITTER_PIXEL_UNITS;
+    u32 z = emitter->Z + (place->Z + emitter_jitter(roll >> JITTER_Z_SHIFT)) * EMITTER_PIXEL_UNITS;
 
-#define oEmitter_SpawnTimerReload  0x05 /* byte: reload value for the spawn timer */
-#define oEmitter_RepeatTimerReload 0x06 /* byte: reload value for the repeat timer */
-#define oEmitter_SpawnTimer        0x24 /* word: ticks every call, spawns when it runs out */
-#define oEmitter_RepeatTimer       0x28 /* word: ticks only on spawn calls */
+    spawn_overworld_map_object(EXPLOSION_OBJECT_TYPE, x, y, z, EXPLOSION_PARAMS, 0);
+}
 
-#define SPAWN_ARG_CLASS 0x20u
-#define SPAWN_ARG_PARAM 0x02140001u /* r4 passed to SpawnOverworldMapObject */
-
-/* Tick the timer at obj+timer_field down by one. When it runs out, it reloads from the
- * byte at obj+reload_field. The new value is stored back either way. */
-static TimerTick_sub_80A9908 tick_timer_sub_80A9908(OverworldMapObject *obj, u32 timer_field, u32 reload_field) {
-    TimerTick_sub_80A9908 t;
-    s32 old = (s32)LD32((u32)(uintptr_t)obj + timer_field);
-    t.expired = (old <= 1);
-    if (t.expired) {
-        t.value = LD8((u32)(uintptr_t)obj + reload_field);
-    } else {
-        t.value = (u32)old - 1;
+/* One frame of an emitter of explosions: the second timer counts the explosions, not the frames. */
+void emitter_tick(OverworldMapObject *emitter) {
+    if (tick_reloading_timer(&emitter->Timer, emitter->Param2)) {
+        spawn_explosion_near(emitter);
+        tick_reloading_timer(&emitter->ExtraWord28, emitter->Param3);
     }
-    ST32((u32)(uintptr_t)obj + timer_field, t.value);
-    return t;
 }
 
-/* Random offset in -7..8 taken from the 4-bit field of an RNG roll at the given bit shift. */
-static s32 roll_nibble_jitter(u32 roll, u32 shift) {
-    return (s32)((roll >> shift) & 0xF) - 7;
-}
-
-/* Spawn one object near the emitter. The first roll picks one of 8 entries (6 bytes each)
- * from a spawn table. The second roll jitters each axis of that entry, and the emitter's
- * base position is added. */
-static void spawn_near_emitter(OverworldMapObject *obj) {
-    u32 table_roll = call_GetPositiveSignedRNG_sub_80A9908().r0;
-    s32 slot = (s32)table_roll % 8; /* BIOS Div remainder: same sign rules as C % */
-    Rec_spawn_near_emitter_entry *table = G(Rec_spawn_near_emitter_entry, LD32(A_off_80A999C + (u32)obj->Param1));
-    Rec_spawn_near_emitter_entry *entry = &table[slot];
-
-    u32 jitter_roll = call_GetPositiveSignedRNG_sub_80A9908().r0;
-    s32 dx = (u32)entry->unk_00 + roll_nibble_jitter(jitter_roll, 0);
-    s32 dy = (u32)entry->unk_02 + roll_nibble_jitter(jitter_roll, 8);
-    s32 dz = (u32)entry->unk_04 + roll_nibble_jitter(jitter_roll, 16);
-
-    u32 x = ((u32)dx << 16) + (u32)(u32)obj->X;
-    u32 y = ((u32)dy << 16) + (u32)(u32)obj->Y;
-    u32 z = ((u32)dz << 16) + (u32)(u32)obj->Z;
-
-    call_SpawnOverworldMapObject_sub_80A9908(SPAWN_ARG_CLASS, x, y, z, SPAWN_ARG_PARAM);
-}
-
-/* One emitter tick. Returns the timer that was ticked last. */
-TimerTick_sub_80A9908 emitter_tick(OverworldMapObject *obj) {
-    TimerTick_sub_80A9908 spawn_timer = tick_timer_sub_80A9908(obj, oEmitter_SpawnTimer, oEmitter_SpawnTimerReload);
-    if (!spawn_timer.expired) {
-        return spawn_timer;
-    }
-
-    spawn_near_emitter(obj);
-    return tick_timer_sub_80A9908(obj, oEmitter_RepeatTimer, oEmitter_RepeatTimerReload);
-}
-
-/* owMapObject_explosionEmitterTableSpawn_80A9908(r5 = emitter) -> r0 = new value of the last ticked timer, flags from it.
- * The generated wrappers clobber r4..r8, so the entry values are saved first and written
- * back afterwards, as the original's push/pop does. */
+/* owMapObject_explosionEmitterTableSpawn_80A9908(r5 = emitter) */
 Next owMapObject_explosionEmitterTableSpawn_80A9908(void) {
-    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7, entry_r8 = R8;
-    TimerTick_sub_80A9908 last = emitter_tick(G(OverworldMapObject, R5));
-    (R4 = entry_r4, R5 = entry_r5, R6 = entry_r6, R7 = entry_r7, R8 = entry_r8);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8;
+    emitter_tick(G(OverworldMapObject, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, R8 = saved_r8;
     RETURN_TO_CALLER();
 }
 
@@ -18904,192 +18439,88 @@ Next util_nandByteArray40_80AAB88(void) {
 }
 
 /* ── chip_rollMarkedChipWithCode_80AABA4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+TablePick pick_table_2bit(u32 table_row);
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+PositiveRngResult step_positive_rng(void);
+
+enum {
+    MARKED_CHIPS = 320, /* the chips that can be marked */
+    CHIPS_PER_MARK_BYTE = 8,
+    FIRST_MARK_BIT = 0x80,
+    CHIP_RARITIES = 5,
+    CHIPS_OF_A_RARITY = 0x80,
+    CHIP_FLAG_TRADABLE = 8,
+    CHIP_CODE_COUNT = 4,
+    CHIP_CODE_ASTERISK = 0x1A,
+    CHIP_CODE_NONE = 0xFF,
+    CHIP_CODE_BITS_SHIFT = 9,
+    NO_MARKED_CHIP = 0x201
+};
+
+/* A chip's record; layout as this function uses it. */
 typedef struct {
-    u32 r0, r3;
-} call_rand_pickTable2bit_result_sub_80AABA4;
-/* register form: generated wrapper: rand_pickTable2bit has no typed C interface yet */
-static inline call_rand_pickTable2bit_result_sub_80AABA4 call_rand_pickTable2bit_sub_80AABA4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rand_pickTable2bit);
-    return (call_rand_pickTable2bit_result_sub_80AABA4){R0, R3};
+    u8 Codes[CHIP_CODE_COUNT];
+    u8 pad_04;
+    u8 Rarity;
+    u8 pad_06[3];
+    u8 Flags;
+} ChipCodesRecord;
+
+static const ChipCodesRecord *chip_codes_record(u32 chip) {
+    return (const ChipCodesRecord *)(uintptr_t)chip_data_ptr_getChip8021DA8(chip).addr;
 }
 
-typedef struct {
-    u32 r0;
-} call_getChip8021DA8_result_sub_80AABA4;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result_sub_80AABA4 call_getChip8021DA8_sub_80AABA4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result_sub_80AABA4){R0};
+/* One of the chip's lettered codes, or the asterisk if it has none. */
+static u32 pick_chip_code(u32 chip) {
+    const ChipCodesRecord *record = chip_codes_record(chip);
+    u32 codes = 0;
+
+    while (codes < CHIP_CODE_COUNT && record->Codes[codes] != CHIP_CODE_ASTERISK &&
+           record->Codes[codes] != CHIP_CODE_NONE) {
+        codes++;
+    }
+    return codes == 0 ? CHIP_CODE_ASTERISK : record->Codes[step_positive_rng().value % codes];
 }
 
-typedef struct {
-    u32 r0, r2, r3, r7;
-} call_GetPositiveSignedRNG_result_sub_80AABA4;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_sub_80AABA4 call_GetPositiveSignedRNG_sub_80AABA4(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_sub_80AABA4){R0, R2, R3, R7};
-}
+/* Pick one of the chips that are marked in the bits at 0x2036750, with a code. The table row sets the chances of the
+ * rarities; if there is no chip of the one that was drawn, the next lower one counts, and below all of them the next higher
+ * one (ORIGINAL_BUGS 91). Returns the chip and its code, or NO_MARKED_CHIP. */
+u32 pick_random_chip(u32 table_row) {
+    const u8 *marks = (const u8 *)(uintptr_t)A_unk_2036750;
+    u16(*chips)[CHIPS_OF_A_RARITY] = (u16(*)[CHIPS_OF_A_RARITY])(uintptr_t)A_dword_2033000;
+    u8 counts[CHIP_RARITIES] = {0};
+    u32 found = 0;
+    u32 drawn = pick_table_2bit(table_row).value;
 
-#define CHIP_COUNT         0x140
-#define CLASS_LIST_SIZE    0x100 /* bytes of chip-id list per class */
-#define CHIP_CODE_SLOTS    4
-#define CODE_ASTERISK      0x1A
-#define CODE_UNUSED        0xFF
-#define CHIP_FLAG_ELIGIBLE 8
-#define NO_CHIP_RESULT     0x201
-
-/* stack frame: 0x10 bytes of locals below the saved r4-r7 and lr */
-#define FRAME_SIZE                 0x24
-#define FRAME_CLASS                0x00 /* rolled class */
-#define FRAME_COUNTS               0x04 /* 8 bytes: eligible chips per class */
-#define FRAME_CHIP                 0x0C /* chosen chip id */
-#define FRAME_SAVED_R4_sub_80AABA4 0x10
-#define FRAME_SAVED_R5_sub_80AABA4 0x14
-#define FRAME_SAVED_R6_sub_80AABA4 0x18
-#define FRAME_SAVED_R7_sub_80AABA4 0x1C
-#define FRAME_SAVED_LR_sub_80AABA4 0x20
-
-/* Pick a random eligible chip the player has marked, with one of its codes.
- * The class is rolled from a table; empty classes fall back to lower ones. */
-/* register form: the per-class counters live on the guest stack, and a rolled
- * class outside 0..7 reads past them into the saved registers and the caller's
- * stack, so the frame has to be at the original's guest addresses. */
-RandomChipResult pick_random_chip(u32 table) {
-    RandomChipResult result;
-    u32 frame, counts, i, last_r2, last_r3, chip_class;
-
-    SP -= FRAME_SIZE;
-    frame = SP;
-    counts = frame + FRAME_COUNTS;
-    ST32(frame + FRAME_SAVED_R4_sub_80AABA4, R4);
-    ST32(frame + FRAME_SAVED_R5_sub_80AABA4, R5);
-    ST32(frame + FRAME_SAVED_R6_sub_80AABA4, R6);
-    ST32(frame + FRAME_SAVED_R7_sub_80AABA4, R7);
-    ST32(frame + FRAME_SAVED_LR_sub_80AABA4, LR);
-
-    call_rand_pickTable2bit_result_sub_80AABA4 roll = call_rand_pickTable2bit_sub_80AABA4(table);
-    ST32(frame + FRAME_CLASS, roll.r0);
-    ST32(counts, 0);
-    ST32(counts + 4, 0);
-    last_r2 = 0;
-    last_r3 = roll.r3;
-
-    /* build one list of chip ids per class from the MSB-first bitfield */
-    for (i = 0; i < CHIP_COUNT; i++) {
-        u32 mask = 0x80 >> (i & 7);
-        u32 data, cls, count;
-
-        last_r2 = mask;
-        if (!(LD8(A_unk_2036750 + (i >> 3)) & mask)) {
+    for (u32 chip = 0; chip < MARKED_CHIPS; chip++) {
+        if (!(marks[chip / CHIPS_PER_MARK_BYTE] & FIRST_MARK_BIT >> chip % CHIPS_PER_MARK_BYTE)) {
             continue;
         }
-
-        data = call_getChip8021DA8_sub_80AABA4(i).r0;
-        last_r2 = CHIP_FLAG_ELIGIBLE;
-        if (!(LD8(data + 9) & CHIP_FLAG_ELIGIBLE)) {
-            continue;
+        const ChipCodesRecord *record = chip_codes_record(chip);
+        if (record->Flags & CHIP_FLAG_TRADABLE) {
+            chips[record->Rarity][counts[record->Rarity]++] = chip;
+            found++;
         }
-
-        cls = LD8(data + 5);
-        count = LD8(counts + cls);
-        ST16(A_dword_2033000 + cls * CLASS_LIST_SIZE + count * 2, i);
-        ST8(counts + cls, count + 1);
-        last_r2 = counts;
-        last_r3 = count + 1;
+    }
+    if (found == 0) {
+        return NO_MARKED_CHIP;
     }
 
-    if ((LD32(counts) | LD32(counts + 4)) == 0) {
-        result.chip_and_code = NO_CHIP_RESULT;
-        result.r1 = 0;
-        result.r2 = last_r2;
-        result.r3 = last_r3;
-        result.none_found = true;
-    } else {
-        u32 slot_count, chip, data, code, code_count;
-        bool found = true;
-
-        /* search downwards from the rolled class */
-        chip_class = LD32(frame + FRAME_CLASS);
-        while (LD8(counts + chip_class) == 0) {
-            if ((s32)chip_class < 1) {
-                found = false;
-                break;
-            }
-            chip_class--;
-        }
-
-        /* the original's second search; it hangs if this finds nothing */
-        if (!found) {
-            chip_class = LD32(frame + FRAME_CLASS);
-            for (;;) {
-                chip_class += 4;
-                if (LD8(frame + chip_class) != 0) {
-                    break;
-                }
-                chip_class++;
-                if ((s32)chip_class >= 5) {
-                    for (;;) {
-                    }
-                }
-            }
-        }
-        ST32(frame + FRAME_CLASS, chip_class);
-
-        call_GetPositiveSignedRNG_result_sub_80AABA4 rng = call_GetPositiveSignedRNG_sub_80AABA4();
-        chip_class = LD32(frame + FRAME_CLASS);
-        slot_count = LD8(counts + chip_class);
-        BiosDivision slot = bios_divide(rng.r0, slot_count);
-        chip = LD16(A_dword_2033000 + chip_class * CLASS_LIST_SIZE + slot.remainder * 2);
-        ST32(frame + FRAME_CHIP, chip);
-        data = call_getChip8021DA8_sub_80AABA4(chip).r0;
-
-        /* count the chip's lettered codes */
-        for (code_count = 0; code_count < CHIP_CODE_SLOTS; code_count++) {
-            u32 entry = LD8(data + code_count);
-            if (entry == CODE_ASTERISK || entry == CODE_UNUSED) {
-                break;
-            }
-        }
-
-        code = CODE_ASTERISK;
-        result.r2 = 0;
-        result.r3 = code_count;
-
-        /* choose one of them; a chip with none gets the asterisk code */
-        if (code_count != 0) {
-            call_GetPositiveSignedRNG_result_sub_80AABA4 code_rng = call_GetPositiveSignedRNG_sub_80AABA4();
-            BiosDivision pick = bios_divide(code_rng.r0, code_count);
-            code = LD8(data + pick.remainder);
-            result.r2 = code_rng.r2;
-            result.r3 = pick.magnitude;
-        }
-
-        chip = LD32(frame + FRAME_CHIP);
-        result.chip_and_code = (code << 9) | chip;
-        result.r1 = chip;
-        result.none_found = false;
+    u32 rarity = drawn;
+    while (rarity != 0 && counts[rarity] == 0) {
+        rarity--;
+    }
+    while (counts[rarity] == 0) {
+        rarity++;
     }
 
-    R4 = LD32(frame + FRAME_SAVED_R4_sub_80AABA4);
-    R5 = LD32(frame + FRAME_SAVED_R5_sub_80AABA4);
-    R6 = LD32(frame + FRAME_SAVED_R6_sub_80AABA4);
-    R7 = LD32(frame + FRAME_SAVED_R7_sub_80AABA4);
-    SP += FRAME_SIZE;
-    return result;
+    u32 chip = chips[rarity][step_positive_rng().value % counts[rarity]];
+    return pick_chip_code(chip) << CHIP_CODE_BITS_SHIFT | chip;
 }
 
-/* chip_rollMarkedChipWithCode_80AABA4(r0 = class roll table) -> r0 = chip | code << 9; C set if no chip was eligible */
+/* chip_rollMarkedChipWithCode_80AABA4(r0 = table row) -> r0 = chip and code */
 Next chip_rollMarkedChipWithCode_80AABA4(void) {
-    RandomChipResult result = pick_random_chip(R0);
-    R0 = result.chip_and_code;
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
-    SET_FLAGS_CMP(result.none_found, 1); /* C = none found, V clear */
+    R0 = pick_random_chip(R0);
     RETURN_TO_CALLER();
 }
 
@@ -19165,12 +18596,6 @@ enum {
     TALLY_SLOTS = 6       /* entries in the owned-chip tally */
 };
 
-typedef struct {
-    u32 value;   /* the drop returned to the caller */
-    u32 cmp_lhs; /* CMP operands that leave the original's C and V flags */
-    u32 cmp_rhs;
-} ChipDropResult;
-
 /* CMP a, b sets C = (a >= b) unsigned and V = signed overflow of a - b.
  * Pick operands that produce the requested carry and overflow. */
 static ChipDropResult chip_drop_result(u32 value, bool carry, bool overflow) {
@@ -19188,7 +18613,7 @@ static ChipDropResult chip_drop_result(u32 value, bool carry, bool overflow) {
 
 /* frame: stack scratch area. The first word holds the drop table row, and the
  * owned-chip tally filled by get_tallyOwnedChipsByAttr starts at the second word. */
-static ChipDropResult roll_chip_drop(u32 table_row, u32 *frame) {
+ChipDropResult roll_chip_drop(u32 table_row, u32 *frame) {
     u16 *tally = (u16 *)&frame[1];
     *frame = table_row;
 

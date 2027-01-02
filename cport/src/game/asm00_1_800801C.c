@@ -9,42 +9,94 @@
 #include "runtime.h"
 
 /* ── battle_runMainStep_800801C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void update_record_flag_state(BattleObject *obj, u32 *soundParam, u32 *entryAddress);
+void update_main_flow(Rec_update_main_flow_flow *flow, u32 *side_or_mask, u32 *state_address, u32 *alliance);
+KindEffectResult update_battle_end_wait(Rec_update_battle_end_wait_controller *controller, u32 *effect_side,
+                                        u32 *effect_detail);
+void step_end_countdown_to_result(Rec_step_end_countdown_to_result_obj *obj, u32 *flags_or_count, u32 effect_arg,
+                                  KindEffectResult *kind_effect);
+void run_victory_sequence(Rec_winner_countdown_obj *obj);
+StoryStepResult run_per_frame_story_step(NaviStats *stats, u32 *buttons_or_status);
+void dispatch_object_state(NaviStats *object, u32 *damageComparison);
+void battle_stepIntroPhase_body(Rec_battle_stepIntroPhase_body_obj *intro, Rec_tick_state_base *state_machine,
+                                u32 *beast_out_lockout, u32 *ai_data_address);
+void battle_controller_tick(BattleIntroController *controller, const u32 *first_descriptor_block,
+                            const u32 *second_descriptor_block, u32 *player_version, u32 *copy_status);
+void battle_advanceStateTimer(BattleObject *obj);
 void run_ai_script_if_flagged_with_shuffle_value(u32 *shuffle_value, u32 *unmet_cost);
-/* generated wrapper: battleObject_runAIScript_802DE5C calls its typed function run_ai_script_if_flagged directly (C values, no guest registers) */
-static inline void call_sub_802DE5C(u32 *shuffle_value, u32 *unmet_cost) {
-    run_ai_script_if_flagged_with_shuffle_value(shuffle_value, unmet_cost);
-}
 
-/* Battle-object state dispatcher: reads the current state byte from the object's
- * base pointer, jumps to the matching handler in a table of ten, runs the shared
- * post-processing routine battleObject_runAIScript_802DE5C, then loads the result byte. */
+/* What the battle's main step does now (byte offsets into off_8008038) */
+enum {
+    MAIN_STEP_INTRO = 0,
+    MAIN_STEP_STORY = 4,
+    MAIN_STEP_MAIN_FLOW = 8,
+    MAIN_STEP_VICTORY = 12,
+    MAIN_STEP_DEFEAT = 16,
+    MAIN_STEP_END_COUNTDOWN = 20,
+    MAIN_STEP_OBJECT_STATE = 24,
+    MAIN_STEP_RECORD_FLAG = 28,
+    MAIN_STEP_INTRO_PHASE = 32,
+    MAIN_STEP_STATE_TIMER = 36
+};
 
-/* register form: dispatches through the jump table at off_8008038 whose byte-
- * scaled index comes from the object's state byte; the handler expects R0 and R5
- * set up before entry, other caller registers pass through.
- * shuffle_value is set from the last run_ai_script_if_flagged call; it stays as it is when there is none.
- * unmet_cost receives the cost of a chip that the gauge does not reach; else it is left alone. */
+/* One frame of the battle's main step; its state is at 0x203CA70, and each step has its own view of it. Returns the
+ * outcome, 0 while the battle goes on.
+ * shuffle_value and unmet_cost: what the steps and the chips' scripts set last, for the caller's hand check. */
 u32 dispatch_battle_object_state_battle_runMainStep_800801C(u32 *shuffle_value, u32 *unmet_cost) {
-    u32 state_base = A_dword_203CA70;
-    u32 state_byte = LD8(state_base);
-    u32 handler_addr = LD32(A_off_8008038 + state_byte);
+    u8 *state = dword_203CA70;
+    KindEffectResult kind_effect = {.effect_arg3 = *shuffle_value};
+    u32 alliance;
 
-    R0 = state_byte;
-    R5 = state_base;
-    GUEST_CALL_ADDR(handler_addr);
+    switch (*state) {
+    case MAIN_STEP_INTRO:
+        battle_controller_tick((BattleIntroController *)state, (const u32 *)(uintptr_t)A_byte_203F558,
+                               (const u32 *)(uintptr_t)A_byte_203F658, unmet_cost, shuffle_value);
+        break;
+    case MAIN_STEP_STORY:
+        *shuffle_value = run_per_frame_story_step((NaviStats *)state, unmet_cost).effect.effect_arg3;
+        break;
+    case MAIN_STEP_MAIN_FLOW:
+        update_main_flow((Rec_update_main_flow_flow *)state, unmet_cost, shuffle_value, &alliance);
+        break;
+    case MAIN_STEP_VICTORY:
+        run_victory_sequence((Rec_winner_countdown_obj *)state);
+        break;
+    case MAIN_STEP_DEFEAT:
+        *shuffle_value =
+            update_battle_end_wait((Rec_update_battle_end_wait_controller *)state, unmet_cost, shuffle_value)
+                .effect_arg3;
+        break;
+    case MAIN_STEP_END_COUNTDOWN:
+        step_end_countdown_to_result((Rec_step_end_countdown_to_result_obj *)state, unmet_cost, *shuffle_value,
+                                     &kind_effect);
+        *shuffle_value = kind_effect.effect_arg3;
+        break;
+    case MAIN_STEP_OBJECT_STATE:
+        dispatch_object_state((NaviStats *)state, unmet_cost);
+        break;
+    case MAIN_STEP_RECORD_FLAG:
+        update_record_flag_state((BattleObject *)state, unmet_cost, shuffle_value);
+        break;
+    case MAIN_STEP_INTRO_PHASE:
+        battle_stepIntroPhase_body((Rec_battle_stepIntroPhase_body_obj *)state,
+                                   (Rec_tick_state_base *)(uintptr_t)A_dword_203C970, unmet_cost, shuffle_value);
+        break;
+    case MAIN_STEP_STATE_TIMER:
+        battle_advanceStateTimer((BattleObject *)state);
+        break;
+    default: /* past the handler table */
+        break;
+    }
 
-    call_sub_802DE5C(shuffle_value, unmet_cost);
-
-    /* Result byte at object offset +4 (byte_203CA74 – dword_203CA70). */
-    return LD8(state_base + (A_byte_203CA74 - 0x203CA70));
+    run_ai_script_if_flagged_with_shuffle_value(shuffle_value, unmet_cost);
+    return byte_203CA74;
 }
 
-/* battle_runMainStep_800801C: r2 r3 r4 r6 r7 r10 lr (pass-through) -> r0 r2..r12 */
+/* battle_runMainStep_800801C() -> r0 = outcome */
 Next battle_runMainStep_800801C(void) {
-    u32 caller_r5 = R5; /* preserved via push/pop in the original */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     R0 = dispatch_battle_object_state_battle_runMainStep_800801C(&R3, &R2);
-    R5 = caller_r5;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -94,18 +146,13 @@ typedef struct {
     u16 EndingArg; /* set only when the battle is already ending */
 } StoryStepState;
 
-typedef struct {
-    KindEffectResult effect; /* the dispatch's result; holds the second navi's buttons if none ran */
-    u32 alliance;
-} StoryStepResult;
-
 /* Run one frame of this story step: update both navis' AI input, dispatch the
  * battle effect on the first frame, then advance once the cross-net check returns 0.
  * The block's Charge byte is nonzero once the effect has been dispatched.
  * buttons_or_status receives the second navi's previous held buttons, and later the recorded
  * status graphics value if the step advances. The effect dispatch may replace it in between,
  * so it is stored as soon as it is known. */
-static StoryStepResult run_per_frame_story_step(NaviStats *stats, u32 *buttons_or_status) {
+StoryStepResult run_per_frame_story_step(NaviStats *stats, u32 *buttons_or_status) {
     StoryStepState *step = (StoryStepState *)stats;
 
     update_navi_ai_joypad(0);
@@ -248,7 +295,7 @@ static void penalize_side_entry(u32 side) {
  * flow is the flow state: word 0 is the current step, byte 5 the advance reason.
  * side_or_mask receives the last side, mask or penalty value the frame worked with,
  * state_address the last battle state or work address, alliance the navi side updated last. */
-static void update_main_flow(Rec_update_main_flow_flow *flow, u32 *side_or_mask, u32 *state_address, u32 *alliance) {
+void update_main_flow(Rec_update_main_flow_flow *flow, u32 *side_or_mask, u32 *state_address, u32 *alliance) {
     JoypadResult joypad = update_navi_ai_joypad(0);
     *side_or_mask = joypad.previousHeld;
     *state_address = joypad.buttonsOrState;
@@ -538,7 +585,7 @@ static void start_victory_sequence(Rec_winner_countdown_obj *obj) {
 /* Per-frame victory handler: start the sequence on the first frame, then
  * count down; when the timer runs out (and no CrossNet sync is pending)
  * end the battle. */
-static void run_victory_sequence(Rec_winner_countdown_obj *obj) {
+void run_victory_sequence(Rec_winner_countdown_obj *obj) {
     if (LD8((u32)(uintptr_t)obj + 3) == 0) {
         start_victory_sequence(obj);
     }
@@ -601,8 +648,8 @@ enum {
  * as its third and fourth arguments; the screen update handlers may change the
  * detail value, so it is read only after they have run. The result is that of
  * the kind effect; when none is started it holds the detail value unchanged. */
-static KindEffectResult update_battle_end_wait(Rec_update_battle_end_wait_controller *controller, u32 *effect_side,
-                                               u32 *effect_detail) {
+KindEffectResult update_battle_end_wait(Rec_update_battle_end_wait_controller *controller, u32 *effect_side,
+                                        u32 *effect_detail) {
     /* status, detail value, then the two compare operands */
     KindEffectResult effect = {0, *effect_detail, 0, 0};
 
@@ -711,8 +758,8 @@ CustChargeCompare compare_phase_to_cust_charge(void);
 
 /* flags_or_count and kind_effect hold values left behind for the caller: they change only where this
  * step or one of its callees produces a new one. */
-static void step_end_countdown_to_result(Rec_step_end_countdown_to_result_obj *obj, u32 *flags_or_count, u32 effect_arg,
-                                         KindEffectResult *kind_effect) {
+void step_end_countdown_to_result(Rec_step_end_countdown_to_result_obj *obj, u32 *flags_or_count, u32 effect_arg,
+                                  KindEffectResult *kind_effect) {
     /* First frame: clear the battle flag and start the countdown timer. */
     if (obj->unk_03 == 0) {
         run_update_handlers_dispatch_801DACC(END_COUNTDOWN_FLAG, false);
@@ -779,7 +826,7 @@ void show_damage_totals_prompt(Rec_show_damage_totals_prompt_obj *obj, u32 *dama
 
 /* Run the handler for the object's current state. The state is the byte that NaviStats
  * calls Speed: here it is the byte offset of the handler in the handler table. */
-static void dispatch_object_state(NaviStats *object, u32 *damageComparison) {
+void dispatch_object_state(NaviStats *object, u32 *damageComparison) {
     switch (object->Speed) {
     case STATE_WAIT_THEN_DISPATCH_EVENT:
         wait_60_frames_then_dispatch_event((Rec_wait_60_frames_then_dispatch_event_object *)object);
@@ -923,7 +970,7 @@ enum {
 /* Trigger the sound and screen update when the selected record has bit 3 set.
  * The sound parameter and record entry address are handed out before those calls,
  * because the screen update handlers may replace them. */
-static void update_record_flag_state(BattleObject *obj, u32 *soundParam, u32 *entryAddress) {
+void update_record_flag_state(BattleObject *obj, u32 *soundParam, u32 *entryAddress) {
     RecordFlagRead record = read_record_flag(obj->Param2);
     *soundParam = RECORD_FLAG_TRIGGER_SOUND_PARAM;
     *entryAddress = (uintptr_t)record.entry;
@@ -966,24 +1013,14 @@ u32 tick_navi_countdown_timer(BattleObject *battle_object, u32 untouched_value);
 
 enum { INTRO_SETUP_DONE = 4, INTRO_TIMER_STARTED = 4, INTRO_STATE_FINISHED = 4, DESCRIPTOR_BLOCK_BYTES = 0x10 };
 
-/* Battle intro controller, layout as this function uses it: a state word whose upper bytes are step markers. */
-typedef union {
-    u32 State;
-    struct {
-        u8 pad_00[2];
-        u8 TimerStep;
-        u8 SetupStep;
-    };
-} BattleIntroController;
-
 /* Per-frame driver of the battle intro controller.
  * The two descriptor blocks are installed once. The controller step must report idle
  * before the intro goes on. The timer is started on the first idle frame. Afterwards
  * the navi countdown timer of each player is ticked and the controller is marked finished.
  * player_version follows the value that the calls made here hand on to each other;
  * copy_status is a value that installing the descriptor blocks must not change. */
-static void battle_controller_tick(BattleIntroController *controller, const u32 *first_descriptor_block,
-                                   const u32 *second_descriptor_block, u32 *player_version, u32 *copy_status) {
+void battle_controller_tick(BattleIntroController *controller, const u32 *first_descriptor_block,
+                            const u32 *second_descriptor_block, u32 *player_version, u32 *copy_status) {
     /* One-time setup. */
     if (controller->SetupStep == 0) {
         u32 status_before_copy = *copy_status;
@@ -1061,8 +1098,8 @@ static void tick_player_ai_timer(u32 alliance, u32 *beast_out_lockout) {
 
 /* beast_out_lockout is set from the last tick_beast_out_lockout call; it stays as it is when there is none.
  * ai_data_address is set from the last tick_two_slots call; it stays as it is when there is none. */
-static void battle_stepIntroPhase_body(Rec_battle_stepIntroPhase_body_obj *intro, Rec_tick_state_base *state_machine,
-                                       u32 *beast_out_lockout, u32 *ai_data_address) {
+void battle_stepIntroPhase_body(Rec_battle_stepIntroPhase_body_obj *intro, Rec_tick_state_base *state_machine,
+                                u32 *beast_out_lockout, u32 *ai_data_address) {
     /* Unless the mode is 5, end the intro right away if the battle flag is set.
      * The flag is only checked when the mode is not 5. */
     if (call_GetBattleMode_battle_stepIntroPhase() != BATTLE_MODE_IGNORES_END_FLAG &&
@@ -1131,7 +1168,7 @@ static inline void call_timer_resetAndStart_801482C_battle_objAdvanceStateTimer_
 #define STATE_TIMER_STARTED 4
 
 /* Advances the object's state timer. */
-static void battle_advanceStateTimer(BattleObject *obj) {
+void battle_advanceStateTimer(BattleObject *obj) {
     /* Outside battle mode 5, a set battle flag sends the object straight to state 6. */
     if (call_GetBattleMode_battle_objAdvanceStateTimer_8008492() != BATTLE_MODE_CHECK) {
         if (!call_TestBattleFlag_0x40()) {
@@ -4782,7 +4819,7 @@ static inline u32 call_GetBattleEffects_battle_runBattleIntroSpawnStep_80091F0(v
 }
 
 void spawn_type4_with_active_flag(u32 x, u32 y, u32 z, u32 params);
-HeldChipRollResult spawn_enemy_objects(BattleState *battle_state, u32 spawn_params, u32 setup_value);
+HeldChipRollResult spawn_enemy_objects(BattleState *battle_state);
 
 PauseBattleResult pause_battle(void);
 /* generated wrapper: PauseBattle calls its typed function pause_battle directly (C values, no guest registers) */
@@ -4870,7 +4907,7 @@ void battle_intro_spawn_step(u32 spawn_y, u32 spawn_z, u32 spawn_params, BattleS
 
     spawn_type4_with_active_flag(event_count, spawn_y, spawn_z, spawn_params);
 
-    HeldChipRollResult roll = spawn_enemy_objects(battle, spawn_params, setup_value);
+    HeldChipRollResult roll = spawn_enemy_objects(battle);
     *sign_or_version_offset = roll.sign_or_version_offset;
     *seed_or_ai_offset = roll.seed_or_ai_offset;
 
@@ -5135,102 +5172,57 @@ Next battle_phaseDelayToState8(void) {
 }
 
 /* ── battle_endSequenceTickAndAdvance_8009338 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-} call_setBattleStateUnk11Flag_800A9CA_result;
-/* register form: generated wrapper: setBattleStateUnk11Flag_800A9CA has no typed C interface yet */
-static inline call_setBattleStateUnk11Flag_800A9CA_result call_setBattleStateUnk11Flag_800A9CA(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(setBattleStateUnk11Flag_800A9CA);
-    return (call_setBattleStateUnk11Flag_800A9CA_result){R3};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_initCustomScreen_8026840_result;
-/* register form: generated wrapper: battle_initCustomScreen_8026840 has no typed C interface yet */
-static inline call_battle_initCustomScreen_8026840_result call_battle_initCustomScreen_8026840(u32 r4, u32 r5, u32 r6,
-                                                                                               u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_initCustomScreen_8026840);
-    return (call_battle_initCustomScreen_8026840_result){R2, R3, R4, R6, R7, R8, R9, R10, R11, R12};
-}
-
-typedef struct {
-    u32 r0, r3, r5, r8, r9, r10, r11, r12;
-} call_sub_8026A28_result;
-/* register form: generated wrapper: battle_endSequenceDispatchStateTick_8026A28 has no typed C interface yet */
-static inline call_sub_8026A28_result call_sub_8026A28(u32 r2, u32 r4, u32 r6, u32 r7) {
-    R2 = r2;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_endSequenceDispatchStateTick_8026A28);
-    return (call_sub_8026A28_result){R0, R3, R5, R8, R9, R10, R11, R12};
-}
-
+BattleState *set_battle_state_flags(u32 flags);
+u32 init_custom_screen(BattleState *actor);
+u32 step_custom_screen(u32 caller_value, u32 *second, u32 *third);
 u32 battle_state_goto_phase14(void);
-/* generated wrapper: battle_stateGotoPhase14_800AABC calls its typed function battle_state_goto_phase14 directly (C values, no guest registers) */
-static inline void call_battle_stateGotoPhase14_800AABC(void) {
-    battle_state_goto_phase14();
-}
-
 PlayerSearch search_player_actor(u32 alliance, u32 version);
 
-/* Sub-phase step of the battle state machine.
- * First call: raise unk11, mark the sub-phase as initialised, and set up the custom screen.
- * Every call: run the sub-phase update. A result of 0 means keep waiting, 2 jumps to phase 14,
- * and anything else locks out beast-out for both sides and advances the battle state. */
+enum {
+    CUSTOM_SCREEN_BATTLE_FLAG = 4,
+    CUSTOM_SCREEN_SET_UP = 1,
+    /* what the custom screen's step answers */
+    CUSTOM_SCREEN_OPEN = 0,
+    CUSTOM_SCREEN_GOTO_PHASE_14 = 2,
+    PHASE_AFTER_CUSTOM_SCREEN = 12
+};
 
-/* Lock out beast-out for the first battle object of this alliance, if one exists.
- * actor_version receives the version of the last actor looked at; left alone when the side has none. */
-static void lock_beast_out(u32 alliance, u32 *actor_version) {
-    PlayerSearch search = search_player_actor(alliance, *actor_version);
-    BattleObject *player = search.found.actor;
-    *actor_version = search.version;
-    if (player != 0) {
-        AIData *aiData = G(AIData, G(BattleObject, player)->AIDataPtr);
-        aiData->BeastOutLockoutTimer = 1;
-    }
-}
+/* One frame of the phase that shows the custom screen: the first one sets it up. When it closes, both sides' players
+ * may not use Beast Out for a moment, and the battle goes on. */
+void battle_sub_phase_step(BattleState *state) {
+    u32 row, tile; /* what drawing the screen leaves: nobody needs it here */
 
-/* r2, r4, r6, r7 are the values the sub-phase update reads from the caller. actor_version: see lock_beast_out. */
-void battle_sub_phase_step(BattleState *state, u32 r2, u32 r4, u32 r6, u32 r7, u32 *actor_version) {
     if (state->SubPhaseInitFlag == 0) {
-        call_setBattleStateUnk11Flag_800A9CA(4);
-        state->SubPhaseInitFlag = 1;
-
-        /* The custom screen init leaves new values in these registers, which the update reads next. */
-        call_battle_initCustomScreen_8026840_result init =
-            call_battle_initCustomScreen_8026840(r4, (uintptr_t)state, r6, r7);
-        r2 = init.r2;
-        r4 = init.r4;
-        r6 = init.r6;
-        r7 = init.r7;
+        set_battle_state_flags(CUSTOM_SCREEN_BATTLE_FLAG);
+        state->SubPhaseInitFlag = CUSTOM_SCREEN_SET_UP;
+        init_custom_screen(state);
     }
 
-    u32 result = call_sub_8026A28(r2, r4, r6, r7).r0;
-    if (result == 0) {
+    switch (step_custom_screen((uintptr_t)state, &row, &tile)) {
+    case CUSTOM_SCREEN_OPEN:
         return;
-    }
-    if (result == 2) {
-        call_battle_stateGotoPhase14_800AABC();
+    case CUSTOM_SCREEN_GOTO_PHASE_14:
+        battle_state_goto_phase14();
         return;
+    default:
+        break;
     }
 
-    lock_beast_out(0, actor_version);
-    lock_beast_out(1, actor_version);
-    state->PhaseIndex = 0xC;
+    for (u32 alliance = 0; alliance <= 1; alliance++) {
+        BattleObject *player = search_player_actor(alliance, 0).found.actor;
+        if (player != NULL) {
+            player->AIDataPtr->BeastOutLockoutTimer = 1;
+        }
+    }
+    state->PhaseIndex = PHASE_AFTER_CUSTOM_SCREEN;
     state->StatePhaseAndInitFlag = 0;
 }
 
-/* battle_endSequenceTickAndAdvance_8009338: r5 = battle state; r2 r4 r6 r7 passed through to the sub-phase update. */
+/* battle_endSequenceTickAndAdvance_8009338(r5 = battle state) */
 Next battle_endSequenceTickAndAdvance_8009338(void) {
-    battle_sub_phase_step(G(BattleState, R5), R2, R4, R6, R7, &R2);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    battle_sub_phase_step(G(BattleState, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -5254,7 +5246,7 @@ static inline void call_setTwoStructs_800A840(u32 battle_result) {
     store_battle_result(battle_result);
 }
 
-BattleScoreResult battle_bustingLevelCategoryForEffect(u32 kept_value, u32 score_context);
+BattleScoreResult battle_bustingLevelCategoryForEffect(void);
 
 void set_ow_player_object_end(u8 value);
 /* generated wrapper: eStruct200A008_setUnk00 calls its typed function set_ow_player_object_end directly (C values, no guest registers) */
@@ -5331,9 +5323,9 @@ static u32 index_after_cust_charge_check(u32 effects) {
 }
 
 /* Record the busting level category for this outcome (won or lost). */
-static void record_busting_level(BattleState *state, u32 outcome, u32 score_input, u32 score_context) {
+static void record_busting_level(BattleState *state, u32 outcome) {
     call_setTwoStructs_800A840(outcome);
-    u32 category = battle_bustingLevelCategoryForEffect(score_input, score_context).score;
+    u32 category = battle_bustingLevelCategoryForEffect().score;
     state->BustingLevelCategory = category;
     call_eStruct200A008_setUnk00(category);
 }
@@ -5370,10 +5362,8 @@ static u32 next_index_lost(void) {
 /* Run one main battle step and, once it reports an outcome, decide the next
  * battle state. next_state receives the chosen state index when one is decided
  * here; otherwise it holds what the main step left there.
- * flag_address: also used by the main step; see next_index_won.
- * score_input, score_context: read after the main step, for the busting level. */
-static void step_run_and_decide_result(BattleState *state, const u32 *score_input, const u32 *score_context,
-                                       u32 *flag_address, u32 *next_state) {
+ * flag_address: also used by the main step; see next_index_won. */
+static void step_run_and_decide_result(BattleState *state, u32 *flag_address, u32 *next_state) {
     if (state->SubPhaseInitFlag == 0) {
         clear_dword_203CA70_record();
         state->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
@@ -5395,10 +5385,10 @@ static void step_run_and_decide_result(BattleState *state, const u32 *score_inpu
 
     u32 next_index;
     if (outcome == BATTLE_OUTCOME_WON) {
-        record_busting_level(state, BATTLE_OUTCOME_WON, *score_input, *score_context);
+        record_busting_level(state, BATTLE_OUTCOME_WON);
         next_index = next_index_won(flag_address);
     } else if (outcome == BATTLE_OUTCOME_LOST) {
-        record_busting_level(state, BATTLE_OUTCOME_LOST, *score_input, *score_context);
+        record_busting_level(state, BATTLE_OUTCOME_LOST);
         next_index = next_index_lost();
     } else {
         next_index = BATTLE_INDEX_DEFAULT_RESULT;
@@ -5410,10 +5400,10 @@ static void step_run_and_decide_result(BattleState *state, const u32 *score_inpu
 
 /* battle_stepRunAndDecideResult_800938A(r5 = battle state, r2 r3 r4 r6 passed on) -> r2 r3 */
 Next battle_stepRunAndDecideResult_800938A(void) {
-    u32 saved_r4 = R4; /* the original pushes/pops r4 around its calls */
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7; /* the original pushes/pops r4 around its calls */
     u32 battle_state = R5;
-    step_run_and_decide_result(G(BattleState, battle_state), &R6, &R4, &R3, &R2);
-    R4 = saved_r4;
+    step_run_and_decide_result(G(BattleState, battle_state), &R3, &R2);
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     R5 = battle_state;
     RETURN_TO_CALLER();
 }
@@ -5456,7 +5446,7 @@ Next battle_DispatchStatePhase_800945C(void) {
 }
 
 /* ── battle_waitLinkSync_8009478 ── */
-busting_result prepare_and_request_battle_mode(Rec_busting_update_base *result_record);
+u32 prepare_and_request_battle_mode(Rec_busting_update_base *result_record);
 TrackedIdMatch match_tracked_ids(u32 id);
 
 void battle_resetLinkSyncFlags(void);
@@ -5490,10 +5480,10 @@ void battle_waitLinkSyncStep(BattleState *battle, Rec_busting_update_base *resul
     if (battle->SubPhaseInitFlag == 0) {
         /* First entry: prepare the link and reset the countdown. */
         u32 value_before_refill = *surviving_value;
-        busting_result filled = prepare_and_request_battle_mode(result_record);
+        u32 filled = prepare_and_request_battle_mode(result_record);
         *surviving_value = value_before_refill;
         *sync_id = A_eStruct203F7D8;
-        *sync_value = filled.count;
+        *sync_value = filled;
         battle->CountdownTimer = 0;
         battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
         return;
@@ -5947,7 +5937,7 @@ Next battle_runStateHandler_800961C(void) {
 /* ── battle_startBattleIntro ── */
 u32 get_battle_effects_GetBattleEffects(void);
 void spawn_type4_with_active_flag(u32 x, u32 y, u32 z, u32 params);
-HeldChipRollResult spawn_enemy_objects(BattleState *battle_state, u32 spawn_value, u32 spawn_index);
+HeldChipRollResult spawn_enemy_objects(BattleState *battle_state);
 PauseBattleResult pause_battle(void);
 void apply_navi_stat_table_entry(void);
 play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1, u32 preserved_2, u32 preserved_3);
@@ -5986,7 +5976,7 @@ static BattleIntroResult init_battle_intro(BattleState *battle_state, u32 object
     battle_state->State4EventCount = event_count;
 
     spawn_type4_with_active_flag(event_count, object_y, object_z, object_params);
-    HeldChipRollResult roll = spawn_enemy_objects(battle_state, object_params, spawn_index);
+    HeldChipRollResult roll = spawn_enemy_objects(battle_state);
     pause_battle();
     apply_navi_stat_table_entry();
 
@@ -6688,7 +6678,7 @@ Next battle_dispatchStatePhaseHandler_80098BC(void) {
 }
 
 /* ── battle_waitForResultScreenSync ── */
-busting_result prepare_and_request_battle_mode(Rec_busting_update_base *result_record);
+u32 prepare_and_request_battle_mode(Rec_busting_update_base *result_record);
 TrackedIdMatch match_tracked_ids(u32 id);
 EffectSlotSync restore_records_and_sync_slot(u32 class_count, u32 *source_address, u32 *dest_address, bool overflow_in);
 
@@ -6717,8 +6707,8 @@ void step_result_screen_sync(Rec_wait_for_result_screen_sync_state *state, u32 *
                              u32 *record_or_token, u32 *source_address, u32 *dest_address) {
     if (state->SubPhaseInitFlag == 0) {
         /* First entry: run the screen setup and start the countdown from zero. */
-        busting_result filled = prepare_and_request_battle_mode(dword_203CBE4);
-        *count_or_tracked_id = filled.count;
+        u32 filled = prepare_and_request_battle_mode(dword_203CBE4);
+        *count_or_tracked_id = filled;
         *record_or_token = A_eStruct203F7D8;
 
         state->CountdownTimer = 0;
@@ -6993,7 +6983,7 @@ static inline u32 call_battle_getStateUnk5c_800139A(void) {
 }
 
 void spawn_type4_with_active_flag(u32 x, u32 y, u32 z, u32 params);
-HeldChipRollResult spawn_enemy_objects(BattleState *battle_state, u32 spawn_value, u32 spawn_index);
+HeldChipRollResult spawn_enemy_objects(BattleState *battle_state);
 play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1, u32 preserved_2, u32 preserved_3);
 void pause_intro_resume(void);
 void run_selected_routines(u32 mask);
@@ -7043,7 +7033,7 @@ static HeldChipRollResult pause_intro_init(u32 spawn_y, u32 spawn_z, u32 spawn_p
     state->State4EventCount = event_count;
 
     spawn_type4_with_active_flag(event_count, spawn_y, spawn_z, spawn_params);
-    HeldChipRollResult chip_roll = spawn_enemy_objects(state, spawn_params, spawn_index);
+    HeldChipRollResult chip_roll = spawn_enemy_objects(state);
 
     call_PauseBattle();
     call_battle_applyNaviStatTableEntry_8014178();
@@ -7301,7 +7291,7 @@ Next battle_stateWait10FramesThenGotoPhaseC(void) {
 void clear_work_area_203CA70(void);
 u32 dispatch_post_move_substate(u32 effectArg2, u32 effectArg3, u32 wait_arg4);
 CallerRegs_someChipHandValidationHappensHere_800B090 validate_hand_chip(u32 r0In, u32 r1In, u32 r2In);
-BattleScoreResult battle_bustingLevelCategoryForEffect(u32 kept_value, u32 score_context);
+BattleScoreResult battle_bustingLevelCategoryForEffect(void);
 
 typedef struct {
     u32 score, leftover_value;
@@ -7309,7 +7299,7 @@ typedef struct {
 /* generated wrapper: battle_bustingLevelCategoryForEffect_800AF84 calls its typed function battle_bustingLevelCategoryForEffect directly (C values, no guest registers) */
 static inline call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_runBattleStep_8009B20
 call_battle_bustingLevelCategoryForEffect_800AF84_battle_runBattleStep_8009B20(u32 kept_value, u32 score_context) {
-    BattleScoreResult result = battle_bustingLevelCategoryForEffect(kept_value, score_context);
+    BattleScoreResult result = battle_bustingLevelCategoryForEffect();
     return (call_battle_bustingLevelCategoryForEffect_800AF84_result_battle_runBattleStep_8009B20){
         result.score, result.last_score_factor_value};
 }
@@ -7475,7 +7465,7 @@ Next battle_runResultPhaseHandler_8009BAC(void) {
 /* ── battle_waitLinkResultSyncTick_8009BC8 ── */
 void battle_resetLinkSyncFlags(void);
 
-busting_result prepare_and_request_battle_mode(Rec_busting_update_base *result_record);
+u32 prepare_and_request_battle_mode(Rec_busting_update_base *result_record);
 TrackedIdMatch match_tracked_ids(u32 id);
 void copy_link_packets_and_sync_effects(void);
 
@@ -7494,10 +7484,10 @@ void battle_wait_link_sync_tick(Rec_battle_wait_link_sync_tick_battle *battle, u
                                 u32 *last_address_or_id) {
     if (battle->SubPhaseInitFlag == 0) {
         /* First tick: run the link setup and move to the next sub-phase. */
-        busting_result filled = prepare_and_request_battle_mode(dword_203CBE4);
+        u32 filled = prepare_and_request_battle_mode(dword_203CBE4);
         battle->CountdownTimer = 0;
         battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INITIALIZED;
-        *last_count_or_id = filled.count;
+        *last_count_or_id = filled;
         *last_address_or_id = A_eStruct203F7D8;
         return;
     }
@@ -7764,7 +7754,7 @@ static inline u32 call_battle_getStateUnk5c_800139A_battle_initBattlePhase(void)
 }
 
 void spawn_type4_with_active_flag(u32 x, u32 y, u32 z, u32 params);
-HeldChipRollResult spawn_enemy_objects(BattleState *battle_state, u32 spawn_params, u32 enemy_setup_word);
+HeldChipRollResult spawn_enemy_objects(BattleState *battle_state);
 play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1, u32 preserved_2, u32 preserved_3);
 void run_transition_frame(void);
 void run_selected_routines(u32 mask);
@@ -7803,7 +7793,7 @@ static void set_up_battle(BattleState *state, u32 *y_or_request, u32 *z_or_flags
     state->State4EventCount = event_count;
 
     spawn_type4_with_active_flag(event_count, *y_or_request, *z_or_flags, spawn_params);
-    HeldChipRollResult chip_roll = spawn_enemy_objects(state, spawn_params, enemy_setup_word);
+    HeldChipRollResult chip_roll = spawn_enemy_objects(state);
     *y_or_request = chip_roll.seed_or_ai_offset;
     *z_or_flags = chip_roll.sign_or_version_offset;
 
@@ -8175,7 +8165,7 @@ u32 step_battle_main_state(u32 introWork2, u32 effect_param, u32 wait_arg4, u32 
 CallerRegs_someChipHandValidationHappensHere_800B090 validate_hand_chip(u32 r0In, u32 r1In, u32 r2In);
 u32 set_player_object_end_byte(u8 value);
 void store_battle_result(u32 battle_result);
-BattleScoreResult battle_bustingLevelCategoryForEffect(u32 kept_value, u32 score_context);
+BattleScoreResult battle_bustingLevelCategoryForEffect(void);
 void set_ow_player_object_end(u8 value);
 u32 scan_battle_event_table(void);
 u32 get_battle_effects_GetBattleEffects(void);
@@ -8218,13 +8208,13 @@ BattleOutcomeResult resolve_battle_outcome(BattleState *battleState, u32 stepArg
 
     if (outcome == OUTCOME_SCORED_WITH_EVENTS_battle_resolveBattleOutcome) {
         store_battle_result(OUTCOME_SCORED_WITH_EVENTS_battle_resolveBattleOutcome);
-        *busting = battle_bustingLevelCategoryForEffect(keptValue, scoreContext);
+        *busting = battle_bustingLevelCategoryForEffect();
         battleState->BustingLevelCategory = busting->score;
         set_ow_player_object_end(busting->score);
         scan_battle_event_table();
     } else if (outcome == OUTCOME_SCORED_WITH_EFFECT_CHECK) {
         store_battle_result(OUTCOME_SCORED_WITH_EFFECT_CHECK);
-        *busting = battle_bustingLevelCategoryForEffect(keptValue, scoreContext);
+        *busting = battle_bustingLevelCategoryForEffect();
         battleState->BustingLevelCategory = busting->score;
         set_ow_player_object_end(busting->score);
 
@@ -8297,7 +8287,7 @@ Next battle_dispatchStatePhase(void) {
 /* ── battle_waitLinkResultsSyncPhase ── */
 void battle_resetLinkSyncFlags(void);
 
-busting_result prepare_and_request_battle_mode(Rec_busting_update_base *result_record);
+u32 prepare_and_request_battle_mode(Rec_busting_update_base *result_record);
 TrackedIdMatch match_tracked_ids(u32 id);
 void copy_link_packets_and_sync_effects(void);
 
@@ -8317,9 +8307,9 @@ void battle_waitLinkResultsSyncPhaseStep(Rec_battle_waitLinkResultsSyncPhaseStep
                                          u32 *last_address_or_id) {
     if (state->SubPhaseInitFlag == 0) {
         /* First frame: refill the result record, request the link mode and arm the wait. */
-        busting_result filled = prepare_and_request_battle_mode(dword_203CBE4);
+        u32 filled = prepare_and_request_battle_mode(dword_203CBE4);
 
-        *last_count_or_id = filled.count;
+        *last_count_or_id = filled;
         *last_address_or_id = A_eStruct203F7D8;
 
         state->CountdownTimer = 0;
@@ -12370,220 +12360,183 @@ Next battle_spawnPanelEffectWithSound_800ABC6(void) {
 }
 
 /* ── battle_computeBustingLevelScore_800AC20 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 battle_get_chip_use_frame_counter(void);
-/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
-static inline u32 call_battle_getStateUnk40_800A704(void) {
-    return battle_get_chip_use_frame_counter();
+struct PackedBcd playtime_to_bcd(u32 frames, u32 r2_in, u32 r3_in);
+ByteRowLookup get_byte_in_row(u32 row, u32 index);
+PlayerSearch search_player_actor(u32 alliance, u32 version);
+
+/* What makes up the busting level. SCORE_MASK_LINK lists what counts in score kind 2, SCORE_MASK_DEFAULT what counts in
+ * the others. The names with COLUMN say which byte of the side's row in the table at 0x203EAE0 is read. */
+enum {
+    SCORE_BUSTING_TIME = 1 << 0,
+    SCORE_COLUMN_3 = 1 << 1,
+    SCORE_COLUMN_4 = 1 << 2,
+    SCORE_SELECTED_PANELS = 1 << 3,
+    SCORE_REMAINING_HP = 1 << 4,
+    SCORE_COLUMN_5 = 1 << 5,
+    SCORE_MAX_HP_GAP = 1 << 6,
+    SCORE_COLUMN_8 = 1 << 7,
+    SCORE_COLUMN_11_ZERO = 1 << 8,
+    SCORE_MASK_DEFAULT = 0x18F,
+    SCORE_MASK_LINK = 0xF1,
+
+    SCORE_KIND_LINK = 2,
+    SCORE_PER_SELECTED_PANEL = 2,
+    SCORE_MIN = 1,
+    SCORE_MAX = 11
+};
+
+/* Base score: in which of this kind's three time brackets the battle ended. */
+static s32 score_busting_time(u32 kind, u32 *last_value) {
+    enum { TIME_LIMITS_PER_KIND = 3, TIME_SCORES_PER_KIND = 4 };
+    s32 time = playtime_to_bcd(battle_get_chip_use_frame_counter(), 0, 0).packed;
+    const u32 *limits = &off_800ADDC[kind * TIME_LIMITS_PER_KIND];
+    u32 bracket = 0;
+
+    while (bracket < TIME_LIMITS_PER_KIND && time > (s32)limits[bracket]) {
+        bracket++;
+    }
+    *last_value = bracket;
+    return byte_800AE00[kind * TIME_SCORES_PER_KIND + bracket];
 }
 
-typedef struct {
-    u32 r0, r3, r4;
-} call_memory_bcd_8000D84_result;
-/* register form: generated wrapper: memory_bcd_8000D84 has no typed C interface yet */
-static inline call_memory_bcd_8000D84_result call_memory_bcd_8000D84(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(memory_bcd_8000D84);
-    return (call_memory_bcd_8000D84_result){R0, R3, R4};
+/* One byte of the side's row. */
+static s32 battle_count(u32 alliance, u32 column) {
+    return get_byte_in_row(alliance, column).byte_value;
 }
 
-typedef struct {
-    u32 r0, r3;
-} call_table_GetByte16Row_203EAE0_800AB3A_result;
-/* register form: generated wrapper: table_GetByte16Row_203EAE0_800AB3A has no typed C interface yet */
-static inline call_table_GetByte16Row_203EAE0_800AB3A_result call_table_GetByte16Row_203EAE0_800AB3A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(table_GetByte16Row_203EAE0_800AB3A);
-    return (call_table_GetByte16Row_203EAE0_800AB3A_result){R0, R3};
+/* 1 point for a count of 0, and one less for each more, down to -3 */
+static s32 score_column_3(u32 alliance) {
+    enum { COLUMN = 3, WORST_COUNT = 4 };
+    s32 count = battle_count(alliance, COLUMN);
+    return 1 - (count < WORST_COUNT ? count : WORST_COUNT);
 }
 
-typedef struct {
-    BattleObject *r0;
-    u32 r2, r4, r5, r6;
-    bool v;
-} call_battle_findPlayer_result_sub_800AC20;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result_sub_800AC20 call_battle_findPlayer_sub_800AC20(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_sub_800AC20){G(BattleObject, R0), R2, R4, R5, R6, OVERFLOW_FLAG()};
+static s32 score_column_4(u32 alliance) {
+    enum { COLUMN = 4, GOOD_COUNT = 2 };
+    return battle_count(alliance, COLUMN) <= GOOD_COUNT ? 1 : 0;
 }
 
-/* Factors that make up the battle evaluation score. The battle kind picks which ones count:
- * kind 2 uses SCORE_MASK_KIND2, every other kind uses SCORE_MASK_DEFAULT. */
-#define SCORE_FACTOR_BUSTING_TIME (1u << 0) /* table lookup on the bcd battle counter */
-#define SCORE_FACTOR_ROW3         (1u << 1)
-#define SCORE_FACTOR_ROW4         (1u << 2)
-#define SCORE_FACTOR_PANEL_COUNT  (1u << 3)
-#define SCORE_FACTOR_OWN_HP       (1u << 4)
-#define SCORE_FACTOR_ROW5         (1u << 5)
-#define SCORE_FACTOR_MAXHP_GAP    (1u << 6)
-#define SCORE_FACTOR_ROW8         (1u << 7)
-#define SCORE_FACTOR_ROW11_ZERO   (1u << 8)
-#define SCORE_MASK_DEFAULT        0x18F
-#define SCORE_MASK_KIND2          0xF1
+/* 0 points below half of the maximum, 1 below three quarters, 2 below the full amount, 3 at full HP */
+static s32 score_remaining_hp(u32 alliance, u32 *last_value) {
+    enum { SCORE_THREE_QUARTERS = 2, SCORE_FULL_HP = 3 };
+    PlayerSearch search = search_player_actor(alliance, *last_value);
+    const BattleObject *player = search.found.actor;
 
-#define SCORE_MIN 1
-#define SCORE_MAX 11
+    *last_value = search.version;
+    if (player == NULL) {
+        return 0;
+    }
+    s32 hp = player->HP;
+    s32 max_hp = player->MaxHP;
+    *last_value = hp;
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 entry_r6, u32 entry_r4) {
-    u32 kept_r6 = R6;
-    /* the guest calls below take these registers from here */
-    R4 = entry_r4;
-    R6 = entry_r6;
-    BattleScoreResult res;
-    u32 mask = (kind == 2) ? SCORE_MASK_KIND2 : SCORE_MASK_DEFAULT;
+    if (hp < max_hp >> 1) {
+        return 0;
+    }
+    if (hp < (max_hp >> 2) + (max_hp >> 1)) {
+        return 1;
+    }
+    return hp < max_hp ? SCORE_THREE_QUARTERS : SCORE_FULL_HP;
+}
+
+/* Costs 1 point for a count of 1, then 2 for each more, up to 4 */
+static s32 score_column_5(u32 alliance) {
+    enum { COLUMN = 5, WORST_COUNT = 3, POINTS_EACH = 2 };
+    s32 count = battle_count(alliance, COLUMN);
+
+    if (count <= 1) {
+        return -count;
+    }
+    return ((count < WORST_COUNT ? count : WORST_COUNT) - 1) * -POINTS_EACH;
+}
+
+/* One point for each 100 HP that the opponent's maximum is higher, or the other way round: above 1 only even
+ * numbers, up to 4 */
+static s32 score_max_hp_gap(u32 alliance, u32 *last_value) {
+    enum { HP_PER_POINT = 100, MOST_POINTS = 4 };
+    PlayerSearch own = search_player_actor(alliance, *last_value);
+
+    *last_value = own.version;
+    if (own.found.actor == NULL) {
+        return 0;
+    }
+    PlayerSearch opponent = search_player_actor(alliance ^ 1, own.version);
+    *last_value = opponent.version;
+    if (opponent.found.actor == NULL) {
+        return 0;
+    }
+
+    s32 gap = opponent.found.actor->MaxHP - own.found.actor->MaxHP;
+    s32 points = bios_divide(gap < 0 ? -gap : gap, HP_PER_POINT).quotient;
+    if (points > 1) {
+        points &= ~1;
+    }
+    if (points > MOST_POINTS) {
+        points = MOST_POINTS;
+    }
+    return gap < 0 ? -points : points;
+}
+
+static s32 score_column_8(u32 alliance) {
+    enum { COLUMN = 8, MOST_POINTS = 3 };
+    s32 count = battle_count(alliance, COLUMN);
+    return count < MOST_POINTS ? count : MOST_POINTS;
+}
+
+static s32 score_column_11(u32 alliance) {
+    enum { COLUMN = 11 };
+    return battle_count(alliance, COLUMN) == 0 ? 1 : 0;
+}
+
+/* The busting level of a battle, 1 to 11 (11 is S). The second value is the last number that the score looked at. */
+BattleScoreResult compute_battle_score(u32 kind, u32 alliance) {
+    u32 factors = kind == SCORE_KIND_LINK ? SCORE_MASK_LINK : SCORE_MASK_DEFAULT;
+    BattleScoreResult result = {0, factors};
     s32 score = 0;
-    u32 last_r2 = mask;
-    bool row11_nonzero = false;
 
-    /* Base score from the battle timer: find its bracket among this kind's thresholds */
-    if (mask & SCORE_FACTOR_BUSTING_TIME) {
-        u32 counter = call_battle_getStateUnk40_800A704();
-        s32 bcd = call_memory_bcd_8000D84(counter).r0;
-        u32 *thresholds = G(u32, A_off_800ADDC + kind * 12);
-        u32 bracket = 0;
-        while (bcd > (s32)thresholds[bracket]) {
-            bracket++;
-            if (bracket >= 3) {
-                break;
-            }
-        }
-        score = LD8(A_byte_800AE00 + kind * 4 + bracket);
-        last_r2 = bracket;
+    if (factors & SCORE_BUSTING_TIME) {
+        score = score_busting_time(kind, &result.last_score_factor_value);
+    }
+    if (factors & SCORE_COLUMN_3) {
+        score += score_column_3(alliance);
+    }
+    if (factors & SCORE_COLUMN_4) {
+        score += score_column_4(alliance);
+    }
+    if (factors & SCORE_SELECTED_PANELS) {
+        score += (eToolkit.BattleStatePtr->PanelSelectedCount - 1) * SCORE_PER_SELECTED_PANEL;
+    }
+    if (factors & SCORE_REMAINING_HP) {
+        score += score_remaining_hp(alliance, &result.last_score_factor_value);
+    }
+    if (factors & SCORE_COLUMN_5) {
+        score += score_column_5(alliance);
+    }
+    if (factors & SCORE_MAX_HP_GAP) {
+        score += score_max_hp_gap(alliance, &result.last_score_factor_value);
+    }
+    if (factors & SCORE_COLUMN_8) {
+        score += score_column_8(alliance);
+    }
+    if (factors & SCORE_COLUMN_11_ZERO) {
+        score += score_column_11(alliance);
     }
 
-    if (mask & SCORE_FACTOR_ROW3) {
-        s32 value = call_table_GetByte16Row_203EAE0_800AB3A(alliance, 3).r0;
-        score += (value < 4) ? 1 - value : -3;
+    if (score < SCORE_MIN) {
+        score = SCORE_MIN;
+    } else if (score > SCORE_MAX) {
+        score = SCORE_MAX;
     }
-
-    if (mask & SCORE_FACTOR_ROW4) {
-        s32 value = call_table_GetByte16Row_203EAE0_800AB3A(alliance, 4).r0;
-        if (value <= 2) {
-            score += 1;
-        }
-    }
-
-    /* Two points per selected panel beyond the first */
-    if (mask & SCORE_FACTOR_PANEL_COUNT) {
-        BattleState *battle_state = eToolkit.BattleStatePtr;
-        u32 count = battle_state->PanelSelectedCount;
-        score += (s32)((count - 1) * 2);
-    }
-
-    /* Remaining HP: 0 below half, 1 below 3/4, 2 below full, 3 at full */
-    if (mask & SCORE_FACTOR_OWN_HP) {
-        call_battle_findPlayer_result_sub_800AC20 player = call_battle_findPlayer_sub_800AC20(alliance);
-        last_r2 = player.r2;
-        if (player.r0 != 0) {
-            s32 hp = player.r0->HP;
-            u32 max_hp = player.r0->MaxHP;
-            s32 bonus;
-            if (hp < (s32)(max_hp >> 1)) {
-                bonus = 0;
-            } else if (hp < (s32)((max_hp >> 2) + (max_hp >> 1))) {
-                bonus = 1;
-            } else if (hp < max_hp) {
-                bonus = 2;
-            } else {
-                bonus = 3;
-            }
-            last_r2 = hp;
-            score += bonus;
-        }
-    }
-
-    if (mask & SCORE_FACTOR_ROW5) {
-        s32 value = call_table_GetByte16Row_203EAE0_800AB3A(alliance, 5).r0;
-        s32 penalty = 0;
-        if (value == 1) {
-            penalty = 1;
-        } else if (value != 0) {
-            if (value >= 4) {
-                value = 3;
-            }
-            penalty = (value - 1) * 2;
-        }
-        score -= penalty;
-    }
-
-    /* Max HP gap to the opponent, per 100 HP (even steps, capped at 4) */
-    if (mask & SCORE_FACTOR_MAXHP_GAP) {
-        call_battle_findPlayer_result_sub_800AC20 own = call_battle_findPlayer_sub_800AC20(alliance);
-        last_r2 = own.r2;
-        if (own.r0 != 0) {
-            s32 own_max = own.r0->MaxHP;
-            call_battle_findPlayer_result_sub_800AC20 foe = call_battle_findPlayer_sub_800AC20(alliance ^ 1);
-            last_r2 = foe.r2;
-            if (foe.r0 != 0) {
-                s32 foe_max = foe.r0->MaxHP;
-                s32 gap = own_max - foe_max;
-                bool behind = gap < 0;
-                if (behind) {
-                    gap = -gap;
-                }
-                s32 steps = (u32)bios_divide(gap, 100).quotient;
-                if (steps > 1) {
-                    steps &= ~1;
-                    if (steps > 4) {
-                        steps = 4;
-                    }
-                }
-                score += behind ? steps : -steps;
-            }
-        }
-    }
-
-    if (mask & SCORE_FACTOR_ROW8) {
-        s32 value = call_table_GetByte16Row_203EAE0_800AB3A(alliance, 8).r0;
-        if (value != 0) {
-            if (value > 3) {
-                value = 3;
-            }
-            score += value;
-        }
-    }
-
-    if (mask & SCORE_FACTOR_ROW11_ZERO) {
-        u32 value = call_table_GetByte16Row_203EAE0_800AB3A(alliance, 0xB).r0;
-        row11_nonzero = value != 0;
-        if (!row11_nonzero) {
-            score += 1;
-        }
-    }
-
-    res.last_score_factor_value = last_r2;
-    res.r6 = entry_r6;
-
-    if (score <= 0) {
-        /* Carry left by the last factor step (overflow is clear) */
-        bool carry = false;
-        if (mask & SCORE_FACTOR_ROW11_ZERO) {
-            carry = row11_nonzero || score == 0;
-        }
-        res.score = SCORE_MIN;
-        res.flags_lhs = 0;
-        res.flags_rhs = carry ? 0 : 1;
-    } else {
-        res.flags_lhs = score;
-        res.flags_rhs = SCORE_MAX;
-        res.score = (score > SCORE_MAX) ? SCORE_MAX : score;
-    }
-    BattleScoreResult closed_result = res;
-    R6 = kept_r6;
-    return closed_result;
+    result.score = score;
+    return result;
 }
 
-/* battle_computeBustingLevelScore_800AC20(r0 = battle kind, r1 = alliance, r10 = toolkit) -> r0 = score 1..11 */
+/* battle_computeBustingLevelScore_800AC20(r0 = score kind, r1 = alliance) -> r0 = score 1..11 */
 Next battle_computeBustingLevelScore_800AC20(void) {
-    BattleScoreResult res = compute_battle_score(R0, R1, R6, R4);
-    R0 = res.score;
-    R2 = res.last_score_factor_value;
-    R6 = res.r6;
-    SET_FLAGS_CMP(res.flags_lhs, res.flags_rhs);
+    BattleScoreResult result = compute_battle_score(R0, R1);
+    R0 = result.score;
+    R2 = result.last_score_factor_value;
     RETURN_TO_CALLER();
 }
 
@@ -12922,7 +12875,7 @@ Next battle_comparePhaseToCustCharge(void) {
 /* ── battle_bustingLevelCategoryForEffect_800AF84 ── */
 u32 get_battle_effects_GetBattleEffects(void);
 BattleResultNibbles get_battle_result_nibbles(void);
-BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 entry_r6, u32 entry_r4);
+BattleScoreResult compute_battle_score(u32 kind, u32 alliance);
 
 /* Battle-effect bits, and the score kinds and result nibble this function uses. */
 enum {
@@ -12932,9 +12885,8 @@ enum {
     SCORE_KIND_SIDE_PATH = 2
 };
 
-/* Pick the busting level score kind and side from the battle effects, then compute the score.
- * The two extra values are handed through to the score computation. */
-BattleScoreResult battle_bustingLevelCategoryForEffect(u32 kept_value, u32 score_context) {
+/* Pick the busting level score kind and side from the battle effects, then compute the score. */
+BattleScoreResult battle_bustingLevelCategoryForEffect(void) {
     u32 effects = get_battle_effects_GetBattleEffects();
     u32 kind;
     u32 side;
@@ -12950,12 +12902,12 @@ BattleScoreResult battle_bustingLevelCategoryForEffect(u32 kept_value, u32 score
         kind = (effects & EFFECTS_BIT_CATEGORY) ? 1 : 0;
         side = 0;
     }
-    return compute_battle_score(kind, side, kept_value, score_context);
+    return compute_battle_score(kind, side);
 }
 
-/* battle_bustingLevelCategoryForEffect_800AF84: r4 r6 r10 in; busting level score results out */
+/* battle_bustingLevelCategoryForEffect_800AF84: busting level score results out */
 Next battle_bustingLevelCategoryForEffect_800AF84(void) {
-    BattleScoreResult res = battle_bustingLevelCategoryForEffect(R6, R4);
+    BattleScoreResult res = battle_bustingLevelCategoryForEffect();
     R0 = res.score;
     R2 = res.last_score_factor_value;
     RETURN_TO_CALLER();
@@ -13307,230 +13259,141 @@ Next encryption_applyPackList_800B110(void) {
 }
 
 /* ── battle_initBattleStateBuffer_800B144 ── */
-#define NAVA_STATS_OFF   0xC
-#define NAVA_STATS_WORDS 0x64
-#define EVENT_FLAGS_OFF  0x3C4
-#define SENTINEL         0x12345678u
-
 u32 get_battle_effects_GetBattleEffects(void);
-/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
-static inline u32 call_get_battle_effects_sub_800B144(void) {
-    return get_battle_effects_GetBattleEffects();
-}
-
 u32 get_battle_mode(void);
-/* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
-static inline u32 call_get_battle_mode_sub_800B144(void) {
-    return get_battle_mode();
-}
-
 CurPETNaviInfo read_cur_pet_navi(void);
-/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
-static inline u32 call_get_cur_pet_navi_sub_800B144(void) {
-    return read_cur_pet_navi().navi;
-}
-
 u32 navi_stats_addr_for_cur_pet_navi(u32 cur_pet_navi);
-/* generated wrapper: GetNaviStatsAddrGivenCurPETNavi calls its typed function navi_stats_addr_for_cur_pet_navi directly (C values, no guest registers) */
-static inline NaviStats *call_get_navi_stats_addr(u32 pet_id) {
-    return G(NaviStats, navi_stats_addr_for_cur_pet_navi(pet_id));
-}
-
 NaviStatsAddrResult navi_stats_addr_of(u32 index);
-/* generated wrapper: GetNaviStats203CCE0Addr calls its typed function navi_stats_addr_of directly (C values, no guest registers) */
-static inline u32 call_get_navi_stats_backup_addr(u32 index) {
-    return (u32)(uintptr_t)navi_stats_addr_of(index).addr;
-}
-
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
-/* generated wrapper: CopyWords calls its typed function copy_words_CopyWords directly (C values, no guest registers) */
-static inline void call_copy_words_sub_800B144(u32 src, u32 dest, u32 count) {
-    copy_words_CopyWords(src, dest, count);
-}
-
 u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
-/* generated wrapper: CopyBytes calls its typed function copy_bytes_backward directly (C values, no guest registers) */
-static inline void call_copy_bytes(u8 *src, u8 *dest, u32 count) {
-    copy_bytes_backward(src, dest, count);
-}
-
-/* register form: calls battle_initStateBlockDefaults_80134C8 outside this file, which has no typed C interface yet */
-static void init_navi_stats_battle1(u32 navi_stats, u32 battle_buf) {
-    R0 = navi_stats;
-    R4 = battle_buf;
-    GUEST_CALL(battle_initStateBlockDefaults_80134C8);
-}
-
+void init_wireless_navi_stats(NaviStats *stats);
 void init_navi_stats(NaviStats *stats);
-/* generated wrapper: initNaviStats_WithDefaultStatsMaybe_8013438 calls its typed function init_navi_stats directly (C values, no guest registers) */
-static inline void call_init_navi_stats_default(NaviStats *navi_stats) {
-    init_navi_stats(navi_stats);
-}
-
 void init_navi_struct(NaviStats *base);
-/* generated wrapper: initBattleNaviData_8013554 calls its typed function init_navi_struct directly (C values, no guest registers) */
-static inline void call_init_navi_stats_battle7(NaviStats *navi_stats) {
-    init_navi_struct(navi_stats);
-}
-
 void init_chip_select_state(ChipSelectState *state);
-/* generated wrapper: battle_initChipSelectState calls its typed function init_chip_select_state directly (C values, no guest registers) */
-static inline void call_init_navi_stats_battle9(ChipSelectState *navi_stats) {
-    init_chip_select_state(navi_stats);
-}
-
 u32 is_battle_flag_0x40_set(void);
-/* generated wrapper: battle_testFlag0x40_800A8F8 calls its typed function is_battle_flag_0x40_set directly (C values, no guest registers) */
-static inline u32 call_battle_flag_0x40_test(void) {
-    return is_battle_flag_0x40_set();
-}
-
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
-/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
-static inline bool call_event_flag_163_set(void) {
-    EventFlagByte result = story_flag_test_from_immediate(1, 0x63);
-    return !((result.value & result.mask) == 0);
-}
-
 RollResult roll_table_entry(u32 index);
-/* generated wrapper: battle_pickElementAndBias_81209DC calls its typed function roll_table_entry directly (C values, no guest registers) */
-static inline void call_get_byte_pair(u32 arg, u32 *lo, u32 *hi) {
-    RollResult result = roll_table_entry(arg);
-    *lo = result.r0;
-    *hi = result.r1;
-}
-
 u32 stub_always_returns_false(void);
-/* generated wrapper: stub_alwaysReturnsFalse_8010D20 calls its typed function stub_always_returns_false directly (C values, no guest registers) */
-static inline u32 call_stub_false(void) {
-    return stub_always_returns_false();
-}
-
 u32 navi_stat_delta(void);
-/* generated wrapper: battle_getCurNaviStatDelta_8121198 calls its typed function navi_stat_delta directly (C values, no guest registers) */
-static inline u32 call_get_flag_163_result(void) {
-    return navi_stat_delta();
-}
-
 BugfragsCheck get_protected_bugfrags(u32 arg1);
-/* generated wrapper: gameState_getProtectedBugfrags_803D0F4 calls its typed function get_protected_bugfrags directly (C values, no guest registers) */
-static inline u32 call_battle_state_query(u32 offset) {
-    return get_protected_bugfrags(offset).bugfrags;
-}
-
 void set_struct_byte_and_flag(u8 value);
-/* generated wrapper: battle_requestSetBattleMode_80200A4 calls its typed function set_struct_byte_and_flag directly (C values, no guest registers) */
-static inline void call_battle_sfx_call(u32 id) {
-    set_struct_byte_and_flag((u8)id);
+
+enum {
+    EFFECT_LINK_SIDES = 0x8,
+    EFFECT_BACKUP_STATS = 0x200000, /* fight with the saved copy of the navi's stats */
+
+    MODE_WIRELESS = 1,
+    MODE_DEFAULT_STATS_2 = 2,
+    MODE_DEFAULT_STATS_3 = 3,
+    MODE_DEFAULT_STATS_4 = 4,
+    MODE_DEFAULT_STATS_OWN_HP_5 = 5,
+    MODE_FIXED_NAVI = 7,
+    MODE_DEFAULT_STATS_OWN_HP_8 = 8,
+    MODE_CHIP_SELECT = 9,
+
+    EMPTY_TIME = 0x474,
+    LINK_BEAST_OUT_TURNS = 3,
+    HIDDEN_NAVI_VALUE = 12,
+    FLAG_163_HIGH = 0x01,
+    FLAG_163_LOW = 0x63,
+    NO_STAT_DELTA = 0xFF,
+    SENT_EVENT_FLAGS = 0x3C4, /* the first of the event flag bytes that go along */
+    BUGFRAGS_LIMIT_ARGUMENT = 0xC0,
+    BATTLE_RECORD_MARKER = 0x12345678,
+    BATTLE_RECORD_READY = 0x3E
+};
+
+/* Tests event flag 163. */
+static bool event_163_is_set(void) {
+    EventFlagByte flag = story_flag_test_from_immediate(FLAG_163_HIGH, FLAG_163_LOW);
+    return (flag.value & flag.mask) != 0;
 }
 
-/* Fill count halfword-slots starting at addr with the given value. */
-static void fill_halfwords(u16 *addr_addr, u32 value, u32 count) {
-    u16 *addr = addr_addr;
-    for (u32 i = 0; i < count; i++) {
-        addr[i] = value;
+/* Default stats, but with the HP of MegaMan's own ones. */
+static void init_navi_stats_with_own_hp(NaviStats *stats) {
+    init_navi_stats(stats);
+    const NaviStats *own = (const NaviStats *)(uintptr_t)navi_stats_addr_for_cur_pet_navi(0);
+    stats->MaxBaseHP = own->MaxBaseHP;
+    stats->CurHP = own->MaxHP;
+    stats->MaxHP = own->MaxHP;
+}
+
+/* The stats of the navi in the PET, with what link battles and an unnamed story state change in them. */
+static void copy_current_navi_stats(NaviStats *stats) {
+    copy_words_CopyWords(navi_stats_addr_for_cur_pet_navi(read_cur_pet_navi().navi), (uintptr_t)stats, sizeof(*stats));
+
+    if (get_battle_effects_GetBattleEffects() & EFFECT_LINK_SIDES) {
+        stats->BeastOutCounter = LINK_BEAST_OUT_TURNS;
+    }
+    if (is_battle_flag_0x40_set() && !event_163_is_set() && read_cur_pet_navi().navi == 0) {
+        stats->Unk_17 = HIDDEN_NAVI_VALUE;
     }
 }
 
-/* Initialize the battle state buffer for the upcoming battle.
- * r6_input: caller's R6 at entry, used for battle_pickElementAndBias_81209DC calls on non-default paths. */
-void init_battle_state_battle_initBattleStateBuffer_800B144(u32 r6_input) {
-    S203CBE0 *buf = G(S203CBE0, A_dword_203CBE0);
-    u32 navi_stats = (uintptr_t)buf + NAVA_STATS_OFF;
+/* Fill the record of the own side for the coming battle: the seed, the settings, the navi's stats, the best times and
+ * some of the event flags. A link battle sends it to the other side. */
+void init_battle_state_battle_initBattleStateBuffer_800B144(void) {
+    BattleSideRecord *record = (BattleSideRecord *)&dword_203CBE0;
+    NaviStats *stats = &record->Stats;
 
-    buf->Unk_04 = ePrimaryRngSeed;
-    buf->Unk_08 = (u32)(uintptr_t)eToolkit.BattleStatePtr->BattleSettings;
+    record->Seed = ePrimaryRngSeed;
+    record->Settings = eToolkit.BattleStatePtr->BattleSettings;
 
-    bool use_backup = (call_get_battle_effects_sub_800B144() & 0x200000) != 0;
-    bool skip_aux_copies = false;
-    u32 r6_for_pairs = r6_input;
-
-    if (use_backup) {
-        /* Copy backup Navi stats and fill weapon arrays with 0x474 */
-        u32 src = call_get_navi_stats_backup_addr(0);
-        call_copy_words_sub_800B144(src, navi_stats, NAVA_STATS_WORDS);
-        fill_halfwords(G(u16, (uintptr_t)buf + 0x70), 0x474, 0x14);
-        fill_halfwords(G(u16, (uintptr_t)buf + 0x98), 0x474, 0x14);
-        skip_aux_copies = true;
-    } else {
-        u32 mode = call_get_battle_mode_sub_800B144();
-        if (mode == 1) {
-            init_navi_stats_battle1(navi_stats, (uintptr_t)buf);
-        } else if (mode == 2 || mode == 3 || mode == 4) {
-            call_init_navi_stats_default(G(NaviStats, navi_stats));
-        } else if (mode == 5 || mode == 8) {
-            call_init_navi_stats_default(G(NaviStats, navi_stats));
-            u32 src = (u32)(uintptr_t)call_get_navi_stats_addr(0);
-            ST16(navi_stats + 0x3E, LD16(src + 0x3E));
-            u32 word = LD32(src + 0x40);
-            u32 hi = word >> 16;
-            ST32(navi_stats + 0x40, (hi << 16) | hi);
-        } else if (mode == 7) {
-            call_init_navi_stats_battle7(G(NaviStats, navi_stats));
-        } else if (mode == 9) {
-            call_init_navi_stats_battle9(G(ChipSelectState, navi_stats));
-        } else {
-            /* Default: copy current PET-Navi stats */
-            u32 pet = call_get_cur_pet_navi_sub_800B144();
-            u32 src = (u32)(uintptr_t)call_get_navi_stats_addr(pet);
-            call_copy_words_sub_800B144(src, navi_stats, NAVA_STATS_WORDS);
-
-            if (call_get_battle_effects_sub_800B144() & 8) {
-                ST8(navi_stats + 0x21, 3);
-            }
-
-            /* Special handling when battle flag 0x40 set, EVENT_163 clear, no PET */
-            if (call_battle_flag_0x40_test() && !call_event_flag_163_set()) {
-                if (call_get_cur_pet_navi_sub_800B144() == 0) {
-                    ST8(navi_stats + 0x17, 0xC);
-                }
-            }
-            r6_for_pairs = navi_stats;
+    if (get_battle_effects_GetBattleEffects() & EFFECT_BACKUP_STATS) {
+        copy_words_CopyWords((uintptr_t)navi_stats_addr_of(0).addr, (uintptr_t)stats, sizeof(*stats));
+        for (u32 i = 0; i < RECORD_TIMES; i++) {
+            record->Times[i] = EMPTY_TIME;
         }
-    }
-
-    if (!skip_aux_copies) {
-        call_copy_words_sub_800B144(A_unk_20018C0, (uintptr_t)buf + 0x70, 0x28);
-        call_copy_words_sub_800B144(A_battleBestTimes, (uintptr_t)buf + 0x98, 0x28);
-    }
-
-    /* Query byte pairs (battle_pickElementAndBias_81209DC reads R6) */
-    u32 lo, hi;
-    call_get_byte_pair(1, &lo, &hi);
-    buf->Unk_c8 = lo;
-    buf->Unk_c9 = hi;
-
-    call_get_byte_pair(1, &lo, &hi);
-    buf->Unk_ca = lo;
-    buf->Unk_cb = hi;
-
-    /* Snapshot event flags into buffer */
-    call_copy_bytes(G(u8, (u32)(uintptr_t)eToolkit.EventFlagsPtr + EVENT_FLAGS_OFF), G(u8, (uintptr_t)buf + 0xCC),
-                    0x28);
-
-    buf->Unk_f4 = call_stub_false();
-
-    /* EVENT_163 determines navi ID query result */
-    u32 flag_result;
-    if (call_event_flag_163_set()) {
-        flag_result = call_get_flag_163_result();
+        for (u32 i = 0; i < RECORD_TIMES; i++) {
+            record->BestTimes[i] = EMPTY_TIME;
+        }
     } else {
-        flag_result = 0xFF;
+        switch (get_battle_mode()) {
+        case MODE_WIRELESS:
+            init_wireless_navi_stats(stats);
+            break;
+        case MODE_DEFAULT_STATS_2:
+        case MODE_DEFAULT_STATS_3:
+        case MODE_DEFAULT_STATS_4:
+            init_navi_stats(stats);
+            break;
+        case MODE_DEFAULT_STATS_OWN_HP_5:
+        case MODE_DEFAULT_STATS_OWN_HP_8:
+            init_navi_stats_with_own_hp(stats);
+            break;
+        case MODE_FIXED_NAVI:
+            init_navi_struct(stats);
+            break;
+        case MODE_CHIP_SELECT:
+            init_chip_select_state((ChipSelectState *)stats);
+            break;
+        default:
+            copy_current_navi_stats(stats);
+            break;
+        }
+        copy_words_CopyWords(A_unk_20018C0, (uintptr_t)record->Times, sizeof(record->Times));
+        copy_words_CopyWords(A_battleBestTimes, (uintptr_t)record->BestTimes, sizeof(record->BestTimes));
     }
-    buf->Unk_c0 = flag_result;
 
-    buf->Unk_c4 = call_battle_state_query(0xC0);
+    for (u32 i = 0; i < RECORD_ROLLS; i++) {
+        RollResult roll = roll_table_entry(1);
+        record->Rolls[i].Element = roll.element;
+        record->Rolls[i].Bias = roll.bias;
+    }
 
-    buf->BufferMarker = SENTINEL;
-    call_battle_sfx_call(0x3E);
+    copy_bytes_backward(eToolkit.EventFlagsPtr + SENT_EVENT_FLAGS, record->EventFlags, sizeof(record->EventFlags));
+    record->Unk_F4 = stub_always_returns_false();
+    record->StatDelta = event_163_is_set() ? navi_stat_delta() : NO_STAT_DELTA;
+    record->Bugfrags = get_protected_bugfrags(BUGFRAGS_LIMIT_ARGUMENT).bugfrags;
+    record->Marker = BATTLE_RECORD_MARKER;
+    set_struct_byte_and_flag(BATTLE_RECORD_READY);
 }
 
-/* battle_initBattleStateBuffer_800B144(r10 = toolkit, r6 = caller R6) -> c v r1 r2 r3 (r4/r6/r7/r5 preserved) */
+/* battle_initBattleStateBuffer_800B144() */
 Next battle_initBattleStateBuffer_800B144(void) {
-    u32 saved_r4 = R4, saved_r6 = R6;
-    init_battle_state_battle_initBattleStateBuffer_800B144(saved_r6);
-    R4 = saved_r4;
-    R6 = saved_r6;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    init_battle_state_battle_initBattleStateBuffer_800B144();
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -13724,7 +13587,7 @@ Next transferBattleHandNaviStats_800B3D8(void) {
 }
 
 /* ── sub_800B428 ── */
-busting_result busting_update(Rec_busting_update_base *base);
+u32 busting_update(Rec_busting_update_base *base);
 void set_struct_byte_and_flag(u8 value);
 
 /* Sentinel stored to dword_203CBE0 before the battle mode change is requested. */
@@ -13733,22 +13596,21 @@ void set_struct_byte_and_flag(u8 value);
 #define BATTLE_MODE_REQUEST 4u
 
 /* Fills the battle result record, stamps the sentinel next to it, then requests
- * battle mode 4. Returns what filling the record produced. */
-busting_result prepare_and_request_battle_mode(Rec_busting_update_base *result_record) {
-    busting_result filled = busting_update(result_record);
+ * battle mode 4. Returns the number of rewards. */
+u32 prepare_and_request_battle_mode(Rec_busting_update_base *result_record) {
+    u32 filled = busting_update(result_record);
     dword_203CBE0.BufferMarker = BATTLE_MODE_SENTINEL;
     set_struct_byte_and_flag(BATTLE_MODE_REQUEST);
     return filled;
 }
 
 /* sub_800B428: takes no arguments. Leaves what the two calls leave: the record's
- * count and c/v from filling it, and the outputs of the battle mode request. */
+ * reward count, and the outputs of the battle mode request. */
 Next sub_800B428(void) {
     u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, return_lr = LR;
-    busting_result filled = prepare_and_request_battle_mode(G(Rec_busting_update_base, A_dword_203CBE4));
+    u32 filled = prepare_and_request_battle_mode(G(Rec_busting_update_base, A_dword_203CBE4));
     R1 = 1, R3 = A_eStruct203F7D8;
-    R2 = filled.count;
-    SET_FLAGS_ADD(filled.flags_a, filled.flags_b);
+    R2 = filled;
     R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, LR = return_lr;
     RETURN_TO_CALLER();
 }

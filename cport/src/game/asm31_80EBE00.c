@@ -122716,7 +122716,7 @@ Next battle_object_onAction8EndClearExtraVars_8109FA2(void) {
 }
 
 /* ── battle_object_updatePhaseTick_8109FC4 ── */
-void dispatch_move_phase(BattleObject *object, u32 entry_r4, u32 entry_r7, u32 entry_r8);
+void dispatch_move_phase(BattleObject *object);
 
 /* battle_object_updatePhaseTick_8109FC4 (08109FC4)
  * If the object's current phase is 0, clears its Param4, then runs the
@@ -122729,7 +122729,7 @@ static void battle_object_update_phase_tick(BattleObject *obj, u32 ai_data, u32 
         obj->Param4 = 0;
     }
 
-    dispatch_move_phase(obj, ai_data, ai_vars, collision_data);
+    dispatch_move_phase(obj);
 }
 
 /* Adapter: passes the object and the values the dispatcher's handlers need. */
@@ -128918,7 +128918,7 @@ Next battle_objectUpdateInitOnce(void) {
 }
 
 /* ── ai_killrEyeAttackFinish ── */
-void dispatch_move_phase(BattleObject *object, u32 entry_r4, u32 entry_r7, u32 entry_r8);
+void dispatch_move_phase(BattleObject *object);
 StoredPanelCheck check_off_stored_panel(Rec_check_off_stored_panel_object *object);
 PanelRefreshResult refresh_battle_object_panel(BattleObject *battleObj, AIAttackVars *attackVars);
 AttackHitClearResult clear_attack_hit_state8(Rec_clear_attack_hit_state8_attack *attack, u32 hitValue);
@@ -128949,7 +128949,7 @@ static KillrEyeFinishFlags killr_eye_attack_finish(BattleObject *object, AIAttac
                                                    u32 *pickTable, u32 *pickDetail) {
     KillrEyeFinishFlags out;
 
-    dispatch_move_phase(object, aiData, attackVarsAddress, collisionData);
+    dispatch_move_phase(object);
     StoredPanelCheck panel = check_off_stored_panel((Rec_check_off_stored_panel_object *)object);
 
     if (panel.is_off_panel == 0) {

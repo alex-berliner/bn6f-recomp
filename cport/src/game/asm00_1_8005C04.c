@@ -3057,7 +3057,7 @@ enum { TABLE_XOR_KEY = 0x6F };
 
 /* Copy one byte of the table byte_20004E0 into the toolkit's scratch buffer at
  * offset `index`, XORed with TABLE_XOR_KEY. */
-static void copy_byte_xor6f_to_toolkit_buffer(u32 index) {
+void copy_byte_xor6f_to_toolkit_buffer(u32 index) {
     u8 *toolkit_buffer = eToolkit.Unk2004a8c_Ptr;
     u8 table_byte = byte_20004E0[index];
     toolkit_buffer[index] = table_byte ^ TABLE_XOR_KEY;
@@ -4468,8 +4468,6 @@ Next loc_8007204(void) {
 /* ── camera_resetToOrigin_8007338 ── */
 void map_tiles_reset_dimensions_to_default(void);
 Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
-
-Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
 /* generated wrapper: camera_writeUnk03_14_80301b2 calls its typed function set_camera_shake_and_source directly (C values, no guest registers) */
 static inline void call_camera_writeUnk03_14_80301b2(u32 shakeEffectIndex, u32 positionSrcPtr) {
     set_camera_shake_and_source((u8)shakeEffectIndex, positionSrcPtr);
@@ -4496,107 +4494,111 @@ Next camera_resetToOrigin_8007338(void) {
 }
 
 /* ── battle_SpawnEnemyObjects_8007358 ── */
-void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle_state, u32 entry_r4, u32 entry_r7);
+void spawn_battle_objects_from_config(u8 *setup_list, BattleState *battle_state);
 HeldChipRollResult roll_held_chip_drop(void);
 
 /* battle_SpawnEnemyObjects_8007358: spawns the enemy objects listed in the battle's
- * enemy setup array, then rolls the random item drops. The two spawn values are
- * only passed through to the object spawner.
+ * enemy setup array, then rolls the random item drops.
  * Returns the result of roll_held_chip_drop(). */
-HeldChipRollResult spawn_enemy_objects(BattleState *battle_state, u32 spawn_value, u32 spawn_index) {
+HeldChipRollResult spawn_enemy_objects(BattleState *battle_state) {
     /* the word at this offset of the battle settings is the enemy setup array */
     const Rec_spawn_enemy_objects_battle_settings *battle_settings =
         (const Rec_spawn_enemy_objects_battle_settings *)battle_state->BattleSettings;
-    u32 enemy_setup_list = battle_settings->unk_0C;
-
-    spawn_battle_objects_from_config(enemy_setup_list, battle_state, spawn_value, spawn_index);
+    spawn_battle_objects_from_config(battle_settings->unk_0C_ptr, battle_state);
     return roll_held_chip_drop();
 }
 
 /* battle_SpawnEnemyObjects_8007358: no flags or results of its own to set. */
 Next battle_SpawnEnemyObjects_8007358(void) {
-    HeldChipRollResult roll_result = spawn_enemy_objects(G(BattleState, R5), R4, R7);
+    HeldChipRollResult roll_result = spawn_enemy_objects(G(BattleState, R5));
     R2 = roll_result.seed_or_ai_offset;
     R3 = roll_result.sign_or_version_offset;
     RETURN_TO_CALLER();
 }
 
 /* ── SpawnBattleObjectUsingBattleEntityConfig_8007368 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline void call_CopyWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-}
+void spawn_rock_cube(Rec_spawn_rock_cube_setup *setup);
+void spawn_rock(BattleState *battle, u32 battle_address, Rec_spawn_rock_enemy_setup *enemy_setup, u32 *spawn_z);
+void spawn_mystery_data(Rec_spawn_mystery_data_setup *setup);
+void spawn_metal_cube(BattleState *battle, Rec_spawn_metal_cube_r6 *setup, u32 *leftover_height);
+void spawn_mega_man(const u8 *enemy_setup);
+GuardianObjectSpawn spawn_guardian_from_setup(Rec_spawn_guardian_from_setup_setup *setup, BattleObject *parent);
+void spawn_enemy_from_setup(const Rec_spawn_enemy_from_setup_setup *setup);
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
-/* Spawns battle objects from an EnemySetup list. The list is a sequence of
- * 4-byte entries whose first byte selects a spawn handler (high nibble, 0x00..0xA0),
- * terminated by an entry whose high nibble is 0xF0. After spawning, copies the
- * alive-actor list into the battle state's held-chip slot and the battle actor table
- * from the toolkit's battle state.
- * Assumes the spawn handlers preserve r5 and r10, as the callers rely on. */
+enum {
+    SETUP_ENTRY_BYTES = 4,
+    SETUP_KIND_MASK = 0xF0, /* high nibble of an entry's first byte: what to spawn (off_80073A0) */
+    SETUP_KIND_MEGA_MAN = 0x00,
+    SETUP_KIND_ENEMY = 0x10,
+    SETUP_KIND_MYSTERY_DATA = 0x20,
+    SETUP_KIND_ROCK = 0x30,
+    SETUP_KIND_NOTHING_4 = 0x40,
+    SETUP_KIND_NOTHING_5 = 0x50,
+    SETUP_KIND_OBJECT_41 = 0x60,
+    SETUP_KIND_OBJECT_9C = 0x70,
+    SETUP_KIND_ROCK_CUBE = 0x80,
+    SETUP_KIND_GUARDIAN = 0x90,
+    SETUP_KIND_METAL_CUBE = 0xA0,
+    SETUP_KIND_END = 0xF0,
+    ACTOR_LIST_BYTES = sizeof(eBattleState.AlivePlayerActors) + sizeof(eBattleState.AliveOpponentActors)
+};
 
-/* Calls a spawn handler through its code address. The handler receives the
- * EnemySetup entry in r6 (its self pointer) and the table index in r0, and r6 is
- * restored afterwards so the caller's r6 is unchanged. */
-/* register form: the handlers take their self pointer in r6, which no C parameter can carry */
-static void call_spawn_handler(u32 handler, u32 setup_entry, u32 table_index) {
-    u32 preserved_r6 = R6;
-    R6 = setup_entry;
-    R0 = table_index;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-    R6 = preserved_r6;
-}
+/* Spawn what a battle's setup list names, then remember which actors the battle started with. */
+void spawn_battle_objects_from_config(u8 *setup_list, BattleState *battle_state) {
+    u32 height; /* what the panel lookup leaves: nobody needs it here */
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle_state, u32 entry_r4, u32 entry_r7) {
-    /* the guest calls below take these registers from here */
-    R4 = entry_r4;
-    R5 = (u32)(uintptr_t)battle_state;
-    R7 = entry_r7;
-    u32 entry = setup_list;
-
-    for (;;) {
-        /* 0xF0 in the high nibble terminates the list */
-        u32 kind = LD8(entry) & 0xF0;
-        if (kind == 0xF0) {
+    for (u8 *entry = setup_list; (*entry & SETUP_KIND_MASK) != SETUP_KIND_END; entry += SETUP_ENTRY_BYTES) {
+        switch (*entry & SETUP_KIND_MASK) {
+        case SETUP_KIND_MEGA_MAN:
+            spawn_mega_man(entry);
+            break;
+        case SETUP_KIND_ENEMY:
+            spawn_enemy_from_setup((const Rec_spawn_enemy_from_setup_setup *)entry);
+            break;
+        case SETUP_KIND_MYSTERY_DATA:
+            spawn_mystery_data((Rec_spawn_mystery_data_setup *)entry);
+            break;
+        case SETUP_KIND_ROCK:
+            spawn_rock(battle_state, (uintptr_t)battle_state, (Rec_spawn_rock_enemy_setup *)entry, &height);
+            break;
+        case SETUP_KIND_ROCK_CUBE:
+            spawn_rock_cube((Rec_spawn_rock_cube_setup *)entry);
+            break;
+        case SETUP_KIND_GUARDIAN:
+            spawn_guardian_from_setup((Rec_spawn_guardian_from_setup_setup *)entry, (BattleObject *)battle_state);
+            break;
+        case SETUP_KIND_METAL_CUBE:
+            spawn_metal_cube(battle_state, (Rec_spawn_metal_cube_r6 *)entry, &height);
+            break;
+        case SETUP_KIND_NOTHING_4:
+        case SETUP_KIND_NOTHING_5:
+            break;
+        case SETUP_KIND_OBJECT_41: /* no list holds these two: their handlers are dead code */
+        case SETUP_KIND_OBJECT_9C:
+        default: /* past the handler table */
             break;
         }
-
-        /* Table index is 4 bytes per handler entry */
-        u32 table_index = kind >> 2;
-        u32 handler = off_80073A0[table_index / sizeof(*off_80073A0)];
-        call_spawn_handler(handler, entry, table_index);
-
-        entry += 4;
     }
 
-    /* Held chip index takes the alive actor/opponent mask */
     battle_state->HeldChipIndex = battle_state->AliveActorCounts;
 
-    /* Copy the alive battle-actor list and the battle actor table from the toolkit's battle state */
-    BattleState *toolkit_battle_state = eToolkit.BattleStatePtr;
-    call_CopyWords((uintptr_t)toolkit_battle_state + oBattleState_AliveBattleActors,
-                   (uintptr_t)toolkit_battle_state + oBattleState_BattleActors, 0x20);
+    BattleState *battle = eToolkit.BattleStatePtr;
+    copy_words_CopyWords((uintptr_t)battle->AlivePlayerActors, (uintptr_t)battle->PlayerActors, ACTOR_LIST_BYTES);
 }
 
-/* Entry point: r0 = EnemySetup list, r5 = battle state, r10 = toolkit. */
+/* Entry point: r0 = EnemySetup list, r5 = battle state */
 Next SpawnBattleObjectUsingBattleEntityConfig_8007368(void) {
-    spawn_battle_objects_from_config(R0, G(BattleState, R5), R4, R7);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    spawn_battle_objects_from_config(G(u8, R0), G(BattleState, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── spawnMegaMan_80073CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 
-void spawn_battle_object(u32 panel_x, u32 panel_y, u32 alliance, u32 entry_r3);
-/* generated wrapper: battle_spawnNaviOnPanel_800753C calls its typed function spawn_battle_object directly (C values, no guest registers) */
-static inline void call_battle_spawnNaviOnPanel_800753C(u32 panel_x, u32 panel_y, u32 alliance, u32 entry_r3) {
-    spawn_battle_object(panel_x, panel_y, alliance, entry_r3);
-}
+void spawn_battle_object(u32 panel_x, u32 panel_y, u32 alliance);
 
 /* spawnMegaMan_80073CC: 080073CC-080073E2 THUMB, bn6f asm00_1.s:9260 */
 
@@ -4606,13 +4608,13 @@ enum {
 };
 
 /* Spawn Mega Man on the panel and side encoded in his EnemySetup entry. */
-static void spawn_mega_man(const u8 *enemy_setup) {
+void spawn_mega_man(const u8 *enemy_setup) {
     u32 position = enemy_setup[1];
     u32 panel_y = position >> 4;
     u32 panel_x = position & ENEMY_SETUP_PANEL_X_MASK;
     u32 alliance = enemy_setup[0] & ENEMY_SETUP_ALLIANCE_MASK;
 
-    call_battle_spawnNaviOnPanel_800753C(panel_x, panel_y, alliance, ENEMY_SETUP_ALLIANCE_MASK);
+    spawn_battle_object(panel_x, panel_y, alliance);
 }
 
 /* spawnMegaMan_80073CC(r6 = EnemySetup*) */
@@ -4641,7 +4643,7 @@ enum {
  *   byte 0, bit 0:      alliance
  *   byte 1:             panel X (bits 0-2), panel Y (bits 4-7)
  *   byte 2 and byte 3:  12-bit enemy index (viruses, and navis above 0xFF) */
-static void spawn_enemy_from_setup(const Rec_spawn_enemy_from_setup_setup *setup) {
+void spawn_enemy_from_setup(const Rec_spawn_enemy_from_setup_setup *setup) {
     u32 position = setup->unk_01;
     u32 panel_x = position & SETUP_PANEL_X_MASK;
     u32 panel_y = position >> 4;
@@ -4685,7 +4687,7 @@ enum {
  * If that byte beats the roll, spawn a mystery-data object on the panel packed
  * in byte 1, with random contents from the table row selected by the high
  * nibble of byte 2. */
-static void spawn_mystery_data(Rec_spawn_mystery_data_setup *setup) {
+void spawn_mystery_data(Rec_spawn_mystery_data_setup *setup) {
     u32 roll = step_positive_rng().value % SPAWN_ROLL_RANGE;
     u8 spawn_byte = setup->unk_02;
 
@@ -4738,7 +4740,7 @@ typedef struct {
  * battle_address is the game address of the battle state, which the rock needs
  * to find its slot. spawn_z is read only after the panel lookup: the rock's
  * height is the value the lookup leaves there. */
-static void spawn_rock(BattleState *battle, u32 battle_address, Rec_spawn_rock_enemy_setup *enemy_setup, u32 *spawn_z) {
+void spawn_rock(BattleState *battle, u32 battle_address, Rec_spawn_rock_enemy_setup *enemy_setup, u32 *spawn_z) {
     SpawnRockBattleData *data = (SpawnRockBattleData *)battle;
     u32 slot = 0;
     if (data->RockSlots[slot] != 0) {
@@ -4804,7 +4806,7 @@ typedef struct {
 
 /* The spawn height is a value the panel lookup leaves behind without returning it in its
  * result, so it is read through leftover_height only after the lookup has run. */
-static void spawn_metal_cube(BattleState *battle, Rec_spawn_metal_cube_r6 *setup, u32 *leftover_height) {
+void spawn_metal_cube(BattleState *battle, Rec_spawn_metal_cube_r6 *setup, u32 *leftover_height) {
     MetalCubeBattleState *cubes = (MetalCubeBattleState *)battle;
     u32 *free_slot;
 
@@ -5162,7 +5164,7 @@ enum {
 /* Place a rock cube on the panel named by an enemy setup entry.
  * Setup byte 1 packs the panel position (X in the low 3 bits, Y in the high nibble),
  * and byte 2 is the cube's variant. The cube takes the alliance of the panel it is on. */
-static void spawn_rock_cube(Rec_spawn_rock_cube_setup *setup) {
+void spawn_rock_cube(Rec_spawn_rock_cube_setup *setup) {
     u32 packed_pos = setup->unk_01;
     u32 panel_x = packed_pos & PANEL_X_MASK_spawnRockCube_80074FA;
     u32 panel_y = packed_pos >> PANEL_Y_SHIFT;
@@ -5202,7 +5204,7 @@ enum {
 /* Spawn the guardian object described by an EnemySetup record.
  * The second byte packs the panel position, the third is passed on to the new object.
  * The guardian takes the alliance of the panel it appears on. */
-static GuardianObjectSpawn spawn_guardian_from_setup(Rec_spawn_guardian_from_setup_setup *setup, BattleObject *parent) {
+GuardianObjectSpawn spawn_guardian_from_setup(Rec_spawn_guardian_from_setup_setup *setup, BattleObject *parent) {
     u8 packed_position = setup->unk_01;
     u32 panel_y = packed_position >> SETUP_PANEL_Y_SHIFT;
     u32 panel_x = packed_position & SETUP_PANEL_X_MASK_spawnGuardian_800751C;
@@ -5229,172 +5231,76 @@ Next spawnGuardian_800751C(void) {
 }
 
 /* ── battle_spawnNaviOnPanel_800753C ── */
-/* battle_spawnNaviOnPanel_800753C: spawn a battle object at a panel, initialize it, allocate AI data,
- * resolve its NameID, and register it in the alliance entry list.
- * (panel_x: u8, panel_y: u8, alliance: bool) */
+SpawnedBattleObject spawn_type1(u32 index, u32 x, u32 y, u32 z, u32 params);
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+AIDataAlloc create_ai_data(u32 passThrough);
+UnscalableResult release_battle_object_memory(BattleObject *obj);
+NaviStatsByte read_navi_stats_byte(u32 alliance, u32 offset);
+u32 register_alive_actor(BattleObject *actor);
+u32 free_ai_data_bits(Rec_free_ai_data_bits_aiData *aiData);
+EnemyActorRecord *get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
+u8 *lookup_enemy_struct1(u32 enemy_index);
+u32 add_alliance_entry(BattleObject *obj);
 
-/* register form: calls object_spawnType1 outside this file, which has no typed C interface yet */
-static BattleObject *helper_spawn_type1(void) {
-    R0 = 0;
-    R4 = 0;
-    GUEST_CALL(object_spawnType1);
-    return G(BattleObject, R5);
-}
+enum {
+    NAVI_STAT_NAVI_INDEX = 0x29, /* byte of the navi stats: which navi it is */
+    FIRST_NAVI_NAME_ID = 0x1A0,
+    UNKNOWN_ACTOR_TYPE = 2,          /* until the table below gives the real one */
+    NAVI_STRUCT1_PALETTE_STRIDE = 2, /* place in the enemy's record */
+    NO_AI_SUBORDINATE = 0xFF
+};
 
-/* register form: calls object_getCoordinatesForPanels outside this file, which has no typed C interface yet */
-static void helper_panel_to_coords(u32 px, u32 py, u32 *x, u32 *y) {
-    R0 = px;
-    R1 = py;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    *x = R0;
-    *y = R1;
-}
-
-/* register form: calls object_createAIData outside this file, which has no typed C interface yet */
-static Rec_eAIData *helper_create_aidata(void) {
-    GUEST_CALL(object_createAIData);
-    return G(Rec_eAIData, R0);
-}
-
-/* register form: calls object_freeMemory outside this file, which has no typed C interface yet */
-static void helper_free_memory(void) {
-    GUEST_CALL(object_freeMemory);
-}
-
-/* register form: calls GetBattleNaviStatsByte outside this file, which has no typed C interface yet */
-static u32 helper_navi_stats_byte(u32 alliance, u32 stat) {
-    R0 = alliance;
-    R1 = stat;
-    GUEST_CALL(GetBattleNaviStatsByte);
-    return R0;
-}
-
-/* register form: calls modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778 outside this file, which has no typed C interface yet */
-static u32 helper_check_alive_state(void) {
-    GUEST_CALL(modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778);
-    return R0;
-}
-
-/* register form: calls battle_freeAIDataBits_800ED80 outside this file, which has no typed C interface yet */
-static void helper_teardown_aidata(u32 ptr) {
-    R0 = ptr;
-    GUEST_CALL(battle_freeAIDataBits_800ED80);
-}
-
-/* register form: calls GetVerActorTyAndAIIdx_80182B4 outside this file, which has no typed C interface yet */
-static Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *helper_ver_actor_ty_ai(
-    u32 enemy_idx) {
-    R0 = enemy_idx;
-    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
-    return G(Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0, R0);
-}
-
-/* register form: calls enemy_getStruct1 outside this file, which has no typed C interface yet */
-static u8 *helper_enemy_get_struct1(u32 name_id) {
-    R0 = name_id;
-    GUEST_CALL(enemy_getStruct1);
-    return G(u8, R0);
-}
-
-/* register form: calls battle_addObjectToAllianceEntryList_80077D2 outside this file, which has no typed C interface yet */
-static void helper_add_to_alliance_list(u32 obj) {
-    R5 = obj;
-    GUEST_CALL(battle_addObjectToAllianceEntryList_80077D2);
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void spawn_battle_object(u32 panel_x, u32 panel_y, u32 alliance, u32 entry_r3) {
-    /* the guest calls below take these registers from here */
-    R1 = panel_y;
-    R2 = alliance;
-    R3 = entry_r3;
-    /* register form: save preserved R4/R5 that callees will modify (original uses push {r4,r5,lr}) */
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-
-    /* Request a free object slot for a new battle actor at the panel. */
-    BattleObject *obj = helper_spawn_type1();
-
-    if (obj == 0) {
-        /* register form: replicate original's pop {r0-r2} and tst r5,r5; callee clobbered R0-R2 */
-        R0 = panel_x;
-        R2 = alliance;
-        SET_FLAGS_NZ(obj);
-        /* register form: restore preserved regs (original's pop {r4,r5,pc}) */
-        R4 = saved_r4;
-        R5 = saved_r5;
+/* Spawn the navi of one side on a panel: an object, its AI data, and its place in the lists of the side's actors. */
+void spawn_battle_object(u32 panel_x, u32 panel_y, u32 alliance) {
+    BattleObject *navi = spawn_type1(0, 0, 0, 0, 0).object;
+    if (navi == NULL) {
         return;
     }
 
-    /* Stamp panel position and alliance onto the new object. */
-    ST8((u32)(uintptr_t)obj + oBattleObject_Alliance, alliance);
-    ST8((u32)(uintptr_t)obj + oBattleObject_PanelX, panel_x);
-    ST8((u32)(uintptr_t)obj + oBattleObject_PanelY, panel_y);
-    ST8((u32)(uintptr_t)obj + oBattleObject_FuturePanelX, panel_x);
-    ST8((u32)(uintptr_t)obj + oBattleObject_FuturePanelY, panel_y);
+    navi->Alliance = alliance;
+    navi->PanelX = panel_x;
+    navi->PanelY = panel_y;
+    navi->FuturePanelX = panel_x;
+    navi->FuturePanelY = panel_y;
 
-    /* Convert panel indices to pixel coordinates. */
-    u32 coord_x, coord_y;
-    helper_panel_to_coords(panel_x, panel_y, &coord_x, &coord_y);
-    ST32((u32)(uintptr_t)obj + oBattleObject_X, coord_x);
-    ST32((u32)(uintptr_t)obj + oBattleObject_YFraction, coord_y);
-    ST32((u32)(uintptr_t)obj + oBattleObject_Z, 0);
+    PanelPos_object_getCoordinatesForPanels position = panel_to_screen_coords(panel_x, panel_y);
+    navi->XCoord = position.x;
+    navi->YCoord = position.y;
+    navi->ZCoord = 0;
+    navi->Flags |= OBJECT_FLAG_PAUSE_UPDATE;
 
-    /* Pause the object's per-frame update while it initialises. */
-    ST8((u32)(uintptr_t)obj + oObjectHeader_Flags,
-        LD8((u32)(uintptr_t)obj + oObjectHeader_Flags) | OBJECT_FLAG_PAUSE_UPDATE);
-
-    /* Allocate AI data for this object. */
-    u32 ai = (u32)(uintptr_t)helper_create_aidata();
-    ST32((u32)(uintptr_t)obj + oBattleObject_AIDataPtr, ai);
-
-    if (ai == 0) {
-        /* AI allocation failed: free the slot and return; callee sets R0/R1/R2/flags. */
-        helper_free_memory();
-        /* register form: restore preserved regs (original's pop {r4,r5,pc}) */
-        R4 = saved_r4;
-        R5 = saved_r5;
+    AIData *ai = (AIData *)create_ai_data(0).block;
+    navi->AIDataPtr = ai;
+    if (ai == NULL) {
+        release_battle_object_memory(navi);
         return;
     }
+    ai->ActorType = UNKNOWN_ACTOR_TYPE;
+    navi->NameID = read_navi_stats_byte(navi->Alliance, NAVI_STAT_NAVI_INDEX).value + FIRST_NAVI_NAME_ID;
 
-    /* AI data type 2 = standard Navi behaviour. */
-    ST8(ai, 2);
-
-    /* Derive NameID from the alliance's Navi stats table. */
-    u32 stats = helper_navi_stats_byte(LD8((u32)(uintptr_t)obj + oBattleObject_Alliance), 0x29);
-    u32 name_id = (stats + 0xFF + 0xA1) & 0xFFFF;
-    ST16((u32)(uintptr_t)obj + oBattleObject_NameID, name_id);
-
-    /* If no living actors remain (special condition), tear down and free AI data. */
-    if (helper_check_alive_state() == 0) {
-        helper_teardown_aidata(LD32((u32)(uintptr_t)obj + oBattleObject_AIDataPtr));
-        helper_free_memory();
+    /* no place left among the side's living actors: the object goes, though the rest is still filled in */
+    if (register_alive_actor(navi) == 0) {
+        free_ai_data_bits((Rec_free_ai_data_bits_aiData *)navi->AIDataPtr);
+        release_battle_object_memory(navi);
     }
 
-    /* Populate AI fields from the version/actor-type/AI-index lookup table. */
-    Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *ver_entry =
-        helper_ver_actor_ty_ai(name_id);
-    ST8(ai + 0x16, LD8((u32)(uintptr_t)ver_entry));
-    ST8(ai + 0x17, LD8((u32)(uintptr_t)ver_entry));
-    ST8(ai, LD8((u32)(uintptr_t)ver_entry + 1));
-    ST8(ai + 1, LD8((u32)(uintptr_t)ver_entry + 2));
+    u32 record_offset;
+    const EnemyActorRecord *record = get_enemy_info_GetVerActorTyAndAIIdx_80182B4(navi->NameID, &record_offset);
+    ai->Version_16 = record->version;
+    ai->AppliedVersion = record->version;
+    ai->ActorType = record->actorType;
+    ai->AIIndex = record->aiIndex;
+    ai->PaletteVersionStride = lookup_enemy_struct1(navi->NameID)[NAVI_STRUCT1_PALETTE_STRIDE];
+    ai->AISubordinateSlot = NO_AI_SUBORDINATE;
 
-    /* Store enemy struct category and mark slot as unassigned. */
-    u8 *es = helper_enemy_get_struct1(name_id);
-    ST8(ai + 3, LD8((u32)(uintptr_t)es + 2));
-    ST8(ai + 0xE, 0xFF);
-
-    /* Register the object in the alliance's entry list; callee sets final R0/R1/R2/flags. */
-    helper_add_to_alliance_list((u32)(uintptr_t)obj);
-
-    /* register form: restore preserved regs (original's pop {r4,r5,pc}) */
-    R4 = saved_r4;
-    R5 = saved_r5;
+    add_alliance_entry(navi);
 }
 
-/* battle_spawnNaviOnPanel_800753C(r0=panel_x, r1=panel_y, r2=alliance) -> r0 r1 r2 r3, nz c v, r4 r5 r6 r7 preserved */
+/* battle_spawnNaviOnPanel_800753C(r0 = panel column, r1 = panel row, r2 = alliance) */
 Next battle_spawnNaviOnPanel_800753C(void) {
-    spawn_battle_object(R0, R1, R2, R3);
+    u32 saved_r4 = R4, saved_r5 = R5;
+    spawn_battle_object(R0, R1, R2);
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -6318,13 +6224,13 @@ static inline u32 call_sub_803DD60(void) {
     return check_mode_or_link_state().is_set;
 }
 
-void init_battle_state_battle_initBattleStateBuffer_800B144(u32 r6_input);
+void init_battle_state_battle_initBattleStateBuffer_800B144(void);
 
 enum { BATTLE_EFFECT_USE_LINK_SIDE = 0x8, BATTLE_PHASE_FINISH = 8 };
 
-/* Record the player side for the battle and camera, initialize the battle state buffer
- * with the given context value, then queue the finish phase. */
-static void end_phase_with_context(BattleState *battle_state, u32 init_context) {
+/* Record the player side for the battle and camera, initialize the battle state buffer,
+ * then queue the finish phase. */
+void end_phase_with_effect(BattleState *battle_state) {
     u32 player_side = 0;
 
     if (call_GetBattleEffects_battle_state_endPhaseWithEffect_80079A8() & BATTLE_EFFECT_USE_LINK_SIDE) {
@@ -6334,18 +6240,13 @@ static void end_phase_with_context(BattleState *battle_state, u32 init_context) 
     battle_state->PlayerSide = player_side;
     eCamera.pad_4C[0] = player_side; /* Camera's player side. */
 
-    init_battle_state_battle_initBattleStateBuffer_800B144(init_context);
+    init_battle_state_battle_initBattleStateBuffer_800B144();
     battle_state->StatePhase = BATTLE_PHASE_FINISH;
-}
-
-/* End the battle phase from the phase dispatcher, with no context value for the initializer. */
-void end_phase_with_effect(BattleState *battle_state) {
-    end_phase_with_context(battle_state, 0);
 }
 
 Next battle_state_endPhaseWithEffect_80079A8(void) {
     u32 saved_r4 = R4, saved_r6 = R6;
-    end_phase_with_context(G(BattleState, R5), saved_r6);
+    end_phase_with_effect(G(BattleState, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     RETURN_TO_CALLER();

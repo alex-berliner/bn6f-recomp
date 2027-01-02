@@ -1536,7 +1536,7 @@ Next pet_zeroStatSlotBuffer(void) {
 }
 
 /* ── navicust_grantProgramsFromTable ── */
-u32 give_navi_cust_programs(u32 lookup_key, u32 lookup_ctx, u32 quantity, u32 ctx9, u32 ctx11, u32 ctx12);
+u32 give_navi_cust_programs(u32 lookup_key, u32 lookup_ctx, u32 quantity);
 
 enum {
     FIRST_PROGRAM_KEY = 0x94, /* lookup key of the first program record */
@@ -1570,8 +1570,7 @@ u32 grant_programs_from_table(u32 chatbox, u32 carried_value, u32 carried_scratc
         for (u32 variant = 0; variant < VARIANTS_PER_PROGRAM; variant++) {
             grant_code = records[record].Variants[variant].GrantCode;
             if (grant_code != 0) {
-                give_navi_cust_programs(program_key, grant_code, GRANT_QUANTITY, chatbox, carried_value,
-                                        carried_scratch);
+                give_navi_cust_programs(program_key, grant_code, GRANT_QUANTITY);
             }
         }
         record++;
@@ -2278,174 +2277,326 @@ Next battle_naviStatsClearHalfword_813C678(void) {
 }
 
 /* ── applyNavicustPrograms_813C684 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
-static inline void call_ZeroFillByByte(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByByte);
-}
-
+void set_ncp_battery_stats(void);
+void set_navicust_ncp_millions(void);
+void set_jungle_ncp_navi_stat(void);
+void raise_mega_folder_limit(void);
+void raise_meg_folder_limit(void);
+void raise_custom_level_navicust_NCP_Custom1(void);
+void raise_custom_level(void);
+void raise_attack_plus1_level(void);
+void ncp_slip_runr_apply(void);
+void ncp_add_hp_plus_400(void);
+void navicust_ncp_collect(void);
+void enable_rush_support(void);
+u8 enable_auto_heal(void);
+void do_nothing_813C808(void);
+u8 *bust_pack(void);
+void apply_tango_program(void);
+void apply_speed_plus_one(void);
+NaviStatsSlot apply_speed_max(void);
+void apply_sneak_run_program(void);
+NaviStatsSlot apply_shield_program(void);
+void apply_reflect_program(void);
+void apply_oil_body(void);
+u8 *apply_numbr_opn(void);
+void apply_ncp_poem(void);
+NaviStatsSlot apply_ncp_humor(void);
+void apply_ncp_fish(void);
+NaviStatsSlot apply_ncp_chip_shuffle(void);
+void apply_hp_plus_500(void);
+void apply_hp_plus_50(void);
+u32 apply_hp_plus_200(u16 *bonus);
+void apply_gig_folder1(void);
+void apply_fldr_pak2(void);
+void apply_fldr_pak1(void);
+void apply_first_barrier_program(void);
+void apply_charge_plus_one(void);
+NaviStatsSlot apply_charge_max_program(void);
+u8 apply_bug_stop_program(void);
+NaviStatsSlot apply_body_pack(void);
+void apply_beat_program(void);
+void apply_attack_max_program(void);
+u8 *apply_anti_dmg_program(void);
+void add_hp_plus_300(void);
+void add_hp_plus_100(void);
+void zero_fill_bytes_ZeroFillByByte(u8 *dst, u32 num_bytes);
 u8 *work_area_ptr_2006CF8(void);
-/* generated wrapper: getWorkAreaPtr_2006CF8_813BD0C calls its typed function work_area_ptr_2006CF8 directly (C values, no guest registers) */
-static inline u8 *call_getWorkAreaPtr_2006CF8_813BD0C(void) {
-    return work_area_ptr_2006CF8();
-}
-
-typedef struct {
-    u16 *r0;
-    u32 r2;
-} call_toolkit_getUnk2004190EntryPtr_813B9FC_result;
-/* register form: generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC has no typed C interface yet */
-static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result call_toolkit_getUnk2004190EntryPtr_813B9FC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(toolkit_getUnk2004190EntryPtr_813B9FC);
-    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result){G(u16, R0), R2};
-}
-
-typedef struct {
-    u8 *r0;
-    u32 r2;
-} call_battleObject_getByIndex_813B780_result;
-/* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
-static inline call_battleObject_getByIndex_813B780_result call_battleObject_getByIndex_813B780(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleObject_getByIndex_813B780);
-    return (call_battleObject_getByIndex_813B780_result){G(u8, R0), R2};
-}
-
 u32 navicust_program_table_address(void);
-/* generated wrapper: battle_loadNavicustProgramTable_813BD10 calls its typed function navicust_program_table_address directly (C values, no guest registers) */
-static inline u8 *call_battle_loadNavicustProgramTable_813BD10(void) {
-    return G(u8, navicust_program_table_address());
-}
-
 u8 *work_area_address(void);
-/* generated wrapper: getWorkAreaPtr_2006CC0_813BD14 calls its typed function work_area_address directly (C values, no guest registers) */
-static inline u8 *call_getWorkAreaPtr_2006CC0_813BD14(void) {
-    return work_area_address();
-}
-
+Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
+u8 *battle_object_slot_address(u32 index);
 u32 store_base_stat_plus_counter(void);
-/* generated wrapper: petnavi_setStat42ToStat3EPlusCounter_803CED4 calls its typed function set_stat42_to_stat3e_plus_counter directly (C values, no guest registers) */
-static inline void call_petnavi_setStat42ToStat3EPlusCounter_803CED4(u32 *oversized_reg_chip) {
-    *oversized_reg_chip = store_base_stat_plus_counter();
-}
-
 u32 clear_oversized_reg_chip(u32 untouched);
-/* generated wrapper: battle_clearIncompatibleChipSlot_813CEA0 calls its typed function check_chip_vs_navi_stat directly (C values, no guest registers) */
-static inline void call_battle_clearIncompatibleChipSlot_813CEA0(u32 *oversized_reg_chip) {
-    *oversized_reg_chip = clear_oversized_reg_chip(*oversized_reg_chip);
+NaviStatsSlot apply_super_armor_program(void);
+NaviStatsSlot install_float_shoes(void);
+NaviStatsSlot install_air_shoes(void);
+NaviStatsSlot set_under_shirt_navi_stat(void);
+
+enum {
+    PROGRAM_NOTHING,
+    PROGRAM_SUPER_ARMOR,
+    PROGRAM_CUSTOM_1,
+    PROGRAM_CUSTOM_2,
+    PROGRAM_MEG_FLDR_1,
+    PROGRAM_MEG_FLDR_2,
+    PROGRAM_GIG_FLDR_1,
+    PROGRAM_FST_BARR,
+    PROGRAM_SHIELD,
+    PROGRAM_REFLECT,
+    PROGRAM_ANTI_DMG,
+    PROGRAM_FLOT_SHOE,
+    PROGRAM_AIR_SHOES,
+    PROGRAM_UNDER_SHT,
+    PROGRAM_CHP_SHUFL,
+    PROGRAM_NUMBR_OPN,
+    PROGRAM_SNEAK_RUN,
+    PROGRAM_OIL_BODY,
+    PROGRAM_FISH,
+    PROGRAM_BATTERY,
+    PROGRAM_JUNGLE,
+    PROGRAM_COLLECT,
+    PROGRAM_MILLIONS,
+    PROGRAM_HUMOR,
+    PROGRAM_POEM,
+    PROGRAM_SLIP_RUNR,
+    PROGRAM_AUTO_HEAL,
+    PROGRAM_BUST_PACK,
+    PROGRAM_BODY_PACK,
+    PROGRAM_FLDR_PAK_1,
+    PROGRAM_FLDR_PAK_2,
+    PROGRAM_BUG_STOP,
+    PROGRAM_RUSH,
+    PROGRAM_BEAT,
+    PROGRAM_TANGO,
+    PROGRAM_ATTACK_PLUS_1,
+    PROGRAM_SPEED_PLUS_1,
+    PROGRAM_CHARGE_PLUS_1,
+    PROGRAM_ATTACK_MAX,
+    PROGRAM_SPEED_MAX,
+    PROGRAM_CHARG_MAX,
+    PROGRAM_HP_PLUS_50,
+    PROGRAM_HP_PLUS_100,
+    PROGRAM_HP_PLUS_200,
+    PROGRAM_HP_PLUS_300,
+    PROGRAM_HP_PLUS_400,
+    PROGRAM_HP_PLUS_500,
+    ACTIVE_PROGRAMS = 7, /* placed on the command line */
+    ACTIVE_KINDS_BYTES = 8,
+    NAVICUST_CELLS = 0x31,
+    PROGRAM_COLOUR_BITS = 2 /* the low bits of a program's number */
+};
+
+/* Give the Navi what the program does. */
+static void apply_program(u32 program) {
+    switch (program) {
+    case PROGRAM_SUPER_ARMOR:
+        apply_super_armor_program();
+        break;
+    case PROGRAM_CUSTOM_1:
+        raise_custom_level_navicust_NCP_Custom1();
+        break;
+    case PROGRAM_CUSTOM_2:
+        raise_custom_level();
+        break;
+    case PROGRAM_MEG_FLDR_1:
+        raise_meg_folder_limit();
+        break;
+    case PROGRAM_MEG_FLDR_2:
+        raise_mega_folder_limit();
+        break;
+    case PROGRAM_GIG_FLDR_1:
+        apply_gig_folder1();
+        break;
+    case PROGRAM_FST_BARR:
+        apply_first_barrier_program();
+        break;
+    case PROGRAM_SHIELD:
+        apply_shield_program();
+        break;
+    case PROGRAM_REFLECT:
+        apply_reflect_program();
+        break;
+    case PROGRAM_ANTI_DMG:
+        apply_anti_dmg_program();
+        break;
+    case PROGRAM_FLOT_SHOE:
+        install_float_shoes();
+        break;
+    case PROGRAM_AIR_SHOES:
+        install_air_shoes();
+        break;
+    case PROGRAM_UNDER_SHT:
+        set_under_shirt_navi_stat();
+        break;
+    case PROGRAM_CHP_SHUFL:
+        apply_ncp_chip_shuffle();
+        break;
+    case PROGRAM_NUMBR_OPN:
+        apply_numbr_opn();
+        break;
+    case PROGRAM_SNEAK_RUN:
+        apply_sneak_run_program();
+        break;
+    case PROGRAM_OIL_BODY:
+        apply_oil_body();
+        break;
+    case PROGRAM_FISH:
+        apply_ncp_fish();
+        break;
+    case PROGRAM_BATTERY:
+        set_ncp_battery_stats();
+        break;
+    case PROGRAM_JUNGLE:
+        set_jungle_ncp_navi_stat();
+        break;
+    case PROGRAM_COLLECT:
+        navicust_ncp_collect();
+        break;
+    case PROGRAM_MILLIONS:
+        set_navicust_ncp_millions();
+        break;
+    case PROGRAM_HUMOR:
+        apply_ncp_humor();
+        break;
+    case PROGRAM_POEM:
+        apply_ncp_poem();
+        break;
+    case PROGRAM_SLIP_RUNR:
+        ncp_slip_runr_apply();
+        break;
+    case PROGRAM_AUTO_HEAL:
+        enable_auto_heal();
+        break;
+    case PROGRAM_BUST_PACK:
+        bust_pack();
+        break;
+    case PROGRAM_BODY_PACK:
+        apply_body_pack();
+        break;
+    case PROGRAM_FLDR_PAK_1:
+        apply_fldr_pak1();
+        break;
+    case PROGRAM_FLDR_PAK_2:
+        apply_fldr_pak2();
+        break;
+    case PROGRAM_BUG_STOP:
+        apply_bug_stop_program();
+        break;
+    case PROGRAM_RUSH:
+        enable_rush_support();
+        break;
+    case PROGRAM_BEAT:
+        apply_beat_program();
+        break;
+    case PROGRAM_TANGO:
+        apply_tango_program();
+        break;
+    case PROGRAM_ATTACK_PLUS_1:
+        raise_attack_plus1_level();
+        break;
+    case PROGRAM_SPEED_PLUS_1:
+        apply_speed_plus_one();
+        break;
+    case PROGRAM_CHARGE_PLUS_1:
+        apply_charge_plus_one();
+        break;
+    case PROGRAM_ATTACK_MAX:
+        apply_attack_max_program();
+        break;
+    case PROGRAM_SPEED_MAX:
+        apply_speed_max();
+        break;
+    case PROGRAM_CHARG_MAX:
+        apply_charge_max_program();
+        break;
+    case PROGRAM_HP_PLUS_50:
+        apply_hp_plus_50();
+        break;
+    case PROGRAM_HP_PLUS_100:
+        add_hp_plus_100();
+        break;
+    case PROGRAM_HP_PLUS_200:
+        apply_hp_plus_200(eToolkit.Unk2004334_Ptr);
+        break;
+    case PROGRAM_HP_PLUS_300:
+        add_hp_plus_300();
+        break;
+    case PROGRAM_HP_PLUS_400:
+        ncp_add_hp_plus_400();
+        break;
+    case PROGRAM_HP_PLUS_500:
+        apply_hp_plus_500();
+        break;
+    case PROGRAM_NOTHING:
+    default:
+        do_nothing_813C808();
+        break;
+    }
 }
 
-/* applyNavicustPrograms_813C684: 0813C684-0813C808 THUMB, bn6f asm37_0.s:2203
- * Clears the active-kind table, runs the work-area list, the battle program list
- * and the second work-area list, then runs the stat and chip-slot fixups. */
-
-#define ACTIVE_KIND_TABLE  A_byte_2006DD8 /* 8 slots: kind of each program now active */
-#define ACTIVE_KIND_SLOTS  8
-#define NAVICUST_LIST_SIZE 0x31 /* entries walked by the list passes */
-
-/* Calls the handler at a Thumb code address (the original's mov lr, pc; bx r1).
- * r0 = jump-table offset, r1 = handler, r4 = program ID, r6 = slot, r7 = list base. */
-static void invoke_navicust_program(
-    u32 handler, u32 program_id, u32 slot,
-    u32 base) { /* register form: calls through a guest code address (noted by the tool) */
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
-    R0 = program_id & ~3u;
-    R1 = handler;
-    R4 = program_id;
-    R6 = slot;
-    R7 = base;
-    GUEST_CALL_ADDR(handler);
-    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7;
+/* The program, with its colour, that a cell of a list stands for; 0 if the cell is empty. */
+static u32 listed_program(u32 cell) {
+    return cell == 0 ? 0 : *(const u16 *)toolkit_unk2004190_entry_ptr(cell - 1).entry_ptr;
 }
 
-/* Program ID for a 1-based kind stored in a list (0 if the entry is empty). */
-static u32 program_id_for_kind(u32 kind) {
-    u16 *entry = call_toolkit_getUnk2004190EntryPtr_813B9FC(kind - 1).r0;
-    return *entry;
-}
-
-/* Runs the handler of the program with this ID for the given list slot. */
-static void run_program(u32 program_id, u32 slot, u32 base) {
-    u32 handler = navicust_jt_NCPs[((program_id & ~3u)) / sizeof(*navicust_jt_NCPs)];
-    invoke_navicust_program(handler, program_id, slot, base);
-}
-
-/* True if `kind` already appears in the active table after `slot`. */
-static bool kind_listed_after(u32 kind, u32 slot) {
-    for (u32 j = slot + 1; j < ACTIVE_KIND_SLOTS; j++) {
-        if (byte_2006DD8[j] == kind) {
+static bool kind_is_active_after(u32 kind, u32 cell) {
+    for (u32 i = cell + 1; i < ACTIVE_KINDS_BYTES; i++) {
+        if (byte_2006DD8[i] == kind) {
             return true;
         }
     }
     return false;
 }
 
-/* First pass: walks slots 6..0. Records each active program's kind in the active
- * table, and skips the handler if that kind is already listed in a later slot. */
-static void apply_first_pass(u8 *base) {
-    for (s32 slot = 6; slot >= 0; slot--) {
-        u32 kind = base[slot];
-        if (kind == 0) {
+/* Run the programs on the command line from the last to the first. Of several programs of one kind only one works. */
+static void apply_active_programs(const u8 *cells) {
+    for (s32 i = ACTIVE_PROGRAMS - 1; i >= 0; i--) {
+        u32 program = listed_program(cells[i]);
+        if (program == 0) {
             continue;
         }
-        u32 program_id = program_id_for_kind(kind);
-        if (program_id == 0) {
-            continue;
-        }
-        u8 *object = call_battleObject_getByIndex_813B780(program_id).r0;
-        u32 object_kind = *object;
-        if (object_kind != 0) {
-            byte_2006DD8[slot] = object_kind;
-            if (kind_listed_after(object_kind, slot)) {
+        u32 kind = *battle_object_slot_address(program);
+        if (kind != 0) {
+            byte_2006DD8[i] = kind;
+            if (kind_is_active_after(kind, i)) {
                 continue;
             }
         }
-        run_program(program_id, slot, (u32)(uintptr_t)base);
+        apply_program(program >> PROGRAM_COLOUR_BITS);
     }
 }
 
-/* Second and third passes: run every listed program with a nonzero entry, slots 0..48. */
-static void apply_list_pass(u8 *base) {
-    for (u32 slot = 0; slot < NAVICUST_LIST_SIZE; slot++) {
-        u32 kind = base[slot];
-        if (kind == 0) {
-            continue;
+static void apply_listed_programs(const u8 *cells) {
+    for (u32 i = 0; i < NAVICUST_CELLS; i++) {
+        u32 program = listed_program(cells[i]);
+        if (program != 0) {
+            apply_program(program >> PROGRAM_COLOUR_BITS);
         }
-        u32 program_id = program_id_for_kind(kind);
-        if (program_id == 0) {
-            continue;
-        }
-        run_program(program_id, slot, (u32)(uintptr_t)base);
     }
 }
 
-/* oversized_reg_chip is set by the last of these calls: set_stat42_to_stat3e_plus_counter, check_chip_vs_navi_stat. */
+/* Apply all programs of the Navi Customizer to the Navi's stats, then take out a chip that has become too large to be
+ * the regular chip. */
 void apply_navicust_programs_with_oversized_reg_chip(u32 *oversized_reg_chip) {
-    call_ZeroFillByByte(ACTIVE_KIND_TABLE, ACTIVE_KIND_SLOTS);
-    apply_first_pass(call_getWorkAreaPtr_2006CF8_813BD0C());
-    apply_list_pass(call_battle_loadNavicustProgramTable_813BD10());
-    apply_list_pass(call_getWorkAreaPtr_2006CC0_813BD14());
-    call_petnavi_setStat42ToStat3EPlusCounter_803CED4(oversized_reg_chip);
-    call_battle_clearIncompatibleChipSlot_813CEA0(oversized_reg_chip);
+    zero_fill_bytes_ZeroFillByByte(byte_2006DD8, ACTIVE_KINDS_BYTES);
+    apply_active_programs(work_area_ptr_2006CF8());
+    apply_listed_programs((const u8 *)(uintptr_t)navicust_program_table_address());
+    apply_listed_programs(work_area_address());
+    *oversized_reg_chip = clear_oversized_reg_chip(store_base_stat_plus_counter());
 }
 
+/* applyNavicustPrograms_813C684() -> r2 */
 Next applyNavicustPrograms_813C684(void) {
-    /* The original pops r4-r7 on return, so restore their entry values afterwards. */
-    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     apply_navicust_programs_with_oversized_reg_chip(&R2);
-    R4 = entry_r4;
-    R5 = entry_r5;
-    R6 = entry_r6;
-    R7 = entry_r7;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── navicust_doNothingProgramHandler_813C808 ── */
 /* Empty stub in the original game: does nothing. */
-static void do_nothing_813C808(void) {
+void do_nothing_813C808(void) {
 }
 
 /* navicust_doNothingProgramHandler_813C808() */
@@ -2485,7 +2636,7 @@ NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* Raise the current navi's Custom stat by one, capped at 8. */
-static void raise_custom_level_navicust_NCP_Custom1(void) {
+void raise_custom_level_navicust_NCP_Custom1(void) {
     s32 custom = find_curpet_navi_stats_byte(0, CUSTOM1_STAT).value + 1;
 
     if (custom > CUSTOM1_STAT_MAX) {
@@ -2517,7 +2668,7 @@ NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* Raises the selected PET navi's CustomLevel stat by 2, capped at 8. */
-static void raise_custom_level(void) {
+void raise_custom_level(void) {
     u32 level = find_curpet_navi_stats_byte(0, CUSTOM_LEVEL_STAT).value + CUSTOM_LEVEL_BONUS;
     if (level > CUSTOM_LEVEL_MAX) {
         level = CUSTOM_LEVEL_MAX;
@@ -2545,7 +2696,7 @@ enum {
 };
 
 /* Raise the current navi's MegaChip folder limit by one, capped at 10. */
-static void raise_meg_folder_limit(void) {
+void raise_meg_folder_limit(void) {
     s32 limit = find_curpet_navi_stats_byte(0, MEG_FOLDER_STAT).value + 1;
 
     if (limit > MEG_FOLDER_STAT_MAX) {
@@ -2577,7 +2728,7 @@ enum {
 
 /* NaviCust program MegFldr2: raise the current Navi's Mega Chip folder limit
  * by 2, capped at 10. */
-static void raise_mega_folder_limit(void) {
+void raise_mega_folder_limit(void) {
     s32 limit = find_curpet_navi_stats_byte(0, NAVI_STAT_MEGA_FOLDER_LIMIT).value + MEGFLDR2_BONUS;
 
     if (limit > MEGA_FOLDER_LIMIT_MAX) {
@@ -2606,7 +2757,7 @@ enum { GIGFLDR1_STAT_GIGA_LIMIT = 0xC, GIGFLDR1_GIGA_LIMIT_MAX = 10 };
 /* The new Giga chip limit and the navi stats record it was written to. */
 
 /* NaviCust program GigFldr1: allow one more Giga chip in the folder, capped at 10. */
-static void apply_gig_folder1(void) {
+void apply_gig_folder1(void) {
     s32 limit = find_curpet_navi_stats_byte(0, GIGFLDR1_STAT_GIGA_LIMIT).value + 1;
 
     if (limit > GIGFLDR1_GIGA_LIMIT_MAX) {
@@ -2637,7 +2788,7 @@ enum {
 };
 
 /* NaviCust "FstBarr" program: flag the current navi as having First Barrier. */
-static void apply_first_barrier_program(void) {
+void apply_first_barrier_program(void) {
     call_SetCurPETNaviStatsByte_navicust_NCP_FstBarr(FSTBARR_SET_STATS_ARG0, FSTBARR_STAT_OFFSET, FSTBARR_STAT_ENABLED);
 }
 
@@ -2657,7 +2808,7 @@ enum {
 
 /* NaviCust "Shield" program: store the Shield ability in the current PET navi's stats.
  * Returns where the navi's stats record is. */
-static NaviStatsSlot apply_shield_program(void) {
+NaviStatsSlot apply_shield_program(void) {
     return store_cur_pet_navi_stats_byte(SHIELD_NAVI, SHIELD_NAVI_STAT, SHIELD_NAVI_STAT_VALUE);
 }
 
@@ -2679,7 +2830,7 @@ enum {
 /* What applying the program hands back to its caller. */
 
 /* Apply the Reflect program to the current PET navi's stats. */
-static void apply_reflect_program(void) {
+void apply_reflect_program(void) {
     store_cur_pet_navi_stats_byte(REFLECT_NAVI_ARG, REFLECT_STAT_FIELD, REFLECT_STAT_VALUE);
 }
 
@@ -2696,7 +2847,7 @@ enum { ANTI_DMG_STATS_NAVI_ARG = 0, ANTI_DMG_STATS_FIELD = 0x07, ANTI_DMG_STATS_
 
 /* Apply the AntiDmg NaviCust program: set navi stats byte 0x07 of the current PET navi to 0x3D.
  * Returns the address of that navi's stats record. */
-static u8 *apply_anti_dmg_program(void) {
+u8 *apply_anti_dmg_program(void) {
     NaviStatsSlot slot =
         store_cur_pet_navi_stats_byte(ANTI_DMG_STATS_NAVI_ARG, ANTI_DMG_STATS_FIELD, ANTI_DMG_STATS_VALUE);
     return slot.entry;
@@ -2781,7 +2932,7 @@ enum {
 
 /* ChpShufl NaviCust program: enable chip shuffle for the current PET navi.
  * Returns the stats slot of the navi that was written. */
-static NaviStatsSlot apply_ncp_chip_shuffle(void) {
+NaviStatsSlot apply_ncp_chip_shuffle(void) {
     /* first argument is 0, as in the original */
     return store_cur_pet_navi_stats_byte(0, NAVI_STAT_CHIP_SHUFFLE, CHIP_SHUFFLE_ENABLED);
 }
@@ -2801,7 +2952,7 @@ enum {
 
 /* Install the NumbrOpn NaviCust program: switch its stat on for the current PET Navi.
  * Returns the address of that Navi's stats record. */
-static u8 *apply_numbr_opn(void) {
+u8 *apply_numbr_opn(void) {
     return store_cur_pet_navi_stats_byte(0, NAVI_STAT_NUMBER_OPEN, NUMBER_OPEN_ENABLED).entry;
 }
 
@@ -2821,7 +2972,7 @@ enum { NAVI_STAT_SNEAK_RUN = 0x1E, SNEAK_RUN_ENABLED = 1 };
 /* What applying the program wrote: the flag value and the stats record of the navi that received it. */
 
 /* NaviCust program "SneakRun": enable its flag in the current PET navi's stats. */
-static void apply_sneak_run_program(void) {
+void apply_sneak_run_program(void) {
     store_cur_pet_navi_stats_byte(0, NAVI_STAT_SNEAK_RUN, SNEAK_RUN_ENABLED);
 }
 
@@ -2844,7 +2995,7 @@ enum {
 };
 
 /* NaviCust program "OilBody": sets byte 0x27 of the current PET Navi's stats to 2. */
-static void apply_oil_body(void) {
+void apply_oil_body(void) {
     call_SetCurPETNaviStatsByte_navicust_NCP_OilBody(0, NAVI_STATS_OIL_BODY_BYTE_OFFSET, NAVI_STATS_OIL_BODY_VALUE);
 }
 
@@ -2868,7 +3019,7 @@ enum {
 
 /* NaviCust "Fish" program: set its byte in the current PET navi's stats.
  * The first argument of SetCurPETNaviStatsByte is passed as 0, as in the original. */
-static void apply_ncp_fish(void) {
+void apply_ncp_fish(void) {
     call_SetCurPETNaviStatsByte_navicust_NCP_Fish(0, FISH_STAT_OFFSET, FISH_STAT_VALUE);
 }
 
@@ -2894,7 +3045,7 @@ static inline void call_SetCurPETNaviStatsByte_navicust_NCP_Battery(u32 navi_arg
 
 /* Sets the NCP battery navicust stats: the stat byte at NCP_BATTERY_STAT_OFFSET
  * of the currently selected navi is set to NCP_BATTERY_STAT_VALUE. */
-static void set_ncp_battery_stats(void) {
+void set_ncp_battery_stats(void) {
     call_SetCurPETNaviStatsByte_navicust_NCP_Battery(0, NCP_BATTERY_STAT_OFFSET, NCP_BATTERY_STAT_VALUE);
 }
 
@@ -2921,7 +3072,7 @@ static inline void call_SetCurPETNaviStatsByte_navicust_NCP_Jungle(u32 navi_arg,
 /* navicust_NCP_Jungle: sets the jungle NaviCust stat byte of the selected navi
  * to its jungle value, with the first argument 0.
  * Takes no inputs and returns nothing; the original's r0-r3 are clobbered anyway. */
-static void set_jungle_ncp_navi_stat(void) {
+void set_jungle_ncp_navi_stat(void) {
     call_SetCurPETNaviStatsByte_navicust_NCP_Jungle(0, NAVI_STAT_JUNGLE_NCP_OFFSET, NAVI_STAT_JUNGLE_NCP_VALUE);
 }
 
@@ -2952,7 +3103,7 @@ enum {
 };
 
 /* navicust_NCP_Collect: set the NCP-collected bit in the PET navi-stats byte, keeping the other bits. */
-static void navicust_ncp_collect(void) {
+void navicust_ncp_collect(void) {
     u32 stats = call_GetCurPETNaviStatsByte_navicust_NCP_Collect(0, NAVI_STATS_NCP_FLAGS_OFFSET);
     call_SetCurPETNaviStatsByte_navicust_NCP_Collect(0, NAVI_STATS_NCP_FLAGS_OFFSET,
                                                      NAVI_STATS_NCP_COLLECTED_BIT | stats);
@@ -2977,7 +3128,7 @@ enum { NAVI_STAT_BYTE_NCP_MILLIONS = 0x33 };
 
 /* Sets NaviStats byte NAVI_STAT_BYTE_NCP_MILLIONS of the navi selected in the PET to 1.
  * Returns nothing; the callee's results are discarded. */
-static void set_navicust_ncp_millions(void) {
+void set_navicust_ncp_millions(void) {
     call_SetCurPETNaviStatsByte_navicust_NCP_Millions(0, NAVI_STAT_BYTE_NCP_MILLIONS, 1);
 }
 
@@ -2994,7 +3145,7 @@ NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 enum { NCP_HUMOR_STAT_OFFSET = 0x25, NCP_HUMOR_ENABLED = 1 };
 
 /* NaviCust program "Humor": turn on its flag in the current PET Navi's stats. */
-static NaviStatsSlot apply_ncp_humor(void) {
+NaviStatsSlot apply_ncp_humor(void) {
     return store_cur_pet_navi_stats_byte(0, NCP_HUMOR_STAT_OFFSET, NCP_HUMOR_ENABLED);
 }
 
@@ -3013,7 +3164,7 @@ enum {
 };
 
 /* NaviCust program "Poem": turn on its flag in the current PET Navi's stats. */
-static void apply_ncp_poem(void) {
+void apply_ncp_poem(void) {
     store_cur_pet_navi_stats_byte(0, NAVI_STAT_POEM, NCP_POEM_ENABLED);
 }
 
@@ -3037,7 +3188,7 @@ enum {
     NAVI_STAT_SLIP_RUNNER_FLAG = 0x35 /* byte in the navi stats that enables SlipRunner */
 };
 
-static void ncp_slip_runr_apply(void) {
+void ncp_slip_runr_apply(void) {
     call_SetCurPETNaviStatsByte(0, NAVI_STAT_SLIP_RUNNER_FLAG, 1);
 }
 
@@ -3055,7 +3206,7 @@ enum { NAVI_STAT_AUTO_HEAL = 0x36 };
 
 /* NaviCust program "AutoHeal": enable the AutoHeal ability in the current
  * PET Navi's stats. */
-static u8 enable_auto_heal(void) {
+u8 enable_auto_heal(void) {
     u8 result;
 
     result = 1;
@@ -3076,7 +3227,7 @@ NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 enum { BUSTER_FIRST_STAT = 1, BUSTER_LAST_STAT = 3, BUST_PACK_BONUS = 3, BUSTER_STAT_MAX = 4 };
 
 /* BustPack: raise each of MegaMan's three buster stats by 3, up to 4. Returns the last stat's address. */
-static u8 *bust_pack(void) {
+u8 *bust_pack(void) {
     u8 *entry = NULL;
 
     for (u32 stat = BUSTER_FIRST_STAT; stat <= BUSTER_LAST_STAT; stat++) {
@@ -3123,7 +3274,7 @@ static inline NaviStatsSlot call_navicust_NCP_UnderSht(void) {
 
 /* Body Pack: a NaviCust program that grants the effects of four others,
  * applied in this order: SuperArmor, FloatShoes, AirShoes and UnderShirt. */
-static NaviStatsSlot apply_body_pack(void) {
+NaviStatsSlot apply_body_pack(void) {
     call_navicust_NCP_SuperArmor();
     call_navicust_NCP_FlotShoe();
     call_navicust_NCP_AirShoes();
@@ -3152,7 +3303,7 @@ static inline void call_navicust_NCP_Custom1(void) {
 
 /* NaviCust program "FldrPak1": a bundle that grants the effects of
  * MegFldr1 followed by Custom1. */
-static void apply_fldr_pak1(void) {
+void apply_fldr_pak1(void) {
     call_navicust_NCP_MegFldr1();
     call_navicust_NCP_Custom1();
 }
@@ -3179,7 +3330,7 @@ static inline void call_navicust_NCP_Custom2(void) {
 
 /* NaviCust program "FldrPak2": a bundle that applies the MegaFolder 2 effect,
  * then the Custom 2 effect. Registers and flags are left as Custom 2 leaves them. */
-static void apply_fldr_pak2(void) {
+void apply_fldr_pak2(void) {
     call_navicust_NCP_MegFldr2();
     call_navicust_NCP_Custom2();
 }
@@ -3195,7 +3346,7 @@ NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 /* NaviCust program "BugStop": set byte 0x1F of the current PET navi's stats to 1. */
 enum { NAVI_STAT_BUG_STOP = 0x1F };
 
-static u8 apply_bug_stop_program(void) {
+u8 apply_bug_stop_program(void) {
     u8 result;
 
     result = 1;
@@ -3218,7 +3369,7 @@ enum { NCP_STATS_NAVI = 0, NCP_STAT_SUPPORT_FLAGS = 0x0D, NCP_SUPPORT_RUSH = 0x0
 /* layout as this function uses it: the flags byte it stored and the stats record it went into */
 
 /* NaviCust part "Rush": turn on Rush support in the current PET's navi stats. */
-static void enable_rush_support(void) {
+void enable_rush_support(void) {
     u32 support_flags = find_curpet_navi_stats_byte(NCP_STATS_NAVI, NCP_STAT_SUPPORT_FLAGS).value | NCP_SUPPORT_RUSH;
     store_cur_pet_navi_stats_byte(NCP_STATS_NAVI, NCP_STAT_SUPPORT_FLAGS, support_flags);
 }
@@ -3237,7 +3388,7 @@ enum { NAVI_STAT_SUPPORT_PROGRAMS = 0x0D, SUPPORT_PROGRAM_BEAT = 0x02 };
 
 /* NaviCust "Beat" program: set Beat's bit in the current navi's stats,
  * keeping the other bits of that byte. */
-static void apply_beat_program(void) {
+void apply_beat_program(void) {
     u32 programs = find_curpet_navi_stats_byte(0, NAVI_STAT_SUPPORT_PROGRAMS).value | SUPPORT_PROGRAM_BEAT;
     store_cur_pet_navi_stats_byte(0, NAVI_STAT_SUPPORT_PROGRAMS, programs);
 }
@@ -3258,7 +3409,7 @@ enum { TANGO_STATS_BYTE = 0x0D, TANGO_STATS_FLAG = 0x04 };
 
 /* NaviCust program "Tango": turn on its flag in the current PET navi's stats,
  * keeping the other bits of that byte. */
-static void apply_tango_program(void) {
+void apply_tango_program(void) {
     u32 program_flags = find_curpet_navi_stats_byte(0, TANGO_STATS_BYTE).value | TANGO_STATS_FLAG;
     store_cur_pet_navi_stats_byte(0, TANGO_STATS_BYTE, program_flags);
 }
@@ -3288,7 +3439,7 @@ static inline void call_SetCurPETNaviStatsByte_navicust_NCP_AttackPlus1(u32 navi
 
 /* navicust_NCP_AttackPlus1: raise the stored Attack+1 NCP level by one, capped at the max level.
  * Arguments (0, 1) select the same stat byte for both the read and the write. */
-static void raise_attack_plus1_level(void) {
+void raise_attack_plus1_level(void) {
     u32 current_level = call_GetCurPETNaviStatsByte_navicust_NCP_AttackPlus1(0, 1);
     u32 next_level = current_level + 1;
     if ((s32)next_level > ATTACK_PLUS1_MAX_LEVEL) {
@@ -3315,7 +3466,7 @@ NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* Speed Plus 1 NCP: raise the current PET navi speed stat byte by one, capped at 4.
  * Navi 0 is the one currently selected on the PET. */
-static void apply_speed_plus_one(void) {
+void apply_speed_plus_one(void) {
     s32 new_speed = find_curpet_navi_stats_byte(0, NAVI_SPEED_STAT_OFFSET).value + 1;
     if (new_speed > NAVI_SPEED_STAT_CAP) {
         new_speed = NAVI_SPEED_STAT_CAP;
@@ -3339,7 +3490,7 @@ enum {
 };
 
 /* NaviCust "Charge +1": raise the current PET navi's Charge stat by one, up to 4. */
-static void apply_charge_plus_one(void) {
+void apply_charge_plus_one(void) {
     s32 charge = find_curpet_navi_stats_byte(0, CHARGE_STAT_OFFSET).value + 1;
 
     if (charge > CHARGE_STAT_MAX) {
@@ -3364,7 +3515,7 @@ enum {
 };
 
 /* NaviCust "AttckMAX" program: raise MegaMan's buster Attack to its maximum. */
-static void apply_attack_max_program(void) {
+void apply_attack_max_program(void) {
     store_cur_pet_navi_stats_byte(ATTCK_MAX_NAVI, ATTCK_MAX_STAT_ATTACK, ATTCK_MAX_LEVEL);
 }
 
@@ -3383,7 +3534,7 @@ enum {
 
 /* NaviCust program "SpeedMAX": set the current PET navi's Speed to its maximum.
  * Returns where the stats writer stored it. */
-static NaviStatsSlot apply_speed_max(void) {
+NaviStatsSlot apply_speed_max(void) {
     return store_cur_pet_navi_stats_byte(0, NAVI_STAT_SPEED, NAVI_SPEED_MAX);
 }
 
@@ -3404,7 +3555,7 @@ enum {
 
 /* ChargeMAX program: max out the buster's Charge stat of the current PET Navi.
  * Returns the location of the Navi's stats record. */
-static NaviStatsSlot apply_charge_max_program(void) {
+NaviStatsSlot apply_charge_max_program(void) {
     return store_cur_pet_navi_stats_byte(CHARGMAX_STAT_ARG0, CHARGMAX_STAT_CHARGE, CHARGMAX_CHARGE_LEVEL);
 }
 
@@ -3418,7 +3569,7 @@ Next navicust_NCP_ChargMAX(void) {
 
 /* NaviCust program "HP+50": add 50 to the HP bonus, the first halfword of the
  * stats block the toolkit points to. */
-static void apply_hp_plus_50(void) {
+void apply_hp_plus_50(void) {
 
     u16 *hpBonus = eToolkit.Unk2004334_Ptr;
 
@@ -3435,7 +3586,7 @@ Next navicust_NCP_HPPlus50(void) {
 #define HP_PLUS_100_BONUS 100
 
 /* NaviCust "HP+100" program: raise the HP bonus halfword by 100. */
-static void add_hp_plus_100(void) {
+void add_hp_plus_100(void) {
 
     u16 *hpBonus = eToolkit.Unk2004334_Ptr;
 
@@ -3452,7 +3603,7 @@ Next navicust_NCP_HPPlus100(void) {
 #define HP_PLUS_200_BONUS 200
 
 /* Add the HP+200 program's bonus to the accumulated HP bonus. */
-static u32 apply_hp_plus_200(u16 *bonus) {
+u32 apply_hp_plus_200(u16 *bonus) {
     u32 update;
 
     update = *bonus;
@@ -3470,7 +3621,7 @@ Next navicust_NCP_HPPlus200(void) {
 #define NCP_HP_PLUS_300_BONUS 0x12C
 
 /* NaviCust program "HP+300": add 300 to the accumulated max HP bonus. */
-static void add_hp_plus_300(void) {
+void add_hp_plus_300(void) {
     u16 *hpBonus = eToolkit.Unk2004334_Ptr;
 
     *hpBonus += NCP_HP_PLUS_300_BONUS;
@@ -3488,7 +3639,7 @@ enum {
     MAX_HP_PROGRAM_BONUS = 400 /* max HP granted by this Navicust program */
 };
 
-static void ncp_add_hp_plus_400(void) {
+void ncp_add_hp_plus_400(void) {
     /* The G() stays until the header types this field: it is the only source of the bonus address. */
     u16 *maxHpBonus = eToolkit.Unk2004334_Ptr;
 
@@ -3505,7 +3656,7 @@ Next navicust_NCP_HPPlus400(void) {
 #define NCP_HPPLUS500_BONUS 500
 
 /* NaviCust program "HP+500": add 500 to the accumulated HP bonus (only the low 16 bits are kept). */
-static void apply_hp_plus_500(void) {
+void apply_hp_plus_500(void) {
     u16 *hp_bonus = eToolkit.Unk2004334_Ptr;
 
     *hp_bonus += NCP_HPPLUS500_BONUS;
@@ -7423,6 +7574,20 @@ void set_byte_200BC57(u8 value) {
 /* link_setS200BC50Byte7_813D90C(r0 = value) -> (none); r1 is clobbered, as before. */
 Next link_setS200BC50Byte7_813D90C(void) {
     set_byte_200BC57((u8)R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_813D91C ── */
+enum { SECOND_PACKET_COUNTER_FLAG = 1 }; /* its byte in eS200BC50 */
+
+u32 uses_second_packet_counter(void) {
+    return ((const u8 *)&eS200BC50)[SECOND_PACKET_COUNTER_FLAG];
+}
+
+/* sub_813D91C() -> r0, r1 = eS200BC50 */
+Next sub_813D91C(void) {
+    R0 = uses_second_packet_counter();
+    R1 = A_eS200BC50;
     RETURN_TO_CALLER();
 }
 

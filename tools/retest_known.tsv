@@ -1235,3 +1235,8 @@ stateMachine_updateAndDispatch_802B734	filled	6	state 0x40 of the filled calls, 
 e_linkDispatchSubStateTick_8131C04	filled	6	sub state 0xE8 of the filled calls, past the three entries of off_8131C20: the original jumps through the words behind the table
 battle_findApproachPanelTowardEnemy	filled	3	no enemy is left in these made-up states: the original reads the row from address 0x13 (docs/ORIGINAL_BUGS.md 83)
 battle_attackRunTierHandlerWithSfx_810D378	filled	1	made-up difficulty 0x6E, past the six entries of aiDifficultyAttackHandlers_810D3B8: the original jumps through whatever lies behind the table
+endScenarioEffectMaybe_8003940	filled	4	the filled calls set an effect number past the 2 entries of jt_80038E8: the original then calls a word of the code behind the table
+endMinigameEffectMaybe_8003a90	filled	4	the filled calls set an effect number past the 6 entries of off_80039F8: the original then calls a word of the code behind the table
+TryUpdateEachOWPlayerObject_8003BA2	filled	1	the synthetic state has object index 0xFF, past the single entry of off_8003B48: the original calls a code word
+cb_8048FD4	filled	2	the filled calls have the state byte 0xDC, past the 4 entries of off_8048FF8: the original calls a word of the code behind the table
+mysteryData_lookupForNavi_809FC96	filled	4	the filled calls have map groups without mystery data or map numbers past the group's list: the original reads its entry from a word that is no list

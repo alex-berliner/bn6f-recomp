@@ -14276,7 +14276,7 @@ static inline void call_ZeroFillByWord_keyItems_ResetInventoryAndGrantScenarioIt
     zero_fill_by_word(dest, size);
 }
 
-void remove_key_item_and_give(u32 item_index, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12);
+void remove_key_item_and_give(u32 item_index, u32 r1);
 
 /* keyItems_ResetInventoryAndGrantScenarioItems_803CD74: 0803CD74-0803CD98 THUMB, bn6f asm03_1_1.s:8931
  *
@@ -14301,11 +14301,10 @@ KeyItemsResetResult keyItems_ResetAndGrantScenarioItems(u32 workPtr, u32 workInd
     call_ZeroFillByWord_keyItems_ResetInventoryAndGrantScenarioItems_803CD74(keyItemsBuffer, KEY_ITEMS_BUFFER_BYTES);
 
     /* Grant the scenario starter key item, quantity 4. */
-    remove_key_item_and_give(KEY_ITEM_SCENARIO_STARTER, STARTER_KEY_ITEM_COUNT, workPtr, workIndex, auxPtr, listPtr,
-                             listEnd);
+    remove_key_item_and_give(KEY_ITEM_SCENARIO_STARTER, STARTER_KEY_ITEM_COUNT);
 
     /* Grant key item 0, quantity 1. */
-    remove_key_item_and_give(0, SECOND_KEY_ITEM_COUNT, workPtr, workIndex, auxPtr, listPtr, listEnd);
+    remove_key_item_and_give(0, SECOND_KEY_ITEM_COUNT);
 
     /* The first two working values are restored to their entry values by the original. */
     KeyItemsResetResult out = {
@@ -14330,177 +14329,80 @@ Next keyItems_ResetInventoryAndGrantScenarioItems_803CD74(void) {
 }
 
 /* ── GiveItem ── */
-/* register form: callee may modify R6/R7/LR; preserved regs save/restored via guest stack */
-static void call_encryption_copy(u32 item_id, u32 quantity) {
-    u32 sp = SP;
-    SP -= 20;
-    ST32(SP, R4);
-    ST32(SP + 4, R5);
-    ST32(SP + 8, R6);
-    ST32(SP + 12, R7);
-    ST32(SP + 16, LR);
-    R0 = item_id;
-    R1 = quantity;
-    GUEST_CALL(encryption_copyByteXor6fToToolkitBuffer_8006e3c);
-    R4 = LD32(SP);
-    R5 = LD32(SP + 4);
-    R6 = LD32(SP + 8);
-    R7 = LD32(SP + 12);
-    LR = LD32(SP + 16);
-    SP = sp;
+void copy_byte_xor6f_to_toolkit_buffer(u32 index);
+NaviReloadLeftovers reload_navi_stats(u32 bug_value);
+void add_navi_hp_stat(u32 amount, u32 item_id);
+KeyItemStatUpdate update_navi_stat_byte9_from_key_items(void);
+
+enum {
+    ITEM_ADDED = 0,
+    ITEM_ALREADY_FULL = 1,
+    ITEM_FILLED_UP = 2,       /* more were given than there was room for */
+    ITEM_STATS_RELOAD = 0x71, /* the Navi's stats depend on this one */
+    ITEM_SUB_CHIP_FIRST = 0x80,
+    ITEM_SUB_CHIP_LAST = 0x85,
+    ITEM_SUB_CHIP_LIMIT = 0x75, /* the item whose count is the limit of the Sub Chips */
+    ITEM_PROGRAM_FIRST = 0x90,
+    LIMIT_STATS_RELOAD = 2,
+    LIMIT_PROGRAM = 9,
+    LIMIT_OTHER = 0xFF
+};
+
+static u32 item_limit(u32 item_id) {
+    if (item_id >= ITEM_SUB_CHIP_FIRST && item_id <= ITEM_SUB_CHIP_LAST) {
+        return eToolkit.KeyItemsPtr[ITEM_SUB_CHIP_LIMIT];
+    }
+    if (item_id == ITEM_STATS_RELOAD) {
+        return LIMIT_STATS_RELOAD;
+    }
+    return item_id >= ITEM_PROGRAM_FIRST ? LIMIT_PROGRAM : LIMIT_OTHER;
 }
 
-/* register form: reload callee needs R4/R6 as inputs and may clobber preserved regs */
-static void call_reload_navi(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
-    u32 sp = SP;
-    SP -= 20;
-    ST32(SP, R4);
-    ST32(SP + 4, R5);
-    ST32(SP + 8, R6);
-    ST32(SP + 12, R7);
-    ST32(SP + 16, LR);
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-    R4 = LD32(SP);
-    R5 = LD32(SP + 4);
-    R6 = LD32(SP + 8);
-    R7 = LD32(SP + 12);
-    LR = LD32(SP + 16);
-    SP = sp;
-}
+/* Put items in the inventory, up to the limit of their kind. Returns one of ITEM_ADDED, ITEM_ALREADY_FULL and
+ * ITEM_FILLED_UP. */
+u32 give_item_GiveItem(u32 item_id, u32 quantity) {
+    copy_byte_xor6f_to_toolkit_buffer(item_id);
 
-/* register form: pet_add callee needs R4/R6 as inputs and may clobber preserved regs */
-static void call_pet_add(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
-    u32 sp = SP;
-    SP -= 20;
-    ST32(SP, R4);
-    ST32(SP + 4, R5);
-    ST32(SP + 8, R6);
-    ST32(SP + 12, R7);
-    ST32(SP + 16, LR);
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(pet_addCurNaviStat0x3ECapped_803CF3C);
-    R4 = LD32(SP);
-    R5 = LD32(SP + 4);
-    R6 = LD32(SP + 8);
-    R7 = LD32(SP + 12);
-    LR = LD32(SP + 16);
-    SP = sp;
-}
-
-/* register form: pet_updateNaviStatByte9FromKeyItems callee may clobber preserved regs */
-static void call_post_item_hook(void) {
-    u32 sp = SP;
-    SP -= 20;
-    ST32(SP, R4);
-    ST32(SP + 4, R5);
-    ST32(SP + 8, R6);
-    ST32(SP + 12, R7);
-    ST32(SP + 16, LR);
-    GUEST_CALL(pet_updateNaviStatByte9FromKeyItems);
-    R4 = LD32(SP);
-    R5 = LD32(SP + 4);
-    R6 = LD32(SP + 8);
-    R7 = LD32(SP + 12);
-    LR = LD32(SP + 16);
-    SP = sp;
-}
-
-/* Add quantity of a key item to inventory, clamping to per-item maximum.
- * Returns: 0 = normal add, 1 = already at max (no change), 2 = capped at max. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u32 entry_r9, u32 entry_r11,
-                       u32 entry_r12) {
-    u32 kept_r5 = R5, kept_r7 = R7;
-    /* the guest calls below take these registers from here */
-    R5 = entry_r5;
-    R7 = entry_r7;
-    R9 = entry_r9;
-    R11 = entry_r11;
-    R12 = entry_r12;
-    /* Copy/decrypt item data into toolkit working buffer (side-effect; R0/R1 restored after) */
-    call_encryption_copy(item_id, quantity);
-
-    u8 *key_ptr = eToolkit.KeyItemsPtr;
-
-    /* Determine maximum stack size for this item slot */
-    u32 max_count = 0xFF;
-    if (item_id >= 0x80 && item_id <= 0x85) {
-        max_count = key_ptr[117];
-    } else if (item_id == 0x71) {
-        max_count = 2;
-    } else if ((s32)item_id >= 0x90) {
-        max_count = 9;
+    u8 *count = &eToolkit.KeyItemsPtr[item_id];
+    u32 limit = item_limit(item_id);
+    u32 result = ITEM_ALREADY_FULL;
+    if (*count != limit) {
+        u32 total = *count + quantity;
+        result = (s32)total > (s32)limit ? ITEM_FILLED_UP : ITEM_ADDED;
+        *count = result == ITEM_FILLED_UP ? limit : total;
     }
 
-    /* Read current count and compute new count + result code */
-    u32 current = key_ptr[item_id];
-    u32 result;
-
-    if (current == max_count) {
-        result = 1;
-    } else {
-        result = 0;
-        u32 added = current + quantity;
-        if ((s32)added > (s32)max_count) {
-            result = 2;
-            added = max_count;
-        }
-        current = added;
+    if (item_id == ITEM_STATS_RELOAD) {
+        reload_navi_stats(0);
     }
-
-    key_ptr[item_id] = current;
-
-    /* Reload Navi stat boosts when item 0x71 (the Navi) changes */
-    if (item_id == 0x71) {
-        call_reload_navi(item_id, quantity, (u32)(uintptr_t)key_ptr, result, current, max_count);
-    }
-
-    /* Update PET stat tracking and fire post-item hook */
-    call_pet_add(result, quantity, (u32)(uintptr_t)key_ptr, result, item_id, max_count);
-    call_post_item_hook();
-    u32 closed_result = result;
-    R5 = kept_r5;
-    R7 = kept_r7;
-    return closed_result;
+    add_navi_hp_stat(quantity, item_id);
+    update_navi_stat_byte9_from_key_items();
+    return result;
 }
 
-/* GiveItem(r0 = item_id, r1 = quantity, r10 = toolkit_ptr) -> r0 = result_code */
+/* GiveItem(r0 = item, r1 = quantity) -> r0 = how it went */
 Next GiveItem(void) {
-    R0 = give_item_GiveItem(R0, R1, R5, R7, R9, R11, R12);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = give_item_GiveItem(R0, R1);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── keyItems_RemoveFromInventoryAndGive_803CDF8 ── */
-u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u32 entry_r9, u32 entry_r11,
-                       u32 entry_r12);
+u32 give_item_GiveItem(u32 item_id, u32 quantity);
 
 /* Clears the key item's slot in the toolkit's key-item table, then hands the item
  * over to GiveItem. The last five values are the caller's context, passed through
  * to GiveItem. Returns GiveItem's add status. */
-u32 clear_key_item_slot_and_give(u32 item_index, u32 quantity, u32 caller_object, u32 caller_input, u32 caller_context,
-                                 u32 caller_state, u32 caller_data) {
+u32 clear_key_item_slot_and_give(u32 item_index, u32 quantity) {
     u8 *key_items = eToolkit.KeyItemsPtr;
     key_items[item_index] = 0;
-    return give_item_GiveItem(item_index, quantity, caller_object, caller_input, caller_context, caller_state,
-                              caller_data);
+    return give_item_GiveItem(item_index, quantity);
 }
 
 /* The same operation for callers that do not use the add status. */
-void remove_key_item_and_give(u32 item_index, u32 quantity, u32 caller_object, u32 caller_input, u32 caller_context,
-                              u32 caller_state, u32 caller_data) {
-    clear_key_item_slot_and_give(item_index, quantity, caller_object, caller_input, caller_context, caller_state,
-                                 caller_data);
+void remove_key_item_and_give(u32 item_index, u32 quantity) {
+    clear_key_item_slot_and_give(item_index, quantity);
 }
 
 /* keyItems_RemoveFromInventoryAndGive_803CDF8 (0803CDF8, bn6f asm03_1_1.s:9012)
@@ -14508,7 +14410,7 @@ void remove_key_item_and_give(u32 item_index, u32 quantity, u32 caller_object, u
  * outputs: r0 r2 r3 r5-r12 (as left by GiveItem) */
 Next keyItems_RemoveFromInventoryAndGive_803CDF8(void) {
     u32 saved_r4 = R4, saved_r6 = R6;
-    R0 = clear_key_item_slot_and_give(R0, R1, R5, R7, R9, R11, R12);
+    R0 = clear_key_item_slot_and_give(R0, R1);
     R4 = saved_r4, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
@@ -14915,15 +14817,9 @@ enum {
     KEY_ITEM_74_WEIGHT = 3  /* points per count of the third key item */
 };
 
-typedef struct {
-    u32 offset; /* NaviStats byte that was written */
-    u32 stat;   /* value written to it */
-    u8 *entry;  /* stats record of the last write */
-} KeyItemStatUpdate;
-
 /* Recomputes NaviStats byte 9 from three key-item counts: a weighted sum plus a base,
  * clamped to NAVI_STAT_MAX. It is written for navi 0 and then for the current PET navi. */
-static KeyItemStatUpdate update_navi_stat_byte9_from_key_items(void) {
+KeyItemStatUpdate update_navi_stat_byte9_from_key_items(void) {
 
     Rec_update_navi_stat_byte9_from_key_items_key_items *key_items =
         ((Rec_update_navi_stat_byte9_from_key_items_key_items *)eToolkit.KeyItemsPtr);
@@ -15273,29 +15169,26 @@ Next gameState_getProtectedBugfrags_803D0F4(void) {
  * and passes it to GiveItem. */
 
 u32 find_battle_object_by_alliance(u32 table, u32 alliance);
-u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u32 entry_r9, u32 entry_r11,
-                       u32 entry_r12);
+u32 give_item_GiveItem(u32 item_id, u32 quantity);
 
 /* Look up the program's item id from the award's table position and variant, then
  * give the player that many of it. The caller's chatbox, joypad and other context
  * values are handed on to GiveItem. Returns GiveItem's status. */
-u32 give_program_with_context(u32 lookup_key, u32 lookup_ctx, u32 quantity, u32 caller_chatbox, u32 caller_joypad,
-                              u32 ctx9, u32 ctx11, u32 ctx12) {
+u32 give_program_with_context(u32 lookup_key, u32 lookup_ctx, u32 quantity) {
     u32 item_id = find_battle_object_by_alliance(lookup_key, lookup_ctx);
-    return give_item_GiveItem(item_id, quantity, caller_chatbox, caller_joypad, ctx9, ctx11, ctx12);
+    return give_item_GiveItem(item_id, quantity);
 }
 
 /* Entry for callers that supply no chatbox or joypad context. */
-u32 give_navi_cust_programs(u32 lookup_key, u32 lookup_ctx, u32 quantity, u32 ctx9, u32 ctx11,
-                            u32 ctx12) { /* GiveItem takes no such value */
+u32 give_navi_cust_programs(u32 lookup_key, u32 lookup_ctx, u32 quantity) { /* GiveItem takes no such value */
 
-    return give_program_with_context(lookup_key, lookup_ctx, quantity, 0, 0, ctx9, ctx11, ctx12);
+    return give_program_with_context(lookup_key, lookup_ctx, quantity);
 }
 
 Next GiveNaviCustPrograms(void) {
     u32 saved_r4 = R4, saved_r6 = R6;
 
-    R0 = give_program_with_context(R0, R1, R2, R5, R7, R9, R11, R12);
+    R0 = give_program_with_context(R0, R1, R2);
     R4 = saved_r4;
     R6 = saved_r6;
     RETURN_TO_CALLER();
@@ -15303,7 +15196,7 @@ Next GiveNaviCustPrograms(void) {
 
 /* ── keyItems_removeAndGiveByAllianceSlot_803D118 ── */
 u32 find_battle_object_by_alliance(u32 table, u32 alliance);
-void remove_key_item_and_give(u32 item_index, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12);
+void remove_key_item_and_give(u32 item_index, u32 r1);
 
 /* Find the battle slot matching the alliance, then clear that key item slot and give the item.
  * The last five values are only handed on to the item transfer. */
@@ -15311,7 +15204,7 @@ void give_key_item_by_alliance(u32 table, u32 alliance, u32 item, u32 caller_obj
                                u32 state, u32 data) {
     u32 slot = find_battle_object_by_alliance(table, alliance);
 
-    remove_key_item_and_give(slot, item, caller_object, caller_input, context, state, data);
+    remove_key_item_and_give(slot, item);
 }
 
 Next keyItems_removeAndGiveByAllianceSlot_803D118(void) {
@@ -19565,169 +19458,80 @@ Next link_queue0xfePacketIfStatus0x10_803EC1C(void) {
 }
 
 /* ── link_buildAndQueueTransferBuffer_803EC54 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r3;
-    Rec_get_eLinkDiffState_result_r5 *r5;
-} call_get_eLinkDiffState_result;
-/* register form: generated wrapper: get_eLinkDiffState has no typed C interface yet */
-static inline call_get_eLinkDiffState_result call_get_eLinkDiffState(void) {
-    GUEST_CALL(get_eLinkDiffState);
-    return (call_get_eLinkDiffState_result){R1, R3, G(Rec_get_eLinkDiffState_result_r5, R5)};
-}
-
+u32 classify_link_diff(void);
 u32 read_eLinkState_CameraUnk74(void);
-/* generated wrapper: get_eLinkStateUnk24 calls its typed function read_eLinkState_CameraUnk74 directly (C values, no guest registers) */
-static inline u32 call_get_eLinkStateUnk24(void) {
-    return read_eLinkState_CameraUnk74();
-}
-
 LinkSyncRecord *get_link_state_unk38(void);
-/* generated wrapper: get_eLinkStateUnk38 calls its typed function get_link_state_unk38 directly (C values, no guest registers) */
-static inline u32 call_get_eLinkStateUnk38(void) {
-    return (u32)(uintptr_t)get_link_state_unk38();
-}
-
 CopyWordsFlags read_ring_slot(u32 dest, u32 size);
-/* generated wrapper: link_readRingSlotAndAdvance_803F118 calls its typed function read_ring_slot directly (C values, no guest registers) */
-static inline void call_sub_803F118(u32 dest, u32 size) {
-    read_ring_slot(dest, size);
-}
-
 void set_byte_200AC27_flag(void);
-/* generated wrapper: link_setByte200AC27_803EFFC calls its typed function set_byte_200AC27_flag directly (C values, no guest registers) */
-static inline void call_sub_803EFFC(void) {
-    set_byte_200AC27_flag();
-}
-
-typedef struct {
-    u32 r0, r2, r3, r5, r7;
-} call_sub_803F3D8_result;
-/* register form: generated wrapper: link_getRingState_803F3D8 has no typed C interface yet */
-static inline call_sub_803F3D8_result call_sub_803F3D8(void) {
-    GUEST_CALL(link_getRingState_803F3D8);
-    return (call_sub_803F3D8_result){R0, R2, R3, R5, R7};
-}
-
+RingCheck check_ring_state(u32 sequence_matches, u32 check_offset);
 JumpOffsetResult read_jump_offset00(void);
-/* generated wrapper: eStruct200BC30_getJumpOffset00 calls its typed function read_jump_offset00 directly (C values, no guest registers) */
-static inline u32 call_eStruct200BC30_getJumpOffset00_sub_803EC54(void) {
-    return read_jump_offset00().offset_byte;
-}
-
-typedef struct {
-    u32 r1, r3;
-    Rec_record_outgoing_entry_state *r5;
-} call_rfu_getRecvQueueFillState_result_sub_803EC54;
-/* register form: generated wrapper: rfu_getRecvQueueFillState has no typed C interface yet */
-static inline call_rfu_getRecvQueueFillState_result_sub_803EC54 call_rfu_getRecvQueueFillState_sub_803EC54(void) {
-    GUEST_CALL(rfu_getRecvQueueFillState);
-    return (call_rfu_getRecvQueueFillState_result_sub_803EC54){R1, R3, G(Rec_record_outgoing_entry_state, R5)};
-}
-
+u32 recv_queue_fill_state(void);
 LinkSyncRecord *read_link_state_word_34(void);
-/* generated wrapper: link_getBufferPtr_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
-static inline u32 call_sub_803EF7C_sub_803EC54(void) {
-    return (u32)(uintptr_t)read_link_state_word_34();
-}
-
-/* register form: generated wrapper: sub_813D91C has no typed C interface yet */
-static inline u32 call_sub_813D91C(void) {
-    GUEST_CALL(sub_813D91C);
-    return R0;
-}
-
+u32 uses_second_packet_counter(void);
 void copy_into_ring_slot(u32 src, u32 size);
-/* generated wrapper: copyIntoRingSlot calls its typed function copy_into_ring_slot directly (C values, no guest registers) */
-static inline void call_copyIntoRingSlot_sub_803EC54(u32 src, u32 size) {
-    copy_into_ring_slot(src, size);
+
+enum {
+    LINK_DIFF_BEHIND = 2,
+    TRANSFER_STATUS_READ = 2, /* a received packet was taken from the ring */
+    TRANSFER_STATUS_BEHIND = 8,
+    TRANSFER_STATUS_NO_NEW_PACKET = 0x10,
+    RING_GAP = 2, /* states of the ring */
+    RING_SEND_STEP = 4,
+    RECV_QUEUE_EMPTY = 0,
+    RECV_QUEUE_BACKLOG = 2,
+    PACKET_BYTES = 0x10,
+    PACKET_MARK = 0xFC
+};
+
+/* Whether the last packet has to be sent once more, because the other side missed one. */
+static bool resend_last_packet(void) {
+    RingCheck ring = check_ring_state(0, 0);
+
+    return ring.state == RING_GAP &&
+           (ring.sequence_matches != 0) == (read_jump_offset00().offset_byte == RING_SEND_STEP);
 }
 
-/* Link-state byte offsets and constants (state block at r5 in the original). */
-#define LINK_DIFF_OFF      9    /* last diff-state value, stored by the step */
-#define LINK_RESULT_BIT_10 0x10 /* status bit: entry was sent directly or skipped */
-#define LINK_RING_ARG      0x10 /* argument passed to copyIntoRingSlot */
-#define LINK_RECORD_MARK   0xFC /* header byte written to the new ring slot */
+/* Number the next packet, with one of two counters. */
+static void number_packet(Rec_record_outgoing_entry_state *link) {
+    u8 *packet = (u8 *)read_link_state_word_34();
 
-/* Records one outgoing packet: bumps one of the two counters in the link
- * state and stamps the slot header. */
-static void record_outgoing_entry(Rec_record_outgoing_entry_state *state) {
-    u32 slot = call_sub_803EF7C_sub_803EC54();
-    bool use_counter_b = call_sub_813D91C() != 0;
-    u32 count;
-
-    if (!use_counter_b) {
-        count = (u32)state->unk_07 + 1;
-        state->unk_07 = count;
-    } else {
-        count = (u32)state->unk_08 + 1;
-        state->unk_08 = count;
-    }
-    ST8(slot + 1, count);
-    ST8(slot, LINK_RECORD_MARK);
-    /* The original's dead load of the toolkit joypad pointer is dropped. */
+    packet[1] = uses_second_packet_counter() ? ++link->unk_08 : ++link->unk_07;
+    packet[0] = PACKET_MARK;
 }
 
-/* Runs one link-state step and returns the status word (the original's r0). */
+/* One step of the exchange: take the received packet, then put a packet into the ring to send, a new one or the last one
+ * again. Returns the TRANSFER_STATUS bits. */
 u32 link_state_step_sub_803EC54(void) {
-    /* The original's r7 is tracked in a local: it starts at 8 and becomes 2
-     * when the diff state is not 2. The callees leave it unchanged. */
-    u32 status = 8;
+    Rec_record_outgoing_entry_state *link = (Rec_record_outgoing_entry_state *)&eStruct200BC30;
+    u32 status = TRANSFER_STATUS_BEHIND;
+    u32 diff = classify_link_diff();
 
-    call_get_eLinkDiffState_result diff = call_get_eLinkDiffState();
-    diff.r5->unk_09 = diff.r1;
-
-    /* A diff state of 2 skips the setup block; any other value runs it. */
-    if (diff.r1 != 2) {
-        status = 2;
-        u32 unk24 = call_get_eLinkStateUnk24();
-        u32 unk38 = call_get_eLinkStateUnk38();
-        call_sub_803F118(unk38, unk24);
-        call_sub_803EFFC();
+    link->LinkDiff = diff;
+    if (diff != LINK_DIFF_BEHIND) {
+        status = TRANSFER_STATUS_READ;
+        u32 size = read_eLinkState_CameraUnk74();
+        read_ring_slot((uintptr_t)get_link_state_unk38(), size);
+        set_byte_200AC27_flag();
     }
 
-    /* Probe the link. Only a probe result of 2 can send immediately. */
-    call_sub_803F3D8_result probe = call_sub_803F3D8();
-    bool send_now = false;
-    if (probe.r0 == 2) {
-        bool pointer_clear = (probe.r2 == 0);
-        u32 jump_offset = call_eStruct200BC30_getJumpOffset00_sub_803EC54();
-        /* Jump offset 4 sends when the pointer is set; any other offset
-         * sends when it is clear. Sending skips the record step. */
-        if (jump_offset == 4) {
-            send_now = !pointer_clear;
-        } else {
-            send_now = pointer_clear;
-        }
-    }
-
-    if (send_now) {
-        status |= LINK_RESULT_BIT_10;
+    if (resend_last_packet()) {
+        status |= TRANSFER_STATUS_NO_NEW_PACKET;
     } else {
-        call_rfu_getRecvQueueFillState_result_sub_803EC54 rfu = call_rfu_getRecvQueueFillState_sub_803EC54();
-        u32 state = (u32)(uintptr_t)rfu.r5;
-        bool record = (rfu.r1 == 2) || (rfu.r1 == 0 && LD8(state + LINK_DIFF_OFF) != 1);
-        if (!record) {
-            return status | LINK_RESULT_BIT_10; /* skipped: no copy to the ring */
+        u32 received = recv_queue_fill_state();
+        if (received != RECV_QUEUE_BACKLOG && (received != RECV_QUEUE_EMPTY || link->LinkDiff == 1)) {
+            return status | TRANSFER_STATUS_NO_NEW_PACKET;
         }
-        record_outgoing_entry(G(Rec_record_outgoing_entry_state, state));
+        number_packet(link);
     }
-
-    /* Copy the slot to the ring. The callee leaves r7 unchanged, so the
-     * status word is the result. */
-    u32 ring_slot_sub_803EC54 = call_sub_803EF7C_sub_803EC54();
-    call_copyIntoRingSlot_sub_803EC54(ring_slot_sub_803EC54, LINK_RING_ARG);
+    copy_into_ring_slot((uintptr_t)read_link_state_word_34(), PACKET_BYTES);
     return status;
 }
 
-/* link_buildAndQueueTransferBuffer_803EC54: r0 = status; r4-r7 are restored to their entry values. */
+/* link_buildAndQueueTransferBuffer_803EC54(r5 = eStruct200BC30) -> r0 = status */
 Next link_buildAndQueueTransferBuffer_803EC54(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     R0 = link_state_step_sub_803EC54();
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -21083,8 +20887,8 @@ RingCheck check_ring_state(u32 sequence_matches, u32 check_offset) {
 Next link_getRingState_803F3D8(void) {
     RingCheck result = check_ring_state(R2, R3);
     R0 = result.state;
-    R2 = result.r2;
-    R3 = result.r3;
+    R2 = result.sequence_matches;
+    R3 = result.check_offset;
     RETURN_TO_CALLER();
 }
 

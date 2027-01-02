@@ -14,3 +14,6 @@
 0804CE0C | 0804CE12: | (void)0;
 # 25: object_presentCollisionData joins the flags in r0 and stores r1, which its caller left
 0801A018 | 0801A022: | ST32(r4 + oCollisionData_CollisionFlagsAccumulator, r0);
+# 92: battle_applyNaviStartupState_8013892 leaves the number of the starting barrier in its caller's r4
+08013892 | 080138E2: | const u32 caller_r4 = r4; {}
+08013892 | 080138F0: | {} r4 = caller_r4;

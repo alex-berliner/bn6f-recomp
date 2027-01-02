@@ -68,6 +68,9 @@ changes:
   what: rename sub_811AE7C -> gfx_queueSlotIconsAndSetEntryByte_811AE7C
   where: bn6f b5e4ff77
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: moved from cport/src/game/asm32.c to cport/src/game/asm32_8119438.c by tools/layout.py (the layout by bn6f source; the function's text unchanged)
+  tool: tools/layout.py
 details: 'Earlier reading by a model, judged not quite right: Queues the graphics and palette uploads
   for a submenu slot icon, selected by index, when that slot''s record is in use'
 previous_names:

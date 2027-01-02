@@ -32,6 +32,9 @@ REPAIRS: list[tuple[int, int, list[int], list[int]]] = [
     (22, 0x081D7D04, [0x1C38, 0x4641], [0x1C30, 0x1C39]),       # refresh the panel (r6, r7) for (r7, r8)
     # battle_addDriftToBg3Scroll_804CE0C
     (24, 0x0804CE10, [0x7809, 0x784A], [0x784A, 0x7809]),       # load both bytes of the table, the one at its start last
+    # battle_applyNaviStartupState_8013892: push {r4, r7} before the barrier's number goes to r4, and pop both after the spawn
+    (92, 0x080138E2, [0xBC10, 0xB480, 0x6DA8, 0x2760, 0x183F], [0xBC01, 0xB490, 0x0004, 0x6DAF, 0x3760]),
+    (92, 0x080138F0, [0xBC80], [0xBC90]),
     # object_presentCollisionData
     (25, 0x0801A022, [0x6561], [0x6560]),                       # str r0, the joined flags, for str r1
     # battle_findApproachPanelTowardEnemy: the search for the enemy returns with Z set when there is none, so `beq` to the return fits once

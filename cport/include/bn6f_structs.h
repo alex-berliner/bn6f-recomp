@@ -2394,12 +2394,27 @@ _Static_assert(offsetof(CutsceneState, owMapObjectPtrs_44) == 0x44, "CutsceneSta
 _Static_assert(sizeof(CutsceneState) == 0x90, "sizeof CutsceneState");
 
 /* oGFXAnimState: gfx_anim_state_struct (bn6f/include/structs/GFXAnimState.inc) */
+/* One entry of a graphics animation's script */
+typedef struct GFXAnimEntry {
+    u32 Control; /* 0 ends the script, 1 and 2 loop, anything else is data of the frame */
+    union {
+        u32 Duration;                  /* frames the entry stays */
+        struct GFXAnimEntry *LoopStart; /* with control 2: where the loop starts */
+    };
+} GFXAnimEntry;
+
 struct GFXAnimState {
     u8 IsActive;                             /* 0x00 */
     u8 Index;                                /* 0x01 */
     u16 Timer;                               /* 0x02 */
-    u32 LoopAddress;                         /* 0x04 */
-    u32 CommandPos;                          /* 0x08 */
+    union {
+        u32 LoopAddress;         /* 0x04 */
+        GFXAnimEntry *LoopEntry; /* 0x04: the same word */
+    };
+    union {
+        u32 CommandPos;          /* 0x08 */
+        GFXAnimEntry *NextEntry; /* 0x08: the same word */
+    };
     union {
         u32 ScriptParam0;                        /* 0x0C */
         u8 *ScriptParam0Bytes;               /* 0x0C: the same word */
@@ -2694,7 +2709,9 @@ struct NaviStats {
     u8 GigaLevel;                            /* 0x0C */
     u8 pad_0D[0x1];
     u8 Mood;                                 /* 0x0E */
-    u8 pad_0F[0xA];
+    u8 pad_0F[0x8];
+    u8 Unk_17;                               /* 0x17 */
+    u8 pad_18[0x1];
     u8 CustHPBug;                            /* 0x19 */
     u8 pad_1A[0x1];
     u8 FloatShoes;                           /* 0x1B */

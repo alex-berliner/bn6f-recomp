@@ -1136,7 +1136,7 @@ Next npc_inChatbox_curAction_809EB04(void) {
 AngleResult calc_angle(u32 first, u32 second);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-MysteryDataResult_mysteryData_lookupForNavi_809FC96 lookup_mystery_data_mysteryData_lookupForNavi_809FC96(u32 navi_id);
+MysteryDataResult_mysteryData_lookupForNavi_809FC96 look_up_mystery_data_contents(u32 navi_id);
 CurPETNaviInfo read_cur_pet_navi(void);
 void play_chatbox_script(u32 script_id);
 void npc_wait_close(OverworldNPCObject *npc);
@@ -1196,7 +1196,7 @@ void chatbox_cur_action_init(OverworldNPCObject *npc) {
             chatbox->TextParam1 = mystery_id;
 
             MysteryDataResult_mysteryData_lookupForNavi_809FC96 mystery;
-            mystery = lookup_mystery_data_mysteryData_lookupForNavi_809FC96(mystery_id);
+            mystery = look_up_mystery_data_contents(mystery_id);
             chatbox->TextParam3 = mystery.first_text_param;
             chatbox->TextParam4 = mystery.second_text_param;
             npc->TextScriptIndex = mystery.type_offset;

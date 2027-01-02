@@ -588,16 +588,15 @@ static inline Rec_gather_mystery_data_for_navi_record *call_getMysteryDataId(voi
     return G(Rec_gather_mystery_data_for_navi_record, get_mystery_data_id());
 }
 
-MysteryDataResult_mysteryData_lookupForNavi_809FC96 lookup_mystery_data_mysteryData_lookupForNavi_809FC96(u32 navi_id);
+MysteryDataResult_mysteryData_lookupForNavi_809FC96 look_up_mystery_data_contents(u32 navi_id);
 typedef struct {
     u32 contents_first;
     u32 contents_second;
     u32 type_offset;
 } call_mysteryData_lookupForNavi_809FC96_result;
-/* generated wrapper: mysteryData_lookupForNavi_809FC96 calls its typed function lookup_mystery_data_mysteryData_lookupForNavi_809FC96 directly (C values, no guest registers) */
+/* generated wrapper: mysteryData_lookupForNavi_809FC96 calls its typed function look_up_mystery_data_contents directly (C values, no guest registers) */
 static inline call_mysteryData_lookupForNavi_809FC96_result call_mysteryData_lookupForNavi_809FC96(u32 navi_id) {
-    MysteryDataResult_mysteryData_lookupForNavi_809FC96 result =
-        lookup_mystery_data_mysteryData_lookupForNavi_809FC96(navi_id);
+    MysteryDataResult_mysteryData_lookupForNavi_809FC96 result = look_up_mystery_data_contents(navi_id);
     return (call_mysteryData_lookupForNavi_809FC96_result){result.first_text_param, result.second_text_param,
                                                            result.type_offset};
 }
@@ -2937,8 +2936,7 @@ static inline void call_decompAndCopyData(u32 entry) {
     process_copy_list(G(CopyListEntry, entry));
 }
 
-u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u32 entry_r9, u32 entry_r11,
-                       u32 entry_r12);
+u32 give_item_GiveItem(u32 item_id, u32 quantity);
 
 u32 lookup_id_pair(u32 id);
 /* generated wrapper: get_valueFromIdPairTable calls its typed function lookup_id_pair directly (C values, no guest registers) */
@@ -2946,8 +2944,7 @@ static inline u32 call_get_valueFromIdPairTable(u32 id) {
     return lookup_id_pair(id);
 }
 
-u32 give_program_with_context(u32 lookup_key, u32 lookup_ctx, u32 quantity, u32 caller_chatbox, u32 caller_joypad,
-                              u32 ctx9, u32 ctx11, u32 ctx12);
+u32 give_program_with_context(u32 lookup_key, u32 lookup_ctx, u32 quantity);
 
 #define JOYPAD_B_BUTTON 0x02
 
@@ -3029,11 +3026,10 @@ static u32 lottery_step(Rec_lottery_step_lottery *lottery, u32 lottery_address, 
     u32 next_state = LOTTERY_STATE_PRIZE;
 
     if (prize_type == PRIZE_KEY_ITEM) {
-        give_item_GiveItem(prize_id, 1, lottery_address, script_position, give_context, give_extra, give_link);
+        give_item_GiveItem(prize_id, 1);
         message = call_get_valueFromIdPairTable(prize_id);
     } else if (prize_type == PRIZE_ITEM) {
-        if (give_item_GiveItem(prize_id, 1, lottery_address, script_position, give_context, give_extra, give_link) ==
-            0) {
+        if (give_item_GiveItem(prize_id, 1) == 0) {
             message = MESSAGE_ITEM_ADDED;
         } else {
             message = MESSAGE_ITEM_NOT_ADDED;
@@ -3041,8 +3037,7 @@ static u32 lottery_step(Rec_lottery_step_lottery *lottery, u32 lottery_address, 
         }
     } else if (prize_type == PRIZE_NAVICUST_PROGRAM) {
         chatbox->TextParam1 = prize_id;
-        give_program_with_context(prize_id, prize_variant, 1, lottery_address, script_position, give_context,
-                                  give_extra, give_link);
+        give_program_with_context(prize_id, prize_variant, 1);
         message = MESSAGE_NAVICUST_PROGRAM;
     } else {
         lottery->unk_7C = prize_id;

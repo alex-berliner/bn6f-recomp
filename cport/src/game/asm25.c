@@ -1327,7 +1327,7 @@ void zero_fill_by_word(u32 dest, u32 size);
 MapObject1bSpawn spawn_map_object_from_entry(Rec_read_map_entry_objPtr *entry, u32 previousObjectId,
                                              u32 previousObjectParam);
 void bbs_request_scene_with_mask(u32 *mask, u32 *address);
-void end_scenario_effect_1_if_current(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12);
+void end_scenario_effect_1_if_current(void);
 
 /* Set up the overworld bus state, spawn the bus map object and run the BBS event request.
  * The state block is cleared first unless event flag BFB is set.
@@ -1357,7 +1357,7 @@ static void init_overworld_bus(u32 caller_value_a, u32 caller_value_b, u32 *flag
 Next ow_initBus(void) {
     u32 caller_r4 = R4, caller_r5 = R5, caller_r6 = R6, caller_r7 = R7;
     init_overworld_bus(R4, R6, &R3, &R1, &R2);
-    end_scenario_effect_1_if_current(R2, R3, R8, R9, R11, R12);
+    end_scenario_effect_1_if_current();
     R4 = caller_r4;
     R5 = caller_r5;
     R6 = caller_r6;
@@ -2413,44 +2413,21 @@ Next ow_checkPlayerPosChanged_8090308(void) {
 }
 
 /* ── ow_endScenarioEffect1IfActive_809032C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r4, r6, r7;
-    bool z, n;
-} call_e_scenarioEffectStateIdIs_result;
-/* register form: generated wrapper: e_scenarioEffectStateIdIs has no typed C interface yet */
-static inline call_e_scenarioEffectStateIdIs_result call_e_scenarioEffectStateIdIs(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(e_scenarioEffectStateIdIs);
-    return (call_e_scenarioEffectStateIdIs_result){R1, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
+u32 scenario_effect_state_id_is(u32 id);
+void end_scenario_effect_endScenarioEffectMaybe_8003940(void);
 
-/* register form: generated wrapper: endScenarioEffectMaybe_8003940 has no typed C interface yet */
-static inline void call_endScenarioEffectMaybe_8003940_sub_809032C(u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9,
-                                                                   u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(endScenarioEffectMaybe_8003940);
-}
-
-/* If scenario effect state 1 is the current one, end it. The r* parameters are register values that
- * the end routine takes over from the caller; its r4 and r6 are whatever the state check left in them. */
-void end_scenario_effect_1_if_current(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12) {
-    call_e_scenarioEffectStateIdIs_result state = call_e_scenarioEffectStateIdIs(1);
-
-    if (!state.z) {
-        call_endScenarioEffectMaybe_8003940_sub_809032C(r2, r3, state.r4, state.r6, r8, r9, r11, r12);
+/* End the scenario effect if it is number 1. */
+void end_scenario_effect_1_if_current(void) {
+    if (scenario_effect_state_id_is(1)) {
+        end_scenario_effect_endScenarioEffectMaybe_8003940();
     }
 }
 
-/* ow_endScenarioEffect1IfActive_809032C() -> registers as left by the callees */
+/* ow_endScenarioEffect1IfActive_809032C() -> r0 = 0 */
 Next ow_endScenarioEffect1IfActive_809032C(void) {
-    end_scenario_effect_1_if_current(R2, R3, R8, R9, R11, R12);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    end_scenario_effect_1_if_current();
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    R0 = 0;
     RETURN_TO_CALLER();
 }

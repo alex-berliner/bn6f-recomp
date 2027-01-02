@@ -5339,6 +5339,74 @@ Next sprite_shrinkStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_setCoordinatesIfActive ── */
+StructEntryLookup lookup_struct_entry(u32 index);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+
+/* Move the sprite of an entry of eStructArr2008450, if the entry is in use. */
+void set_entry_coordinates_if_used(u32 x, u32 y, u32 entry_index) {
+    StructEntryLookup entry = lookup_struct_entry(entry_index);
+
+    if (entry.flagByte != 0) {
+        set_sprite_coordinates(x, y, entry.address);
+    }
+}
+
+/* sprite_setCoordinatesIfActive(r0 = x, r1 = y, r2 = entry index) */
+Next sprite_setCoordinatesIfActive(void) {
+    set_entry_coordinates_if_used(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── gfx_queueSlotIconsAndSetEntryByte_811AE7C ── */
+StructEntryLookup lookup_struct_entry(u32 index);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+
+enum {
+    NAVI_ICON_BYTES = 0x80,
+    NAVI_ICON_PALETTE_BYTES = 0x20,
+    NAVI_NUMBER_BYTES = 0x200,
+    NAVI_MASK = 0xF,
+    NAVI_ENTRY_HIDDEN = 1,
+    NAVI_ENTRY_SHOWN = 0x23
+};
+
+/* Show the icon of a navi (the low half of its byte) with its level sign (the high half) in one of two slots, or hide the
+ * slot's entry. Nothing happens while the entry is free. */
+void queue_navi_icon(u32 visible, u32 slot) {
+    const u8 *const *navi_bytes = (const u8 *const *)(uintptr_t)A_off_811AEFC;
+    const u32 *icon_tiles = (const u32 *)(uintptr_t)A_off_811AF08;
+    const u32 *icon_palettes = (const u32 *)(uintptr_t)A_off_811AF4C;
+    const u32 *level_tiles = (const u32 *)(uintptr_t)A_off_811AF8C;
+    const u32 *icon_vram = (const u32 *)(uintptr_t)A_byte_811AF3C;
+    const u32 *icon_palette_buffers = (const u32 *)(uintptr_t)A_off_811AF80;
+    const u32 *level_vram = (const u32 *)(uintptr_t)A_byte_811AFBC;
+    const u32 *level_palette_buffers = (const u32 *)(uintptr_t)A_off_811AFC8;
+
+    StructEntryLookup entry = lookup_struct_entry(slot);
+    if (entry.flagByte == 0) {
+        return;
+    }
+    if (visible == 0) {
+        entry.address->Flags = NAVI_ENTRY_HIDDEN;
+        return;
+    }
+
+    u32 navi = *navi_bytes[slot] & NAVI_MASK;
+    u32 level = *navi_bytes[slot] >> 4;
+    queue_eight_word_transfer(icon_tiles[navi], icon_vram[slot], NAVI_ICON_BYTES);
+    queue_eight_word_transfer(icon_palettes[navi], icon_palette_buffers[slot], NAVI_ICON_PALETTE_BYTES);
+    queue_eight_word_transfer(level_tiles[level], level_vram[slot], NAVI_NUMBER_BYTES);
+    queue_eight_word_transfer(A_BattleResultNameplateOrMantleGFX, level_palette_buffers[slot], NAVI_ICON_PALETTE_BYTES);
+    entry.address->Flags = NAVI_ENTRY_SHOWN;
+}
+
+/* gfx_queueSlotIconsAndSetEntryByte_811AE7C(r0 = visible, r1 = slot) */
+Next gfx_queueSlotIconsAndSetEntryByte_811AE7C(void) {
+    queue_navi_icon(R0, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_runObjectStateHandler_811B1EC ── */
 /* battle_runObjectStateHandler_811B1EC: 0811B1EC-0811B20C THUMB, bn6f asm32.s:28170
  * Runs the handler for the object's current state. The state byte is a byte

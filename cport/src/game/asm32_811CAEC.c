@@ -11935,8 +11935,8 @@ RollResult roll_table_entry(u32 index) {
 
 Next battle_pickElementAndBias_81209DC(void) {
     RollResult result = roll_table_entry(R0);
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.element;
+    R1 = result.bias;
     RETURN_TO_CALLER();
 }
 

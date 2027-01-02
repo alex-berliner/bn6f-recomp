@@ -1866,76 +1866,19 @@ Next initScenarioEffect_8003914(void) {
 }
 
 /* ── endScenarioEffectMaybe_8003940 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord_endScenarioEffectMaybe_8003940(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-}
+void zero_fill_by_word(u32 dest, u32 size);
 
-/* endScenarioEffectMaybe_8003940: 08003940-08003962 THUMB, bn6f asm00_1.s:1496 */
+enum { SCENARIO_EFFECT_STATE_BYTES = 0x48 };
 
-#define SCENARIO_EFFECT_ENTRY_SIZE   0x10 /* bytes per jump-table entry */
-#define SCENARIO_EFFECT_ENTRY_END_FN 4    /* offset of the custom end-function pointer */
-#define SCENARIO_EFFECT_STATE_SIZE   0x48 /* bytes of scenario-effect state to clear */
-
-/* Jump-table entry for the scenario effect currently in the state block. */
-static u32 current_scenario_effect_entry(void) {
-    u32 effect_index = byte_2000781;
-    return A_jt_80038E8 + effect_index * SCENARIO_EFFECT_ENTRY_SIZE;
-}
-
-/* Calls the custom end function `function`, which expects the registers and
- * flags the original leaves in place: r0 = the function, r1 = entry size,
- * r5 = state block, r7 = jump-table entry, C/V from the entry address addition
- * and N/Z from testing the function pointer. The original pushes r4-r7 and lr
- * before the call and pops r4-r7 after it, so the stack frame and the restored
- * registers are reproduced here.
- * Register form: the callee reads guest registers that C cannot pass as
- * parameters, and the stack frame is set up with SP. */
-static void call_custom_end_function(u32 function) {
-    u32 entry;
-
-    SP -= 20;
-    ST32(SP, R4);
-    ST32(SP + 4, R5);
-    ST32(SP + 8, R6);
-    ST32(SP + 12, R7);
-    ST32(SP + 16, LR);
-
-    entry = current_scenario_effect_entry();
-    R0 = function;
-    R1 = SCENARIO_EFFECT_ENTRY_SIZE;
-    R5 = A_eScenarioEffectState2000780;
-    R7 = entry;
-    SET_FLAGS_ADD(A_jt_80038E8, entry - A_jt_80038E8);
-    SET_FLAGS_NZ(function);
-    GUEST_CALL_ADDR(function);
-
-    R4 = LD32(SP);
-    R5 = LD32(SP + 4);
-    R6 = LD32(SP + 8);
-    R7 = LD32(SP + 12);
-    SP += 20;
-}
-
-/* Runs the current scenario effect's custom end function, if it has one,
- * then clears the effect state. */
+/* End the running scenario effect: clear its state. The original first calls the end function of the effect's
+ * entry in jt_80038E8, but neither effect has one. */
 void end_scenario_effect_endScenarioEffectMaybe_8003940(void) {
-    u32 entry = current_scenario_effect_entry();
-    u32 custom_end = LD32(entry + SCENARIO_EFFECT_ENTRY_END_FN);
-
-    if (custom_end != 0) {
-        call_custom_end_function(custom_end);
-    }
-
-    call_ZeroFillByWord_endScenarioEffectMaybe_8003940(A_eScenarioEffectState2000780, SCENARIO_EFFECT_STATE_SIZE);
+    zero_fill_by_word(A_eScenarioEffectState2000780, SCENARIO_EFFECT_STATE_BYTES);
 }
 
-/* Thin adapter for the original entry point. */
 Next endScenarioEffectMaybe_8003940(void) {
     end_scenario_effect_endScenarioEffectMaybe_8003940();
+    R1 = SCENARIO_EFFECT_STATE_BYTES;
     RETURN_TO_CALLER();
 }
 
@@ -2221,69 +2164,19 @@ Next initMinigameEffect_8003a64(void) {
 }
 
 /* ── endMinigameEffectMaybe_8003a90 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord_endMinigameEffectMaybe_8003a90(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+
+enum { MINIGAME_EFFECT_STATE_BYTES = 0x48 };
+
+/* End the running minigame effect: clear its state. The original first calls the end function of the effect's
+ * entry in off_80039F8, but neither effect has one. */
+void end_minigame_effect(void) {
+    zero_fill_by_word(A_eStruct2001010, MINIGAME_EFFECT_STATE_BYTES);
 }
 
-/* Calls a minigame's custom end handler (guest code at `handler`). The original sets
- * r0 = handler, r1 = 0x10, r5 = state base and r7 = table entry before the call, with C/V
- * from adding the entry offset to the table base and N/Z from testing the handler. Returns
- * the r5 the handler leaves behind, because the original clears memory at that pointer next.
- * The original's pop restores r4-r7 afterwards, so they are put back here. */
-/* register form: the handler is guest code that reads r0, r1, r5, r7 and the flags as
- * inputs, and the original restores r4-r7 when the function returns */
-static Struct2001010 *call_custom_end_handler(u32 handler, u32 state_base, u32 table_entry) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
-
-    R0 = handler;
-    R1 = 0x10;
-    R5 = state_base;
-    R7 = table_entry;
-    SET_FLAGS_ADD(A_off_80039F8, table_entry - A_off_80039F8);
-    SET_FLAGS_NZ(handler);
-    GUEST_CALL_ADDR(handler);
-
-    Struct2001010 *handler_r5 = G(Struct2001010, R5);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    return handler_r5;
-}
-
-/* Runs the minigame's custom end handler from its table entry (if it has one), then
- * clears the minigame state block. The block pointer is whatever r5 the handler left. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void end_minigame_effect(u32 entry_r4, u32 entry_r6) {
-    u32 kept_r4 = R4, kept_r6 = R6;
-    /* the guest calls below take these registers from here */
-    R4 = entry_r4;
-    R6 = entry_r6;
-    u32 slot = eStruct2001010.Unk_01;
-    const Rec_off_80039F8 *table_entry = &off_80039F8[slot];
-    u32 end_handler = table_entry->unk_04;
-    Struct2001010 *clear_base = &eStruct2001010;
-
-    if (end_handler != 0) {
-        clear_base = call_custom_end_handler(end_handler, A_eStruct2001010, (uintptr_t)table_entry);
-    }
-
-    call_ZeroFillByWord_endMinigameEffectMaybe_8003a90((uintptr_t)clear_base, 0x48);
-    R4 = kept_r4;
-    R6 = kept_r6;
-}
-
-/* endMinigameEffectMaybe_8003a90: 08003A90-08003AB2 THUMB, bn6f asm00_1.s:1695
- * The original's push/pop of r4-r7 is not reproduced; the helper restores those registers. */
 Next endMinigameEffectMaybe_8003a90(void) {
-    end_minigame_effect(R4, R6);
+    end_minigame_effect();
+    R1 = MINIGAME_EFFECT_STATE_BYTES;
     RETURN_TO_CALLER();
 }
 
@@ -2690,82 +2583,35 @@ Next FreeOWPlayerObject(void) {
 }
 
 /* ── TryUpdateEachOWPlayerObject_8003BA2 ── */
-/* Iterate over every OW player object slot (eOWPlayerObject array).
- * Active slots run their update routine through the off_8003B48 jump table, selected
- * by the routine-id byte at object+1. While the battle is paused (gameState flag),
- * only objects carrying OBJECT_FLAG_PAUSE_UPDATE keep updating.
- *
- * register form: the routines are dispatched through a jump table (`ldr r0,[table,id*4];
- * bx r0`) so no typed wrapper exists. They are raw GBA code that reads its arguments
- * (function ptr, table offset, object pointer, game state ptr, alliance ptr, misc ptr)
- * directly from R0-R7 of the guest register file. R4/R6 are set once from the caller's
- * R8/R12 before the loop (matching the prologue's movs) and flow through to callees.
- * All callee-saved registers and the caller's R8/R9/R12 are restored before returning,
- * replicating the original's push {r4-r6} … pop sequence. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void try_update_ow_players(u32 entryR8, u32 entryR12, u32 entry_r9) {
-    u32 kept_r8 = R8, kept_r9 = R9;
-    /* the guest calls below take these registers from here */
-    R8 = entryR8;
-    R9 = entry_r9;
-    R12 = entryR12;
-    /* Save the registers that the loop and callees will modify */
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    u32 savedR8 = R8, savedR9 = R9, savedR12 = R12;
+GameState *update_ow_player(OWPlayerObject *player, u32 *spritePtr, u32 *scratchValue);
 
-    u32 object = A_eOWPlayerObject;
-    u32 tableAddr = A_off_8003B48;
-    u32 endAddr = A_eOWPlayerObjectEnd;
+enum { OW_PLAYER_MAIN = 0 }; /* the only entry of off_8003B48 */
 
-    /* Park the caller's R8/R12 in R4/R6 for the callees (matches `mov r4,r8; mov r6,r12`) */
-    R4 = entryR8;
-    R6 = entryR12;
+/* Update every active player object of the overworld. While the game is paused, only the objects that ask for it
+ * keep going. */
+void try_update_ow_players(void) {
+    const OWPlayerObject *end = (const OWPlayerObject *)&eOWPlayerObjectEnd;
 
-    while (object < endAddr) {
-        u8 flags = LD8(object + oObjectHeader_Flags);
+    for (OWPlayerObject *player = &eOWPlayerObject; player < end; player++) {
+        const ObjectHeader *header = (const ObjectHeader *)player;
+        u32 sprite_address, scratch = 0; /* what the update leaves: nobody needs it here */
 
-        if (flags & OBJECT_FLAG_ACTIVE) {
-            GameState *gameState = G(GameState, LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr));
-            bool paused = (LD8((u32)(uintptr_t)gameState + oGameState_BattlePaused) != 0);
-
-            /* Skip if battle is paused and object doesn't opt into pause-update */
-            if (!paused || (flags & OBJECT_FLAG_PAUSE_UPDATE)) {
-                u8 routineId = LD8(object + 1);        /* update-routine id at +0x1 */
-                u32 tableOffset = (u32)routineId << 2; /* byte offset into word table */
-                u32 funcPtr = LD32(tableAddr + tableOffset);
-
-                /* Set up callee's register-file arguments */
-                R0 = funcPtr;
-                R1 = tableOffset;
-                R5 = object;
-                R7 = (u32)(uintptr_t)gameState;
-                /* R4, R6 retain their current values (callee-saved pass-through) */
-
-                GUEST_CALL_ADDR(funcPtr);
-            }
+        if (!(header->Flags & OBJECT_FLAG_ACTIVE) ||
+            (eToolkit.GameStatePtr->BattlePaused && !(header->Flags & OBJECT_FLAG_PAUSE_UPDATE))) {
+            continue;
         }
-
-        object += oOWPlayerObject_Size;
+        if (header->Index == OW_PLAYER_MAIN) {
+            update_ow_player(player, &sprite_address, &scratch);
+        }
     }
-
-    /* Restore callee-saved registers and the caller's R8/R9/R12 (the original's
-     * pop {r4-r6}; mov r8,r4; mov r9,r5; mov r12,r6; pop {r4-r7,pc}) */
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
-    R8 = savedR8;
-    R9 = savedR9;
-    R12 = savedR12;
-    R8 = kept_r8;
-    R9 = kept_r9;
 }
 
-/* TryUpdateEachOWPlayerObject_8003BA2(r8, r9, r10 = toolkit, r11, r12) -> ()
- * Returns with R8/R9/R12 restored to entry, R4-R7 preserved, R0/R1/R3/LR clobbered,
- * R2/R10/R11 passed through from callees. */
 Next TryUpdateEachOWPlayerObject_8003BA2(void) {
-    try_update_ow_players(R8, R12, R9);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    try_update_ow_players();
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 
@@ -7078,7 +6924,7 @@ void draw_npc_sprites(void);
 void finalize_battle_sprite_group_queue(void);
 void finish_sprite_group(void);
 void queue_overworld_map_object_sprites(void);
-void run_armed_event_callback(u32 callback_first_value, u32 callback_second_value);
+void run_armed_event_callback(void);
 u32 screen_fade_active_flag(void);
 u32 hide_chatbox_visible(void);
 u32 free_object_types(u32 type_mask);
@@ -7108,8 +6954,7 @@ enum {
  * Returns the game state it was given on the fade-active path, or the
  * toolkit's game state pointer on the reset path.
  * pet_menu_scene_value is set from the last dispatch_pet_menu_scene call; it stays as it is when there is none. */
-static GameState *scene_update(GameState *game_state, u32 callback_first_value, u32 callback_second_value,
-                               u32 *pet_menu_scene_value) {
+static GameState *scene_update(GameState *game_state, u32 *pet_menu_scene_value) {
     /* Per-frame updates: dispatch, NPC AI, sprites, events */
     *pet_menu_scene_value = run_pet_menu_scene(0, *pet_menu_scene_value).digit_printed;
     dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA();
@@ -7122,7 +6967,7 @@ static GameState *scene_update(GameState *game_state, u32 callback_first_value, 
     finalize_battle_sprite_group_queue();
     finish_sprite_group();
     queue_overworld_map_object_sprites();
-    run_armed_event_callback(callback_first_value, callback_second_value);
+    run_armed_event_callback();
 
     if (screen_fade_active_flag() == 1) {
         return game_state;
@@ -7153,7 +6998,7 @@ static GameState *scene_update(GameState *game_state, u32 callback_first_value, 
 /* scene_nextOrUpdate_80053E4(r5 = gamestate, r10 = toolkit) -> r5 */
 Next scene_nextOrUpdate_80053E4(void) {
     u32 keep_r4 = R4, keep_r6 = R6, keep_lr = LR;
-    GameState *state = scene_update(G(GameState, R5), R6, R7, &R8);
+    GameState *state = scene_update(G(GameState, R5), &R8);
     R5 = (uintptr_t)state;
     R4 = keep_r4, R6 = keep_r6, LR = keep_lr;
     RETURN_TO_CALLER();
@@ -7217,7 +7062,7 @@ static inline void call_sprite_finishGroup_8004590_pet_menuUpdateAndHandleExit_8
 
 void queue_overworld_map_object_sprites(void);
 
-void run_armed_event_callback(u32 entry_r6, u32 entry_r7);
+void run_armed_event_callback(void);
 
 u32 screen_fade_active_flag(void);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
@@ -7302,7 +7147,7 @@ static void clear_event_flag_pet_menuUpdateAndHandleExit_8005462(u32 flag) {
 
 /* One frame of the PET menu: run the menu, update and draw the world behind it,
  * then deal with the menu closing or exiting. */
-void pet_menu_update_and_handle_exit(GameState *game_state, u32 reset_context, u32 callback_arg) {
+void pet_menu_update_and_handle_exit(GameState *game_state, u32 reset_context) {
     /* On the menu's first frame, start the map name sequence */
     if (byte_200DF28 == 0) {
         byte_200DF28 = 1;
@@ -7321,7 +7166,7 @@ void pet_menu_update_and_handle_exit(GameState *game_state, u32 reset_context, u
     call_sprite_finalizeBattleSpriteGroupQueue_8004298_pet_menuUpdateAndHandleExit_8005462();
     call_sprite_finishGroup_8004590_pet_menuUpdateAndHandleExit_8005462();
     queue_overworld_map_object_sprites();
-    run_armed_event_callback(callback_arg, A_ePETMenuData);
+    run_armed_event_callback();
 
     /* Closing and the screen fade has finished: reset and leave */
     if (byte_200DF21 == PETMENU_STATE_CLOSING && !call_IsScreenFadeActive_pet_menuUpdateAndHandleExit_8005462()) {
@@ -7362,7 +7207,7 @@ void pet_menu_update_and_handle_exit(GameState *game_state, u32 reset_context, u
 Next pet_menuUpdateAndHandleExit_8005462(void) {
     u32 game_state = R5;
     u32 saved_r7 = R7;
-    pet_menu_update_and_handle_exit(G(GameState, R5), R4, R6);
+    pet_menu_update_and_handle_exit(G(GameState, R5), R4);
     R5 = game_state;
     R7 = saved_r7;
     RETURN_TO_CALLER();

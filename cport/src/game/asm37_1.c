@@ -3241,7 +3241,7 @@ EventFlagByte story_flag_test(u32 flag);
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
-u32 try_spawn_cybercrow(void);
+void try_spawn_cybercrow(void);
 void crow_lesson_check_crow_collisions_with_hypot_fixed12_value(u32 *hypot_fixed12_value);
 CoordInteractionCheck check_coord_interaction(u32 stride);
 u32 start_cutscene_StartCutscene(u32 script, u32 param);
@@ -3968,132 +3968,70 @@ Next ow_cybercrowSetCrowRecordState(void) {
 }
 
 /* ── ow_cybercrowTrySpawnAroundPlayer_8143314 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CrowCounterStep crow_tick_counter(void);
-typedef struct {
-    u32 remaining;
-    bool z;
-} call_crow_decrementCounter_result;
-/* generated wrapper: crow_decrementCounter calls its typed function crow_tick_counter directly (C values, no guest registers) */
-static inline call_crow_decrementCounter_result call_crow_decrementCounter(void) {
-    CrowCounterStep result = crow_tick_counter();
-    return (call_crow_decrementCounter_result){result.remaining, result.remaining == 0};
-}
-
-typedef struct {
-    u32 r1, r2, r3, r5;
-} call_sub_814343A_result_sub_8143314;
-/* register form: generated wrapper: sub_814343A has no typed C interface yet */
-static inline call_sub_814343A_result_sub_8143314 call_sub_814343A_sub_8143314(void) {
-    GUEST_CALL(sub_814343A);
-    return (call_sub_814343A_result_sub_8143314){R1, R2, R3, R5};
-}
-
-typedef struct {
-    u32 r0, r2, r3, r7;
-} call_GetRNG_result_sub_8143314;
-/* register form: generated wrapper: GetRNG has no typed C interface yet */
-static inline call_GetRNG_result_sub_8143314 call_GetRNG_sub_8143314(void) {
-    GUEST_CALL(GetRNG);
-    return (call_GetRNG_result_sub_8143314){R0, R2, R3, R7};
-}
-
-typedef struct {
-    u32 r4, r5, r7;
-} call_init_setRandomTimer_result;
-/* register form: generated wrapper: init_setRandomTimer has no typed C interface yet */
-static inline call_init_setRandomTimer_result call_init_setRandomTimer(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(init_setRandomTimer);
-    return (call_init_setRandomTimer_result){R4, R5, R7};
-}
-
+weighted_pick pick_cybercrow_spawn_cooldown(void);
+RngStep advance_rng_GetRNG(void);
+void set_random_timer(u32 crow_id);
 void reseed_crow_record(u32 crowId);
-/* generated wrapper: ow_cybercrowRearmRandomCountdown_8143220 calls its typed function reseed_crow_record directly (C values, no guest registers) */
-static inline void call_ow_cybercrowRearmRandomCountdown_8143220(u32 crowId) {
-    reseed_crow_record(crowId);
-}
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 
+enum {
+    CROWS_MAX = 6,
+    CROW_MAP_OBJECT = 0x18,
+    CROW_ANGLE_MASK = 0xF0,  /* one of 16 directions */
+    CROW_DISTANCE_SHIFT = 16 /* sine and cosine become 16.16 coordinates */
+};
+
+/* A crow of the lesson; layout as this function uses it. */
 typedef struct {
-    u32 r0, r1, r2, r3;
-    bool z, n, c, v;
-} call_SpawnOverworldMapObject_result_sub_8143314;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_sub_8143314 call_SpawnOverworldMapObject_sub_8143314(u32 r0, u32 r1,
-                                                                                                       u32 r2, u32 r3,
-                                                                                                       u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_sub_8143314){
-        R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+    u8 Active;
+    u8 State;
+    u8 pad_02[2];
+    u16 Seed;
+    u8 pad_06[2];
+    s32 StartX;
+    s32 StartY;
+    u8 pad_10[4];
+} CyberCrow;
+
+/* Place the crow on a circle around the player. */
+static void place_crow(CyberCrow *crow) {
+    u32 angle = advance_rng_GetRNG().result & CROW_ANGLE_MASK;
+    const Rec_try_spawn_cybercrow_player *player =
+        (const Rec_try_spawn_cybercrow_player *)eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
+
+    crow->StartX = player->unk_1C - (math_cosTable[angle] << CROW_DISTANCE_SHIFT);
+    crow->StartY = player->unk_20 - (math_sinTable[angle] << CROW_DISTANCE_SHIFT);
 }
 
-enum { CYBERCROW_SLOT_COUNT = 6, CYBERCROW_SLOT_SIZE = 0x14, CYBERCROW_MAP_OBJECT = 0x18 };
+/* When the countdown ends, let a crow appear near the player, if one of the six is free. */
+void try_spawn_cybercrow(void) {
+    CyberCrow *crows = (CyberCrow *)byte_2000D20;
 
-/* Try to spawn one cybercrow when the shared countdown expires. */
-u32 try_spawn_cybercrow(void) {
-    /* register form: The counter wrapper omits the incoming slot pointer.
-     * The spawn wrapper also inherits overflow from the Y subtraction,
-     * and the full-pool path must replace the callee's flags. */
-    R5 = A_byte_2000D20;
-    call_crow_decrementCounter_result counter = call_crow_decrementCounter();
-    if (!counter.z) {
-        return counter.remaining;
+    if (crow_tick_counter().remaining != 0) {
+        return;
     }
-
-    call_sub_814343A_sub_8143314();
-    u32 slot = A_byte_2000D20;
-    u32 active = 0;
-
-    for (u32 index = 0; index < CYBERCROW_SLOT_COUNT; ++index, slot += CYBERCROW_SLOT_SIZE) {
-        active = LD8(slot);
-        if (active) {
-            continue;
+    pick_cybercrow_spawn_cooldown();
+    for (u32 i = 0; i < CROWS_MAX; i++) {
+        CyberCrow *crow = &crows[i];
+        if (!crow->Active) {
+            crow->Active = true;
+            crow->State = 0;
+            crow->Seed = advance_rng_GetRNG().result;
+            set_random_timer(i);
+            reseed_crow_record(i);
+            place_crow(crow);
+            spawn_overworld_map_object(CROW_MAP_OBJECT, 0, 0, 0, i, false);
+            return;
         }
-
-        /* Reserve the first free slot and initialize its timers. */
-        ST8(slot, 1);
-        ST8(slot + 1, 0);
-        u32 seed = call_GetRNG_sub_8143314().r0;
-        ST16(slot + 4, seed);
-
-        R4 = index;
-        R5 = slot;
-        call_init_setRandomTimer(index);
-        call_ow_cybercrowRearmRandomCountdown_8143220(index);
-
-        /* Choose one of sixteen directions around the player. */
-        u32 angleOffset = (call_GetRNG_sub_8143314().r0 & 0xF0) * 2;
-        u32 dx = (u32)LDS16(A_math_cosTable + angleOffset) << 16;
-        u32 dy = (u32)LDS16(A_math_sinTable + angleOffset) << 16;
-
-        GameState *gameState = G(GameState, LD32(A_eToolkit + oToolkit_GameStatePtr));
-        Rec_try_spawn_cybercrow_player *player =
-            G(Rec_try_spawn_cybercrow_player, LD32((u32)(uintptr_t)gameState + oGameState_OverworldPlayerObjectPtr));
-        ST32(slot + 8, LD32((u32)(uintptr_t)player + 0x1C) - dx);
-        u32 playerY = LD32((u32)(uintptr_t)player + 0x20);
-        ST32(slot + 0xC, playerY - dy);
-
-        SET_FLAGS_CMP(playerY, dy);
-        return call_SpawnOverworldMapObject_sub_8143314(CYBERCROW_MAP_OBJECT, 0, 0, 0, index).r0;
     }
-
-    /* All six slots are occupied. Leave the final loop comparison intact. */
-    SET_FLAGS_CMP(CYBERCROW_SLOT_COUNT, CYBERCROW_SLOT_COUNT);
-    return active;
 }
 
+/* ow_cybercrowTrySpawnAroundPlayer_8143314() */
 Next ow_cybercrowTrySpawnAroundPlayer_8143314(void) {
-    u32 saved4 = R4, saved5 = R5, saved7 = R7, returnAddress = LR;
-    R0 = try_spawn_cybercrow();
-    R4 = saved4;
-    R5 = saved5;
-    R7 = saved7;
-    LR = returnAddress;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    try_spawn_cybercrow();
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

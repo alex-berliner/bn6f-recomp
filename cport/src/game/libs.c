@@ -22370,92 +22370,42 @@ Next m4a_mplay_trackEndJumpStub_814E4CC(void) {
 }
 
 /* ── sound_stopAllChannelsInBank_814E4DC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r7, r8, r9, r10, r11, r12;
-} call_m4a_mplay_trackEndJumpStub_814E4CC_result;
-/* register form: generated wrapper: m4a_mplay_trackEndJumpStub_814E4CC has no typed C interface yet */
-static inline call_m4a_mplay_trackEndJumpStub_814E4CC_result call_m4a_mplay_trackEndJumpStub_814E4CC(
-    u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(m4a_mplay_trackEndJumpStub_814E4CC);
-    return (call_m4a_mplay_trackEndJumpStub_814E4CC_result){R1, R2, R3, R7, R8, R9, R10, R11, R12};
-}
+struct SoundChanResult configure_channel(u32 channel);
 
-/* m4a TrackStop: silence and unlink every sound channel still owned by a music track. */
+enum {
+    TRACK_FLAG_EXISTS = 0x80,
+    CHANNEL_TYPE_CGB = 7 /* nonzero: a Game Boy (PSG) channel */
+};
 
-#define TRACK_FLAG_EXISTS 0x80
-#define CHANNEL_TYPE_CGB  0x07 /* nonzero: a Game Boy (PSG) channel */
-
-#define oSoundInfo_CgbOscOff 0x2C
-
-StopTrackResult stop_track_channels(Rec_stop_track_channels_track *track, u32 r2, u32 r3, u32 r7, u32 r8, u32 r9,
-                                    u32 r11, u32 r12, u32 returnAddress) {
-    /* register values carried from one CgbOscOff call to the next */
-    call_m4a_mplay_trackEndJumpStub_814E4CC_result regs;
-    regs.r1 = track->unk_00;
-    regs.r2 = r2;
-    regs.r3 = r3;
-    regs.r7 = r7;
-    regs.r8 = r8;
-    regs.r9 = r9;
-    regs.r11 = r11;
-    regs.r12 = r12;
-
-    if (!(regs.r1 & TRACK_FLAG_EXISTS)) {
-        return (StopTrackResult){returnAddress, regs.r1, regs.r3, 0};
+/* m4a TrackStop: silence every sound channel that a music track still owns, and give it up. */
+void stop_track_channels(Rec_stop_track_channels_track *track) {
+    if (!(track->unk_00 & TRACK_FLAG_EXISTS)) {
+        return;
     }
 
     Rec_stop_track_channels_channel *channel = track->unk_20;
-    while (channel != 0) {
+    while (channel != NULL) {
         if (channel->unk_00 != 0) {
-            u32 cgbType = channel->unk_01 & CHANNEL_TYPE_CGB;
-            regs.r3 = CHANNEL_TYPE_CGB;
-            if (cgbType != 0) {
-                /* turn off the PSG oscillator through SoundInfo's CgbOscOff hook */
-                u32 cgbOscOff = LD32(LD32(A_byte_3007FF0) + oSoundInfo_CgbOscOff);
-                regs = call_m4a_mplay_trackEndJumpStub_814E4CC(cgbType, regs.r1, regs.r2, cgbOscOff, (uintptr_t)channel,
-                                                               (uintptr_t)track, 0, regs.r7, regs.r8, regs.r9, regs.r11,
-                                                               regs.r12);
+            u32 cgb_type = channel->unk_01 & CHANNEL_TYPE_CGB;
+            /* the driver's hook that turns a PSG oscillator off: an empty function until the PSG channels are set up */
+            if (cgb_type != 0 && cgb_sound_state->unk_2C == A_soundStartChannel_814F44C + 1) {
+                configure_channel(cgb_type);
             }
             channel->unk_00 = 0;
         }
         channel->unk_2C = 0;
 
-        Rec_stop_track_channels_channel *next = G(Rec_stop_track_channels_channel, channel->unk_34);
-        if (next == channel) { /* break a self-referencing link */
-            next = 0;
-            channel->unk_34 = 0;
+        if (channel->unk_34 == channel) { /* a channel that is linked to itself ends the list */
+            channel->unk_34 = NULL;
         }
-        channel = next;
+        channel = channel->unk_34;
     }
-    track->unk_20 = 0;
-
-    return (StopTrackResult){returnAddress, regs.r1, regs.r3, 1};
+    track->unk_20 = NULL;
 }
 
 /* sound_stopAllChannelsInBank_814E4DC(r1 = music player track) */
 Next sound_stopAllChannelsInBank_814E4DC(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
-    StopTrackResult result =
-        stop_track_channels(G(Rec_stop_track_channels_track, R1), R2, R3, R7, R8, R9, R11, R12, LR);
-    R0 = result.return_target;
-    R1 = result.track_flags;
-    R3 = result.driver_value;
-    R4 = savedR4, R5 = savedR5, R6 = savedR6;
-    /* Z set, V clear; C set only if the channel list was walked */
-    SET_FLAGS_ADD(result.walkedList, 0u - result.walkedList);
+    stop_track_channels(G(Rec_stop_track_channels_track, R1));
     RETURN_TO_CALLER();
 }
 
@@ -23277,7 +23227,7 @@ static void start_player(u32 player, u32 song_header) {
 }
 
 /* Start song number `song_num` on the music player that the song table assigns to it. */
-static void start_song_by_number(u16 song_num) {
+void start_song_by_number(u16 song_num) {
     const Rec_sound_MusicTable *song = &sound_MusicTable[song_num];
     u32 player_index = song->MusicTable_Tup_Unk_04;
     u32 player = LD32(A_gMPlayTable + player_index * PLAYER_ENTRY_SIZE);
@@ -23424,7 +23374,7 @@ Next sound_playMusicId(void) {
  * entry uses is currently on this song (its first word is the song's header),
  * the player is stopped through sound_musicPlayerSetStopFlag_814F1E8. */
 
-u32 stop_music_player(Rec_stop_music_player_player *player, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+void stop_music_player(Rec_stop_music_player_player *player);
 
 /* layout as this function uses it: one 12-byte entry of gMPlayTable */
 typedef struct {
@@ -23437,36 +23387,22 @@ typedef struct {
     u32 SongHeader;
 } MusicPlayerStart;
 
-typedef struct {
-    u32 last_value; /* the player's song header, or what stopping the player returned */
-    u32 player_address;
-    u32 table_address;
-} MusicStopResult;
-
-static MusicStopResult stop_track_if_matched(u32 song, u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d,
-                                             u32 carried_e) {
+void stop_track_if_matched(u32 song) {
     /* the song number is a halfword */
-    const Rec_sound_MusicTable *entry = &sound_MusicTable[song & 0xFFFF];
+    const Rec_sound_MusicTable *entry = &sound_MusicTable[(u16)song];
     const MusicPlayerTableEntry_sub_814E9F0 *players = (const MusicPlayerTableEntry_sub_814E9F0 *)gMPlayTable;
     Rec_stop_music_player_player *player = players[entry->MusicTable_Tup_Unk_04].Player;
-    MusicStopResult result;
 
-    result.last_value = ((const MusicPlayerStart *)player)->SongHeader;
-    result.player_address = (uintptr_t)player;
-    result.table_address = A_gMPlayTable;
-
-    if (result.last_value == entry->MusicTable_Tup_Ptr_00) {
-        result.last_value =
-            stop_music_player(player, result.player_address, carried_a, carried_b, carried_c, carried_d, carried_e);
+    if (((const MusicPlayerStart *)player)->SongHeader == entry->MusicTable_Tup_Ptr_00) {
+        stop_music_player(player);
     }
-    return result;
 }
 
 /* LR is left alone: RETURN_TO_CALLER returns to the caller's address as the
  * original's pop/bx does. */
 Next sub_814E9F0(void) {
-    MusicStopResult result = stop_track_if_matched(R0, R7, R8, R9, R11, R12);
-    R3 = result.table_address;
+    stop_track_if_matched(R0);
+    R3 = A_gMPlayTable;
     RETURN_TO_CALLER();
 }
 
@@ -23504,7 +23440,7 @@ Next sound_continueSongIfCurrent_814EA24(void) {
 }
 
 /* ── sound_tickAllMusicPlayers_814EA58 ── */
-u32 stop_music_player(Rec_stop_music_player_player *player, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+void stop_music_player(Rec_stop_music_player_player *player);
 
 /* sound_tickAllMusicPlayers_814EA58: 0814EA58-0814EA84 THUMB, bn6f libs.s:23356
  *
@@ -23522,21 +23458,19 @@ typedef struct {
 
 /* Visit every music player. The other arguments are values from the caller that the stop routine takes
  * along. */
-static void sound_tickAllMusicPlayers_body(u32 teardown_value, u32 saved_a, u32 saved_b, u32 saved_c, u32 saved_d,
-                                           u32 saved_e) {
+void silence_all_music_players(void) {
     const MusicPlayerTableEntry_sound_tickAllMusicPlayers_814EA58 *entry =
         (const MusicPlayerTableEntry_sound_tickAllMusicPlayers_814EA58 *)gMPlayTable;
 
     for (u32 remaining = MUSIC_PLAYER_COUNT; remaining != 0; remaining--) {
-        stop_music_player(entry->Player, teardown_value, saved_a, saved_b, saved_c, saved_d, saved_e);
+        stop_music_player(entry->Player);
         entry++;
     }
 }
 
-/* sound_tickAllMusicPlayers_814EA58: visits all players; the second output is
- * the result of the last player's call. */
+/* sound_tickAllMusicPlayers_814EA58: stops all players. */
 Next sound_tickAllMusicPlayers_814EA58(void) {
-    sound_tickAllMusicPlayers_body(R2, R7, R8, R9, R11, R12);
+    silence_all_music_players();
     RETURN_TO_CALLER();
 }
 
@@ -23656,7 +23590,7 @@ Next sub_814EACC(void) {
  * set its NameID field to the active state, and clear bit 31 of its Params word. Otherwise leave the object untouched.
  * On the tagged path the reported value is the CLEAR_SIGN_BIT_MASK value.
  * The tag is the whole word of the X coordinate. */
-static u32 reset_tagged_sequence_step(BattleObject *object, u32 value) {
+u32 reset_tagged_sequence_step(BattleObject *object, u32 value) {
     u32 result;
     u32 tag = object->XCoord; /* object type tag */
     u16 value16 = value;
@@ -23717,7 +23651,7 @@ typedef struct {
 /* Walk the player's tracks and, for each one that exists and has its start flag set,
  * run the track handler and reset the track to its default settings.
  * Does nothing if the player's ident is not the unlocked value. */
-static void mplay_stop(Rec_mplay_stop_player *player) {
+void mplay_stop(Rec_mplay_stop_player *player) {
     u32 ident = player->unk_34;
 
     if (ident != MPLAY_IDENT) {
@@ -24715,66 +24649,36 @@ Next sound_814F104(void) {
 }
 
 /* ── sound_musicPlayerSetStopFlag_814F1E8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_sound_stopAllChannelsInBank_814E4DC_result_sound_musicPlayerSetStopFlag_814F1E8;
-/* register form: generated wrapper: sound_stopAllChannelsInBank_814E4DC has no typed C interface yet */
-static inline call_sound_stopAllChannelsInBank_814E4DC_result_sound_musicPlayerSetStopFlag_814F1E8
-call_sound_stopAllChannelsInBank_814E4DC_sound_musicPlayerSetStopFlag_814F1E8(u32 r1, u32 r2, u32 r7, u32 r8, u32 r9,
-                                                                              u32 r11, u32 r12) {
-    R1 = r1;
-    R2 = r2;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(sound_stopAllChannelsInBank_814E4DC);
-    return (call_sound_stopAllChannelsInBank_814E4DC_result_sound_musicPlayerSetStopFlag_814F1E8){
-        R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
+void stop_track_channels(Rec_stop_track_channels_track *track);
 
-#define MUSIC_PLAYER_ID      0x68736D53u /* "Smsh": the player is valid and not locked */
+enum {
+    MUSIC_PLAYER_ID = 0x68736D53, /* "Smsh": the player is valid and not locked */
+    MUSIC_TRACK_BYTES = 0x50
+};
 #define MUSIC_PLAYER_STOPPED 0x80000000u
-#define MUSIC_TRACK_SIZE     0x50
 
 /* Stop a music player: flag it as stopped and silence the channels of every track. The player is
- * locked (ident + 1) while this runs; nothing happens if it is already locked or not initialised.
- * r2..r12 are only handed on to the channel-stopping routine, from one track to the next. */
-u32 stop_music_player(Rec_stop_music_player_player *player, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    u32 ident = player->unk_34;
-    if (ident != MUSIC_PLAYER_ID) {
-        return ident;
+ * locked (ident + 1) while this runs; nothing happens if it is already locked or not initialised. */
+void stop_music_player(Rec_stop_music_player_player *player) {
+    if (player->unk_34 != MUSIC_PLAYER_ID) {
+        return;
     }
 
-    player->unk_34 = ident + 1;
-    player->unk_04 = player->unk_04 | MUSIC_PLAYER_STOPPED;
+    player->unk_34++;
+    player->unk_04 |= MUSIC_PLAYER_STOPPED;
 
-    s32 tracksLeft = player->unk_08;
-    u32 track = (u32)(uintptr_t)player->Tracks;
-    u32 r1 = MUSIC_PLAYER_STOPPED;
-
-    for (; tracksLeft != 0; tracksLeft--, track += MUSIC_TRACK_SIZE) {
-        call_sound_stopAllChannelsInBank_814E4DC_result_sound_musicPlayerSetStopFlag_814F1E8 regs =
-            call_sound_stopAllChannelsInBank_814E4DC_sound_musicPlayerSetStopFlag_814F1E8(track, r2, r7, r8, r9, r11,
-                                                                                          r12);
-        r1 = regs.r1;
-        r2 = regs.r2;
-        r7 = regs.r7;
-        r8 = regs.r8;
-        r9 = regs.r9;
-        r11 = regs.r11;
-        r12 = regs.r12;
+    u8 *track = (u8 *)player->Tracks;
+    for (u32 left = player->unk_08; left != 0; left--) {
+        stop_track_channels((Rec_stop_track_channels_track *)track);
+        track += MUSIC_TRACK_BYTES;
     }
 
     player->unk_34 = MUSIC_PLAYER_ID;
-    return r1;
 }
 
 /* sound_musicPlayerSetStopFlag_814F1E8(r0 = music player) */
 Next sound_musicPlayerSetStopFlag_814F1E8(void) {
-    stop_music_player(G(Rec_stop_music_player_player, R0), R2, R7, R8, R9, R11, R12);
+    stop_music_player(G(Rec_stop_music_player_player, R0));
     RETURN_TO_CALLER();
 }
 
@@ -25653,7 +25557,7 @@ Next CgbSound(void) {
 /* Kind word 'Smsh' marking smash-sensitive objects. */
 #define SMASH_MAGIC 0x68736D53u
 
-static u32 object_setSmashFactor_typed(Rec_object_setSmashFactor_typed_object *object, u32 value) {
+u32 object_setSmashFactor_typed(Rec_object_setSmashFactor_typed_object *object, u32 value) {
     u32 out;
     u16 amount = value;
 
@@ -25697,7 +25601,7 @@ enum {
  * track_mask, and flag it for a volume update. The player's ident word is bumped
  * during the pass to lock out re-entry; nothing happens if it is already locked.
  */
-static u32 smash_apply(Rec_smash_apply_state_ptr *player, u32 track_mask, u32 volume, u32 change_bits_in) {
+u32 smash_apply(Rec_smash_apply_state_ptr *player, u32 track_mask, u32 volume, u32 change_bits_in) {
     u32 result;
     u32 ident = player->unk_34;
 
@@ -25767,27 +25671,7 @@ enum {
     TRACK_PITCH_CHANGED = 0x0C /* track flags: pitch must be recalculated */
 };
 
-/* layout as this function uses it: one sound track */
-typedef struct {
-    u8 flags;
-    u8 pad_01[10];
-    u8 keyShift; /* 0x0B */
-    u8 pad_0C[1];
-    u8 finePitch; /* 0x0D */
-    u8 pad_0E[66];
-} PitchTrack;
-
-/* layout as this function uses it: a music player */
-typedef struct {
-    u8 pad_00[8];
-    u8 trackCount; /* 0x08 */
-    u8 pad_09[35];
-    PitchTrack *tracks; /* 0x2C */
-    u8 pad_30[4];
-    u32 ident; /* 0x34 */
-} PitchMusicPlayer;
-
-static u32 apply_value_to_masked_entries(PitchMusicPlayer *player, u32 mask_in, u32 value_in) {
+u32 apply_value_to_masked_entries(PitchMusicPlayer *player, u32 mask_in, u32 value_in) {
     u32 res;
     u32 mask = mask_in & 0xFFFF;
     u32 value = value_in & 0xFFFF;

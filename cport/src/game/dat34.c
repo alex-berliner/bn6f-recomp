@@ -407,7 +407,7 @@ LinkState *eLinkState_address(void);
 LinkSyncRecord *get_link_state_unk38(void);
 LinkSyncRecord *scan_with_counter(LinkSyncRecord *records, SubMenu *menu, u32 *counter_looked_up);
 u32 screen_fade_active_flag(void);
-void restore_map_background(u32 state, u32 r6, u32 entry_r5, u32 entry_r6);
+void restore_map_background(SubMenu *menu);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 void start_dialogue_wait(u8 value, SubMenu *menu);
 
@@ -438,8 +438,8 @@ static bool both_records_valid(const LinkSyncRecord *records, const LinkState *l
 }
 
 /* Restore the map background and start the screen fade. */
-static void restore_map_and_fade(SubMenu *menu, u32 map_argument) {
-    restore_map_background((uintptr_t)menu, map_argument, (uintptr_t)menu, map_argument);
+static void restore_map_and_fade(SubMenu *menu) {
+    restore_map_background(menu);
     menu->JumpOffset03 = STEP_MAP_RESTORED;
     set_screen_fade(FADE_KIND_link_runModeHandlerAndFadeStep_812DD2C, FADE_SPEED_link_runModeHandlerAndFadeStep_812DD2C,
                     0);
@@ -451,7 +451,7 @@ void fade_dispatch(SubMenu *menu, u32 map_argument) {
     u32 status = link_dispatch_mode_handler().status;
     if (status == LINK_FRAME_FAILED) {
         advance_chatbox_state(menu);
-        restore_map_and_fade(menu, map_argument);
+        restore_map_and_fade(menu);
         return;
     }
     if (status == LINK_FRAME_WAITING) {
@@ -483,7 +483,7 @@ void fade_dispatch(SubMenu *menu, u32 map_argument) {
         menu->CursorBPrev = SENT_STATE_FADE_FINISHED;
         return;
     }
-    restore_map_and_fade(menu, (uintptr_t)link);
+    restore_map_and_fade(menu);
 }
 
 Next link_runModeHandlerAndFadeStep_812DD2C(void) {
@@ -1628,15 +1628,16 @@ SubMenu *dispatch_navi_cust_trade_step(SubMenu *menu, u32 sound_param, u32 stop_
 }
 
 Next dispatchStateByte0C_812E584(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     R5 = (u32)(uintptr_t)dispatch_navi_cust_trade_step(G(SubMenu, R5), R2, R9, R11, R12);
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── naviCustTrade_exchangePrograms_812E5A8 ── */
 u8 *battle_object_slot_address(u32 index);
 TakeItemResult remove_program_items(u32 program, u32 variant, u32 count);
-u32 give_program_with_context(u32 lookup_key, u32 lookup_ctx, u32 quantity, u32 caller_chatbox, u32 caller_joypad,
-                              u32 ctx9, u32 ctx11, u32 ctx12);
+u32 give_program_with_context(u32 lookup_key, u32 lookup_ctx, u32 quantity);
 void start_at_first_index(void);
 u32 run_chatbox_text_script(u32 script_idx);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -1683,8 +1684,7 @@ void exchange_navi_cust_programs(SubMenu *submenu, u32 sound_param, u32 ctx9, u3
     u32 give_id = submenu->PieceY;
     if ((give_id & PROGRAM_ID_MASK) != NO_PROGRAM_ID) {
         NaviCustTarget target = resolve_navi_cust_target(give_id);
-        give_program_with_context(target.program, target.variant, 1, (uintptr_t)submenu, (uintptr_t)target.rows, ctx9,
-                                  ctx11, ctx12);
+        give_program_with_context(target.program, target.variant, 1);
     }
 
     start_at_first_index();

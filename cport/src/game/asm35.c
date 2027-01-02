@@ -587,138 +587,46 @@ Next submenu_setState1cAndRunScript_812ED58(void) {
 }
 
 /* ── battle_restoreMapBackground ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3;
-} call_ZeroFillGFX30025c0_result_battle_restoreMapBackground;
-/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
-static inline call_ZeroFillGFX30025c0_result_battle_restoreMapBackground call_ZeroFillGFX30025c0(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
-    return (call_ZeroFillGFX30025c0_result_battle_restoreMapBackground){R2, R3};
+void zero_fill_bg_tile_id_blocks(void);
+void reset_entity_records(void);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
+void spawn_slot_if_free(EmotionRecord *record_table, u32 slot, u32 alt_y);
+u32 set_selected_window(u32 window_bits, u32 lookup_key, u32 state_byte);
+u32 render_text_by_window(u32 windowId, u32 textId);
+void draw_indexed_entry_8x2(u32 index, Rec_draw_indexed_entry_8x2_state *state);
+void spawn_table_entry_if_slot_free(void);
+EmotionWalkResult battle_spawnSceneEStructRecords(EmotionRecord *table, u32 entry_offset, u32 value);
+
+enum {
+    CHIP_TRADE_COLUMNS = 30,
+    CHIP_TRADE_ROWS = 20,
+    OWN_CHIP_X = 0x3C,
+    CHIP_WINDOW_STATE = 4,
+    EMPTY_WINDOW = 0x90 /* the other player's chip is not known yet */
+};
+
+/* Draw the chip trade screen again: its background, the own chip with its name, and an empty window for the other one. */
+void restore_map_background(SubMenu *menu) {
+    zero_fill_bg_tile_id_blocks();
+    reset_entity_records();
+    copy_background_tile_block(0, 0, 1, (u16 *)(uintptr_t)A_battleMapTilemapBuffer, CHIP_TRADE_COLUMNS,
+                               CHIP_TRADE_ROWS);
+
+    spawn_slot_if_free((EmotionRecord *)(uintptr_t)A_byte_812DAC4, 0, OWN_CHIP_X);
+    render_text_by_window(set_selected_window(menu->ListRow, 0, CHIP_WINDOW_STATE), 0);
+    draw_indexed_entry_8x2(0, (Rec_draw_indexed_entry_8x2_state *)menu);
+
+    spawn_table_entry_if_slot_free();
+    set_selected_window(EMPTY_WINDOW, 1, CHIP_WINDOW_STATE);
+    battle_spawnSceneEStructRecords((EmotionRecord *)(uintptr_t)A_byte_812DAD4, 0, 0);
 }
 
-typedef struct {
-    u32 r6, r7;
-} call_battle_resetEStructRecords_8046664_result_battle_restoreMapBackground;
-/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
-static inline call_battle_resetEStructRecords_8046664_result_battle_restoreMapBackground
-call_battle_resetEStructRecords_8046664_battle_restoreMapBackground(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-    return (call_battle_resetEStructRecords_8046664_result_battle_restoreMapBackground){R6, R7};
-}
-
-typedef struct {
-    u32 r4, r6, r7;
-} call_CopyBackgroundTiles_result_battle_restoreMapBackground;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_battle_restoreMapBackground
-call_CopyBackgroundTiles_battle_restoreMapBackground(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_battle_restoreMapBackground){R4, R6, R7};
-}
-
-typedef struct {
-    Rec_restore_map_background_battle *r5;
-} call_sub_812EB92_result;
-/* register form: generated wrapper: battle_spawnTable812DAC4IfSlot0Free_812EB92 has no typed C interface yet */
-static inline call_sub_812EB92_result call_sub_812EB92(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_spawnTable812DAC4IfSlot0Free_812EB92);
-    return (call_sub_812EB92_result){G(Rec_restore_map_background_battle, R5)};
-}
-
-typedef struct {
-    u32 r0, r4, r5;
-} call_battleSetSelectedWindow_result;
-/* register form: generated wrapper: battleSetSelectedWindow has no typed C interface yet */
-static inline call_battleSetSelectedWindow_result call_battleSetSelectedWindow(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battleSetSelectedWindow);
-    return (call_battleSetSelectedWindow_result){R0, R4, R5};
-}
-
-typedef struct {
-    u32 r4, r5;
-} call_t3_renderTextByWindowId_result;
-/* register form: generated wrapper: t3_renderTextByWindowId has no typed C interface yet */
-static inline call_t3_renderTextByWindowId_result call_t3_renderTextByWindowId(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(t3_renderTextByWindowId);
-    return (call_t3_renderTextByWindowId_result){R4, R5};
-}
-
-/* register form: generated wrapper: battle_spawnTableEntryIfSlotFree_812EBB8 has no typed C interface yet */
-static inline void call_battle_spawnTableEntryIfSlotFree_812EBB8(void) {
-    GUEST_CALL(battle_spawnTableEntryIfSlotFree_812EBB8);
-}
-
-typedef struct {
-    u32 r2;
-} call_battle_spawnSceneEStructRecords_812EDE4_result;
-/* register form: generated wrapper: battle_spawnSceneEStructRecords_812EDE4 has no typed C interface yet */
-static inline call_battle_spawnSceneEStructRecords_812EDE4_result call_battle_spawnSceneEStructRecords_812EDE4(void) {
-    GUEST_CALL(battle_spawnSceneEStructRecords_812EDE4);
-    return (call_battle_spawnSceneEStructRecords_812EDE4_result){R2};
-}
-
-/* loc_812EE38 has no generated wrapper (r0 = its argument). */
-static void call_loc_812ee38(
-    u32 arg) { /* register form: calls loc_812EE38, which has no typed C interface yet (noted by the tool) */
-    R0 = arg;
-    GUEST_CALL(loc_812EE38);
-}
-
-/* Rebuild the battle screen: clear the graphics, redraw the 30x20 map tilemap,
- * reopen the selected window with its text and respawn the scene objects.
- * state is the caller's r5 structure; r6 is only handed on to battle_spawnTable812DAC4IfSlot0Free_812EB92. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void restore_map_background(u32 state, u32 r6, u32 entry_r5, u32 entry_r6) {
-    u32 kept_r5 = R5, kept_r6 = R6;
-    /* the guest calls below take these registers from here */
-    R5 = entry_r5;
-    R6 = entry_r6;
-    call_ZeroFillGFX30025c0();
-    call_battle_resetEStructRecords_8046664_battle_restoreMapBackground();
-
-    /* Copy the battle map (30x20 tiles) to tile block 1 at (0, 0). */
-    u32 tiles_r4 = call_CopyBackgroundTiles_battle_restoreMapBackground(0, 0, 1, A_battleMapTilemapBuffer, 30, 20).r4;
-
-    /* The original keeps the state pointer in r7 across the calls above. */
-    Rec_restore_map_background_battle *battle = call_sub_812EB92(tiles_r4, state, r6, state).r5;
-
-    u32 window = call_battleSetSelectedWindow(battle->unk_2A, 0, 4).r0;
-    call_t3_renderTextByWindowId(window, 0);
-
-    call_loc_812ee38(0);
-    call_battle_spawnTableEntryIfSlotFree_812EBB8();
-
-    call_battleSetSelectedWindow(0x90, 1, 4);
-    call_battle_spawnSceneEStructRecords_812EDE4();
-    R5 = kept_r5;
-    R6 = kept_r6;
-}
-
-/* battle_restoreMapBackground(r5 = battle state, r6); r2 is left by the last callee.
- * r4-r7 come back as they were on entry. */
+/* battle_restoreMapBackground(r5 = trade menu) */
 Next battle_restoreMapBackground(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    restore_map_background(saved_r5, saved_r6, R5, R6);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    restore_map_background(G(SubMenu, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

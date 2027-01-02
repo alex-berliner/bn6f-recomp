@@ -323,6 +323,34 @@ the original.
 - **Seen:** not in a recorded game.
 - **Show:** `grep -n -A40 '^object_filterRebasedPanelRefs_8112426:' bn6f/asm/asm32.s`
 
+### 90. Empty result compared with an address: `link_commMenuStepMatchPeerRecords_812AD04`
+- **Original:** `link_storeRecordsAndGetCounterSlot_81323B0` returns 0xFFFFFFFF if there are no records. This step compares the
+  result with the address of its own word `off_812AE30` instead. So without records it goes on, and reads the peer's record
+  from 0xFFFFFFFF + 4, which is in the BIOS.
+- **Meant:** no records, no match. The twin step `camera_checkLinkEndSync` compares with 0xFFFFFFFF.
+- **C:** without records the peer does not match (`link_peer_types_match`).
+- **Seen:** no difference in the function test.
+- **Show:** `grep -n -A165 '^link_commMenuStepMatchPeerRecords_812AD04:' bn6f/asm/asm33.s`
+
+### 91. Search for another class hangs: `chip_rollMarkedChipWithCode_80AABA4`
+- **Original:** if the picked class has no chips, the function looks for one downwards, then upwards. The upward search adds 4 to
+  the class itself, not only to the address. So its first round reads the picked class again, which is empty, and the class is
+  then past the limit of 5. The function ends in an endless loop (`loc_80AAC1C`).
+- **Meant:** the next class above that has chips.
+- **C:** searches upwards one class at a time (`pick_random_chip`).
+- **Seen:** no difference in the function test.
+- **Show:** `grep -n -A110 '^chip_rollMarkedChipWithCode_80AABA4:' bn6f/asm/asm29.s`
+
+### 92. Starting barrier loses the charge effect: `battle_applyNaviStartupState_8013892`
+- **Original:** for a navi that starts a battle with a barrier, the function puts the barrier's number in r4 and does not restore the
+  caller's r4. The caller, `playerObject_init_80172F0`, still needs r4 as the address of the navi's AI data. It adds 0x58 and stores
+  the link to the charge effect there: at 0x59, in the BIOS, where nothing is written. The effect also takes its parameters from r4.
+- **Meant:** the link goes into the AI data. `battle_destroyBattleObject_801741C` clears it there when the navi is deleted, and the
+  effect ends itself when its link is 0 (`chargeShotChargeObject_update_80E0E20`).
+- **C:** keeps r4, and so do the references of the function test and of the routes.
+- **Seen:** route `scn_r4_boss1`: the charge effect is gone from frame 29015 on, in the original it stays.
+- **Show:** `grep -n -A62 '^battle_applyNaviStartupState_8013892:' bn6f/asm/asm00_2.s`
+
 ## Open
 Nothing at the moment.
 

@@ -4764,124 +4764,74 @@ Next chatbox_80417E4(void) {
 }
 
 /* ── chatbox_evaluateChipScript_8041818 ── */
-/* register form: calls GetChipCountOfCode outside this file, which has no typed C interface yet */
-static u32 chip_count_of_code(u32 code, u32 code_param) {
-    R0 = code;
-    R1 = code_param;
-    GUEST_CALL(GetChipCountOfCode);
-    return R0;
-}
+ChipCodeCount count_chip_code(u32 chip_id, u32 code, u32 previous_chip_id, u32 previous_code_index);
+ChipCountResult_chatbox_countChipAcrossFolders countChipAcrossFolders(u32 chipId, u32 chipCode);
+ChipSum compute_chip_count(u32 chip_id);
+Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *out_r1);
 
-/* register form: calls chatbox_countChipAcrossFolders outside this file, which has no typed C interface yet */
-static u32 chip_limit_of_code(u32 code, u32 code_param) {
-    R0 = code;
-    R1 = code_param;
-    GUEST_CALL(chatbox_countChipAcrossFolders);
-    return R0;
-}
-
-/* register form: calls GetTotalChipCount outside this file, which has no typed C interface yet */
-static u32 total_chip_count(u32 code) {
-    R0 = code;
-    GUEST_CALL(GetTotalChipCount);
-    return R0;
-}
-
-/* register form: calls chatbox_config_80408D0 outside this file, which has no typed C interface yet;
- * the callee overwrites R1, R4, and leaves C/V flags that callers observe on return */
-static u32 trigger_script(u32 script_id, u32 *r4_out, u32 *flag_a_out, u32 *flag_b_out) {
-    R1 = script_id;
-    GUEST_CALL(chatbox_config_80408D0);
-    *r4_out = R4;
-    /* Encode callee C,V into (a,b) so that SET_FLAGS_ADD(a,b) reproduces them:
-     * c=1,v=0 → 0xFFFFFFFF+1; c=0,v=1 → 0x7FFFFFFF+1; c=1,v=1 → 0x80000000+0x80000001; c=0,v=0 → 0+0 */
-    u32 carry = CARRY_FLAG();
-    u32 over = OVERFLOW_FLAG();
-    if (carry && over) {
-        *flag_a_out = 0x80000000;
-        *flag_b_out = 0x80000001;
-    } else if (carry) {
-        *flag_a_out = 0xFFFFFFFF;
-        *flag_b_out = 1;
-    } else if (over) {
-        *flag_a_out = 0x7FFFFFFF;
-        *flag_b_out = 1;
-    } else {
-        *flag_a_out = 0;
-        *flag_b_out = 0;
-    }
-    return R1;
-}
-
-/* Three-way signed comparison index: 0=equal, 1=greater, 2=less */
-static u32 cmp_index(s32 a, s32 b) {
-    if (a == b) {
-        return 0;
-    }
-    if (a > b) {
-        return 1;
-    }
-    return 2;
-}
+enum { /* kinds of the chip condition; the others count the chips with the code */
+       CHIPS_OF_CODE_NOT_IN_FOLDERS = 9,
+       CHIPS_OF_ANY_CODE = 0x2A,
+       CHIP_SCRIPT_NONE = 0xFF, /* go on with the next command */
+       CHIPS_EQUAL = 0,
+       CHIPS_MORE = 1,
+       CHIPS_FEWER = 2,
+       CHIP_SCRIPTS_BYTES = 4, /* the wanted count and the three scripts */
+       BITS_PER_BYTE = 8
+};
 
 typedef struct {
-    u32 r1, r2, r4;
-    u32 flag_a, flag_b;
-} ChatboxRes;
+    u8 Command;
+    u8 Kind;
+    u8 ChipLow;
+    u8 ChipHigh;
+    u8 Code;
+    u8 WantedAndScripts[CHIP_SCRIPTS_BYTES];
+} ChipCondition;
 
-/* Evaluate a chatbox chip-condition script record at *ptr, advancing past it or triggering a script.
- * Returns the new r1 (script ID or 0xFF), r2 (comparison offset), r4 (pointer advance),
- * and (flag_a, flag_b) to feed SET_FLAGS_ADD for the correct C/V at return. */
-static ChatboxRes eval_chip_script(u8 *ptr) {
-    ChatboxRes res;
-    u32 opcode = ptr[1];
-    u32 code = ptr[2] | ((u32)ptr[3] << 8);
-    u32 count, offset, step;
+/* Which of the three scripts for equal, more and fewer chips. */
+static u32 chip_script_to_run(s32 count, const u8 *wanted_and_scripts) {
+    s32 wanted = wanted_and_scripts[0];
+    const u8 *scripts = &wanted_and_scripts[1];
 
-    if (opcode == 0x2A) {
-        /* Total chip count vs threshold at [ptr+4] */
-        count = total_chip_count(code);
-        offset = 5 + cmp_index(count, ptr[4]);
-        step = 8;
-    } else if (opcode == 9) {
-        /* Chip count minus per-code limit vs threshold at [ptr+5] */
-        u32 cp = ptr[4];
-        count = chip_count_of_code(code, cp) - chip_limit_of_code(code, cp);
-        offset = 6 + cmp_index(count, ptr[5]);
-        step = 9;
-    } else {
-        /* Chip count of code vs threshold at [ptr+5] */
-        u32 cp = ptr[4];
-        count = chip_count_of_code(code, cp);
-        offset = 6 + cmp_index(count, ptr[5]);
-        step = 9;
+    if (count == wanted) {
+        return scripts[CHIPS_EQUAL];
     }
-
-    res.r2 = offset;
-    u32 script_byte = ptr[offset];
-
-    if (script_byte != 0xFF) {
-        /* Non-terminator: invoke the script handler, which may rewrite r4 */
-        res.r1 = trigger_script(script_byte, &res.r4, &res.flag_a, &res.flag_b);
-    } else {
-        /* Terminator 0xFF: advance record pointer by step (ADDS sets C,V) */
-        res.r1 = 0xFF;
-        res.r4 = (u32)(uintptr_t)ptr + step;
-        res.flag_a = (u32)(uintptr_t)ptr;
-        res.flag_b = step;
-    }
-    return res;
+    return scripts[count > wanted ? CHIPS_MORE : CHIPS_FEWER];
 }
 
-/* chatbox_evaluateChipScript_8041818(r4 = script record pointer) → r0=1, r1/r2/r4 updated, flags */
+/* Count a chip that the player has, and jump to the script for the result. Returns the next command. */
+const u8 *eval_chip_script(Chatbox *chatbox, const u8 *command, u32 *script) {
+    const ChipCondition *condition = (const ChipCondition *)command;
+    u32 kind = condition->Kind;
+    u32 chip = condition->ChipLow | condition->ChipHigh << BITS_PER_BYTE;
+    bool any_code = kind == CHIPS_OF_ANY_CODE;
+    /* the condition for any code has no code */
+    const u8 *wanted = any_code ? &condition->Code : condition->WantedAndScripts;
+    s32 count;
+
+    if (any_code) {
+        count = compute_chip_count(chip).count;
+    } else {
+        count = count_chip_code(chip, condition->Code, 0, 0).count;
+        if (kind == CHIPS_OF_CODE_NOT_IN_FOLDERS) {
+            count -= countChipAcrossFolders(chip, condition->Code).count;
+        }
+    }
+
+    *script = chip_script_to_run(count, wanted);
+    if (*script == CHIP_SCRIPT_NONE) {
+        return &wanted[CHIP_SCRIPTS_BYTES];
+    }
+    return (const u8 *)chatbox_config(chatbox, *script, script);
+}
+
+/* chatbox_evaluateChipScript_8041818(r4 = command, r5 = chatbox) -> r0 = 1, r1 = script, r4 = next command */
 Next chatbox_evaluateChipScript_8041818(void) {
-    ChatboxRes res = eval_chip_script(G(u8, R4));
-    R1 = res.r1;
-    R2 = res.r2;
-    R4 = res.r4;
-    SET_FLAGS_ADD(res.flag_a, res.flag_b);
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R4 = (u32)(uintptr_t)eval_chip_script(G(Chatbox, R5), G(u8, R4), &R1);
+    SET_FLAGS_NZ(R0 = 1);
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -8279,12 +8229,11 @@ Next chatbox_804252C(void) {
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 RngStep advance_rng_GetRNG(void);
 
-u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u32 entry_r9, u32 entry_r11,
-                       u32 entry_r12);
+u32 give_item_GiveItem(u32 item_id, u32 quantity);
 /* generated wrapper: GiveItem calls its typed function give_item_GiveItem directly (C values, no guest registers) */
 static inline void call_GiveItem_sub_8042554(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u32 entry_r9,
                                              u32 entry_r11, u32 entry_r12) {
-    give_item_GiveItem(item_id, quantity, entry_r5, entry_r7, entry_r9, entry_r11, entry_r12);
+    give_item_GiveItem(item_id, quantity);
 }
 
 /* Play the item-roll sound, pick a random item from the command's list, store
@@ -9933,12 +9882,10 @@ Next chatbox_formatBcdNumber_8042A14(void) {
 }
 
 /* ── chatbox_8042A9C ── */
-u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u32 entry_r9, u32 entry_r11,
-                       u32 entry_r12);
+u32 give_item_GiveItem(u32 item_id, u32 quantity);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 TakeItemResult take_item(u32 index, u32 amount);
-u32 clear_key_item_slot_and_give(u32 item_index, u32 quantity, u32 caller_object, u32 caller_input, u32 caller_context,
-                                 u32 caller_state, u32 caller_data);
+u32 clear_key_item_slot_and_give(u32 item_index, u32 quantity);
 Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *out_r1);
 
 CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
@@ -10003,7 +9950,7 @@ static chatbox_cmd_result chatbox_run_command(ItemCommand *command, Chatbox *cha
             item_id = chatbox->TextParam3;
         }
 
-        u32 outcome = give_item_GiveItem(item_id, command->Amount, (uintptr_t)chatbox, joypad, context, state, data);
+        u32 outcome = give_item_GiveItem(item_id, command->Amount);
 
         if (outcome != 1) { /* play the sound effect */
             play_sound_effect(SOUND_UNK_73, DEFAULT_SOUND_PARAM);
@@ -10019,8 +9966,7 @@ static chatbox_cmd_result chatbox_run_command(ItemCommand *command, Chatbox *cha
     }
 
     if (subtype == CMD_GIVE_KEY_ITEM) {
-        u32 outcome = clear_key_item_slot_and_give(command->ItemIdx, command->Amount, (uintptr_t)chatbox, joypad,
-                                                   context, state, data);
+        u32 outcome = clear_key_item_slot_and_give(command->ItemIdx, command->Amount);
         chatbox_cmd_result out;
         if (outcome != 1) { /* play the sound effect */
             play_sound_effect(SOUND_UNK_73, DEFAULT_SOUND_PARAM);
@@ -12368,8 +12314,7 @@ Next chatbox_80438EC(void) {
  *         if the chosen target is 0xFF. */
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-u32 give_program_with_context(u32 lookup_key, u32 lookup_ctx, u32 quantity, u32 caller_chatbox, u32 caller_joypad,
-                              u32 ctx9, u32 ctx11, u32 ctx12);
+u32 give_program_with_context(u32 lookup_key, u32 lookup_ctx, u32 quantity);
 TakeItemResult remove_program_items(u32 program, u32 variant, u32 count);
 void give_key_item_by_alliance(u32 table, u32 alliance, u32 item, u32 caller_object, u32 caller_input, u32 context,
                                u32 state, u32 data);
@@ -12422,8 +12367,7 @@ static u32 run_navi_cust_command(NaviCustCommand *script, Chatbox *chatbox, u32 
         }
         u32 amount = script->Count;
         *leftover_value = amount;
-        give_program_with_context(program + NAVI_CUST_ITEM_BASE, variant, amount, (uintptr_t)chatbox, caller_joypad,
-                                  context, state, data);
+        give_program_with_context(program + NAVI_CUST_ITEM_BASE, variant, amount);
         return (uintptr_t)script + PROGRAM_COMMAND_LENGTH;
     }
 
@@ -12471,10 +12415,10 @@ static u32 run_navi_cust_command(NaviCustCommand *script, Chatbox *chatbox, u32 
 
 /* chatbox_8043A5C(r4 = script cursor, r5 = chatbox) -> r0 = 1, r4 = new cursor */
 Next chatbox_8043A5C(void) {
-    u32 saved_r6 = R6;
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     R4 = run_navi_cust_command(G(NaviCustCommand, R4), G(Chatbox, R5), &R2, &R3, R7, R9, R11, R12);
     R0 = 1;
-    R6 = saved_r6;
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

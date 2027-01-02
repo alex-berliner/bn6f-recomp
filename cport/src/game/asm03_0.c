@@ -1120,7 +1120,7 @@ static inline void call_sprite_CopyObjTilesToVramSlot_80281D4_battle_initCustomS
 
 ChipSlotRedraw redraw_chip_slot(u32 slot, u32 graphic, u32 skip_upload);
 
-void run_active_chip(S20364C0 *object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6);
+void run_active_chip(S20364C0 *screen);
 
 void update_player_object_slot(void);
 /* generated wrapper: battle_resetRecord203CED0AndStorePlayerObject_8015940 calls its typed function update_player_object_slot directly (C values, no guest registers) */
@@ -1282,13 +1282,12 @@ u32 init_custom_screen(BattleState *actor) {
     reload_custom_screen_from_chip_entries(1);
 
     /* Reset all five chip slots before starting the picker effect. */
-    ChipSlotRedraw redraw;
     for (s32 slot = LAST_CHIP_SLOT; slot >= 0; --slot) {
         call_sprite_CopyObjTilesToVramSlot_80281D4_battle_initCustomScreen_8026840(BLANK_CHIP_ICON, slot);
-        redraw = redraw_chip_slot(slot, 0, 1);
+        redraw_chip_slot(slot, 0, 1);
     }
 
-    run_active_chip(&eS20364C0, redraw.offset_or_flag, redraw.data_addr, height, (uintptr_t)rect);
+    run_active_chip(&eS20364C0);
     call_sub_8015940();
     return clear_pending_event_flag_battle_ClearPendingEventFlag_802A0EC();
 }
@@ -1412,7 +1411,7 @@ enum { CUST_MENU_ALLOC_ACTOR = 0, CUST_MENU_MAIN = 4, CUST_MENU_FRAME_UPDATE = 8
 
 /* Run the handler of the custom menu's current step. Returns the handler's status.
  * second and third receive what two of the handlers leave. */
-static u32 run_state_step(u32 caller_value, u32 *second, u32 *third) {
+u32 step_custom_screen(u32 caller_value, u32 *second, u32 *third) {
     switch (eS20364C0.JumpOffset00) {
     case CUST_MENU_ALLOC_ACTOR: {
         AffineActorInit init = init_affine_actor(&eS20364C0);
@@ -1436,7 +1435,7 @@ static u32 run_state_step(u32 caller_value, u32 *second, u32 *third) {
 /* battle_endSequenceDispatchStateTick_8026A28() -> r0 = status, r2, r3; r5 is preserved */
 Next battle_endSequenceDispatchStateTick_8026A28(void) {
     u32 saved_r5 = R5;
-    R0 = run_state_step(saved_r5, &R2, &R3);
+    R0 = step_custom_screen(saved_r5, &R2, &R3);
     SET_FLAGS_NZ(R0);
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -1830,134 +1829,71 @@ Next battle_custMenuAnimateCursorToOK_8026B04(void) {
 
 /* ── scrollStrip_update_8026BF4 ── */
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
-/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
-static inline void call_dispatch_801DACC(u32 flags) {
-    run_update_handlers_dispatch_801DACC(flags, false);
-}
-
-/* register form: calls bg_call3005EbaFixedArgs_8029D80 outside this file, which has no typed C interface yet */
-static void call_sub_8029D80(void) {
-    GUEST_CALL(bg_call3005EbaFixedArgs_8029D80);
-}
-
-/* register form: calls clearBattleStateUnk11Flag_800A9D6 outside this file, which has no typed C interface yet */
-static void call_clear_battle_state_unk11_flag(u32 bit) {
-    R0 = bit;
-    GUEST_CALL(clearBattleStateUnk11Flag_800A9D6);
-}
-
-/* register form: CopyBackgroundTiles takes 6 args in R0-R5 and clobbers R4-R7
- * which hold the loop's saved self/scroll state; R1-R3 output values flow into
- * the subsequent battleObject_chipSelectAnimTick_8029C08 call as register arguments. */
-static void call_copy_bg_tiles(u32 j, u32 i, u32 block, u32 tile_ids, u32 j_size, u32 i_size) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = j;
-    R1 = i;
-    R2 = block;
-    R3 = tile_ids;
-    R4 = j_size;
-    R5 = i_size;
-    GUEST_CALL(CopyBackgroundTiles);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-}
-
+u32 clear_fixed_background_rect(void);
+BattleState *clear_battle_state_flags(u32 clear_mask);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width,
+                                           u32 height);
 u32 get_battle_mode(void);
-/* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
-static inline u32 call_get_battle_mode(void) {
-    return get_battle_mode();
-}
-
 void set_navi_status_gfx(u8 status_gfx);
-/* generated wrapper: battle_setNaviStatusGfx_801E71C calls its typed function set_navi_status_gfx directly (C values, no guest registers) */
-static inline void call_sub_801E71C(u32 delta) {
-    set_navi_status_gfx((u8)delta);
-}
-
 ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(
     S20364C0 *obj);
-/* register form: its callers hand on the r2 and r3 that the chip select tick leaves */
-static inline void call_sub_8029C08(S20364C0 *self) {
-    store_button_draw(chip_select_tick_battleObject_chipSelectAnimTick_8029C08(self), &R2, &R3);
+
+enum {
+    SLIDE_OUT_UPDATE_REQUEST = 0x2000,
+    SLIDE_OUT_BATTLE_FLAG = 4,
+    SLIDE_OUT_PIXELS = 12, /* a frame, which is one and a half tiles: one column and two columns in turn */
+    SLIDE_OUT_END = 120,
+    SLIDE_OUT_HALF_TILE_BIT = 4,
+    SLIDE_OUT_TWO_COLUMNS = 2,
+    SLIDE_OUT_TILE_BLOCK = 3,
+    SLIDE_OUT_ROWS = 20,
+    SLIDE_OUT_EMPTY_COLUMN = 0x08026C88, /* the zeros behind the code of this function */
+    SLIDE_OUT_CAMERA_STEP = 0x18000,     /* 16.16: 1.5 pixels */
+    BATTLE_MODE_LINK = 1
+};
+
+/* One frame of the custom screen sliding out to the left: clear the columns that it leaves, and move the camera back. */
+void slide_custom_screen_out(S20364C0 *screen) {
+    if (!screen->StateHandled) {
+        screen->StepTimer2 = 0;
+        screen->StepTimer = 0;
+        screen->StateHandled = true;
+        run_update_handlers_dispatch_801DACC(SLIDE_OUT_UPDATE_REQUEST, false);
+        clear_fixed_background_rect();
+        clear_battle_state_flags(SLIDE_OUT_BATTLE_FLAG);
+    }
+
+    u32 scroll = screen->StepTimer + SLIDE_OUT_PIXELS;
+    u32 columns = scroll & SLIDE_OUT_HALF_TILE_BIT ? 1 : SLIDE_OUT_TWO_COLUMNS;
+    for (u32 i = 0; i < columns; i++) {
+        copy_background_tile_block(screen->StepTimer2++, 0, SLIDE_OUT_TILE_BLOCK,
+                                   (u16 *)(uintptr_t)SLIDE_OUT_EMPTY_COLUMN, 1, SLIDE_OUT_ROWS);
+    }
+    if (get_battle_mode() != BATTLE_MODE_LINK) {
+        eToolkit.CameraPtr->Y += SLIDE_OUT_CAMERA_STEP;
+    }
+    screen->StepTimer = scroll;
+    eToolkit.RenderInfoPtr->BG2ScrollX = scroll;
+    set_navi_status_gfx(SLIDE_OUT_END - scroll);
+    if (scroll == SLIDE_OUT_END) {
+        screen->CustMenuState = screen->CustMenuStepTimer; /* holds the state that comes next */
+        screen->StateHandled = false;
+    }
+    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(screen);
 }
 
-#define TILE_BLOCK_ALL_ZERO ((u32)0x08026C88)
-
-/* Background-scroll state update (S20364C0 object in r5, toolkit in r10):
- *  - one-shot init (zero extra pointers, dispatch BG update, clear a battle flag)
- *  - scroll the tile map one column (or two) and copy background tiles
- *  - shift camera by one tile-block unless in battle mode 1
- *  - publish scroll position to state object and render-info
- *  - notify scroll subsystem; wrap at end of strip
- *  - per-frame update callback                                    */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void sub_8026BF4_impl(S20364C0 *self) {
-    u32 kept_r5 = R5;
-    /* First-run init: set the gate flag, clear extra pointers, dispatch
-     * a BG update, and clear battle-state bit 2 of unk11. */
-    if (LD8((u32)(uintptr_t)self + oS20364C0_StateHandled) == FALSE) {
-        ST32((u32)(uintptr_t)self + oS20364C0_StepTimer2, 0);
-        ST32((u32)(uintptr_t)self + oS20364C0_StepTimer, 0);
-        ST8((u32)(uintptr_t)self + oS20364C0_StateHandled, TRUE);
-        call_dispatch_801DACC(0x2000);
-        call_sub_8029D80();
-        call_clear_battle_state_unk11_flag(4);
-    }
-
-    /* Compute the new scroll position and how many tile columns to copy
-     * (2 if bit-2 of scroll_pos is clear, else 1). */
-    u32 scroll_pos = LD32((u32)(uintptr_t)self + oS20364C0_StepTimer) + 0xC;
-    u32 iterations = (((4u & scroll_pos) >> 2) ^ 1u) + 1u;
-
-    /* Increment the tile counter and copy one column of BG tiles per pass. */
-    for (u32 n = iterations; n != 0; n--) {
-        u32 j = LD32((u32)(uintptr_t)self + oS20364C0_StepTimer2);
-        ST32((u32)(uintptr_t)self + oS20364C0_StepTimer2, j + 1);
-        call_copy_bg_tiles(j, 0, 3, TILE_BLOCK_ALL_ZERO, 1, 0x14);
-    }
-
-    /* Outside battle mode 1, shift the camera Y by one tile-block (0x18000).
-     * R2/R3 must hold the camera pointer and constant as register arguments
-     * for the battleObject_chipSelectAnimTick_8029C08 call that follows. */
-    if (call_get_battle_mode() != 1) {
-        Rec_sub_8026BF4_impl_camera *camera =
-            G(Rec_sub_8026BF4_impl_camera, LD32((u32)(uintptr_t)&eToolkit + oToolkit_CameraPtr));
-        ST32((u32)(uintptr_t)camera + 0x34, LD32((u32)(uintptr_t)camera + 0x34) + 0x18000);
-        /* register form: R2/R3 are register args consumed by battleObject_chipSelectAnimTick_8029C08 below */
-        R2 = (u32)(uintptr_t)camera;
-        R3 = 0x18000;
-    }
-
-    /* Publish the new scroll position to the state object and render-info. */
-    ST32((u32)(uintptr_t)self + oS20364C0_StepTimer, scroll_pos);
-    Rec_sub_8026BF4_impl_render_info *render_info =
-        G(Rec_sub_8026BF4_impl_render_info, LD32((u32)(uintptr_t)&eToolkit + oToolkit_RenderInfoPtr));
-    ST16((u32)(uintptr_t)render_info + 0x18, scroll_pos);
-
-    /* Notify the scrolling subsystem; wrap the strip when fully scrolled. */
-    call_sub_801E71C(0x78 - scroll_pos);
-    if (scroll_pos == 0x78) {
-        ST8((u32)(uintptr_t)self + 0x1, LD8((u32)(uintptr_t)self + 0xB));
-        ST8((u32)(uintptr_t)self + 0x2, 0);
-    }
-
-    /* Per-frame update callback. */
-    call_sub_8029C08(self);
-    R5 = kept_r5;
-}
-
-/* scrollStrip_update_8026BF4(self: * S20364C0 $r5, toolkit: * $r10) */
+/* scrollStrip_update_8026BF4(r5 = custom screen) */
 Next scrollStrip_update_8026BF4(void) {
-    sub_8026BF4_impl(G(S20364C0, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    slide_custom_screen_out(G(S20364C0, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── custMenuUpdateWaitSelectionState_8026CCC ── */
 u32 compute_puppeteer_switch_element_with_bit(u32 query, u32 *second_out, u32 *element_bit);
 void handle_custom_menu_input(u32 pickerParam, u32 pickerData, S20364C0 *menu, u32 battle, Joypad *joypad);
-void draw_cust_menu_selection(S20364C0 *menu, u32 entry_r6);
+void draw_cust_menu_selection(S20364C0 *screen);
 ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(
     S20364C0 *obj);
 FrameTileUploadResult upload_frame_tiles(S20364C0 *object_ptr, u32 word2, u32 word3);
@@ -1990,7 +1926,7 @@ static void cust_menu_update_wait_selection(u32 *effect_arg, u32 *effect_data, S
 
     /* Nothing chosen yet: run the menu sub-systems and count the wait. */
     handle_custom_menu_input(*effect_arg, *effect_data, menu, battle, eToolkit.JoypadPtr);
-    draw_cust_menu_selection(menu, battle);
+    draw_cust_menu_selection(menu);
     store_button_draw(chip_select_tick_battleObject_chipSelectAnimTick_8029C08(menu), effect_arg, effect_data);
     FrameTileUploadResult upload = upload_frame_tiles(menu, *effect_arg, *effect_data);
 
@@ -3257,7 +3193,7 @@ Next customScreen_startShuffle_802721C(void) {
 /* ── customScreen_shuffleAnimationTick ── */
 s32 refill_battle_folder(Rec_refill_battle_folder_hand *hand);
 ActiveChipLoc locate_active_chip(u32 slot);
-void run_active_chip(S20364C0 *object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6);
+void run_active_chip(S20364C0 *screen);
 void shuffle_battle_folder(u32 count, S20364C0 *hand);
 S20364C0 *customScreen_exitSequence_with_last_offset(S20364C0 *selectedSlot, u32 *last_offset, u32 *last_word);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -3298,7 +3234,7 @@ static S20364C0 *run_shuffle_tick(u32 shuffle_count, S20364C0 *screen, u32 effec
         u32 used_up = --entry->unk_04 == 0;
         entry->unk_07 = used_up;
 
-        run_active_chip(screen, used_up, refill_result, effect_value_a, effect_value_b);
+        run_active_chip(screen);
         sound_param = used_up;
 
         screen->CustMenuState = CUST_MENU_STATE_AFTER_SHUFFLE;
@@ -3841,7 +3777,7 @@ ActiveChipLoc locate_active_chip(u32 slot);
 call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4 copy_obj_tiles_to_vram_slot(
     u32 source, u32 slot);
 ChipSlotRedraw redraw_chip_slot(u32 slot, u32 graphic, u32 skip_upload);
-void run_active_chip(S20364C0 *object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6);
+void run_active_chip(S20364C0 *screen);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 void compact_folder_chip_list(void);
 void refill_folder_from_discard_pile(S20364C0 *owner);
@@ -3913,7 +3849,7 @@ static void consume_chip(S20364C0 *screen, CustomChipEntry *chipEntry, u32 *effe
     ChipSlotRedraw redraw = redraw_chip_slot(screen->NumChipsSelected, 0, 0);
     *effectValue = redraw.offset_or_flag;
     *countValue = redraw.data_addr;
-    run_active_chip(screen, redraw.offset_or_flag, redraw.data_addr, (uintptr_t)chipEntry, chipEffectParam);
+    run_active_chip(screen);
 
     /* the sound request takes the value the chip effect left behind */
     play_sound_effect(CHIP_CONSUMED_SOUND, *effectValue);
@@ -5040,7 +4976,7 @@ Next battle_customScreen_playOpenAnimStep_8027834(void) {
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 void init_bg_tilemap(void);
 S20364C0 *clear_chip_selection(S20364C0 *screen_addr, S20364C0 *screen);
-void run_active_chip(S20364C0 *object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6);
+void run_active_chip(S20364C0 *screen);
 ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(
     S20364C0 *obj);
 FrameTileUploadResult upload_frame_tiles(S20364C0 *object_ptr, u32 word2, u32 word3);
@@ -5069,7 +5005,7 @@ static ChipUseAnimResult chip_use_anim_step(u32 word2, u32 word3, u32 kept_first
     if ((s32)frame > CHIP_ANIM_LAST_FRAME) {
         init_bg_tilemap();
         obj = clear_chip_selection(obj, obj);
-        run_active_chip(obj, word2, word3, kept_first, kept_third);
+        run_active_chip(obj);
         obj->CustMenuState = CUST_MENU_STATE_AFTER_CHIP;
         obj->StateHandledAndCustMenuStep = 0;
     }
@@ -5098,158 +5034,63 @@ Next battle_customScreenChipUseAnimStep(void) {
 }
 
 /* ── battle_customScreen_refreshSlotStrip_802794A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void push_sprite_strip(S20364C0 *state);
+void chip_select_update(S20364C0 *menu, Joypad *pad, u32 sound_arg, u16 *description_archive);
+S20364C0 *clear_chip_selection(S20364C0 *screen_addr, S20364C0 *screen);
+void queue_cross_tile_gfx(u32 tile_index);
+void upload_beast_image_and_tiles(u32 slot, u32 beast, s32 set_selector);
+
+enum {
+    CROSS_CHOICES_MAX = 5,
+    CROSS_TILES_USED = 5, /* from here on: the pictures of the Crosses that cannot be chosen */
+    CROSS_IMAGE_SELECTED = 0,
+    CROSS_IMAGE_OTHER = 2
+};
+
+/* The list of Crosses in the custom screen; layout as this function uses it. */
 typedef struct {
-    S20364C0 *r5;
-    u32 r6, r10;
-} call_sub_8028A78_result;
-/* register form: generated wrapper: chipSelect_handleInputTick_8028A78 has no typed C interface yet */
-static inline call_sub_8028A78_result call_sub_8028A78(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(chipSelect_handleInputTick_8028A78);
-    return (call_sub_8028A78_result){G(S20364C0, R5), R6, R10};
-}
+    u8 pad_00[0x50];
+    u8 Cross[CROSS_CHOICES_MAX];
+    u8 Used[CROSS_CHOICES_MAX];
+} CrossChoices;
 
-typedef struct {
-    S20364C0 *r5;
-    u32 r6, r8, r9, r10, r11, r12;
-} call_battle_customScreen_clearSelection_80279C8_result_sub_802794A;
-/* register form: generated wrapper: battle_customScreen_clearSelection_80279C8 has no typed C interface yet */
-static inline call_battle_customScreen_clearSelection_80279C8_result_sub_802794A
-call_battle_customScreen_clearSelection_80279C8_sub_802794A(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_customScreen_clearSelection_80279C8);
-    return (call_battle_customScreen_clearSelection_80279C8_result_sub_802794A){
-        G(S20364C0, R5), R6, R8, R9, R10, R11, R12};
-}
+/* One frame of the choice of a Cross: the input, the picture of the chosen one and the list. */
+void sprite_strip_update(S20364C0 *screen) {
+    const CrossChoices *choices = (const CrossChoices *)screen;
+    u32 i = 0;
 
-typedef struct {
-    u32 r4;
-    S20364C0 *r5;
-    u32 r6;
-} call_sprite_queueTileGfx_result;
-/* register form: generated wrapper: sprite_queueTileGfx has no typed C interface yet */
-static inline call_sprite_queueTileGfx_result call_sprite_queueTileGfx(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_queueTileGfx);
-    return (call_sprite_queueTileGfx_result){R4, G(S20364C0, R5), R6};
-}
-
-typedef struct {
-    u32 r4;
-    S20364C0 *r5;
-    u32 r6;
-} call_beastsp_uploadBeastImageAndTiles_result;
-/* register form: generated wrapper: beastsp_uploadBeastImageAndTiles has no typed C interface yet */
-static inline call_beastsp_uploadBeastImageAndTiles_result call_beastsp_uploadBeastImageAndTiles(u32 r0, u32 r1,
-                                                                                                 u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(beastsp_uploadBeastImageAndTiles);
-    return (call_beastsp_uploadBeastImageAndTiles_result){R4, G(S20364C0, R5), R6};
-}
-
-typedef struct {
-    u32 r2, r3, r4;
-    S20364C0 *r5;
-    u32 r6;
-} call_sprite_pushStrip_80289E4_result;
-/* register form: generated wrapper: sprite_pushStrip_80289E4 has no typed C interface yet */
-static inline call_sprite_pushStrip_80289E4_result call_sprite_pushStrip_80289E4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_pushStrip_80289E4);
-    return (call_sprite_pushStrip_80289E4_result){R2, R3, R4, G(S20364C0, R5), R6};
-}
-
-/* battle_customScreen_refreshSlotStrip_802794A: battle custom screen sprite strip update.
- * Entry: r2 = entry_r2 (passed to chipSelect_handleInputTick_8028A78 on the later-phase path), r5 = screen object,
- *        r10 = toolkit.
- * Exit:  the output registers are left by the callee wrappers (r2..r6 from sprite_pushStrip,
- *        r8..r12 from clearSelection), so the adapter writes no results, only the restored r7. */
-
-#define OBJ_PHASE_sub_802794A 0x02 /* byte: 0 until the first call, then 1 */
-#define OBJ_TIMER_A           0x40 /* word: incremented on every call */
-#define OBJ_TIMER_B           0x44 /* word: cleared on the first call */
-#define OBJ_SLOT_COUNT        0x18 /* byte: number of sprite slots */
-#define OBJ_SEL_INDEX         0x1B /* byte: slot that is currently selected */
-#define SLOT_TILE_TABLE       0x50 /* per-slot tile index (off_80279C0) */
-#define SLOT_FLAG_TABLE       0x55 /* per-slot highlight flag (dword_80279C4) */
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void sprite_strip_update(S20364C0 *obj) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)obj;
-    u32 i;
-    u32 idx;
-
-    /* First call: reset the timers and move to phase 1.
-     * Later calls: poll the joypad through chipSelect_handleInputTick_8028A78 first. */
-    if (LD8((u32)(uintptr_t)obj + OBJ_PHASE_sub_802794A) == 0) {
-        ST32((u32)(uintptr_t)obj + OBJ_TIMER_B, 0);
-        ST32((u32)(uintptr_t)obj + OBJ_TIMER_A, 0);
-        ST8((u32)(uintptr_t)obj + OBJ_PHASE_sub_802794A, 1);
+    if (!screen->StateHandled) {
+        screen->StepTimer2 = 0;
+        screen->StepTimer = 0;
+        screen->StateHandled = true;
     } else {
-        u32 joypad = LD32((u32)(uintptr_t)&eToolkit + oToolkit_JoypadPtr);
-        obj = call_sub_8028A78((u32)(uintptr_t)obj, joypad).r5;
+        chip_select_update(screen, eToolkit.JoypadPtr, 0, (u16 *)(uintptr_t)A_TextScriptChipDesc86EF4D4);
     }
+    clear_chip_selection(screen, screen);
 
-    obj = call_battle_customScreen_clearSelection_80279C8_sub_802794A((u32)(uintptr_t)obj).r5;
+    do {
+        if (i == screen->SelectedColumn) {
+            queue_cross_tile_gfx(choices->Cross[i] + (choices->Used[i] ? CROSS_TILES_USED : 0));
+        }
+        i++;
+    } while (i < screen->CrossChoiceCount);
 
-    /* Pass 1: queue a tile graphic for the selected slot.
-     * The loop counter is the original's r4, which later callees can pass through,
-     * so it is mirrored into the guest r4 after every step. */
     i = 0;
-    /* register form: the original's loop counter lives in r4, which sprite_pushStrip can
-     * pass through; the wrappers only set r4 from callee results, so mirror i into it */
-    R4 = i;
     do {
-        if (i == LD8((u32)(uintptr_t)obj + OBJ_SEL_INDEX)) {
-            u32 highlight = 0;
-            call_sprite_queueTileGfx_result queued;
-            if (LD8((u32)(uintptr_t)obj + SLOT_FLAG_TABLE + i) != 0) {
-                highlight = 5;
-            }
-            queued = call_sprite_queueTileGfx(LD8((u32)(uintptr_t)obj + SLOT_TILE_TABLE + i) + highlight);
-            i = queued.r4;
-            obj = queued.r5;
-        }
-        i = i + 1;
-        /* register form: same counter mirror as above, after the add r4,#1 step */
-        R4 = i;
-    } while ((s32)i < (s32)LD8((u32)(uintptr_t)obj + OBJ_SLOT_COUNT));
+        upload_beast_image_and_tiles(i, choices->Cross[i],
+                                     i == screen->SelectedColumn ? CROSS_IMAGE_SELECTED : CROSS_IMAGE_OTHER);
+        i++;
+    } while (i < screen->CrossChoiceCount);
 
-    /* Pass 2: upload the beast image and tiles for every slot.
-     * Slots other than the selected one use mode 2; the selected one uses mode 0. */
-    idx = 0;
-    do {
-        u32 mode = 2;
-        u32 tile;
-        call_beastsp_uploadBeastImageAndTiles_result uploaded;
-        if (idx == LD8((u32)(uintptr_t)obj + OBJ_SEL_INDEX)) {
-            mode = 0;
-        }
-        tile = LD8((u32)(uintptr_t)obj + SLOT_TILE_TABLE + idx);
-        uploaded = call_beastsp_uploadBeastImageAndTiles(idx, tile, mode);
-        obj = uploaded.r5;
-        idx = idx + 1;
-    } while ((s32)idx < (s32)LD8((u32)(uintptr_t)obj + OBJ_SLOT_COUNT));
-
-    /* Push the strip and advance the frame timer on the (possibly moved) object. */
-    obj = call_sprite_pushStrip_80289E4((u32)(uintptr_t)obj).r5;
-    ST32((u32)(uintptr_t)obj + OBJ_TIMER_A, LD32((u32)(uintptr_t)obj + OBJ_TIMER_A) + 1);
-    R5 = kept_r5;
+    push_sprite_strip(screen);
+    screen->StepTimer++;
 }
 
+/* battle_customScreen_refreshSlotStrip_802794A(r5 = custom screen) */
 Next battle_customScreen_refreshSlotStrip_802794A(void) {
-    /* register form: the original saves and restores r7 (push {r7,lr} / pop {r7,pc});
-     * the callee wrappers overwrite it, so put the entry value back before returning */
-    u32 entry_r7 = R7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     sprite_strip_update(G(S20364C0, R5));
-    /* register form: restores the preserved r7 described above */
-    R7 = entry_r7;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -5479,7 +5320,7 @@ u32 screen_fade_active_flag(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
 void init_bg_tilemap(void);
 S20364C0 *clear_chip_selection(S20364C0 *screen_addr, S20364C0 *screen);
-void run_active_chip(S20364C0 *object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6);
+void run_active_chip(S20364C0 *screen);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum { CONFIRM_FADE_STEP = 0x20, SOUND_CUSTOM_CONFIRM_CHIP = 0x92, CUSTOM_SCREEN_STATE_CONFIRMED = 0x0C };
@@ -5498,7 +5339,7 @@ void confirm_selected_chip(S20364C0 *customScreen, u32 pickerMode, u32 pickerTag
 
     S20364C0 *screen = clear_chip_selection(customScreen, customScreen);
 
-    run_active_chip(screen, 0, 0, pickerMode, pickerTag);
+    run_active_chip(screen);
 
     play_sound_effect(SOUND_CUSTOM_CONFIRM_CHIP, 0);
 
@@ -5522,7 +5363,7 @@ CopyByEightWordsResult reset_and_run_chatbox_script(u16 *archive, u32 script_idx
 u32 screen_fade_active_flag(void);
 void init_bg_tilemap(void);
 S20364C0 *clear_chip_selection(S20364C0 *screen_addr, S20364C0 *screen);
-void run_active_chip(S20364C0 *object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6);
+void run_active_chip(S20364C0 *screen);
 
 enum {
     CUST_MENU_STATE_RESTART = 4,        /* custom menu state entered once the screen is rebuilt */
@@ -5550,7 +5391,7 @@ void tick_tutorial_custom_screen(u32 *step_out, u32 *fade_scratch, u32 kept_valu
     init_bg_tilemap();
     S20364C0 *cleared = clear_chip_selection(screen, screen);
     /* the second argument is only a leftover of the selection clear: nothing to hand on */
-    run_active_chip(cleared, 0, *fade_scratch, kept_value, *picker_scratch);
+    run_active_chip(cleared);
 
     cleared->CustMenuState = CUST_MENU_STATE_RESTART;
     cleared->StateHandledAndCustMenuStep = 0;
@@ -5734,136 +5575,69 @@ Next battle_countFolderChips_8027D58(void) {
 }
 
 /* ── battle_customGauge_EndTurn_8027D78 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_navi_status_gfx(u8 status_gfx);
-/* generated wrapper: battle_setNaviStatusGfx_801E71C calls its typed function set_navi_status_gfx directly (C values, no guest registers) */
-static inline void call_sub_801E71C_battle_customGauge_EndTurn_8027D78(u32 status_gfx) {
-    set_navi_status_gfx((u8)status_gfx);
-}
-
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
-/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
-static inline void call_dispatch_801DACC_battle_customGauge_EndTurn_8027D78(u32 requested) {
-    run_update_handlers_dispatch_801DACC(requested, false);
-}
-
-/* register form: generated wrapper: battle_eStruct2035280_postEvent_801E0A0 has no typed C interface yet */
-static inline void call_sub_801E0A0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_eStruct2035280_postEvent_801E0A0);
-}
-
+void post_battle_event(u32 event_kind, u32 event_arg);
 SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
-/* generated wrapper: eStruct2035280_SetRequestBits_801BECC calls its typed function set_request_bits_eStruct2035280_SetRequestBits_801BECC directly (C values, no guest registers) */
-static inline void call_eStruct2035280_SetRequestBits_801BECC_battle_customGauge_EndTurn_8027D78(u32 request_bits) {
-    set_request_bits_eStruct2035280_SetRequestBits_801BECC(request_bits);
-}
-
 void run_selected_routines(u32 mask);
-/* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
-static inline void call_dispatch_801DA48_battle_customGauge_EndTurn_8027D78(u32 mask) {
-    run_selected_routines(mask);
-}
-
 BattleEndingCheck check_battle_ending(u32 carried_value);
-/* generated wrapper: battle_IsBattleEnding_800A97A calls its typed function check_battle_ending directly (C values, no guest registers) */
-static inline u32 call_battle_IsBattleEnding_800A97A(void) {
-    return check_battle_ending(0).is_ending;
-}
-
 u32 is_battle_flag_0x40_set(void);
-/* generated wrapper: battle_testFlag0x40_800A8F8 calls its typed function is_battle_flag_0x40_set directly (C values, no guest registers) */
-static inline u32 call_battle_testFlag0x40_800A8F8(void) {
-    return is_battle_flag_0x40_set();
-}
-
-/* register form: generated wrapper: battle_customGaugeResetForNewTurn has no typed C interface yet */
-static inline void call_sub_801DF0C(void) {
-    GUEST_CALL(battle_customGaugeResetForNewTurn);
-}
-
 u32 get_battle_mode(void);
-/* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
-static inline u32 call_GetBattleMode_battle_customGauge_EndTurn_8027D78(void) {
-    return get_battle_mode();
-}
-
-/* register form: generated wrapper: battle_customGaugeResetGfxAndRequest has no typed C interface yet */
-static inline void call_sub_801DEEE(void) {
-    GUEST_CALL(battle_customGaugeResetGfxAndRequest);
-}
-
+void reset_custom_gauge_for_new_turn(void);
+void reset_custom_gauge_for_link(void);
 void custGauge_Init(void);
-/* generated wrapper: custGauge_Init_801DED0 calls its typed function custGauge_Init directly (C values, no guest registers) */
-static inline void call_custGauge_Init_801DED0(void) {
-    custGauge_Init();
-}
-
 void clear_cust_gauge(void);
-/* generated wrapper: ClearCustGauge calls its typed function clear_cust_gauge directly (C values, no guest registers) */
-static inline void call_ClearCustGauge(void) {
-    clear_cust_gauge();
+
+enum {
+    HUD_CUSTOM_SCREEN = 0x80, /* the part of the display that goes away */
+    /* parts of the display that come back */
+    HUD_TURN_START = 0x400,
+    HUD_GAUGE = 0x10,
+    HUD_GAUGE_LINK = 0x20,
+    HUD_GAUGE_FLAG_40 = 0x20000,
+    GAUGE_BATTLE_MODE_LINK = 1,
+    BATTLE_PHASE_FIRST_TURN = 1
+};
+
+static void show_hud_parts(u32 parts) {
+    run_selected_routines(parts);
+    set_request_bits_eStruct2035280_SetRequestBits_801BECC(parts);
 }
 
-/* Request-bit constants used with dispatch_801DA48 / SetRequestBits pairs. */
-#define REQ_ENDING      0x400u
-#define REQ_CUSTOM      0x20000u
-#define REQ_GAUGE_MODE1 0x20u
-#define REQ_GAUGE_OTHER 0x10u
-
-/* End-of-turn Custom Gauge handler.  Clears the pending-trigger field,
- * resets the gauge counter, then picks an ending / re-initialisation path
- * depending on battle state and flag 0x40.  `toolkit` is the r10 value
- * (Toolkit pointer) that callers pass in. */
+/* After the custom screen: put the display of the battle back, with an empty gauge of the kind that the battle needs. */
 void custom_gauge_end_turn(void) {
-    /* Zero the pending-trigger halfword in the render-info structure. */
-    RenderInfo *render = eToolkit.RenderInfoPtr;
-    render->BG2ScrollX = 0;
+    eToolkit.RenderInfoPtr->BG2ScrollX = 0;
+    set_navi_status_gfx(0);
+    run_update_handlers_dispatch_801DACC(HUD_CUSTOM_SCREEN, false);
+    post_battle_event(0, 0);
+    set_request_bits_eStruct2035280_SetRequestBits_801BECC(HUD_TURN_START);
+    run_selected_routines(HUD_TURN_START);
+    if (check_battle_ending(0).is_ending) {
+        return;
+    }
 
-    call_sub_801E71C_battle_customGauge_EndTurn_8027D78(0);         /* gauge display reset */
-    call_dispatch_801DACC_battle_customGauge_EndTurn_8027D78(0x80); /* mark end-of-turn request */
-    call_sub_801E0A0(0, 0);                                         /* clear gauge counter */
-
-    /* Request battle-ending flag 0x400 (SetRequestBits first, then dispatch). */
-    call_eStruct2035280_SetRequestBits_801BECC_battle_customGauge_EndTurn_8027D78(REQ_ENDING);
-    call_dispatch_801DA48_battle_customGauge_EndTurn_8027D78(REQ_ENDING);
-
-    /* Abort if the battle is already ending. */
-    if (!call_battle_IsBattleEnding_800A97A()) {
-        BattleState *bstate = eToolkit.BattleStatePtr;
-        u32 state7 = bstate->BattlePhase;
-
-        if (state7 == 1) {
-            /* Normal ending path (battle-state byte 7 == 1). */
-            if (call_battle_testFlag0x40_800A8F8()) {
-                call_sub_801DF0C(); /* flag-set end-of-turn */
-            } else if (call_GetBattleMode_battle_customGauge_EndTurn_8027D78() == 1) {
-                call_sub_801DEEE(); /* mode-1 cleanup */
-            } else {
-                call_custGauge_Init_801DED0(); /* re-initialise gauge */
-            }
+    bool link = get_battle_mode() == GAUGE_BATTLE_MODE_LINK;
+    if (eToolkit.BattleStatePtr->BattlePhase == BATTLE_PHASE_FIRST_TURN) {
+        if (is_battle_flag_0x40_set()) {
+            reset_custom_gauge_for_new_turn();
+        } else if (link) {
+            reset_custom_gauge_for_link();
         } else {
-            /* Alternate path (battle-state byte 7 != 1). */
-            if (call_battle_testFlag0x40_800A8F8()) {
-                call_dispatch_801DA48_battle_customGauge_EndTurn_8027D78(REQ_CUSTOM);
-                call_eStruct2035280_SetRequestBits_801BECC_battle_customGauge_EndTurn_8027D78(REQ_CUSTOM);
-            } else {
-                call_ClearCustGauge();
-                if (call_GetBattleMode_battle_customGauge_EndTurn_8027D78() == 1) {
-                    call_dispatch_801DA48_battle_customGauge_EndTurn_8027D78(REQ_GAUGE_MODE1);
-                    call_eStruct2035280_SetRequestBits_801BECC_battle_customGauge_EndTurn_8027D78(REQ_GAUGE_MODE1);
-                } else {
-                    call_dispatch_801DA48_battle_customGauge_EndTurn_8027D78(REQ_GAUGE_OTHER);
-                    call_eStruct2035280_SetRequestBits_801BECC_battle_customGauge_EndTurn_8027D78(REQ_GAUGE_OTHER);
-                }
-            }
+            custGauge_Init();
         }
+    } else if (is_battle_flag_0x40_set()) {
+        show_hud_parts(HUD_GAUGE_FLAG_40);
+    } else {
+        clear_cust_gauge();
+        show_hud_parts(link ? HUD_GAUGE_LINK : HUD_GAUGE);
     }
 }
 
+/* battle_customGauge_EndTurn_8027D78() */
 Next battle_customGauge_EndTurn_8027D78(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     custom_gauge_end_turn();
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -7338,134 +7112,71 @@ Next recolorActiveChipIcons_80283C8(void) {
 }
 
 /* ── battleObject_runCustomScreenChipPickerEffect_8028476 ── */
-/* battleObject_runCustomScreenChipPickerEffect_8028476 - run whatever is recorded as the "active" chip entry for the side
- * the given battle object fights on.  getLocOfActiveChips returns the side's
- * active-chip record; the record's first byte (the entry kind) picks the
- * handler.  That kind byte is also loaded into r1 before the dispatch, so it is
- * this function's r1 output whenever no handler runs (unknown kinds). */
+u32 queue_chip_panel_gfx(u32 chipAndCode);
+u32 draw_custom_chip_preview(u32 chip_index);
+u32 do_palette_gfx_and_sheets(S20364C0 *state);
+ActiveChipLoc locate_active_chip(u32 slot);
+u32 get_chip_id(u32 chip_id);
+u32 load_chip_use_gfx(void);
+void load_custom_screen_gfx(u32 *last_transfer_size, u32 *selection_sheet_3_row_count);
+u32 beastout_loadSelectionScreenChipUseGfx_typed(void);
+u32 load_beastout_selection_screen_gfx(void);
 
-/* register form: calls getLocOfActiveChips_8027E1C outside this file, which has no typed C
- * interface yet, then performs the original's follow-up "ldrb r1,[r0]": the kind byte is
- * loaded into guest r1, an output register the caller sees whenever no handler runs, so it
- * has to be written here rather than returned through C. */
-static Rec_run_active_chip_rec *locate_active_chips(u32 side, u8 *kind) {
-    R0 = side;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    *kind = LD8(R0);
-    R1 = *kind;
-    return G(Rec_run_active_chip_rec, R0);
-}
+/* What a place of the custom screen holds. */
+enum {
+    PLACE_CHIP = 0,
+    PLACE_BEAST_OUT = 1,
+    PLACE_CROSS = 2,
+    PLACE_KIND_3 = 3,
+    PLACE_KIND_4 = 4,
+    PLACE_KIND_5 = 5,
+    PLACE_PREVIEW_6 = 6,
+    PLACE_PREVIEW_7 = 7,
+    PLACE_KIND_8 = 8,
+    PLACE_KIND_9 = 9
+};
 
-/* register form: calls getChipID_802A54E outside this file, which has no typed C interface yet */
-static u32 get_chip_id_sub_8028476(u32 raw_id, u8 kind) {
-    R0 = raw_id;
-    R1 = kind; /* the original still has the kind byte in r1 at this call */
-    GUEST_CALL(getChipID_802A54E);
-    return R0;
-}
+/* Show what is under the cursor of the custom screen in the picture panel. */
+void run_active_chip(S20364C0 *screen) {
+    const ActiveChipEntry *place = locate_active_chip(screen->ChipSelectCursorPos).entry;
+    const u16 *folder_slot = (const u16 *)(uintptr_t)place->unk_08;
+    u32 transfer_size, row_count; /* nobody needs these here */
 
-/* register form: calls battleObject_loadChipPanelGfx_80284E2 outside this file, which has no typed C interface yet */
-static void activate_chip(u32 chip_id) {
-    R0 = chip_id;
-    /* r1 stays as getChipID left it, exactly as in the original's tail call */
-    GUEST_CALL(battleObject_loadChipPanelGfx_80284E2);
-}
-
-/* register form: calls beastout_QueuePaletteGFXAndSheets_80286D4 outside this file, which has no typed C interface yet */
-static void active_kind_1(u32 rec, u8 kind) {
-    R0 = rec;
-    R1 = kind;
-    GUEST_CALL(beastout_QueuePaletteGFXAndSheets_80286D4);
-}
-
-/* register form: calls beastout_loadSelectionScreenChipUseGfx outside this file, which has no typed C interface yet */
-static void active_kind_2(u32 rec, u8 kind) {
-    R0 = rec;
-    R1 = kind;
-    GUEST_CALL(beastout_loadSelectionScreenChipUseGfx);
-}
-
-/* register form: calls beastout_loadCustomScreenGfx outside this file, which has no typed C interface yet */
-static void active_kind_3(u32 rec, u8 kind) {
-    R0 = rec;
-    R1 = kind;
-    GUEST_CALL(beastout_loadCustomScreenGfx);
-}
-
-/* register form: calls beastout_loadSelectionScreenGfx outside this file, which has no typed C interface yet */
-static void active_kind_4_or_5(u32 rec, u8 kind) {
-    R0 = rec;
-    R1 = kind;
-    GUEST_CALL(beastout_loadSelectionScreenGfx);
-}
-
-/* register form: calls battle_drawCustomChipPreview outside this file, which has no typed C interface yet */
-static void active_kind_6_or_7(u32 raw_id, u8 kind) {
-    R0 = raw_id;
-    R1 = kind;
-    GUEST_CALL(battle_drawCustomChipPreview);
-}
-
-/* register form: calls beastout_loadChipUseGfx outside this file, which has no typed C interface yet */
-static void active_kind_8_or_9(u32 rec, u8 kind) {
-    R0 = rec;
-    R1 = kind;
-    GUEST_CALL(beastout_loadChipUseGfx);
-}
-
-/* Dispatch on the active-chip record's kind byte.  Kind 0 is a plain chip: its
- * raw id is resolved to a real chip id and then activated.  Kinds 6/7 also
- * fetch the raw id but hand it over unresolved.  Every other known kind has
- * its own handler and receives the record itself; unknown kinds run nothing. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void run_active_chip(S20364C0 *object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6) {
-    u32 kept_r4 = R4;
-    /* the guest calls below take these registers from here */
-    R2 = entry_r2;
-    R3 = entry_r3;
-    R4 = entry_r4;
-    R5 = (u32)(uintptr_t)object;
-    R6 = entry_r6;
-    u8 kind;
-    Rec_run_active_chip_rec *rec = locate_active_chips(object->ChipSelectCursorPos, &kind);
-
-    switch (kind) {
-    case 0:
-        activate_chip(get_chip_id_sub_8028476(LD16(rec->unk_08), kind));
+    switch (place->unk_00) {
+    case PLACE_CHIP:
+        queue_chip_panel_gfx(get_chip_id(*folder_slot));
         break;
-    case 1:
-        active_kind_1((uintptr_t)rec, kind);
+    case PLACE_BEAST_OUT:
+        do_palette_gfx_and_sheets(screen);
         break;
-    case 2:
-        active_kind_2((uintptr_t)rec, kind);
+    case PLACE_CROSS:
+        beastout_loadSelectionScreenChipUseGfx_typed();
         break;
-    case 3:
-        active_kind_3((uintptr_t)rec, kind);
+    case PLACE_KIND_3:
+        load_custom_screen_gfx(&transfer_size, &row_count);
         break;
-    case 4:
-    case 5:
-        active_kind_4_or_5((uintptr_t)rec, kind);
+    case PLACE_KIND_4:
+    case PLACE_KIND_5:
+        load_beastout_selection_screen_gfx();
         break;
-    case 6:
-    case 7:
-        active_kind_6_or_7(LD16(rec->unk_08), kind);
+    case PLACE_PREVIEW_6:
+    case PLACE_PREVIEW_7:
+        draw_custom_chip_preview(*folder_slot);
         break;
-    case 8:
-    case 9:
-        active_kind_8_or_9((uintptr_t)rec, kind);
+    case PLACE_KIND_8:
+    case PLACE_KIND_9:
+        load_chip_use_gfx();
         break;
     default:
-        /* Unknown kind: nothing runs and r1 keeps the kind byte that
-         * locate_active_chips already wrote there, as in the original. */
         break;
     }
-    R4 = kept_r4;
 }
 
-/* battleObject_runCustomScreenChipPickerEffect_8028476(r5 = battle object).  All outputs (r1-r12, lr) are whatever the
- * guest handlers left in the register file; the port computes none itself. */
+/* battleObject_runCustomScreenChipPickerEffect_8028476(r5 = custom screen) */
 Next battleObject_runCustomScreenChipPickerEffect_8028476(void) {
-    run_active_chip(G(S20364C0, R5), R2, R3, R4, R6);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    run_active_chip(G(S20364C0, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -7571,7 +7282,7 @@ static u32 chip_panel_row(const ChipPanelRecord *chip) {
 
 /* Queue all of the panel's graphics. Returns the size of the last copy it sized:
  * a digit tile, or the element palette when no digits are drawn. */
-static u32 queue_chip_panel_gfx(u32 chipAndCode) {
+u32 queue_chip_panel_gfx(u32 chipAndCode) {
     /* Chip name text */
     NameTextTableSelection nameText = select_name_text_table(chipAndCode);
     render_text_entry(nameText.text_table, nameText.index, A_byte_203C4E0, CHIP_PANEL_NAME_VRAM,
@@ -7704,7 +7415,7 @@ enum { SELECTION_SHEET_3_ROW_COUNT_battle_drawCustomChipPreview = 3 };
  * Only the low 9 bits of the chip index select the chip data.
  * Returns the last transfer size if graphics were queued, else the size of a
  * chip data entry (the value the original leaves behind). */
-static u32 draw_custom_chip_preview(u32 chip_index) {
+u32 draw_custom_chip_preview(u32 chip_index) {
     /* Look up the name text for this chip, then render it. */
     NameTextTableSelection name_text = select_name_text_table(chip_index);
     render_text_entry(name_text.text_table, name_text.index, A_byte_203C4E0, NAME_TEXT_VRAM, NAME_TEXT_WIDTH,
@@ -7831,7 +7542,7 @@ enum { SELECTION_TILES_VRAM = 0x6009560, SELECTION_TILES_SIZE = 0x540, SELECTION
 /* Queue the tile graphics and palette for the Beast Out selection screen (the variant
  * depends on whether any chips are selected), then load its sprite sheets.
  * Returns the size of the palette transfer. */
-static u32 do_palette_gfx_and_sheets(S20364C0 *state) {
+u32 do_palette_gfx_and_sheets(S20364C0 *state) {
     call_sub_80287D2();
     u32 variant = (state->NumChipsSelected != 0) ? 1 : 0;
     queue_eight_word_transfer(off_8028708[variant], SELECTION_TILES_VRAM, SELECTION_TILES_SIZE);
@@ -8047,92 +7758,88 @@ Next loadOneSpriteTileRow_80287D2(void) {
 }
 
 /* ── battle_custMenuDispatchSelection_8028820 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u8 *r0;
-} call_getLocOfActiveChips_8027E1C_result_battle_custMenuDispatchSelection_8028820;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_battle_custMenuDispatchSelection_8028820
-call_getLocOfActiveChips_8027E1C_battle_custMenuDispatchSelection_8028820(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_battle_custMenuDispatchSelection_8028820){G(u8, R0)};
-}
+ActiveChipLoc locate_active_chip(u32 slot);
+u32 fifo_push_record16(u32 word0, u32 word1, u32 word2, u32 word3);
+BButtonOffsets compute_bbutton_offsets(BattleObject *obj);
+PairTableArgs load_const_args_and_pair_table(void);
+TextBoxSetup get_textbox_setup(void);
+Sub8028968Result sub_8028968_values(void);
+Params8028938 get_params_8028938(void);
 
-typedef struct {
-    u32 r4, r6, r7;
-} call_fifo_pushRecord16_8009FF8_result_battle_custMenuDispatchSelection_8028820;
-/* register form: generated wrapper: fifo_pushRecord16_8009FF8 has no typed C interface yet */
-static inline call_fifo_pushRecord16_8009FF8_result_battle_custMenuDispatchSelection_8028820
-call_fifo_pushRecord16_8009FF8_battle_custMenuDispatchSelection_8028820(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(fifo_pushRecord16_8009FF8);
-    return (call_fifo_pushRecord16_8009FF8_result_battle_custMenuDispatchSelection_8028820){R4, R6, R7};
-}
+enum { /* kinds of places on the custom screen, the entries of jt_802886C */
+       PLACE_KIND_CHIP = 0,
+       PLACE_KIND_OK = 1,
+       PLACE_KIND_2 = 2,
+       PLACE_KIND_3_battle_custMenuDispatchSelection_8028820 = 3,
+       PLACE_KIND_4_battle_custMenuDispatchSelection_8028820 = 4,
+       PLACE_KIND_5_battle_custMenuDispatchSelection_8028820 = 5,
+       PLACE_KIND_6 = 6,
+       PLACE_KIND_7 = 7,
+       PLACE_KIND_8_battle_custMenuDispatchSelection_8028820 = 8,
+       PLACE_KIND_9_battle_custMenuDispatchSelection_8028820 = 9,
+       CURSOR_CORNERS = 4,
+       CURSOR_MARGIN = 3,
+       CURSOR_X_SHIFT = 16,
+       CURSOR_TILE = 0xB764,
+       CURSOR_BLINK_SHIFT = 3 /* the other picture every 8 frames */
+};
 
-#define CUST_SPRITE_ATTR2_BASE 0xB764 /* second record word; the side bit is added to it */
-
-/* What a selection handler reports about the highlighted menu entry. */
+/* Where the cursor is, and its two pictures of four corners each. */
 typedef struct {
-    u32 x; /* position of the highlight */
+    u32 x;
     u32 y;
-    u32 records;                        /* table of four record words per side */
-    Rec_CustSelectionLayout_menu *menu; /* menu state pointer after the handler */
-} CustSelectionLayout;
+    const u32 *corners;
+} CursorFrame;
 
-/* register form: the handler is called through a jump table and returns values in
- * r0, r1 and r6 (and r5 is read after it); r4-r6 are restored afterwards, as the
- * original's push/pop does. */
-static CustSelectionLayout call_selection_handler(u32 handler) {
-    CustSelectionLayout layout;
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
-
-    R0 = handler;
-    R1 = A_jt_802886C;
-    GUEST_CALL_ADDR(handler);
-
-    layout.x = R0;
-    layout.y = R1;
-    layout.records = R6;
-    layout.menu = G(Rec_CustSelectionLayout_menu, R5);
-
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    return layout;
-}
-
-/* Queue the four highlight pieces for the current Custom Menu selection. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void draw_cust_menu_selection(S20364C0 *menu, u32 entry_r6) {
-    u32 kept_r5 = R5, kept_r6 = R6;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)menu;
-    R6 = entry_r6;
-    /* The type of the selected slot picks the handler that lays out the highlight. */
-    u8 *slot = call_getLocOfActiveChips_8027E1C_battle_custMenuDispatchSelection_8028820(menu->ChipSelectCursorPos).r0;
-    u32 selectionType = *slot;
-    CustSelectionLayout layout = call_selection_handler(jt_802886C[selectionType]);
-
-    u32 side = (layout.menu->unk_40 >> 3) & 1;
-    /* x in the upper halfword, y in the lower, both shifted up-left by 3 pixels */
-    u32 position = ((layout.x - 3) << 16) + (layout.y - 3);
-    u32 sideRecords = layout.records + side * 16;
-
-    for (s32 offset = 0xC; offset >= 0; offset -= 4) {
-        call_fifo_pushRecord16_8009FF8_battle_custMenuDispatchSelection_8028820(LD32(sideRecords + offset) + position,
-                                                                                CUST_SPRITE_ATTR2_BASE + side, 1, 0);
+static CursorFrame cursor_frame(S20364C0 *screen, u32 place_kind) {
+    switch (place_kind) {
+    case PLACE_KIND_OK: {
+        PairTableArgs args = load_const_args_and_pair_table();
+        return (CursorFrame){args.first_arg, args.second_arg, (const u32 *)(uintptr_t)args.pair_table};
     }
-    R5 = kept_r5;
-    R6 = kept_r6;
+    case PLACE_KIND_2: {
+        TextBoxSetup box = get_textbox_setup();
+        return (CursorFrame){box.box_x, box.box_y, (const u32 *)(uintptr_t)box.entry_table};
+    }
+    case PLACE_KIND_3_battle_custMenuDispatchSelection_8028820: {
+        Sub8028968Result place = sub_8028968_values();
+        return (CursorFrame){place.x, place.y, (const u32 *)(uintptr_t)place.corners};
+    }
+    case PLACE_KIND_4_battle_custMenuDispatchSelection_8028820:
+    case PLACE_KIND_5_battle_custMenuDispatchSelection_8028820:
+    case PLACE_KIND_8_battle_custMenuDispatchSelection_8028820:
+    case PLACE_KIND_9_battle_custMenuDispatchSelection_8028820: {
+        Params8028938 params = get_params_8028938();
+        return (CursorFrame){params.value0, params.value1, (const u32 *)(uintptr_t)params.data};
+    }
+    case PLACE_KIND_CHIP:
+    case PLACE_KIND_6:
+    case PLACE_KIND_7:
+    default: {
+        BButtonOffsets place = compute_bbutton_offsets((BattleObject *)screen);
+        return (CursorFrame){place.verticalOffset, place.horizontalOffset,
+                             (const u32 *)(uintptr_t)place.offsetTableAddr};
+    }
+    }
 }
 
-/* battle_custMenuDispatchSelection_8028820(r5 = menu state) */
+/* Draw the cursor of the custom screen around the place that it is on. */
+void draw_cust_menu_selection(S20364C0 *screen) {
+    CursorFrame frame = cursor_frame(screen, locate_active_chip(screen->ChipSelectCursorPos).entry->unk_00);
+    u32 picture = (screen->StepTimer >> CURSOR_BLINK_SHIFT) & 1;
+    u32 position = ((frame.x - CURSOR_MARGIN) << CURSOR_X_SHIFT) + (frame.y - CURSOR_MARGIN);
+    const u32 *corners = &frame.corners[picture * CURSOR_CORNERS];
+
+    for (s32 corner = CURSOR_CORNERS - 1; corner >= 0; corner--) {
+        fifo_push_record16(corners[corner] + position, CURSOR_TILE + picture, 1, 0);
+    }
+}
+
+/* battle_custMenuDispatchSelection_8028820(r5 = custom screen) */
 Next battle_custMenuDispatchSelection_8028820(void) {
-    draw_cust_menu_selection(G(S20364C0, R5), R6);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    draw_cust_menu_selection(G(S20364C0, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -8275,9 +7982,9 @@ Sub8028968Result sub_8028968_values(void) {
 /* battle_custMenuGetConstantsAndTable_8028968(lr = return address) -> r0, r1, r6 */
 Next battle_custMenuGetConstantsAndTable_8028968(void) {
     Sub8028968Result res = sub_8028968_values();
-    R0 = res.r0;
-    R1 = res.r1;
-    R6 = res.r6;
+    R0 = res.x;
+    R1 = res.y;
+    R6 = res.corners;
     RETURN_TO_CALLER();
 }
 
@@ -8351,7 +8058,7 @@ enum {
 };
 
 /* Queue one animation frame at the selected column. */
-static void push_sprite_strip(S20364C0 *state) {
+void push_sprite_strip(S20364C0 *state) {
     u32 column = state->SelectedColumn;
     u32 step_timer = state->StepTimer;
 
@@ -8488,7 +8195,7 @@ static void chip_select_secondary(S20364C0 *menu, Joypad *pad, u32 sound_arg, u1
 }
 
 /* One frame of cursor movement, selection and button input. */
-static void chip_select_update(S20364C0 *menu, Joypad *pad, u32 sound_arg, u16 *description_archive) {
+void chip_select_update(S20364C0 *menu, Joypad *pad, u32 sound_arg, u16 *description_archive) {
     u32 held = pad->LowSensitivityHeld;
     s32 cursor = menu->SelectedColumn;
     s32 last_index = menu->CrossChoiceCount - 1;
@@ -8544,7 +8251,7 @@ Next chipSelect_handleInputTick_8028A78(void) {
 ActiveChipLoc locate_active_chip(u32 slot);
 u32 get_battle_mode(void);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-void run_active_chip(S20364C0 *object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6);
+void run_active_chip(S20364C0 *screen);
 u32 first_battle_tutorial_menu(S20364C0 *menu);
 void driver_step(S20364C0 *obj);
 u32 tutorial_text_update(S20364C0 *work);
@@ -8744,7 +8451,7 @@ void handle_custom_menu_input(u32 pickerParam, u32 pickerData, S20364C0 *menu, u
         play_sound_effect(SOUND_MENU_CUR_MOVE, pickerParam);
     }
 
-    run_active_chip(menu, pickerParam, pickerData, (uintptr_t)entry, battle);
+    run_active_chip(menu);
 }
 
 Next custMenuSomeHandler_8028B74(void) {
@@ -8847,8 +8554,8 @@ Next customScreen_confirmPlaceChip(void) {
 }
 
 /* ── custMenuPressOK_8028D3A ── */
-u32 confirm_selected_chips(S20364C0 *menu);
-ChipWalkResult walk_selected_chips(S20364C0 *chips_base, u32 battle_state_addr, u32 tag_value);
+void confirm_selected_chips(S20364C0 *menu);
+ChipWalkResult walk_selected_chips(S20364C0 *chips_base, u32 tag_value);
 caller_values queue_emotion_sprite(caller_values kept, S20364C0 *actor);
 void advance_cursor_anim(S20364C0 *anim, CursorRequestRecord *state);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -8869,8 +8576,8 @@ typedef struct {
 /* OK in the Custom Screen: confirm the selected chips, run the pending Cross request or
  * cursor-animation step, switch the menu state and queue the select sound. */
 static PressOkResult press_ok(S20364C0 *menu) {
-    u32 battle_state_addr = confirm_selected_chips(menu);
-    walk_selected_chips(menu, battle_state_addr, 0);
+    confirm_selected_chips(menu);
+    walk_selected_chips(menu, 0);
 
     if (menu->CrossChosen != 0) {
         /* Queue the pending action's emotion sprite request. */
@@ -8889,7 +8596,7 @@ static PressOkResult press_ok(S20364C0 *menu) {
     menu->StateHandled = 0;
     menu->CustMenuStep = 0;
 
-    play_sound_effect(SOUND_SELECT_82, battle_state_addr);
+    play_sound_effect(SOUND_SELECT_82, 0);
     return (PressOkResult){0, menu};
 }
 
@@ -9115,7 +8822,7 @@ Next nullsub_59(void) {
 
 /* ── customScreen_ExitSequence_8028E32 ── */
 void classify_active_chip_elements(S20364C0 *base);
-u32 update_chip_slot_selections(S20364C0 *state, u32 r2_scratch);
+void update_chip_slot_selections(S20364C0 *screen);
 void update_chip_slot_b_state_with_beast_out_counter(S20364C0 *battle, u32 *beast_out_counter);
 
 void update_extra_slot_chip_keep_flag(u8 *battle_base);
@@ -9133,7 +8840,7 @@ ChipReloadResult reload_chip_entries(u32 reload_kind, u32 queue_word);
 S20364C0 *customScreen_exitSequence_with_last_offset(S20364C0 *selectedSlot, u32 *last_offset, u32 *last_word) {
     classify_active_chip_elements(selectedSlot);
     /* The second argument is a scratch value; the result is not used here. */
-    update_chip_slot_selections(selectedSlot, 0);
+    update_chip_slot_selections(selectedSlot);
     *last_word = 0;
     update_chip_slot_b_state_with_beast_out_counter(selectedSlot, last_word);
     call_battle_updateExtraSlotChipKeepFlag_8028F84((u8 *)selectedSlot);
@@ -9245,140 +8952,65 @@ Next classifyActiveChipElements_8028E4C(void) {
 
 /* ── updateCustomScreen_WhenUnselectingChip_8028EC8 ── */
 ActiveChipLoc locate_active_chip(u32 slot);
-/* generated wrapper: getLocOfActiveChips_8027E1C calls its typed function locate_active_chip directly (C values, no guest registers) */
-static inline u32 call_get_loc_of_active_chips(u32 param) {
-    ActiveChipLoc result = locate_active_chip(param);
-    u32 res = (u32)(uintptr_t)result.entry;
-    return res;
-}
-
 u32 get_chip_id(u32 chip_id);
-/* generated wrapper: getChipID_802A54E calls its typed function get_chip_id directly (C values, no guest registers) */
-static inline u32 call_get_chip_id_updateCustomScreen_WhenUnselectingChip_8028EC8(u16 raw_data) {
-    u32 result = get_chip_id((u32)raw_data);
-    u32 res = result;
-    return res;
-}
-
 u32 chip_id_is_13f(u32 chip_id);
-/* generated wrapper: chipIDIs13f_8029FF4 calls its typed function chip_id_is_13f directly (C values, no guest registers) */
-static inline bool call_is_chip_13f(u32 id) {
-    u32 result = chip_id_is_13f(id);
-    bool res = result != 0;
-    return res;
-}
 
-#define SLOT_SIZE         12
-#define MAX_ACTIVE_SLOTS  10
-#define STAR_CODE         0x1A
-#define SPECIAL_CODE_LO   0x1B
-#define SPECIAL_CODE_HI   0x1C
-#define SELECTED_FLAG_OFF 7
+enum {
+    HAND_PLACES = 10,
+    PLACE_HOLDS_CHIP = 0,
+    PLACE_SELECTABLE = 0, /* states of a place */
+    PLACE_BLOCKED = 1,
+    PLACE_PICKED = 2,
+    PICKED_CHIPS_MAX = 5,
+    PLACE_CHIP_ID_MASK = 0x1FF,
+    PLACE_CHIP_CODE_SHIFT = 9,
+    CODE_ASTERISK = 0x1A,
+    CODE_SPECIAL_FIRST = 0x1B,
+    CODE_SPECIAL_LAST = 0x1C,
+    COMMON_CODE_NONE = 0xFF, /* the picked chips have different codes */
+    COMMON_CHIP_NONE = -1
+};
 
-/* Mark each of the 10 active-chip slots as selectable (0) or unselectable (1). state: custom-screen
- * control block. */
-u32 update_chip_slot_selections(S20364C0 *state, u32 r2_scratch) {
-    u32 slot = call_get_loc_of_active_chips(0);
+/* Whether a chip may join the ones that are picked: it needs the same name or a code that fits. */
+static bool chip_fits_selection(const S20364C0 *screen, u32 id_and_code) {
+    u32 code = id_and_code >> PLACE_CHIP_CODE_SHIFT;
+    u32 id = id_and_code & PLACE_CHIP_ID_MASK;
+    s32 common_chip = (s16)screen->Unk_20;
+    u32 common_code = screen->Unk_09;
 
-    for (int i = 0; i < MAX_ACTIVE_SLOTS; i++) {
-        /* Skip non-empty slots and slots already marked "selected" (2) */
-        if (LD8(slot) != 0) {
-            slot += SLOT_SIZE;
-            continue;
-        }
-        if (LD8(slot + SELECTED_FLAG_OFF) == 2) {
-            slot += SLOT_SIZE;
-            continue;
-        }
-
-        /* If 5 or more chips already selected, no more can be added */
-        if ((u32)state->NumChipsSelected >= 5) {
-            ST8(slot + SELECTED_FLAG_OFF, 1);
-            slot += SLOT_SIZE;
-            continue;
-        }
-
-        /* Decode the chip's code and ID from its data pointer */
-        u16 *data_ptr = G(u16, LD32(slot + 8));
-        u32 chip_val = call_get_chip_id_updateCustomScreen_WhenUnselectingChip_8028EC8(*data_ptr);
-        u32 code = chip_val >> 9;
-        u32 id = chip_val & 0x1FF;
-        u32 flag = 0; /* assume selectable; set to 1 if a check rejects it */
-
-        /* Chips with special ID 0x13f are always selectable */
-        if (call_is_chip_13f(id)) {
-            ST8(slot + SELECTED_FLAG_OFF, flag);
-            slot += SLOT_SIZE;
-            continue;
-        }
-
-        /* Codes 0x1B–0x1C: special active-code gating */
-        if (code >= SPECIAL_CODE_LO && code <= SPECIAL_CODE_HI) {
-            u32 active_code = state->Unk_0a;
-            if (active_code == 0) {
-                flag = 0;
-            } else if (active_code == code) {
-                flag = 0;
-            } else {
-                flag = 1;
-            }
-            ST8(slot + SELECTED_FLAG_OFF, flag);
-            slot += SLOT_SIZE;
-            continue;
-        }
-
-        /* Normal code path: check against active chip */
-        {
-            s32 active_chip = (s16)state->Unk_20;
-            r2_scratch = active_chip;
-
-            if (active_chip != -1 && id == active_chip) {
-                ST8(slot + SELECTED_FLAG_OFF, flag); /* selectable */
-                slot += SLOT_SIZE;
-                continue;
-            }
-        }
-
-        /* Monocode path (active_chip == -1, or chip ID didn't match active) */
-        {
-            u32 mono = state->Unk_09;
-            r2_scratch = mono;
-
-            if (mono == 0xFF) {
-                flag = 1;
-                ST8(slot + SELECTED_FLAG_OFF, flag);
-                slot += SLOT_SIZE;
-                continue;
-            }
-
-            if (mono == STAR_CODE) {
-                /* All selected chips are stars so far → always compatible */
-                ST8(slot + SELECTED_FLAG_OFF, flag);
-                slot += SLOT_SIZE;
-                continue;
-            }
-        }
-
-        /* Mixed codes: star wildcard or exact monocode match required */
-        if (code == STAR_CODE) {
-            /* Chip is a star → selectable regardless of monocode */
-            flag = 0;
-        } else if (code == r2_scratch) {
-            /* Chip code matches the current monocode */
-            flag = 0;
-        } else {
-            flag = 1;
-        }
-        ST8(slot + SELECTED_FLAG_OFF, flag);
-        slot += SLOT_SIZE;
+    if (chip_id_is_13f(id)) {
+        return true;
     }
-
-    return r2_scratch;
+    if (code >= CODE_SPECIAL_FIRST && code <= CODE_SPECIAL_LAST) {
+        return screen->Unk_0a == 0 || screen->Unk_0a == code;
+    }
+    if (common_chip != COMMON_CHIP_NONE && id == common_chip) {
+        return true;
+    }
+    if (common_code == COMMON_CODE_NONE) {
+        return false;
+    }
+    return common_code == CODE_ASTERISK || code == CODE_ASTERISK || code == common_code;
 }
 
+/* Mark which chips of the custom screen can still be picked. */
+void update_chip_slot_selections(S20364C0 *screen) {
+    ActiveChipEntry *places = locate_active_chip(0).entry;
+
+    for (u32 i = 0; i < HAND_PLACES; i++) {
+        ActiveChipEntry *place = &places[i];
+        if (place->unk_00 != PLACE_HOLDS_CHIP || place->unk_07 == PLACE_PICKED) {
+            continue;
+        }
+        bool fits = screen->NumChipsSelected < PICKED_CHIPS_MAX &&
+                    chip_fits_selection(screen, get_chip_id(*(const u16 *)(uintptr_t)place->unk_08));
+        place->unk_07 = fits ? PLACE_SELECTABLE : PLACE_BLOCKED;
+    }
+}
+
+/* updateCustomScreen_WhenUnselectingChip_8028EC8(r5 = custom screen) */
 Next updateCustomScreen_WhenUnselectingChip_8028EC8(void) {
-    update_chip_slot_selections(G(S20364C0, R5), R2);
-    R3 = 0;
+    update_chip_slot_selections(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9836,265 +9468,149 @@ Next customScreen_ExitAction_8029032(void) {
 }
 
 /* ── custMenu_confirmAndProcessSelectedChips_8029110 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+
 void zero_fill_by_word(u32 dest, u32 size);
-/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
-static inline void call_ZeroFillByWord(u32 dest, u32 size) {
-    zero_fill_by_word(dest, size);
-}
-
-typedef struct {
-    Rec_confirm_selected_chips_entry *r0;
-} call_getLocOfActiveChips_8027E1C_result_custMenu_confirmAndProcessSelectedChips_8029110;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_custMenu_confirmAndProcessSelectedChips_8029110
-call_getLocOfActiveChips_8027E1C_custMenu_confirmAndProcessSelectedChips_8029110(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_custMenu_confirmAndProcessSelectedChips_8029110){
-        G(Rec_confirm_selected_chips_entry, R0)};
-}
-
-/* register form: generated wrapper: battle_queueEmotionRequestSetPending_8029344 has no typed C interface yet */
-static inline void call_battle_queueEmotionRequestSetPending_8029344(S20364C0 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_queueEmotionRequestSetPending_8029344);
-}
-
+ActiveChipLoc locate_active_chip(u32 slot);
+void queue_emotion_request(Rec_battle_getActorEmotion_actor *actor);
 u32 get_chip_id(u32 chip_id);
-/* generated wrapper: getChipID_802A54E calls its typed function get_chip_id directly (C values, no guest registers) */
-static inline u32 call_getChipID_802A54E_custMenu_confirmAndProcessSelectedChips_8029110(u32 chip_id) {
-    return get_chip_id(chip_id);
-}
-
-typedef struct {
-    u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_chipEffectDispatcher_80109A4_result_custMenu_confirmAndProcessSelectedChips_8029110;
-/* register form: generated wrapper: battle_chipEffectDispatcher_80109A4 has no typed C interface yet */
-static inline call_battle_chipEffectDispatcher_80109A4_result_custMenu_confirmAndProcessSelectedChips_8029110
-call_battle_chipEffectDispatcher_80109A4_custMenu_confirmAndProcessSelectedChips_8029110(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_chipEffectDispatcher_80109A4);
-    return (call_battle_chipEffectDispatcher_80109A4_result_custMenu_confirmAndProcessSelectedChips_8029110){
-        R0, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
+ChipEffectResult dispatch_chip_effect(u32 which_chip, u32 alliance, u32 leftover);
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
-/* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
-static inline Rec_confirm_selected_chips_chip_data *call_getChip8021DA8_custMenu_confirmAndProcessSelectedChips_8029110(
-    u32 which_chip) {
-    return G(Rec_confirm_selected_chips_chip_data, chip_data_ptr_getChip8021DA8(which_chip).addr);
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_custMenu_matchChipComboPattern_result;
-/* register form: generated wrapper: custMenu_matchChipComboPattern has no typed C interface yet */
-static inline call_custMenu_matchChipComboPattern_result call_custMenu_matchChipComboPattern(u32 r0, u32 r1, u32 r4,
-                                                                                             u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(custMenu_matchChipComboPattern);
-    return (call_custMenu_matchChipComboPattern_result){R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
+ComboMatch match_chip_combo_default(const s16 *chips, u32 seen_word, u32 pattern_in,
+                                    const ComboPatternRef *normal_table, const ComboPatternRef *alt_table);
 u32 count_used_list_entries(u32 record_offset, u32 length);
-typedef struct {
-    u32 result;
-    u32 value;
-} call_custMenu_countUsedChipQueueEntries_8029328_result;
-/* generated wrapper: custMenu_countUsedChipQueueEntries_8029328 calls its typed function count_used_list_entries directly (C values, no guest registers) */
-static inline call_custMenu_countUsedChipQueueEntries_8029328_result call_custMenu_countUsedChipQueueEntries_8029328(
-    u32 record_offset, u32 length) {
-    u32 result = count_used_list_entries(record_offset, length);
-    return (call_custMenu_countUsedChipQueueEntries_8029328_result){result, 0xFE};
-}
-
 void form_program_advance(u32 chipId, u32 handOffset, u32 used);
-/* generated wrapper: custMenu_formProgramAdvance_80292CC calls its typed function form_program_advance directly (C values, no guest registers) */
-static inline void call_custMenu_formProgramAdvance_80292CC(u32 chipId, u32 handOffset, u32 used) {
-    form_program_advance(chipId, handOffset, used);
-}
-
-typedef struct {
-    u32 r3;
-} call_submenu_storeHalfwordListRecord_result;
-/* register form: generated wrapper: submenu_storeHalfwordListRecord has no typed C interface yet */
-static inline call_submenu_storeHalfwordListRecord_result call_submenu_storeHalfwordListRecord(u32 r0, u32 r1, u32 r2,
-                                                                                               u32 r3, u32 r4, u32 r5,
-                                                                                               u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(submenu_storeHalfwordListRecord);
-    return (call_submenu_storeHalfwordListRecord_result){R3};
-}
-
+HalfwordListResult store_halfword_list_record(u32 header_halfword, u32 header_byte6, u32 header_byte7, const s16 *list,
+                                              u32 list_addr, u32 tag_entries);
 void process_chip_command_queue(ChipFlagMergeRecord *target_obj);
-/* generated wrapper: processChipCommandQueue_8029224 calls its typed function process_chip_command_queue directly (C values, no guest registers) */
-static inline void call_processChipCommandQueue_8029224(ChipFlagMergeRecord *target_obj) {
-    process_chip_command_queue(target_obj);
-}
-
-#define CHIP_BUFFER          A_dword_2033000 /* scratch table built from the selection */
-#define SELECTED_OUTPUT      A_byte_20366C0  /* chip list handed on to the battle */
-#define SELECTED_OUTPUT_TAGS byte_20366FE
 
 enum {
-    CHIP_SLOTS = 6,
-    CONFIRM_STEP_FRAMES = 0x14,
-    CHIP_BUFFER_SIZE = 0x48,
-
-    MENU_SELECTED_SLOTS = 0x48, /* cust menu: indices of the picked entries */
-    OUTPUT_FULL_CHIPS = 0x32,   /* SELECTED_OUTPUT: id-and-code halfwords */
-
-    HIGH_CHIP_ID_BASE = 0x190,
-
-    SAVED_REGS_FRAME = 16 /* the original's push {r4,r6,r7,lr} */
+    HAND_SLOTS_custMenu_confirmAndProcessSelectedChips_8029110 = 6,
+    HAND_SLOT_EMPTY = 0xFFFF,
+    HAND_EMPTY = 0xFF,
+    PICKED_CROSS = 2, /* kinds of a place of the custom screen */
+    PICKED_CHIP = 0,
+    PICKED_CHIP_ID_MASK = 0x1FF,
+    PICKED_CHIP_CODE_SHIFT = 9,
+    NAVI_CHIPS_START = 0x190,
+    WORD_BITS = 32,
+    CONFIRM_STEP_FRAMES = 20,
+    CONFIRM_STEP_FRAMES_ADVANCE = 16
 };
 
-/* Remember in a bitmask that a chip numbered HIGH_CHIP_ID_BASE or above was picked. */
-static void mark_high_chip_used(u32 chip_id) {
-    u32 bit = chip_id - HIGH_CHIP_ID_BASE + 1;
-    u32 mask = bit < 32 ? 1u << bit : 0;
+/* The chips of the turn while their modifiers and Program Advances are worked out */
+typedef struct {
+    u16 Id[HAND_SLOTS_custMenu_confirmAndProcessSelectedChips_8029110];
+    u16 Damage[HAND_SLOTS_custMenu_confirmAndProcessSelectedChips_8029110];
+    u16 DamageBonus[HAND_SLOTS_custMenu_confirmAndProcessSelectedChips_8029110];
+    u16 Unk_24[HAND_SLOTS_custMenu_confirmAndProcessSelectedChips_8029110]; /* byte 6 of the chip's record */
+    u16 Code[HAND_SLOTS_custMenu_confirmAndProcessSelectedChips_8029110];
+    u16 Flags[HAND_SLOTS_custMenu_confirmAndProcessSelectedChips_8029110];
+} HandWork;
 
-    word_20349AC = word_20349AC | mask;
+/* The chips of the turn, as the battle gets them */
+typedef struct {
+    u8 Empty;
+    u8 pad_01;
+    u16 Id[HAND_SLOTS_custMenu_confirmAndProcessSelectedChips_8029110];
+    u16 Damage[HAND_SLOTS_custMenu_confirmAndProcessSelectedChips_8029110];
+    u16 DamageBonus[HAND_SLOTS_custMenu_confirmAndProcessSelectedChips_8029110];
+    u16 Unk_26[HAND_SLOTS_custMenu_confirmAndProcessSelectedChips_8029110];
+    u16 IdAndCode[HAND_SLOTS_custMenu_confirmAndProcessSelectedChips_8029110]; /* 0x32 */
+    u8 Turn[HAND_SLOTS_custMenu_confirmAndProcessSelectedChips_8029110];       /* 0x3E */
+    u8 Flags[HAND_SLOTS_custMenu_confirmAndProcessSelectedChips_8029110];
+} TurnHand;
+
+/* Keep a mark for each high chip number that was ever picked in this battle. */
+static void mark_high_chip_used(u32 chip) {
+    u32 bit = chip - NAVI_CHIPS_START + 1;
+
+    word_20349AC |= bit < WORD_BITS ? 1u << bit : 0;
 }
 
-/* register form: the combo matcher hands stack addresses to its handlers, so SP must be
- * as deep as in the original (below the saved registers) during the call */
-static call_custMenu_matchChipComboPattern_result match_combo_in_frame(u32 chips, u32 arg1, u32 buffer_slot, u32 menu,
-                                                                       u32 menu_offset, u32 remaining) {
-    SP -= SAVED_REGS_FRAME;
-    call_custMenu_matchChipComboPattern_result match =
-        call_custMenu_matchChipComboPattern(chips, arg1, buffer_slot, menu, menu_offset, remaining);
-    SP += SAVED_REGS_FRAME;
-    return match;
-}
+/* Copy the picked chips from the custom screen. A picked Cross is asked for instead. Returns the number of chips. */
+static u32 collect_picked_chips(S20364C0 *menu, HandWork *work, TurnHand *hand) {
+    const u8 *picked = &menu->Unk_48;
+    u32 chips = 0;
 
-/* Confirm the custom menu selection: gather the picked chips, check them for a
- * combo pattern, then copy the resulting list out for the battle.
- * Returns the buffer cursor the original leaves in r2. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-u32 confirm_selected_chips(S20364C0 *menu) {
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)menu;
-    menu->CustMenuStepTimer = CONFIRM_STEP_FRAMES;
-
-    call_ZeroFillByWord(CHIP_BUFFER, CHIP_BUFFER_SIZE);
-    for (u32 i = 0; i < CHIP_SLOTS; i++) {
-        dword_2033000[i] = 0xFFFF;
-        ST16(SELECTED_OUTPUT + OUTPUT_FULL_CHIPS + 2 * i, 0xFFFF);
-    }
-
-    u32 selected = menu->NumChipsSelected;
-    if (selected != 0) {
-        u16 *buffer_slot = dword_2033000;
-        u32 output_slot = SELECTED_OUTPUT;
-        u32 menu_offset = MENU_SELECTED_SLOTS;
-        u32 remaining = selected;
-
-        do {
-            Rec_confirm_selected_chips_entry *entry =
-                call_getLocOfActiveChips_8027E1C_custMenu_confirmAndProcessSelectedChips_8029110(
-                    LD8((u32)(uintptr_t)menu + menu_offset))
-                    .r0;
-            u32 entry_type = entry->unk_00;
-
-            if (entry_type == 2) {
-                /* handled separately; takes no chip slot */
-                call_battle_queueEmotionRequestSetPending_8029344(menu);
-            } else {
-                if (entry_type == 0) {
-                    buffer_slot[30] = entry->unk_04;
-                }
-
-                u32 chip = call_getChipID_802A54E_custMenu_confirmAndProcessSelectedChips_8029110(LD16(entry->unk_08));
-                ST16(output_slot + OUTPUT_FULL_CHIPS, chip);
-
-                u32 chip_id = chip & 0x1FF;
-                *buffer_slot = chip_id;
-                buffer_slot[24] = chip >> 9;
-                if (chip_id >= HIGH_CHIP_ID_BASE) {
-                    mark_high_chip_used(chip_id);
-                }
-
-                BattleState *battle_state = eToolkit.BattleStatePtr;
-                u32 effect = call_battle_chipEffectDispatcher_80109A4_custMenu_confirmAndProcessSelectedChips_8029110(
-                                 chip_id, battle_state->PlayerSide)
-                                 .r0;
-                buffer_slot[6] = effect;
-
-                Rec_confirm_selected_chips_chip_data *chip_data =
-                    call_getChip8021DA8_custMenu_confirmAndProcessSelectedChips_8029110(chip_id);
-                buffer_slot[18] = chip_data->unk_06;
-
-                buffer_slot += 1;
-                output_slot += 2;
-            }
-            menu_offset++;
-        } while (--remaining != 0);
-
-        call_custMenu_matchChipComboPattern_result match = match_combo_in_frame(
-            SELECTED_OUTPUT + OUTPUT_FULL_CHIPS, 0, (u32)(uintptr_t)buffer_slot, (u32)(uintptr_t)menu, menu_offset, 0);
-        u32 queue_arg = match.r3;
-
-        if (match.r0 != 0) {
-            call_custMenu_countUsedChipQueueEntries_8029328_result check =
-                call_custMenu_countUsedChipQueueEntries_8029328(match.r1, match.r2);
-            queue_arg = check.value;
-
-            if (check.result == 0) {
-                call_custMenu_formProgramAdvance_80292CC(match.r0, match.r1, match.r2);
-                queue_arg = call_submenu_storeHalfwordListRecord(
-                                match.r0, match.r1 >> 1, match.r2, SELECTED_OUTPUT + OUTPUT_FULL_CHIPS,
-                                (u32)(uintptr_t)buffer_slot, (u32)(uintptr_t)menu, menu_offset, 0)
-                                .r3;
-                menu->CustMenuStepTimer = 0x10;
-            }
+    for (u32 i = 0; i < menu->NumChipsSelected; i++) {
+        const ActiveChipEntry *place = locate_active_chip(picked[i]).entry;
+        if (place->unk_00 == PICKED_CROSS) {
+            queue_emotion_request((Rec_battle_getActorEmotion_actor *)menu);
+            continue;
         }
-        call_processChipCommandQueue_8029224(G(ChipFlagMergeRecord, queue_arg));
+        if (place->unk_00 == PICKED_CHIP) {
+            work->Flags[chips] = place->unk_04;
+        }
+
+        u32 id_and_code = get_chip_id(*(const u16 *)(uintptr_t)place->unk_08);
+        u32 id = id_and_code & PICKED_CHIP_ID_MASK;
+        hand->IdAndCode[chips] = id_and_code;
+        work->Id[chips] = id;
+        work->Code[chips] = id_and_code >> PICKED_CHIP_CODE_SHIFT;
+        if (id >= NAVI_CHIPS_START) {
+            mark_high_chip_used(id);
+        }
+        work->Damage[chips] = dispatch_chip_effect(id, eToolkit.BattleStatePtr->PlayerSide, 0).value;
+        work->Unk_24[chips] =
+            ((const Rec_confirm_selected_chips_chip_data *)(uintptr_t)chip_data_ptr_getChip8021DA8(id).addr)->unk_06;
+        chips++;
     }
-
-    /* first byte: 0xFF when nothing was picked */
-    byte_20366C0 = menu->NumChipsSelected == 0 ? 0xFF : 0;
-
-    u32 tag = eToolkit.BattleStatePtr->BattlePhase - 1;
-    u16 *source = dword_2033000;
-    for (u32 i = 0; i < CHIP_SLOTS; i++) {
-        u32 dest = SELECTED_OUTPUT + 2 * i;
-
-        ST16(dest + 0x02, *source);
-        ST16(dest + 0x0E, source[6]);
-        ST16(dest + 0x1A, source[12]);
-        ST16(dest + 0x26, 0);
-        SELECTED_OUTPUT_TAGS[i] = tag;
-        SELECTED_OUTPUT_TAGS[i + 6] = source[30];
-        source += 1;
-    }
-    return (u32)(uintptr_t)source;
+    return chips;
 }
 
-/* custMenu_confirmAndProcessSelectedChips_8029110(r5 = cust menu, r10 = toolkit)
- * r4, r6 and r7 are preserved across the call, as the original's push/pop does. */
+/* Turn chips that make a Program Advance into it. Returns the address that the modifier step takes: what the original has
+ * in that register, which depends on the path. */
+static u32 form_picked_program_advance(S20364C0 *menu, TurnHand *hand, u32 chips) {
+    s16 *list = hand->IdAndCode;
+    ComboMatch match = match_chip_combo_default(list, 0, (uintptr_t)hand + chips * sizeof(u16),
+                                                (const ComboPatternRef *)(uintptr_t)A_off_802BCB0,
+                                                (const ComboPatternRef *)(uintptr_t)A_off_802BC60);
+
+    if (match.result == 0 || count_used_list_entries(match.chip, match.combo_length) != 0) {
+        return match.combo_pattern;
+    }
+    form_program_advance(match.result, match.chip, match.combo_length);
+    u32 list_end =
+        store_halfword_list_record(match.result, match.chip / sizeof(u16), match.combo_length, list, (uintptr_t)list, 0)
+            .list_end;
+    menu->CustMenuStepTimer = CONFIRM_STEP_FRAMES_ADVANCE;
+    return list_end;
+}
+
+/* The player confirmed the chips: work out Program Advances and modifiers, and hand the result to the battle. */
+void confirm_selected_chips(S20364C0 *menu) {
+    HandWork *work = (HandWork *)&dword_2033000[0];
+    TurnHand *hand = (TurnHand *)&byte_20366C0;
+
+    menu->CustMenuStepTimer = CONFIRM_STEP_FRAMES;
+    zero_fill_by_word((uintptr_t)work, sizeof(HandWork));
+    for (u32 i = 0; i < HAND_SLOTS_custMenu_confirmAndProcessSelectedChips_8029110; i++) {
+        work->Id[i] = HAND_SLOT_EMPTY;
+        hand->IdAndCode[i] = HAND_SLOT_EMPTY;
+    }
+
+    if (menu->NumChipsSelected != 0) {
+        u32 chips = collect_picked_chips(menu, work, hand);
+        u32 merge_address = form_picked_program_advance(menu, hand, chips);
+        process_chip_command_queue((ChipFlagMergeRecord *)(uintptr_t)merge_address);
+    }
+
+    hand->Empty = menu->NumChipsSelected == 0 ? HAND_EMPTY : 0;
+    for (u32 i = 0; i < HAND_SLOTS_custMenu_confirmAndProcessSelectedChips_8029110; i++) {
+        hand->Id[i] = work->Id[i];
+        hand->Damage[i] = work->Damage[i];
+        hand->DamageBonus[i] = work->DamageBonus[i];
+        hand->Unk_26[i] = 0;
+        hand->Turn[i] = eToolkit.BattleStatePtr->BattlePhase - 1;
+        hand->Flags[i] = work->Flags[i];
+    }
+}
+
+/* custMenu_confirmAndProcessSelectedChips_8029110(r5 = custom screen) */
 Next custMenu_confirmAndProcessSelectedChips_8029110(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R2 = confirm_selected_chips(G(S20364C0, R5));
-    R1 = 0;
-    R3 = 0;
-    R4 = saved_r4;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    confirm_selected_chips(G(S20364C0, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -10513,7 +10029,7 @@ typedef struct {
  * following a linked record when the battle mode is 1. For each active chip: clear the battle's
  * pending regular chip if the chip is firing, write -1 to its hit counter and, while the battle has
  * a tag chip pair, lower the tag chip folder index. */
-ChipWalkResult walk_selected_chips(S20364C0 *chips_base, u32 battle_state_addr, u32 tag_value) {
+ChipWalkResult walk_selected_chips(S20364C0 *chips_base, u32 tag_value) {
     u32 count = chips_base->NumChipsSelected;
     u32 i = 0;
 
@@ -10541,7 +10057,6 @@ ChipWalkResult walk_selected_chips(S20364C0 *chips_base, u32 battle_state_addr, 
             *chip->hitCounter = -1;
 
             BattleState *battle = eToolkit.BattleStatePtr;
-            battle_state_addr = (uintptr_t)battle;
             tag_value = battle->HasTagChipPair;
             if (tag_value != 0) {
                 tag_value = battle->TagChipFolderIndex - 1;
@@ -10558,7 +10073,7 @@ ChipWalkResult walk_selected_chips(S20364C0 *chips_base, u32 battle_state_addr, 
 }
 
 Next custom_resetSelectedChipState_80293F8(void) {
-    ChipWalkResult res = walk_selected_chips(G(S20364C0, R5), R2, R3);
+    ChipWalkResult res = walk_selected_chips(G(S20364C0, R5), R3);
     R3 = res.tag_value;
     /* r4, r6, r7 preserved by the original's push/pop – left unchanged */
     RETURN_TO_CALLER();
@@ -10838,15 +10353,6 @@ typedef struct {
     u32 seen_word;     /* word index handed to the "mark seen" call */
     u32 use_alt_table; /* nonzero: use the alternate pattern table */
 } ComboFrame;
-
-/* Start of a combo pattern record (layout as this function uses it). */
-typedef struct {
-    u8 length;  /* number of chips the pattern needs */
-    u8 matcher; /* MATCH_SEQUENCE or MATCH_HALFWORDS */
-} ComboPattern;
-
-/* One entry of a pattern table; a null entry ends the table. */
-typedef const ComboPattern *ComboPatternRef;
 
 /* Find the first chip combo that matches the selected chips and apply it.
  * `chips` is a -1 terminated list of up to 5 chips. */

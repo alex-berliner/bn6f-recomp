@@ -11620,196 +11620,63 @@ Next nullsub_44(void) {
 }
 
 /* ── megamanChargeShotBPwrAtk_init_8011A26 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r2, r3, r4;
-    BattleObject *r5;
-    u32 r6;
-    AIAttackVars *r7;
-} call_sub_8013D5E_result;
-/* register form: generated wrapper: battle_rollChargeShotOutcome_8013D5E has no typed C interface yet */
-static inline call_sub_8013D5E_result call_sub_8013D5E(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_rollChargeShotOutcome_8013D5E);
-    return (call_sub_8013D5E_result){R0, R2, R3, R4, G(BattleObject, R5), R6, G(AIAttackVars, R7)};
-}
-
+u32 roll_navi_stat_pick(BattleObject *battle_object);
 u32 clear_attack_vars(AIAttackVars *attack_vars);
-/* generated wrapper: ai_clearAttackVars calls its typed function clear_attack_vars directly (C values, no guest registers) */
-static inline u32 call_ai_clearAttackVars(AIAttackVars *attack_vars) {
-    return clear_attack_vars(attack_vars);
-}
-
 ChargeShotSetup setup_charge_shot(BattleObject *navi_addr, BattleObject *navi, AIAttackVars *attack_vars);
-typedef struct {
-    u32 result;
-    bool c;
-    bool v;
-} call_busterBugChargeShotDamageCalcHappensHere_8011A7E_result;
-/* generated wrapper: busterBugChargeShotDamageCalcHappensHere_8011A7E calls its typed function setup_charge_shot directly (C values, no guest registers) */
-static inline call_busterBugChargeShotDamageCalcHappensHere_8011A7E_result
-call_busterBugChargeShotDamageCalcHappensHere_8011A7E(BattleObject *r5, AIAttackVars *attack_vars) {
-    ChargeShotSetup result = setup_charge_shot(r5, r5, attack_vars);
-    return (call_busterBugChargeShotDamageCalcHappensHere_8011A7E_result){
-        result.result, (u32)result.cmp_lhs >= (u32)result.cmp_rhs,
-        ((((u32)result.cmp_lhs ^ (u32)result.cmp_rhs) &
-          ((u32)result.cmp_lhs ^ ((u32)result.cmp_lhs - (u32)result.cmp_rhs))) >>
-         31) != 0};
-}
+BeastDamageCap evaluate_beast_damage_cap(BattleObject *battle_object);
+AllianceNaviStat read_alliance_navi_stat(BattleObject *battleObject, u32 statOffset);
+PositiveRngResult step_positive_rng(void);
 
-typedef struct {
-    u32 r0, r2, r3, r4;
-    BattleObject *r5;
-    u32 r6;
-} call_computeBeastDamageCap_801265A_result_megamanChargeShotBPwrAtk_init_8011A26;
-/* register form: generated wrapper: computeBeastDamageCap_801265A has no typed C interface yet */
-static inline call_computeBeastDamageCap_801265A_result_megamanChargeShotBPwrAtk_init_8011A26
-call_computeBeastDamageCap_801265A_megamanChargeShotBPwrAtk_init_8011A26(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(computeBeastDamageCap_801265A);
-    return (call_computeBeastDamageCap_801265A_result_megamanChargeShotBPwrAtk_init_8011A26){
-        R0, R2, R3, R4, G(BattleObject, R5), R6};
-}
+enum {
+    SHOT_OUTCOME_NONE = 1, /* what the bugs of the Navi make of the shot */
+    SHOT_OUTCOME_BUSTER_BUG = 2,
+    NAVI_STAT_CHANCE_BOOST = 0x4D,
+    LARGE_CHANCE_BOOST = 30,
+    LARGE_BOOST_ODDS = 8, /* a large boost comes 1 time in 8, a small one every other time */
+    SMALL_BOOST_ODDS = 2,
+    CHARGE_SHOT_ATTACK = 0x11
+};
 
-typedef struct {
-    u32 r0, r6;
-} call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_megamanChargeShotBPwrAtk_init_8011A26;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_megamanChargeShotBPwrAtk_init_8011A26
-call_GetBattleNaviStatsByte_AllianceFromBattleObject_megamanChargeShotBPwrAtk_init_8011A26(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_megamanChargeShotBPwrAtk_init_8011A26){R0, R6};
-}
+/* The boost of this shot: the Navi's own one if the dice say so, or 0. */
+static u32 roll_charge_shot_boost(BattleObject *navi) {
+    u32 boost = read_alliance_navi_stat(navi, NAVI_STAT_CHANCE_BOOST).value;
 
-typedef struct {
-    u32 r0, r2, r3;
-    AIAttackVars *r7;
-} call_GetPositiveSignedRNG_result_megamanChargeShotBPwrAtk_init_8011A26;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_megamanChargeShotBPwrAtk_init_8011A26
-call_GetPositiveSignedRNG_megamanChargeShotBPwrAtk_init_8011A26(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_megamanChargeShotBPwrAtk_init_8011A26){R0, R2, R3, G(AIAttackVars, R7)};
-}
-
-/* Navi stat holding a damage boost that a charge shot only sometimes gets. */
-#define NAVI_STAT_CHANCE_BOOST 0x4D
-/* Boosts at or above this apply 1 time in 8; smaller ones 1 time in 2. */
-#define LARGE_CHANCE_BOOST 30
-/* Value returned after a normal charge shot has been set up. */
-#define CHARGE_SHOT_INIT_RESULT 0x11
-/* Stack space for the saved r4 and return address. */
-#define SAVED_FRAME_SIZE 8
-
-/* Outcomes of battle_rollChargeShotOutcome_8013D5E that replace the normal charge shot. */
-enum { SHOT_CHECK_CANCEL = 1, SHOT_CHECK_BUSTER_BUG = 2 };
-
-/* Result in r0, plus the operands of a compare that yields the original's final C and V flags. */
-
-/* Pick compare operands that produce the given carry and overflow flags. */
-static ChargeShotInit result_with_carry_overflow(u32 r0, bool carry, bool overflow) {
-    ChargeShotInit result;
-
-    result.r0 = r0;
-    if (overflow) {
-        result.cmp_lhs = carry ? 0x80000000u : 0x7FFFFFFFu;
-        result.cmp_rhs = carry ? 1u : 0xFFFFFFFFu;
-    } else {
-        result.cmp_lhs = 0;
-        result.cmp_rhs = carry ? 0u : 1u;
+    if (boost != 0) {
+        u32 odds = boost < LARGE_CHANCE_BOOST ? SMALL_BOOST_ODDS : LARGE_BOOST_ODDS;
+        if (step_positive_rng().value % odds != 0) {
+            return 0;
+        }
     }
-    return result;
+    return boost;
 }
 
-/* Set up the attack variables for MegaMan's charge shot (B power attack). */
-static ChargeShotInit set_up_charge_shot(BattleObject *object, AIAttackVars *attack_vars) {
-    ChargeShotInit result;
-    call_sub_8013D5E_result check = call_sub_8013D5E(object);
-    u32 shot_check = check.r0;
-    u32 damage;
-    u32 boost;
+/* Set up MegaMan's charge shot. Returns the number of the attack. */
+u32 init_charge_shot(BattleObject *navi, AIAttackVars *attack_vars) {
+    u32 outcome = roll_navi_stat_pick(navi);
 
-    object = check.r5;
-    attack_vars = check.r7;
-
-    if (shot_check == SHOT_CHECK_CANCEL) {
-        result.r0 = call_ai_clearAttackVars(attack_vars);
-        result.cmp_lhs = shot_check;
-        result.cmp_rhs = SHOT_CHECK_CANCEL;
-        return result;
+    if (outcome == SHOT_OUTCOME_NONE) {
+        return clear_attack_vars(attack_vars);
     }
-    if (shot_check == SHOT_CHECK_BUSTER_BUG) {
-        call_busterBugChargeShotDamageCalcHappensHere_8011A7E_result bug =
-            call_busterBugChargeShotDamageCalcHappensHere_8011A7E(object, attack_vars);
-        return result_with_carry_overflow(bug.result, bug.c, bug.v);
+    if (outcome == SHOT_OUTCOME_BUSTER_BUG) {
+        return setup_charge_shot(navi, navi, attack_vars).result;
     }
 
-    {
-        call_computeBeastDamageCap_801265A_result_megamanChargeShotBPwrAtk_init_8011A26 cap =
-            call_computeBeastDamageCap_801265A_megamanChargeShotBPwrAtk_init_8011A26((uintptr_t)object);
-        damage = cap.r0;
-        object = cap.r5;
-    }
-    attack_vars->Damage = damage;
+    attack_vars->Damage = evaluate_beast_damage_cap(navi).damage_cap;
     attack_vars->HitElementFlags = 0;
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->AttackBoost = 0;
     attack_vars->ExtraDamage = 0;
     attack_vars->ChipUseDelay = 0;
-
-    boost = call_GetBattleNaviStatsByte_AllianceFromBattleObject_megamanChargeShotBPwrAtk_init_8011A26(
-                NAVI_STAT_CHANCE_BOOST, object)
-                .r0;
-    result.cmp_lhs = boost;
-    result.cmp_rhs = 0;
-    if (boost != 0) {
-        /* Roll for whether the boost applies to this shot. */
-        call_GetPositiveSignedRNG_result_megamanChargeShotBPwrAtk_init_8011A26 rng =
-            call_GetPositiveSignedRNG_megamanChargeShotBPwrAtk_init_8011A26();
-        u32 mask = (s32)boost < LARGE_CHANCE_BOOST ? 1 : 7;
-
-        attack_vars = rng.r7;
-        result.cmp_rhs = LARGE_CHANCE_BOOST;
-        if ((rng.r0 & mask) != 0) {
-            boost = 0;
-        }
-    }
-    attack_vars->AttackBoost2 = boost;
+    attack_vars->AttackBoost2 = roll_charge_shot_boost(navi);
     attack_vars->AttackVariant = 0;
-
-    result.r0 = CHARGE_SHOT_INIT_RESULT;
-    return result;
+    return CHARGE_SHOT_ATTACK;
 }
 
-/* register form: the callees must run below the same saved frame as in the original (their stack
- * addresses depend on it), and r4 is restored from that frame whatever they leave in it. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-ChargeShotInit init_charge_shot(BattleObject *object, AIAttackVars *attack_vars) {
-    u32 kept_r7 = R7;
-    /* the guest calls below take these registers from here */
-    R7 = (u32)(uintptr_t)attack_vars;
-    ChargeShotInit result;
-
-    SP -= SAVED_FRAME_SIZE;
-    ST32(SP, R4);
-    ST32(SP + 4, LR);
-
-    result = set_up_charge_shot(object, attack_vars);
-
-    R4 = LD32(SP);
-    SP += SAVED_FRAME_SIZE;
-    ChargeShotInit closed_result = result;
-    R7 = kept_r7;
-    return closed_result;
-}
-
-/* megamanChargeShotBPwrAtk_init_8011A26(r5 = battle object, r7 = AI attack vars) -> r0, c, v */
+/* megamanChargeShotBPwrAtk_init_8011A26(r5 = Navi, r7 = attack variables) -> r0 = attack */
 Next megamanChargeShotBPwrAtk_init_8011A26(void) {
-    ChargeShotInit result = init_charge_shot(G(BattleObject, R5), G(AIAttackVars, R7));
-    R0 = result.r0;
-    SET_FLAGS_CMP(result.cmp_lhs, result.cmp_rhs);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = init_charge_shot(G(BattleObject, R5), G(AIAttackVars, R7));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -14102,7 +13969,7 @@ Next ai_setChipUseDelay(void) {
 }
 
 /* ── ai_megamanChargeShotBPrepAttack ── */
-ChargeShotInit init_charge_shot(BattleObject *object, AIAttackVars *attack_vars);
+u32 init_charge_shot(BattleObject *navi, AIAttackVars *attack_vars);
 
 enum {
     CHARGE_SHOT_STEP_KIND_MASK = 0xF, /* bits of a queued step that select its table value */
@@ -14115,8 +13982,8 @@ enum {
  * With no queued steps left, the attack is set up by the power attack init instead,
  * which also supplies the result.
  * Otherwise take the next step off the queue and fill in its attack variables.
- * Both paths answer in the init's result type; only its leading result value is used. */
-static ChargeShotInit prep_charge_shot_b_attack(BattleObject *navi, AIData *ai_data, AIAttackVars *attack_vars) {
+ * Returns the number of the attack. */
+static u32 prep_charge_shot_b_attack(BattleObject *navi, AIData *ai_data, AIAttackVars *attack_vars) {
     u32 steps_left = ai_data->ChargeShotStepIndex;
     if (steps_left == 0) {
         return init_charge_shot(navi, attack_vars);
@@ -14142,14 +14009,13 @@ static ChargeShotInit prep_charge_shot_b_attack(BattleObject *navi, AIData *ai_d
     attack_vars->ChipUseDelay = 0;
     attack_vars->AttackVariant = CHARGE_SHOT_B_VARIANT;
 
-    return (ChargeShotInit){CHARGE_SHOT_B_STEP_ATTACK_ID, 0, 0};
+    return CHARGE_SHOT_B_STEP_ATTACK_ID;
 }
 
 /* ai_megamanChargeShotBPrepAttack(r5 = navi, r6 = AI data, r7 = attack vars) -> r0 */
 Next ai_megamanChargeShotBPrepAttack(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    ChargeShotInit result = prep_charge_shot_b_attack(G(BattleObject, R5), G(AIData, R6), G(AIAttackVars, R7));
-    R0 = result.r0;
+    R0 = prep_charge_shot_b_attack(G(BattleObject, R5), G(AIData, R6), G(AIAttackVars, R7));
     R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }

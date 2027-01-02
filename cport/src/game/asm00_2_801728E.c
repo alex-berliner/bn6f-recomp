@@ -2726,152 +2726,62 @@ Next battle_runMoveSubState(void) {
 }
 
 /* ── object_continuePanelMoveStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline void call_object_setFlag1_object_continuePanelMoveStep(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-}
-
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 void set_coordinates_from_panels(BattleObject *battleObject);
-/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
-static inline void call_object_setCoordinatesFromPanels_object_continuePanelMoveStep(BattleObject *battleObject) {
-    set_coordinates_from_panels(battleObject);
-}
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+RemovePanelReserveOutcome release_panel_reservation(u32 gridX, u32 gridY, u32 reserver);
+HitSlide get_hit_slide_delta(BattleObject *object);
+MovePanelCheck check_move_panel(u32 column, u32 row, u32 routine, u32 leftover);
+ReservePanelAttempt reserve_panel_with_lookup(u32 panel_x, u32 panel_y, ObjectHeader *object);
 
-typedef struct {
-    u32 r3, r4, r6;
-    bool c, v;
-} call_object_updateCollisionPanels_result_object_continuePanelMoveStep;
-/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result_object_continuePanelMoveStep
-call_object_updateCollisionPanels_object_continuePanelMoveStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionPanels);
-    return (call_object_updateCollisionPanels_result_object_continuePanelMoveStep){R3, R4, R6, CARRY_FLAG(),
-                                                                                   OVERFLOW_FLAG()};
-}
+enum {
+    OBJECT_FLAG_PANEL_SLIDE = 0x100000,
+    OBJECT_FLAGS_SLIDE_DONE = 0x1040,
+    SLIDE_PHASE_STOPPED = 0x18,
+    SLIDE_SUBSTATE_MOVE = 4, /* byte offsets into the handler table of the slide */
+    SLIDE_SUBSTATE_STOP = 8,
+    PANEL_MOVE_X_VELOCITY = 0xA0000, /* 16.16: 10 and 6 pixels a frame */
+    PANEL_MOVE_Y_VELOCITY = 0x60000
+};
 
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_object_continuePanelMoveStep(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-}
-
-typedef struct {
-    bool c, v;
-} call_object_removePanelReserve_result_object_continuePanelMoveStep;
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline call_object_removePanelReserve_result_object_continuePanelMoveStep
-call_object_removePanelReserve_object_continuePanelMoveStep(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-    return (call_object_removePanelReserve_result_object_continuePanelMoveStep){CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4;
-    bool c, v;
-} call_battle_getHitSlideDelta_result_object_continuePanelMoveStep;
-/* register form: generated wrapper: battle_getHitSlideDelta has no typed C interface yet */
-static inline call_battle_getHitSlideDelta_result_object_continuePanelMoveStep
-call_battle_getHitSlideDelta_object_continuePanelMoveStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getHitSlideDelta);
-    return (call_battle_getHitSlideDelta_result_object_continuePanelMoveStep){
-        R0, R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_sub_800F50C_result;
-/* register form: generated wrapper: object_checkMovePanel_800F50C has no typed C interface yet */
-static inline call_sub_800F50C_result call_sub_800F50C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_checkMovePanel_800F50C);
-    return (call_sub_800F50C_result){
-        R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: generated wrapper: object_reservePanel has no typed C interface yet */
-static inline void call_object_reservePanel_object_continuePanelMoveStep(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_reservePanel);
-}
-
-/* Object-level constants used by the panel move step. */
-#define PANEL_FLAG_SET_MOVING   0x00100000u /* 1 << 20, passed to object_setFlag1 */
-#define PANEL_FLAG_CLEAR_MOVING 0x00001040u /* passed to object_clearFlag */
-#define PHASE_BLOCKED           0x18u       /* CurPhase once the move is blocked */
-#define MOVE_SUBSTATE_BLOCKED   8u
-#define MOVE_SUBSTATE_MOVING    4u
-#define X_VELOCITY_PER_DIR      0x000A0000u
-#define Y_VELOCITY_PER_DIR      0x00060000u
-
-/* Blocked: the target panel cannot be entered. */
-static u32 enter_blocked_move_state(BattleObject *obj) {
-    obj->CurPhase = PHASE_BLOCKED;
-    obj->MoveSubState = MOVE_SUBSTATE_BLOCKED;
-    return MOVE_SUBSTATE_BLOCKED;
-}
-
-/* Finish the panel hop: snap the object onto its future panel, release the old
- * reservation, then either start moving toward the next panel (returns 4) or
- * enter the blocked state (returns 8). */
+/* The object slid onto a panel: settle it there, then slide on to the next one, or stop if that one is not free. Returns
+ * the new step of the slide. */
 u32 continue_panel_move_step(BattleObject *obj) {
-    call_object_setFlag1_object_continuePanelMoveStep(PANEL_FLAG_SET_MOVING, (u32)(uintptr_t)obj);
-    ST32((u32)(uintptr_t)obj + oBattleObject_RelatedObject1Ptr, 0);
+    object_set_flag1(OBJECT_FLAG_PANEL_SLIDE, obj);
+    obj->RelatedObject1Ptr = 0;
     obj->PanelXY = obj->FuturePanelXY;
-    call_object_setCoordinatesFromPanels_object_continuePanelMoveStep(obj);
-    call_object_updateCollisionPanels_object_continuePanelMoveStep((u32)(uintptr_t)obj);
-    call_object_clearFlag_object_continuePanelMoveStep(PANEL_FLAG_CLEAR_MOVING, (u32)(uintptr_t)obj);
+    set_coordinates_from_panels(obj);
+    update_collision_panels_object_updateCollisionPanels(obj);
+    clear_object_flags(OBJECT_FLAGS_SLIDE_DONE, obj);
+    release_panel_reservation(obj->FuturePanelX, obj->FuturePanelY, (uintptr_t)obj);
 
-    u32 future_x = obj->FuturePanelX;
-    u32 future_y = obj->FuturePanelY;
-    call_object_removePanelReserve_object_continuePanelMoveStep(future_x, future_y, (u32)(uintptr_t)obj);
-
-    /* Slide delta toward the contact panel, plus the phase-initialized flag. */
-    call_battle_getHitSlideDelta_result_object_continuePanelMoveStep hit =
-        call_battle_getHitSlideDelta_object_continuePanelMoveStep((u32)(uintptr_t)obj);
-    obj->ContactPanelOffsetX = hit.r0;
-    obj->ContactOffsetY = hit.r1;
-    obj->PhaseInitialized = hit.r2;
-    if (hit.r2 == 0) {
-        return enter_blocked_move_state(obj);
+    HitSlide slide = get_hit_slide_delta(obj);
+    u32 panel_x = slide.dx + obj->PanelX;
+    u32 panel_y = slide.dy + obj->PanelY;
+    obj->ContactPanelOffsetX = slide.dx;
+    obj->ContactOffsetY = slide.dy;
+    obj->PhaseInitialized = slide.param;
+    if (slide.param == 0 || check_move_panel(panel_x, panel_y, 0, 0).result == 0) {
+        obj->CurPhase = SLIDE_PHASE_STOPPED;
+        obj->MoveSubState = SLIDE_SUBSTATE_STOP;
+        return SLIDE_SUBSTATE_STOP;
     }
 
-    /* Target panel = current panel + slide delta. */
-    u32 target_x = hit.r0 + (u32)obj->PanelX;
-    u32 target_y = hit.r1 + (u32)obj->PanelY;
-    if (call_sub_800F50C(target_x, target_y).z) {
-        return enter_blocked_move_state(obj);
-    }
-
-    /* Target is free: set velocity from the signed direction bytes at +0x1C/+0x1D. */
-    s32 dir_x = (s8)obj->ContactPanelOffsetX;
-    s32 dir_y = (s8)obj->ContactOffsetY;
-    obj->XVelocity = (u32)dir_x * X_VELOCITY_PER_DIR;
-    obj->YVelocity = (u32)dir_y * Y_VELOCITY_PER_DIR;
-
-    obj->FuturePanelX = target_x;
-    obj->FuturePanelY = target_y;
-    call_object_reservePanel_object_continuePanelMoveStep(target_x, target_y, (u32)(uintptr_t)obj);
-
-    obj->MoveSubState = MOVE_SUBSTATE_MOVING;
-    return MOVE_SUBSTATE_MOVING;
+    obj->XVelocity = (s8)obj->ContactPanelOffsetX * PANEL_MOVE_X_VELOCITY;
+    obj->YVelocity = (s8)obj->ContactOffsetY * PANEL_MOVE_Y_VELOCITY;
+    obj->FuturePanelX = panel_x;
+    obj->FuturePanelY = panel_y;
+    reserve_panel_with_lookup(panel_x, panel_y, (ObjectHeader *)obj);
+    obj->MoveSubState = SLIDE_SUBSTATE_MOVE;
+    return SLIDE_SUBSTATE_MOVE;
 }
 
-/* object_continuePanelMoveStep: r5 = object. */
+/* object_continuePanelMoveStep(r5 = object) -> r0 = new step */
 Next object_continuePanelMoveStep(void) {
-    continue_panel_move_step(G(BattleObject, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = continue_panel_move_step(G(BattleObject, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

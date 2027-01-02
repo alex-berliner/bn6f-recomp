@@ -15678,13 +15678,13 @@ Next battleObject_clearRelatedAndRunAI_81130E4(void) {
 
 /* ── battleObject_clearRelatedAndDispatchState_81130F0 ── */
 void clear_related_object1(BattleObject *battle_object_addr);
-void dispatch_move_phase(BattleObject *object, u32 entry_r4, u32 entry_r7, u32 entry_r8);
+void dispatch_move_phase(BattleObject *object);
 
 /* Per-frame tick of a battle object: clear its first related-object pointer, then run
  * the handler for its current state. The AI values are handed on to that handler. */
 void dispatch_battle_object_state(u32 ai_vars, BattleObject *battle_object, u32 ai_data, u32 dispatch_arg) {
     clear_related_object1(battle_object);
-    dispatch_move_phase(battle_object, ai_vars, ai_data, dispatch_arg);
+    dispatch_move_phase(battle_object);
 }
 
 /* battleObject_clearRelatedAndDispatchState_81130F0: thin adapter. Inputs r4 r5 r7 r8 (r10 passes through to the callees). */

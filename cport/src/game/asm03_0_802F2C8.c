@@ -260,32 +260,79 @@ Next startscreen_render_trigger_802F624(void) {
 }
 
 /* ── startScreen_RunStateHandler_802F63C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: loadTitleBlob_802FB10 has no typed C interface yet */
-static inline void call_loadTitleBlob_802FB10(void) {
-    GUEST_CALL(loadTitleBlob_802FB10);
+void update_start_screen_fade(TitleMenuState *menu);
+void update_start_screen_countdown(StartScreen *screen);
+void update_and_render_start_screen(StartScreen *screen);
+void load_title_blob(void);
+void leave_title_screen(StartScreen *screen);
+void init_title_screen(StartScreen *screen);
+
+/* Run the step of the title screen, whose number is the byte offset of its handler. */
+static void run_title_screen_step(StartScreen *screen) {
+    switch (screen->JumpTableOff_01) {
+    case TITLE_STEP_INIT:
+        init_title_screen(screen);
+        break;
+    case TITLE_STEP_FADE:
+        update_start_screen_fade((TitleMenuState *)screen);
+        break;
+    case TITLE_STEP_COUNTDOWN:
+        update_start_screen_countdown(screen);
+        break;
+    case TITLE_STEP_MENU:
+        update_and_render_start_screen(screen);
+        break;
+    case TITLE_STEP_LEAVE:
+        leave_title_screen(screen);
+        break;
+    default:
+        break; /* past the table */
+    }
+    load_title_blob();
 }
 
-static void call_start_screen_handler(
-    u32 handler, u32 stateOffset,
-    u32 self) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = stateOffset;
-    R5 = self;
-    GUEST_CALL_ADDR(handler);
-}
-
-static void run_start_screen_state(u32 self) {
-    /* The current state is a byte offset into the handler table. */
-    u8 stateOffset = LD8(self + oStartScreen_JumpTableOff_01);
-    u32 handler = LD32(A_jt_802F654 + stateOffset);
-
-    call_start_screen_handler(handler, stateOffset, self);
-    call_loadTitleBlob_802FB10();
-}
-
+/* startScreen_RunStateHandler_802F63C(r5 = start screen) */
 Next startScreen_RunStateHandler_802F63C(void) {
-    run_start_screen_state(R5);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    run_title_screen_step(G(StartScreen, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── startScreen_init_802F668 ── */
+void copy_start_screen_bg_tiles(void);
+u32 apply_overlay_palette(u32 entry_index);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 slotOffset);
+SoundQueueFlags set_bg_music(u32 indicator, u32 request_arg);
+
+enum {
+    TITLE_SHOWN_FRAMES = 0xA46,
+    TITLE_OVERLAY_PALETTE = 0xA,
+    TITLE_PICTURE_LCD_CONTROL = 0x1340,
+    TITLE_FADE_IN = 8,
+    TITLE_FADE_SPEED = 0x10
+};
+
+/* Show the title picture and start its time limit. */
+void init_title_screen(StartScreen *screen) {
+    screen->Unk_0E = 0;
+    screen->Unk_0F = 0;
+    screen->LogoShowTimer = TITLE_SHOWN_FRAMES;
+    set_bg_music(1, 0);
+    apply_overlay_palette(TITLE_OVERLAY_PALETTE);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(TITLE_PICTURE_LCD_CONTROL);
+    screen->Unk_06 = 0;
+    copy_start_screen_bg_tiles();
+    set_screen_fade(TITLE_FADE_IN, TITLE_FADE_SPEED, 0);
+    screen->JumpTableOff_01 = TITLE_STEP_FADE;
+}
+
+/* startScreen_init_802F668(r5 = start screen) */
+Next startScreen_init_802F668(void) {
+    u32 saved_r5 = R5;
+    init_title_screen(G(StartScreen, R5));
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -302,14 +349,8 @@ enum {
     TITLE_MENU_SUBSTATE_FADE_DONE = 8, /* jump table offset of the substate that follows the fade wait */
 };
 
-/* Title menu state, layout as this function uses it. */
-typedef struct {
-    u8 unk_00;
-    u8 Substate; /* 0x01: offset into the substate jump table */
-} TitleMenuState;
-
 /* Title menu substate 4: once the screen fade has finished, move on to the next substate. */
-static void update_start_screen_fade(TitleMenuState *menu) {
+void update_start_screen_fade(TitleMenuState *menu) {
     if (!call_IsScreenFadeActive_sub_802F6A4()) {
         menu->Substate = TITLE_MENU_SUBSTATE_FADE_DONE;
     }
@@ -364,7 +405,7 @@ static inline void call_sub_802F88E(void) {
     run_periodic_script_list();
 }
 
-static void update_start_screen_countdown(StartScreen *screen) {
+void update_start_screen_countdown(StartScreen *screen) {
     u16 timer = LD16((u32)(uintptr_t)screen + 4);
 
     /* Advance to the fade state when the countdown expires. */
@@ -406,139 +447,66 @@ void handle_menu_selection(StartScreen *menu, u32 soundArg);
 u32 update_start_screen_frame(StartScreenFrameState *screen);
 
 /* Advance the start screen by one frame: handle the menu input, then redraw the screen. */
-static void update_and_render_start_screen(u32 sound_arg, StartScreen *screen) {
-    handle_menu_selection(screen, sound_arg);
+void update_and_render_start_screen(StartScreen *screen) {
+    handle_menu_selection(screen, 0);
     update_start_screen_frame((StartScreenFrameState *)screen);
 }
 
 Next startScreen_UpdateAndRenderFrame_802F704(void) {
-    update_and_render_start_screen(R2, G(StartScreen, R5));
+    update_and_render_start_screen(G(StartScreen, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── startScreen_update_802F710 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r5;
-} call_startScreen_updateFrame_802F8D8_result_startScreen_update_802F710;
-/* register form: generated wrapper: startScreen_updateFrame_802F8D8 has no typed C interface yet */
-static inline call_startScreen_updateFrame_802F8D8_result_startScreen_update_802F710
-call_startScreen_updateFrame_802F8D8_startScreen_update_802F710(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(startScreen_updateFrame_802F8D8);
-    return (call_startScreen_updateFrame_802F8D8_result_startScreen_update_802F710){R5};
-}
+u32 update_start_screen_frame(StartScreenFrameState *screen);
+u32 screen_fade_active_flag(void);
+void clear_egfx_anim_states(void);
+void clear_ePalette20097a0(void);
+LogoInitResult logo_screen_begin(u8 state);
+void reset_comm_hardware(void);
+void zero_fill_keep_byte(void);
+void clear_word_200AD04(void);
+u32 reset_state_for_new_battle(u32 battleType);
+u32 store_second_halfword(u16 value);
+u32 init_start_screen_animation_control(void);
 
-typedef struct {
-    u32 r0, r1, r3;
-    bool z, n, c, v;
-} call_IsScreenFadeActive_result;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result){R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
+enum {
+    START_STATE_NEXT = 0xC, /* byte offset of the state that follows a choice */
+    TITLE_RESTART_VALUE = 0xF0
+};
 
-/* register form: generated wrapper: zeroFill_e20094C0 has no typed C interface yet */
-static inline void call_zeroFill_e20094C0(void) {
-    GUEST_CALL(zeroFill_e20094C0);
-}
+/* Leave the title screen once it has faded out: to the next state after a choice, or back to the logos if the player waited
+ * too long, which is when the timer is 0. */
+void leave_title_screen(StartScreen *screen) {
+    bool chosen = screen->LogoShowTimer != 0;
 
-/* register form: generated wrapper: palette_clearEPalette20097a0_80023A8 has no typed C interface yet */
-static inline void call_palette_clearEPalette20097a0_80023A8(void) {
-    GUEST_CALL(palette_clearEPalette20097a0_80023A8);
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5;
-} call_link_resetHardwareAndClearLinkBuffers_81440D8_result;
-/* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
-static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result
-call_link_resetHardwareAndClearLinkBuffers_81440D8(void) {
-    GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
-    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result){R2, R3, R4, R5};
-}
-
-typedef struct {
-    u32 r2, r4, r7;
-} call_zeroFill_813D960_result;
-/* register form: generated wrapper: zeroFill_813D960 has no typed C interface yet */
-static inline call_zeroFill_813D960_result call_zeroFill_813D960(void) {
-    GUEST_CALL(zeroFill_813D960);
-    return (call_zeroFill_813D960_result){R2, R4, R7};
-}
-
-typedef struct {
-    u32 r2;
-} call_clear_e200AD04_result;
-/* register form: generated wrapper: clear_e200AD04 has no typed C interface yet */
-static inline call_clear_e200AD04_result call_clear_e200AD04(void) {
-    GUEST_CALL(clear_e200AD04);
-    return (call_clear_e200AD04_result){R2};
-}
-
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-    bool c, v;
-} call_battle_resetStateForNewBattle_803F6B0_result;
-/* register form: generated wrapper: battle_resetStateForNewBattle_803F6B0 has no typed C interface yet */
-static inline call_battle_resetStateForNewBattle_803F6B0_result call_battle_resetStateForNewBattle_803F6B0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_resetStateForNewBattle_803F6B0);
-    return (call_battle_resetStateForNewBattle_803F6B0_result){R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r2, r4;
-    bool z, n, c, v;
-} call_init_eStartScreenAnimationControl200B1A0_1_result;
-/* register form: generated wrapper: init_eStartScreenAnimationControl200B1A0_1 has no typed C interface yet */
-static inline call_init_eStartScreenAnimationControl200B1A0_1_result call_init_eStartScreenAnimationControl200B1A0_1(
-    void) {
-    GUEST_CALL(init_eStartScreenAnimationControl200B1A0_1);
-    return (call_init_eStartScreenAnimationControl200B1A0_1_result){
-        R2, R4, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* register form: No generated wrapper for call_803D1AC. */
-static void reset_start_screen_data(void) {
-    GUEST_CALL(call_803D1AC);
-}
-
-/* register form: No generated wrapper for loc_803F512. */
-static void finish_battle_reset(void) {
-    GUEST_CALL(loc_803F512);
-}
-
-static void update_start_screen(u32 screen) {
-    if (LD16(screen + 4) != 0) {
-        screen = call_startScreen_updateFrame_802F8D8_startScreen_update_802F710(screen).r5;
+    if (chosen) {
+        update_start_screen_frame((StartScreenFrameState *)screen);
     }
-
-    if (call_IsScreenFadeActive().z) {
+    if (screen_fade_active_flag() == 1) {
         return;
     }
-
-    if (LD16(screen + 4) != 0) {
-        /* Select the load-game state and clear its substate. */
-        ST16(screen + oStartScreen_State, 0x0C);
+    if (chosen) {
+        screen->JumpTableOff_00 = START_STATE_NEXT;
+        screen->JumpTableOff_01 = 0;
         return;
     }
-
-    /* Reset game state and initialize the start screen animation. */
-    call_zeroFill_e20094C0();
-    call_palette_clearEPalette20097a0_80023A8();
-    reset_start_screen_data();
-    call_link_resetHardwareAndClearLinkBuffers_81440D8();
-    call_zeroFill_813D960();
-    call_clear_e200AD04();
-    call_battle_resetStateForNewBattle_803F6B0(0);
-    finish_battle_reset();
-    call_init_eStartScreenAnimationControl200B1A0_1();
+    clear_egfx_anim_states();
+    clear_ePalette20097a0();
+    logo_screen_begin(0);
+    reset_comm_hardware();
+    zero_fill_keep_byte();
+    clear_word_200AD04();
+    reset_state_for_new_battle(0);
+    store_second_halfword(TITLE_RESTART_VALUE);
+    init_start_screen_animation_control();
 }
 
+/* startScreen_update_802F710(r5 = start screen) */
 Next startScreen_update_802F710(void) {
-    update_start_screen(R5);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    leave_title_screen(G(StartScreen, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -969,7 +937,7 @@ static inline void call_scriptListRun_8001158(u32 list) {
 }
 
 /* Run the title screen's resource loading script. */
-static void load_title_blob(void) {
+void load_title_blob(void) {
     call_scriptListRun_8001158(A_byte_802FB20);
 }
 
@@ -1248,7 +1216,7 @@ enum {
 };
 
 /* Copy the 32x20 start screen tilemap to the top-left of background block 1. */
-static void copy_start_screen_bg_tiles(void) {
+void copy_start_screen_bg_tiles(void) {
     call_CopyBackgroundTiles(0, 0, START_SCREEN_BG_BLOCK, A_startScreenBgTileMap_87F8EB0, START_SCREEN_MAP_WIDTH_TILES,
                              START_SCREEN_MAP_HEIGHT_TILES);
 }

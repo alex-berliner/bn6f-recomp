@@ -907,8 +907,8 @@ typedef struct {
 
 /* battle_pickElementAndBias_81209DC */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 element;
+    u32 bias;
 } RollResult;
 
 /* battle_preUpdateAndGetPlayerObject_80103EC */
@@ -1260,8 +1260,8 @@ typedef struct {
 
 /* goldMysteryData_GetEntryDataIfIdMatches_809FE44 */
 typedef struct {
-    u32 r3;
-    Rec_extract_gold_output_entry_addr *r4;
+    u32 index; /* which of the contents */
+    Rec_extract_gold_output_entry_addr *list;
 } GoldMysteryLookup;
 
 /* groundmanMinigame_getEntryFlagPair_8143B5E */
@@ -5155,12 +5155,6 @@ typedef struct {
     u32 test_mask;
 } MysteryCheckResult;
 
-/* battle_aiBeastSPageStep_80A5C9C */
-typedef struct {
-    u32 r0;
-    OverworldMapObject *r5;
-} BeastSPageStepResult;
-
 /* battle_aiBusterShotSequence */
 typedef struct {
     u32 timer_or_next_step;        /* final r0 */
@@ -5534,13 +5528,6 @@ typedef struct {
     u32 r1;
     u32 r2;
 } ShootPhaseResult;
-
-/* battle_fillBattleResultRecord_802C8FA */
-typedef struct {
-    u32 count;
-    u32 flags_a;
-    u32 flags_b;
-} busting_result;
 
 /* battle_findFarthestClearPanelColumn */
 typedef struct {
@@ -7760,7 +7747,7 @@ typedef struct {
 } CursorMove;
 
 /* mysteryData_lookupForNavi_809FC96 */
-typedef struct { u32 first_text_param, second_text_param, type_offset, reward_type, cmp_val; } MysteryDataResult_mysteryData_lookupForNavi_809FC96;
+typedef struct { u32 first_text_param, second_text_param, type_offset, reward_type; } MysteryDataResult_mysteryData_lookupForNavi_809FC96;
 
 /* mysteryData_registerNpcVisit */
 typedef struct {
@@ -8941,14 +8928,6 @@ typedef struct {
     u32 flag_nz;                  /* SET_FLAGS_NZ value: then set N and Z, keeping C and V */
 } M4AControlResult;
 
-/* sound_stopAllChannelsInBank_814E4DC */
-typedef struct {
-    u32 return_target;          /* the original pops its return address into r0 */
-    u32 track_flags;          /* track flags, or what the last CgbOscOff call left */
-    u32 driver_value;
-    u32 walkedList;  /* 1 if the track was active (decides the exit carry flag) */
-} StopTrackResult;
-
 /* spawnBattleIllusion */
 typedef struct { u32 r4, r6, r7; } SpawnBattleIllusionResult;
 
@@ -9262,9 +9241,9 @@ typedef struct {
 
 /* sub_8028968 */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r6;
+    u32 x;
+    u32 y;
+    u32 corners; /* address of the cursor's corner records */
 } Sub8028968Result;
 
 /* sub_802A0C8 */
@@ -9321,8 +9300,8 @@ typedef struct {
 /* sub_803F3D8 */
 typedef struct {
     u32 state;  /* returned in r0 */
-    u32 r2;     /* 1 if the oldest record's sequence matches the previous slot */
-    u32 r3;     /* REC_CHECK_OFS once the record check has run */
+    u32 sequence_matches;     /* 1 if the oldest record's sequence matches the previous slot */
+    u32 check_offset;     /* REC_CHECK_OFS once the record check has run */
 } RingCheck;
 
 /* sub_803F664 */
@@ -11788,11 +11767,6 @@ typedef struct {
 /* battleObject_initAppearOrEntryFromSide_80D2480 */
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_80D24F0_result;
 
-/* battleObject_initBattleFieldTilesAndSfxTimer_804C770 */
-typedef struct {
-    u32 r2, r8, r9, r10, r11, r12;
-} BattleFieldInitResult;
-
 /* battleObject_initSnakeArmMover_80C9024 */
 typedef struct {
     u32 obj;
@@ -12125,15 +12099,6 @@ typedef struct {
     u32 speed;     /* the variant's jump speed, left in r2 */
     bool noFrames; /* the jump takes zero whole frames */
 } JumpMotion;
-
-/* battle_input_tick_8125784 */
-typedef struct {
-    u32 r5;
-    u32 r8;
-    u32 r9;
-    u32 r10;
-    u32 r12;
-} battle_input_tick_result;
 
 /* battle_loadPlayerEmotionStatusGfx_802A088 */
 typedef struct {
@@ -13257,12 +13222,6 @@ typedef struct {
     u32 consumed_bytes;  /* how far the script pointer moves */
 } ChatboxStep;
 
-/* sub_80A9908 */
-typedef struct {
-    u32 value;
-    bool expired;   /* true if the timer ran out (old value <= 1, signed) */
-} TimerTick_sub_80A9908;
-
 /* sub_80AABA4 */
 typedef struct {
     u32 chip_and_code;  /* chip id | code << 9 */
@@ -14187,11 +14146,8 @@ typedef struct { u32 allowed, flag_check_value; } PanelFlagResult;
 
 /* battle_computeBustingLevelScore_800AC20 */
 typedef struct {
-    u32 score;       /* r0: clamped score 1..11 */
-    u32 last_score_factor_value;          /* r2 as the original leaves it */
-    u32 r6;          /* r6 restored to its entry value */
-    u32 flags_lhs;   /* final carry/overflow, as cmp flags_lhs, flags_rhs */
-    u32 flags_rhs;
+    u32 score;                   /* the busting level, 1 to 11 */
+    u32 last_score_factor_value; /* the last number that the score looked at */
 } BattleScoreResult;
 
 /* battle_coneAttackPhaseUpdate */
@@ -14369,9 +14325,6 @@ struct WaitResult_battle_waitPhaseThenSetCurAction {
     u32 cmpLhs;
     u32 cmpRhs;
 };
-
-/* cb_8048FD4 */
-typedef struct { u32 r4, r5, r6, r7; } CursorSavedRegs;
 
 /* chatbox_80425A0 */
 typedef struct {
@@ -17302,13 +17255,6 @@ typedef struct {
     u32 flags;
     u32 carry; /* 0 or 1; the adapter sets C from it with CMP(carry, 1) */
 } NoteUpdate;
-
-/* megamanChargeShotBPwrAtk_init_8011A26 */
-typedef struct {
-    u32 r0;
-    u32 cmp_lhs;
-    u32 cmp_rhs;
-} ChargeShotInit;
 
 /* navicust_checkPiecePlacement */
 typedef struct {
@@ -20784,11 +20730,6 @@ typedef struct {
     u32 tile;
 } PreviewWaitResult;
 
-/* Registers the function must leave behind where it differs from what the last call left. */
-typedef struct {
-    u32 r4, r6, r7;
-} PreviewRegs;
-
 typedef struct {
     u32 second_sound_arg;
     u32 fade_offset;
@@ -21005,3 +20946,345 @@ typedef struct {
 
 /* chipFolder_init_812349C, chipFolder_screenInit_812345C: where the chip list is drawn, the flag of its records, and where the folder's entry count is. */
 enum { CHIP_LIST_X = 0x9D, CHIP_LIST_Y = 0x48, CHIP_LIST_FLAG = 4, FOLDER_ENTRY_COUNT_OFFSET = 5 };
+
+/* How the step leaves the condition flags: either its own, or (keep_current) the ones already there. */
+typedef struct {
+    u32 nz_value;
+    bool carry;
+    bool overflow;
+    bool keep_current;
+} BackgroundStepFlags;
+
+typedef struct {
+    RenderInfo *info_ptr;
+    u32 flags;
+} RenderInfoClearResult;
+
+/* layout as this function uses it: one sound track */
+typedef struct {
+    u8 flags;
+    u8 pad_01[10];
+    u8 keyShift; /* 0x0B */
+    u8 pad_0C[1];
+    u8 finePitch; /* 0x0D */
+    u8 pad_0E[66];
+} PitchTrack;
+
+/* layout as this function uses it: a music player */
+typedef struct {
+    u8 pad_00[8];
+    u8 trackCount; /* 0x08 */
+    u8 pad_09[35];
+    PitchTrack *tracks; /* 0x2C */
+    u8 pad_30[4];
+    u32 ident; /* 0x34 */
+} PitchMusicPlayer;
+
+enum { SOUND_QUEUE_CAPACITY = 0x20 };
+
+/* one request of the sound queue at dword_200A490 */
+typedef struct {
+    u32 Word0;
+    u32 Word1;
+    u32 Word2;
+    u32 Word3; /* code address of the sound driver's function that gets the other words */
+} SoundRequest;
+
+/* the sound queue at dword_200A490 */
+typedef struct {
+    u32 Count;
+    u8 DrainCount; /* 0 to 25, one step per drain that had requests */
+    u8 pad_05[3];
+    SoundRequest *Deferred; /* a request that waits for the song that plays: it goes back into the queue */
+    SoundRequest Entries[SOUND_QUEUE_CAPACITY];
+} SoundQueue;
+#define eSoundQueue (*(SoundQueue *)(uintptr_t)A_dword_200A490)   /* 0x0200A490: requests to the sound driver of this frame */
+
+/* A frame of a graphics animation that is built from blocks: the list of its entries. */
+typedef struct {
+    const u16 *entries;
+} AnimFrameData;
+
+typedef struct {
+    u32 cleared_mask; /* the render-info bit that was cleared */
+    u32 flag_address; /* address of the cleared event flag's byte */
+} ClearedRenderFlag;
+
+/* Code addresses that scripts and tables hold (bn6f_syms.h has only the labels that lifted code uses). */
+#define A_battle_dispatchJumpByActorSlotAndAction_804C404 0x0804C404u
+#define A_ow_loadCurrentMap 0x0804CAE0u
+#define A_render_clearLcdControlBit800_804C52C 0x0804C52Cu
+#define A_clearRenderFlags 0x0804C42Cu
+#define A_BGScrollCB_BG3UpScroll 0x080019FEu
+#define A_battle_dispatchStepHandler_804C700 0x0804C700u
+#define A_BGScrollCB_BG3Diagonal3to2Scroll 0x080019D0u
+#define A_battleObject_dispatchBeastOutAction_804CBA4 0x0804CBA4u
+#define A_renderInfoClearFlag11 0x0804C71Cu
+#define A_chatbox_dispatchByStateByte_804C30C 0x0804C30Cu
+#define A_BGScrollCB_BG3SlowRightScroll 0x08001A46u
+#define A_sub_804C328_clearRenderBit800SetByte8_804C328 0x0804C328u
+#define A_BGScrollCB_BG1Diagonal3to2Scroll 0x080019B4u
+#define A_bgEffect_tickFullScreenBackground_804CA90 0x0804CA90u
+#define A_battleObject_runCurAnimHandler_804CD20 0x0804CD20u
+#define A_clear_renderBlendEffect 0x0804CBC0u
+#define A_render_hideBg3AndSetUnk2009740State8_804CD3C 0x0804CD3Cu
+#define A_cutscene_dispatchFullscreenBackgroundStep_804C510 0x0804C510u
+#define A_BGScrollCB_BG3FastLeftScroll 0x08001A6Au
+
+/* Battle intro controller, layout as this function uses it: a state word whose upper bytes are step markers. */
+typedef union {
+    u32 State;
+    struct {
+        u8 pad_00[2];
+        u8 TimerStep;
+        u8 SetupStep;
+    };
+} BattleIntroController;
+
+typedef struct {
+    KindEffectResult effect; /* the dispatch's result; holds the second navi's buttons if none ran */
+    u32 alliance;
+} StoryStepResult;
+
+/* The record of one side for a battle, at 0x203CBE0 (S203CBE0 is an older view of it): battle_initBattleStateBuffer_800B144
+ * fills it, and a link battle sends it to the other side. */
+enum { RECORD_TIMES = 20, RECORD_ROLLS = 2, RECORD_EVENT_FLAG_BYTES = 0x28 };
+typedef struct {
+    u32 Marker;                     /* 0x00 */
+    u32 Seed;                       /* 0x04 */
+    BattleSettingsRecord *Settings; /* 0x08 */
+    NaviStats Stats;                /* 0x0C */
+    u16 Times[RECORD_TIMES];        /* 0x70: from unk_20018C0 */
+    u16 BestTimes[RECORD_TIMES];    /* 0x98: from battleBestTimes */
+    u32 StatDelta;                  /* 0xC0 */
+    u32 Bugfrags;                   /* 0xC4 */
+    struct {
+        u8 Element;
+        u8 Bias;
+    } Rolls[RECORD_ROLLS];                 /* 0xC8 */
+    u8 EventFlags[RECORD_EVENT_FLAG_BYTES]; /* 0xCC */
+    u32 Unk_F4;                     /* 0xF4 */
+} BattleSideRecord;
+_Static_assert(sizeof(BattleSideRecord) == 0xF8, "BattleSideRecord");
+
+/* layout as this function uses it: one collected-chip list entry, empty when the word is 0 */
+typedef union {
+    u32 word;
+    struct {
+        u16 ChipId;
+        u8 Source;
+        u8 pad_03[1];
+    };
+} CollectedChipEntry;
+
+/* The object a sprite is initialized from; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x8];
+    u8 SpriteParam3; /* 0x08 */
+    u8 pad_09[0x7F];
+    s32 SpriteX; /* 0x88 */
+    s32 SpriteY; /* 0x8C */
+    s32 SpriteZ; /* 0x90 */
+} SpriteInitSource;
+
+/* Title menu state, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 Substate; /* 0x01: offset into the substate jump table */
+} TitleMenuState;
+
+/* The emotion window; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xD];
+    u8 LastMood;
+    u8 Mood;
+    u8 pad_0F;
+    u8 Emotion;
+    u8 LastEmotion;
+    u8 pad_12;
+    u8 BlinkTimer;
+    u8 NoBlink;
+    u8 pad_15;
+    u8 Unk_16;
+    u8 Unk_17;
+    u8 pad_18[0x34];
+    u8 ForcedEmotion;
+} EmotionWindow;
+
+/* The record the emotion palette is resolved for; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x48];
+    BattleObject *Object;
+} EmotionPaletteRecord;
+
+/* layout as this function uses it */
+typedef struct {
+    u8 State;
+    u8 Substate;
+    u8 pad_02[0x20];
+    u16 unk_22;
+} SceneRecord;
+
+/* The state of the counter; layout as this function uses it. */
+typedef struct {
+    u8 State;
+    u8 pad_01[9];
+    u16 Count; /* packed decimal digits */
+    u16 Limit;
+    u8 Cleared;
+} BgCounter;
+
+/* The tiles as eBgCounterDrawStep finds them on its stack. */
+typedef struct {
+    u16 Top[4];
+    u16 Bottom[4];
+} HexTileIds;
+
+typedef struct {
+    u32 value;   /* the drop returned to the caller */
+    u32 cmp_lhs; /* CMP operands that leave the original's C and V flags */
+    u32 cmp_rhs;
+} ChipDropResult;
+
+typedef struct {
+    u32 x; /* Chosen column, or zero if no panel qualified. */
+    u32 y; /* Chosen row, or the scan's final value on failure. */
+} PickedPanel;
+
+typedef struct {
+    u32 offset; /* NaviStats byte that was written */
+    u32 stat;   /* value written to it */
+    u8 *entry;  /* stats record of the last write */
+} KeyItemStatUpdate;
+
+typedef struct {
+    u32 paletteValue;
+    u32 spriteAddress;
+} DespawnFadeStep;
+
+enum {
+    NAVI_STATS_SIZE = 0x64,
+    NO_LEFT_ABILITY = 0xFF,
+    DEFAULT_REG_MEMORY = 4,
+    DEFAULT_CUSTOM_LEVEL = 5,
+    DEFAULT_MEGA_CHIP_LIMIT = 5,
+    DEFAULT_MOOD = 0x99,
+    DEFAULT_UNK_12 = 0xFF,
+    DEFAULT_UNK_27 = 0x1F,
+    DEFAULT_BEAST_OUT_COUNTER = 3,
+    DEFAULT_HP = 100,
+    NO_FOLDER_CHIP = 0xFF,
+    FOLDER_REG_BYTES = 3,
+    FOLDER_TAG_BYTES = 6
+};
+
+enum {
+    PREVIEW_FRAMES_PER_CHIP = 8,
+    PREVIEW_NAME_TILES = 9,
+    PREVIEW_NAME_VRAM = 0x06009560,
+    PREVIEW_CODE_VRAM = 0x06009760,
+    PREVIEW_ROW_VRAM_BYTES = 0x240, /* two rows of the 9 name tiles */
+    PREVIEW_ROW_TILES = 0x12,
+    PREVIEW_ROW_TILE = 0xD0AB, /* first tile of a row, with its palette */
+    PREVIEW_ROW_TILE_MARKED = 0xA0AB,
+    PREVIEW_CHIP_ID_MASK = 0x1FF,
+    PREVIEW_CHIP_CODE_SHIFT = 9,
+    PREVIEW_CODELESS_CHIPS = 0x160, /* from this chip number on: no code */
+    PREVIEW_STEP_SHOWN = 0xC,
+    SOUND_PREVIEW_MARKED = 0x91
+};
+
+enum {
+    TITLE_STEP_INIT = 0,
+    TITLE_STEP_FADE = 4,
+    TITLE_STEP_COUNTDOWN = 8,
+    TITLE_STEP_MENU = 0xC,
+    TITLE_STEP_LEAVE = 0x10
+};
+
+enum {
+    MAP_GROUP_LIST_SKIP = 0, /* a group of maps without mystery data */
+    MAP_GROUP_LIST_END_mysteryData_processMapGroups_809F9DC = 1,
+    KIND_RANDOM = 5,
+    USED_PLACES_MAX = 16,
+    NO_PLACE = 0xFF
+};
+
+enum {
+    NAVI_STATS_MODE_OFFSET = 2, /* byte of the navi stats block that both entry points write */
+    NAVI_STATS_MODE_FIRST = 1,  /* written by pet_setNaviStatByte2To1_81316EC */
+    NAVI_STATS_MODE_SECOND = 2, /* written by loc_81316F2 */
+};
+
+enum { NAVI_STATS_SETTING_OFFSET = 1, NAVI_STATS_SETTING_PRIMARY = 1, NAVI_STATS_SETTING_ALTERNATE = 2 };
+
+enum {
+    /* offsets of the HP fields in the navi stats block */
+    STATS_CUR_HP = 0x40,
+    STATS_MAX_HP = 0x42,
+
+    /* HP values chosen by the three entry points */
+    PET_HP_ENTRY_A = 800,
+    PET_HP_ENTRY_B = 1000,
+    PET_HP_ENTRY_C = 1200
+};
+
+/* Start of a combo pattern record (layout as this function uses it). */
+typedef struct {
+    u8 length;  /* number of chips the pattern needs */
+    u8 matcher; /* MATCH_SEQUENCE or MATCH_HALFWORDS */
+} ComboPattern;
+
+/* One entry of a pattern table; a null entry ends the table. */
+typedef const ComboPattern *ComboPatternRef;
+
+/* Bytes of the Navi stats block that NaviStats leaves unnamed; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[8];
+    u8 unk_08;
+    u8 pad_09[4];
+    u8 unk_0D;
+    u8 pad_0E[4];
+    u8 unk_12;
+    u8 pad_13[5];
+    u8 unk_18;
+    u8 pad_19[7];
+    u8 unk_20;
+    u8 pad_21[5];
+    u8 unk_26;
+    u8 unk_27;
+    u8 unk_28;
+    u8 pad_29[4];
+    u8 unk_2D;
+} NaviStatsUnnamed;
+
+/* One mystery data of a map; a kind of 0 ends the map's list. */
+typedef struct {
+    u8 Kind;
+    u8 Variant;
+    u16 Id;
+    u32 Places; /* address of its MysteryDataPlace list */
+    u32 Contents;
+} MapMysteryData;
+
+/* One map group of the table of the internet maps; a null pointer ends its maps. */
+typedef struct {
+    u32 Group;
+    const MapMysteryData *const *Maps;
+} MysteryDataMapGroup;
+
+/* A chip list entry, layout as this function uses it. */
+typedef struct FolderChipEntry {
+    u16 Id;
+    u8 pad_02[18];
+    union {
+        u32 CountWord; /* copy count in the upper half-word */
+        struct {
+            u16 OccupiedId; /* zero when the slot is empty */
+            u16 Copies;
+        };
+    };
+    u8 pad_18[4];
+    u16 PackedChip;
+    u8 pad_1E[2];
+} FolderChipEntry;
