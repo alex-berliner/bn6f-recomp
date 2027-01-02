@@ -1,18 +1,30 @@
 name: sprite_updateWhiteFlash
 address: '0x0811D020'
 kind: function
-status: probable
-summary: Object update step that flashes the sprite white for a counted number of bursts, then switches
-  to a post-flash state with a 60-frame timer.
+status: confirmed
+summary: 'Object update step for a fading white flash on a sprite: each time the timer at +0xC runs out,
+  it decrements the counter at +0xE and sets the sprite color shader to a white level equal to that count
+  (0x8000 plus the count in all three color channels). When the counter reaches zero the timer is set
+  to 60 and the state byte at +9 becomes 0xC.'
 interface: (r0 = ignored/unused, r5 = object/sprite block) -> r0 = clobbered by call; updates [r5+0xC]
   timer, [r5+0xE] flash counter, [r5+9] state
-details: Each call decrements the 16-bit frame timer at r5+0xC; while it is nonzero it returns immediately.
+details: 'Each call decrements the 16-bit frame timer at r5+0xC; while it is nonzero it returns immediately.
   When it hits zero it decrements the flash counter at r5+0xE and reloads the timer with 3 frames for
   the next burst. When the flash counter also reaches zero, it sets the state byte at r5+9 to 0xC and
   reloads the timer with 0x3C (60 frames), ending the effect. Otherwise it calls sprite_setColorShader
   with r0 = r3 | r3<<5 | r3<<10 | 0x8000, where r3 is the remaining count — an RGB555 color with R=G=B=count,
   i.e. a grayscale/white shader whose intensity fades as the counter runs down. Fields 0xC and 0xE are
-  per-object timer/counter slots and field 9 is the object's state/mode byte.
+  per-object timer/counter slots and field 9 is the object''s state/mode byte.
+
+
+  The summary before the check on recorded calls (2027-01-02): Object update step that flashes the sprite
+  white for a counted number of bursts, then switches to a post-flash state with a 60-frame timer.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: then reloads the timer with
+  3.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -27,6 +39,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0811D020
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_updateWhiteFlash
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2 9 10 369 370
+  predictions:
+  - when: u16(r5 + 0xC) == 1
+    then: calls(sprite_setColorShader) == 1 and arg(sprite_setColorShader, 0) & 0xFFFF == ((after(u8(r5
+      + 0xE)) * 0x421) | 0x8000) & 0xFFFF
+    round: 2
+  - when: u16(r5 + 0xC) > 1
+    then: after(u16(r5 + 0xC)) == u16(r5 + 0xC) - 1 and calls(sprite_setColorShader) == 0 and unchanged(u16(r5
+      + 0xE), u8(r5 + 9))
+    round: 2
+  - when: u16(r5 + 0xC) == 1
+    then: after(u16(r5 + 0xE)) == (u16(r5 + 0xE) - 1) & 0xFFFF
+    round: 2
+  - when: u16(r5 + 0xC) == 1 and u16(r5 + 0xE) == 1
+    then: after(u8(r5 + 9)) == 0xC and after(u16(r5 + 0xC)) == 60
+    round: 2
 open_questions:
 - No callers known, so which object/state uses this flash and what state 0xC means afterwards is unconfirmed
 - Exact meaning of bit 15 / the color-shader id encoding passed to sprite_setColorShader could refine
@@ -42,5 +80,11 @@ changes:
   what: rename sub_811D020 -> sprite_updateWhiteFlash
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Object update step that flashes the sprite white for a counted number of bursts, then
+    switches to a post-flash state with a 60-frame timer.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811D020

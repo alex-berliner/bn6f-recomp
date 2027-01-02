@@ -1,9 +1,21 @@
 name: startScreen_set200AD06To120_803F50C
 address: '0x0803F50C'
 kind: function
-status: probable
-summary: 'Proposed name: startScreen_set200AD06To120_803F50C. Stores 120 (0x78) in the halfword at 0x200AD06
-  and leaves 0x200AD04 in r1. The second entry at 0x803F512 stores 240 (0xF0) there instead.'
+status: confirmed
+summary: 'Proposed name: startScreen_set200AD06To120_803F50C. Sets the start screen''s wait value, the
+  halfword at 0x200AD06, to 120 frames (two seconds), leaving the block address 0x200AD04 in r1.'
+details: 'Earlier reading by a model, judged not quite right: Stores one of two fixed values (120 or 240)
+  into a halfword of a shared Press Start state block, chosen by which entry point is used.
+
+  Earlier reading by a model, judged not quite right: Stores 120 (0x78) in the halfword at 0x200AD06.
+  A second entry point at 0x803F512 stores 240 (0xF0) in the same halfword instead.
+
+
+  The summary before the check on recorded calls (2027-01-02): Proposed name: startScreen_set200AD06To120_803F50C.
+  Stores 120 (0x78) in the halfword at 0x200AD06 and leaves 0x200AD04 in r1. The second entry at 0x803F512
+  stores 240 (0xF0) there instead.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -41,6 +53,27 @@ evidence:
     the start screen prefix. The context does not show what the halfword is used for.
   refs:
   - cport/src/game/asm03_1_1.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check startScreen_set200AD06To120_803F50C
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; beastsp_r8 1; scn_st_r11_ed 1; title_mash_a 1
+  predictions:
+  - when: '1'
+    then: after(u16(0x200AD06)) == 120 and stores() <= 2
+    round: 2
+  - when: '1'
+    then: out(r0) == 120
+    round: 2
+  - when: '1'
+    then: out(r1) == 0x200AD04
+    round: 2
 open_questions:
 - The context does not show what the halfword at 0x200AD06 is used for, for example whether it is a timer.
 sources:
@@ -74,10 +107,11 @@ changes:
   what: rename sub_803F50C -> startScreen_set200AD06To120_803F50C
   where: bn6f 0d4a41e3
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Stores one of two fixed values (120 or 240)
-  into a halfword of a shared Press Start state block, chosen by which entry point is used.
-
-  Earlier reading by a model, judged not quite right: Stores 120 (0x78) in the halfword at 0x200AD06.
-  A second entry point at 0x803F512 stores 240 (0xF0) in the same halfword instead.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: startScreen_set200AD06To120_803F50C. Stores 120 (0x78) in the halfword
+    at 0x200AD06 and leaves 0x200AD04 in r1. The second entry at 0x803F512 stores 240 (0xF0) there instead.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_803F50C

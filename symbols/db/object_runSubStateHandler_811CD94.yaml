@@ -1,9 +1,23 @@
 name: object_runSubStateHandler_811CD94
 address: '0x0811CD94'
 kind: function
-status: probable
-summary: 'Proposed name: object_runSubStateHandler_811CD94. Calls one of eight handlers from the table
-  at 0x811CDA8, using the byte at r5+9 directly as the byte offset into the table (0, 4, 8 and so on).'
+status: confirmed
+summary: 'Proposed name: object_runSubStateHandler_811CD94. Sub-state dispatcher for an object''s timed
+  effects: the byte at r5+9 is used as a byte offset into a table of handlers, such as a colour-shader
+  timer, sound ticks and animation cycling, and the chosen handler is run on the object.'
+details: 'Earlier reading by a model, judged not quite right: Runs one of eight per-object sub-state tick
+  handlers picked by the byte at offset 9.
+
+
+  The summary before the check on recorded calls (2027-01-02): Proposed name: object_runSubStateHandler_811CD94.
+  Calls one of eight handlers from the table at 0x811CDA8, using the byte at r5+9 directly as the byte
+  offset into the table (0, 4, 8 and so on).
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: a table of eight handlers
+  (offsets up to 28); a colour fade.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -30,6 +44,30 @@ evidence:
   date: '2026-12-22'
   detail: The table at off_811CDA8 holds eight Thumb function pointers, starting with sub_811CDC8 and
     including sub_811CF44.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_runSubStateHandler_811CD94
+  result: 4 predictions held on every call that met their condition (16 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2 33 34 97 98 127 128 129 131 176 177 216 217 236 237
+  predictions:
+  - when: u8(r5 + 9) == 0
+    then: calls(object_tickTimerThenClearColorShader_811CDC8) == 1
+    round: 2
+  - when: u8(r5 + 9) == 4
+    then: calls(object_timerSfxTick) == 1
+    round: 2
+  - when: u8(r5 + 9) == 16
+    then: calls(object_cycleAnimationTimer) == 1
+    round: 2
+  - when: u8(r5 + 9) == 20
+    then: calls(object_tickAnimSound) == 1
+    round: 2
 open_questions:
 - The code shown does not bound-check the byte at +9, and it does not show what kind of object r5 is.
 sources:
@@ -55,7 +93,12 @@ changes:
   what: rename sub_811CD94 -> object_runSubStateHandler_811CD94
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs one of eight per-object sub-state tick
-  handlers picked by the byte at offset 9.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: object_runSubStateHandler_811CD94. Calls one of eight handlers from the
+    table at 0x811CDA8, using the byte at r5+9 directly as the byte offset into the table (0, 4, 8 and
+    so on).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811CD94

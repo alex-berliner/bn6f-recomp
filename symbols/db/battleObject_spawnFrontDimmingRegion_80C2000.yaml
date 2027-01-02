@@ -38,7 +38,7 @@ evidence:
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The meaning of each variant entry in the parameter and damage tables is not stated in the context.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): ''A damage
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2027-01-02): ''A damage
   value larger than the object''s own Damage field'': the code never reads or compares the Damage field.
   The value in r6 is a per-variant table entry (e.g. 0x32, 0x14, 5) plus ExtraVars, so nothing makes it
   larger than Damage.'

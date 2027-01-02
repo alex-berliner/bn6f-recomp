@@ -1,9 +1,14 @@
 name: object_countDownByte12ThenSetByte8To8_811CF94
 address: '0x0811CF94'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: object_countDownByte12ThenSetByte8To8_811CF94. Subtracts 1 from the byte at r5+0x12
   and, when the result is zero, writes 8 to the byte at r5+8.'
+details: 'Earlier reading by a model, judged not quite right: Decrements a wait counter at offset 0x12
+  and, when it hits zero, sets the state byte at offset 8 to 8.
+
+  Earlier reading by a model, judged not quite right: Subtracts 1 from the byte at r5+0x12 and, when the
+  result is zero, writes 8 to the byte at r5+8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -40,6 +45,25 @@ evidence:
     The context does not show what the byte at +8 controls.
   refs:
   - cport/src/game/asm32_811CAEC.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_countDownByte12ThenSetByte8To8_811CF94
+  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2 21 42
+  predictions:
+  - when: '1'
+    then: after(u8(r5 + 0x12)) == (u8(r5 + 0x12) - 1) & 0xFF
+    round: 1
+  - when: u8(r5 + 0x12) == 1
+    then: after(u8(r5 + 8)) == 8
+    round: 1
+  - when: u8(r5 + 0x12) != 1
+    then: unchanged(u8(r5 + 8))
+    round: 1
 open_questions:
 - The context does not show what the bytes at +0x12 and +8 stand for. object_runStateHandler only refers
   to this function, and how it is reached is not shown.
@@ -74,10 +98,9 @@ changes:
   what: rename sub_811CF94 -> object_countDownByte12ThenSetByte8To8_811CF94
   where: bn6f 0d4a41e3
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Decrements a wait counter at offset 0x12
-  and, when it hits zero, sets the state byte at offset 8 to 8.
-
-  Earlier reading by a model, judged not quite right: Subtracts 1 from the byte at r5+0x12 and, when the
-  result is zero, writes 8 to the byte at r5+8.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811CF94

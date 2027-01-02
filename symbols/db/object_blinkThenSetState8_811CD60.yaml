@@ -1,10 +1,22 @@
 name: object_blinkThenSetState8_811CD60
 address: '0x0811CD60'
 kind: function
-status: probable
-summary: 'Proposed name: object_blinkThenSetState8_811CD60. Timed blink: while r5 byte +9 is 0, a nonzero
-  byte at +0xC is copied to the timer at +0x12 and +9 is set to 1; later calls flip bit 0x02 of r5 byte
-  +0 when timer bit 1 is clear, count the timer down, and at zero set byte +8 to 8.'
+status: confirmed
+summary: 'Proposed name: object_blinkThenSetState8_811CD60. Timed blink for an object: while byte +9 is
+  0, a nonzero byte at +0xC is copied to the timer byte at +0x12 and +9 is set to 1. Later calls flip
+  bit 0x02 of byte +0 when timer bit 1 is clear (leaving it when set), count the timer down, and at zero
+  set byte +8 to 8.'
+details: 'Earlier reading by a model, judged not quite right: Runs a short timed flash: on first call
+  it loads a frame count, then each call flips a visibility-style flag bit and counts down, moving the
+  object to its next state when the count ends.
+
+
+  The summary before the check on recorded calls (2027-01-02): Proposed name: object_blinkThenSetState8_811CD60.
+  Timed blink: while r5 byte +9 is 0, a nonzero byte at +0xC is copied to the timer at +0x12 and +9 is
+  set to 1; later calls flip bit 0x02 of r5 byte +0 when timer bit 1 is clear, count the timer down, and
+  at zero set byte +8 to 8.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -39,6 +51,36 @@ evidence:
     and 8 is stored at [r5,#8] when it reaches zero.
   refs:
   - cport/src/game/asm32_811CAEC.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_blinkThenSetState8_811CD60
+  result: 6 predictions held on every call that met their condition (10 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2 82 83 85 86 88 89 118 119
+  predictions:
+  - when: u8(r5 + 9) == 0 and u8(r5 + 12) != 0
+    then: after(u8(r5 + 18)) == u8(r5 + 12)
+    round: 2
+  - when: u8(r5 + 9) == 0 and u8(r5 + 12) != 0
+    then: after(u8(r5 + 9)) == 1
+    round: 2
+  - when: u8(r5 + 9) != 0
+    then: after(u8(r5)) == (u8(r5) ^ (2 if (u8(r5 + 18) & 2) == 0 else 0))
+    round: 2
+  - when: u8(r5 + 9) != 0
+    then: after(u8(r5 + 18)) == ((u8(r5 + 18) - 1) & 255)
+    round: 2
+  - when: u8(r5 + 9) != 0 and u8(r5 + 18) == 1
+    then: after(u8(r5 + 8)) == 8
+    round: 2
+  - when: u8(r5 + 9) != 0 and u8(r5 + 18) != 1
+    then: unchanged(u8(r5 + 8))
+    round: 2
 open_questions:
 - The context does not show who writes the duration at +0xC.
 sources:
@@ -68,8 +110,12 @@ changes:
   what: rename sub_811CD60 -> object_blinkThenSetState8_811CD60
   where: bn6f b5e4ff77
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs a short timed flash: on first call
-  it loads a frame count, then each call flips a visibility-style flag bit and counts down, moving the
-  object to its next state when the count ends.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: object_blinkThenSetState8_811CD60. Timed blink: while r5 byte +9 is 0,
+    a nonzero byte at +0xC is copied to the timer at +0x12 and +9 is set to 1; later calls flip bit 0x02
+    of r5 byte +0 when timer bit 1 is clear, count the timer down, and at zero set byte +8 to 8.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811CD60

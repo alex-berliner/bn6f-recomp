@@ -1,10 +1,33 @@
 name: submenu_linkFadeStep_812F2D0
 address: '0x0812F2D0'
 kind: function
-status: probable
-summary: 'Proposed name: submenu_linkFadeStep_812F2D0. Link submenu fade step: runs the link mode handler,
-  publishes r5+0x26 and r5+0x2A when allowed, then starts or advances a screen fade tracked in r5+3; result
-  4 runs a dialog script and starts the fade, and the record checks do not change the path.'
+status: confirmed
+summary: 'Proposed name: submenu_linkFadeStep_812F2D0. Link submenu step around a screen fade: sets r5+0x10
+  to 0x13, runs the link mode handler, publishes r5+0x26 and r5+0x2A in the outgoing link record, then
+  checks the screen fade. With r5+3 equal to 0 and no fade being started, it draws the choice cursor and
+  player box.'
+details: 'Earlier reading by a model, judged not quite right: Sets r5+0x10 to 0x13 and runs the link mode
+  handler (returns at once on 1); unless status bits block it, it publishes r5+0x26/+0x2A, then starts
+  or advances a screen fade using r5+3, running a dialog script first when the status is 4.
+
+  Earlier reading by a model, judged not quite right: Sets byte r5+0x10 to 0x13 and runs the link mode
+  handler (result 1 returns at once; 4 runs a dialog script, then starts the fade below). Otherwise, unless
+  bit 0x10 is set, it copies r5+0x26 and r5+0x2A to +8 and +0xA of the pointer from camera_copyLinkStateToEnd;
+  unless bit 8 is set, it then starts a screen fade and sets r5+3 to 4, or, when the fade check leaves
+  Z clear and r5+3 is already 4, sets r5+3 to 8 and r5+0x26 to 4.
+
+
+  The summary before the check on recorded calls (2027-01-02): Proposed name: submenu_linkFadeStep_812F2D0.
+  Link submenu fade step: runs the link mode handler, publishes r5+0x26 and r5+0x2A when allowed, then
+  starts or advances a screen fade tracked in r5+3; result 4 runs a dialog script and starts the fade,
+  and the record checks do not change the path.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: when the status allows: that
+  publishing is skipped otherwise; While no fade has been started (r5+3 is 0) and none is being started:
+  that the cursor and player box are not drawn otherwise.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -69,6 +92,38 @@ evidence:
     other, r5+3=4 advances to 8 with r5+0x26=4, and any other value starts SetScreenFade and sets r5+3=4.
   refs:
   - cport/src/game/dat35.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_linkFadeStep_812F2D0
+  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: link_folder.b 0 1 2 3 4 5 6 7
+  predictions:
+  - when: '1'
+    then: after(u8(r5 + 0x10)) == 0x13
+    round: 2
+  - when: '1'
+    then: calls(link_dispatchModeHandler_803EAE4) == 1
+    round: 2
+  - when: result(link_dispatchModeHandler_803EAE4, 0) not in [1, 4] and (result(link_dispatchModeHandler_803EAE4,
+      0) & 0x10) == 0
+    then: calls(camera_copyLinkStateToEnd) >= 1 and after(u16(result(camera_copyLinkStateToEnd, 0) + 8))
+      == u16(r5 + 0x26) and after(u16(result(camera_copyLinkStateToEnd, 0) + 0xA)) == u16(r5 + 0x2A)
+    round: 2
+  - when: result(link_dispatchModeHandler_803EAE4, 0) not in [1, 4] and (result(link_dispatchModeHandler_803EAE4,
+      0) & 8) == 0
+    then: calls(IsScreenFadeActive) >= 1
+    round: 2
+  - when: result(link_dispatchModeHandler_803EAE4, 0) not in [1, 4] and (result(link_dispatchModeHandler_803EAE4,
+      0) & 8) == 0 and u8(r5 + 3) == 0 and calls(SetScreenFade) == 0
+    then: calls(object_queueChoiceOam) >= 1 and calls(t4_drawPlayerBox) >= 1 and after(u8(r5 + 3)) ==
+      0
+    round: 2
 open_questions:
 - Why the record fields are compared when the result is not used, and what the r5+3 values 4 and 8 lead
   to.
@@ -111,14 +166,13 @@ changes:
   what: rename sub_812F2D0 -> submenu_linkFadeStep_812F2D0
   where: bn6f b5e4ff77
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Sets r5+0x10 to 0x13 and runs the link mode
-  handler (returns at once on 1); unless status bits block it, it publishes r5+0x26/+0x2A, then starts
-  or advances a screen fade using r5+3, running a dialog script first when the status is 4.
-
-  Earlier reading by a model, judged not quite right: Sets byte r5+0x10 to 0x13 and runs the link mode
-  handler (result 1 returns at once; 4 runs a dialog script, then starts the fade below). Otherwise, unless
-  bit 0x10 is set, it copies r5+0x26 and r5+0x2A to +8 and +0xA of the pointer from camera_copyLinkStateToEnd;
-  unless bit 8 is set, it then starts a screen fade and sets r5+3 to 4, or, when the fade check leaves
-  Z clear and r5+3 is already 4, sets r5+3 to 8 and r5+0x26 to 4.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: submenu_linkFadeStep_812F2D0. Link submenu fade step: runs the link mode
+    handler, publishes r5+0x26 and r5+0x2A when allowed, then starts or advances a screen fade tracked
+    in r5+3; result 4 runs a dialog script and starts the fade, and the record checks do not change the
+    path.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_812F2D0

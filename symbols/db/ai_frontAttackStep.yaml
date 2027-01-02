@@ -1,9 +1,9 @@
 name: ai_frontAttackStep
 address: '0x080F19F0'
 kind: function
-status: probable
-summary: Init-and-tick handler for an AI attack that spawns a 3-panel attack region in front of the owner
-  and applies its element to the hit after a 30-frame delay.
+status: confirmed
+summary: 'Init-and-tick handler for an AI attack: on init it spawns three collision regions (a 3-panel
+  attack) in front of the owner, plays a sound and starts a 30-frame delay that counts down on later ticks.'
 interface: (r7 = AI attack vars struct, r5 = battle object) -> r0 = 0; updates oAIAttackVars_AttackElement/StepTimer/HitElement
   and oBattleObject_CurAnim
 details: 'Uses the attack''s own vars struct (oAIAttackVars_*): if AttackElement is still 0, it stamps
@@ -11,7 +11,14 @@ details: 'Uses the attack''s own vars struct (oAIAttackVars_*): if AttackElement
   lay collision regions on the three panels ahead of the owner, plays sound 0xFB, and loads StepTimer
   with 30. On later calls it decrements StepTimer; once it reaches 0 it writes 4 to oAIAttackVars_HitElement,
   deferring the hit''s element/damage activation until the wind-up is over. No branch state is returned;
-  r0 is just 0 on all paths.'
+  r0 is just 0 on all paths.
+
+
+  The summary before the check on recorded calls (2027-01-02): Init-and-tick handler for an AI attack
+  that spawns a 3-panel attack region in front of the owner and applies its element to the hit after a
+  30-frame delay.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -28,6 +35,44 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F19F0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_frontAttackStep
+  result: 8 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_tengu 1 2 3 31 32
+  predictions:
+  - when: AIAttackVars(r7).StepInitialized == 0
+    then: calls(object_spawnCollisionRegion) == 3
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized != 0
+    then: calls(object_spawnCollisionRegion) == 0
+    round: 2
+  - when: calls(object_spawnCollisionRegion) > 0
+    then: abs(signed(arg(object_spawnCollisionRegion, 0), 32) - BattleObject(r5).PanelX) == 1 and arg(object_spawnCollisionRegion,
+      1) == BattleObject(r5).PanelY
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized == 0
+    then: calls(PlaySoundEffect) == 1
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized == 0
+    then: after(AIAttackVars(r7).StepTimer) in [29, 30]
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized != 0 and AIAttackVars(r7).StepTimer > 1
+    then: unchanged(AIAttackVars(r7).HitElement)
+    round: 2
+  - when: calls(object_spawnCollisionRegion) == 3
+    then: (any_arg(object_spawnCollisionRegion, 1, BattleObject(r5).PanelY - 1) and any_arg(object_spawnCollisionRegion,
+      1, BattleObject(r5).PanelY + 1)) or any_arg(object_spawnCollisionRegion, 0, BattleObject(r5).PanelX
+      + 3) or any_arg(object_spawnCollisionRegion, 0, BattleObject(r5).PanelX - 3)
+    round: 2
 open_questions:
 - No callers known, so which AI attack (enemy/move) uses this step and what element value 4 means concretely
   is unconfirmed
@@ -43,5 +88,12 @@ changes:
   what: rename sub_80F19F0 -> ai_frontAttackStep
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Init-and-tick handler for an AI attack that spawns a 3-panel attack region in front of
+    the owner and applies its element to the hit after a 30-frame delay.; taken out as wrong against the
+    assembly: after which it applies the attack''s element to the hit'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F19F0

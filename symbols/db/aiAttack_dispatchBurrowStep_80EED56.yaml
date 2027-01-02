@@ -1,10 +1,23 @@
 name: aiAttack_dispatchBurrowStep_80EED56
 address: '0x080EED56'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dispatchBurrowStep_80EED56. Step dispatcher for the burrow attack: uses
-  the byte at AIAttackVars HitElement (r7) as a byte offset into off_80EED68 and calls one of three step
-  handlers.'
+status: confirmed
+summary: 'Proposed name: aiAttack_dispatchBurrowStep_80EED56. Step dispatcher of the burrow attack: the
+  step byte at the start of the AI attack variables (r7) selects the handler to run, with 0 running the
+  underground attack step and 8 updating the attack state.'
+details: 'Earlier reading by a model, judged not quite right: Runs the current frame of a chip attack
+  by dispatching to one of three step handlers chosen by the hit element.
+
+
+  The summary before the check on recorded calls (2027-01-02): Proposed name: aiAttack_dispatchBurrowStep_80EED56.
+  Step dispatcher for the burrow attack: uses the byte at AIAttackVars HitElement (r7) as a byte offset
+  into off_80EED68 and calls one of three step handlers.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: 4 for the spawn-object-and-wait
+  step.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -38,6 +51,26 @@ evidence:
     is a probable burrow step, which supports the burrow reading.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchBurrowStep_80EED56
+  result: 2 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_anti_r9_1 1 2 5 6 36 37
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_stepBurrowUndergroundAttack) == 1 and calls(aiAttack_burrowSpawnObjectAndWaitStep_80EEDDE)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_attackStateUpdate) >= 1 and calls(ai_stepBurrowUndergroundAttack) == 0 and calls(aiAttack_burrowSpawnObjectAndWaitStep_80EEDDE)
+      == 0
+    round: 2
 open_questions:
 - The context does not show which chip or enemy uses this attack.
 sources:
@@ -63,7 +96,12 @@ changes:
   what: rename sub_80EED56 -> aiAttack_dispatchBurrowStep_80EED56
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs the current frame of a chip attack
-  by dispatching to one of three step handlers chosen by the hit element.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_dispatchBurrowStep_80EED56. Step dispatcher for the burrow attack:
+    uses the byte at AIAttackVars HitElement (r7) as a byte offset into off_80EED68 and calls one of three
+    step handlers.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EED56

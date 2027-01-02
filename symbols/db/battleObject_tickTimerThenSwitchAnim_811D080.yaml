@@ -1,7 +1,7 @@
 name: battleObject_tickTimerThenSwitchAnim_811D080
 address: '0x0811D080'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_tickTimerThenSwitchAnim_811D080. Decrements the halfword timer at
   [r5+0xC]. When it reaches zero, sets the sprite animation to 5 plus the byte at [r5+0x10], reloads the
   sprite data, removes the shadow, sets the state byte at [r5+9] to 0x14, and resets the timer to 0x32.'
@@ -35,6 +35,36 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: It stores 0x14 to [r5,#9] and 0x32 to [r5,#0xc], matching the state change and timer reset.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickTimerThenSwitchAnim_811D080
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2 57 58
+  predictions:
+  - when: u16(r5 + 0xc) > 1
+    then: after(u16(r5 + 0xc)) == u16(r5 + 0xc) - 1 and calls(sprite_setAnimation) == 0 and unchanged(u8(r5
+      + 9))
+    round: 1
+  - when: u16(r5 + 0xc) == 1
+    then: calls(sprite_setAnimation) == 1 and arg(sprite_setAnimation, 0) & 0xff == (5 + u8(r5 + 0x10))
+      & 0xff
+    round: 1
+  - when: u16(r5 + 0xc) == 1
+    then: calls(sprite_loadAnimationData) == 1
+    round: 1
+  - when: u16(r5 + 0xc) == 1
+    then: calls(sprite_noShadow) == 1
+    round: 1
+  - when: u16(r5 + 0xc) == 1
+    then: after(u8(r5 + 9)) == 0x14
+    round: 1
+  - when: u16(r5 + 0xc) == 1
+    then: after(u16(r5 + 0xc)) == 0x32
+    round: 1
 open_questions:
 - The game-level meaning of the 0x32 wait and the state 0x14 hand-off is not visible in this function
   alone.
@@ -58,5 +88,9 @@ changes:
   what: rename sub_811D080 -> battleObject_tickTimerThenSwitchAnim_811D080
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811D080

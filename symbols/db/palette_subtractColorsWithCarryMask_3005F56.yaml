@@ -1,10 +1,18 @@
 name: palette_subtractColorsWithCarryMask_3005F56
 address: '0x03005F56'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: palette_subtractColorsWithCarryMask_3005F56. Builds t from bits 5-15 of ((((r0
-  & ~r1) << 1) + ((r0 ^ ~r1) & r2)) & r3) as (those bits + r8) ^ r8, and returns (r1 | t) - (r0 | t).
-  It is referred to by the palette add or subtract routine.'
+  & ~r1) << 1) + ((r0 ^ ~r1) & r2)) & r3) as (those bits + r8) ^ r8, and returns (r1 | t) - (r0 | t),
+  storing nothing.'
+details: 'Earlier reading by a model, judged not quite right: Adds or subtracts packed BGR555 colour channels
+  with clamping, as a helper for the palette effects
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: It is referred to by the palette
+  add or subtract routine.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -44,6 +52,24 @@ evidence:
     the bits where they are equal. The C expression itself matches the assembly.
   refs:
   - cport/src/game/asm38.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check palette_subtractColorsWithCarryMask_3005F56
+  result: 2 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_vm_1 1; scn_w4b_r9_c122 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: out(r0) == (((r1 | (((((((((r0 & ~r1) << 1) + ((r0 ^ ~r1) & r2)) & r3) & 0xFFFF) >> 5) + r8)
+      ^ r8) & 0xFFFFFFFF)) - (r0 | (((((((((r0 & ~r1) << 1) + ((r0 ^ ~r1) & r2)) & r3) & 0xFFFF) >> 5)
+      + r8) ^ r8) & 0xFFFFFFFF))) & 0xFFFFFFFF)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - The values of r2, r3 and r8 come from the caller and are not shown, so per-channel clamping cannot be
   confirmed from this code.
@@ -70,7 +96,12 @@ changes:
   what: rename sub_3005F56 -> palette_subtractColorsWithCarryMask_3005F56
   where: bn6f 364c52fd
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Adds or subtracts packed BGR555 colour channels
-  with clamping, as a helper for the palette effects'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: palette_subtractColorsWithCarryMask_3005F56. Builds t from bits 5-15 of
+    ((((r0 & ~r1) << 1) + ((r0 ^ ~r1) & r2)) & r3) as (those bits + r8) ^ r8, and returns (r1 | t) - (r0
+    | t). It is referred to by the palette add or subtract routine.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_3005F56

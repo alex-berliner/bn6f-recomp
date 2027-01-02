@@ -1,10 +1,13 @@
 name: aiAttack_wait4FramesThenSetState10_80F1D6C
 address: '0x080F1D6C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_wait4FramesThenSetState10_80F1D6C. AI attack step: the first run marks
   itself started, sets anim 4 and a 4-frame timer, and requests despawn of the ScratchVar object if non-null.
   Later runs count the timer down and set the HitElement state offset to 0x10 when it reaches 0 or below.'
+details: 'Earlier reading by a model, judged not quite right: Runs a short attack wait: on first call
+  sets the element and anim, starts a 4-frame timer, then after the timer expires sets the hit element
+  to 0x10.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,6 +36,39 @@ evidence:
   date: '2026-12-22'
   detail: Otherwise it decrements StepTimer and, when the result is not greater than 0, stores 0x10 to
     HitElement. The caller dispatches on HitElement.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_wait4FramesThenSetState10_80F1D6C
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ground 1 2 3 5 6 10
+  predictions:
+  - when: AIAttackVars(r7).StepInitialized == 0
+    then: after(AIAttackVars(r7).StepInitialized) != 0
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized == 0
+    then: after(BattleObject(r5).CurAnim) == 4
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized == 0
+    then: after(AIAttackVars(r7).StepTimer) == 4
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized == 0 and AIAttackVars(r7).ScratchVarWord != 0
+    then: calls(battleObject_requestDespawnIfValid_80E78AE) == 1 and arg(battleObject_requestDespawnIfValid_80E78AE,
+      0) == AIAttackVars(r7).ScratchVarWord
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized != 0
+    then: after(AIAttackVars(r7).StepTimer) == ((AIAttackVars(r7).StepTimer - 1) & 0xFFFF)
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized != 0 and signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: after(AIAttackVars(r7).HitElement) == 0x10
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized != 0 and signed(AIAttackVars(r7).StepTimer, 16) > 1
+    then: unchanged(AIAttackVars(r7).HitElement)
+    round: 2
 open_questions:
 - The context does not show what the ScratchVar object is or what animation 4 looks like.
 sources:
@@ -58,8 +94,9 @@ changes:
   what: rename sub_80F1D6C -> aiAttack_wait4FramesThenSetState10_80F1D6C
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs a short attack wait: on first call
-  sets the element and anim, starts a 4-frame timer, then after the timer expires sets the hit element
-  to 0x10.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1D6C

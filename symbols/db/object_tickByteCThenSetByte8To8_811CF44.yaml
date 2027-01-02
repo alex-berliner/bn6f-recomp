@@ -1,10 +1,15 @@
 name: object_tickByteCThenSetByte8To8_811CF44
 address: '0x0811CF44'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: object_tickByteCThenSetByte8To8_811CF44. Subtracts 1 from the byte at r5+0xC
   and stores it. If the result is zero, stores 8 to the byte at r5+8. Returns the new count in r0, or
   8 when it reached zero.'
+details: 'Earlier reading by a model, judged not quite right: Counts down a timer byte at offset 0xC and,
+  when it reaches zero, sets the state byte at offset 8 to 8.
+
+  Earlier reading by a model, judged not quite right: Decrements the timer byte at r5+0xC and, when it
+  reaches zero, sets the byte at r5+8 to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -40,6 +45,31 @@ evidence:
   detail: The caller sub_811CD94 runs it as one of the handlers in its table, chosen by the byte at r5+9.
   refs:
   - cport/src/game/asm32_811CAEC.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_tickByteCThenSetByte8To8_811CF44
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2 79 80
+  predictions:
+  - when: '1'
+    then: after(u8(r5 + 0xC)) == ((u8(r5 + 0xC) - 1) & 0xFF)
+    round: 1
+  - when: u8(r5 + 0xC) == 1
+    then: after(u8(r5 + 8)) == 8
+    round: 1
+  - when: u8(r5 + 0xC) != 1
+    then: unchanged(u8(r5 + 8))
+    round: 1
+  - when: u8(r5 + 0xC) == 1
+    then: out(r0) == 8
+    round: 1
+  - when: u8(r5 + 0xC) > 1
+    then: out(r0) == u8(r5 + 0xC) - 1
+    round: 1
 open_questions:
 - The context does not show what the bytes at +8 and +0xC mean. sub_811CD94 refers to this function, but
   how it is reached from there is not shown.
@@ -74,10 +104,9 @@ changes:
   what: rename sub_811CF44 -> object_tickByteCThenSetByte8To8_811CF44
   where: bn6f 1d30bfa7
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Counts down a timer byte at offset 0xC and,
-  when it reaches zero, sets the state byte at offset 8 to 8.
-
-  Earlier reading by a model, judged not quite right: Decrements the timer byte at r5+0xC and, when it
-  reaches zero, sets the byte at r5+8 to 8.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811CF44

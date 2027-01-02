@@ -1,17 +1,30 @@
 name: object_tickAnimSound
 address: '0x0811CEC4'
 kind: function
-status: probable
-summary: Object tick that, when its countdown (object+0xC) reaches zero, optionally re-applies a subtype-keyed
-  animation and clears the sprite shadow, then — for object type 5 — sets object+0xB = 0x10, plays one
-  (or two) subtype-keyed sound effects from byte_811CF28/byte_811CF32, and finally re-arms the countdown
-  to 0x28 frames and writes 0x18 to object+0x9.
+status: confirmed
+summary: Object tick that counts down the byte at r5+0xC and, when it reaches zero, with r5+7 equal to
+  0, sets the animation chosen by the subtype at r5+5 and removes the shadow. If byte r5+4 is 5 it writes
+  0x10 to r5+0xB and plays that subtype's one or two sound effects. It then restarts the countdown at
+  0x28 frames and writes 0x18 to r5+9.
 interface: (r5 = object) -> void; sets object fields +0xC, +0xB, +9
-details: Decrements object+0xC; on zero, if object+7 == 0 it sets animation index byte_811CF3C[object+5
+details: 'Decrements object+0xC; on zero, if object+7 == 0 it sets animation index byte_811CF3C[object+5
   - 5] via sprite_setAnimation and reloads animation data and clears the shadow flag. If object+4 == 5,
   it plays sound byte_811CF28[index] and, if byte_811CF32[index] != 0xFFFF, a second sound; index = object+5
   - 5 (subtypes 5..9). Finally it re-arms the countdown to 0x28 frames and writes 0x18 to object+9, so
   the sequence repeats periodically.
+
+
+  The summary before the check on recorded calls (2027-01-02): Object tick that, when its countdown (object+0xC)
+  reaches zero, optionally re-applies a subtype-keyed animation and clears the sprite shadow, then — for
+  object type 5 — sets object+0xB = 0x10, plays one (or two) subtype-keyed sound effects from byte_811CF28/byte_811CF32,
+  and finally re-arms the countdown to 0x28 frames and writes 0x18 to object+0x9.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: (if r5+7 is 0): that a nonzero
+  r5+7 skips the animation change and shadow removal; writes 0x10 to r5+0xB only if r5+4 is 5 (no prediction
+  checks that the write is absent otherwise).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -34,6 +47,39 @@ evidence:
     accurate, and the second sound check (0xFFFF sentinel) matches, so the only real issues are minor
     naming/summary wording.; run wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_tickAnimSound
+  result: 6 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2 19 20 39 40 60 80
+  predictions:
+  - when: u8(r5 + 0xC) != 1
+    then: after(u8(r5 + 0xC)) == ((u8(r5 + 0xC) - 1) & 255) and calls(PlaySoundEffect) == 0 and calls(sprite_setAnimation)
+      == 0 and unchanged(u8(r5 + 9), u8(r5 + 0xB))
+    round: 2
+  - when: u8(r5 + 0xC) == 1 and u8(r5 + 7) == 0
+    then: calls(sprite_setAnimation) == 1 and arg(sprite_setAnimation, 0) == u8(byte_811CF3C + u8(r5 +
+      5) - 5) and calls(sprite_noShadow) == 1
+    round: 2
+  - when: u8(r5 + 0xC) == 1 and u8(r5 + 4) == 5
+    then: after(u8(r5 + 0xB)) == 0x10
+    round: 2
+  - when: u8(r5 + 0xC) == 1 and u8(r5 + 4) == 5
+    then: arg(PlaySoundEffect, 0) == u16(byte_811CF28 + 2 * (u8(r5 + 5) - 5)) and calls(PlaySoundEffect)
+      == (1 if u16(byte_811CF32 + 2 * (u8(r5 + 5) - 5)) == 0xFFFF else 2)
+    round: 2
+  - when: u8(r5 + 0xC) == 1 and u8(r5 + 4) != 5
+    then: calls(PlaySoundEffect) == 0
+    round: 2
+  - when: u8(r5 + 0xC) == 1
+    then: after(u8(r5 + 0xC)) == 0x28 and after(u8(r5 + 9)) == 0x18
+    round: 2
 open_questions:
 - Which object family uses this handler (subtypes 5-9) — needs the caller or the AI-handler table entry
 - Meaning of fields +4 and +7 (state/flag gating animation and sound)
@@ -55,5 +101,13 @@ changes:
   what: rename sub_811CEC4 -> object_tickAnimSound
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Object tick that, when its countdown (object+0xC) reaches zero, optionally re-applies
+    a subtype-keyed animation and clears the sprite shadow, then — for object type 5 — sets object+0xB
+    = 0x10, plays one (or two) subtype-keyed sound effects from byte_811CF28/byte_811CF32, and finally
+    re-arms the countdown to 0x28 frames and writes 0x18 to object+0x9.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811CEC4

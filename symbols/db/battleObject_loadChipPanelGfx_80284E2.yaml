@@ -3,7 +3,7 @@ address: '0x080284E2'
 kind: function
 previous_names:
 - sub_80284E2
-status: confirmed
+status: probable
 summary: Battle routine that looks up a chip, renders its name text and queues the graphics for transfer to VRAM.
 interface: (r0 = chip_id_word, r1 = ?, r2 = ?, r3 = toolkit-derived pointer) -> r0 = pointer into gfx chunk table
   (e.g. 0x0802a6c0) or VRAM-side data; only caller-saved regs (r4-r10) survive
@@ -92,6 +92,9 @@ open_questions:
 - The pointer/idx pair from `chip_SelectNameTextTable_8027D10` is consumed by
 - '`renderTextGfx_8045F8C`; the exact glyph chosen within the chunk isn''t reconstructable'
 - from this assembly alone.
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when 1: calls(countHexDigits_8000C5C)
+  == calls(memory_bcdConvert) (held on 22 of 23 calls); when calls(memory_bcdConvert) > 0: arg(countHexDigits_8000C5C,
+  0) == result(memory_bcdConvert, 0) (held on 14 of 15 calls)'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -114,3 +117,6 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf0c22b
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py

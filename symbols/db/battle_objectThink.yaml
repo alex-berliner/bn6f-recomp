@@ -1,7 +1,7 @@
 name: battle_objectThink
 address: '0x080D102E'
 kind: function
-status: confirmed
+status: probable
 summary: 'Per-frame update of a battle object: it removes its collision data, then either runs the handler for its
   CurAction (skipped during time stop) and presents its collision data again, or despawns it. Despawning, which
   happens for instance when damage handling returns a negative result, releases its panel reservation, spawns an
@@ -86,6 +86,10 @@ open_questions:
 - What sub_80D11FC does (likely unlinks the object from a list or queues its removal)
 - What the four per-action handlers (sub_80D1094..sub_80D1136) do, to confirm the action-state semantics
 - Which caller invokes this per frame (none recorded), to confirm it is the standard object think routine
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when calls(battle_isTimeStop)
+  >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction == 4: calls(battleObject_runTimedAppearAction_80D10B8)
+  == 1 (held on 4 of 5 calls); when calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
+  == 8: calls(object_panelReleasePhase) == 1 (held on 3 of 4 calls)'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -107,5 +111,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py
 previous_names:
 - sub_80D102E

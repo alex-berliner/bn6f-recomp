@@ -1,10 +1,22 @@
 name: battle_spawnPanelObjectAheadAndWait_80E4678
 address: '0x080E4678'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_spawnPanelObjectAheadAndWait_80E4678. On first run (PhaseInitialized 0),
-  spawns a field panel object one panel ahead in the same row, plays sound 0x112 and sets Timer to 60.
-  Every run decrements Timer, and at 0 or less sets CurAction to 0xC and clears CurPhase and PhaseInitialized.'
+  spawns a field panel object, plays sound 0x112 and sets Timer to 60. Every run decrements Timer, and
+  at 0 or less sets CurAction to 0xC and clears CurPhase and PhaseInitialized.'
+details: 'Earlier reading by a model, judged not quite right: Runs a timed step that spawns a field panel
+  object once, plays a sound, then counts down and hands the object back to its next action.
+
+  Earlier reading by a model, judged not quite right: On its first run, spawns a field panel object at
+  PanelX plus the front direction, same PanelY, plays sound 0x112 and sets Timer to 60; each run counts
+  Timer down, and at 0 or less sets CurAction to 0xC and clears the phase bytes.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: one panel ahead in the same
+  row.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -43,6 +55,33 @@ evidence:
   date: '2026-12-22'
   detail: Timer is decremented on every run. When it is no longer above 0, CurAction is set to 0xC, which
     is the object_undimScreen slot in sub_80E4654, and the phase halfword is zeroed.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnPanelObjectAheadAndWait_80E4678
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u3_objects 1 2 3 60
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4) >= 1
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: any_arg(PlaySoundEffect, 0, 0x112)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) == 59
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: after(BattleObject(r5).Timer) == (BattleObject(r5).Timer - 1) & 0xFFFF and calls(PlaySoundEffect)
+      == 0
+    round: 1
+  - when: signed(after(BattleObject(r5).Timer), 16) <= 0
+    then: after(BattleObject(r5).CurAction) == 0xC and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
+      == 0
+    round: 1
 open_questions:
 - The context does not show what the spawned type 0x59 object does to the panel.
 sources:
@@ -72,11 +111,13 @@ changes:
   what: rename sub_80E4678 -> battle_spawnPanelObjectAheadAndWait_80E4678
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs a timed step that spawns a field panel
-  object once, plays a sound, then counts down and hands the object back to its next action.
-
-  Earlier reading by a model, judged not quite right: On its first run, spawns a field panel object at
-  PanelX plus the front direction, same PanelY, plays sound 0x112 and sets Timer to 60; each run counts
-  Timer down, and at 0 or less sets CurAction to 0xC and clears the phase bytes.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_spawnPanelObjectAheadAndWait_80E4678. On first run (PhaseInitialized
+    0), spawns a field panel object one panel ahead in the same row, plays sound 0x112 and sets Timer
+    to 60. Every run decrements Timer, and at 0 or less sets CurAction to 0xC and clears CurPhase and
+    PhaseInitialized.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E4678

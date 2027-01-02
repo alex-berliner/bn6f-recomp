@@ -54,7 +54,7 @@ open_questions:
 - The exact meaning of states 4 and 0 for the menus3 screen, and which fade outcome triggers the state
   change.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): ''If
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2027-01-02): ''If
   the screen fade check returns 0, sets state +1=4 and +2=0'': beq skips both writes when Z is set (a
   zero result by the flags); the state advances only when Z is clear'
 sources:

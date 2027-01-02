@@ -132,12 +132,13 @@ evidence:
       == u32(TextScriptJap8021D88 + 4)
     round: 2
   - when: '1'
-    then: after(u32(0x20007D6 + 2)) == u32(byte_8021D8A + 2) and after(u16(0x20007D6)) == u16(byte_8021D8A) and
-      after(u16(0x20007DC)) == u16(byte_8021D8A + 6)
+    then: after(u32(0x20007D6 + 2)) == u32(copiedData_8021D8A + 2) and after(u16(0x20007D6)) == u16(copiedData_8021D8A)
+      and after(u16(0x20007DC)) == u16(copiedData_8021D8A + 6)
     round: 2
   - when: '1'
-    then: after(u16(0x200083A)) == u16(byte_8021D8A) and after(u16(0x200083C)) == u16(byte_8021D8A + 2) and after(u16(0x200083E))
-      == u16(byte_8021D8A + 4) and after(u16(0x2000840)) == u16(byte_8021D8A + 6)
+    then: after(u16(0x200083A)) == u16(copiedData_8021D8A) and after(u16(0x200083C)) == u16(copiedData_8021D8A +
+      2) and after(u16(0x200083E)) == u16(copiedData_8021D8A + 4) and after(u16(0x2000840)) == u16(copiedData_8021D8A
+      + 6)
     round: 2
 changes:
 - date: '2026-10-11'
@@ -184,6 +185,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: labels renamed since the proof written with their present names in the predictions
+  tool: tools/func_claims.py
 readable_c: cport/src/game/asm02.c
 coverage:
 - battle

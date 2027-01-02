@@ -1,7 +1,7 @@
 name: object_updateVanishAndDestroy
 address: '0x080DB41C'
 kind: function
-status: confirmed
+status: probable
 summary: 'Per-frame handler that removes a battle object: if the panel under it is non-solid, spawns a type-0 effect
   at its position and destroys the object; otherwise blinks it by toggling visibility bit 2 for a short timed period
   before clearing collision and entering CUR_STATE_DESTROY.'
@@ -100,6 +100,10 @@ open_questions:
   ''object_updateVanishAndDestroy'' is reasonable. The bit-toggle description is slightly off: bit 2 is OR''d in
   unconditionally, then conditionally BIC''d when timer>>2 has bit0 set via BCC — so it''s set every frame then
   cleared on alternating quarter-second ticks, not toggled.'
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when calls(spawn_t1_0x0_EffectObject)
+  == 0 and after(BattleObject(r5).CurState) != 8 and (after(BattleObject(r5).Flags) ^ BattleObject(r5).Flags) !=
+  0: (after(BattleObject(r5).Flags) ^ BattleObject(r5).Flags) == 2 and (BattleObject(r5).Timer % 4 == 0 or after(BattleObject(r5).Timer)
+  % 4 == 0) (held on 4 of 6 calls)'
 sources:
 - wf investigate investigate-20261018-235109
 changes:
@@ -123,5 +127,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py
 previous_names:
 - sub_80DB41C

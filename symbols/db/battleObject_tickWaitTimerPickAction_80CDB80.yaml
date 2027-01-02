@@ -33,7 +33,7 @@ evidence:
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - What actions 2 and 9 are, and what sub_80CDCBC does, is not described in the context.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): On timer
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2027-01-02): On timer
   expiry it does not always run sub_80CDCBC and switch to action 2: if bit 0 of ExtraVars byte 4 is set,
   it switches to action 9 without calling it'
 sources:

@@ -1,7 +1,7 @@
 name: battle_objStateActiveTick
 address: '0x080CB5B4'
 kind: function
-status: confirmed
+status: probable
 summary: 'Per-frame active-state handler of a walking battle object: refreshes its collision data, runs its walk-step
   action and illusion spawner, and enters the destroy state (8), clearing its collision region, when its panel is
   invalid. With Param1 >= 6 a collision instead disables its collision region and remembers the panel; it can later
@@ -96,6 +96,10 @@ open_questions:
   < 6 (not >= 6). The PanelXY-to-ExtraVars save and `object_clearCollisionRegion` occur in the Param1 >= 6 path
   (continuing to loc_80CB5DC), not as part of destruction. Also, the function tail-pops without explicitly setting
   r0, so the ''r0 = destroyed flag'' interface is speculative. The name and overall summary are otherwise reasonable.'
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when result(battle_isBattleOver,
+  0) == 0 and (CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision == 0 or BattleObject(r5).Param1
+  >= 6): calls(object_removeCollisionData) == 1 and calls(object_spawnCollisionEffect) == 1 and calls(battle_walkStepPhaseUpdate)
+  == 1 (held on 20 of 22 calls)'
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -117,5 +121,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py
 previous_names:
 - sub_80CB5B4

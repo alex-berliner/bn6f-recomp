@@ -1,11 +1,14 @@
 name: reqBBS_stepTwoAnimSequence_80A7160
 address: '0x080A7160'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: reqBBS_stepTwoAnimSequence_80A7160. Steps a sequence by the byte at r5+9: plays
   animation [r5+0x2c]+10 until frame flag 0x80, copies three words from r6+0x7C to r5+0xC..0x14, plays
   animation 9 with sound 0xE1, then on flag 0x80 calls reqBBS_clearFlag_8140A0C, resets the step and releases
   the map object slot.'
+details: 'Earlier reading by a model, judged not quite right: Steps a four-stage cutscene on an enemy
+  battle object: plays two animations with a sound effect, then clears the bulletin-board request flag
+  and resets the object.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -47,6 +50,44 @@ evidence:
   date: '2026-12-22'
   detail: 'Minor extras not in the meaning: the last step writes 3 to r6+7 and calls object_timerCountdownPlaySfx
     each frame. On finish it also writes 3 to r6+5 and 2 to r6+9.'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check reqBBS_stepTwoAnimSequence_80A7160
+  result: 9 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u2_objects 1 2 3 4 5
+  predictions:
+  - when: calls(sprite_setAnimation) > 0 and arg(sprite_setAnimation, 0) != 9
+    then: arg(sprite_setAnimation, 0) & 0xFF == (u32(r5 + 0x2c) + 10) & 0xFF
+    round: 1
+  - when: any_arg(sprite_setAnimation, 0, 9)
+    then: after(u32(r5 + 0xC)) == u32(r6 + 0x7C) and after(u32(r5 + 0x10)) == u32(r6 + 0x80) and after(u32(r5
+      + 0x14)) == u32(r6 + 0x84)
+    round: 1
+  - when: any_arg(sprite_setAnimation, 0, 9)
+    then: after(u8(r5 + 9)) != u8(r5 + 9)
+    round: 1
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0xE1) == any_arg(sprite_setAnimation, 0, 9)
+    round: 1
+  - when: calls(FreeOverworldMapObject) > 0
+    then: calls(reqBBS_clearFlag_8140A0C) == 1
+    round: 1
+  - when: calls(reqBBS_clearFlag_8140A0C) > 0
+    then: after(u8(r5 + 9)) == 0
+    round: 1
+  - when: calls(reqBBS_clearFlag_8140A0C) > 0
+    then: calls(FreeOverworldMapObject) == 1
+    round: 1
+  - when: any_arg(sprite_setAnimation, 0, 9)
+    then: calls(sprite_getFrameParameters) >= 1 and (result(sprite_getFrameParameters, 0) & 0x80) != 0
+    round: 1
+  - when: calls(FreeOverworldMapObject) > 0
+    then: calls(sprite_getFrameParameters) >= 1 and (result(sprite_getFrameParameters, 0) & 0x80) != 0
+    round: 1
 open_questions:
 - The context does not show what r6 points to or what the bytes at r6+5, r6+7 and r6+9 mean.
 sources:
@@ -72,8 +113,9 @@ changes:
   what: rename sub_80A7160 -> reqBBS_stepTwoAnimSequence_80A7160
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Steps a four-stage cutscene on an enemy
-  battle object: plays two animations with a sound effect, then clears the bulletin-board request flag
-  and resets the object.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A7160

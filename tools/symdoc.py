@@ -11,6 +11,7 @@ line for functions, above its label otherwise):
     // symdb: <interface, wrapped>
     // symdb: <status>; evidence and how to reproduce it: recomp symbols/db/NAME.yaml
 
+Names in these texts that were renamed since are written as they are now (until 2027-01-02 the old ones came back).
 Existing `// symdb:` lines there are replaced, so running it again updates
 the comments. bn6f is rebuilt (the ROM must stay identical; comments do not
 change it); with --commit the change is committed in bn6f and recorded in
@@ -76,16 +77,28 @@ def summary_line(e):
     return " ".join(str(e["summary"]).split())
 
 
-def block(e):
-    lines = [summary_line(e)]
+def renamed(entries):
+    """Previous name -> current name, for previous names that no symbol has any more."""
+    now = {e["name"] for e in entries}
+    return {old: e["name"] for e in entries for old in e.get("previous_names") or [] if old not in now}
+
+
+def block(e, current):
+    """The comment lines of an entry. Its text may be older than a rename: names of other symbols are written as they are now."""
+    def text(s):
+        return re.sub(r"\w+", lambda m: current.get(m[0], m[0]), s)
+    lines = [text(re.sub(rf"^Proposed name: {re.escape(e['name'])}\. ", "", summary_line(e)))]
     if e.get("interface"):
-        lines += textwrap.wrap(str(e["interface"]), 96)
+        lines += textwrap.wrap(text(str(e["interface"])), 96)
     lines.append(f"{e['status']}; evidence and how to reproduce it: recomp symbols/db/{e['name']}.yaml")
     return [TAG + l + "\n" for l in lines]
 
 
 def main():
+    if set(sys.argv[1:]) - {"--commit", "--no-build"}:
+        sys.exit(__doc__)
     entries = [yaml.load(open(p), Loader=YAML_LOADER) for p in sorted(glob.glob(os.path.join(ROOT, "symbols", "db", "*.yaml")))]
+    current = renamed(entries)
     changed = []
     src = Sources()
     dirty = set()
@@ -111,7 +124,7 @@ def main():
             if above == top or above == 0 or " ".join(lines[above - 1].split()) != old:
                 break
             top = above - 1
-        new = block(e)
+        new = block(e, current)
         if lines[top:at] != new:
             src.replace(path, top, at, new)
             dirty.add(path)

@@ -1,10 +1,12 @@
 name: battle_playAnim7ThenExitAttackStep_80F1A1E
 address: '0x080F1A1E'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_playAnim7ThenExitAttackStep_80F1A1E. Attack step: if the AttackElement
   byte is 0, sets it to 4, sets the object''s animation to 7 and StepTimer to 20. Later calls count the
   timer down and, at 0 or below, set animation 0 and call object_exitAttackState.'
+details: 'Earlier reading by a model, judged not quite right: Plays a short attack animation for a fixed
+  number of frames, then ends the battle object''s attack state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -36,6 +38,32 @@ evidence:
   date: '2026-12-22'
   detail: The referrer sub_80F19D4 is described as an AI attack step dispatcher, which fits this being
     one of its steps.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_playAnim7ThenExitAttackStep_80F1A1E
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_u1_tengu 2 3 19 39
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 7
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 20
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and signed(AIAttackVars(r7).StepTimer, 16) > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_exitAttackState)
+      == 0
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: calls(object_exitAttackState) == 1 and after(BattleObject(r5).CurAnim) == 0
+    round: 1
 open_questions:
 - The field is labelled AttackElement but is only used here as a first-tick flag. The context does not
   show what animation 7 depicts.
@@ -62,7 +90,9 @@ changes:
   what: rename sub_80F1A1E -> battle_playAnim7ThenExitAttackStep_80F1A1E
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Plays a short attack animation for a fixed
-  number of frames, then ends the battle object''s attack state.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1A1E

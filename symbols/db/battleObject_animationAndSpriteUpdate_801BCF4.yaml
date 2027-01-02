@@ -3,7 +3,7 @@ address: '0x0801BCF4'
 kind: function
 previous_names:
 - sub_801BCF4
-status: confirmed
+status: probable
 summary: 'Battle-object per-frame animation dispatcher: applies pause/timestop/stop-sprite-update flags, syncs CurAnim
   into the sprite slot, loads frame data, and ticks sprite_update.'
 interface: '(r5 = BattleObject*) -> void ; side effects: reads/writes object header flags and sprite slot; calls
@@ -94,6 +94,9 @@ open_questions:
   more callers it is hard to settle which reading is canonical.
 
   === sub_801BCF4 ==='
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when result(battle_isPaused,
+  0) == 0 and BattleObject(r5).PreventAnim == 0 and (BattleState.BattleStateFlags & 4) == 0: calls(sprite_update)
+  == 1 (held on 6 of 7 calls)'
 sources:
 - discovery session 2026-10-14 batch 40 (outside model minimax/MiniMax-M3)
 changes:
@@ -113,6 +116,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9fd1e43d
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py
 stamp:
   rom: rom:4f366f319d08cbfc
   range: 0x0801BCF4-0x0801BD3C

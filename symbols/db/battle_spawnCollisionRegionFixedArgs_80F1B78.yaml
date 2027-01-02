@@ -1,9 +1,11 @@
 name: battle_spawnCollisionRegionFixedArgs_80F1B78
 address: '0x080F1B78'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_spawnCollisionRegionFixedArgs_80F1B78. Calls object_spawnCollisionRegion
   with r0, r1, r2, r3, r6 and r7 set to 0 and r4 set to 0x0102FF80.'
+details: 'Earlier reading by a model, judged not quite right: Spawns a collision region object with fixed
+  default parameters for an attack hit.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -31,6 +33,29 @@ evidence:
   date: '2026-12-22'
   detail: aiAttack_strikeFrontPanelsTick_80F1A60 calls it, and its description mentions spawning the hit
     collision.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnCollisionRegionFixedArgs_80F1B78
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_tengu 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnCollisionRegion) == 1
+    round: 1
+  - when: '1'
+    then: arg(object_spawnCollisionRegion, 0) == 0 and arg(object_spawnCollisionRegion, 1) == 0 and arg(object_spawnCollisionRegion,
+      2) == 0 and arg(object_spawnCollisionRegion, 3) == 0
+    round: 1
+  - when: '1'
+    then: arg(object_spawnCollisionRegion, 6) == 0 and arg(object_spawnCollisionRegion, 7) == 0
+    round: 1
+  - when: '1'
+    then: arg(object_spawnCollisionRegion, 4) == 0x0102FF80
+    round: 1
 open_questions:
 - The context does not show what each argument or the bytes of 0x0102FF80 control.
 sources:
@@ -56,7 +81,9 @@ changes:
   what: rename sub_80F1B78 -> battle_spawnCollisionRegionFixedArgs_80F1B78
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Spawns a collision region object with fixed
-  default parameters for an attack hit.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1B78

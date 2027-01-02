@@ -1,10 +1,12 @@
 name: battle_setStruct2008450ByteCIfInUse_811DBF0
 address: '0x0811DBF0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_setStruct2008450ByteCIfInUse_811DBF0. Calls getStructFrom2008450 and,
   if the returned first byte is nonzero, writes 0xC to the byte at r1+0xC, where r1 is as left by that
   call (presumably the entry address).'
+details: 'Earlier reading by a model, judged not quite right: Checks whether a struct entry is in use
+  and, if so, sets its status byte to 0xC, which looks like a marker for leaving the battle.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -30,6 +32,31 @@ evidence:
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only write is strb of 0xC at [r1,#0xc]. The context does not show what the value 0xC means.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_setStruct2008450ByteCIfInUse_811DBF0
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2 43 44
+  predictions:
+  - when: '1'
+    then: calls(getStructFrom2008450) == 1
+    round: 1
+  - when: result(getStructFrom2008450, 0) != 0
+    then: after(u8(out(r1) + 0xC)) == 0xC
+    round: 1
+  - when: result(getStructFrom2008450, 0) == 0
+    then: stores() == 0
+    round: 1
+  - when: '1'
+    then: result(getStructFrom2008450, 0) == u8(out(r1))
+    round: 1
+  - when: '1'
+    then: out(r1) >= 0x2008450 and out(r1) < 0x2009000
+    round: 1
 open_questions:
 - The callee's code is not shown, so it is not confirmed that r1 points to the entry. The meaning of the
   value 0xC at +0xC is not shown.
@@ -56,7 +83,9 @@ changes:
   what: rename sub_811DBF0 -> battle_setStruct2008450ByteCIfInUse_811DBF0
   where: bn6f 364c52fd
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Checks whether a struct entry is in use
-  and, if so, sets its status byte to 0xC, which looks like a marker for leaving the battle.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811DBF0

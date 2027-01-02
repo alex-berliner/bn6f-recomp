@@ -3,7 +3,7 @@ address: '0x0812053C'
 kind: function
 previous_names:
 - sub_812053C
-status: confirmed
+status: probable
 summary: 'Queues OAM sprites for a battle object: it passes r0 and r1 to sprite_queueTwoOamEntries_81205C0, and
   if that helper returns a non-negative value it queues one further sprite, using r1 + 0xC.'
 interface: '(r0 = draw result code, r1 = battle object ptr, r2 = ?) -> r0 = 0xff ; side effects: queues an OAM entry
@@ -82,6 +82,9 @@ open_questions:
   from this slice — it determines whether we draw or skip.
 - The semantic of the indicator (damage pop-up vs status icon vs counter) is unclear; the +0xc offset doesn't obviously
   map to any named BattleObject field.
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when signed(result(sprite_queueTwoOamEntries_81205C0,
+  0), 32) >= 0: calls(sprite_queueOamEntryThunk_802FE28) == 3 (held on 3 of 4 calls); when signed(result(sprite_queueTwoOamEntries_81205C0,
+  0), 32) >= 0: arg(sprite_queueOamEntryThunk_802FE28, 1) == r1 (held on 1 of 4 calls)'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -103,6 +106,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py
 stamp:
   rom: rom:4d2fc176e255ebc1
   range: 0x0812053C-0x08120568

@@ -35,7 +35,7 @@ open_questions:
 - Meaning of the 0-3 field at +0x64 (step count, direction, or offset) and the exact struct layout of
   r5
 - What sub_81114C8 does with these fields; caller disassembly would confirm semantics
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): It says
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2027-01-02): It says
   the panel and a random 0-3 value are always stored. If battle_pickRandomAllianceFilteredPanel_8015C48
   returns r0 = 0, the function branches to the exit: nothing is stored and GetRNG is not called.'
 sources:

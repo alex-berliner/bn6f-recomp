@@ -29,7 +29,7 @@ open_questions:
 - exact semantics of dword_200101C (active crow count vs. timer) needs the rest of the crow code reading
   eStruct2001010
 - whether other callers exist that would generalize the name beyond the crow subsystem
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): Calls
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2027-01-02): Calls
   the counter at +0xC a byte; the code loads and stores a 32-bit word (ldr/str [r5,#0xc]).'
 sources:
 - wf investigate investigate-20261019-015108

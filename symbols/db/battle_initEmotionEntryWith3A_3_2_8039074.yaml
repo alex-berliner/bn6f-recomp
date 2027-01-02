@@ -1,9 +1,14 @@
 name: battle_initEmotionEntryWith3A_3_2_8039074
 address: '0x08039074'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_initEmotionEntryWith3A_3_2_8039074. Calls battle_initEmotionTableEntry_8046670
   with the fixed arguments r0 = 0x3A, r1 = 3 and r2 = 2.'
+details: 'Earlier reading by a model, judged not quite right: Writes one emotion table entry in slot 0x3a
+  with a fixed type and flags value.
+
+  Earlier reading by a model, judged not quite right: Calls battle_initEmotionTableEntry_8046670 with
+  the fixed arguments r0=0x3A, r1=3 and r2=2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -34,6 +39,23 @@ evidence:
   date: '2026-12-22'
   detail: The callee is only probable. It is described as initialising one EmotionData slot, and the context
     does not show what these three values stand for. sub_8038C10 calls this function.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initEmotionEntryWith3A_3_2_8039074
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2
+  predictions:
+  - when: '1'
+    then: calls(battle_initEmotionTableEntry_8046670) == 1
+    round: 1
+  - when: '1'
+    then: arg(battle_initEmotionTableEntry_8046670, 0) == 0x3A and arg(battle_initEmotionTableEntry_8046670,
+      1) == 3 and arg(battle_initEmotionTableEntry_8046670, 2) == 2
+    round: 1
 open_questions:
 - The context does not show which of the three arguments is the slot, the type byte or the flags value,
   or what these values mean.
@@ -64,10 +86,9 @@ changes:
   what: rename sub_8039074 -> battle_initEmotionEntryWith3A_3_2_8039074
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Writes one emotion table entry in slot 0x3a
-  with a fixed type and flags value.
-
-  Earlier reading by a model, judged not quite right: Calls battle_initEmotionTableEntry_8046670 with
-  the fixed arguments r0=0x3A, r1=3 and r2=2.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8039074

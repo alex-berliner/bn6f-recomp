@@ -1,7 +1,7 @@
 name: submenu_drawChipNameTiles
 address: '0x0812626C'
 kind: function
-status: confirmed
+status: probable
 summary: Draws the names of a run of r5>>4 chips in a submenu list, starting at entry r0 of the 4-byte-per-entry
   table at r1 (chip id halfword, colour byte at +2), into tile-id strips at r2, using palette r3 when the colour
   byte is at most 1. When r5's low nibble is zero, an entry with chip id 0 gets a placeholder string (entry 4 of
@@ -101,6 +101,9 @@ open_questions:
   The palette-switching on byte +2 > 1 (loc_81262E6) is also correct. However the name ''battle_drawChipNameTiles''
   overstates it: this is the submenu/custom-screen chip-slot draw routine, not a battle-context one, so ''submenu_drawChipNameTiles''
   fits better.'
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when u16(r1 + 4*r0)
+  != 0: arg(text_decodeCharTiles8_801263D0_81263D0, 0) == u32(TextScriptChipNamesPtrs + 4*(u16(r1 + 4*r0) >> 8))
+  + u16(u32(TextScriptChipNamesPtrs + 4*(u16(r1 + 4*r0) >> 8)) + 2*(u16(r1 + 4*r0) & 0xFF)) (held on 9 of 10 calls)'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -124,5 +127,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py
 previous_names:
 - sub_812626C

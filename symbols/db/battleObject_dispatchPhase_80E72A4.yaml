@@ -1,10 +1,18 @@
 name: battleObject_dispatchPhase_80E72A4
 address: '0x080E72A4'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_dispatchPhase_80E72A4. Calls one of four handlers chosen by the battle object''s
-  CurPhase (0, 4, 8, 0xC): sub_80E72C8, a timer wait that advances the phase, the tracked HP gauge update, or a
-  timer wait that sets the action.'
+status: confirmed
+summary: 'Proposed name: battleObject_dispatchPhase_80E72A4. Dispatches on the battle object''s CurPhase
+  (0, 4, 8, 0xC): phase 0 calls sub_80E72C8, phase 4 runs a timer step that stays or advances to phase
+  8, phase 8 runs a step that stays or advances to phase 0xC, and phase 0xC runs a timer step.'
+details: 'Earlier reading by a model, judged not quite right: Runs the current phase of a freeze step
+  for a battle object, and one of its phases draws and updates tracked HP gauges.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: the phase 8 handler is the
+  tracked HP gauge update; the phase 0xC timer wait sets the action.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,30 +20,52 @@ evidence:
     so it is a phase sub-dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80E7280 calls this function for the state that sits between the dim and undim steps, which places
-    it inside the freeze sequence.
+  detail: sub_80E7280 calls this function for the state that sits between the dim and undim steps, which
+    places it inside the freeze sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E72A4|battleObject_dispatchFreezeHpGaugePhase_80E72A4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: One of its phase callees, battle_updateTrackedHpGauges, draws HP gauges over tracked objects, which gives
-    the name its HP part.
+  detail: One of its phase callees, battle_updateTrackedHpGauges, draws HP gauges over tracked objects,
+    which gives the name its HP part.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#oBattleObject_CurPhase]; ldr r1, [r1,r0] from off_80E72B8; bx r1 with lr set to return here.
-    The table holds sub_80E72C8, battleObject_waitTimerThenAdvancePhase_80E7394, battle_updateTrackedHpGauges and
-    battleObject_waitTimerThenSetAction_80E7450.
+  detail: ldrb r0, [r5,#oBattleObject_CurPhase]; ldr r1, [r1,r0] from off_80E72B8; bx r1 with lr set to
+    return here. The table holds sub_80E72C8, battleObject_waitTimerThenAdvancePhase_80E7394, battle_updateTrackedHpGauges
+    and battleObject_waitTimerThenSetAction_80E7450.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code loads CurPhase from r5, uses it as a byte offset into the four-entry table off_80E72B8, and calls
-    the entry. The table lists the four handlers in the stated order.
+  detail: The code loads CurPhase from r5, uses it as a byte offset into the four-entry table off_80E72B8,
+    and calls the entry. The table lists the four handlers in the stated order.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E72A4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only referrer is the freeze-state variant dispatcher, so this is a second-level phase dispatch. sub_80E72C8
-    is still only a hypothesis.
+  detail: The only referrer is the freeze-state variant dispatcher, so this is a second-level phase dispatch.
+    sub_80E72C8 is still only a hypothesis.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchPhase_80E72A4
+  result: 4 predictions held on every call that met their condition (8 different calls from 3 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c12_2 19; scn_w4b_r9_c122 20; scn_w5b_r11_life 99 100 101 121 122 213
+  predictions:
+  - when: '1'
+    then: calls(sub_80E72C8) == (BattleObject(r5).CurPhase == 0)
+    round: 1
+  - when: BattleObject(r5).CurPhase == 4
+    then: after(BattleObject(r5).CurPhase) in [4, 8] and (changed(BattleObject(r5).Timer) or changed(BattleObject(r5).Timer2))
+    round: 1
+  - when: BattleObject(r5).CurPhase == 8
+    then: after(BattleObject(r5).CurPhase) in [8, 12]
+    round: 1
+  - when: BattleObject(r5).CurPhase == 12 and after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction
+    then: changed(BattleObject(r5).Timer) or changed(BattleObject(r5).Timer2)
+    round: 1
 open_questions:
 - The function does not show which attack or effect this four-phase sequence belongs to.
 sources:
@@ -65,7 +95,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Runs the current phase of a freeze step for a battle
-  object, and one of its phases draws and updates tracked HP gauges.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_dispatchPhase_80E72A4. Calls one of four handlers chosen
+    by the battle object''s CurPhase (0, 4, 8, 0xC): sub_80E72C8, a timer wait that advances the phase,
+    the tracked HP gauge update, or a timer wait that sets the action.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E72A4

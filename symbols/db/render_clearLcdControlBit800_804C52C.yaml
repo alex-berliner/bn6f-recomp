@@ -1,10 +1,18 @@
 name: render_clearLcdControlBit800_804C52C
 address: '0x0804C52C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: render_clearLcdControlBit800_804C52C. Clears bit 0x800 in the LCDControl halfword
   at offset 0 of the render info block that the toolkit points to, leaving the new value in r0 and the
   block pointer in r1.'
+details: 'Earlier reading by a model, judged not quite right: Clears the fullscreen background bit (0x800)
+  in the render info block, undoing the flag that the background draw routine sets.
+
+  Earlier reading by a model, judged not quite right: Clears bit 0x800 of the halfword at offset 0 of
+  the render info block (the block the toolkit points to) and stores it back.
+
+  Earlier reading by a model, judged not quite right: Clears bit 0x800 in the halfword at offset 0 of
+  the block pointed to by the toolkit''s RenderInfoPtr.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -48,6 +56,28 @@ evidence:
     but says nothing more about what the bit does.
   refs:
   - cport/src/game/asm03_2.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check render_clearLcdControlBit800_804C52C
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_u2_navi 1 2
+  predictions:
+  - when: '1'
+    then: after(u16(u32(r10 + 8))) == u16(u32(r10 + 8)) & ~0x800
+    round: 1
+  - when: '1'
+    then: stores() <= 2
+    round: 1
+  - when: '1'
+    then: out(r0) == u16(u32(r10 + 8)) & ~0x800
+    round: 1
+  - when: '1'
+    then: out(r1) == u32(r10 + 8)
+    round: 1
 open_questions:
 - The context does not show the field being copied to the hardware display control register, so what the
   bit turns off on screen is not confirmed.
@@ -90,13 +120,9 @@ changes:
   what: rename sub_804C52C -> render_clearLcdControlBit800_804C52C
   where: bn6f b5e4ff77
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Clears the fullscreen background bit (0x800)
-  in the render info block, undoing the flag that the background draw routine sets.
-
-  Earlier reading by a model, judged not quite right: Clears bit 0x800 of the halfword at offset 0 of
-  the render info block (the block the toolkit points to) and stores it back.
-
-  Earlier reading by a model, judged not quite right: Clears bit 0x800 in the halfword at offset 0 of
-  the block pointed to by the toolkit''s RenderInfoPtr.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_804C52C

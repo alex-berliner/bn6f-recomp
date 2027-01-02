@@ -1,7 +1,7 @@
 name: object_syncSpritePosition
 address: '0x0811D6E8'
 kind: function
-status: probable
+status: confirmed
 summary: Copies the object's stored x/y fields into its sprite's coordinates.
 interface: (r5 = object struct, no register args) -> r0 clobbered by callee; calls sprite_setCoordinates
   with x = [r5+0x1A], y = [r5+0x1E]
@@ -25,6 +25,25 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0811D6E8
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-015108'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_syncSpritePosition
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2
+  predictions:
+  - when: '1'
+    then: calls(sprite_setCoordinates) == 1
+    round: 1
+  - when: '1'
+    then: (arg(sprite_setCoordinates, 0) & 0xFFFF) == u16(r5 + 0x1A)
+    round: 1
+  - when: '1'
+    then: (arg(sprite_setCoordinates, 1) & 0xFFFF) == u16(r5 + 0x1E)
+    round: 1
 open_questions:
 - exact semantics of fields +0x1A/+0x1E (world coords vs screen coords) not confirmed without more callers
 - why the object pointer is passed in r5 rather than r0 — likely an ABI convention of the object-update
@@ -40,5 +59,9 @@ changes:
   what: rename sub_811D6E8 -> object_syncSpritePosition
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811D6E8

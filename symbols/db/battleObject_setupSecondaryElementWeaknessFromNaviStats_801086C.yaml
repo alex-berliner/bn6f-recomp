@@ -3,7 +3,7 @@ address: '0x0801086C'
 kind: function
 previous_names:
 - sub_801086C
-status: confirmed
+status: probable
 summary: 'Sets up the battle object''s elements using NaviStats look-ups: writes the object''s Element from the
   first look-up, matching CollisionData PrimaryElement, and sets the secondary element weakness through its helper;
   in CollisionData only the element fields change.'
@@ -82,6 +82,8 @@ open_questions:
 - Exact meaning of byte_80108B8 (element id) and byte_80108D1 (secondary-element bit pattern); whether the sub_8019F8C
   branch is unconditional or whether one byte is "Primary" vs the other for "Secondary". Decompiling two `sub_8019F8C`
   / `SetSecondaryElementWeakness_8019F9E` callers and their writers will settle it.
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when 1: after(BattleObject(r5).Element)
+  == (result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) & 0xFF) (held on 6 of 11 calls)'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -103,3 +105,6 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9fd1e43d
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py

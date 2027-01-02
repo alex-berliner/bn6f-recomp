@@ -1,7 +1,7 @@
 name: object_countdownFinishVariantAnim
 address: '0x0811D248'
 kind: function
-status: probable
+status: confirmed
 summary: On countdown expiry at +0xC, sets object state to 0x23, plays the variant's animation (index
   from byte_811D2B8[+5]) without shadow, resets subtimer +9 to 0xC, and when +4==9 and variant!=5 plays
   one or two variant-keyed sound effects from byte_811D2A4/byte_811D2AE (skipping a 0xFFFF sentinel).
@@ -40,6 +40,49 @@ evidence:
     0x00B7, 0x00B8, 0x01BF, 0x00FF, not a single ''0xF4,0x0,0xB7...''; same for byte_811D2AE.; run wf
     investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
     by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_countdownFinishVariantAnim
+  result: 10 predictions held on every call that met their condition (8 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2 31 32 58 59 78 100
+  predictions:
+  - when: u16(r5 + 0xc) > 1
+    then: after(u8(r5)) == u8(r5) and calls(sprite_setAnimation) == 0
+    round: 1
+  - when: calls(sprite_setAnimation) >= 1
+    then: after(u8(r5)) == 0x23
+    round: 1
+  - when: calls(sprite_setAnimation) >= 1
+    then: arg(sprite_setAnimation, 0) == u8(0x811D2B8 + u8(r5 + 5))
+    round: 1
+  - when: calls(sprite_setAnimation) >= 1
+    then: calls(sprite_noShadow) >= 1
+    round: 1
+  - when: calls(sprite_setAnimation) >= 1
+    then: after(u8(r5 + 9)) == 0xC
+    round: 1
+  - when: u8(r5 + 4) != 9 or u8(r5 + 5) == 5
+    then: calls(PlaySoundEffect) == 0
+    round: 1
+  - when: calls(sprite_setAnimation) >= 1 and u8(r5 + 4) == 9 and u8(r5 + 5) != 5 and u16(0x811D2A4 +
+      2 * u8(r5 + 5)) != 0xFFFF
+    then: any_arg(PlaySoundEffect, 0, u16(0x811D2A4 + 2 * u8(r5 + 5)))
+    round: 1
+  - when: '1'
+    then: not any_arg(PlaySoundEffect, 0, 0xFFFF)
+    round: 1
+  - when: calls(sprite_setAnimation) >= 1 and u8(r5 + 4) == 9 and u8(r5 + 5) != 5 and u16(0x811D2AE +
+      2 * u8(r5 + 5)) != 0xFFFF
+    then: any_arg(PlaySoundEffect, 0, u16(0x811D2AE + 2 * u8(r5 + 5)))
+    round: 1
+  - when: calls(sprite_setAnimation) >= 1 and u8(r5 + 4) == 9 and u8(r5 + 5) != 5
+    then: calls(PlaySoundEffect) == (u16(0x811D2A4 + 2 * u8(r5 + 5)) != 0xFFFF) + (u16(0x811D2AE + 2 *
+      u8(r5 + 5)) != 0xFFFF)
+    round: 1
 open_questions:
 - 'No known caller: which object/state machine owns this handler and what states 0x23 and subfield 0xC
   mean is unknown'
@@ -65,5 +108,9 @@ changes:
   what: rename sub_811D248 -> object_countdownFinishVariantAnim
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811D248

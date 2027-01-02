@@ -1,10 +1,9 @@
 name: sprite_runFrameAlternatingLists
 address: '0x08089280'
 kind: function
-status: probable
-summary: Selects one of two structurally identical script command tables based on (frame & 0x1F) < 8,
-  runs it via scriptListRun_8001158, then always runs a fixed third table — driving a frame-gated, blink-like
-  sprite animation.
+status: confirmed
+summary: 'Draws a blinking set of sprites: it runs the sprite list at 0x80892F4 during the first 8 of
+  every 32 frames and the list at 0x80892A4 otherwise, then always runs the fixed list at 0x8089344.'
 interface: () -> void; r0-r2 scratch, no meaningful return value
 details: 'Loads the toolkit''s current frame pointer (r10 = toolkit), takes frame & 0x1F, and if the result
   is < 8 selects the command table at byte_80892F4, otherwise the one at byte_80892A4; it then runs the
@@ -15,7 +14,14 @@ details: 'Loads the toolkit''s current frame pointer (r10 = toolkit), takes fram
   dispatch to different handlers for the same data. The fixed table''s entries use commands 0x4078/0x4088
   with data args 0x8014/0x8034/0x8054/0x4014/0x4034 (which read like offsets or resource indices). The
   frame-gated alternation suggests a timed blinking/animating effect driven through the generic script
-  dispatcher rather than dedicated code.'
+  dispatcher rather than dedicated code.
+
+
+  The summary before the check on recorded calls (2027-01-02): Selects one of two structurally identical
+  script command tables based on (frame & 0x1F) < 8, runs it via scriptListRun_8001158, then always runs
+  a fixed third table — driving a frame-gated, blink-like sprite animation.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -39,6 +45,24 @@ evidence:
     better name would use an existing prefix like ''sprite'' or ''object''.; run wf investigate investigate-20261019-030611;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_runFrameAlternatingLists
+  result: 2 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u2_navi 1 2 8 9
+  predictions:
+  - when: '1'
+    then: arg(scriptListRun_8001158, 0) == (0x80892F4 if (u16(Toolkit.CurFramePtr) & 31) < 8 else 0x80892A4)
+    round: 2
+  - when: '1'
+    then: calls(scriptListRun_8001158) == 2 and any_arg(scriptListRun_8001158, 0, 0x8089344)
+    round: 2
 open_questions:
 - What the 0xD2xx and 0x40xx script commands do (need sub_802FE28's dispatch table) to know what effect
   is being alternated
@@ -61,5 +85,12 @@ changes:
   what: rename sub_8089280 -> sprite_runFrameAlternatingLists
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Selects one of two structurally identical script command tables based on (frame & 0x1F)
+    < 8, runs it via scriptListRun_8001158, then always runs a fixed third table — driving a frame-gated,
+    blink-like sprite animation.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8089280

@@ -1,10 +1,12 @@
 name: sprite_addStateOffsetToY_811DC00
 address: '0x0811DC00'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: sprite_addStateOffsetToY_811DC00. If byte 0x2011E42 is 4, 8 or 0xC, adds to r1
   the signed halfword from the table (16, -32, 0, -16, -48, 0) indexed by byte 0x2011E46; otherwise leaves
   r1 unchanged.'
+details: 'Earlier reading by a model, judged not quite right: Adds a per-variant position offset to a
+  value when the sprite is in one of three states, taken from a signed halfword table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,6 +35,26 @@ evidence:
   date: '2026-12-22'
   detail: sub_811D6F4 builds r1 from a base of 0x80, calls this, and passes the result to sprite_setCoordinates
     as the second coordinate.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_addStateOffsetToY_811DC00
+  result: 3 predictions held on every call that met their condition (7 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2 4 5 6 12 43
+  predictions:
+  - when: u8(0x2011E42) in [4, 8, 12] and u8(0x2011E46) < 6
+    then: out(r1) == (r1 + (16 if u8(0x2011E46) == 0 else -32 if u8(0x2011E46) == 1 else -16 if u8(0x2011E46)
+      == 3 else -48 if u8(0x2011E46) == 4 else 0)) & 0xffffffff
+    round: 1
+  - when: u8(0x2011E42) not in [4, 8, 12]
+    then: out(r1) == r1
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - The context does not show what the bytes at 0x2011E42 and 0x2011E46 stand for.
 sources:
@@ -58,7 +80,9 @@ changes:
   what: rename sub_811DC00 -> sprite_addStateOffsetToY_811DC00
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Adds a per-variant position offset to a
-  value when the sprite is in one of three states, taken from a signed halfword table.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811DC00

@@ -1,11 +1,17 @@
 name: aiAttack_dashAcrossPanelsTick_80F1C78
 address: '0x080F1C78'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dashAcrossPanelsTick_80F1C78. Per-frame dash attack: on the first call
-  it reserves the current panel, sets up a fast dash, spawns a linked child and starts a timer. Each later
-  frame it moves the object by its X velocity, spawns hitboxes when it enters a new panel, and ends the
-  move (hit element 0xC when blocked, 8 when the timer runs out).'
+status: confirmed
+summary: 'Proposed name: aiAttack_dashAcrossPanelsTick_80F1C78. Per-frame dash attack: the first call
+  reserves the current panel, sets up a dash and spawns a linked child. Each later frame moves the object
+  by its X velocity, spawns a hitbox on entering a new panel column, and goes to attack step 0xC if the
+  panel check fails, or to step 8 when StepTimer runs out.'
+details: 'The summary before the check on recorded calls (2027-01-02): Proposed name: aiAttack_dashAcrossPanelsTick_80F1C78.
+  Per-frame dash attack: on the first call it reserves the current panel, sets up a fast dash, spawns
+  a linked child and starts a timer. Each later frame it moves the object by its X velocity, spawns hitboxes
+  when it enters a new panel, and ends the move (hit element 0xC when blocked, 8 when the timer runs out).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -45,6 +51,45 @@ evidence:
   date: '2026-12-15'
   detail: The return value of sub_80E7896 is stored in ScratchVar. The later attack wait reads that value,
     so the child spawned here is tracked for later cleanup.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dashAcrossPanelsTick_80F1C78
+  result: 8 predictions held on every call that met their condition (10 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ground 1 2 3 6 16 36 37 82 133 184
+  predictions:
+  - when: AIAttackVars(r7).StepInitialized != 0
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) % 0x100000000
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized == 0
+    then: calls(object_reservePanel) >= 1 and after(BattleObject(r5).FuturePanelX) == BattleObject(r5).PanelX
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized == 0
+    then: calls(ai_setupDash) == 1 and after(BattleObject(r5).CurAnim) == 0x12
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized == 0
+    then: calls(battleObject_spawnLinkedChildObject_80E7896) == 1 and after(AIAttackVars(r7).ScratchVarWord)
+      == result(battleObject_spawnLinkedChildObject_80E7896, 0)
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized != 0
+    then: (calls(object_spawnAIAttackHitbox) >= 1) == (result(convertXYToPanelXY_800E258, 0) != BattleObject(r5).PanelX)
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized != 0 and result(object_checkPanelParameters, 0) == 0
+    then: after(AIAttackVars(r7).AttackStep) == 0xC
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized != 0 and result(object_checkPanelParameters, 0) != 0 and AIAttackVars(r7).StepTimer
+      == 1
+    then: after(AIAttackVars(r7).AttackStep) == 8
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized != 0 and result(object_checkPanelParameters, 0) != 0 and AIAttackVars(r7).StepTimer
+      > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).AttackStep)
+    round: 2
 open_questions:
 - The game name of this move and the meaning of the flag bit 22 and the constant 0x40000 passed to ai_setupDash
   are not shown in the context.
@@ -68,5 +113,13 @@ changes:
   what: rename sub_80F1C78 -> aiAttack_dashAcrossPanelsTick_80F1C78
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_dashAcrossPanelsTick_80F1C78. Per-frame dash attack: on the first
+    call it reserves the current panel, sets up a fast dash, spawns a linked child and starts a timer.
+    Each later frame it moves the object by its X velocity, spawns hitboxes when it enters a new panel,
+    and ends the move (hit element 0xC when blocked, 8 when the timer runs out).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1C78

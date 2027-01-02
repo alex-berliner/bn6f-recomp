@@ -1,22 +1,44 @@
 name: ReadCutsceneCameraScriptByte
 address: '0x0803744C'
 kind: function
-status: probable
-summary: Reads one unsigned byte from a cutscene camera script. The caller passes an offset and the script base,
-  and the byte at base plus offset is returned.
+status: confirmed
+summary: Reads one unsigned byte from a cutscene camera script. The caller passes an offset and the script
+  base, and the byte at base plus offset is returned.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine adds r1 (base) and r0 (offset), loads one byte with ldrb, and returns it unchanged in r0.
-    It is a plain byte fetch with no sign handling.
+  detail: The routine adds r1 (base) and r0 (offset), loads one byte with ldrb, and returns it unchanged
+    in r0. It is a plain byte fetch with no sign handling.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Five cutscene camera command handlers (shake effect, text script, sub call, screen fade, sound command)
-    all call it. Each of these reads its operands through this routine, which fits a script byte reader.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ReadCutsceneCameraScriptByte' bn6f | grep -v '// symdb:'
+  detail: Five cutscene camera command handlers (shake effect, text script, sub call, screen fade, sound
+    command) all call it. Each of these reads its operands through this routine, which fits a script byte
+    reader.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ReadCutsceneCameraScriptByte' bn6f | grep -v
+    '// symdb:'
   result: '10 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ReadCutsceneCameraScriptByte
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_u1_script 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == u8(r0 + r1)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
+  - when: '1'
+    then: CutsceneState.CutsceneCameraScriptActive != 0
+    round: 1
 open_questions:
-- The exact operand layout of each camera command is not visible here, so the meaning of each byte read is not known.
+- The exact operand layout of each camera command is not visible here, so the meaning of each byte read
+  is not known.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -24,3 +46,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

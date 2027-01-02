@@ -1,7 +1,7 @@
 name: object_setRandomStateByte
 address: '0x0811E548'
 kind: function
-status: probable
+status: confirmed
 summary: Stores a random 0-63 value from the global RNG into byte offset 7 of the object pointed to by
   r5.
 interface: (r5 = object ptr, untouched on input) -> byte [r5,#7] = GetRNG() & 0x3F; r0 clobbered
@@ -27,6 +27,22 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0811E548
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_setRandomStateByte
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2
+  predictions:
+  - when: '1'
+    then: calls(GetRNG) == 1 and after(u8(r5 + 7)) == (result(GetRNG, 0) & 0x3F)
+    round: 1
+  - when: '1'
+    then: after(u8(r5 + 7)) < 64
+    round: 1
 open_questions:
 - whether offset 7 is the state byte, a counter, or an animation/frame delay field — needs the surrounding
   object struct layout or sub_811E490's behavior
@@ -43,5 +59,9 @@ changes:
   what: rename sub_811E548 -> object_setRandomStateByte
   where: bn6f dae34366
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811E548

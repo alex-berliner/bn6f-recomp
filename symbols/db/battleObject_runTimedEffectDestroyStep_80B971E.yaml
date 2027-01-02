@@ -1,37 +1,36 @@
 name: battleObject_runTimedEffectDestroyStep_80B971E
 address: '0x080B971E'
 kind: function
-status: confirmed
-summary: 'Proposed name: battleObject_runTimedEffectDestroyStep_80B971E. Runs one frame of a short timed
-  effect: the first call sets animation 4 and an 8-frame timer, and later calls count it down. When the
-  count goes below zero it calls battle_runObjectTeardownByNameID with the fixed arguments 2 and 6, disables
-  the object''s collision (clears the first byte of its collision data) and switches the object to the
-  destroy state.'
+status: probable
+summary: 'Proposed name: battleObject_runTimedEffectDestroyStep_80B971E. Runs one frame of a short timed effect:
+  the first call sets animation 4 and an 8-frame timer, and later calls count it down. When the count goes below
+  zero it calls battle_runObjectTeardownByNameID with the fixed arguments 2 and 6, disables the object''s collision
+  (clears the first byte of its collision data) and switches the object to the destroy state.'
 details: 'The summary before the check on recorded calls (2026-12-26): Proposed name: battleObject_runTimedEffectDestroyStep_80B971E.
-  Runs one frame of a short timed effect: it starts an 8-frame timer on the first tick, and when the timer
-  runs out it tears the object down, turns off its collision and switches it to the destroy state.
+  Runs one frame of a short timed effect: it starts an 8-frame timer on the first tick, and when the timer runs
+  out it tears the object down, turns off its collision and switches it to the destroy state.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80B971E(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first frame it sets CurPhase to 4, CurAnim to 4 and the timer to 8. Later frames decrement
-    the timer; when it reaches zero it calls battle_runObjectTeardownByNameID with (2, 6), clears the
-    collision Enabled byte, and writes CUR_STATE_DESTROY to the state word.
+  detail: On the first frame it sets CurPhase to 4, CurAnim to 4 and the timer to 8. Later frames decrement the
+    timer; when it reaches zero it calls battle_runObjectTeardownByNameID with (2, 6), clears the collision Enabled
+    byte, and writes CUR_STATE_DESTROY to the state word.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller sub_80B951E is the same action handler that calls sub_80B966C, so this is one of
-    several per-frame action steps. The callee name points to a teardown or cleanup handler.
+  detail: The caller sub_80B951E is the same action handler that calls sub_80B966C, so this is one of several per-frame
+    action steps. The callee name points to a teardown or cleanup handler.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B971E|battleObject_runTimedEffectDestroyStep_80B971E'
@@ -39,14 +38,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-26'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_runTimedEffectDestroyStep_80B971E
-  result: 6 predictions held on every call that met their condition (9 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (9 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 2 3 20; scn_c12_1 10; scn_w4b_r9_c121 1 2 3 10
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -61,8 +60,8 @@ evidence:
       == 0 and unchanged(BattleObject(r5).CurState)
     round: 3
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0
-    then: calls(battle_runObjectTeardownByNameID) == 1 and arg(battle_runObjectTeardownByNameID, 0) ==
-      2 and arg(battle_runObjectTeardownByNameID, 1) == 6
+    then: calls(battle_runObjectTeardownByNameID) == 1 and arg(battle_runObjectTeardownByNameID, 0) == 2 and arg(battle_runObjectTeardownByNameID,
+      1) == 6
     round: 3
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0
     then: after(u8(BattleObject(r5).CollisionDataPtr)) == 0
@@ -74,6 +73,8 @@ evidence:
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The meaning of animation 4 and of the (2, 6) teardown arguments is not known from the context.
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when BattleObject(r5).CurPhase
+  != 0 and BattleObject(r5).Timer == 0: after(u8(BattleObject(r5).CollisionDataPtr)) == 0 (held on 3 of 4 calls)'
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -86,11 +87,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-26'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_runTimedEffectDestroyStep_80B971E. Runs one frame of a short
-    timed effect: it starts an 8-frame timer on the first tick, and when the timer runs out it tears the
-    object down, turns off its collision and switches it to the destroy state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_runTimedEffectDestroyStep_80B971E. Runs one frame of a short timed effect:
+    it starts an 8-frame timer on the first tick, and when the timer runs out it tears the object down, turns off
+    its collision and switches it to the destroy state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py
 previous_names:
 - sub_80B971E

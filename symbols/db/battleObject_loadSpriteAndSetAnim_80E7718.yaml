@@ -41,7 +41,7 @@ open_questions:
 - The meaning of sprite id 0x80, the 0x14 and 5 arguments, and what the object represents in game are
   not visible in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): ''Loads
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2027-01-02): ''Loads
   sprite 0x80'': 0x80 is only the first argument (r0) to sprite_load, apparently a load flag. The sprite
   is selected by r1=0x14 and r2=5.'
 sources:

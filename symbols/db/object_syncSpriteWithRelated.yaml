@@ -1,7 +1,7 @@
 name: object_syncSpriteWithRelated
 address: '0x080BFFC0'
 kind: function
-status: confirmed
+status: probable
 summary: Copies a related object's sprite appearance state (flags, color shader, palette, flip, alpha mode) onto
   this object, then runs a follow-up handler.
 interface: (r5 = battle object with oBattleObject_RelatedObject1Ptr set) -> tail-dispatches via off_80C001C jump
@@ -74,6 +74,8 @@ open_questions:
 - What the five CurAction handlers (sub_80C0030..sub_80C0072) do, which would pin down the exact entity type (shadow
   vs clone vs effect)
 - Whether sub_80BFF88 is this object's update entry or a shared dispatcher
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when 1: calls(battleObject_syncRelatedAndCheckAction_80C0030)
+  + calls(object_updateWithExtras) + calls(battle_objectTimerDestroyTick) >= 1 (held on 13 of 16 calls)'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -95,5 +97,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf0c22b
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py
 previous_names:
 - sub_80BFFC0

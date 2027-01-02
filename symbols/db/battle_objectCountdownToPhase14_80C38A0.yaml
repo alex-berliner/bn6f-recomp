@@ -1,10 +1,19 @@
 name: battle_objectCountdownToPhase14_80C38A0
 address: '0x080C38A0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_objectCountdownToPhase14_80C38A0. Does nothing unless the DirectionAngle
   byte of the object is 0. Then it decrements Timer, and when Timer reaches 0 it sets CurAnim to 3, CurPhase
   to 0x14 and PhaseInitialized to 0.'
+details: 'Earlier reading by a model, judged not quite right: Counts down the object timer while its direction
+  angle is zero, then switches the object to a new animation and phase once the timer runs out.
+
+  Earlier reading by a model, judged not quite right: While the byte at oBattleObject_DirectionAngle is
+  zero, counts the object timer down by 1, and when it reaches zero sets CurAnim to 3 and phase 0x14.
+
+  Earlier reading by a model, judged not quite right: Battle object phase handler: if the byte at DirectionAngle
+  is 0, it decrements the object''s Timer, and when the Timer reaches 0 it sets CurAnim to 3 and writes
+  the halfword 0x14 to CurPhaseAndPhaseInitialized (phase 0x14, initialized flag 0).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -51,6 +60,34 @@ evidence:
     the phase to 0x14 and clears the initialized byte.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectCountdownToPhase14_80C38A0
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u3_objects 2 22 23 31
+  predictions:
+  - when: BattleObject(r5).DirectionAngle != 0
+    then: stores() == 0
+    round: 1
+  - when: BattleObject(r5).DirectionAngle == 0
+    then: after(BattleObject(r5).Timer) == ((BattleObject(r5).Timer - 1) & 0xFFFF)
+    round: 1
+  - when: BattleObject(r5).DirectionAngle == 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAnim) == 3
+    round: 1
+  - when: BattleObject(r5).DirectionAngle == 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurPhase) == 0x14
+    round: 1
+  - when: BattleObject(r5).DirectionAngle == 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).PhaseInitialized) == 0
+    round: 1
+  - when: BattleObject(r5).Timer != 1
+    then: unchanged(BattleObject(r5).CurPhase, BattleObject(r5).CurAnim)
+    round: 1
 open_questions:
 - The context does not show what DirectionAngle holds for this object, or what animation 3 and phase 0x14
   are.
@@ -93,14 +130,9 @@ changes:
   what: rename sub_80C38A0 -> battle_objectCountdownToPhase14_80C38A0
   where: bn6f b5e4ff77
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Counts down the object timer while its direction
-  angle is zero, then switches the object to a new animation and phase once the timer runs out.
-
-  Earlier reading by a model, judged not quite right: While the byte at oBattleObject_DirectionAngle is
-  zero, counts the object timer down by 1, and when it reaches zero sets CurAnim to 3 and phase 0x14.
-
-  Earlier reading by a model, judged not quite right: Battle object phase handler: if the byte at DirectionAngle
-  is 0, it decrements the object''s Timer, and when the Timer reaches 0 it sets CurAnim to 3 and writes
-  the halfword 0x14 to CurPhaseAndPhaseInitialized (phase 0x14, initialized flag 0).'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C38A0

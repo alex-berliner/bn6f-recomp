@@ -1,18 +1,27 @@
 name: ai_attackTeleportToStrike
 address: '0x080F1D9A'
 kind: function
-status: probable
-summary: 'AI attack step: moves the enemy onto its reserved target panel, plays a windup animation, and
-  after 9 frames signals the strike by setting HitElement to 0x14 (Wood element, id 4).'
+status: confirmed
+summary: 'AI attack step that teleports the enemy onto its reserved future panel to strike: on first entry
+  it moves there, releases the reservation, updates coordinates and collision, clears object flags 0x40
+  and 0x400000 and invulnerability time, starts animation 3 and sets a 9-frame timer. When the timer runs
+  out it advances the attack to step 0x14.'
 interface: (r5 = battle object, r7 = AI attack vars) -> r0 = 0; updates oAIAttackVars_AttackElement/StepTimer/HitElement,
   oBattleObject_PanelX/Y, CurAnim
-details: On first call (AttackElement==0) it sets AttackElement=4, copies FuturePanelX/Y into PanelX/Y
+details: 'On first call (AttackElement==0) it sets AttackElement=4, copies FuturePanelX/Y into PanelX/Y
   so the enemy occupies the panel the AI reserved, then calls object_removePanelReserve, object_setCoordinatesFromPanels
   and object_updateCollisionPanels to sync position and facing. It clears ObjectFlags1 bits 0x40 and 0x400000
   (likely appear/tangible-related) and zeroes the invulnerability timer via object_clearInvulnerableTime,
   then sets CurAnim=3 and StepTimer=9. On later frames it decrements StepTimer; when it reaches 0 it writes
   HitElement=0x14, apparently the trigger for the actual hit object. No callers are known, so which enemy
   uses this is unconfirmed.
+
+
+  The summary before the check on recorded calls (2027-01-02): AI attack step: moves the enemy onto its
+  reserved target panel, plays a windup animation, and after 9 frames signals the strike by setting HitElement
+  to 0x14 (Wood element, id 4).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +39,41 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F1D9A
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackTeleportToStrike
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ground 1 2 3 10 11 20
+  predictions:
+  - when: AIAttackVars(r7).StepInitialized == 0
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
+      == BattleObject(r5).FuturePanelY
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized == 0
+    then: calls(object_removePanelReserve) >= 1 and calls(object_setCoordinatesFromPanels) >= 1 and calls(object_updateCollisionPanels)
+      >= 1
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized == 0
+    then: any_arg(object_clearFlag, 0, 0x40) and any_arg(object_clearFlag, 0, 0x400000) and calls(object_clearInvulnerableTime)
+      >= 1
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized == 0
+    then: after(BattleObject(r5).CurAnim) == 3 and after(AIAttackVars(r7).StepTimer) == 9 and after(AIAttackVars(r7).StepInitialized)
+      == 4
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized != 0 and AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).StepTimer
+      < 0x8000
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(u16(r7))
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(u16(r7)) == 0x14
+    round: 2
 open_questions:
 - no callers known, so which enemy/attack uses this step is unconfirmed
 - the meaning of flag bit 0x400000 and HitElement=0x14 on the consuming side would confirm the attack
@@ -45,5 +89,11 @@ changes:
   what: rename sub_80F1D9A -> ai_attackTeleportToStrike
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step: moves the enemy onto its reserved target panel, plays a windup animation,
+    and after 9 frames signals the strike by setting HitElement to 0x14 (Wood element, id 4).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1D9A

@@ -1,10 +1,16 @@
 name: battleObject_count20ThenSetByte9To8_80D2FA0
 address: '0x080D2FA0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_count20ThenSetByte9To8_80D2FA0. If byte +0xA is 0, loads 20 into
   the halfword at +0x20 and sets byte +0xA to 4. Then lowers that halfword by 1 (on the first call too),
   and when it reaches 0 sets byte +9 to 8 and clears the halfword at +0xA.'
+details: 'Earlier reading by a model, judged not quite right: State step that, on first entry, loads a
+  20-frame countdown, counts it down each frame, and advances the object state when it hits zero.
+
+  Earlier reading by a model, judged not quite right: State step: on first entry loads 20 into the halfword
+  timer at +0x20. Each call, including the first, counts it down by 1. When it reaches 0, it sets byte
+  +9 to 8 and clears the halfword at +0xA.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -51,6 +57,34 @@ evidence:
     countdown step.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_count20ThenSetByte9To8_80D2FA0
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u3_objects 1 2 3 20
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer) == 19
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurPhase) == 4
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0
+    then: after(BattleObject(r5).Timer) == (BattleObject(r5).Timer - 1) & 0xFFFF
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 8
+    round: 1
+  - when: BattleObject(r5).CurPhase == 0 or BattleObject(r5).Timer != 1
+    then: unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: after(u16(r5 + 0xA)) == 0
+    round: 1
 open_questions:
 - The context does not show what the object is waiting for, or what value 8 in byte +9 selects.
 sources:
@@ -84,11 +118,9 @@ changes:
   what: rename sub_80D2FA0 -> battleObject_count20ThenSetByte9To8_80D2FA0
   where: bn6f 0d4a41e3
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: State step that, on first entry, loads a
-  20-frame countdown, counts it down each frame, and advances the object state when it hits zero.
-
-  Earlier reading by a model, judged not quite right: State step: on first entry loads 20 into the halfword
-  timer at +0x20. Each call, including the first, counts it down by 1. When it reaches 0, it sets byte
-  +9 to 8 and clears the halfword at +0xA.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D2FA0

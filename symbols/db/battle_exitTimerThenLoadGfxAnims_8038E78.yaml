@@ -1,10 +1,17 @@
 name: battle_exitTimerThenLoadGfxAnims_8038E78
 address: '0x08038E78'
 kind: function
-status: probable
-summary: 'Proposed name: battle_exitTimerThenLoadGfxAnims_8038E78. Exit transition step: counts down the timer at
-  r5+4. At zero it calls sub_8039180 (background tile copy), loads two GFX anim scripts, sets the state byte at
-  r5+2 to 0x34 and the timer to 6, and plays sound 0xD7.'
+status: confirmed
+summary: 'Proposed name: battle_exitTimerThenLoadGfxAnims_8038E78. Exit transition step: counts down the
+  timer at r5+4. At zero it calls sub_8039180 (background tile copy), sets the state byte at r5+2 to 0x34
+  and the timer to 6, and plays sound 0xD7.'
+details: 'Earlier reading by a model, judged not quite right: After a countdown, clears the emotion window,
+  loads two GFX animation scripts, plays a sound effect and advances the state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: loads two GFX anim scripts.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,17 +19,17 @@ evidence:
     and byte_8038A3C), sets the state byte to 0x34, sets the timer to 6, and plays sound effect 0xD7.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from the same caller sub_8038B9C as sub_8038E5C, which suggests it is the next timed stage after
-    the emotion window setup.
+  detail: Called from the same caller sub_8038B9C as sub_8038E5C, which suggests it is the next timed
+    stage after the emotion window setup.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038E78|battle_emotionWindowLoadAnimOnTimer_8038E78'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrh r0,[r5,#4]; sub #1; strh; bne locret_8038EA0. Everything else is skipped until the timer reaches
-    zero. After the timer ends: bl sub_8039180, two LoadGFXAnim calls, strb 0x34 to [r5,#2], strh 6 to [r5,#4],
-    PlaySoundEffect with r0=0xd7. It is referred to by battle_dispatchExitTransitionState_8038B9C, which picks a
-    handler from the state byte at offset 2.'
+  detail: 'ldrh r0,[r5,#4]; sub #1; strh; bne locret_8038EA0. Everything else is skipped until the timer
+    reaches zero. After the timer ends: bl sub_8039180, two LoadGFXAnim calls, strb 0x34 to [r5,#2], strh
+    6 to [r5,#4], PlaySoundEffect with r0=0xd7. It is referred to by battle_dispatchExitTransitionState_8038B9C,
+    which picks a handler from the state byte at offset 2.'
 - method: caller-analysis
   date: '2026-12-22'
   detail: The halfword at r5+4 is decremented and all other work is skipped unless it reaches 0.
@@ -30,12 +37,40 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: At zero it calls sub_8039180, calls LoadGFXAnim on byte_80389AC and byte_8038A3C, stores 0x34 at r5+2
-    and 6 at r5+4, then plays sound 0xD7.
+  detail: At zero it calls sub_8039180, calls LoadGFXAnim on byte_80389AC and byte_8038A3C, stores 0x34
+    at r5+2 and 6 at r5+4, then plays sound 0xD7.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The exit transition role rests on the reference from battle_dispatchExitTransitionState_8038B9C, which
-    has probable status.
+  detail: The exit transition role rests on the reference from battle_dispatchExitTransitionState_8038B9C,
+    which has probable status.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_exitTimerThenLoadGfxAnims_8038E78
+  result: 6 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_u1_ending 1 2 45
+  predictions:
+  - when: u8(r5 + 4) > 1
+    then: after(u8(r5 + 4)) == u8(r5 + 4) - 1 and unchanged(u8(r5 + 2))
+    round: 1
+  - when: '1'
+    then: calls(sub_8039180) == (u16(r5 + 4) == 1)
+    round: 1
+  - when: u16(r5 + 4) == 1
+    then: after(u8(r5 + 2)) == 0x34
+    round: 1
+  - when: u16(r5 + 4) == 1
+    then: after(u16(r5 + 4)) == 6
+    round: 1
+  - when: u16(r5 + 4) == 1
+    then: any_arg(PlaySoundEffect, 0, 0xD7)
+    round: 1
+  - when: u16(r5 + 4) > 1
+    then: calls(PlaySoundEffect) == 0
+    round: 1
 open_questions:
 - The context does not show what the two GFX anim scripts draw or what sound 0xD7 is.
 sources:
@@ -65,7 +100,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: After a countdown, clears the emotion window, loads
-  two GFX animation scripts, plays a sound effect and advances the state.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_exitTimerThenLoadGfxAnims_8038E78. Exit transition step: counts
+    down the timer at r5+4. At zero it calls sub_8039180 (background tile copy), loads two GFX anim scripts,
+    sets the state byte at r5+2 to 0x34 and the timer to 6, and plays sound 0xD7.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8038E78

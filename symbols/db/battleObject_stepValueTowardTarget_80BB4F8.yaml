@@ -1,10 +1,17 @@
 name: battleObject_stepValueTowardTarget_80BB4F8
 address: '0x080BB4F8'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_stepValueTowardTarget_80BB4F8. Moves the stored position at ExtraVars+0x14
-  one step (r6) toward the target at ExtraVars+0xC. When it reaches the target, it backs off one step,
-  sets ExtraVars+0x18 to 1 to flag the turn, and sets PhaseInitialized to 4.'
+status: confirmed
+summary: 'Proposed name: battleObject_stepValueTowardTarget_80BB4F8. Advances a battle object''s stored
+  position ExtraWord74 by the step r6 on its way to the target ExtraWord6c. If the position already equals
+  the target on entry, it instead sets it to target minus r6, sets ExtraWord78 to 1 to flag the turn back
+  and sets PhaseInitialized to 4.'
+details: 'The summary before the check on recorded calls (2027-01-02): Proposed name: battleObject_stepValueTowardTarget_80BB4F8.
+  Moves the stored position at ExtraVars+0x14 one step (r6) toward the target at ExtraVars+0xC. When it
+  reaches the target, it backs off one step, sets ExtraVars+0x18 to 1 to flag the turn, and sets PhaseInitialized
+  to 4.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -54,10 +61,37 @@ evidence:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The phase value 4 is BATTLE_OBJECT_PHASE_INITIALIZED (the phase has done its first-frame setup) in
-    cport/include/battle_object_enums.h.
+  detail: The phase value 4 is BATTLE_OBJECT_PHASE_INITIALIZED (the phase has done its first-frame setup)
+    in cport/include/battle_object_enums.h.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_stepValueTowardTarget_80BB4F8
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1; scn_u3_objects 1 2 3
+  predictions:
+  - when: BattleObject(r5).ExtraWord74 != BattleObject(r5).ExtraWord6c
+    then: after(BattleObject(r5).ExtraWord74) == (BattleObject(r5).ExtraWord74 + r6) & 0xFFFFFFFF
+    round: 2
+  - when: BattleObject(r5).ExtraWord74 != BattleObject(r5).ExtraWord6c
+    then: unchanged(BattleObject(r5).ExtraWord78, BattleObject(r5).PhaseInitialized, BattleObject(r5).ExtraWord6c)
+    round: 2
+  - when: BattleObject(r5).ExtraWord74 == BattleObject(r5).ExtraWord6c
+    then: after(BattleObject(r5).ExtraWord74) == (BattleObject(r5).ExtraWord6c - r6) & 0xFFFFFFFF
+    round: 2
+  - when: BattleObject(r5).ExtraWord74 == BattleObject(r5).ExtraWord6c
+    then: after(BattleObject(r5).ExtraWord78) == 1
+    round: 2
+  - when: BattleObject(r5).ExtraWord74 == BattleObject(r5).ExtraWord6c
+    then: after(BattleObject(r5).PhaseInitialized) == 4
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - It is not known what the stepped value represents, such as a bob, a hop or a slide, because the caller
@@ -81,5 +115,12 @@ changes:
   what: rename sub_80BB4F8 -> battleObject_stepValueTowardTarget_80BB4F8
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_stepValueTowardTarget_80BB4F8. Moves the stored position
+    at ExtraVars+0x14 one step (r6) toward the target at ExtraVars+0xC. When it reaches the target, it
+    backs off one step, sets ExtraVars+0x18 to 1 to flag the turn, and sets PhaseInitialized to 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BB4F8

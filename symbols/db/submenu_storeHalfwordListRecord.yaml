@@ -1,7 +1,7 @@
 name: submenu_storeHalfwordListRecord
 address: '0x0802B6F2'
 kind: function
-status: confirmed
+status: probable
 summary: Zero-fills the 0x20-byte record at word_2036660, then stores the halfword r0 at +4, the byte r1 at +6,
   the byte r2 at +7, the last index of the 0xFFFF-terminated halfword list at r3 at +8, and copies that list to
   +0x14.
@@ -93,6 +93,8 @@ open_questions:
   and stores the entry count (0xFF if empty) at +8. The proposal''s claim that ''r6 != 0'' would set the flag is
   misleading — r6 is set to 0 and never reassigned, so the branch at loc_802B6F6 is unconditionally taken (r7 stays
   0) and the OR is genuinely dead. Name should use the allowed ''submenu'' prefix instead of ''custMenu''.'
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when u16(r3) !=
+  0xFFFF: u16(r3 + 2 * after(u8(word_2036660 + 8)) + 2) == 0xFFFF (held on 2 of 4 calls)'
 sources:
 - wf investigate investigate-20261019-010606
 changes:
@@ -115,5 +117,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py
 previous_names:
 - sub_802B6F2

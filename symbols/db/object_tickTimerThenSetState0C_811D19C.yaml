@@ -1,9 +1,14 @@
 name: object_tickTimerThenSetState0C_811D19C
 address: '0x0811D19C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: object_tickTimerThenSetState0C_811D19C. Decrements the halfword timer at r5+0xC
   and, when it reaches 0, sets it to 1, sets the byte at r5+9 to 0xC and sets the byte at r5+0xA to 1.'
+details: 'Earlier reading by a model, judged not quite right: Counts down the object timer and, when it
+  expires, sets a one-frame timer, switches to state 0xC, and sets animation index 1.
+
+  Earlier reading by a model, judged not quite right: Decrements the timer at +0xC and, when it reaches
+  zero, sets the timer to 1, the byte at +9 to 0xC, and the byte at +0xA to 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -41,6 +46,31 @@ evidence:
     0xC there moves to another state.
   refs:
   - cport/src/game/asm32_811CAEC.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_tickTimerThenSetState0C_811D19C
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_u1_ending 1 2 13 14
+  predictions:
+  - when: u16(r5+0xC) != 1
+    then: after(u16(r5+0xC)) == ((u16(r5+0xC) - 1) & 0xFFFF)
+    round: 1
+  - when: u16(r5+0xC) == 1
+    then: after(u16(r5+0xC)) == 1
+    round: 1
+  - when: u16(r5+0xC) == 1
+    then: after(u8(r5+9)) == 0xC
+    round: 1
+  - when: u16(r5+0xC) == 1
+    then: after(u8(r5+0xA)) == 1
+    round: 1
+  - when: u16(r5+0xC) != 1
+    then: unchanged(u8(r5+9), u8(r5+0xA))
+    round: 1
 open_questions:
 - The context does not show what the byte at +0xA controls or what state 0xC does.
 sources:
@@ -74,10 +104,9 @@ changes:
   what: rename sub_811D19C -> object_tickTimerThenSetState0C_811D19C
   where: bn6f 1d30bfa7
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Counts down the object timer and, when it
-  expires, sets a one-frame timer, switches to state 0xC, and sets animation index 1.
-
-  Earlier reading by a model, judged not quite right: Decrements the timer at +0xC and, when it reaches
-  zero, sets the timer to 1, the byte at +9 to 0xC, and the byte at +0xA to 1.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811D19C

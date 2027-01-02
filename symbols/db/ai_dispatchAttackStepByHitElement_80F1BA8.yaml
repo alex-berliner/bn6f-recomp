@@ -1,37 +1,64 @@
 name: ai_dispatchAttackStepByHitElement_80F1BA8
 address: '0x080F1BA8'
 kind: function
-status: probable
-summary: 'Proposed name: ai_dispatchAttackStepByHitElement_80F1BA8. Calls the step routine for the current HitElement.
-  It loads a word from a small pointer table at off_80F1BBC, using the raw HitElement byte as the byte offset. Element
-  0 gives sub_80F1BC4 and element 4 gives ai_attackStepTimer.'
+status: confirmed
+summary: 'Proposed name: ai_dispatchAttackStepByHitElement_80F1BA8. Attack step dispatcher: calls the
+  routine for the current attack step byte (offset 0 of the AI attack variables) through a pointer table.
+  Step 0 runs battle_attackFrontColumnStep_80F1BC4 and step 4 runs ai_attackStepTimer.'
+details: 'The summary before the check on recorded calls (2027-01-02): Proposed name: ai_dispatchAttackStepByHitElement_80F1BA8.
+  Calls the step routine for the current HitElement. It loads a word from a small pointer table at off_80F1BBC,
+  using the raw HitElement byte as the byte offset. Element 0 gives sub_80F1BC4 and element 4 gives ai_attackStepTimer.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the byte at AttackVars HitElement, uses it as an index into the table off_80F1BBC, and calls
-    the routine found there. Table entry 0 is sub_80F1BC4 and entry 1 is ai_attackStepTimer, so it is a dispatcher
-    keyed by hit element.
+  detail: It loads the byte at AttackVars HitElement, uses it as an index into the table off_80F1BBC,
+    and calls the routine found there. Table entry 0 is sub_80F1BC4 and entry 1 is ai_attackStepTimer,
+    so it is a dispatcher keyed by hit element.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: playerObject_update_80EA484 is the per-frame update that runs AI ticks and attack actions, and it refers
-    to this dispatcher. This fits a per-frame router for attack steps.
+  detail: playerObject_update_80EA484 is the per-frame update that runs AI ticks and attack actions, and
+    it refers to this dispatcher. This fits a per-frame router for attack steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1BA8|ai_dispatchAttackStepByHitElement_80F1BA8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code loads the table base, reads HitElement with ldrb, loads the entry with ldr r1,[r1,r0], then calls
-    it with mov lr,pc and bx r1. This is a table dispatch keyed by HitElement.
+  detail: The code loads the table base, reads HitElement with ldrb, loads the entry with ldr r1,[r1,r0],
+    then calls it with mov lr,pc and bx r1. This is a table dispatch keyed by HitElement.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1BA8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table has two word entries at offsets 0 and 4. Because the index is used directly as a byte offset,
-    only element values 0 and 4 map to valid entries, which matches the two callees.
+  detail: The table has two word entries at offsets 0 and 4. Because the index is used directly as a byte
+    offset, only element values 0 and 4 map to valid entries, which matches the two callees.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: playerObject_update_80EA484 is listed as the caller and runs the current attack action per frame, which
-    fits a per-frame step dispatcher.
+  detail: playerObject_update_80EA484 is listed as the caller and runs the current attack action per frame,
+    which fits a per-frame step dispatcher.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_dispatchAttackStepByHitElement_80F1BA8
+  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ground 1 2 72 73
+  predictions:
+  - when: '1'
+    then: u32(off_80F1BBC + AIAttackVars(r7).AttackStep) in [battle_attackFrontColumnStep_80F1BC4, battle_attackFrontColumnStep_80F1BC4
+      + 1, ai_attackStepTimer, ai_attackStepTimer + 1]
+    round: 2
+  - when: AIAttackVars(r7).AttackStep == 0
+    then: calls(battle_attackFrontColumnStep_80F1BC4) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackStep == 4
+    then: calls(ai_attackStepTimer) >= 1 and calls(battle_attackFrontColumnStep_80F1BC4) == 0
+    round: 2
 open_questions:
 - The meaning of table entry 0 (sub_80F1BC4) is unknown, since it has no description in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -58,5 +85,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_dispatchAttackStepByHitElement_80F1BA8. Calls the step routine for
+    the current HitElement. It loads a word from a small pointer table at off_80F1BBC, using the raw HitElement
+    byte as the byte offset. Element 0 gives sub_80F1BC4 and element 4 gives ai_attackStepTimer.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1BA8

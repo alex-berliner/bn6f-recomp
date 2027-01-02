@@ -1,9 +1,23 @@
 name: rfu_setLinkStatusFromIdCheck_813DADC
 address: '0x0813DADC'
 kind: function
-status: probable
-summary: 'Proposed name: rfu_setLinkStatusFromIdCheck_813DADC. Calls rfu_checkIdMatch, stores 8 at r5+2,
-  then sets the link status byte to 1 if the check returned with Z set, or to 2 if Z was clear.'
+status: confirmed
+summary: 'Proposed name: rfu_setLinkStatusFromIdCheck_813DADC. Checks for a wireless adapter ID match
+  with rfu_checkIdMatch, stores 8 at r5+2, and records the outcome through rfu_setLinkStatusByte_813D62C
+  as link status 1 or 2, which ends up at r5+5.'
+details: 'Earlier reading by a model, judged not quite right: Checks whether the link game ID matches
+  and stores a link status code based on the result.
+
+
+  The summary before the check on recorded calls (2027-01-02): Proposed name: rfu_setLinkStatusFromIdCheck_813DADC.
+  Calls rfu_checkIdMatch, stores 8 at r5+2, then sets the link status byte to 1 if the check returned
+  with Z set, or to 2 if Z was clear.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: link status 1 when the check
+  returns with Z set, 2 when Z is clear.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -45,6 +59,30 @@ evidence:
   date: '2026-12-22'
   detail: The context does not show how the Z flag relates to the check's TRUE result, or what the 8 at
     r5+2 means. The caller only refers to this function.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check rfu_setLinkStatusFromIdCheck_813DADC
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; beastsp_r8 1; scn_st_r11_ed 1; title_mash_a 1
+  predictions:
+  - when: '1'
+    then: calls(rfu_checkIdMatch) == 1
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 2)) == 8
+    round: 2
+  - when: '1'
+    then: calls(rfu_setLinkStatusByte_813D62C) == 1 and arg(rfu_setLinkStatusByte_813D62C, 0) in [1, 2]
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 5)) == arg(rfu_setLinkStatusByte_813D62C, 0)
+    round: 2
 open_questions:
 - The context does not show how rfu_checkIdMatch leaves the Z flag, so which of 1 or 2 means a match is
   not settled. It also does not show what r5 points to.
@@ -72,7 +110,11 @@ changes:
   what: rename sub_813DADC -> rfu_setLinkStatusFromIdCheck_813DADC
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Checks whether the link game ID matches
-  and stores a link status code based on the result.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: rfu_setLinkStatusFromIdCheck_813DADC. Calls rfu_checkIdMatch, stores 8
+    at r5+2, then sets the link status byte to 1 if the check returned with Z set, or to 2 if Z was clear.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_813DADC

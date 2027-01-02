@@ -1,54 +1,112 @@
 name: battle_stepDecelSlide
 address: '0x080BC30E'
 kind: function
-status: probable
-summary: Each call advances the object's X by XVelocity, adding the signed displacement into ExtraVars+0x14 until
-  it reaches ±0x780000, with XVelocity reduced by YVelocity each step and clamped to a min magnitude of 0x10000.
-  At the threshold, it restores 12 bytes from RelatedObject1Ptr+0x34, resets the related object's ExtraVars[0]=0
-  and ExtraVars+0xc=1, and sets CurAnim=3/CurAction=4 with phase cleared. object_setPanelsFromCoordinates and sub_80BC468
-  are always called.
-interface: (object ptr in r5, no args) -> r0 clobbered; updates oBattleObject_X, XVelocity, ExtraVars+0x14, CurAnim,
-  CurAction, phase, and the related object's ExtraVars
-details: 'Reads the front-direction multiplier, negates it, and accumulates -dir*XVelocity into ExtraVars+0x14 (a
-  distance counter in 20.12 fixed point, threshold 0x780000 = 112 units). While below the threshold it advances
-  X by XVelocity and applies friction: XVelocity -= YVelocity each step, clamped to a minimum magnitude of 0x10000
-  so the slide never fully stops. Once the accumulated distance reaches the threshold, it copies 12 bytes at offset
-  0x34 from the RelatedObject1Ptr into this object, writes 0 to the related object''s ExtraVars[0] and 1 to its
-  ExtraVars+0xc, then sets CurAnim=3, CurAction=4 and clears the phase/phase-initialized halfword. Finally it recomputes
-  PanelX/PanelY from world position (object_setPanelsFromCoordinates) and calls sub_80BC468 before returning.'
+status: confirmed
+summary: 'One step of a decelerating slide: adds XVelocity times the negated front direction to the travelled
+  distance at r5+0x74. While that is below 0x780000 it advances X by XVelocity and updates XVelocity for
+  deceleration. Once reached, it copies X and Y from RelatedObject1Ptr+0x34 into the position, sets that
+  object''s words +0x60 to 0 and +0x6C to 1, and sets CurAnim 3 and CurAction 4 with the phase cleared.
+  Panels are recomputed every call.'
+interface: (object ptr in r5, no args) -> r0 clobbered; updates oBattleObject_X, XVelocity, ExtraVars+0x14,
+  CurAnim, CurAction, phase, and the related object's ExtraVars
+details: 'Reads the front-direction multiplier, negates it, and accumulates -dir*XVelocity into ExtraVars+0x14
+  (a distance counter in 20.12 fixed point, threshold 0x780000 = 112 units). While below the threshold
+  it advances X by XVelocity and applies friction: XVelocity -= YVelocity each step, clamped to a minimum
+  magnitude of 0x10000 so the slide never fully stops. Once the accumulated distance reaches the threshold,
+  it copies 12 bytes at offset 0x34 from the RelatedObject1Ptr into this object, writes 0 to the related
+  object''s ExtraVars[0] and 1 to its ExtraVars+0xc, then sets CurAnim=3, CurAction=4 and clears the phase/phase-initialized
+  halfword. Finally it recomputes PanelX/PanelY from world position (object_setPanelsFromCoordinates)
+  and calls sub_80BC468 before returning.
+
+
+  The summary before the check on recorded calls (2027-01-02): Each call advances the object''s X by XVelocity,
+  adding the signed displacement into ExtraVars+0x14 until it reaches ±0x780000, with XVelocity reduced
+  by YVelocity each step and clamped to a min magnitude of 0x10000. At the threshold, it restores 12 bytes
+  from RelatedObject1Ptr+0x34, resets the related object''s ExtraVars[0]=0 and ExtraVars+0xc=1, and sets
+  CurAnim=3/CurAction=4 with phase cleared. object_setPanelsFromCoordinates and sub_80BC468 are always
+  called.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: reduces XVelocity by YVelocity,
+  keeping at least 0x10000 opposite the front direction (only one of the two outcomes was exercised, on
+  one call); copies 12 bytes (only the X and Y words are checked, not the third).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'acc: ExtraVars+0x14 += neg(frontDir)*XVelocity, compared bge 0x780000 (distance threshold); X += XVelocity;
-    XVelocity -= YVelocity, clamped to at least magnitude 0x10000 (decelerating slide); on completion: bl battle_copyRelatedObjectField34
-    then RelatedObject1Ptr->ExtraVars=0, ->ExtraVars+0xc=1; state transition: CurAnim=3, CurAction=4, CurPhaseAndPhaseInitialized=0;
-    tail: bl object_setPanelsFromCoordinates; bl sub_80BC468'
+  detail: 'acc: ExtraVars+0x14 += neg(frontDir)*XVelocity, compared bge 0x780000 (distance threshold);
+    X += XVelocity; XVelocity -= YVelocity, clamped to at least magnitude 0x10000 (decelerating slide);
+    on completion: bl battle_copyRelatedObjectField34 then RelatedObject1Ptr->ExtraVars=0, ->ExtraVars+0xc=1;
+    state transition: CurAnim=3, CurAction=4, CurPhaseAndPhaseInitialized=0; tail: bl object_setPanelsFromCoordinates;
+    bl sub_80BC468'
   refs:
   - bn6f/asm/asm31.s:8978
   - 0x080BC424 battle_copyRelatedObjectField34
   - 0x0800E2CA object_getFrontDirection
   - 0x0800E2AC object_setPanelsFromCoordinates
   reproduce: python3 tools/asmcat.py 0x080BC30E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The loop
-    reads XVelocity (XVelocity) and decrements it by YVelocity, not friction per se. The clamping is on abs(vel)*sign
-    to 0x10000 minimum magnitude. It advances X by XVelocity each step, and terminates when the accumulated distance
-    (signed 20.12) reaches ±0x780000. On termination it copies 12 bytes from RelatedObject1Ptr offset 0x34, zeros
-    its ExtraVars[0], sets ExtraVars+0xc=1, CurAnim=3, CurAction=4, clears phase. The proposal''s mechanics are
-    correct but it misnames YVelocity as friction and calls the distance field a ''counter''; also sub_80BC468 is
-    called unconditionally, not just at the end.; run wf investigate investigate-20261018-235109; proposed by Hyper
-    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
+    — The loop reads XVelocity (XVelocity) and decrements it by YVelocity, not friction per se. The clamping
+    is on abs(vel)*sign to 0x10000 minimum magnitude. It advances X by XVelocity each step, and terminates
+    when the accumulated distance (signed 20.12) reaches ±0x780000. On termination it copies 12 bytes
+    from RelatedObject1Ptr offset 0x34, zeros its ExtraVars[0], sets ExtraVars+0xc=1, CurAnim=3, CurAction=4,
+    clears phase. The proposal''s mechanics are correct but it misnames YVelocity as friction and calls
+    the distance field a ''counter''; also sub_80BC468 is called unconditionally, not just at the end.;
+    run wf investigate investigate-20261018-235109; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
+    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_stepDecelSlide
+  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u3_objects 1 2 3 121
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).ExtraWord74) == (BattleObject(r5).ExtraWord74 - signed(BattleObject(r5).XVelocity,
+      32) * signed(result(object_getFrontDirection, 0), 32)) & 0xffffffff
+    round: 2
+  - when: signed(after(BattleObject(r5).ExtraWord74), 32) < 0x780000
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xffffffff
+    round: 2
+  - when: signed(after(BattleObject(r5).ExtraWord74), 32) < 0x780000
+    then: after(BattleObject(r5).XVelocity) == (((BattleObject(r5).XVelocity - BattleObject(r5).YVelocity)
+      & 0xffffffff) if -signed((BattleObject(r5).XVelocity - BattleObject(r5).YVelocity) & 0xffffffff,
+      32) * signed(result(object_getFrontDirection, 0), 32) >= 0x10000 else (-0x10000 * signed(result(object_getFrontDirection,
+      0), 32)) & 0xffffffff)
+    round: 2
+  - when: signed(after(BattleObject(r5).ExtraWord74), 32) >= 0x780000
+    then: after(BattleObject(r5).XCoord) == u32(BattleObject(r5).RelatedObject1Ptr + 0x34) and after(BattleObject(r5).YCoord)
+      == u32(BattleObject(r5).RelatedObject1Ptr + 0x38)
+    round: 2
+  - when: signed(after(BattleObject(r5).ExtraWord74), 32) >= 0x780000
+    then: after(u32(BattleObject(r5).RelatedObject1Ptr + 0x60)) == 0 and after(u32(BattleObject(r5).RelatedObject1Ptr
+      + 0x6c)) == 1
+    round: 2
+  - when: signed(after(BattleObject(r5).ExtraWord74), 32) >= 0x780000
+    then: after(BattleObject(r5).CurAnim) == 3 and after(BattleObject(r5).CurAction) == 4 and after(BattleObject(r5).CurPhase)
+      == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_setPanelsFromCoordinates) == 1 and calls(battle_linkRelatedObjectToOwner) == 1
+    round: 2
 open_questions:
-- which gameplay move/state triggers this slide (no callers known), so the exact term (knockback, pull/drag, dash)
-  is unidentified
+- which gameplay move/state triggers this slide (no callers known), so the exact term (knockback, pull/drag,
+  dash) is unidentified
 - what the 12 bytes at offset 0x34 of the related object contain
 - what sub_80BC468 does and what anim 3 / action 4 correspond to
 - what the related object's ExtraVars[0]=0 and +0xc=1 signal to it
-- The loop reads XVelocity (XVelocity) and decrements it by YVelocity, not friction per se. The clamping is on abs(vel)*sign
-  to 0x10000 minimum magnitude. It advances X by XVelocity each step, and terminates when the accumulated distance
-  (signed 20.12) reaches ±0x780000. On termination it copies 12 bytes from RelatedObject1Ptr offset 0x34, zeros
-  its ExtraVars[0], sets ExtraVars+0xc=1, CurAnim=3, CurAction=4, clears phase. The proposal's mechanics are correct
-  but it misnames YVelocity as friction and calls the distance field a 'counter'; also sub_80BC468 is called unconditionally,
-  not just at the end.
+- The loop reads XVelocity (XVelocity) and decrements it by YVelocity, not friction per se. The clamping
+  is on abs(vel)*sign to 0x10000 minimum magnitude. It advances X by XVelocity each step, and terminates
+  when the accumulated distance (signed 20.12) reaches ±0x780000. On termination it copies 12 bytes from
+  RelatedObject1Ptr offset 0x34, zeros its ExtraVars[0], sets ExtraVars+0xc=1, CurAnim=3, CurAction=4,
+  clears phase. The proposal's mechanics are correct but it misnames YVelocity as friction and calls the
+  distance field a 'counter'; also sub_80BC468 is called unconditionally, not just at the end.
 sources:
 - wf investigate investigate-20261018-235109
 changes:
@@ -64,5 +122,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 984bcba4
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Each call advances the object''s X by XVelocity, adding the signed displacement into
+    ExtraVars+0x14 until it reaches ±0x780000, with XVelocity reduced by YVelocity each step and clamped
+    to a min magnitude of 0x10000. At the threshold, it restores 12 bytes from RelatedObject1Ptr+0x34,
+    resets the related object''s ExtraVars[0]=0 and ExtraVars+0xc=1, and sets CurAnim=3/CurAction=4 with
+    phase cleared. object_setPanelsFromCoordinates and sub_80BC468 are always called.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BC30E

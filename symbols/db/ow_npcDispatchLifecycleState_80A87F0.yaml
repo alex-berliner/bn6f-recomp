@@ -1,28 +1,28 @@
 name: ow_npcDispatchLifecycleState_80A87F0
 address: '0x080A87F0'
 kind: function
-status: probable
-summary: 'Proposed name: ow_npcDispatchLifecycleState_80A87F0. Dispatches the overworld NPC lifecycle by indexing
-  a 3-entry word table with the state byte at [r5,#8] and calling the matching handler: load (sub_80A8814), finish
-  load (sprite_finishLoad), or free (ow_clearEventFlagAndFreeObject).'
+status: confirmed
+summary: 'Proposed name: ow_npcDispatchLifecycleState_80A87F0. Dispatches the overworld NPC lifecycle
+  by indexing a 3-entry word table with the state byte at [r5,#8] and calling the matching handler: load
+  (sub_80A8814), finish load (sprite_finishLoad), or free (ow_clearEventFlagAndFreeObject).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: npc_clearOverworldNpcStateWord_8004702 clears the state word of all 16 overworld NPC slots, which fits
-    a state dispatcher that acts on those words.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A87F0|ow_npcDispatchLifecycleState_80A87F0' bn6f
-    | grep -v '// symdb:'
+  detail: npc_clearOverworldNpcStateWord_8004702 clears the state word of all 16 overworld NPC slots,
+    which fits a state dispatcher that acts on those words.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A87F0|ow_npcDispatchLifecycleState_80A87F0'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the byte at [r5,#8], indexes a three-entry table of handlers and calls the selected one. The
-    entries are sub_80A8814, sprite_finishLoad and ow_clearEventFlagAndFreeObject, which are setup, finish load
-    and teardown steps.
+  detail: It loads the byte at [r5,#8], indexes a three-entry table of handlers and calls the selected
+    one. The entries are sub_80A8814, sprite_finishLoad and ow_clearEventFlagAndFreeObject, which are
+    setup, finish load and teardown steps.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code loads the state byte from [r5,#8], uses it directly as a byte offset into the table at off_80A8804,
-    and calls the selected entry with mov lr,pc; bx r0. The table holds exactly three handlers, which matches load,
-    finish load and free.
+  detail: The code loads the state byte from [r5,#8], uses it directly as a byte offset into the table
+    at off_80A8804, and calls the selected entry with mov lr,pc; bx r0. The table holds exactly three
+    handlers, which matches load, finish load and free.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A87F0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
 - method: caller-analysis
@@ -31,8 +31,30 @@ evidence:
     sets it to 8, so the offsets 0, 4 and 8 select load, finish load and free in turn.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller npc_clearOverworldNpcStateWord_8004702 only clears a separate state word at offset 0xC4, so
-    it does not change the meaning of the dispatch itself.
+  detail: The caller npc_clearOverworldNpcStateWord_8004702 only clears a separate state word at offset
+    0xC4, so it does not change the meaning of the dispatch itself.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_npcDispatchLifecycleState_80A87F0
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u2_objects 1 2 3 5
+  predictions:
+  - when: '1'
+    then: u8(r5 + 8) in [0, 4, 8]
+    round: 1
+  - when: u8(r5 + 8) == 0
+    then: calls(sub_80A8814) >= 1
+    round: 1
+  - when: u8(r5 + 8) == 4
+    then: calls(sprite_finishLoad) >= 1
+    round: 1
+  - when: u8(r5 + 8) == 8
+    then: calls(ow_clearEventFlagAndFreeObject) >= 1
+    round: 1
 open_questions:
 - The exact meaning of each state number is not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -59,5 +81,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f ce3b7e74
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A87F0

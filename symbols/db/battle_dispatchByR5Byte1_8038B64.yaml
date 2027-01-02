@@ -1,30 +1,32 @@
 name: battle_dispatchByR5Byte1_8038B64
 address: '0x08038B64'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_dispatchByR5Byte1_8038B64. Calls sub_8038B80 or battle_dispatchExitTransitionState_8038B9C
   through a two-entry table, using the byte at r5+1 as the byte offset (0 or 4).'
+details: 'Earlier reading by a model, judged not quite right: Per-frame sub-state dispatcher that picks
+  one of two handlers using the byte at offset 1 of the battle struct.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads the byte at [r5+1], uses it as an index into a two entry table of function pointers, and calls the
-    selected handler with bx.
+  detail: Reads the byte at [r5+1], uses it as an index into a two entry table of function pointers, and
+    calls the selected handler with bx.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cb_8038AD0 calls it once per frame to run the current screen logic for the state byte, and the table targets
-    are sub_8038B80 and sub_8038B9C.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038B64|battle_dispatchSubStateHandler_8038B64' bn6f
-    | grep -v '// symdb:'
+  detail: cb_8038AD0 calls it once per frame to run the current screen logic for the state byte, and the
+    table targets are sub_8038B80 and sub_8038B9C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038B64|battle_dispatchSubStateHandler_8038B64'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r1,[r5,#1]; ldr r0,[r0,r1]; bx r0 with the table at off_8038B78. The table holds sub_8038B80+1 and
-    battle_dispatchExitTransitionState_8038B9C+1. cb_8038AD0, which also runs battle AI, sprite and entity updates,
-    refers to it.
+  detail: ldrb r1,[r5,#1]; ldr r0,[r0,r1]; bx r0 with the table at off_8038B78. The table holds sub_8038B80+1
+    and battle_dispatchExitTransitionState_8038B9C+1. cb_8038AD0, which also runs battle AI, sprite and
+    entity updates, refers to it.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code loads the byte at r5+1 into r1, reads the pointer at off_8038B78 plus r1 without scaling, and
-    calls it with mov lr, pc and bx.
+  detail: The code loads the byte at r5+1 into r1, reads the pointer at off_8038B78 plus r1 without scaling,
+    and calls it with mov lr, pc and bx.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038B64' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
@@ -32,8 +34,24 @@ evidence:
   detail: 'The table holds two entries: sub_8038B80 and battle_dispatchExitTransitionState_8038B9C.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: cb_8038AD0 refers to this function. It is described as a per-frame callback that runs screen logic and
-    battle updates.
+  detail: cb_8038AD0 refers to this function. It is described as a per-frame callback that runs screen
+    logic and battle updates.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_dispatchByR5Byte1_8038B64
+  result: 2 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2 34 35
+  predictions:
+  - when: u8(r5 + 1) == 0
+    then: calls(sub_8038B80) >= 1 and calls(battle_dispatchExitTransitionState_8038B9C) == 0
+    round: 1
+  - when: u8(r5 + 1) == 4
+    then: calls(battle_dispatchExitTransitionState_8038B9C) >= 1 and calls(sub_8038B80) == 0
+    round: 1
 open_questions:
 - Which struct r5 points to is not shown.
 sources:
@@ -63,7 +81,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Per-frame sub-state dispatcher that picks one of two
-  handlers using the byte at offset 1 of the battle struct.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8038B64

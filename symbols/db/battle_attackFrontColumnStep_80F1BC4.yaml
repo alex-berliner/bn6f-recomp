@@ -1,10 +1,12 @@
 name: battle_attackFrontColumnStep_80F1BC4
 address: '0x080F1BC4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_attackFrontColumnStep_80F1BC4. Attack step: if the AttackElement byte
   is 0, sets it to 4, sets animation 15, calls ai_attackFrontColumn, plays sound 0x14C and sets StepTimer
   to 70. On later ticks it counts the timer down, and at 0 or below stores 4 in HitElement.'
+details: 'Earlier reading by a model, judged not quite right: Runs a wood attack that strikes the column
+  in front of the enemy, plays its sound, then ends the hit element after about 70 frames'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -35,6 +37,40 @@ evidence:
   detail: The other path decrements StepTimer and, when it is not greater than 0, writes the halfword
     4 to HitElement. The dispatcher picks its step by HitElement, so this appears to move to the next
     step.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_attackFrontColumnStep_80F1BC4
+  result: 8 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ground 1 2 3 72 142
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 15
+    round: 1
+  - when: '1'
+    then: calls(ai_attackFrontColumn) == (1 if AIAttackVars(r7).AttackElement == 0 else 0)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(PlaySoundEffect, 0, 0x14C)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 70
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == ((AIAttackVars(r7).StepTimer - 1) & 0xFFFF)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: after(AIAttackVars(r7).HitElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and signed(AIAttackVars(r7).StepTimer, 16) > 1
+    then: after(AIAttackVars(r7).HitElement) == AIAttackVars(r7).HitElement
+    round: 1
 open_questions:
 - The routine selected by HitElement value 4 is not shown.
 sources:
@@ -60,7 +96,9 @@ changes:
   what: rename sub_80F1BC4 -> battle_attackFrontColumnStep_80F1BC4
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs a wood attack that strikes the column
-  in front of the enemy, plays its sound, then ends the hit element after about 70 frames'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1BC4

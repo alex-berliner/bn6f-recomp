@@ -1,7 +1,7 @@
 name: t3_waitForAnyKeyStartFade
 address: '0x08038EDC'
 kind: function
-status: probable
+status: confirmed
 summary: Scene-state updater that waits for any button press, then starts a screen fade and moves to the
   next state.
 interface: '(r5 = t3 state struct: +0 = state byte, +4 = frame countdown, r10 = toolkit) -> void; no return
@@ -29,6 +29,25 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08038EDC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_waitForAnyKeyStartFade
+  result: 3 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_u1_ending 1 2 5
+  predictions:
+  - when: Joypad.Pressed == 0
+    then: calls(SetScreenFade) == 0 and unchanged(u8(r5))
+    round: 1
+  - when: Joypad.Pressed != 0
+    then: calls(SetScreenFade) == 1
+    round: 1
+  - when: Joypad.Pressed != 0
+    then: after(u8(r5)) == u8(r5) + 4
+    round: 1
 open_questions:
 - Which scene/cutscene uses this state (no callers known), and what sub_8039198 does
 - Exact meaning of SetScreenFade(12,8) parameters (fade speed/direction)
@@ -44,5 +63,9 @@ changes:
   what: rename sub_8038EDC -> t3_waitForAnyKeyStartFade
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8038EDC

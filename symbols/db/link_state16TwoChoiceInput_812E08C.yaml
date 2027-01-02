@@ -1,11 +1,20 @@
 name: link_state16TwoChoiceInput_812E08C
 address: '0x0812E08C'
 kind: function
-status: probable
-summary: 'Proposed name: link_state16TwoChoiceInput_812E08C. Writes 0x16 to r5+0x10 and handles input
-  (if r5+3 is nonzero, B clears r5+0x26; otherwise a two-way cursor at r5+0x15 where A confirms, B picks
-  choice 1 and confirms, and r5+0x26 becomes 4 or 8), then runs the link mode handler and may write r5+0x26
-  and 0xFEDB into a link state record.'
+status: confirmed
+summary: 'Proposed name: link_state16TwoChoiceInput_812E08C. Link menu state for a two-option prompt:
+  it marks r5+0x10 as 0x16, takes the player''s input (while r5+3 is zero, a two-option left/right cursor
+  kept at r5+0x15) and runs the link mode handler to carry on the link session.'
+details: 'The summary before the check on recorded calls (2027-01-02): Proposed name: link_state16TwoChoiceInput_812E08C.
+  Writes 0x16 to r5+0x10 and handles input (if r5+3 is nonzero, B clears r5+0x26; otherwise a two-way
+  cursor at r5+0x15 where A confirms, B picks choice 1 and confirms, and r5+0x26 becomes 4 or 8), then
+  runs the link mode handler and may write r5+0x26 and 0xFEDB into a link state record.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: while r5+3 is nonzero only
+  a B cancel; with A or B to decide.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -40,6 +49,29 @@ evidence:
   date: '2026-12-22'
   detail: After link_dispatchModeHandler_803EAE4, when the result is not 4 or 1 and bit 0x10 is clear,
     it stores r5+0x26 at record +8 and 0xFEDB at record +0xA. The code after that is cut from the context.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check link_state16TwoChoiceInput_812E08C
+  result: 3 predictions held on every call that met their condition (5 different calls from 2 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: link_program.a 0; link_program.b 0 1 2 3
+  predictions:
+  - when: '1'
+    then: after(u8(r5 + 0x10)) == 0x16
+    round: 2
+  - when: '1'
+    then: calls(link_dispatchModeHandler_803EAE4) == 1
+    round: 2
+  - when: u8(r5 + 3) == 0
+    then: calls(menu_moveCursorLeftRight_811FA0C) == 1 and arg(menu_moveCursorLeftRight_811FA0C, 0) ==
+      Joypad.Pressed and arg(menu_moveCursorLeftRight_811FA0C, 1) == 2 and arg(menu_moveCursorLeftRight_811FA0C,
+      3) == u8(r5 + 0x15)
+    round: 2
 open_questions:
 - The rest of the routine after loc_812E116, including the result 4 path at loc_812E24A, is cut from the
   context. What the two choices are is not shown.
@@ -66,5 +98,13 @@ changes:
   what: rename sub_812E08C -> link_state16TwoChoiceInput_812E08C
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: link_state16TwoChoiceInput_812E08C. Writes 0x16 to r5+0x10 and handles
+    input (if r5+3 is nonzero, B clears r5+0x26; otherwise a two-way cursor at r5+0x15 where A confirms,
+    B picks choice 1 and confirms, and r5+0x26 becomes 4 or 8), then runs the link mode handler and may
+    write r5+0x26 and 0xFEDB into a link state record.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_812E08C

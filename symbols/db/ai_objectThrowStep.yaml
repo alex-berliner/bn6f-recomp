@@ -1,10 +1,10 @@
 name: ai_objectThrowStep
 address: '0x080F0798'
 kind: function
-status: probable
+status: confirmed
 summary: 'AI attack step that hurls an object three panels in front of the user: it launches it with computed
-  ballistic speed, simulates its arc with gravity each frame, and on landing sets the resulting hit element
-  depending on whether the panel is broken/holey.'
+  ballistic speed, simulates its arc with gravity each frame, and on landing looks up the panel and sets
+  the resulting hit element.'
 interface: (r0 = object ptr in r5, r7 = AI attack vars; reads oAIAttackVars_AttackElement as phase flag)
   -> void; writes object velocities/position/anim and oAIAttackVars_HitElement/StepTimer
 details: 'On first invocation (AttackElement == 0) it sets AttackElement = 4, clears the object''s collision
@@ -15,7 +15,13 @@ details: 'On first invocation (AttackElement == 0) it sets AttackElement = 4, cl
   to ZVelocity each frame and refreshing the object''s panel from its coordinates. When the timer expires
   the object''s Z16 is zeroed (it has landed) and the landing panel''s status flags are checked: flag
   0x10 (hole/broken) sets oAIAttackVars_HitElement = 4, otherwise 8. r5 is the thrown battle object, r7
-  its AI attack-state block.'
+  its AI attack-state block.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: depending on whether the panel
+  is broken/holey.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +39,53 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F0798
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_objectThrowStep
+  result: 11 predictions held on every call that met their condition (4 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u3_cross 1 2 3 22
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(object_getCoordinatesForPanels, 0, BattleObject(r5).PanelX + 3 * signed(result(object_getFrontDirection,
+      0), 32))
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: changed(BattleObject(r5).XVelocity) or changed(BattleObject(r5).ZVelocity)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and unchanged(AIAttackVars(r7).HitElement)
+    then: signed(after(BattleObject(r5).ZVelocity), 32) < signed(BattleObject(r5).ZVelocity, 32)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and unchanged(AIAttackVars(r7).HitElement)
+    then: changed(BattleObject(r5).ZCoord)
+    round: 1
+  - when: changed(AIAttackVars(r7).HitElement)
+    then: calls(object_getPanelParameters) >= 1 or calls(object_checkPanelParameters) >= 1
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) != 0
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: signed(after(BattleObject(r5).ZVelocity), 32) > 0
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0 and after(AIAttackVars(r7).StepTimer) > 0
+    then: abs(signed(after(BattleObject(r5).XVelocity), 32) * after(AIAttackVars(r7).StepTimer) - signed(result(object_getCoordinatesForPanels,
+      0) - BattleObject(r5).XCoord, 32)) <= abs(signed(after(BattleObject(r5).XVelocity), 32)) + 0x10000
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and changed(AIAttackVars(r7).HitElement)
+    then: signed(after(BattleObject(r5).ZCoord), 32) <= 0
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and signed(after(BattleObject(r5).ZCoord), 32) > 0
+    then: unchanged(AIAttackVars(r7).HitElement)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and changed(AIAttackVars(r7).HitElement) and calls(object_getPanelParameters)
+      >= 1
+    then: any_arg(object_getPanelParameters, 0, after(BattleObject(r5).PanelX)) and any_arg(object_getPanelParameters,
+      1, after(BattleObject(r5).PanelY))
+    round: 1
 open_questions:
 - which enemy/attack this step belongs to (no callers known)
 - exact meaning of HitElement values 4 vs 8 downstream, and of panel flag 0x10 (assumed broken/hole)
@@ -47,5 +100,12 @@ changes:
   what: rename sub_80F0798 -> ai_objectThrowStep
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step that hurls an object three panels in front of the user: it launches it
+    with computed ballistic speed, simulates its arc with gravity each frame, and on landing sets the
+    resulting hit element depending on whether the panel is broken/holey.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F0798

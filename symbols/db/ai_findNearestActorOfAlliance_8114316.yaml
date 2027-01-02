@@ -1,10 +1,25 @@
 name: ai_findNearestActorOfAlliance_8114316
 address: '0x08114316'
 kind: function
-status: probable
-summary: 'Proposed name: ai_findNearestActorOfAlliance_8114316. Searches the four actor slots of the alliance
-  in r0 for actor types 0 to 2 with flag 0x800 set and 0x200 clear, skipping byte +8 equal to 8. Returns
-  the one with the smallest squared panel distance to the r5 object (first on a tie), or 0.'
+status: confirmed
+summary: 'Proposed name: ai_findNearestActorOfAlliance_8114316. Searches up to four battle actor slots
+  of the alliance in r0 for the actor nearest to the r5 object by squared panel distance. It returns that
+  actor, which has actor type 0 to 2, object flag 0x800 set, 0x200 clear and state not 8, or 0 when no
+  distance was computed, and it changes no memory.'
+details: 'Earlier reading by a model, judged not quite right: Scans the battle actor list for the nearest
+  living opposing-team object that is not blocked by a status flag, and returns it.
+
+
+  The summary before the check on recorded calls (2027-01-02): Proposed name: ai_findNearestActorOfAlliance_8114316.
+  Searches the four actor slots of the alliance in r0 for actor types 0 to 2 with flag 0x800 set and 0x200
+  clear, skipping byte +8 equal to 8. Returns the one with the smallest squared panel distance to the
+  r5 object (first on a tie), or 0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: rejection of actors that fail
+  the type, flag 0x800/0x200 or state filters (only the returned actor was checked); for AI targeting.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -45,6 +60,38 @@ evidence:
     new distance is strictly smaller. It returns r7, which starts at 0.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_findNearestActorOfAlliance_8114316
+  result: 6 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 5 33; beastsp_r6 1 7 16
+  predictions:
+  - when: out(r0) != 0
+    then: BattleObject(out(r0)).Alliance == r0 and (BattleObject(out(r0)).PanelX - BattleObject(r5).PanelX)
+      * (BattleObject(out(r0)).PanelX - BattleObject(r5).PanelX) + (BattleObject(out(r0)).PanelY - BattleObject(r5).PanelY)
+      * (BattleObject(out(r0)).PanelY - BattleObject(r5).PanelY) <= result(calcDistSqToPoint, 0)
+    round: 2
+  - when: '1'
+    then: stores() == 0 and calls(unpackVerActorTyAndAIIdx_800F29C) <= 4
+    round: 2
+  - when: out(r0) != 0
+    then: AIData(BattleObject(out(r0)).AIDataPtr).ActorType <= 2
+    round: 2
+  - when: out(r0) != 0
+    then: (CollisionData(BattleObject(out(r0)).CollisionDataPtr).ObjectFlags1 & 0xA00) == 0x800
+    round: 2
+  - when: out(r0) != 0
+    then: BattleObject(out(r0)).CurState != 8
+    round: 2
+  - when: '1'
+    then: (out(r0) == 0) == (calls(calcDistSqToPoint) == 0)
+    round: 2
 open_questions:
 - The assembly comments show both flag mask words as 0x0, while the readable C uses 0x800 and 0x200. What
   those bits and state byte value 8 mean is not shown.
@@ -71,7 +118,13 @@ changes:
   what: rename sub_8114316 -> ai_findNearestActorOfAlliance_8114316
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Scans the battle actor list for the nearest
-  living opposing-team object that is not blocked by a status flag, and returns it.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_findNearestActorOfAlliance_8114316. Searches the four actor slots of
+    the alliance in r0 for actor types 0 to 2 with flag 0x800 set and 0x200 clear, skipping byte +8 equal
+    to 8. Returns the one with the smallest squared panel distance to the r5 object (first on a tie),
+    or 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8114316

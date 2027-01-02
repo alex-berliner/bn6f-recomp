@@ -1,7 +1,7 @@
 name: sprite_setupBeastOutFalzar
 address: '0x080A783C'
 kind: function
-status: confirmed
+status: probable
 summary: 'Initializes an object as the Falzar Beast-Out sprite: sets its flags to 3, loads sprite (0x80, 0x1C, 0x47),
   starts the animation given by byte 4 of the object with no shadow and palette 0, sets byte 8 (the state) to 4,
   and finishes with the shared Beast-Out sprite setup, which leaves sprite priority 2.'
@@ -89,6 +89,8 @@ open_questions:
   The ''r0 = destroyed'' return claim has no basis; the function simply pop {pc} with no r0 assignment. The rest
   (writes 3→byte0, sprite_load(0x80,0x1c,0x47), palette 0, byte8=4, tail-bl to sprite_setupBeastOutSprite_80A786C)
   matches. The Falzar name is reasonable but speculative from resource IDs alone.'
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when 1: after(u8(r5))
+  == 3 (held on 4 of 5 calls)'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -110,5 +112,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py
 previous_names:
 - sub_80A783C

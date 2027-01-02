@@ -1,7 +1,7 @@
 name: battle_rollChargeShotOutcome_8013D5E
 address: '0x08013D5E'
 kind: function
-status: confirmed
+status: probable
 summary: 'Proposed name: battle_rollChargeShotOutcome_8013D5E. Rolls an outcome by a stat-weighted random pick:
   of 16 equal slots, as many give 1 as NaviStats byte 0x14, the next as many give 2 as byte 0x15, and the rest give
   0. The slot is one GetRNG draw & 0xF.'
@@ -80,6 +80,11 @@ related:
 - megamanChargeShotBPwrAtk_init_8011A26
 open_questions:
 - What navi stats 0x14/0x15 are in game terms (their counts weight the charge-shot's second decision).
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when u8(Toolkit.NaviStatsPtr
+  + 0x64 * BattleObject(r5).Alliance + 0x14) + u8(Toolkit.NaviStatsPtr + 0x64 * BattleObject(r5).Alliance + 0x15)
+  <= 16: out(r0) == (1 if (result(GetRNG, 0) & 15) < u8(Toolkit.NaviStatsPtr + 0x64 * BattleObject(r5).Alliance
+  + 0x14) else (2 if (result(GetRNG, 0) & 15) < u8(Toolkit.NaviStatsPtr + 0x64 * BattleObject(r5).Alliance + 0x14)
+  + u8(Toolkit.NaviStatsPtr + 0x64 * BattleObject(r5).Alliance + 0x15) else 0)) (held on 11 of 12 calls)'
 sources:
 - vidsync docs/vidsync/BN6F_SYMBOLS.md
 changes:
@@ -102,5 +107,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py
 previous_names:
 - sub_8013D5E

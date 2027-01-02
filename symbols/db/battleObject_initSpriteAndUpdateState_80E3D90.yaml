@@ -1,7 +1,7 @@
 name: battleObject_initSpriteAndUpdateState_80E3D90
 address: '0x080E3D90'
 kind: function
-status: confirmed
+status: probable
 summary: 'Proposed name: battleObject_initSpriteAndUpdateState_80E3D90. Sets up a battle object''s sprite from the
   4-byte record at 0x80E3D44 + 4*Param1: loads sprite category 0x80 with the record''s bytes 0 and 1, loads animation
   data, disables the shadow, sets the animation to byte 2, the palette to byte 3 plus Param3 and the flip from Param2.
@@ -89,6 +89,8 @@ evidence:
 open_questions:
 - The contents of the table at byte_80E3D44 and the exact trigger for this setup are not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when 1: (after(BattleObject(r5).Flags)
+  & 2) == 2 (held on 6 of 7 calls)'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -120,5 +122,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py
 previous_names:
 - sub_80E3D90

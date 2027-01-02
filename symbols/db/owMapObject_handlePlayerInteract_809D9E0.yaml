@@ -3,7 +3,7 @@ address: '0x0809D9E0'
 kind: function
 previous_names:
 - sub_809D9E0
-status: confirmed
+status: probable
 summary: 'Overworld player interaction handler: queries the screen fade, takes the player''s facing direction from
   directional input (keeping the old one in PrevFacingDirection), and runs the coordinate trigger check on an A
   press, testing event flags on that path. It leaves the player''s position as it was.'
@@ -101,6 +101,8 @@ open_questions:
 - and would be confirmed by tracing the callers that consume Unk_4c.
 - Whether Unk_4c carries "intended facing direction (0..3)" + flags (start pressed? in-event?) vs an
 - interaction-result code is unclear; only the consumers of Unk_4c would settle it.
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when 1: calls(IsScreenFadeActive)
+  >= 1 (held on 22 of 24 calls)'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -123,3 +125,6 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9fd1e43d
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py

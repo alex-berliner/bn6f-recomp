@@ -1,9 +1,10 @@
 name: sprite_animateCheckAttributeFlag
 address: '0x080A9A76'
 kind: function
-status: probable
-summary: Advances an object's sprite animation counter, and if the current frame's attribute has bit 7
-  set, writes 8 to a state byte before running the sprite update.
+status: confirmed
+summary: 'Per-frame update of a rising animated object: adds 2.0 (0x20000) to its Z coordinate at r5+0x14
+  and runs its sprite animation. If the current frame''s attribute has bit 7 set, it sets the object''s
+  state byte at r5+8 to 8.'
 interface: (r0 = unused on entry, r5 = object struct) -> r0 = value passed to sprite_update; no flags
   relied on
 details: 'Reads the 32-bit field at object+0x14 and adds 0x20000 to it (mov r1,#2; lsl #16), i.e. adds
@@ -11,7 +12,14 @@ details: 'Reads the 32-bit field at object+0x14 and adds 0x20000 to it (mov r1,#
   The updated value is passed to sprite_getFrameParameters, which returns the frame''s rendering parameters.
   If bit 0x80 of that result is set, the byte at object+0x8 is set to 8 (skipped otherwise). It then falls
   into sprite_update and returns, so this is a per-object sprite tick step. The exact meaning of the +0x14
-  counter layout, the returned word, and the +0x8 field is not pinned down from this function alone.'
+  counter layout, the returned word, and the +0x8 field is not pinned down from this function alone.
+
+
+  The summary before the check on recorded calls (2027-01-02): Advances an object''s sprite animation
+  counter, and if the current frame''s attribute has bit 7 set, writes 8 to a state byte before running
+  the sprite update.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -29,6 +37,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080A9A76
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_animateCheckAttributeFlag
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_u1_cs_ecbc 1 2 435 483
+  predictions:
+  - when: '1'
+    then: after(u32(r5 + 0x14)) == ((u32(r5 + 0x14) + 0x20000) & 0xffffffff)
+    round: 2
+  - when: '1'
+    then: calls(sprite_update) == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_getFrameParameters) == 1
+    round: 2
+  - when: (result(sprite_getFrameParameters, 0) & 0x80) != 0
+    then: after(u8(r5 + 8)) == 8
+    round: 2
 open_questions:
 - Exact layout of the field at obj+0x14 (is the high halfword a frame counter that getFrameParameters
   consumes?)
@@ -46,5 +78,11 @@ changes:
   what: rename sub_80A9A76 -> sprite_animateCheckAttributeFlag
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances an object''s sprite animation counter, and if the current frame''s attribute
+    has bit 7 set, writes 8 to a state byte before running the sprite update.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A9A76

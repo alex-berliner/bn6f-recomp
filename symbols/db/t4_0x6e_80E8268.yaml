@@ -1,7 +1,7 @@
 name: t4_0x6e_80E8268
 address: '0x080E8268'
 kind: function
-status: confirmed
+status: probable
 summary: 'Per-frame handler for battle object t4 0x6E, a periodic damage object: by CurState it runs the init (0),
   the periodic damage tick (4), or object_freeMemory (8).'
 details: 'Earlier reading by a model, judged not quite right: State dispatcher for a battle object that ends with
@@ -74,6 +74,8 @@ evidence:
 open_questions:
 - The context does not show which game effect spawns this object. The periodic damage role comes from the proposed
   names of the two handlers.
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when 1: calls(battleObject_tickPeriodicDamageUnlessStopped_80E829E)
+  == (BattleObject(r5).CurState == 4) (held on 4 of 5 calls)'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -103,3 +105,6 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py

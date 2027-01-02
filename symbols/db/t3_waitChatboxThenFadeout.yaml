@@ -1,7 +1,7 @@
 name: t3_waitChatboxThenFadeout
 address: '0x08049FE0'
 kind: function
-status: probable
+status: confirmed
 summary: Script/scene step handler that waits for the textbox to clear, then triggers a screen fade and
   advances the state machine.
 interface: (r5 = scene/script state struct, byte [r5+1] = current step) -> void; flags from flag-mask
@@ -28,6 +28,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08049FE0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_waitChatboxThenFadeout
+  result: 4 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_u2_name 1 2 127
+  predictions:
+  - when: '1'
+    then: calls(chatbox_mask_eFlags2009F38) >= 1
+    round: 1
+  - when: calls(chatbox_mask_eFlags2009F38) >= 1 and result(chatbox_mask_eFlags2009F38, 0) != 0
+    then: calls(SetScreenFade) == 0 and unchanged(u8(r5 + 1))
+    round: 1
+  - when: calls(chatbox_mask_eFlags2009F38) >= 1 and result(chatbox_mask_eFlags2009F38, 0) == 0
+    then: calls(SetScreenFade) == 1
+    round: 1
+  - when: calls(SetScreenFade) == 1
+    then: after(u8(r5 + 1)) > u8(r5 + 1)
+    round: 1
 open_questions:
 - Exact meaning of step values 0xC and 0x14 in the state struct, and which handler table dispatches to
   this function (no callers known)
@@ -43,5 +65,9 @@ changes:
   what: rename sub_8049FE0 -> t3_waitChatboxThenFadeout
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8049FE0

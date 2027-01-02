@@ -60,11 +60,11 @@ evidence:
     scn_w4m_unl 1
   predictions:
   - when: '1'
-    then: after(u32(unk_200BEA0 + (r6 >> 5) * 4)) == (u32(unk_200BEA0 + (r6 >> 5) * 4) | (((u32(byte_86ACD60 + r1
-      * 0x60) + u32(dword_3006B84 + u16(r5 + 0x1D0) * 4)) << (r6 & 31)) & 0xFFFFFFFF))
+    then: after(u32(unk_200BEA0 + (r6 >> 5) * 4)) == (u32(unk_200BEA0 + (r6 >> 5) * 4) | (((u32(chatboxFontGlyphTiles_86ACD60
+      + r1 * 0x60) + u32(dword_3006B84 + u16(r5 + 0x1D0) * 4)) << (r6 & 31)) & 0xFFFFFFFF))
     round: 2
   - when: '1'
-    then: after(u32(unk_200BEA0 + (r6 >> 5) * 4 + 0x420)) == (u32(unk_200BEA0 + (r6 >> 5) * 4 + 0x420) | (((u32(byte_86ACD60
+    then: after(u32(unk_200BEA0 + (r6 >> 5) * 4 + 0x420)) == (u32(unk_200BEA0 + (r6 >> 5) * 4 + 0x420) | (((u32(chatboxFontGlyphTiles_86ACD60
       + r1 * 0x60 + 0x58) + u32(dword_3006B84 + u16(r5 + 0x1D0) * 4)) << (r6 & 31)) & 0xFFFFFFFF))
     round: 2
   - when: '1'
@@ -136,5 +136,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: labels renamed since the proof written with their present names in the predictions
+  tool: tools/func_claims.py
 previous_names:
 - sub_3006F8C

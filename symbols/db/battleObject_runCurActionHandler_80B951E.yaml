@@ -1,7 +1,7 @@
 name: battleObject_runCurActionHandler_80B951E
 address: '0x080B951E'
 kind: function
-status: confirmed
+status: probable
 summary: 'Proposed name: battleObject_runCurActionHandler_80B951E. Looks up the handler for the object''s current
   action in a pointer table and calls it, passing the action offset and handler address through.'
 evidence:
@@ -62,6 +62,9 @@ evidence:
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The table holds eight handlers but only three are named in the context, so the full action list is unknown.
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when 1: calls(battleObject_runLinkedPanelAttackStep_80B966C)
+  + calls(battleObject_waitThenPickColumnAction_80B95AC) + calls(battleObject_runTimedEffectDestroyStep_80B971E)
+  + calls(battle_runColumnAttackPhase) + calls(battle_landingPhase) == 1 (held on 20 of 23 calls)'
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -81,5 +84,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9fd1e43d
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py
 previous_names:
 - sub_80B951E

@@ -1,9 +1,10 @@
 name: object_collisionActionStep
 address: '0x080C32B6'
 kind: function
-status: probable
-summary: 'Per-frame collision update for a battle object: tears down its collision data, runs a state-specific
-  handler chosen by CurAction, then refreshes/re-presents the collision data.'
+status: confirmed
+summary: 'Per-frame collision step of a battle object: removes its collision data, runs the handler for
+  its CurAction (0: battle_objectDispatchPhaseHandler, 4: battleObject_dispatchCurPhaseHandler_80C3322),
+  then presents the collision data again, passing on the handler''s r0.'
 interface: (r0 = battle object ptr on entry, consumed by removeCollisionData) -> r0 = result of the dispatched
   CurAction handler passed on to presentCollisionData; r5 must hold the same battle object (CurAction
   read from [r5,#oBattleObject_CurAction])
@@ -15,7 +16,14 @@ details: 'This is a small wrapper around the object collision subsystem: it firs
   mutated by an action-specific routine, and rebuilt — the two handlers likely set up different collision
   shapes/flags per action state. r5 holding the object pointer is a quirk carried over from the caller
   sub_80C323C. The exact meaning of CurAction values 0 and 1 depends on the two handler bodies, which
-  are not shown.'
+  are not shown.
+
+
+  The summary before the check on recorded calls (2027-01-02): Per-frame collision update for a battle
+  object: tears down its collision data, runs a state-specific handler chosen by CurAction, then refreshes/re-presents
+  the collision data.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -35,15 +43,44 @@ evidence:
     run wf investigate investigate-20261019-003606'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: hangs only on the bl sites 0x080106A6 (battle_lowHPTileTrigger_8010660),
-    0x08010724 (battle_applyInvisibleClear_80106C0) and 0x080107A2 (battleObject_stealChipFromEnemyNavi_8010740),
-    each behind GetBattleEffects bit 8; a single player battle reads its BattleSettings from battleSettingsList0
-    (269, no bit 8), the encounter lists (779, none) or list0[0]; only BattleSettingsList1 (192, all bit 8) has
-    it, reached only by battle_startBattle (link, excluded) and battleSettings_802D2B2 (needs effect 0x400, which
-    only battle_startBattle sets) (python3 tools/battle_effect8_sources.py; docs/reviews/never-run-roots.md, Battle
-    effect bit 8). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: hangs only on the bl sites 0x080106A6
+    (battle_lowHPTileTrigger_8010660), 0x08010724 (battle_applyInvisibleClear_80106C0) and 0x080107A2
+    (battleObject_stealChipFromEnemyNavi_8010740), each behind GetBattleEffects bit 8; a single player
+    battle reads its BattleSettings from battleSettingsList0 (269, no bit 8), the encounter lists (779,
+    none) or list0[0]; only BattleSettingsList1 (192, all bit 8) has it, reached only by battle_startBattle
+    (link, excluded) and battleSettings_802D2B2 (needs effect 0x400, which only battle_startBattle sets)
+    (python3 tools/battle_effect8_sources.py; docs/reviews/never-run-roots.md, Battle effect bit 8). A
+    single player of the Falzar version cannot run it, so it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why object_collisionActionStep
   result: the referrers listed are the gates named in the detail
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_collisionActionStep
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_u3_objects 1 2 329 330
+  predictions:
+  - when: '1'
+    then: calls(object_removeCollisionData) >= 1 and calls(object_presentCollisionData) >= 1
+    round: 2
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(battle_objectDispatchPhaseHandler) >= 1
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(battleObject_dispatchCurPhaseHandler_80C3322) >= 1
+    round: 2
+  - when: BattleObject(r5).CurAction == 0
+    then: arg(object_presentCollisionData, 0) == result(battle_objectDispatchPhaseHandler, 0)
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: arg(object_presentCollisionData, 0) == result(battleObject_dispatchCurPhaseHandler_80C3322,
+      0)
+    round: 2
 open_questions:
 - what sub_80C32D8 and sub_80C3322 actually change (collision shape? flags?) and which CurAction states
   0/1 mean
@@ -60,5 +97,11 @@ changes:
   what: rename sub_80C32B6 -> object_collisionActionStep
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame collision update for a battle object: tears down its collision data, runs a
+    state-specific handler chosen by CurAction, then refreshes/re-presents the collision data.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C32B6

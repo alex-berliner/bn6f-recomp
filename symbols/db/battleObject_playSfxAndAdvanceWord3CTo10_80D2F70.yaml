@@ -1,11 +1,14 @@
 name: battleObject_playSfxAndAdvanceWord3CTo10_80D2F70
 address: '0x080D2F70'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_playSfxAndAdvanceWord3CTo10_80D2F70. State step: on first entry
   sets the word at +0x48 to 0x20000, plays sound 0x94 and sets byte +0xA to 4. Each call, including the
   first, adds +0x48 to the word at +0x3C. Once the halfword at +0x3E is at least 10, it sets byte +9 to
   4 and clears the halfword at +0xA.'
+details: 'Earlier reading by a model, judged not quite right: State step that, on first entry, plays a
+  sound effect and sets a motion speed, moves the object each frame, and advances its state once a counter
+  reaches 10.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -42,6 +45,34 @@ evidence:
   date: '2026-12-22'
   detail: The only referrer is a per-frame tick that runs state handlers, which supports reading this
     as a state step.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_playSfxAndAdvanceWord3CTo10_80D2F70
+  result: 6 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u3_objects 1 2
+  predictions:
+  - when: u8(r5 + 0xA) == 0
+    then: after(u32(r5 + 0x48)) == 0x20000
+    round: 1
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x94) == (u8(r5 + 0xA) == 0)
+    round: 1
+  - when: u8(r5 + 0xA) == 0 and after(s16(r5 + 0x3E)) < 10
+    then: after(u8(r5 + 0xA)) == 4
+    round: 1
+  - when: '1'
+    then: after(u32(r5 + 0x3C)) == ((u32(r5 + 0x3C) + after(u32(r5 + 0x48))) & 0xFFFFFFFF)
+    round: 1
+  - when: after(s16(r5 + 0x3E)) >= 10
+    then: after(u8(r5 + 9)) == 4 and after(u16(r5 + 0xA)) == 0
+    round: 1
+  - when: after(s16(r5 + 0x3E)) < 10
+    then: unchanged(u8(r5 + 9))
+    round: 1
 open_questions:
 - The context does not show what the word at +0x3C represents.
 sources:
@@ -67,8 +98,9 @@ changes:
   what: rename sub_80D2F70 -> battleObject_playSfxAndAdvanceWord3CTo10_80D2F70
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: State step that, on first entry, plays a
-  sound effect and sets a motion speed, moves the object each frame, and advances its state once a counter
-  reaches 10.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D2F70

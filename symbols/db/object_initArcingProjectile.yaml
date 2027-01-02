@@ -35,7 +35,7 @@ open_questions:
 - What object/resource sprite 0x80-0x2B is, which would pin down the exact attack (no callers known)
 - What sub_80CB434 does (likely initial frame/pose setup)
 - Meaning of ExtraVars+8 byte (4/5/5/6) and how the update loop consumes these fields
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): The vertical
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2027-01-02): The vertical
   velocity and timer are not computed from panel coordinates here. ZVelocity is the constant 0x400000,
   and Timer is read from a table indexed by Param1. The panel columns (Param2 - PanelX) only feed a horizontal
   distance stored in ExtraVars+4.'

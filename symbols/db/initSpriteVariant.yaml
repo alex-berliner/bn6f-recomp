@@ -1,10 +1,9 @@
 name: initSpriteVariant
 address: '0x0811D464'
 kind: function
-status: probable
-summary: Initializes a sprite object by indexing into two type tables (sprite id, palette, animation)
-  using [r5+5]; the [r5+4] flag toggles between two visual variants (halfword 0x100/0x200, palette bank
-  2/6, byte 0x10/0x11 at [r5+0xc]).
+status: confirmed
+summary: Sets up the GUI sprite of the object in r5 (animation, palette, coordinates), with variant values
+  (halfword 0x100 with palette bank 2, or 0x200 with bank 6) and a byte of 0x10 or 0x11 at r5+0xc.
 interface: (r5 = object/state ptr; [r5+4] = variant flag, [r5+5] = type index) -> r0 = 0; sets up sprite
   slot for the object
 details: 'Reads [r5+5] as an index into byte_811D4E8 (10 GUI sprite ids: five 0x8A then 0x59-0x5D) and
@@ -14,7 +13,14 @@ details: 'Reads [r5+5] as an index into byte_811D4E8 (10 GUI sprite ids: five 0x
   bank 2 vs 6, and a byte 0x10 vs 0x11 written to [r5+0xc]. Sets sub-record field A to 4 and fixed coordinates
   (0x78, 0x80) via sprite_setCoordinates. Finally applies color shader 0x7FFF (likely the neutral/default
   shader). The function is clearly a sprite-entity setup routine with two visual variants, but without
-  callers its specific game role is not identifiable from the code alone.'
+  callers its specific game role is not identifiable from the code alone.
+
+
+  The summary before the check on recorded calls (2027-01-02): Initializes a sprite object by indexing
+  into two type tables (sprite id, palette, animation) using [r5+5]; the [r5+4] flag toggles between two
+  visual variants (halfword 0x100/0x200, palette bank 2/6, byte 0x10/0x11 at [r5+0xc]).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -36,6 +42,34 @@ evidence:
     name ''spawn_initSpriteVariant'' works but a simpler ''initSpriteVariant'' better fits the code''s
     role as a sprite init.; run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check initSpriteVariant
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2 3 4
+  predictions:
+  - when: '1'
+    then: calls(initGuiSprite_8002770) == 1 and calls(sprite_loadAnimationData) == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_setAnimation) == 1 and calls(sprite_setPalette) == 1 and calls(sprite_setCoordinates)
+      == 1
+    round: 2
+  - when: '1'
+    then: arg(slotList_storeHalfwordAndClearField_800306C, 0) in [0x100, 0x200]
+    round: 2
+  - when: '1'
+    then: arg(sprite_setSubEntryPaletteBank_800304A, 0) in [2, 6] and (arg(sprite_setSubEntryPaletteBank_800304A,
+      0) == 2) == (arg(slotList_storeHalfwordAndClearField_800306C, 0) == 0x100)
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 0xc)) in [0x10, 0x11]
+    round: 2
 open_questions:
 - No callers are known; identifying the entity would require seeing which code constructs the r5 object
   and calls this routine.
@@ -57,5 +91,13 @@ changes:
   what: rename sub_811D464 -> initSpriteVariant
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a sprite object by indexing into two type tables (sprite id, palette, animation)
+    using [r5+5]; the [r5+4] flag toggles between two visual variants (halfword 0x100/0x200, palette bank
+    2/6, byte 0x10/0x11 at [r5+0xc]).; taken out as wrong against the assembly: using type tables indexed
+    by [r5+5] (animation, palette, coordinates)'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811D464

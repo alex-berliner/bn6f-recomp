@@ -31,6 +31,9 @@ open_questions:
 - no caller is known, so the trigger context (e.g. hit-flash) and the meaning of state 8 at field +0x8
   are unverified
 - exact sprite_setColorShader signature (r1's role) not visible from this call site
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2027-01-02): ''each
+  call raises the level by 2'': the new level is capped at 0x1F (anything >= 0x1F becomes 0x1F), so it
+  rises by only 1 from 30 and not at all at 31'
 sources:
 - wf investigate investigate-20261019-030611
 changes:

@@ -1,10 +1,12 @@
 name: object_delayThenInitGuiSprite_811D0EC
 address: '0x0811D0EC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: object_delayThenInitGuiSprite_811D0EC. Counts down the byte at r5+0xC. At zero
   it sets up GUI sprite 0x8A (animation 0, no shadow, priority 2, sub-record field 3), reloads the byte
   with 0x1E and sets the state byte r5+9 to 8.'
+details: 'Earlier reading by a model, judged not quite right: Counts down a delay on the object, then
+  sets up its GUI sprite with animation 0 and no shadow, and advances the object state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -43,6 +45,42 @@ evidence:
   date: '2026-12-22'
   detail: The caller sub_811D0AC uses the byte at r5+9 as a table offset and lists this function as one
     of its handlers.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_delayThenInitGuiSprite_811D0EC
+  result: 8 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2 16
+  predictions:
+  - when: u8(r5 + 0xC) > 1
+    then: after(u8(r5 + 0xC)) == u8(r5 + 0xC) - 1 and calls(initGuiSprite_8002770) == 0 and unchanged(u8(r5
+      + 9))
+    round: 1
+  - when: u8(r5 + 0xC) == 1
+    then: calls(initGuiSprite_8002770) == 1 and (any_arg(initGuiSprite_8002770, 0, 0x8A) or any_arg(initGuiSprite_8002770,
+      1, 0x8A) or any_arg(initGuiSprite_8002770, 2, 0x8A))
+    round: 1
+  - when: u8(r5 + 0xC) == 1
+    then: any_arg(sprite_setAnimation, 0, 0)
+    round: 1
+  - when: u8(r5 + 0xC) == 1
+    then: calls(sprite_noShadow) == 1
+    round: 1
+  - when: u8(r5 + 0xC) == 1
+    then: any_arg(sprite_setPriority_8002E14, 0, 2)
+    round: 1
+  - when: u8(r5 + 0xC) == 1
+    then: any_arg(sprite_setSubRecordFieldA_8003060, 0, 3)
+    round: 1
+  - when: u8(r5 + 0xC) == 1
+    then: after(u8(r5 + 0xC)) == 0x1E
+    round: 1
+  - when: u8(r5 + 0xC) == 1
+    then: after(u8(r5 + 9)) == 8
+    round: 1
 open_questions:
 - What GUI sprite 0x8A shows is not shown. r1 is not set here before the call to initGuiSprite_8002770.
 sources:
@@ -68,7 +106,9 @@ changes:
   what: rename sub_811D0EC -> object_delayThenInitGuiSprite_811D0EC
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Counts down a delay on the object, then
-  sets up its GUI sprite with animation 0 and no shadow, and advances the object state.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811D0EC

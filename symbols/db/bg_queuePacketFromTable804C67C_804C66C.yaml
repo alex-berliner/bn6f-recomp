@@ -1,9 +1,11 @@
 name: bg_queuePacketFromTable804C67C_804C66C
 address: '0x0804C66C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: bg_queuePacketFromTable804C67C_804C66C. Calls e_queuePacketEntry with r0 pointing
   to a two-word table at 0x0804C67C, where both words point to the byte pairs (2,14), (4,12), up to (16,0).'
+details: 'Earlier reading by a model, judged not quite right: Queues a packet built from a fixed wave-shaped
+  offset table for the background draw routine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,6 +35,29 @@ evidence:
   date: '2026-12-22'
   detail: The 16 bytes at byte_804C684 form 8 pairs from (2,14) to (16,0). The callee's description mentions
     64 records per table, which this context does not reconcile with the 8 pairs shown.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check bg_queuePacketFromTable804C67C_804C66C
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u2_navi 1 2
+  predictions:
+  - when: '1'
+    then: calls(e_queuePacketEntry) == 1 and arg(e_queuePacketEntry, 0) == 0x0804C67C
+    round: 1
+  - when: '1'
+    then: u32(0x0804C67C) == u32(0x0804C680)
+    round: 1
+  - when: '1'
+    then: u8(u32(0x0804C67C)) == 2 and u8(u32(0x0804C67C) + 1) == 14 and u8(u32(0x0804C67C) + 2) == 4
+      and u8(u32(0x0804C67C) + 3) == 12
+    round: 1
+  - when: '1'
+    then: u8(u32(0x0804C67C) + 14) == 16 and u8(u32(0x0804C67C) + 15) == 0
+    round: 1
 open_questions:
 - The context does not show what the packet or its two data bytes control. The callee is described as
   stepping through 64 records, but only 8 pairs are listed under byte_804C684.
@@ -59,7 +84,9 @@ changes:
   what: rename sub_804C66C -> bg_queuePacketFromTable804C67C_804C66C
   where: bn6f 03e3bab7
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Queues a packet built from a fixed wave-shaped
-  offset table for the background draw routine.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_804C66C

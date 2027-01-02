@@ -1,7 +1,7 @@
 name: battle_objectDescendAndLand
 address: '0x080C3816'
 kind: function
-status: probable
+status: confirmed
 summary: Phase step that lowers a battle object's Z each frame until it lands, then plays a sound, starts
   a 30-frame timer, switches to anim 1, and moves to phase 8.
 interface: (r5 = battle object, fields read/written in place; no args in r0-r3) -> void; no meaningful
@@ -27,15 +27,42 @@ evidence:
     run wf investigate investigate-20261019-022109'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: hangs only on the bl sites 0x080106A6 (battle_lowHPTileTrigger_8010660),
-    0x08010724 (battle_applyInvisibleClear_80106C0) and 0x080107A2 (battleObject_stealChipFromEnemyNavi_8010740),
-    each behind GetBattleEffects bit 8; a single player battle reads its BattleSettings from battleSettingsList0
-    (269, no bit 8), the encounter lists (779, none) or list0[0]; only BattleSettingsList1 (192, all bit 8) has
-    it, reached only by battle_startBattle (link, excluded) and battleSettings_802D2B2 (needs effect 0x400, which
-    only battle_startBattle sets) (python3 tools/battle_effect8_sources.py; docs/reviews/never-run-roots.md, Battle
-    effect bit 8). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: hangs only on the bl sites 0x080106A6
+    (battle_lowHPTileTrigger_8010660), 0x08010724 (battle_applyInvisibleClear_80106C0) and 0x080107A2
+    (battleObject_stealChipFromEnemyNavi_8010740), each behind GetBattleEffects bit 8; a single player
+    battle reads its BattleSettings from battleSettingsList0 (269, no bit 8), the encounter lists (779,
+    none) or list0[0]; only BattleSettingsList1 (192, all bit 8) has it, reached only by battle_startBattle
+    (link, excluded) and battleSettings_802D2B2 (needs effect 0x400, which only battle_startBattle sets)
+    (python3 tools/battle_effect8_sources.py; docs/reviews/never-run-roots.md, Battle effect bit 8). A
+    single player of the Falzar version cannot run it, so it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why battle_objectDescendAndLand
   result: the referrers listed are the gates named in the detail
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectDescendAndLand
+  result: 5 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u3_objects 1 2 11
+  predictions:
+  - when: after(BattleObject(r5).CurPhase) == BattleObject(r5).CurPhase
+    then: signed(after(BattleObject(r5).ZCoord), 32) < signed(BattleObject(r5).ZCoord, 32)
+    round: 1
+  - when: '1'
+    then: (calls(PlaySoundEffect) >= 1) == (after(BattleObject(r5).CurPhase) == 8 and BattleObject(r5).CurPhase
+      != 8)
+    round: 1
+  - when: after(BattleObject(r5).CurPhase) == 8 and BattleObject(r5).CurPhase != 8
+    then: after(BattleObject(r5).Timer) == 30
+    round: 1
+  - when: after(BattleObject(r5).CurPhase) == 8 and BattleObject(r5).CurPhase != 8
+    then: after(BattleObject(r5).CurAnim) == 1
+    round: 1
+  - when: calls(PlaySoundEffect) >= 1
+    then: after(BattleObject(r5).CurPhase) == 8
+    round: 1
 open_questions:
 - Which battle entity/attack uses this handler (no callers known)
 - What phase 8 does after landing and what the 0x1E timer is used for
@@ -51,5 +78,9 @@ changes:
   what: rename sub_80C3816 -> battle_objectDescendAndLand
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C3816

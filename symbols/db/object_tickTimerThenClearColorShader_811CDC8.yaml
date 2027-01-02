@@ -1,10 +1,26 @@
 name: object_tickTimerThenClearColorShader_811CDC8
 address: '0x0811CDC8'
 kind: function
-status: probable
-summary: 'Proposed name: object_tickTimerThenClearColorShader_811CDC8. Decrements the timer byte at r5+0xC,
-  first playing sound 0x8D if the timer is 0xF and the byte at r5+4 is 1. When the timer reaches zero,
-  it sets the byte at r5+9 to 4, zeroes the sprite color shader and reloads the timer with 0x20.'
+status: confirmed
+summary: 'Proposed name: object_tickTimerThenClearColorShader_811CDC8. Object step that counts down the
+  timer byte at r5+0xC. When the timer reaches zero it sets the byte at r5+9 to 4, clears the sprite color
+  shader and reloads the timer with 0x20.'
+details: 'Earlier reading by a model, judged not quite right: Counts down a per-object timer, plays a
+  sound at one particular count for one state, and when the timer ends it clears the sprite color shader
+  and restarts the timer at 0x20.
+
+
+  The summary before the check on recorded calls (2027-01-02): Proposed name: object_tickTimerThenClearColorShader_811CDC8.
+  Decrements the timer byte at r5+0xC, first playing sound 0x8D if the timer is 0xF and the byte at r5+4
+  is 1. When the timer reaches zero, it sets the byte at r5+9 to 4, zeroes the sprite color shader and
+  reloads the timer with 0x20.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: playing sound 0x8D when the
+  timer is 0xF and the byte at r5+4 is 1 (the prediction is weak, and nothing shows that a tested call
+  met this case).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -33,6 +49,33 @@ evidence:
   date: '2026-12-22'
   detail: On zero, the code stores 4 to r5+9, calls sprite_zeroColorShader and stores 0x20 to r5+0xC.
     In the table of sub_811CD94, offset 4 selects object_timerSfxTick.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_tickTimerThenClearColorShader_811CDC8
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_u1_ending 1 2 4 31 32 35
+  predictions:
+  - when: u8(r5 + 0xC) > 1
+    then: after(u8(r5 + 0xC)) == u8(r5 + 0xC) - 1 and unchanged(u8(r5 + 9))
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x8D) == (u8(r5 + 0xC) == 0xF and u8(r5 + 4) == 1)
+    round: 2
+  - when: u8(r5 + 0xC) == 1
+    then: after(u8(r5 + 9)) == 4
+    round: 2
+  - when: '1'
+    then: calls(sprite_zeroColorShader) == (1 if u8(r5 + 0xC) == 1 else 0)
+    round: 2
+  - when: u8(r5 + 0xC) == 1
+    then: after(u8(r5 + 0xC)) == 0x20
+    round: 2
 open_questions:
 - The code does not show what the timer or sound 0x8D stands for in game terms.
 sources:
@@ -58,8 +101,13 @@ changes:
   what: rename sub_811CDC8 -> object_tickTimerThenClearColorShader_811CDC8
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Counts down a per-object timer, plays a
-  sound at one particular count for one state, and when the timer ends it clears the sprite color shader
-  and restarts the timer at 0x20.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: object_tickTimerThenClearColorShader_811CDC8. Decrements the timer byte
+    at r5+0xC, first playing sound 0x8D if the timer is 0xF and the byte at r5+4 is 1. When the timer
+    reaches zero, it sets the byte at r5+9 to 4, zeroes the sprite color shader and reloads the timer
+    with 0x20.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811CDC8

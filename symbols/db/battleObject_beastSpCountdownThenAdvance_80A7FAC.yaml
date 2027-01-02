@@ -1,10 +1,17 @@
 name: battleObject_beastSpCountdownThenAdvance_80A7FAC
 address: '0x080A7FAC'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_beastSpCountdownThenAdvance_80A7FAC. Counts down the timer at offset
-  0x24. When it is no longer positive, it sets the animation to the state byte plus 8, reloads the animation
-  data, plays sound effect 0x12A, reloads the timer to 4, and sets the state byte to 8.'
+status: confirmed
+summary: 'Proposed name: battleObject_beastSpCountdownThenAdvance_80A7FAC. Counts down the 32-bit timer
+  at object offset 0x24 by one per call. When it is no longer positive, it sets the animation to the byte
+  at +7 plus 8, reloads the animation data, plays sound effect 0x12A, resets the timer to 4 and sets the
+  byte at +9 (the action state) to 8.'
+details: 'The summary before the check on recorded calls (2027-01-02): Proposed name: battleObject_beastSpCountdownThenAdvance_80A7FAC.
+  Counts down the timer at offset 0x24. When it is no longer positive, it sets the animation to the state
+  byte plus 8, reloads the animation data, plays sound effect 0x12A, reloads the timer to 4, and sets
+  the state byte to 8.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -34,6 +41,39 @@ evidence:
   date: '2026-12-15'
   detail: The Beast-SP part of the name rests only on the caller sub_80A7F58, which is still a hypothesis.
     This code alone does not show that the object is Beast-SP.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_beastSpCountdownThenAdvance_80A7FAC
+  result: 7 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u2_objects 1 2 30; scn_u2_soul 1 30; scn_u3_ghost 2
+  predictions:
+  - when: s32(r5+0x24) > 1
+    then: after(u32(r5+0x24)) == u32(r5+0x24) - 1
+    round: 2
+  - when: s32(r5+0x24) > 1
+    then: calls(PlaySoundEffect) == 0 and calls(sprite_setAnimation) == 0 and unchanged(u8(r5+9))
+    round: 2
+  - when: s32(r5+0x24) == 1
+    then: calls(sprite_setAnimation) == 1 and arg(sprite_setAnimation, 0) == u8(r5+7) + 8
+    round: 2
+  - when: s32(r5+0x24) == 1
+    then: calls(sprite_loadAnimationData) == 1
+    round: 2
+  - when: s32(r5+0x24) == 1
+    then: any_arg(PlaySoundEffect, 0, 0x12A)
+    round: 2
+  - when: s32(r5+0x24) == 1
+    then: after(u32(r5+0x24)) == 4
+    round: 2
+  - when: s32(r5+0x24) == 1
+    then: after(u8(r5+9)) == 8
+    round: 2
 open_questions:
 - The meaning of the sound and the follow-up animation in game terms is unknown, as is what state 8 does.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -56,5 +96,12 @@ changes:
   what: rename sub_80A7FAC -> battleObject_beastSpCountdownThenAdvance_80A7FAC
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_beastSpCountdownThenAdvance_80A7FAC. Counts down the timer
+    at offset 0x24. When it is no longer positive, it sets the animation to the state byte plus 8, reloads
+    the animation data, plays sound effect 0x12A, reloads the timer to 4, and sets the state byte to 8.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A7FAC

@@ -1,7 +1,7 @@
 name: battle_setPanelTypeShape
 address: '0x080CE424'
 kind: function
-status: confirmed
+status: probable
 summary: Sets a given panel type over a pattern of panels, offset from a base tile and selected by shape id, by
   calling object_setPanelType for panels of the pattern. It returns 0x7F, the value that ends the pattern's offset
   list.
@@ -71,6 +71,8 @@ open_questions:
 - exact contents/meaning of each of the three shape offset lists in ROM (which footprint shapes they correspond
   to)
 - which panel type values the caller passes for each of the three variants
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when 1: calls(object_setPanelType)
+  >= 2 (held on 4 of 5 calls)'
 sources:
 - wf investigate investigate-20261019-022109
 changes:
@@ -91,5 +93,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py
 previous_names:
 - sub_80CE424

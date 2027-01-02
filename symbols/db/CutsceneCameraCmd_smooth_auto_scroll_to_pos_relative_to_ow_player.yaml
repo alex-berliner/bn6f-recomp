@@ -1,7 +1,7 @@
 name: CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player
 address: '0x08037260'
 kind: function
-status: confirmed
+status: probable
 summary: Cutscene camera command that glides the camera over a script-given number of frames to a point offset from
   the overworld player. On its first run it reads signed offsets from the camera script (at 1, 3 and 5), the X offset
   being added to the player's X to form the target; each run moves the camera with SetCameraXYZ.
@@ -77,6 +77,11 @@ readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
 - The readable C is cut off, so the exact tail of the handler is not visible. The shared routines it branches to
   are not listed in the callees, so their behavior is inferred from the sibling command.
+- 'Calls recorded on 2027-01-02 contradict a prediction that held before (tools/func_claims.py): when calls(ReadCutsceneCameraScriptSignedHalfword)
+  == 3 and (result(ReadCutsceneCameraScriptHalfword, 0) & 0xffff) > 0: abs((signed(arg(SetCameraXYZ, 0), 32) - signed(Camera(u32(r10
+  + 0xc)).X, 32)) * (result(ReadCutsceneCameraScriptHalfword, 0) & 0xffff) - (signed(OWPlayerObject(GameState.OverworldPlayerObjectPtr).X,
+  32) + signed(result(ReadCutsceneCameraScriptSignedHalfword, 0), 16) * 65536 - signed(Camera(u32(r10 + 0xc)).X,
+  32))) <= 65536 * (result(ReadCutsceneCameraScriptHalfword, 0) & 0xffff) (held on 3 of 4 calls)'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -94,3 +99,6 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: new recorded calls contradict a prediction'
+  tool: tools/func_claims.py
