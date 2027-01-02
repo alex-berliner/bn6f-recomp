@@ -177,6 +177,35 @@ the original.
 - **Seen:** nothing: the count is lost on both.
 - **Show:** `grep -n -A40 '^custMenu_storeRequestFromCursorPhase_80293B0:' bn6f/asm/asm03_0.s`
 
+### 22. Wrong register saved: `object_updateCollisionPanels_300777C`
+- **Original:** copies r8 to r3, then pushes r0 instead of r3. At its end r8 gets that word, so every function above it finds the
+  collision record there instead of its own r8. For a region that covers the whole field it also refreshes the flags of the panel
+  (row, r8) instead of the panel (column, row) whose bit it has just set; r8 is then whatever a caller left.
+- **Meant:** r8 as it was, and a refresh of each panel that got the bit, as the path for the other regions does.
+- **C:** does both. The reference of the function test is repaired in the same way (`tools/lifter/repairs.txt`), so the functions above
+  it are compared with r8 kept. The routes compare with a copy of the original ROM that has the repairs 22 to 24
+  (`tools/verify/repaired_rom.py`); against the unrepaired one 42 of 140 routes differ, against the copy none.
+- **Seen:** no function above it reads r8. In the original the wrong refresh finds no such panel and does nothing, so the flags of
+  these panels follow later.
+- **Show:** `grep -n -A90 '^object_updateCollisionPanels_300777C:' bn6f/asm/asm38.s | grep 'r8\|push {r0}\|pop {r0}'`
+
+### 23. Position loaded once for two spawns: `battleObject_beginDestructionSequence_801746E`
+- **Original:** loads the object's position into r1 to r3 and calls the spawner twice. The first call leaves other values there (the
+  address of an object list, for one), so the second effect stands at a meaningless place.
+- **Meant:** two effects at the object's position.
+- **C:** spawns both there.
+- **Seen:** the second effect is off the screen in the original.
+- **Show:** `grep -n -A40 '^battleObject_beginDestructionSequence_801746E:' bn6f/asm/asm00_2.s | grep -A4 'ldmia'`
+
+### 24. Vertical drift read from the BIOS: `battle_addDriftToBg3Scroll_804CE0C`
+- **Original:** loads the horizontal drift over its own table pointer, so it reads the vertical drift from BIOS address 9 and not
+  from the table, which holds 8 for both.
+- **Meant:** both from the table.
+- **C:** does that, and so do the references of the function test and of the routes.
+- **Seen:** the BIOS cannot be read from outside, so the console gives the BIOS word it fetched last, and the vertical speed of the
+  background hangs on that. With the repair it moves down as fast as across.
+- **Show:** `grep -n -A8 '^battle_addDriftToBg3Scroll_804CE0C:' bn6f/asm/asm03_2.s`
+
 ### 40. Row that a sword enemy avoids: `aiSwordy_selectTurnAction_810B49C`
 - **Original:** it calls the panel picker `aiSwordy_pickRandomFreePanel_810B65E` with the flag word of `object_getFlag` still in r0.
   The picker takes that as an object and reads its panel row (+0x13): a byte of the BIOS or of no meaning.
@@ -231,12 +260,17 @@ the original.
 - **Seen:** one synthetic call (`tools/retest_known.tsv`): the overwritten r4 and r5. The random number is used in the same way.
 - **Show:** `grep -n -A60 '^battle_pickRandomRewardId_80AAA3C:' bn6f/asm/asm29.s`
 
+### 60. Panel stored before the collision data exists: `battleObject_initOnRandomPanel_80CDD64`
+- **Original:** the set-up picks a random panel and stores its column and row through the object's collision data pointer, but it
+  creates the collision data only after that. The pointer of a new object is empty, so the two bytes go to the BIOS, which
+  ignores them.
+- **Meant:** nothing is lost: `object_setupCollisionData` copies the panel later.
+- **C:** stores them only if there already is collision data.
+- **Seen:** no difference in the function test.
+- **Show:** `grep -n -A50 '^battleObject_initOnRandomPanel_80CDD64:' bn6f/asm/asm31.s`
+
 ## Open
-- **Vertical drift read from the BIOS: `battle_addDriftToBg3Scroll_804CE0C`.** The function loads the horizontal drift over its
-  own table pointer, so it reads the vertical drift from BIOS address 9 and not from the table, which holds 8 for both.
-  The C still does the same: route `beastsp` runs it, and the repair would show as a difference on every frame. It needs the same
-  repair in the original that the routes compare with.
-  Show: `grep -n -A8 '^battle_addDriftToBg3Scroll_804CE0C:' bn6f/asm/asm03_2.s`
+Nothing at the moment.
 
 ## Looked at, not a fault of the game
 - **Garbage colours:** three made-up boss attack steps (AI index 1, 5 and 16) load a palette through an invalid pointer,

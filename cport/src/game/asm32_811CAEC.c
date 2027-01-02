@@ -4943,40 +4943,38 @@ Next battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(void) {
 }
 
 /* ── battle_dispatchScenarioEffect_811E248 ── */
-/* battle_dispatchScenarioEffect_811E248: 0811E248-0811E26C THUMB
- * Calls the effect handler selected by byte 8 of the object (in r5) from the
- * table at off_811E25C. The handler's own return lands back here, then the
- * saved return address is restored so the caller returns normally.
- *
- * Register form: the original does push {lr} / mov lr, pc / bx r0 / pop {pc}.
- * The saved return address must live on the guest stack because the handler
- * overwrites LR, so the save and restore use SP and LR directly.
- */
-static void dispatch_scenario_effect(Rec_dispatch_scenario_effect_object *object) {
-    /* push {lr}: save the caller's return address on the guest stack */
-    SP -= 4;
-    ST32(SP, LR);
+SpriteUpdateResult init_beastSp(BattleObject *object, u32 fallback_sprite, Rec_beast_sp_update_owner *owner);
+SpriteUpdateResult beast_sp_update(BattleObject *obj, Rec_beast_sp_update_owner *owner);
+void scenario_effect_clear_scale_step(ObjectHeader *sprite, u32 *offset_or_mask);
 
-    /* The original loads the effect state pointer into r6 before the call. */
-    R6 = A_eScenarioEffectState2000780;
+/* Per-frame update of a scenario effect.
+ * Returns what the sprite update leaves; an ending object only changes the last of it. */
+static SpriteUpdateResult update_scenario_effect(BattleObject *object, SpriteUpdateResult update) {
+    Rec_beast_sp_update_owner *owner = (Rec_beast_sp_update_owner *)eScenarioEffectState2000780;
 
-    /* Look up the handler: table[object->effectIndex] */
-    u32 effect_index = LD8((u32)(uintptr_t)object + 8);
-    R1 = effect_index;
-    u32 handler = LD32(A_off_811E25C + effect_index);
-    R0 = handler;
-
-    /* mov lr, pc; bx r0: call the handler; it returns into this routine */
-    GUEST_CALL_ADDR(handler);
-
-    /* pop {pc}: restore the caller's return address; the adapter returns to it */
-    LR = LD32(SP);
-    SP += 4;
+    switch (object->CurState) {
+    case CUR_STATE_INITIALIZE:
+        update = init_beastSp(object, CUR_STATE_INITIALIZE, owner);
+        break;
+    case CUR_STATE_UPDATE:
+        update = beast_sp_update(object, owner);
+        break;
+    case CUR_STATE_DESTROY:
+        scenario_effect_clear_scale_step((ObjectHeader *)object, &update.last_sub_frame);
+        break;
+    default: /* past the handler table */
+        break;
+    }
+    return update;
 }
 
-/* r5 = battle object; r2 r3 r5 r10 r11 are left as the handler leaves them */
+/* battle_dispatchScenarioEffect_811E248(r5 = object, r2, r3) -> r2, r3 */
 Next battle_dispatchScenarioEffect_811E248(void) {
-    dispatch_scenario_effect(G(Rec_dispatch_scenario_effect_object, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    SpriteUpdateResult before = {.palette_record = R2, .last_sub_frame = R3};
+    SpriteUpdateResult update = update_scenario_effect(G(BattleObject, R5), before);
+    R2 = update.palette_record, R3 = update.last_sub_frame;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -5002,7 +5000,7 @@ SpriteUpdateResult beast_sp_update(BattleObject *obj, Rec_beast_sp_update_owner 
 /* Sets up the Beast Out / Cross Fusion player sprite object: sets its flags, sets up its sprite,
  * copies the animation id, loads the animation data, configures shadow, palette, priority and
  * record fields, then runs the first frame update and returns what that update produced. */
-static SpriteUpdateResult init_beastSp(BattleObject *object, u32 fallback_sprite, Rec_beast_sp_update_owner *owner) {
+SpriteUpdateResult init_beastSp(BattleObject *object, u32 fallback_sprite, Rec_beast_sp_update_owner *owner) {
     ObjectHeader *header = (ObjectHeader *)object;
     u8 anim;
 
@@ -5119,7 +5117,7 @@ static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_scenar
  * unscalable. The callee leaves its results in the registers and flags, so nothing is
  * written here.
  * offset_or_mask is set from the last clear_byte_and_make_unscalable call. */
-static void scenario_effect_clear_scale_step(ObjectHeader *sprite, u32 *offset_or_mask) {
+void scenario_effect_clear_scale_step(ObjectHeader *sprite, u32 *offset_or_mask) {
     call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_scenarioEffectClearScaleStep_811E30C((u8 *)sprite,
                                                                                                 offset_or_mask);
 }

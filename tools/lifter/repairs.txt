@@ -1,0 +1,14 @@
+# Undefined behaviour of the original that is not copied (docs/ORIGINAL_BUGS.md): what the lifted reference does instead, so that the
+# function test compares the C with the repaired original, in this function and in every function above it. Only the reference of the
+# tests (difftest_lifted) is changed, and only where the function has C. ROM and bn6f stay as they are.
+#   START ADDRESS | ADDRESS: of the instruction | the C that takes the place of the line below it ({} is that line)
+# 22: object_updateCollisionPanels_300777C pushes r0 where it means r8, and refreshes the panel (row, r8) instead of (column, row)
+0300777C | 0300777E: | const u32 caller_r8 = r8; r3 = 0;
+0300777C | 03007804: | r0 = r6;
+0300777C | 03007806: | r1 = r7;
+0300777C | 0300781C: | r8 = caller_r8;
+# 23: battleObject_beginDestructionSequence_801746E spawns its second effect at what the first spawn left in r1 to r3
+0801746E | 0801749C: | R1 = LD32(r5 + 0x34), R2 = LD32(r5 + 0x38), R3 = LD32(r5 + 0x3C); {}
+# 24: battle_addDriftToBg3Scroll_804CE0C loads the horizontal drift over its table pointer, then the vertical one from there
+0804CE0C | 0804CE10: | r2 = LD8(r1 + 1), r1 = LD8(r1);
+0804CE0C | 0804CE12: | (void)0;

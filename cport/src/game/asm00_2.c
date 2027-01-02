@@ -1272,7 +1272,6 @@ static inline void call_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 r0, u32
     R0 = r0;
     R4 = r4;
     R5 = r5;
-    R8 = r8;
     GUEST_CALL(indexByActorTypeAndAIIdxThenDispatch_800F420);
 }
 
@@ -3571,7 +3570,6 @@ call_useChipRelated_80127C0_playerAI_tryExecuteAttackChip_800FB54(u32 r0, u32 r4
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -3756,7 +3754,6 @@ static inline call_useChipRelated_80127C0_result call_useChipRelated_80127C0(u32
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -6876,7 +6873,6 @@ static inline void call_ai_chipAttackDispatch(u32 r2, u32 r3, u32 r4, u32 r5, u3
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -6892,7 +6888,6 @@ static inline void call_ai_dispatchChipAttackByElement(u32 r2, u32 r3, u32 r4, u
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -6907,7 +6902,6 @@ static inline void call_sub_80EED56(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -10974,8 +10968,9 @@ Next loc_8011698(void) {
 
 /* ── aiAttack_initVarsAndStart_80116AE ── */
 void start_attack4(u32 action, BattleObject *object);
-AttackStepResult_aiAttack_stepStateMachine_80EB04C step_attack_state_machine(u32 object, AIAttackVars *attack_vars,
-                                                                             u32 entry_r4, u32 entry_r6);
+AttackStepResult_aiAttack_stepStateMachine_80EB04C step_attack_state_machine(BattleObject *object, AIAttackVars *vars,
+                                                                             AIData *ai_data, u32 ai_state,
+                                                                             u32 left_word);
 
 enum {
     AI_ATTACK_ACTION = 0x10, /* action byte the AI attack is started with */
@@ -10984,7 +10979,7 @@ enum {
 /* Store the attack parameters in the AI attack vars, clear the target, then set up
  * the attack and run one step of its state machine at once. */
 AttackStepResult_aiAttack_stepStateMachine_80EB04C start_ai_attack_aiAttack_initVarsAndStart_80116AE(
-    u32 attackBoost2, u32 duration, u32 difficultyTier, BattleObject *battleObject, u32 callerValue) {
+    u32 attackBoost2, u32 duration, u32 difficultyTier, BattleObject *battleObject, u32 callerValue, u32 left_word) {
     AIData *aiData = battleObject->AIDataPtr;
     AIAttackVars *attackVars = (AIAttackVars *)aiData->AttackVars;
 
@@ -10994,7 +10989,7 @@ AttackStepResult_aiAttack_stepStateMachine_80EB04C start_ai_attack_aiAttack_init
     attackVars->TargetObjectPtr = NULL;
 
     start_attack4(AI_ATTACK_ACTION, battleObject);
-    return step_attack_state_machine((uintptr_t)battleObject, attackVars, (uintptr_t)aiData, callerValue);
+    return step_attack_state_machine(battleObject, attackVars, aiData, callerValue, left_word);
 }
 
 /* Start the AI attack and hand the caller's two saved values back unchanged. */
@@ -11002,8 +10997,8 @@ SavedRegs_aiAttack_initVarsAndStart_80116AE init_attack_vars_and_start(u32 attac
                                                                        u32 difficultyTier, BattleObject *battleObject,
                                                                        u32 callerValue, u32 savedFirst,
                                                                        u32 savedSecond) {
-    start_ai_attack_aiAttack_initVarsAndStart_80116AE(attackBoost2, duration, difficultyTier, battleObject,
-                                                      callerValue);
+    start_ai_attack_aiAttack_initVarsAndStart_80116AE(attackBoost2, duration, difficultyTier, battleObject, callerValue,
+                                                      0);
 
     return (SavedRegs_aiAttack_initVarsAndStart_80116AE){savedFirst, savedSecond};
 }
@@ -11012,8 +11007,8 @@ SavedRegs_aiAttack_initVarsAndStart_80116AE init_attack_vars_and_start(u32 attac
 Next aiAttack_initVarsAndStart_80116AE(void) {
     u32 keptR4 = R4, keptR7 = R7, saved_r5 = R5;
     AttackStepResult_aiAttack_stepStateMachine_80EB04C step =
-        start_ai_attack_aiAttack_initVarsAndStart_80116AE(R0, R1, R2, G(BattleObject, R5), R6);
-    R1 = step.detail;
+        start_ai_attack_aiAttack_initVarsAndStart_80116AE(R0, R1, R2, G(BattleObject, R5), R6, R3);
+    R1 = step.detail, R3 = step.left_word;
     R4 = keptR4;
     R7 = keptR7;
     R5 = saved_r5;
@@ -11022,8 +11017,9 @@ Next aiAttack_initVarsAndStart_80116AE(void) {
 
 /* ── aiAttack_startBoostedAttack ── */
 void start_attack4(u32 action, BattleObject *object);
-AttackStepResult_aiAttack_stepStateMachine_80EB04C step_attack_state_machine(u32 object, AIAttackVars *attack_vars,
-                                                                             u32 entry_r4, u32 entry_r6);
+AttackStepResult_aiAttack_stepStateMachine_80EB04C step_attack_state_machine(BattleObject *object, AIAttackVars *vars,
+                                                                             AIData *ai_data, u32 ai_state,
+                                                                             u32 left_word);
 
 enum {
     BOOSTED_ATTACK_ACTION = 0x10 /* attack action started by a boosted attack */
@@ -11043,7 +11039,7 @@ AttackStepResult_aiAttack_stepStateMachine_80EB04C start_boosted_attack(u32 boos
     ai_vars->TargetObjectPtr = NULL;
 
     start_attack4(BOOSTED_ATTACK_ACTION, object);
-    return step_attack_state_machine((uintptr_t)object, ai_vars, caller_ai_data, caller_ai_state);
+    return step_attack_state_machine(object, ai_vars, (AIData *)(uintptr_t)caller_ai_data, caller_ai_state, 0);
 }
 
 Next aiAttack_startBoostedAttack(void) {
@@ -12758,7 +12754,6 @@ static u32 ai_attackProcUseChipResult_typed(u32 a4, u32 a5, u32 ai_attack_vars, 
     R4 = a4;
     R5 = a5;
     R7 = ai_attack_vars;
-    R8 = a8;
     R9 = a9;
     R11 = a11;
     R12 = a12;
@@ -20574,7 +20569,6 @@ static inline call_dispatchHandlerById_8010D58_result call_dispatchHandlerById_8
     R4 = (u32)(uintptr_t)r4;
     R5 = r5;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -20752,7 +20746,6 @@ static inline call_sub_800B79A_result call_sub_800B79A(u32 r0, u32 r2, u32 r3, u
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;

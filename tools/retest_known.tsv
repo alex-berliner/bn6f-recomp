@@ -705,6 +705,7 @@ battle_updateBarrierFollower_80EA1BC	nothing	1	dead code (north_star.dead_code()
 battle_updateObjByCurAction	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_updateObjectOrDestroyOnAction	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_updateObjectState	nothing	1	dead code (north_star.dead_code()), no call of it exists
+battle_updateSlideOffObject_80CF658	filled	1	snap_fill_19: a made-up object without collision data and with 0xFFFFFFFF as the address of its owner's word. The init (battleObject_initSpriteAndCollision_80CF5EC) goes on only with collision data, and the one spawner (battle_spawnPanelAttackObject) writes through that address itself
 battle_updateTimedObject	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_updateTimeredWaitAndPoll	nothing	1	dead code (north_star.dead_code()), no call of it exists
 battle_updateTossedBouncingObject	nothing	1	dead code (north_star.dead_code()), no call of it exists
@@ -1227,3 +1228,4 @@ ai_pickTargetObjectFromRow	filled	1	the fill puts a list index far outside the l
 battle_stepInFrontHitbox	filled	3	the fill puts 0x0FFFFFFF where the spawner always puts the address of the link slot, and the original stores through it without effect; never in the game
 battle_collectStandardObjectIds	filled	1	the fill puts odd and invalid addresses in the battle object list, and the original reads a name id through them; never in the game
 ai_sortEnemyPanelCoords	filled	1	differs on purpose: a bug of the original is fixed, docs/ORIGINAL_BUGS.md 41
+ai_battleObjectStateDispatch	filled	2	made-up ScriptId 0x40, past the seven handlers: the original jumps through whatever lies behind the table; the scripts of this enemy only store 0 to 0x18 (asm31.s, the writes of oAIState_ScriptId behind the function)

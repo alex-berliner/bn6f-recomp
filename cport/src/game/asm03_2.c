@@ -14778,19 +14778,18 @@ Next battle_renderBgLayer3TilesAndHandleEvent_804CDD4(void) {
 /* Grow the running drift on each axis and add it to the BG3 scroll position,
  * so the background's scroll speed changes every call as the byte totals grow and wrap. */
 void add_drift_to_bg3_scroll(Rec_add_drift_to_bg3_scroll_state *state) {
-    u32 driftX = dword_804CE38;
-    /* Original behaviour: the X drift value (8) is used as the address base here,
-     * so the Y drift comes from BIOS address 9, not from the table. */
-    u32 driftY = LD8(driftX + 1);
+    const u8 *drift = &dword_804CE38; /* horizontal, vertical */
+    u32 driftX = drift[0];
+    u32 driftY = drift[1]; /* the original reads it from the BIOS: docs/ORIGINAL_BUGS.md, 24 */
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
 
     u32 scrollX = renderInfo->BG2ScrollX;
-    u32 totalX = (u32)state->unk_13 + driftX;
+    u32 totalX = state->unk_13 + driftX;
     state->unk_13 = totalX;
     renderInfo->BG2ScrollX = scrollX + totalX;
 
     u32 scrollY = renderInfo->BG3ScrollY;
-    u32 totalY = (u32)state->unk_14 + driftY;
+    u32 totalY = state->unk_14 + driftY;
     state->unk_14 = totalY;
     renderInfo->BG3ScrollY = scrollY + totalY;
 }

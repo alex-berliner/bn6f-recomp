@@ -4332,7 +4332,6 @@ static void battle_runAllianceHook_typed(u32 a3, u32 a4, u32 a5, u32 a7, u32 a8,
     R4 = a4;
     R5 = a5;
     R7 = a7;
-    R8 = a8;
     R9 = a9;
     R11 = a11;
     R12 = a12;
@@ -16467,7 +16466,6 @@ static inline call_battle_dispatchActorHandlerByType_800F35C_result call_battle_
     R4 = r4;
     R5 = r5;
     R7 = r7;
-    R8 = r8;
     GUEST_CALL(battle_dispatchActorHandlerByType_800F35C);
     return (call_battle_dispatchActorHandlerByType_800F35C_result){R5, R9, R10, R11, R12};
 }
@@ -16693,7 +16691,6 @@ static inline void call_battle_dispatchActorByTypeAndAIIdx_800F378(u32 r4, u32 r
     R4 = r4;
     R5 = r5;
     R7 = r7;
-    R8 = r8;
     GUEST_CALL(battle_dispatchActorByTypeAndAIIdx_800F378);
 }
 

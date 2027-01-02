@@ -250,6 +250,31 @@ def read_splits() -> dict[str, list[int]]:
     return out
 
 
+REPAIRS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "repairs.txt")
+
+
+def read_repairs() -> dict[int, list[tuple[str, str]]]:
+    """repairs.txt: the start address of a function -> (line of its lifted C, what stands there instead)."""
+    out: dict[int, list[tuple[str, str]]] = {}
+    for line in open(REPAIRS):
+        if line.strip() and not line.startswith("#"):
+            start, old, new = (x.strip() for x in line.split(" | "))
+            out.setdefault(int(start, 16), []).append((old, new))
+    return out
+
+
+def repair(body: list[str], rows: list[tuple[str, str]], name: str) -> list[str]:
+    """BODY with each (`ADDRESS: instruction`, C) of ROWS done: the C takes the place of the line below that comment, and `{}` in it
+    is that line."""
+    for where, new in rows:
+        at = [i for i, line in enumerate(body) if line.strip().startswith(f"/* {where}")]
+        if len(at) != 1:
+            sys.exit(f"repairs.txt: {name} has {len(at)} lines with {where}")
+        i = at[0] + 1
+        body = [*body[:i], "    " + new.replace("{}", body[i].strip()), *body[i + 1:]]
+    return body
+
+
 def write_if_changed(path: str, text: str):
     GENERATED.add(os.path.abspath(path))
     try:
@@ -1034,6 +1059,7 @@ def main():
     stats = defaultdict(int)
     n_over = 0
     dropped: set[int] = set()     # internal entries of overridden units: nothing calls them any more
+    repairs = read_repairs()
     over_pairs: list[str] = []    # difftest_pairs.h lines
     for u in sorted(p.units, key=lambda x: x.start):
         ent_names = {names[e] for e in u.entries}
@@ -1060,6 +1086,8 @@ def main():
         body = em.body()
         if not is_over and not needs_ret(u):      # (difftest compares cpu.ret of overridden ones)
             body = [RETURN_RE.sub("RETURN_NR(", ln) for ln in body]
+        if is_over:
+            body = repair(body, repairs.pop(u.start, []), u.name)
         save_def, load_def, decls = reg_locals(body)
         hdr = f"/* {u.name}: {u.start:08X}-{u.end:08X} {'THUMB' if u.thumb else 'ARM'}"
         if loc:

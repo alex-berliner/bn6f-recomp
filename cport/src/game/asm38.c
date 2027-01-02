@@ -3628,8 +3628,8 @@ PanelTest test_panel_with_checked_index(u32 object, u32 aux, u32 wanted_set, u32
  * (dx, dy) pair relative to the object's panel; dx is mirrored by the facing direction.
  * The three out values are the walk's working values; the panel parameter update
  * leaves its own behind, so nothing is stored after it. */
-static CollisionWalkCompare update_offset_list_panels(CollisionData *object, u32 region, u32 params_row, u32 *row_out,
-                                                      u32 *bitmap_out, u32 *filter_out) {
+static CollisionWalkCompare update_offset_list_panels(CollisionData *object, u32 region, u32 *row_out, u32 *bitmap_out,
+                                                      u32 *filter_out) {
     const PanelOffset *offset = (const PanelOffset *)PanelOffsetListsPointerTable[region];
     u32 direction = flip_direction(object->Alliance, object->Flip);
     CollisionWalkCompare out;
@@ -3637,7 +3637,7 @@ static CollisionWalkCompare update_offset_list_panels(CollisionData *object, u32
     /* values left if the list is empty */
     *row_out = object->Flip;
     *bitmap_out = A_object_getFlipDirection + 1;
-    *filter_out = params_row;
+    *filter_out = 0;
 
     for (;;) {
         s32 dx = offset->dx;
@@ -3672,8 +3672,8 @@ static CollisionWalkCompare update_offset_list_panels(CollisionData *object, u32
 
 /* Region bit 7 set: scan the whole grid (columns 1..6, rows 1..3). Each panel that
  * passes the region's flag filter gets its collision bit set. */
-static CollisionWalkCompare update_fixed_block_panels(CollisionData *object, u32 region, u32 params_row, u32 *row_out,
-                                                      u32 *bitmap_out, u32 *filter_out) {
+static CollisionWalkCompare update_fixed_block_panels(CollisionData *object, u32 region, u32 *row_out, u32 *bitmap_out,
+                                                      u32 *filter_out) {
     const Rec_byte_8019C34 *filter = &byte_8019C34[region & REGION_INDEX_MASK];
     u32 wanted_set = filter->unk_00;
     u32 wanted_clear = filter->unk_04;
@@ -3692,8 +3692,7 @@ static CollisionWalkCompare update_fixed_block_panels(CollisionData *object, u32
             if (test.check.result != 0) {
                 *row_out = row;
                 *bitmap_out = set_panel_collision_bit(column, row, object);
-                /* the parameters are recomputed for (row, params_row), not (column, row) */
-                PanelFlagsRefresh refresh = refresh_panel_flags(row, params_row, *bitmap_out);
+                PanelFlagsRefresh refresh = refresh_panel_flags(column, row, *bitmap_out);
                 *row_out = refresh.nextEntryOrRow;
                 *bitmap_out = refresh.remainingMask;
             }
@@ -3708,23 +3707,22 @@ static CollisionWalkCompare update_fixed_block_panels(CollisionData *object, u32
 }
 
 /* Set the collision bits of the panels covered by this object's collision region. */
-CollisionWalkCompare update_collision_panels_object_updateCollisionPanels_300777C(CollisionData *object, u32 params_row,
-                                                                                  u32 *row_out, u32 *bitmap_out,
-                                                                                  u32 *filter_out) {
+CollisionWalkCompare update_collision_panels_object_updateCollisionPanels_300777C(CollisionData *object, u32 *row_out,
+                                                                                  u32 *bitmap_out, u32 *filter_out) {
     u32 region = object->Region;
 
     if (region & REGION_FIXED_BLOCK) {
-        return update_fixed_block_panels(object, region, params_row, row_out, bitmap_out, filter_out);
+        return update_fixed_block_panels(object, region, row_out, bitmap_out, filter_out);
     }
-    return update_offset_list_panels(object, region, params_row, row_out, bitmap_out, filter_out);
+    return update_offset_list_panels(object, region, row_out, bitmap_out, filter_out);
 }
 
 Next object_updateCollisionPanels_300777C(void) {
     u32 object = R0;
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     CollisionWalkCompare out =
-        update_collision_panels_object_updateCollisionPanels_300777C(G(CollisionData, object), R8, &R1, &R2, &R3);
-    R0 = R8 = object;
+        update_collision_panels_object_updateCollisionPanels_300777C(G(CollisionData, object), &R1, &R2, &R3);
+    R0 = object;
     R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
     SET_FLAGS_CMP(out.compared, out.limit);
     RETURN_TO_CALLER();

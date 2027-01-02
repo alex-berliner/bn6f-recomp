@@ -44,7 +44,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$ROOT/tools/common.sh"
-ORIG="$ORIG_ROM"
+ORIG="$(python3 "$ROOT/tools/verify/repaired_rom.py")"   # the original, with the faults repaired that the port repairs too
+ORIG_ROM="$ORIG"            # poke_args: this one is the original
 MGBA="$MGBA_RUN"
 BIOS="$GBA_BIOS"
 QUERY=0

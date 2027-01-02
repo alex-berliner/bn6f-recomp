@@ -30,6 +30,8 @@ BLOCK = re.compile(r"Selectors of (\w+) \(([^;]*); the ROM words, in order: ([^)
 CASE = re.compile(r"((?:case \w+:\s*(?:/\*.*?\*/\s*)?)+)(.*?)(?=\bcase \w+:|\bdefault:|\Z)", re.S)
 DEFINITION = re.compile(r"^(?!static|typedef|return|else)[A-Za-z_][\w \*\n]*?\b(\w+)\([^;{}]*\)\s*(?:/\*.*?\*/\s*)?\{", re.M | re.S)
 
+ANY_DEFINITION = re.compile(DEFINITION.pattern.replace("static|", ""), DEFINITION.flags)     # static ones too
+
 
 def check(parts: dict[str, str], address: dict[str, int], rom: bytes) -> tuple[int, list[str]]:
     """(cases that are right, what is wrong)."""
@@ -77,7 +79,7 @@ def left_out(parts: dict[str, str], address: dict[str, int], rom: bytes) -> list
         named.setdefault(at, []).append(name)
     typed: dict[str, set[str]] = {}
     for part, text in parts.items():
-        for m in DEFINITION.finditer(text):
+        for m in ANY_DEFINITION.finditer(text):
             typed.setdefault(part, set()).add(m[1])
 
     def after(starts: list[int], at: int) -> int:

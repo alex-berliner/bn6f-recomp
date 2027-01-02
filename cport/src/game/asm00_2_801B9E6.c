@@ -22,7 +22,6 @@ static inline call_battle_runPwrAtkStep_result call_battle_runPwrAtkStep(u32 r2,
     R5 = r5;
     R6 = r6;
     R7 = (u32)(uintptr_t)r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -5072,7 +5071,6 @@ static inline call_eBgCounterBuildHexTileIds_result call_eBgCounterBuildHexTileI
                                                                                    u32 r11, u32 r12) {
     R0 = r0;
     R5 = r5;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;

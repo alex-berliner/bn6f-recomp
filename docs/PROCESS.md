@@ -218,6 +218,8 @@ Lockstep caches the original game's side of each replay (digests and end save, i
 BIOS, the trace with its `.sav`/`.poke`, the frame counts and the digest point), so after the first
 run only the tested ROM is replayed and verify runs the 16 short routes at once;
 `LOCKSTEP_CACHE=off` replays both.
+The original there is a copy of bn6f.gba in which the faults are repaired that the C repairs too and that show along whole routes
+(`tools/verify/repaired_rom.py`, docs/ORIGINAL_BUGS.md; since 2027-01-02). bn6f and its ROM stay as they are.
 
 Lockstep samples each checkpoint at the end of the game frame (`LOCKSTEP_DIGEST=end`, the
 default since 2026-11-01); `LOCKSTEP_DIGEST=start` gives the old point, at the start of the

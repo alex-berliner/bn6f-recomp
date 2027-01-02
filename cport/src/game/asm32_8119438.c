@@ -6861,28 +6861,38 @@ Next submenu_resetSpriteScale_811B3EC(void) {
 }
 
 /* ── object_dispatchFrameUpdate_811B3F4 ── */
-/* Dispatch one object's per-frame update handler through the jump table
- * jt_811B408. The selector byte at [object+8] picks one of three handlers;
- * each handler is entered with its own entry address in r0 and the selector
- * byte in r1, exactly as the original's `bx r0` sets things up.
- *
- * register form: the call goes through a code address taken from the jump
- * table (mov lr, pc; bx r0), so there is no typed wrapper for the handlers.
- * The callee leaves r2, r3, r5, r10 and r11 behind for the caller. */
-static void run_object_update(S2008450 *object) {
-    u32 selector = LD8((u32)(uintptr_t)object + 8);
-    u32 handler = LD32(A_jt_811B408 + selector);
+SpriteUpdateResult init_guisprite_2c(u32 fallback_sprite, S2008450 *object, u32 object_addr);
+SpriteUpdateResult sprite_update_wrapper(ObjectHeader *header);
+void object_clearSpriteScaleState(S2008450 *object, u32 *offset_or_mask);
 
-    R0 = handler; /* handlers expect their own entry address in r0 */
-    R1 = selector;
-    GUEST_CALL_ADDR(handler);
+/* Per-frame update of a menu sprite that only animates.
+ * Returns what the sprite update leaves; an ending object only changes the last of it. */
+static SpriteUpdateResult update_plain_menu_sprite(BattleObject *object, SpriteUpdateResult update) {
+    S2008450 *sprite = (S2008450 *)object;
+
+    switch (object->CurState) {
+    case CUR_STATE_INITIALIZE:
+        update = init_guisprite_2c(CUR_STATE_INITIALIZE, sprite, (uintptr_t)object);
+        break;
+    case CUR_STATE_UPDATE:
+        update = sprite_update_wrapper((ObjectHeader *)object);
+        break;
+    case CUR_STATE_DESTROY:
+        object_clearSpriteScaleState(sprite, &update.last_sub_frame);
+        break;
+    default: /* past the handler table */
+        break;
+    }
+    return update;
 }
 
-/* object_dispatchFrameUpdate_811B3F4: jump-table dispatch to an object's update handler.
- * Outputs r2/r3/r5/r10/r11 are simply whatever the handler leaves behind;
- * the flags are clobbers and are not propagated. */
+/* object_dispatchFrameUpdate_811B3F4(r5 = object, r2, r3) -> r2, r3 */
 Next object_dispatchFrameUpdate_811B3F4(void) {
-    run_object_update(G(S2008450, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    SpriteUpdateResult before = {.palette_record = R2, .last_sub_frame = R3};
+    SpriteUpdateResult update = update_plain_menu_sprite(G(BattleObject, R5), before);
+    R2 = update.palette_record, R3 = update.last_sub_frame;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -6911,7 +6921,7 @@ enum {
 
 /* Set up the Navi panel GUI sprite: mark the object active, create the sprite with the
  * PET Navi's animation, configure how it is drawn, then update it once. */
-static SpriteUpdateResult init_guisprite_2c(u32 fallback_sprite, S2008450 *object, u32 object_addr) {
+SpriteUpdateResult init_guisprite_2c(u32 fallback_sprite, S2008450 *object, u32 object_addr) {
     ObjectHeader *header = (ObjectHeader *)object;
 
     object->Flags = OBJECT_FLAG_ACTIVE;
@@ -6976,7 +6986,7 @@ static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_object
  * The original is a tail-style wrapper: it calls the sprite routine and then returns
  * to its saved caller. The sprite routine leaves all results in the registers.
  * offset_or_mask is set from the last clear_scale_counter_and_make_unscalable call. */
-static void object_clearSpriteScaleState(S2008450 *object, u32 *offset_or_mask) {
+void object_clearSpriteScaleState(S2008450 *object, u32 *offset_or_mask) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_object_clearSpriteScaleState_811B464(object, offset_or_mask);
 }
 
@@ -11984,28 +11994,38 @@ Next sprite_setCoordinatesFromObjectPosition_811C7A0(void) {
 }
 
 /* ── battleObject_dispatchModeHandler_811C9FC ── */
-/* battleObject_dispatchModeHandler_811C9FC: dispatches to one of three mode handlers through the jump
- * table at off_811CA10.  The mode selector is the byte at [r5+8]; the
- * byte is used as an index (0, 4, or 8) into the table of handler
- * addresses.  The loaded value still has bit 0 set (the original's
- * "sub_XXX+1" Thumb bit), and `bx r0` transfers to that Thumb target. */
+void install_object_state_handler(S2008450 *obj, ObjectHeader *obj_addr, u32 *palette_record, u32 *last_sub_frame);
+SpriteUpdateResult run_state_machine_tick(S2008450 *obj);
+void forward_to_clear_scale_counter(S2008450 *r5_arg, u32 *flag_word, u32 *offset_or_mask);
 
-#define MODE_BYTE_OFFSET 8
+/* Per-frame update of a menu sprite with a state machine.
+ * Returns what the sprite update leaves; an ending object only changes the last of it. */
+static SpriteUpdateResult update_state_machine_sprite(BattleObject *object, SpriteUpdateResult update) {
+    S2008450 *sprite = (S2008450 *)object;
 
-/* register form: computed branch through a jump table – the target
- * address is read from memory and the original's "bx r0" is preserved
- * exactly via GUEST_CALL_ADDR.  Only R0 (target address) and R1 (the
- * mode byte that the original placed in r1) are written here. */
-static u32 dispatch_mode_handler(S2008450 *ctx) {
-    u32 mode = LD8((u32)(uintptr_t)ctx + MODE_BYTE_OFFSET);
-    u32 handler = LD32(A_off_811CA10 + mode);
-    GUEST_CALL_ADDR(handler);
-    return R0;
+    switch (object->CurState) {
+    case CUR_STATE_INITIALIZE:
+        install_object_state_handler(sprite, (ObjectHeader *)object, &update.palette_record, &update.last_sub_frame);
+        break;
+    case CUR_STATE_UPDATE:
+        update = run_state_machine_tick(sprite);
+        break;
+    case CUR_STATE_DESTROY:
+        forward_to_clear_scale_counter(sprite, &update.palette_record, &update.last_sub_frame);
+        break;
+    default: /* past the handler table */
+        break;
+    }
+    return update;
 }
 
-/* battleObject_dispatchModeHandler_811C9FC(r5 = context whose +8 byte selects the handler) */
+/* battleObject_dispatchModeHandler_811C9FC(r5 = object, r2, r3) -> r2, r3 */
 Next battleObject_dispatchModeHandler_811C9FC(void) {
-    R0 = dispatch_mode_handler(G(S2008450, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    SpriteUpdateResult before = {.palette_record = R2, .last_sub_frame = R3};
+    SpriteUpdateResult update = update_state_machine_sprite(G(BattleObject, R5), before);
+    R2 = update.palette_record, R3 = update.last_sub_frame;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -12043,8 +12063,7 @@ enum {
  * state machine runs one tick, else the scalable sprite setup is undone.
  * palette_record is set by the last of these calls: set_sprite_priority_sprite_setPriority_8002E14, update_battle_object_state_battleObject_runStateMachineTick_811CA94.
  * last_sub_frame is set by the last of these calls: set_sprite_coordinates, run_state_machine_tick. */
-static void install_object_state_handler(S2008450 *obj, ObjectHeader *obj_addr, u32 *palette_record,
-                                         u32 *last_sub_frame) {
+void install_object_state_handler(S2008450 *obj, ObjectHeader *obj_addr, u32 *palette_record, u32 *last_sub_frame) {
     ObjectHeader *header = (ObjectHeader *)obj;
 
     obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
@@ -12191,7 +12210,7 @@ static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_81
  * The callee's results (r0-r7 and the flags) are left in place by the call.
  * flag_word is set from the last clear_scale_counter_and_make_unscalable call; it stays as it is when there is none.
  * offset_or_mask is set from the last clear_counter_and_unscale call. */
-static void forward_to_clear_scale_counter(S2008450 *r5_arg, u32 *flag_word, u32 *offset_or_mask) {
+void forward_to_clear_scale_counter(S2008450 *r5_arg, u32 *flag_word, u32 *offset_or_mask) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811CAE4(r5_arg, flag_word, offset_or_mask);
 }
 

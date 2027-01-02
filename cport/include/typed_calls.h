@@ -4696,13 +4696,6 @@ typedef struct {
     BattleObject *objectAddr;    /* the object's address, still in place after the calls */
 } AiInitResult;
 
-/* battleObject_initAttackFromDefTable_80C4E7C */
-typedef struct {
-    u32 object;
-    u32 context;    /* value carried through the collision calls */
-    u32 leftover;   /* value the last collision routine leaves for the caller */
-} AttackInitResult;
-
 /* battleObject_initBeastOut_8117130 */
 struct BeastOutResult_battleObject_initBeastOut_8117130 {
     u32 r2;       /* animation slot index */
@@ -4714,6 +4707,8 @@ struct BeastOutResult_battleObject_initBeastOut_8117130 {
 struct battle_object_init_result {
     u32 r1Value;     /* value the original leaves in r1 */
     u32 flagOperand; /* value the adapter feeds to SET_FLAGS_NZ */
+    u32 bitmap_or_flag_word; /* the panel walk's collision bitmap, or the release call's flag word */
+    u32 filter_or_offset;    /* the panel walk's side filter, or the release call's offset */
 };
 
 /* battleObject_initMoveStep_80178D4 */
@@ -5281,10 +5276,10 @@ typedef struct {
 
 /* battle_cardDrawAnimUpdate */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 flagValue;
-    u32 r5;
+    u32 value;  /* frame parameters, or the new phase once started */
+    u32 detail; /* the trigger bit, or what setting the collision region returned */
+    u32 flag_value;
+    u32 object_address;
 } CardDrawAnimResult;
 
 /* battle_chargeAttackStep */
@@ -5485,12 +5480,6 @@ typedef struct {
     u32 return_value;  /* value the destroy call returns */
     u32 nz_value;      /* value whose N/Z flags match what is left behind */
 } DestroyBattleObjectResult;
-
-/* battle_destroyObjectWithEffect */
-typedef struct {
-    u32 r0;      /* CUR_STATE_DESTROY, or the time-stop result if destruction is postponed */
-    BattleObject *object;  /* the object being destroyed (stays in r5) */
-} DestroyObjectResult_battle_destroyObjectWithEffect;
 
 /* battle_dimmingRegionAttackUpdate */
 typedef struct {
@@ -8294,12 +8283,6 @@ typedef struct {
     u32 r1;
     BattleObject *r5;
 } SpawnRelatedResult_object_spawnRelatedChildEffect_80E08C4;
-
-/* object_spawnTableHazard */
-typedef struct {
-    u32 object_address;
-    u32 collision_data_address;
-} TableHazardRegs;
 
 /* object_spawnType115 */
 typedef struct {
@@ -12349,10 +12332,9 @@ typedef struct {
 
 /* Results of spawns in asm31 */
 typedef struct {
-    u32 keep_mask;                 /* all ones: keep what the object setup left; 0: spawn failed */
     u32 second_value;              /* the setup's second value, or panel_x if the spawn failed */
-    u32 failed_panel_y;            /* panel_y if the spawn failed, else 0 */
-    u32 z_or_pool_end;             /* the spawn's last leftover value if it failed, else 0 */
+    u32 third_value;               /* the setup's third value, or panel_y if the spawn failed */
+    u32 fourth_value;              /* the setup's fourth value, or the spawn's last one if it failed */
     u32 flag_value;                /* decides N and Z */
     bool spawned;                  /* false also clears C and V */
     BattleObject *alliance_source; /* handed back unchanged */
@@ -12638,12 +12620,6 @@ typedef struct { u32 x; u32 z; } DebrisVelocity;
 typedef struct {
     u32 r4; BattleObject *r5; u32 r6, r7;
 } HitEffectRegs;
-
-/* battle_spawnInitObjectCollision */
-typedef struct {
-    BattleObject *object;
-    u32 extra;
-} SpawnInitCollisionResult;
 
 /* battle_spawnSceneEStructRecords_812EDE4 */
 typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4;
@@ -13983,6 +13959,7 @@ typedef struct {
     u32 status;       /* the latch word if already set, else the held direction or 1 once latched */
     u32 detail;       /* the step handler's leftover value, or the stored direction after a compare */
     u32 flag_value;
+    u32 left_word;    /* what the step leaves of the last address that it used */
 } AttackStepResult_aiAttack_stepStateMachine_80EB04C;
 
 /* aiAttack_sweepFrontRowTick_80F1902 */
@@ -14014,8 +13991,8 @@ typedef struct {
 
 /* ai_attackHitTarget */
 typedef struct {
-    u32 r1;
-    u32 r3;
+    u32 timer_or_panel; /* the effect timer, or the row of the checked panel */
+    u32 target_hp;
 } HitTargetResult;
 
 /* ai_attackLiftIntoAir */
@@ -14095,9 +14072,6 @@ typedef struct {
     u32 r1;
     u32 r3;
 } WindupTickRegs;
-
-/* battleObject_beastOutUpdate_80C5654 */
-typedef struct { u32 object_address, collision_data; } beast_out_result;
 
 /* battleObject_fireAttackAndWait_80B961A */
 typedef struct {
@@ -14368,11 +14342,6 @@ typedef struct {
     u32 field_address;
     u32 element_or_slot_value;
 } SpawnInitResult_battle_spawnObject9BHeader10;
-
-/* battle_spawnPanelElementEffect */
-struct SpawnPanelEffectResult {
-    u32 r1;
-};
 
 /* battle_spawnPanelObjectAheadAndWait_80E4678 */
 typedef struct {
@@ -15618,12 +15587,6 @@ typedef struct {
     u32 value;                  /* timer count, new phase, or 0 after leaving the attack; gives N and Z */
     ExitAttackResult leftovers; /* object data, C flag and flag words, in the form leaving the attack reports them */
 } TwoPhaseAttackResult;
-
-/* battleObject_tickStateOrDestroyOffPanel_80D2F3C */
-typedef struct {
-    u32 r0;
-    u32 nz_value;   /* a value whose N/Z match the flags the original leaves */
-} TickOrDestroyResult;
 
 /* battle_objectRunState */
 typedef struct {
@@ -16931,23 +16894,10 @@ typedef struct {
     u32 has_chip;                /* 0 when no chip is selected */
 } ChipUseResult;
 
-/* battleObject_handleDestroyByInvincibility_80D44D2 */
-typedef struct {
-    u32 object;       /* r5 */
-    u32 presentParam; /* r8 */
-} DestroyResult;
-
 /* battleObject_initElement_80C96C8 */
 typedef struct {
     u32 r5, r8, r9, r10, r11, r12;
 } sub_80C96C8_result;
-
-/* battleObject_initLaunchToTargetPanel_80DBF04 */
-typedef struct {
-    u32 r0;       /* value left in r0 */
-    u32 nz_value; /* value whose N/Z flags match the ones left behind */
-    u32 r7;       /* value left in r7 */
-} InitResult_sub_80DBF04;
 
 /* battleObject_initMovingAttackOnPanel_80D9870 */
 typedef struct {
@@ -19203,6 +19153,9 @@ typedef struct {
     u32 limit;
 } CollisionWalkCompare;
 
+/* What battle_time_stop_flag() returns during time stop: the bit of the battle flags */
+enum { BATTLE_FLAG_TIME_STOP = 4 };
+
 /* rfu_updateConnState */
 typedef struct {
     u32 message; /* message code, or what the called routine left in its place */
@@ -20049,5 +20002,318 @@ typedef struct {
     u32 chip_flag;    /* 0 if no chip was looked at */
     u32 flag_address; /* of the last event flag */
 } ChipTally;
+
+/* genericAI_movementRelated_8109952, ai_sweepAttackRunStep */
+typedef struct {
+    u32 value;
+    u32 panelIndexOrAiData;
+} MoveToPanelResult;
+
+/* object_syncAppearanceFromRelatedAndDispatchAction */
+/* What following the parent and reading the battle state produce. */
+typedef struct {
+    AttachResult attach; /* positions left by following the parent */
+    u32 upperStateBits;  /* the battle state bits above the signal */
+    bool signalled;
+    bool overflow; /* signed overflow of the parent follow's last subtraction */
+} AttachAndSignalState;
+
+/* battle_objectRunCurPhaseHandler */
+typedef struct {
+    u32 frame_flags_or_phase;
+    u32 trigger_mask_or_spawn_info;
+    u32 sprite_or_effect_z;
+    u32 direction_or_x_step;
+    u32 owner_flag_address;
+} AttackFrameResult;
+
+/* object_syncAppearanceFromRelatedAndDispatchAction */
+/* Final values the callers can observe from the countdown. */
+typedef struct {
+    u32 timer_before;
+    u32 last_value;
+    u32 palette_row;    /* palette row from the sprite update, or the spawner notification's value on expiry */
+    u32 last_sub_frame; /* index of the last sub-frame read by the sprite update */
+} CountdownResult_object_syncAppearanceFromRelatedAndDispatchAction;
+
+/* battle_objectRunCurPhaseHandler */
+typedef struct {
+    u32 value;        /* height while still falling, else the new phase */
+    u32 descentSpeed; /* the same on both paths */
+    bool carry;
+    bool overflow;
+} DescendResult;
+
+/* battle_objectRunCurPhaseHandler */
+typedef struct {
+    u32 attributesOrPhase;
+    ObjectSprite *sprite;
+    u32 flagValue;
+    bool carry;
+} FrameEndCheckResult;
+
+/* battleObject_tickPhaseAndStateUpdate_80BD89C */
+/* Values the update leaves behind for its caller. */
+typedef struct {
+    u32 collision_damage;
+    u32 extra_vars;
+} PanelAttackLeftovers;
+
+/* battle_dispatchActionPhase */
+/* Operand pairs for an addition that leaves a given carry (C) and overflow (V):
+ *   C=0 V=0: 0 + 0                    C=1 V=0: 0xFFFFFFFF + 1
+ *   C=0 V=1: 0x7FFFFFFF + 1           C=1 V=1: 0x80000000 + 0x80000000 */
+typedef struct {
+    u32 value;   /* final result, which also gives N and Z */
+    u32 carry_a; /* carry_a + carry_b reproduces the final C and V */
+    u32 carry_b;
+} PhaseWaitResult_battle_phasePlaySoundAndWait;
+
+/* battleObject_tickPhaseAndStateUpdate_80BD89C */
+typedef struct {
+    u32 value;    /* the value the phase hands back to the caller */
+    u32 addend_a; /* addend_a + addend_b yields the C and V flags left on return */
+    u32 addend_b;
+} PhaseWaitResult_battle_waitPhaseTimerThenEndPhase;
+
+/* object_syncAppearanceFromRelatedAndDispatchAction */
+/* What the signal check leaves for its caller. */
+typedef struct {
+    u32 value;           /* the battle state bits above the signal, or the spawn's result */
+    u32 nzValue;         /* value the N and Z flags describe */
+    u32 z_or_blind_flag; /* the Z left by following the parent, or the spawn's alliance or blind bit */
+    u32 z_or_offset;
+} SignalActionResult;
+
+/* battleObject_runPhaseAndDrawMarkers_80BB4CE */
+typedef struct {
+    u32 result_value;
+    u32 result_position;
+    u32 nz_value;
+    bool carry;
+    bool overflow;
+} StepResult_battleObject_runPhaseAndDrawMarkers_80BB4CE;
+
+/* battleObject_runCurActionAndTickSprite_80C2AF8 */
+typedef struct {
+    u32 shader_color;
+    u32 level;
+} TimerShade;
+
+/* battleObject_beastOutUpdate_80C5654 */
+/* Which bits of the value handed back to the caller this update sets, and their contents. */
+typedef struct {
+    u32 written_mask;
+    u32 value;
+} TossUpdateReport;
+
+/* battle_dispatchActionPhase */
+typedef struct {
+    bool carry;
+    bool overflow;
+} WaitPhaseResult;
+
+/* t3_0xb9_80DC4FC */
+typedef struct {
+    u32 state;     /* the state the object was moved to */
+    u32 flipFrame; /* CurFrame value left by the sprite flip */
+    u32 sprite;    /* address of the object's sprite data */
+} BattleSpawnResult;
+
+/* t3_0xb9_80DC4FC */
+typedef struct {
+    u32 value; /* new state, or what the action handler returned */
+    u32 extra; /* last byte of the battle check, or the handler's first spawn value */
+} BattleSpawnStepResult;
+
+/* battleObject_tickAttachedToParent_80C7980 */
+/* What the update leaves behind: the two result values, the object address the
+ * helpers leave behind, and the two addends that reproduce its final flags. */
+typedef struct {
+    u32 status;
+    u32 objectAddr;
+} PanelVolleyResult;
+
+/* aiAttack_stepStateMachine_80EB04C */
+/* aiAttack_arriveAtFuturePanelOnTimer_80EB1F8: one step of the AI attack timer.
+ * While StepTimer is above 1 the step keeps waiting. Otherwise the step
+ * finishes: it moves the object to its future panel, updates collision,
+ * optionally starts the arrival animation, and sets the timer for the next step. */
+typedef struct {
+    u32 mask_or_name_id; /* left by the mystery-data check, or by starting the animation */
+    u32 ai_data_address; /* left by the mystery-data check */
+    bool carry;
+    bool overflow;
+} ArrivalStepResult_80EB1F8;
+
+/* aiAttack_stepStateMachine_80EB04C */
+/* What the step leaves behind: the exit routine's result (or its stand-in while the timer runs)
+ * and the sign_or_ai_data  values that the exit routine may keep. */
+typedef struct {
+    ExitAttackResult exit;
+    u32 sign_or_ai_data; /* the roll's sign bit, or the AI data address after the mystery data check read it */
+} AttackStepResultLeft_aiAttack_stepStateMachine_80EB04C;
+
+/* aiAttack_stepStateMachine_80EB04C */
+/* Words this step hands back to its caller, as left by the last routines it ran. */
+typedef struct {
+    u32 mask_word;
+    u32 data_word;
+} MoveStepOutcome;
+
+/* aiAttack_stepStateMachine_80EB04C */
+typedef struct {
+    u32 testMaskOrNameId; /* left by the mystery-data check or the animation start */
+    u32 aiDataAddress;    /* left by the mystery-data check */
+    bool carry;
+    bool overflow;
+} TimerTickResult;
+
+/* ai_attackDispatchStepByHitElement_81073F6 */
+/* aiAttack_moveToTargetPanelStep_81075E8
+ *
+ * Counts down the attack's step timer. When the timer is still running, returns
+ * with the new timer value and the flags of the subtraction. Once it runs
+ * out, snaps the battle object onto the target panel, updates its collision
+ * panels, and restarts the timer with the attack step set to the panel-move step.
+ */
+typedef struct {
+    u32 value;         /* new timer value, or the attack step once the timer has run out */
+    bool timerRunning; /* true while the step timer is still above zero */
+} AiStepResult_aiAttack_moveToTargetPanelStep_81075E8;
+
+/* aiAttack_dispatchHandlerByStateByte_80F6DE4 */
+/* What the caller can observe after the hit has been applied. */
+typedef struct {
+    u32 hitElement;           /* the value written to the attack's hit element */
+    u32 extraDamage;          /* high halfword of the attack's damage word */
+    CollisionData *collision; /* collision data that received the damage */
+    u32 carry;                /* bit 15 of the damage word */
+} AttackHitResult;
+
+/* aiAttack_dispatchStepByHitElement_80F4FFE */
+/* Result of one panel step: the step's value, the two words left over from
+ * setting the moving flag, and the two operands of an addition that reproduce
+ * the condition flags the game's code leaves behind. */
+typedef struct {
+    u32 value;
+    u32 collisionData;
+    u32 objectFlags;
+    u32 flag_a;
+    u32 flag_b;
+} AttackPanelStepResult;
+
+/* genericAI_movementRelated_8109952 */
+/* The value the step leaves for its caller, the carry of its last operation,
+ * and the two values that setting the object flag hands back. */
+typedef struct {
+    bool carry;
+    u32 collision_data;
+} AttackStepResult_ai_attackStepExpired;
+
+/* ai_attackDispatchStepByHitElement_81073F6 */
+/* What the step hands back to its caller, including the condition flags.
+ * A keep mask of all ones leaves the caller's previous value in place. */
+typedef struct {
+    u32 value;
+    u32 data;
+    u32 flagsKeepMask;
+    u32 objectFlags;
+    u32 aiDataKeepMask;
+    u32 aiData;
+    u32 nzSource;
+    bool carry;
+    bool overflow;
+} AttackStepResult_ai_attackStepToTargetPanel;
+
+/* aiAttack_dispatchHitElementHandler_80F3428 */
+typedef struct {
+    u32 highlight_value; /* what the last highlight call returned, else the value passed in */
+    u32 zero_test;       /* zero when the tick ends with the Z flag set */
+} AttackTickResult_sub_80F3546;
+
+/* aiAttack_dispatchHandlerByStateByte_80F6DE4 */
+typedef struct {
+    u32 value;                  /* timer value or exit result; N and Z follow it */
+    ExitAttackResult exitState; /* what leaving the attack state hands back */
+    bool carry;
+    bool overflow;
+} AttackTimeoutResult_battle_attackTimeoutToHiddenHitbox;
+
+/* aiAttack_dispatchHitElementHandler_80F3428 */
+typedef struct {
+    u32 value;          /* new step timer, or the attack step when the step commits */
+    bool stillCounting; /* true while the step timer has not expired */
+} CommitStepResult_ai_attackCommitStepMove;
+
+/* ai_attackDispatchStepByHitElement_81073F6 */
+typedef struct {
+    u32 returnValue; /* value handed back to the caller */
+    u32 addLhs;
+    u32 addRhs;
+} CountdownResult;
+
+/* aiAttack_dispatchStepByHitElement_80F4FFE */
+typedef struct {
+    bool carry, overflow;
+} DashAttackResult;
+
+/* ai_attackDispatchStepByHitElement_81073F6 */
+/* What the step hands back to its caller besides the AttackStep value. */
+typedef struct {
+    u32 hitElement;
+    u32 detailValue; /* immobile mask, destination row or collision data address */
+    u32 flagsValue;  /* object flags or required panel flags */
+    u32 maskValue;   /* forbidden panel flags or reserved row */
+    u32 cmpLhs;      /* CMP operands that give the final C and V */
+    u32 cmpRhs;
+} MoveBehindTargetResult;
+
+/* aiAttack_dispatchStepByHitElement_80F4FFE */
+/* What one movement step hands back to its caller, including the values left over from its last calls. */
+typedef struct {
+    u32 status;         /* stop marker, current panel coordinate, or 1 when the panel changed */
+    u32 leftoverFirst;  /* old X, path step's panel coordinate, Y delta or collision data */
+    u32 leftoverSecond; /* new Y, path step's steering value or old collision X */
+    u32 leftoverThird;  /* old Y, range check result or old collision Y */
+    u32 nzValue;        /* value that decides N and Z */
+    u32 cmpA, cmpB;     /* the comparison that produces the final C and V */
+} MoveStepResult_sub_80F5168;
+
+/* ai_attackDispatchStepByHitElement_81073F6 */
+typedef struct {
+    u32 value;           /* the attack step after teleporting, else the decremented step timer */
+    bool still_counting; /* the step timer has not run out yet */
+} TeleportStepResult_ai_attackTeleportToTarget;
+
+/* aiAttack_dispatchStepByHitElement_80F4FFE */
+typedef struct {
+    u32 value; /* timer value, or the attack step once armed */
+    u32 collision_data;
+    u32 flags;
+    bool carry;              /* carry of the timer countdown */
+    bool keeps_callee_flags; /* carry and overflow stay as the fire calls left them */
+} WoodStepResult_ai_woodAttackStep;
+
+/* ai_attackDispatchStepByHitElement_81073F6 */
+/* What the charge state leaves behind for its caller. */
+typedef struct {
+    bool carry, overflow;
+} ChargeResult_ai_attackDispatchStepByHitElement_81073F6;
+
+/* ai_dispatchAttackStep */
+/* What the commit leaves behind for its caller. The second scratch value is described
+ * as an update: the bits of the current value to keep, and the bits to set. */
+typedef struct {
+    u32 step_value;
+    u32 scratch_keep_mask;
+    u32 scratch_bits;
+} AiCommitResult;
+
+/* aiStateDispatch_810DA24 */
+typedef struct {
+    u32 step_value;     /* the picked row, or what preparing the attack left */
+    u32 object_address; /* the acting object, as preparing the attack hands it back */
+} TargetOrApproachResult;
 
 #endif

@@ -98,7 +98,6 @@ static inline call_battle_dispatchActorHandlerByType_800F35C_result call_battle_
     R4 = r4;
     R5 = r5;
     R7 = r7;
-    R8 = r8;
     GUEST_CALL(battle_dispatchActorHandlerByType_800F35C);
     return (call_battle_dispatchActorHandlerByType_800F35C_result){R5, R6, G(AIAttackVars, R7), R8, R9, R10, R11, R12};
 }
@@ -459,7 +458,6 @@ static inline call_battle_dispatchActorByTypeAndAIIdx_800F378_result call_battle
     R4 = r4;
     R5 = r5;
     R7 = r7;
-    R8 = r8;
     GUEST_CALL(battle_dispatchActorByTypeAndAIIdx_800F378);
     return (call_battle_dispatchActorByTypeAndAIIdx_800F378_result){R3, R4, R5, R6, R7, R9, R10, R11, R12};
 }
@@ -856,7 +854,7 @@ u32 battle_time_stop_flag(void);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 SpawnedBattleObject spawn_effect_object_0_report(u32 x, u32 y, u32 z, u32 params);
 
-enum { DESTRUCTION_SOUND = 0x6C, DESTRUCTION_EFFECT_PARAMS = 3, DESTRUCTION_FRAMES = 0x15 };
+enum { DESTRUCTION_SOUND = 0x6C, DESTRUCTION_EFFECTS = 2, DESTRUCTION_EFFECT_PARAMS = 3, DESTRUCTION_FRAMES = 0x15 };
 
 /* Start the object's destruction, unless time is stopped: switch it to animation 2 and let the animator run
  * again, unlink its paired object, clear the AI scratch fields, play the sound, spawn two effects and wait
@@ -876,12 +874,9 @@ void begin_destruction_sequence(BattleObject *obj, u32 sound_param) {
 
     play_sound_effect(DESTRUCTION_SOUND, sound_param);
 
-    SpawnedBattleObject first =
+    for (int effects = 0; effects < DESTRUCTION_EFFECTS; effects++) {
         spawn_effect_object_0_report(obj->XCoord, obj->YCoord, obj->ZCoord, DESTRUCTION_EFFECT_PARAMS);
-    /* The original calls the spawner again without loading the position again, so the second effect gets what the
-     * first spawn left in the position registers. */
-    spawn_effect_object_0_report(first.list_head_or_slot_map, first.neighbor_or_slot_mask, first.z_or_pool_end,
-                                 DESTRUCTION_EFFECT_PARAMS);
+    }
 
     obj->Timer = DESTRUCTION_FRAMES;
     obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_VANISH;
@@ -1582,7 +1577,6 @@ call_battle_dispatchActorTurnByTypeAndAIIdx_800F404(u32 r4, u32 r5, u32 r7, u32 
     R4 = r4;
     R5 = r5;
     R7 = r7;
-    R8 = r8;
     GUEST_CALL(battle_dispatchActorTurnByTypeAndAIIdx_800F404);
     return (call_battle_dispatchActorTurnByTypeAndAIIdx_800F404_result){R4, G(BattleObject, R5), R8, R9, R10, R11, R12};
 }
@@ -2461,7 +2455,6 @@ static inline call_battle_runBeastTransformationAction_8014A38_result call_battl
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -2494,7 +2487,6 @@ static inline call_battle_applyHitElementEffect_result call_battle_applyHitEleme
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -2514,7 +2506,6 @@ static inline call_sub_802D926_result call_sub_802D926(u32 r2, u32 r3, u32 r4, u
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -4559,17 +4550,14 @@ Next object_removeCollisionData(void) {
 /* ── object_presentCollisionData ── */
 u32 battle_time_stop_flag(void);
 void zero_fill_halfwords(u32 dest, u32 size);
-CollisionWalkCompare update_collision_panels_object_updateCollisionPanels_300777C(CollisionData *object, u32 params_row,
-                                                                                  u32 *row_out, u32 *bitmap_out,
-                                                                                  u32 *filter_out);
+CollisionWalkCompare update_collision_panels_object_updateCollisionPanels_300777C(CollisionData *object, u32 *row_out,
+                                                                                  u32 *bitmap_out, u32 *filter_out);
 
 /* Store this hit's collision flags, clear the results of the last hit and put the object on the panels its
  * collision region covers. Time stop keeps the hit modifier, the flip mask and the collision flags.
- * For a region that covers the whole field, the original refreshes the flags of panels in the row that happens to be
- * in r8 (refresh_row). That is a pointer or 0 in every recorded call, so no panel is refreshed.
  * The out values are what the walk over the panels leaves behind. */
-CollisionWalkCompare store_hit_and_cover_panels(u32 collision_flags, BattleObject *battle_object, u32 refresh_row,
-                                                u32 *row_out, u32 *bitmap_out, u32 *filter_out) {
+CollisionWalkCompare store_hit_and_cover_panels(u32 collision_flags, BattleObject *battle_object, u32 *row_out,
+                                                u32 *bitmap_out, u32 *filter_out) {
     CollisionData *collision_data = battle_object->CollisionDataPtr;
 
     collision_data->CollisionFlagsAccumulator = collision_flags;
@@ -4584,24 +4572,22 @@ CollisionWalkCompare store_hit_and_cover_panels(u32 collision_flags, BattleObjec
     zero_fill_halfwords((uintptr_t)&collision_data->LinkedCollisionIndices,
                         sizeof(*collision_data) - offsetof(CollisionData, LinkedCollisionIndices));
 
-    return update_collision_panels_object_updateCollisionPanels_300777C(battle_object->CollisionDataPtr, refresh_row,
-                                                                        row_out, bitmap_out, filter_out);
+    return update_collision_panels_object_updateCollisionPanels_300777C(battle_object->CollisionDataPtr, row_out,
+                                                                        bitmap_out, filter_out);
 }
 
-/* store_hit_and_cover_panels() for C callers. Returns the address of the collision data.
- * register form: the original leaves that address in r8 too, and some 370 functions above this one hand r8 on;
- * four of them hand on what the walk leaves in r1 and r2 as well. */
+/* store_hit_and_cover_panels() for C callers. Returns the address of the collision data. */
 u32 present_collision_data(u32 collision_flags, BattleObject *battle_object) {
-    store_hit_and_cover_panels(collision_flags, battle_object, R8, &R1, &R2, &R3);
-    R8 = (uintptr_t)battle_object->CollisionDataPtr;
+    u32 row, bitmap, filter;
+    store_hit_and_cover_panels(collision_flags, battle_object, &row, &bitmap, &filter);
     return (uintptr_t)battle_object->CollisionDataPtr;
 }
 
-/* object_presentCollisionData(r1 = collision flags, r5 = battle object, r8) -> r0 to r3, flags */
+/* object_presentCollisionData(r1 = collision flags, r5 = battle object) -> r0 to r3, flags */
 Next object_presentCollisionData(void) {
     BattleObject *battle_object = G(BattleObject, R5);
-    CollisionWalkCompare walk = store_hit_and_cover_panels(R1, battle_object, R8, &R1, &R2, &R3);
-    R0 = R8 = (u32)(uintptr_t)battle_object->CollisionDataPtr;
+    CollisionWalkCompare walk = store_hit_and_cover_panels(R1, battle_object, &R1, &R2, &R3);
+    R0 = (u32)(uintptr_t)battle_object->CollisionDataPtr;
     SET_FLAGS_CMP(walk.compared, walk.limit);
     RETURN_TO_CALLER();
 }
@@ -9106,7 +9092,6 @@ static inline void call_RunAIAttack_ai_eventuallyRunsAIAttack_801AF44(u32 *r0, u
     R2 = r2;
     R3 = r3;
     R5 = r5;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -9117,7 +9102,6 @@ static inline void call_RunAIAttack_ai_eventuallyRunsAIAttack_801AF44(u32 *r0, u
 static inline void call_battle_aiPlayerUseChipAction_8017AB4(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
     R5 = r5;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -9130,7 +9114,6 @@ static inline void call_battle_ai_dispatchQueuedAttacks_8017BC0(u32 r2, u32 r4, 
     R2 = r2;
     R4 = r4;
     R5 = r5;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -9694,7 +9677,6 @@ static inline call_RunAIAttack_result call_RunAIAttack(u32 *r0, u32 r2, u32 r3, 
     R2 = r2;
     R3 = r3;
     R5 = r5;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -9995,14 +9977,13 @@ typedef struct {
 /* register form: generated wrapper: battle_runAnimHandler has no typed C interface yet */
 static inline call_battle_runAnimHandler_result_battleObject_dispatchActionHandler_801B394
 call_battle_runAnimHandler_battleObject_dispatchActionHandler_801B394(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7,
-                                                                      u32 r8, u32 r9, u32 r11, u32 r12) {
+                                                                      u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
     R4 = r4;
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -10014,15 +9995,14 @@ call_battle_runAnimHandler_battleObject_dispatchActionHandler_801B394(u32 r2, u3
 
 /* register form: generated wrapper: object_stepAnim has no typed C interface yet */
 static inline void call_object_stepAnim_battleObject_dispatchActionHandler_801B394(u32 r2, u32 r3, u32 r4, u32 r5,
-                                                                                   u32 r6, u32 r7, u32 r8, u32 r9,
-                                                                                   u32 r11, u32 r12) {
+                                                                                   u32 r6, u32 r7, u32 r9, u32 r11,
+                                                                                   u32 r12) {
     R2 = r2;
     R3 = r3;
     R4 = r4;
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -10094,7 +10074,7 @@ static void hold_battle_pointers(u32 collision, u32 ai) {
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py).
  * Returns what the last callee left in r1: some callers hand it to present_collision_data(). */
-u32 dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, BattleObject *object, u32 arg8, u32 arg9, u32 arg11,
+u32 dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, BattleObject *object, u32 arg9, u32 arg11,
                            u32 arg12) {
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
@@ -10102,7 +10082,6 @@ u32 dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, BattleObject
     R2 = arg2;
     R4 = arg4;
     R5 = (u32)(uintptr_t)object;
-    R8 = arg8;
     const u32 invulnerable = 1u << OBJECT_FLAGS_INVULNERABLE;
     CollisionData *collision = object->CollisionDataPtr;
     AIData *ai = object->AIDataPtr;
@@ -10158,7 +10137,7 @@ u32 dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, BattleObject
             if (runHandler ||
                 (call_object_getFlag_battleObject_dispatchActionHandler_801B394((uintptr_t)object) & A_LCDControl)) {
                 call_battle_runAnimHandler_battleObject_dispatchActionHandler_801B394(
-                    arg2, arg3, arg4, (uintptr_t)object, (uintptr_t)collision, (uintptr_t)ai, arg8, arg9, arg11, arg12);
+                    arg2, arg3, arg4, (uintptr_t)object, (uintptr_t)collision, (uintptr_t)ai, arg9, arg11, arg12);
                 R6 = saved_r6;
                 R7 = saved_r7;
                 return R1;
@@ -10173,7 +10152,7 @@ u32 dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, BattleObject
             if (stepAnim ||
                 (call_object_getFlag_battleObject_dispatchActionHandler_801B394((uintptr_t)object) & 0x30000000)) {
                 call_object_stepAnim_battleObject_dispatchActionHandler_801B394(
-                    arg2, arg3, arg4, (uintptr_t)object, (uintptr_t)collision, (uintptr_t)ai, arg8, arg9, arg11, arg12);
+                    arg2, arg3, arg4, (uintptr_t)object, (uintptr_t)collision, (uintptr_t)ai, arg9, arg11, arg12);
                 R6 = saved_r6;
                 R7 = saved_r7;
                 return R1;
@@ -10226,7 +10205,7 @@ u32 dispatch_battle_action(u32 table, u32 arg2, u32 arg3, u32 arg4, BattleObject
 Next battleObject_dispatchActionHandler_801B394(void) {
     u32 savedCollision = R6;
     u32 savedAI = R7;
-    R1 = dispatch_battle_action(R0, R2, R3, R4, G(BattleObject, R5), R8, R9, R11, R12);
+    R1 = dispatch_battle_action(R0, R2, R3, R4, G(BattleObject, R5), R9, R11, R12);
     R6 = savedCollision;
     R7 = savedAI;
     RETURN_TO_CALLER();
@@ -10334,7 +10313,6 @@ static inline void call_object_stepAnim_sub_801B4D4(u32 r2, u32 r3, u32 r4, u32 
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -10415,7 +10393,6 @@ void update_object_state_battleObject_tickStateAndDispatchAction_801B4D4(u32 *st
     /* the guest calls below take these registers from here */
     R4 = r4;
     R5 = (u32)(uintptr_t)object;
-    R8 = r8;
     CollisionData *collision = G(CollisionData, G(BattleObject, object)->CollisionDataPtr);
     AIData *aiData = G(AIData, G(BattleObject, object)->AIDataPtr);
     u32 damage = collision->FinalDamage;
@@ -10628,7 +10605,6 @@ static inline void call_battle_runAnimHandler_object_updateAction(u32 r2, u32 r3
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -10644,7 +10620,6 @@ static inline void call_object_stepAnim_object_updateAction(u32 r2, u32 r3, u32 
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -10931,7 +10906,6 @@ static inline void call_battle_runAnimHandler_sub_801B750(u32 r2, u32 r3, u32 r4
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -10947,7 +10921,6 @@ static inline void call_object_stepAnim_sub_801B750(u32 r2, u32 r3, u32 r4, u32 
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -11138,7 +11111,6 @@ void update_battle_object_battle_updateObjectHitsAndAction_801B750(u32 *table_ba
     /* the guest calls below take these registers from here */
     R4 = r4;
     R5 = (u32)(uintptr_t)obj;
-    R8 = r8;
     update_battle_object_inner(table_base, obj, r2, r3, r4, r8, r9, r11, r12);
     R4 = kept_r4;
 }
@@ -11263,7 +11235,6 @@ static inline void call_object_stepAnim(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, 
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    R8 = r8;
     R9 = r9;
     R11 = r11;
     R12 = r12;
@@ -11335,7 +11306,6 @@ void run_cur_action_state(u32 *actionTable, u32 r2, u32 r3, u32 r4, BattleObject
     /* the guest calls below take these registers from here */
     R4 = r4;
     R5 = (u32)(uintptr_t)obj;
-    R8 = r8;
     CollisionData *collision = obj->CollisionDataPtr;
     AIData *ai = obj->AIDataPtr;
     bool diedFromDamage = false;
