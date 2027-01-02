@@ -1,10 +1,12 @@
 name: cutscene_dispatchFullscreenBackgroundStep_804C510
 address: '0x0804C510'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: cutscene_dispatchFullscreenBackgroundStep_804C510. Dispatches on the byte at
   r5+0x10, used as a byte offset into a two-entry table: 0 calls sub_804C53C (fullscreen background setup)
   and 4 calls drawFullscreenBackgroundTiles.'
+details: 'Earlier reading by a model, judged not quite right: Calls one background drawing step chosen
+  by a state byte, either the fullscreen background routine or a blank handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -31,6 +33,22 @@ evidence:
   date: '2026-12-22'
   detail: Both targets are fullscreen background routines by their entries, and cutscenescript_808DB30
     refers to this dispatcher.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check cutscene_dispatchFullscreenBackgroundStep_804C510
+  result: 2 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u2_navi 1 2 3 21
+  predictions:
+  - when: u8(r5 + 0x10) == 0
+    then: calls(sub_804C53C) == 1
+    round: 1
+  - when: u8(r5 + 0x10) == 4
+    then: calls(drawFullscreenBackgroundTiles) == 1 and calls(sub_804C53C) == 0
+    round: 1
 open_questions:
 - The code that advances the byte at r5+0x10 is not shown here.
 sources:
@@ -56,7 +74,9 @@ changes:
   what: rename sub_804C510 -> cutscene_dispatchFullscreenBackgroundStep_804C510
   where: bn6f 03e3bab7
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Calls one background drawing step chosen
-  by a state byte, either the fullscreen background routine or a blank handler.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_804C510

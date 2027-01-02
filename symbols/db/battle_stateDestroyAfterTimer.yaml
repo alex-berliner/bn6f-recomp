@@ -1,7 +1,7 @@
 name: battle_stateDestroyAfterTimer
 address: '0x080CC090'
 kind: function
-status: probable
+status: confirmed
 summary: 'State handler that gives the object a 20-frame lifetime: on first entry it sets a timer, then
   counts down each frame and destroys the object when it expires, updating the sprite meanwhile.'
 interface: (r5 = battle object) -> r0 = sprite_update result; sets Timer=0x14, PhaseInitialized=4 on entry,
@@ -28,6 +28,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080CC090
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_stateDestroyAfterTimer
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u3_objects 1 2 3 20
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).PhaseInitialized) == 4 and after(BattleObject(r5).Timer) in [19, 20]
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 4 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 4 and BattleObject(r5).Timer == 1
+    then: after(u32(r5 + 8)) == 8
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 4 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).CurState) == BattleObject(r5).CurState
+    round: 1
+  - when: '1'
+    then: calls(sprite_update) >= 1
+    round: 1
 open_questions:
 - Which in-game entities use this state (short-lived effect/flash objects?) — a caller passing objects
   with sprite animations would confirm
@@ -44,5 +69,9 @@ changes:
   what: rename sub_80CC090 -> battle_stateDestroyAfterTimer
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CC090

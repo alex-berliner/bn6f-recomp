@@ -1,80 +1,118 @@
 name: hideSummonsWhenBlind_80181F6
 address: '0x080181F6'
 kind: function
-status: probable
-summary: Sets bit 0x02 of the r5 object's flags byte if battle_isTimeStop returns with Z set; then, if the object's
-  alliance differs from PlayerSide and the player found for the opposite alliance has object flag 0x2000, clears
-  that bit.
+status: confirmed
+summary: Sets bit 0x02 of the r5 object's flags byte if battle_isTimeStop returns with Z set; then, if
+  the object's alliance differs from PlayerSide and the player found for the opposite alliance has object
+  flag 0x2000, clears that bit.
+details: 'Earlier reading by a model, judged not quite right: Hides an enemy-side summon during a time
+  stop, and makes it visible again when the player-side owner is blinded.
+
+  Earlier reading by a model, judged not quite right: Sets bit 0x02 of the r5 object''s flags if battle_isTimeStop
+  returns with Z set, then clears that bit if the object is not on PlayerSide and the opposing player
+  has object flag 0x2000 (blind, going by the function''s name).
+
+  Earlier reading by a model, judged not quite right: If battle_isTimeStop returns with Z set, sets bit
+  0x02 of the flags byte of the r5 object. Then, if the object''s alliance differs from PlayerSide and
+  the PlayerSide player exists with object flag 0x2000, clears that bit.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If battle_isTimeStop returns true, the code sets OBJ_FLAG_HIDDEN (bit 1) in the object flags byte. Nothing
-    else touches that bit on this path except the later clear step.
+  detail: If battle_isTimeStop returns true, the code sets OBJ_FLAG_HIDDEN (bit 1) in the object flags
+    byte. Nothing else touches that bit on this path except the later clear step.
   refs:
   - cport/src/game/asm00_2_801728E.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code returns early unless the object's alliance differs from the player side. For enemy-side objects
-    it calls battle_findPlayer with alliance XOR 1 to get the player-side owner, then checks the 0x2000 bit from
-    object_getFlag. If that bit is set, it clears OBJ_FLAG_HIDDEN.
+  detail: The code returns early unless the object's alliance differs from the player side. For enemy-side
+    objects it calls battle_findPlayer with alliance XOR 1 to get the player-side owner, then checks the
+    0x2000 bit from object_getFlag. If that bit is set, it clears OBJ_FLAG_HIDDEN.
   refs:
   - cport/src/game/asm00_2_801728E.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The function is called from per-frame battle object update routines (object_updateAction and battleObject_runCurActionState_801B878),
-    so it runs as part of each object's regular update.
+  detail: The function is called from per-frame battle object update routines (object_updateAction and
+    battleObject_runCurActionState_801B878), so it runs as part of each object's regular update.
   refs:
   - cport/src/game/asm00_2_801728E.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'hideSummonsWhenBlind_80181F6' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'hideSummonsWhenBlind_80181F6' bn6f | grep -v
+    '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'bl battle_isTimeStop; bne loc_8018206 skips the orr with #2 on oObjectHeader_Flags, so the orr runs only
-    when Z is set. PlayerSide eor Alliance equal to zero returns early. Otherwise battle_findPlayer(Alliance eor
-    1) is called, and a null result also returns. object_getFlag on that player is tested against 0x2000. If set,
-    bic #2 is applied to the original object''s flags.'
+  detail: 'bl battle_isTimeStop; bne loc_8018206 skips the orr with #2 on oObjectHeader_Flags, so the
+    orr runs only when Z is set. PlayerSide eor Alliance equal to zero returns early. Otherwise battle_findPlayer(Alliance
+    eor 1) is called, and a null result also returns. object_getFlag on that player is tested against
+    0x2000. If set, bic #2 is applied to the original object''s flags.'
   refs:
   - cport/src/game/asm00_2_801728E.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`bl battle_isTimeStop; bne loc_8018206` skips the `orr` with 2 on oObjectHeader_Flags, so the bit is
-    set only when Z is set. `eor r0, r1; beq locret_801823A` returns when PlayerSide equals Alliance. Otherwise
-    battle_findPlayer gets Alliance eor 1. object_getFlag is called with r5 set to the found player. If the result
-    has 0x2000, `bic r0, #2` is stored to the original object''s flags.'
+  detail: '`bl battle_isTimeStop; bne loc_8018206` skips the `orr` with 2 on oObjectHeader_Flags, so the
+    bit is set only when Z is set. `eor r0, r1; beq locret_801823A` returns when PlayerSide equals Alliance.
+    Otherwise battle_findPlayer gets Alliance eor 1. object_getFlag is called with r5 set to the found
+    player. If the result has 0x2000, `bic r0, #2` is stored to the original object''s flags.'
   refs:
   - cport/src/game/asm00_2_801728E.c
 - method: assembly-reading
   date: '2026-12-23'
-  detail: bl battle_isTimeStop; bne loc_8018206 skips the orr of 2 into oObjectHeader_Flags, so the bit is set only
-    when Z is set. PlayerSide eor Alliance; beq returns. Otherwise battle_findPlayer(Alliance eor 1), and it returns
-    if the result is 0. object_getFlag runs with r5 set to that player. If the result has 0x2000, bic clears bit
-    0x02 of the original object's flags.
+  detail: bl battle_isTimeStop; bne loc_8018206 skips the orr of 2 into oObjectHeader_Flags, so the bit
+    is set only when Z is set. PlayerSide eor Alliance; beq returns. Otherwise battle_findPlayer(Alliance
+    eor 1), and it returns if the result is 0. object_getFlag runs with r5 set to that player. If the
+    result has 0x2000, bic clears bit 0x02 of the original object's flags.
   refs:
   - cport/src/game/asm00_2_801728E.c
 - method: caller-analysis
   date: '2026-12-25'
-  detail: bne skips the orr with 2, so the bit is set only when Z is set on return. The context does not show whether
-    Z set means that time is stopped or not stopped.
+  detail: bne skips the orr with 2, so the bit is set only when Z is set on return. The context does not
+    show whether Z set means that time is stopped or not stopped.
   refs:
   - cport/src/game/asm00_2_801728E.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'hideSummonsWhenBlind_80181F6' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'hideSummonsWhenBlind_80181F6' bn6f | grep -v
+    '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-25'
-  detail: When the alliance differs from PlayerSide, the code calls battle_findPlayer with alliance xor 1. It does
-    bic with 2 only if that player exists and its object flags include 0x2000.
+  detail: When the alliance differs from PlayerSide, the code calls battle_findPlayer with alliance xor
+    1. It does bic with 2 only if that player exists and its object flags include 0x2000.
   refs:
   - cport/src/game/asm00_2_801728E.c
 - method: caller-analysis
   date: '2026-12-25'
-  detail: The callers shown are general battle object update and render routines, so the code is not shown to be
-    limited to summons.
+  detail: The callers shown are general battle object update and render routines, so the code is not shown
+    to be limited to summons.
   refs:
   - cport/src/game/asm00_2_801728E.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check hideSummonsWhenBlind_80181F6
+  result: 4 predictions held on every call that met their condition (21 different calls from 14 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1 2 4576; beastsp_r4 3952; beastsp_r6 1 2 936 938; scn_n_r11_ai2 283
+    284; scn_n_r11_ai3 1; scn_n_r11_ai5 46; scn_n_r11_aie 135; scn_pa_r9_2 1; scn_pa_r9_3 86; scn_r4_boss3
+    2; scn_w4b_r9_c122 1 79; scn_w4b_r9_tier 281; story5 2190
+  predictions:
+  - when: result(battle_isTimeStop,0) == 0 and BattleObject(r5).Alliance == BattleState.PlayerSide
+    then: after(BattleObject(r5).Flags) == BattleObject(r5).Flags | 2
+    round: 1
+  - when: result(battle_isTimeStop,0) != 0 and BattleObject(r5).Alliance == BattleState.PlayerSide
+    then: after(BattleObject(r5).Flags) == BattleObject(r5).Flags
+    round: 1
+  - when: BattleObject(r5).Alliance != BattleState.PlayerSide
+    then: any_arg(battle_findPlayer, 0, BattleObject(r5).Alliance ^ 1)
+    round: 1
+  - when: BattleObject(r5).Alliance != BattleState.PlayerSide and result(battle_findPlayer,0) != 0 and
+      CollisionData(BattleObject(result(battle_findPlayer,0)).CollisionDataPtr).ObjectFlags1 & 0x2000
+    then: after(BattleObject(r5).Flags) & 2 == 0
+    round: 1
 readable_c: cport/src/game/asm00_2_801728E.c
 open_questions:
-- The code of battle_isTimeStop is not shown, so whether Z set means time stop is running or not running is unconfirmed.
-  The meanings of object flags bit 0x02 (hidden or visible) and of flag 0x2000 are not shown either.
+- The code of battle_isTimeStop is not shown, so whether Z set means time stop is running or not running
+  is unconfirmed. The meanings of object flags bit 0x02 (hidden or visible) and of flag 0x2000 are not
+  shown either.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -110,13 +148,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Hides an enemy-side summon during a time stop, and
-  makes it visible again when the player-side owner is blinded.
-
-  Earlier reading by a model, judged not quite right: Sets bit 0x02 of the r5 object''s flags if battle_isTimeStop
-  returns with Z set, then clears that bit if the object is not on PlayerSide and the opposing player has object
-  flag 0x2000 (blind, going by the function''s name).
-
-  Earlier reading by a model, judged not quite right: If battle_isTimeStop returns with Z set, sets bit 0x02 of
-  the flags byte of the r5 object. Then, if the object''s alliance differs from PlayerSide and the PlayerSide player
-  exists with object flag 0x2000, clears that bit.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

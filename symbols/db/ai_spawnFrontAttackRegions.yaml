@@ -1,7 +1,7 @@
 name: ai_spawnFrontAttackRegions
 address: '0x080F1ADE'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a chain of three collision regions on the 1st, 2nd, and 3rd panels in front of the attack's
   owner, carrying the AI attack's damage.
 interface: (r5 = battle object, r7 = AI attack vars struct) -> r0 = undefined; no meaningful flags
@@ -30,6 +30,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F1ADE
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_spawnFrontAttackRegions
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_u1_tengu 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnCollisionRegion) == 3
+    round: 1
+  - when: '1'
+    then: arg(object_spawnCollisionRegion, 0) == BattleObject(r5).PanelX + signed(result(object_getFrontDirection,
+      0), 32) and arg(object_spawnCollisionRegion, 1) == BattleObject(r5).PanelY
+    round: 1
+  - when: '1'
+    then: any_arg(object_spawnCollisionRegion, 0, BattleObject(r5).PanelX + 2 * signed(result(object_getFrontDirection,
+      0), 32)) and any_arg(object_spawnCollisionRegion, 0, BattleObject(r5).PanelX + 3 * signed(result(object_getFrontDirection,
+      0), 32))
+    round: 1
+  - when: AIAttackVars(r7).Damage != 0
+    then: AIAttackVars(r7).Damage in [arg(object_spawnCollisionRegion, 3) & 0xFFFF, arg(object_spawnCollisionRegion,
+      4) & 0xFFFF, arg(object_spawnCollisionRegion, 5) & 0xFFFF, arg(object_spawnCollisionRegion, 6) &
+      0xFFFF, arg(object_spawnCollisionRegion, 7) & 0xFFFF]
+    round: 1
 open_questions:
 - exact meaning of the argument words 0x3/0x3/0x1000 and of 0x400FF01 in object_spawnCollisionRegion (size?
   lifetime? hit flags?)
@@ -45,5 +72,9 @@ changes:
   what: rename sub_80F1ADE -> ai_spawnFrontAttackRegions
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1ADE

@@ -3,7 +3,7 @@ address: '0x0811EDB4'
 kind: function
 previous_names:
 - sub_811EDB4
-status: confirmed
+status: probable
 summary: 'Per-frame update of the PET navi-select screen: redraws its backgrounds, sprites, arrows and cursor pulse,
   refreshes the PET comm-save state, and handles input, where pressing A on a navi slot below 6 picks it.'
 details: 'CopyBackgroundTiles_PET_811EF70, CopyBackgroundTiles_onNaviSelect_811F54C, replaySpriteFrames_811F24C.
@@ -83,7 +83,12 @@ related:
 - CopyBackgroundTiles_onNaviSelect_811F54C
 - petCommSaveInit_811F11C
 - menu_moveCursorUpDown_811FA22
-open_questions: []
+open_questions:
+- 'Calls recorded by 2027-01-02 contradict a prediction (tools/func_claims.py recheck): when calls(IsButtonPressed)
+  > 0 and (Joypad.Pressed & 0x1B) == 0x10 and u8(r5 + 4) < 8: after(u8(r5 + 4)) == 8 and after(u8(r5 + 3)) == u8(r5
+  + 4) and after(u8(r5 + 6)) == 0 and after(u8(r5 + 7)) == 0 (held on 0 of 2 calls); when calls(IsButtonPressed)
+  > 0 and (Joypad.Pressed & 0xA) != 0: calls(PlaySoundEffect) == 1 and (changed(u8(r5)) or changed(u8(r5 + 1)))
+  (held on 0 of 2 calls)'
 sources:
 - discovery session 2026-10-14 (outside model hyper/glm-5.3-flash, build/repro/discover)
 changes:
@@ -105,3 +110,6 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: recorded calls contradict a prediction'
+  tool: tools/func_claims.py recheck

@@ -1,10 +1,9 @@
 name: drawFullscreenBackgroundTiles
 address: '0x0804C5C0'
 kind: function
-status: probable
-summary: Sets the 0x800 bit in RenderInfo, calls a hook from a 2-entry table indexed by state byte +0xC,
-  then a second hook from a 3-entry table indexed by +0xD, then copies a 32x32 tilemap (from a 2-entry
-  table also indexed by +0xC) into BG block 3.
+status: confirmed
+summary: Sets the 0x800 bit in RenderInfo's LCD control, calls one of two scroll-update hooks and then
+  one of three further hooks, and copies a 32x32 tilemap into BG block 3.
 interface: (r0 = object/state pointer, fields +0xC and +0xD select variants) -> r0 = clobbered; sets 0x800
   bit in toolkit RenderInfo word
 details: 'Sets the 0x800 bit in the toolkit''s RenderInfo flags (likely ''background block 3 dirty/visible'').
@@ -15,7 +14,13 @@ details: 'Sets the 0x800 bit in the toolkit''s RenderInfo flags (likely ''backgr
   picks one of two full-screen background layouts and the +0xD byte a per-layout rendering variant; r5
   is the same pointer as r0 (caller passes the object in r0 and it ends up in r5). Quirk: the tile tables
   are ~0x8C0 bytes apart, larger than a single 32x32 u16 map, so they may hold extra per-variant data
-  the hooks read.'
+  the hooks read.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: first hook table indexed by
+  state byte +0xC; second hook table indexed by +0xD; tilemap taken from a 2-entry table indexed by +0xC.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -39,6 +44,34 @@ evidence:
     and the proposal''s name is fine but could be more precise.; run wf investigate investigate-20261019-030611;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check drawFullscreenBackgroundTiles
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_u2_navi 1 2 21 22 41 42
+  predictions:
+  - when: '1'
+    then: after(RenderInfo.LCDControl) == (RenderInfo.LCDControl | 0x800)
+    round: 2
+  - when: '1'
+    then: calls(bg_updateSineOffsetAndCounter_804C624) + calls(bg_stepHalfwords18And1ABy12_804C658) ==
+      1
+    round: 2
+  - when: '1'
+    then: calls(bg_emptyHook804C668) + calls(bg_queuePacketFromTable804C67C_804C66C) + calls(e_queueHandshakeAndDispatch)
+      == 1
+    round: 2
+  - when: '1'
+    then: calls(CopyBackgroundTiles) == 1 and arg(CopyBackgroundTiles, 2) == 3
+    round: 2
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 4) == 32 and arg(CopyBackgroundTiles, 5) == 32
+    round: 2
 open_questions:
 - Which game screen this belongs to (caller sub_804C53C's context and what sets [r5+0xC]/[r5+0xD] is unknown)
 - Meaning of the 0x800 RenderInfo flag
@@ -61,5 +94,12 @@ changes:
   what: rename sub_804C5C0 -> drawFullscreenBackgroundTiles
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sets the 0x800 bit in RenderInfo, calls a hook from a 2-entry table indexed by state
+    byte +0xC, then a second hook from a 3-entry table indexed by +0xD, then copies a 32x32 tilemap (from
+    a 2-entry table also indexed by +0xC) into BG block 3.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_804C5C0

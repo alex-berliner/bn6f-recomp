@@ -1,9 +1,19 @@
 name: battleObject_dispatchCurPhaseHandler_80C3322
 address: '0x080C3322'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_dispatchCurPhaseHandler_80C3322. Calls the handler for the object''s
-  current phase, chosen from a table of five phase routines indexed by the phase byte.'
+status: confirmed
+summary: 'Proposed name: battleObject_dispatchCurPhaseHandler_80C3322. Runs the handler for the object''s
+  current phase, picked by CurPhase from a table covering phases 0, 4, 8, 12 and 16; among them, phase
+  0 spawns an effect, phase 4 snaps to the enemy player''s panel, and phase 16 counts down and then destroys.'
+details: 'The summary before the check on recorded calls (2027-01-02): Proposed name: battleObject_dispatchCurPhaseHandler_80C3322.
+  Calls the handler for the object''s current phase, chosen from a table of five phase routines indexed
+  by the phase byte.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: phase 8: timer countdown;
+  phase 12: card-draw animation.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -35,6 +45,30 @@ evidence:
   date: '2026-12-15'
   detail: The caller object_collisionActionStep runs state-specific handlers, which fits this function
     being the phase dispatch step it uses.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchCurPhaseHandler_80C3322
+  result: 4 predictions held on every call that met their condition (7 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_u3_objects 1 2 165 166 329 330 331
+  predictions:
+  - when: '1'
+    then: BattleObject(r5).CurPhase in [0, 4, 8, 12, 16]
+    round: 2
+  - when: '1'
+    then: calls(battle_spawnEffectAdvanceToPhase4) == (BattleObject(r5).CurPhase == 0)
+    round: 2
+  - when: BattleObject(r5).CurPhase == 4
+    then: calls(object_snapToEnemyPlayerPanel) >= 1
+    round: 2
+  - when: BattleObject(r5).CurPhase == 16
+    then: calls(battleObject_countdownEffectAndDestroy_80C3408) == 1
+    round: 2
 open_questions:
 - The name sub_80C3408 is still unknown, so the full set of phases is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -57,5 +91,11 @@ changes:
   what: rename sub_80C3322 -> battleObject_dispatchCurPhaseHandler_80C3322
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_dispatchCurPhaseHandler_80C3322. Calls the handler for the
+    object''s current phase, chosen from a table of five phase routines indexed by the phase byte.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C3322

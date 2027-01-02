@@ -1,9 +1,12 @@
 name: battle_tickThrownObjectFrame_80DE080
 address: '0x080DE080'
 kind: function
-status: probable
-summary: 'Proposed name: battle_tickThrownObjectFrame_80DE080. Advances one frame of a thrown battle object
-  by calling the projectile update routine battle_updateProjectileObject.'
+status: confirmed
+summary: 'Proposed name: battle_tickThrownObjectFrame_80DE080. Advances one frame of a battle object by
+  calling the projectile update routine battle_updateProjectileObject.'
+details: 'Read from the code, not shown by the recorded calls tested on 2027-01-02: thrown.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -30,6 +33,19 @@ evidence:
   date: '2026-12-15'
   detail: The caller t3_0xc7_80DE000 is described as a per-frame state machine for a thrown object, so
     this wrapper fits as its per-frame step.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_tickThrownObjectFrame_80DE080
+  result: 1 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u3_objects 1 2
+  predictions:
+  - when: '1'
+    then: calls(battle_updateProjectileObject) == 1
+    round: 1
 open_questions:
 - Nothing beyond the wrapper role is known from this function alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -52,5 +68,11 @@ changes:
   what: rename sub_80DE080 -> battle_tickThrownObjectFrame_80DE080
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_tickThrownObjectFrame_80DE080. Advances one frame of a thrown battle
+    object by calling the projectile update routine battle_updateProjectileObject.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DE080

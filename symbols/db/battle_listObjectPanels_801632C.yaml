@@ -5,6 +5,8 @@ status: probable
 summary: 'Proposed name: battle_listObjectPanels_801632C. For each non-null object in the 4-slot BattleState
   list chosen by r0 (0 is at +0x80, 1 is at +0x90), writes PanelX | PanelY<<4 as consecutive bytes to
   the buffer at r7 and returns the count.'
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
@@ -51,6 +53,10 @@ evidence:
   - cport/src/game/asm00_2_8012BA2.c
 open_questions:
 - The function itself does not show which side each list index holds. Table entries 2 to 4 are 0.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2027-01-02): Says
+  it writes PanelX | PanelY<<4 of the object in the first slot: the loop writes that byte for every non-null
+  object in all 4 slots, consecutively at r7+0, r7+1, ... (if slot 0 is null, the first byte comes from
+  a later slot).'
 sources:
 - tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
   facts only; no model, no name proposed)
@@ -75,7 +81,5 @@ changes:
   what: rename sub_801632C -> battle_listObjectPanels_801632C
   where: bn6f 03e3bab7
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
 previous_names:
 - sub_801632C

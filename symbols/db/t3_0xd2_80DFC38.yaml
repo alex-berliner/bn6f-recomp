@@ -1,7 +1,7 @@
 name: t3_0xd2_80DFC38
 address: '0x080DFC38'
 kind: function
-status: confirmed
+status: probable
 summary: 'Lifecycle dispatcher for a third battle object type: it activates the object with collision on the first
   state and steps its frame in the second.'
 details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: destroys it fully in the third
@@ -49,6 +49,8 @@ evidence:
 open_questions:
 - Whether battle_stepObjectFrame covers sprite animation, since no sprite step is called here. The 0xD2 tag in the
   name is unknown.
+- 'Calls recorded by 2027-01-02 contradict a prediction (tools/func_claims.py recheck): when BattleObject(r5).CurState
+  == 8: calls(object_removeCollisionData) == 1 (held on 0 of 1 calls)'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -66,3 +68,6 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf0c22b
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: recorded calls contradict a prediction'
+  tool: tools/func_claims.py recheck

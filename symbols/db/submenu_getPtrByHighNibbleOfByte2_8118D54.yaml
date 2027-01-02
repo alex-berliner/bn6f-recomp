@@ -1,9 +1,14 @@
 name: submenu_getPtrByHighNibbleOfByte2_8118D54
 address: '0x08118D54'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: submenu_getPtrByHighNibbleOfByte2_8118D54. Returns in r0 the address r5 + (byte
   at [r5+2] & 0xF0), so the high nibble of that byte picks a 0x10-byte step from r5.'
+details: 'Earlier reading by a model, judged not quite right: Returns a pointer into the submenu context,
+  offset by the high nibble of the byte at +2, scaled to 16-byte steps.
+
+  Earlier reading by a model, judged not quite right: Returns r0 = r5 + (byte at r5+2 & 0xF0), a pointer
+  into the object at an offset taken from the high nibble of that byte.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -41,6 +46,22 @@ evidence:
     submenu prefix.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_getPtrByHighNibbleOfByte2_8118D54
+  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r4 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: out(r0) == r5 + (u8(r5 + 2) & 0xF0)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - What the block at the returned address holds is not shown.
 sources:
@@ -70,10 +91,9 @@ changes:
   what: rename sub_8118D54 -> submenu_getPtrByHighNibbleOfByte2_8118D54
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Returns a pointer into the submenu context,
-  offset by the high nibble of the byte at +2, scaled to 16-byte steps.
-
-  Earlier reading by a model, judged not quite right: Returns r0 = r5 + (byte at r5+2 & 0xF0), a pointer
-  into the object at an offset taken from the high nibble of that byte.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8118D54

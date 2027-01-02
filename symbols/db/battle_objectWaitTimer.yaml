@@ -1,7 +1,7 @@
 name: battle_objectWaitTimer
 address: '0x080DDEF4'
 kind: function
-status: probable
+status: confirmed
 summary: Battle-object wait helper that arms Timer from Param2 on first call, decrements it each subsequent
   call, and once expired sets CurAction=4 and CurPhase=0 to return control to the action dispatcher.
 interface: (r5 = battle object) -> void; touches oBattleObject_CurPhase, Param2, Timer, CurAction
@@ -29,6 +29,28 @@ evidence:
     to 4 via strb r1 which matches; also Timer loads Param2 as a byte then stores as halfword which is
     correct.; run wf investigate investigate-20261019-055111; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectWaitTimer
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_u1_ground 1 2 4 5 6 28
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Param2
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 4 and after(BattleObject(r5).CurPhase) == 0
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: unchanged(BattleObject(r5).CurAction, BattleObject(r5).CurPhase)
+    round: 1
 open_questions:
 - no callers known, so which objects use this wait state and what CurAction 4 means for them is unconfirmed
 - 'The summary is accurate: phase 0 arms Timer from Param2 and subsequent phases count down then write
@@ -48,5 +70,9 @@ changes:
   what: rename sub_80DDEF4 -> battle_objectWaitTimer
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DDEF4

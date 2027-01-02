@@ -1,11 +1,25 @@
 name: battle_tickRepeatingPanelHighlight_80E43A8
 address: '0x080E43A8'
 kind: function
-status: probable
-summary: 'Proposed name: battle_tickRepeatingPanelHighlight_80E43A8. Per-tick update that sets the destroy
-  state when Timer counts down to 0, or at once if time is not stopped and battle_isBattleOver returns
-  nonzero. It highlights a panel shape while Param3 counts down, and when Param2 reaches 0 it reloads
-  Param3 and Param2 from the ExtraVars data (Param2 minus Param4, then Param4 doubles).'
+status: confirmed
+summary: 'Proposed name: battle_tickRepeatingPanelHighlight_80E43A8. Per-tick update that counts Timer
+  down and sets the destroy state when it reaches 0, skipping the battle-over check while time is stopped.
+  It highlights panels while Param3 counts down.'
+details: 'Earlier reading by a model, judged not quite right: Per-frame update that counts down the object
+  lifetime, ends it when the battle is over or time is stopped, and keeps highlighting its panel region
+  while a second counter runs.
+
+  Earlier reading by a model, judged not quite right: Sets the destroy state if time is not stopped and
+  battle_isBattleOver returns nonzero, or else when the decremented Timer reaches 0; highlights a panel
+  region while Param3 counts down, and each time Param2 reaches 0 reloads Param3 and Param2 from the data
+  at ExtraVars+0 (Param2 reduced by Param4, which then doubles).
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: or at once if battle_isBattleOver
+  returns nonzero; when Param2 reaches 0 it reloads Param3 and Param2 from the ExtraVars data; Param2
+  minus Param4, then Param4 doubles.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -67,6 +81,31 @@ evidence:
     0 means the battle should end, which conflicts with this use.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_tickRepeatingPanelHighlight_80E43A8
+  result: 4 predictions held on every call that met their condition (23 different calls from 4 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_2 1 2 6 7 125 170; scn_dc_5 1 2 6 7 125 170; scn_u3_objects 1 2 3 4 42; scn_x_r11_2 1
+    2 6 7 125 170
+  predictions:
+  - when: BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurState) == 8
+    round: 1
+  - when: BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 1
+  - when: calls(battle_isTimeStop) > 0 and result(battle_isTimeStop) != 0
+    then: calls(battle_isBattleOver) == 0
+    round: 1
+  - when: BattleObject(r5).Param3 > 1 and BattleObject(r5).Param2 > 1 and BattleObject(r5).Timer > 1 and
+      after(BattleObject(r5).CurState) != 8
+    then: after(BattleObject(r5).Param3) == BattleObject(r5).Param3 - 1 and calls(object_highlightPanel)
+      >= 1
+    round: 1
 open_questions:
 - The context does not show which attack or effect creates this object or what the panel shape data holds.
 sources:
@@ -96,13 +135,13 @@ changes:
   what: rename sub_80E43A8 -> battle_tickRepeatingPanelHighlight_80E43A8
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Per-frame update that counts down the object
-  lifetime, ends it when the battle is over or time is stopped, and keeps highlighting its panel region
-  while a second counter runs.
-
-  Earlier reading by a model, judged not quite right: Sets the destroy state if time is not stopped and
-  battle_isBattleOver returns nonzero, or else when the decremented Timer reaches 0; highlights a panel
-  region while Param3 counts down, and each time Param2 reaches 0 reloads Param3 and Param2 from the data
-  at ExtraVars+0 (Param2 reduced by Param4, which then doubles).'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_tickRepeatingPanelHighlight_80E43A8. Per-tick update that sets
+    the destroy state when Timer counts down to 0, or at once if time is not stopped and battle_isBattleOver
+    returns nonzero. It highlights a panel shape while Param3 counts down, and when Param2 reaches 0 it
+    reloads Param3 and Param2 from the ExtraVars data (Param2 minus Param4, then Param4 doubles).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E43A8

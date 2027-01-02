@@ -1,25 +1,59 @@
 name: CutsceneCmd_long_pause
 address: '0x08037740'
 kind: function
-status: probable
-summary: Pauses a cutscene script for a set number of frames, with a longer limit than the short pause command.
-  The count comes from a memory slot or an immediate 16-bit value.
+status: confirmed
+summary: Cutscene script command that holds the running script by counting down the script's own long-pause
+  timer; once the timer runs out, it clears a cutscene flag, advances the script pointer r7 by 4 and returns
+  1 (otherwise 0).
+details: 'The summary before the check on recorded calls (2027-01-02): Pauses a cutscene script for a
+  set number of frames, with a longer limit than the short pause command. The count comes from a memory
+  slot or an immediate 16-bit value.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: number of frames read from
+  a halfword slot in the cutscene state named by a script byte; or from an immediate halfword when that
+  byte is 0xFF; 16-bit frame count being loaded at the start of the pause.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On first entry it sets a per-script long pause flag and loads a 16-bit timer. An operand byte of 0xff
-    means an immediate halfword follows, otherwise the byte is used as an offset into the memory block at r5. Later
-    calls decrement the timer and return 0 while it stays non-negative. When it goes negative, the code clears the
-    flag, adds 4 to the script offset, and returns 1.
+  detail: On first entry it sets a per-script long pause flag and loads a 16-bit timer. An operand byte
+    of 0xff means an immediate halfword follows, otherwise the byte is used as an offset into the memory
+    block at r5. Later calls decrement the timer and return 0 while it stays non-negative. When it goes
+    negative, the code clears the flag, adds 4 to the script offset, and returns 1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller listed is ReadCutsceneCameraScriptWord, the cutscene camera script reader. The header
-    comment on the 0x03 opcode matches the timer behavior in the code.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_long_pause' bn6f | grep -v '// symdb:'
+  detail: The only caller listed is ReadCutsceneCameraScriptWord, the cutscene camera script reader. The
+    header comment on the 0x03 opcode matches the timer behavior in the code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_long_pause' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check CutsceneCmd_long_pause
+  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_script 1 2 3 5
+  predictions:
+  - when: calls(SetCutsceneFlag) == 0
+    then: after(u16(r5 + 0x14 + 2 * CutsceneState(r5).WhichCutsceneScript)) == ((u16(r5 + 0x14 + 2 * CutsceneState(r5).WhichCutsceneScript)
+      - 1) & 0xFFFF)
+    round: 2
+  - when: calls(SetCutsceneFlag) == 0
+    then: out(r0) == (u16(r5 + 0x14 + 2 * CutsceneState(r5).WhichCutsceneScript) == 0)
+    round: 2
+  - when: '1'
+    then: out(r7) == ((r7 + 4) if out(r0) == 1 else r7) and calls(ClearCutsceneFlag) == out(r0)
+    round: 2
 open_questions:
-- The timer seems to run for N+1 calls rather than exactly N frames, and it is unclear what the 4-byte script skip
-  covers. The exact frame timing depends on how often the caller runs this command.
+- The timer seems to run for N+1 calls rather than exactly N frames, and it is unclear what the 4-byte
+  script skip covers. The exact frame timing depends on how often the caller runs this command.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -27,3 +61,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Pauses a cutscene script for a set number of frames, with a longer limit than the short
+    pause command. The count comes from a memory slot or an immediate 16-bit value.'
+  where: recomp
+  tool: tools/func_claims.py promote

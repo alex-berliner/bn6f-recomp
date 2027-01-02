@@ -1,10 +1,11 @@
 name: object_applyFacingPanelEffectPhase
 address: '0x080E6000'
 kind: function
-status: probable
-summary: 'Object phase handler: on first call, computes the panel in front of the object via alliance-based
-  facing and tests it with a per-alliance mask; if the panel matches, calls sub_80D49CC to apply the action''s
-  effect, then waits 60 frames before ending the action.'
+status: confirmed
+summary: 'Object phase handler: on first call it checks the panel one step toward the enemy side with
+  object_checkPanelParameters (masks 0x10 and 0x0F880080) and, if that succeeds, calls battle_spawnType7AWithAlliance.
+  It sets a wait timer (59 remaining after the first call), and when the timer runs out it moves to action
+  12.'
 interface: (r0 = ignored, r5 = battle object) -> r0 = 0/1 result discarded; sets oBattleObject_Timer,
   PhaseInitialized, CurAction, CurPhase
 details: 'Standard phase-runner pattern: if PhaseInitialized is 0 it runs the init branch once, otherwise
@@ -14,7 +15,20 @@ details: 'Standard phase-runner pattern: if PhaseInitialized is 0 it runs the in
   entries, one per alliance). If the panel matches, it calls sub_80D49CC passing Element, 0, Params, and
   the DamageAndStaminaDamageCounterDisabler fields, presumably to apply the action''s effect to that panel/target.
   It then sets Timer=60 and PhaseInitialized=4; each subsequent call decrements the timer, and on expiry
-  sets CurAction=0x0C and CurPhase=0, ending the action.'
+  sets CurAction=0x0C and CurPhase=0, ending the action.
+
+
+  The summary before the check on recorded calls (2027-01-02): Object phase handler: on first call, computes
+  the panel in front of the object via alliance-based facing and tests it with a per-alliance mask; if
+  the panel matches, calls sub_80D49CC to apply the action''s effect, then waits 60 frames before ending
+  the action.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: the mask is per-alliance;
+  the effect is applied on the tested panel (spawn arguments not checked); the full 60-frame countdown
+  (the decrement while Timer > 1 was never tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -39,6 +53,37 @@ evidence:
     or ''Effect'' better captures this dual role.; run wf investigate investigate-20261019-010606; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_applyFacingPanelEffectPhase
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u3_objects 1 2 3 60
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(object_getEnemyDirection) >= 1 and arg(object_checkPanelParameters, 0) == ((BattleObject(r5).PanelX
+      + result(object_getEnemyDirection, 0)) & 0xFFFFFFFF) and arg(object_checkPanelParameters, 1) ==
+      BattleObject(r5).PanelY
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: arg(object_checkPanelParameters, 2) == 0x10 and arg(object_checkPanelParameters, 3) == 0x0F880080
+    round: 2
+  - when: '1'
+    then: calls(battle_spawnType7AWithAlliance) == (BattleObject(r5).PhaseInitialized == 0 and result(object_checkPanelParameters,
+      0) != 0)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) == 59 and after(BattleObject(r5).PhaseInitialized) == 4
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 12 and after(BattleObject(r5).PhaseInitialized) == 0 and
+      after(BattleObject(r5).CurPhase) == 0
+    round: 2
 open_questions:
 - what sub_80D49CC does with Element/Params (damage vs panel-state change), which panel flag bit 0x10
   denotes, and which in-game object/chip routes its action here (no callers known)
@@ -60,5 +105,12 @@ changes:
   what: rename sub_80E6000 -> object_applyFacingPanelEffectPhase
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Object phase handler: on first call, computes the panel in front of the object via alliance-based
+    facing and tests it with a per-alliance mask; if the panel matches, calls sub_80D49CC to apply the
+    action''s effect, then waits 60 frames before ending the action.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E6000

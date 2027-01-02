@@ -1,10 +1,12 @@
 name: battle_fixedPosGuiSpriteInit_811DA00
 address: '0x0811DA00'
 kind: function
-status: probable
-summary: 'Proposed name: battle_fixedPosGuiSpriteInit_811DA00. Sets up a GUI sprite for a battle object
-  at a fixed screen position (128, 144), with the sprite id, animation, palette bank and priority chosen
-  by the object''s type index at byte +5. It does nothing if the sprite id for that index is zero.'
+status: confirmed
+summary: 'Proposed name: battle_fixedPosGuiSpriteInit_811DA00. Sets up a GUI sprite at a fixed screen
+  position (128, 144).'
+details: 'Read from the code, not shown by the recorded calls tested on 2027-01-02: for a battle object.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -38,6 +40,22 @@ evidence:
   date: '2026-12-15'
   detail: The routine sets priority 3 with sprite_setPriority_8002E14. The existing summary does not mention
     this, but it does not contradict it.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_fixedPosGuiSpriteInit_811DA00
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_u1_ending 1 2
+  predictions:
+  - when: calls(sprite_setCoordinates) > 0
+    then: arg(sprite_setCoordinates,0) == 128 and arg(sprite_setCoordinates,1) == 144
+    round: 1
+  - when: stores() > 0
+    then: calls(sprite_load) + calls(initGuiSprite_8002770) >= 1
+    round: 1
 open_questions:
 - What kind of object uses the fixed position and what the type index stands for in game terms.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -60,5 +78,14 @@ changes:
   what: rename sub_811DA00 -> battle_fixedPosGuiSpriteInit_811DA00
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_fixedPosGuiSpriteInit_811DA00. Sets up a GUI sprite for a battle
+    object at a fixed screen position (128, 144), with the sprite id, animation, palette bank and priority
+    chosen by the object''s type index at byte +5. It does nothing if the sprite id for that index is
+    zero.; taken out as wrong against the assembly: sprite id, animation, palette bank and priority chosen
+    by the object''s type index at byte +5; does nothing if the sprite id for that index is zero'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811DA00

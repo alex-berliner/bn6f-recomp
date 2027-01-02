@@ -1,9 +1,9 @@
 name: ow_updateObjectSprite
 address: '0x080A9A2C'
 kind: function
-status: probable
-summary: 'Refreshes an overworld object''s visual state: recalculates Z/layer draw data, reloads its sprite
-  and animation, and re-applies priority, palette, shadow, and animation index before tail-calling sub_80A9A76.'
+status: confirmed
+summary: 'Refreshes an overworld object''s visual state: reloads its sprite and animation data, re-applies
+  animation, priority, palette and shadow setting, and calls sub_80A9A76.'
 interface: (r5 = object pointer, implicit; no args read from r0-r3) -> r0 = undefined; sets object state
   bytes
 details: 'r5 points at an overworld object: it stores 3 into byte 0 (a state/mode flag), then calls sprite_load
@@ -12,7 +12,13 @@ details: 'r5 points at an overworld object: it stores 3 into byte 0 (a state/mod
   +0x14 value (so the layer pass sees modified draw data but the field itself is unchanged). It then re-applies
   sprite priority, animation index (byte 4), animation data, no-shadow flag, palette (byte 5), writes
   4 to byte 8, and tail-calls sub_80A9A76. The pattern reads like a per-state handler for an OW object
-  that (re)initializes its visual presentation.'
+  that (re)initializes its visual presentation.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: recalculates Z/layer draw
+  data; tail-calling (only that sub_80A9A76 is called once).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -35,6 +41,40 @@ evidence:
     overworld object update/refresh (combining layer + sprite re-init) rather than just reloading a sprite.;
     run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_updateObjectSprite
+  result: 8 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_cs_ecbc 1 2
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_loadAnimationData) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setAnimation) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setPriority_8002E14) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setPalette) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_hasShadow) + calls(sprite_noShadow) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sub_80A9A76) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sub_80A9A76) == 1
+    round: 1
 open_questions:
 - what sub_80A9A76 does
 - which object type/state machine dispatches this (no caller known), and the meaning of the byte-0=3 /
@@ -55,5 +95,12 @@ changes:
   what: rename sub_80A9A2C -> ow_updateObjectSprite
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Refreshes an overworld object''s visual state: recalculates Z/layer draw data, reloads
+    its sprite and animation, and re-applies priority, palette, shadow, and animation index before tail-calling
+    sub_80A9A76.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A9A2C

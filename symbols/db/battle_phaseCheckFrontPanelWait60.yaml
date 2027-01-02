@@ -1,7 +1,7 @@
 name: battle_phaseCheckFrontPanelWait60
 address: '0x080E5F10'
 kind: function
-status: confirmed
+status: probable
 summary: 'Attack phase handler: on its first frame, if the panel directly in front of the object passes a panel-flag
   check, it spawns an object with battle_spawnObjectWithAlliance. It then counts down 60 frames and moves the object
   to action 0xC.'
@@ -86,6 +86,10 @@ open_questions:
   returns nonzero, meaning the call happens only on non-matching panels. Also, the last store is a single `strh`
   to CurPhaseAndPhaseInitialized, not separate CurPhase and PhaseInitialized writes. Name is acceptable but could
   be more descriptive.
+- 'Calls recorded by 2027-01-02 contradict a prediction (tools/func_claims.py recheck): when calls(battle_spawnObjectWithAlliance)
+  > 0: BattleObject(r5).Damage in [arg(battle_spawnObjectWithAlliance, 2), arg(battle_spawnObjectWithAlliance, 3),
+  arg(battle_spawnObjectWithAlliance, 4), arg(battle_spawnObjectWithAlliance, 5), arg(battle_spawnObjectWithAlliance,
+  6), arg(battle_spawnObjectWithAlliance, 7)] (held on 0 of 2 calls)'
 sources:
 - wf investigate investigate-20261019-010606
 changes:
@@ -112,5 +116,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: recorded calls contradict a prediction'
+  tool: tools/func_claims.py recheck
 previous_names:
 - sub_80E5F10

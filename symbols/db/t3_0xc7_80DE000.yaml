@@ -1,31 +1,68 @@
 name: t3_0xc7_80DE000
 address: '0x080DE000'
 kind: function
-status: probable
-summary: 'Per-frame state machine for a thrown battle object: state 0 starts the throw, state 1 runs an unnamed
-  handler, state 2 destroys the object. It also ticks the sprite every frame.'
+status: confirmed
+summary: 'Per-frame state machine for a thrown battle object: state 0 starts the throw, state 4 runs the
+  thrown-object frame handler, state 8 destroys the object. It also updates the object''s sprite every
+  frame.'
+details: 'The summary before the check on recorded calls (2027-01-02): Per-frame state machine for a thrown
+  battle object: state 0 starts the throw, state 1 runs an unnamed handler, state 2 destroys the object.
+  It also ticks the sprite every frame.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code indexes a three-entry jump table by the object's CurState byte and calls the matching handler,
-    then always calls object_updateSprite before returning.
+  detail: The code indexes a three-entry jump table by the object's CurState byte and calls the matching
+    handler, then always calls object_updateSprite before returning.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'The callees named in the table fit the thrown-object life cycle: battle_initThrownObject sets up the
-    arc, object_genericDestroy frees the object, and object_updateSprite animates it while it is live.'
+  detail: 'The callees named in the table fit the thrown-object life cycle: battle_initThrownObject sets
+    up the arc, object_genericDestroy frees the object, and object_updateSprite animates it while it is
+    live.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xc7_80DE000' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-30'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: hangs only on the bl sites 0x080106A6 (battle_lowHPTileTrigger_8010660),
-    0x08010724 (battle_applyInvisibleClear_80106C0) and 0x080107A2 (battleObject_stealChipFromEnemyNavi_8010740),
-    each behind GetBattleEffects bit 8; a single player battle reads its BattleSettings from battleSettingsList0
-    (269, no bit 8), the encounter lists (779, none) or list0[0]; only BattleSettingsList1 (192, all bit 8) has
-    it, reached only by battle_startBattle (link, excluded) and battleSettings_802D2B2 (needs effect 0x400, which
-    only battle_startBattle sets) (python3 tools/battle_effect8_sources.py; docs/reviews/never-run-roots.md, Battle
-    effect bit 8). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: hangs only on the bl sites 0x080106A6
+    (battle_lowHPTileTrigger_8010660), 0x08010724 (battle_applyInvisibleClear_80106C0) and 0x080107A2
+    (battleObject_stealChipFromEnemyNavi_8010740), each behind GetBattleEffects bit 8; a single player
+    battle reads its BattleSettings from battleSettingsList0 (269, no bit 8), the encounter lists (779,
+    none) or list0[0]; only BattleSettingsList1 (192, all bit 8) has it, reached only by battle_startBattle
+    (link, excluded) and battleSettings_802D2B2 (needs effect 0x400, which only battle_startBattle sets)
+    (python3 tools/battle_effect8_sources.py; docs/reviews/never-run-roots.md, Battle effect bit 8). A
+    single player of the Falzar version cannot run it, so it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why t3_0xc7_80DE000
   result: the referrers listed are the gates named in the detail
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0xc7_80DE000
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u3_objects 1 2 3 23
+  predictions:
+  - when: '1'
+    then: calls(object_updateSprite) == 1
+    round: 2
+  - when: '1'
+    then: BattleObject(r5).CurState in [0, 4, 8]
+    round: 2
+  - when: '1'
+    then: calls(object_genericDestroy) == (BattleObject(r5).CurState == 8)
+    round: 2
+  - when: '1'
+    then: calls(battle_tickThrownObjectFrame_80DE080) == (BattleObject(r5).CurState == 4)
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: calls(object_genericDestroy) == 0 and calls(battle_tickThrownObjectFrame_80DE080) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: after(BattleObject(r5).CurState) == 4
+    round: 2
 open_questions:
 - What sub_80DE080 does in the middle state (flight, landing, or hit) is not in the context.
 sources:
@@ -35,3 +72,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state machine for a thrown battle object: state 0 starts the throw, state 1
+    runs an unnamed handler, state 2 destroys the object. It also ticks the sprite every frame.'
+  where: recomp
+  tool: tools/func_claims.py promote

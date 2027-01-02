@@ -1518,7 +1518,7 @@ game's own calls could have refuted, and they did not. Data: `build/func-claims`
    that more than a quarter of the similar ones pass, or a sixth of all, is *vacuous* and proves nothing. `BattleObject(r0)` is no value
    when r0 is no object, so it cannot hold by luck.
 5. **Revise**: `revise` shows the model how its set did on half the calls. It says whether the summary or the prediction was wrong; the new
-   set counts on the other half alone.
+   set counts on the other half alone, and no call of either half may contradict it.
 6. **Review**: `review` gives a second reader the summary, what held, what was never tested and what the calls did. `extra` asks for
    predictions for the statements it found untested (blind again), then `test` and `review` once more.
 7. **Compare**: `compare` shows a model the text and the assembly. This step can only refuse. It is needed: it found an error in 22 of
@@ -1529,6 +1529,9 @@ game's own calls could have refuted, and they did not. Data: `build/func-claims`
 9. **Write**: `promote`. Each entry gets the predictions, the calls they were tested on, and `python3 tools/func_claims.py check NAME`,
    which records those calls again when they are not there. An entry that is gone or whose summary changed since is left alone. A
    summary the assembly contradicts gets an open question. `symbols/func-claims-by-hand.tsv` holds back what a reading by hand refused.
+
+After each new recording: `effects --again`, then `python3 tools/func_claims.py recheck`. It tests every confirmed function on the new calls
+and lowers those that one contradicts (2027-01-02: 4,438 tested).
 
 What is still not confirmed gets two more rounds, each once per function: `third`, then `third --again`. Here the model sees the
 assembly, half of the calls and why the last set failed; it corrects the text and writes a new set, and steps 4 and 6 to 8 follow.

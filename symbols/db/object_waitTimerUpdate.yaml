@@ -1,18 +1,23 @@
 name: object_waitTimerUpdate
 address: '0x080AA2A8'
 kind: function
-status: probable
-summary: Per-frame object update that counts down a delay timer, then on expiry resets the object's state,
-  restarts its animation, and restores saved values before updating the sprite.
+status: confirmed
+summary: Per-frame object update that counts down a delay timer. On expiry it resets the object's state
+  fields and restarts its animation. It updates the sprite on each call.
 interface: (object in r5, no register args) -> void; decrements word at +0x24, on zero writes state byte
   [r5]=3, anim slot byte +8=4
-details: This is a per-frame update routine for an object whose pointer lives in r5. Each call decrements
+details: 'This is a per-frame update routine for an object whose pointer lives in r5. Each call decrements
   the word timer at +0x24; while it is still positive it just falls through to sprite_update. When the
   timer reaches zero it sets the state byte at +0x00 to 3, calls sprite_setAnimation with index 0 followed
   by sprite_loadAnimationData to restart the sprite from animation 0, copies three consecutive words from
   +0x28/+0x2C/+0x30 into +0xC/+0x10/+0x14 (likely restoring position/velocity or other working fields
   snapshot before the wait), and sets byte +0x08 to 4, presumably a substate/flag consumed by other handlers.
   It always ends with sprite_update for the current frame.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: restores saved values.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +34,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080AA2A8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_waitTimerUpdate
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_u1_cs_drill 1 2 41 64
+  predictions:
+  - when: u32(r5 + 0x24) > 1
+    then: after(u32(r5 + 0x24)) == u32(r5 + 0x24) - 1
+    round: 1
+  - when: u32(r5 + 0x24) == 1
+    then: after(u8(r5)) == 3 and after(u8(r5 + 8)) == 4
+    round: 1
+  - when: u32(r5 + 0x24) > 1
+    then: unchanged(u8(r5 + 8))
+    round: 1
+  - when: u32(r5 + 0x24) == 1
+    then: calls(sprite_setAnimation) + calls(sprite_loadAnimationData) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_update) + calls(object_updateSprite) >= 1
+    round: 1
 open_questions:
 - No caller is known, so the object layout (r5 struct) and meaning of the words at +0x28..0x30 and byte
   +8 are inferred only; a caller or struct definition would confirm whether this is a respawn/reposition
@@ -44,5 +74,11 @@ changes:
   what: rename sub_80AA2A8 -> object_waitTimerUpdate
   where: bn6f dae34366
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame object update that counts down a delay timer, then on expiry resets the object''s
+    state, restarts its animation, and restores saved values before updating the sprite.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80AA2A8

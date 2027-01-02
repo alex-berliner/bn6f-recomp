@@ -1,9 +1,11 @@
 name: ai_getDifficultyTierValue60to30_80F5A8C
 address: '0x080F5A8C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ai_getDifficultyTierValue60to30_80F5A8C. Returns in r0 the byte for the AI difficulty
   tier of the object in r5, taken from the table 60, 50, 40, 30 through sub_800FE28.'
+details: 'Earlier reading by a model, judged not quite right: Returns the boss turn limit for the current
+  difficulty by reading a fixed four-entry byte table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -38,6 +40,28 @@ evidence:
     consistent, but the context does not show how it uses this byte.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_getDifficultyTierValue60to30_80F5A8C
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_n_r11_ai4 1; scn_w4b_r11_erase 2
+  predictions:
+  - when: '1'
+    then: out(r0) in [60, 50, 40, 30]
+    round: 1
+  - when: '1'
+    then: calls(ai_getTableByteByDifficultyTier_800FE28) == 1 and out(r0) == result(ai_getTableByteByDifficultyTier_800FE28,
+      0)
+    round: 1
+  - when: '1'
+    then: u8(arg(ai_getTableByteByDifficultyTier_800FE28, 0)) == 60 and u8(arg(ai_getTableByteByDifficultyTier_800FE28,
+      0) + 1) == 50 and u8(arg(ai_getTableByteByDifficultyTier_800FE28, 0) + 2) == 40 and u8(arg(ai_getTableByteByDifficultyTier_800FE28,
+      0) + 3) == 30
+    round: 1
 open_questions:
 - The function does not show what the value counts. The caller's description suggests a number of turns
   before switching attack routines, but the caller's code is not given.
@@ -68,7 +92,9 @@ changes:
   what: rename sub_80F5A8C -> ai_getDifficultyTierValue60to30_80F5A8C
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Returns the boss turn limit for the current
-  difficulty by reading a fixed four-entry byte table.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F5A8C

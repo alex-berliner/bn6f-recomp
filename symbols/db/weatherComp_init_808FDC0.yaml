@@ -3,7 +3,7 @@ address: '0x0808FDC0'
 kind: function
 previous_names:
 - sub_808FDC0
-status: confirmed
+status: probable
 summary: 'Mr. Weather comp entry: while flag 0xBFB is clear, zeroes eWeatherCompState, clears flags 0xBF4..0xBFA,
   0xBE9..0xBEE and 0xBF2 and sets 0xBE0; then runs the comp''s setup calls and returns 0.'
 interface: r10 = toolkit -> r0 = 0
@@ -64,7 +64,10 @@ evidence:
     round: 2
 related:
 - eWeatherCompState
-open_questions: []
+open_questions:
+- 'Calls recorded by 2027-01-02 contradict a prediction (tools/func_claims.py recheck): when event_flag(0xBFB):
+  calls(ZeroFillByWord) == 0 and after(event_flag(0xBF4)) == event_flag(0xBF4) and after(event_flag(0xBE9)) == event_flag(0xBE9)
+  and after(event_flag(0xBE0)) == event_flag(0xBE0) (held on 0 of 3 calls)'
 sources:
 - vidsync docs/vidsync/SYMBOL_DOSSIER.md (vidsync commit 80649ee)
 - Claude session_01MV9x1XXyanCy3FkvpEo7b7 (ingest of the vidsync dossier, assembly checks)
@@ -91,3 +94,6 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: recorded calls contradict a prediction'
+  tool: tools/func_claims.py recheck

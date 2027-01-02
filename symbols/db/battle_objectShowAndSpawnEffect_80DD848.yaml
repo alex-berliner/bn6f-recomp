@@ -1,10 +1,18 @@
 name: battle_objectShowAndSpawnEffect_80DD848
 address: '0x080DD848'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_objectShowAndSpawnEffect_80DD848. Sets the object''s visible flag, clears
-  Timer, sets X and Z from object_lerpPos on ExtraVars words at +0, +8 and +0xC (step 0 of 15), spawns
+  Timer, calls object_lerpPos with the ExtraVars word at +0 and sets X to that starting value, spawns
   an effect object at its X, Y, Z with r4 = 2, and sets CurAction to 4.'
+details: 'Earlier reading by a model, judged not quite right: Starts a move for a battle object by setting
+  a flag, lerping its position and spawning an effect object, then switching its action.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: sets Z from object_lerpPos;
+  ExtraVars words at +8 and +0xC; step 0 of 15.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -40,6 +48,41 @@ evidence:
     by this code, since the step passed is 0.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectShowAndSpawnEffect_80DD848
+  result: 8 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_anti_r9_1 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).Flags) & 2 == 2
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).Timer) == 0
+    round: 1
+  - when: '1'
+    then: calls(object_lerpPos) >= 1
+    round: 1
+  - when: '1'
+    then: calls(spawn_t1_0x0_EffectObject) == 1 and arg(spawn_t1_0x0_EffectObject, 4) == 2
+    round: 1
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 1) == after(BattleObject(r5).XCoord) and arg(spawn_t1_0x0_EffectObject,
+      2) == after(BattleObject(r5).YCoord) and arg(spawn_t1_0x0_EffectObject, 3) == after(BattleObject(r5).ZCoord)
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).CurAction) == 4
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == BattleObject(r5).ExtraWord60
+    round: 1
+  - when: '1'
+    then: any_arg(object_lerpPos, 0, BattleObject(r5).ExtraWord60)
+    round: 1
 open_questions:
 - The context does not show what effect value 2 looks like, what action 4 does, or which object uses this
   handler.
@@ -66,7 +109,12 @@ changes:
   what: rename sub_80DD848 -> battle_objectShowAndSpawnEffect_80DD848
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Starts a move for a battle object by setting
-  a flag, lerping its position and spawning an effect object, then switching its action.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_objectShowAndSpawnEffect_80DD848. Sets the object''s visible flag,
+    clears Timer, sets X and Z from object_lerpPos on ExtraVars words at +0, +8 and +0xC (step 0 of 15),
+    spawns an effect object at its X, Y, Z with r4 = 2, and sets CurAction to 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DD848

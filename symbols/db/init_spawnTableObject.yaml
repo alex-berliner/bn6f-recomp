@@ -1,7 +1,7 @@
 name: init_spawnTableObject
 address: '0x080CF974'
 kind: function
-status: confirmed
+status: probable
 summary: 'Initializes a spawned battle object (r5): loads its sprite and animation, sets HP equal to MaxHP and a
   name ID, places it on its panel, creates and sets up its collision data, and moves it to its update state (CurState
   4).'
@@ -86,6 +86,8 @@ open_questions:
   collision data and frees on failure, sets hit effect 0xa, and jumps to sub_80CFA18 in CUR_STATE_UPDATE. However,
   the name ''spawn_initTableObject'' uses no allowed prefix; the function initializes a spawned object from a per-ID
   table, so ''init'' is the right action prefix. The summary is otherwise fine.'
+- 'Calls recorded by 2027-01-02 contradict a prediction (tools/func_claims.py recheck): when after(BattleObject(r5).CollisionDataPtr)
+  != 0: after(CollisionData(BattleObject(r5).CollisionDataPtr).Region) != 0 (held on 4 of 5 calls)'
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -107,5 +109,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf0c22b
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: recorded calls contradict a prediction'
+  tool: tools/func_claims.py recheck
 previous_names:
 - sub_80CF974

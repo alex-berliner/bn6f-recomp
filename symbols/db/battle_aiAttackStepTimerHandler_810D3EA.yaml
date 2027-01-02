@@ -1,10 +1,14 @@
 name: battle_aiAttackStepTimerHandler_810D3EA
 address: '0x0810D3EA'
 kind: function
-status: probable
-summary: 'Proposed name: battle_aiAttackStepTimerHandler_810D3EA. AI difficulty table handler: if StepTimer
+status: confirmed
+summary: 'Proposed name: battle_aiAttackStepTimerHandler_810D3EA. AI attack step handler: if StepTimer
   is 1, clears the AI attack invulnerabilities and writes 0 through the PanelParamFlags2 pointer. Otherwise,
   if the AttackElement byte is 0, sets it to 1, calls sub_810D4BA and writes 1 through that pointer.'
+details: 'Read from the code, not shown by the recorded calls tested on 2027-01-02: AI difficulty table
+  handler.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -40,6 +44,34 @@ evidence:
   date: '2026-12-22'
   detail: The handler is referenced by aiDifficultyAttackHandlers_810D3B8 (status probable), a table with
     one routine per AI difficulty tier.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiAttackStepTimerHandler_810D3EA
+  result: 6 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 3 240 241 480
+  predictions:
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: calls(sub_810D4BA) == 0 and stores() >= 0 and after(AIAttackVars(r7).AttackElement) == AIAttackVars(r7).AttackElement
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(u8(AIAttackVars(r7).PanelParamFlags2)) == 0
+    round: 1
+  - when: AIAttackVars(r7).StepTimer != 1 and AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 1
+    round: 1
+  - when: AIAttackVars(r7).StepTimer != 1
+    then: calls(sub_810D4BA) == (AIAttackVars(r7).AttackElement == 0)
+    round: 1
+  - when: AIAttackVars(r7).StepTimer != 1 and AIAttackVars(r7).AttackElement == 0
+    then: after(u8(AIAttackVars(r7).PanelParamFlags2)) == 1
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).IsInvincible) == 0
+    round: 1
 open_questions:
 - What sub_810D4BA does, what the word behind PanelParamFlags2 controls, and whether AttackElement is
   used here only as a done-once flag.
@@ -66,5 +98,13 @@ changes:
   what: rename sub_810D3EA -> battle_aiAttackStepTimerHandler_810D3EA
   where: bn6f e130869b
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_aiAttackStepTimerHandler_810D3EA. AI difficulty table handler:
+    if StepTimer is 1, clears the AI attack invulnerabilities and writes 0 through the PanelParamFlags2
+    pointer. Otherwise, if the AttackElement byte is 0, sets it to 1, calls sub_810D4BA and writes 1 through
+    that pointer.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810D3EA

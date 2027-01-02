@@ -1,10 +1,20 @@
 name: battleObject_countdownSwitchAnimThenDestroy_80E3EB4
 address: '0x080E3EB4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_countdownSwitchAnimThenDestroy_80E3EB4. Battle object handler: when
   CurAction is 0 it sets CurAction 4 and Timer 60. It sets CurAnim 1 while Timer is below 55, counts Timer
   down by 1, and sets the state to destroy when the result is 0 or less.'
+details: 'Earlier reading by a model, judged not quite right: Holds a battle object on screen for a 60
+  frame countdown, switches to a different animation for the last part, then removes the object
+
+  Earlier reading by a model, judged not quite right: Battle object handler: on first run it sets action
+  4 and a 60 call timer, sets anim 1 once the timer is below 55, counts the timer down and destroys the
+  object when it reaches 0.
+
+  Earlier reading by a model, judged not quite right: Battle object handler: if CurAction is 0, sets it
+  to 4 and Timer to 60; sets CurAnim to 1 while Timer is below 55; then subtracts 1 from Timer and, if
+  the result is 0 or less, sets the state word to CUR_STATE_DESTROY.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -52,6 +62,37 @@ evidence:
     is positive. battle_objectRunState refers to it as one of its handlers.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_countdownSwitchAnimThenDestroy_80E3EB4
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u3_objects 1 2 3 7 8 60
+  predictions:
+  - when: BattleObject(r5).CurAction == 4
+    then: after(BattleObject(r5).Timer) == ((BattleObject(r5).Timer - 1) & 0xFFFF)
+    round: 1
+  - when: BattleObject(r5).CurAction == 0
+    then: after(BattleObject(r5).CurAction) == 4
+    round: 1
+  - when: BattleObject(r5).CurAction == 0
+    then: after(BattleObject(r5).Timer) in [59, 60]
+    round: 1
+  - when: BattleObject(r5).CurAction == 4 and signed(BattleObject(r5).Timer, 16) < 55
+    then: after(BattleObject(r5).CurAnim) == 1
+    round: 1
+  - when: BattleObject(r5).CurAction == 4 and signed(BattleObject(r5).Timer, 16) > 55
+    then: after(BattleObject(r5).CurAnim) == BattleObject(r5).CurAnim
+    round: 1
+  - when: BattleObject(r5).CurAction == 4 and signed(BattleObject(r5).Timer, 16) <= 1
+    then: after(BattleObject(r5).CurState) == 8
+    round: 1
+  - when: BattleObject(r5).CurAction == 4 and signed(BattleObject(r5).Timer, 16) > 1
+    then: after(BattleObject(r5).CurState) == BattleObject(r5).CurState
+    round: 1
 open_questions:
 - The context does not show what the object or animation 1 looks like in game.
 sources:
@@ -93,15 +134,9 @@ changes:
   what: rename sub_80E3EB4 -> battleObject_countdownSwitchAnimThenDestroy_80E3EB4
   where: bn6f b5e4ff77
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Holds a battle object on screen for a 60
-  frame countdown, switches to a different animation for the last part, then removes the object
-
-  Earlier reading by a model, judged not quite right: Battle object handler: on first run it sets action
-  4 and a 60 call timer, sets anim 1 once the timer is below 55, counts the timer down and destroys the
-  object when it reaches 0.
-
-  Earlier reading by a model, judged not quite right: Battle object handler: if CurAction is 0, sets it
-  to 4 and Timer to 60; sets CurAnim to 1 while Timer is below 55; then subtracts 1 from Timer and, if
-  the result is 0 or less, sets the state word to CUR_STATE_DESTROY.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E3EB4

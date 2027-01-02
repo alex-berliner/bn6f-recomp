@@ -1,9 +1,11 @@
 name: battleObject_beastSpDispatchSubState_80A7F58
 address: '0x080A7F58'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_beastSpDispatchSubState_80A7F58. Calls one of three Beast-SP handlers
   from a table, using the byte at r5+9 as a byte offset (0, 4 or 8).'
+details: 'Earlier reading by a model, judged not quite right: Runs the Beast-SP object''s current state
+  handler by indexing a six-entry table with its state byte.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -32,6 +34,29 @@ evidence:
   date: '2026-12-22'
   detail: 'The table has three entries: the target animation start, the countdown then advance, and sub_80A7FD4.
     The Beast-SP update dispatcher refers to this function.'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_beastSpDispatchSubState_80A7F58
+  result: 3 predictions held on every call that met their condition (9 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u2_objects 1 2 3 33; scn_u2_soul 1 3 32 33; scn_u3_ghost 2
+  predictions:
+  - when: u8(r5+9) == 0
+    then: calls(battleObject_beastSpBeginTargetAnim_80A7F78) == 1 and calls(battleObject_beastSpCountdownThenAdvance_80A7FAC)
+      == 0 and calls(battleObject_beastSpCountdownSfxThenSetAnim_80A7FD4) == 0
+    round: 2
+  - when: u8(r5+9) == 4
+    then: calls(battleObject_beastSpCountdownThenAdvance_80A7FAC) == 1 and calls(battleObject_beastSpBeginTargetAnim_80A7F78)
+      == 0 and calls(battleObject_beastSpCountdownSfxThenSetAnim_80A7FD4) == 0
+    round: 2
+  - when: u8(r5+9) == 8
+    then: calls(battleObject_beastSpCountdownSfxThenSetAnim_80A7FD4) == 1 and calls(battleObject_beastSpBeginTargetAnim_80A7F78)
+      == 0 and calls(battleObject_beastSpCountdownThenAdvance_80A7FAC) == 0
+    round: 2
 open_questions:
 - The code does no bounds check on the byte at r5+9.
 sources:
@@ -57,7 +82,9 @@ changes:
   what: rename sub_80A7F58 -> battleObject_beastSpDispatchSubState_80A7F58
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs the Beast-SP object''s current state
-  handler by indexing a six-entry table with its state byte.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A7F58

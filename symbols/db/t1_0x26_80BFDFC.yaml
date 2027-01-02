@@ -1,45 +1,42 @@
 name: t1_0x26_80BFDFC
 address: '0x080BFDFC'
 kind: function
-status: confirmed
-summary: 'Per-frame handler for type 1 object 0x26: in state 4 it dispatches the current action, and it
-  updates the sprite only when time is not stopped.'
-details: 'The summary before the check on recorded calls (2026-12-26): Per-frame handler for type 1 object
-  0x26. It runs a state handler picked by the current state, then updates the sprite only when time is
-  not stopped.
+status: probable
+summary: 'Per-frame handler for type 1 object 0x26: in state 4 it dispatches the current action, and it updates
+  the sprite only when time is not stopped.'
+details: 'The summary before the check on recorded calls (2026-12-26): Per-frame handler for type 1 object 0x26.
+  It runs a state handler picked by the current state, then updates the sprite only when time is not stopped.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-26: 0: object_syncToRelatedObject,
-  which syncs it to its related object; 8: destroy.
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: 0: object_syncToRelatedObject, which
+  syncs it to its related object; 8: destroy.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: 'The function uses CurState to pick one of three handlers: object_syncToRelatedObject, battle_objectDispatchCurAction
-    and battleObject_destroy_8016C4E. It then calls battle_isTimeStop and skips object_updateSprite if
-    time is stopped.'
+    and battleObject_destroy_8016C4E. It then calls battle_isTimeStop and skips object_updateSprite if time is stopped.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The state handler runs before the time stop check, so state logic still runs during a time stop.
-    object_updateSprite also checks time stop itself according to its description, so the check here may
-    be partly redundant.
+  detail: The state handler runs before the time stop check, so state logic still runs during a time stop. object_updateSprite
+    also checks time stop itself according to its description, so the check here may be partly redundant.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is sub_8003C7A, which has no description, so the calling context is not known
-    from this input.
+  detail: The only caller is sub_8003C7A, which has no description, so the calling context is not known from this
+    input.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x26_80BFDFC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-26'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t1_0x26_80BFDFC
-  result: 3 predictions held on every call that met their condition (5 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (5 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 1636; scn_c12_1 1180; scn_w4p_cs2 4; scn_w4p_cs5 1717
   predictions:
   - when: BattleObject(r5).CurState == 4
@@ -52,8 +49,11 @@ evidence:
     then: calls(object_updateSprite) == 0
     round: 3
 open_questions:
-- The state values are probably 0, 4 and 8 for the three handlers, but this is not confirmed. The state
-  names are inferred from the callee names only.
+- The state values are probably 0, 4 and 8 for the three handlers, but this is not confirmed. The state names are
+  inferred from the callee names only.
+- 'Calls recorded by 2027-01-02 contradict a prediction (tools/func_claims.py recheck): when BattleObject(r5).CurState
+  == 0: calls(object_syncToRelatedObject) == 1 and calls(battle_objectDispatchCurAction) == 0 and calls(battleObject_destroy_8016C4E)
+  == 0 (held on 0 of 1 calls)'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -62,8 +62,11 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-26'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame handler for type 1 object 0x26. It runs a state handler picked by the current
-    state, then updates the sprite only when time is not stopped.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame handler for type 1 object 0x26. It runs a state handler picked by the current state, then updates
+    the sprite only when time is not stopped.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2027-01-02'
+  what: 'confirmed -> probable: recorded calls contradict a prediction'
+  tool: tools/func_claims.py recheck

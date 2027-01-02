@@ -1,7 +1,7 @@
 name: e_setEntryField14Signed
 address: '0x0811D69C'
 kind: function
-status: probable
+status: confirmed
 summary: Stores a signed halfword at entry[r1]->field14 of the 0x58-byte struct array at 2008450, negating
   the magnitude for any nonzero index. No-op if the entry is free.
 interface: (r0 = magnitude value, r1 = entry index into eStructArr2008450) -> r0 clobbered by BIOS Div;
@@ -37,6 +37,32 @@ evidence:
     means ''no negation''. The summary should reflect that sign is flipped for nonzero indices.; run wf
     investigate investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
     by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check e_setEntryField14Signed
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_u1_ending 1 2 3 4 91 92
+  predictions:
+  - when: r1 == 0 and u8(0x2008450) != 0
+    then: after(s16(0x2008450 + 0x14)) == signed(r0, 16)
+    round: 2
+  - when: r1 != 0 and u8(0x2008450 + r1 * 0x58) != 0
+    then: after(s16(0x2008450 + r1 * 0x58 + 0x14)) == signed(-r0, 16)
+    round: 2
+  - when: u8(0x2008450 + r1 * 0x58) == 0
+    then: stores() == 0
+    round: 2
+  - when: '1'
+    then: stores() <= 2 and unchanged(u16(0x2008450 + r1 * 0x58 + 0x12), u16(0x2008450 + r1 * 0x58 + 0x16))
+    round: 2
+  - when: '1'
+    then: calls(getStructFrom2008450) == 1 and arg(getStructFrom2008450, 0) == r1
+    round: 2
 open_questions:
 - What gameplay meaning field 0x14 of the 0x58-byte eStructArr2008450 entries has (velocity, position
   offset, timer?) — sub_8038C78/sub_8038CF4 are themselves undocumented and would need to show how field14
@@ -60,5 +86,9 @@ changes:
   what: rename sub_811D69C -> e_setEntryField14Signed
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811D69C

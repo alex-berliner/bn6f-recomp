@@ -1,7 +1,7 @@
 name: ai_attackSlideUpdate
 address: '0x081062F8'
 kind: function
-status: confirmed
+status: probable
 summary: 'Per-frame AI update for a sliding enemy attack: once started (AttackElement nonzero), it moves the object
   by XVelocity, spawns a new collision region on entering another panel column, and when StepTimer runs out advances
   TimerOrCycles, goes to state 8 (first pass) or 0x14 and clears AttackElement.'
@@ -85,6 +85,9 @@ open_questions:
   HitElement is stored with strh (u16), not strb; direction flip eor uses all three operands as described; camera
   duration comes from StepTimer not the other way. Name ai_attackDashUpdate is reasonable but "dash" is interpretive;
   ai_attackSlideUpdate or simply ai_attackXSlideUpdate fits equally. Summary is largely correct.'
+- 'Calls recorded by 2027-01-02 contradict a prediction (tools/func_claims.py recheck): when AIAttackVars(r7).AttackElement
+  == 0 and AIAttackVars(r7).ScratchVar != 0: calls(object_getFlip) >= 1 and calls(sprite_setFlip) >= 1 (held on
+  0 of 2 calls)'
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -112,5 +115,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: recorded calls contradict a prediction'
+  tool: tools/func_claims.py recheck
 previous_names:
 - sub_81062F8

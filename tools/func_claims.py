@@ -728,9 +728,12 @@ def test(name: str, c: dict) -> dict:
 
 
 def verdict(r: dict) -> str:
-    """held | failed | unseen | error for one prediction. A corrected one (round 2 or 3) counts on half B alone."""
+    """held | failed | unseen | error for one prediction. A corrected one (round 2 or 3) needs calls of half B, which the model did not see;
+    a call of half A that contradicts it refutes it all the same (since 2027-01-02)."""
     if "error" in r:
         return "error"
+    if r["A"][1] < r["A"][0]:
+        return "failed"
     n, ok = r["B"] if r["round"] >= 2 else (r["A"][0] + r["B"][0], r["A"][1] + r["B"][1])
     return "unseen" if not n else "held" if n == ok else "failed"
 
@@ -1339,6 +1342,48 @@ def cmd_check(a) -> None:
         show(n, e["summary"], test(n, c))
 
 
+def _recheck(x):
+    """The result of an entry's own predictions, and of its set in the store, on the calls recorded now: [(prediction, calls, held)] that fail."""
+    n, ps, c = x
+    bad = {}
+    for claim in ({"predictions": ps}, c):
+        if claim and claim["predictions"]:
+            for r in test(n, claim)["predictions"]:
+                if "error" in r:
+                    bad[r["when"], r["then"]] = r["error"]
+                elif (calls := r["A"][0] + r["B"][0]) > (held := r["A"][1] + r["B"][1]):
+                    bad[r["when"], r["then"]] = f"held on {held} of {calls} calls"
+    return n, bad
+
+
+def cmd_recheck(a) -> None:
+    """Every confirmed function once more on the calls recorded now (after `record` and `effects --again`): one that a call contradicts is lowered to
+    probable, with the call's prediction as an open question. `--dry` only lists them. No model."""
+    import yaml
+    today, claims, todo = datetime.date.today().isoformat(), load(CLAIMS), []
+    known = set(usable())
+    for p in sorted(DB.glob("*.yaml")):
+        text = p.read_text()
+        if "status: confirmed" in text and "predictions:" in text and p.stem in known and (not a.names or p.stem in a.names):
+            e = yaml.load(text, Loader=yaml.CSafeLoader)
+            if e["status"] == "confirmed" and (ps := [q for x in e["evidence"] for q in x.get("predictions") or []]):
+                todo.append((p.stem, ps, claims.get(p.stem)))
+    _tfidf(), symbols(), structs(), singles()
+    with cf.ProcessPoolExecutor(a.jobs) as ex:
+        found = [(n, bad) for n, bad in ex.map(_recheck, todo, chunksize=8) if bad]
+    for n, bad in found:
+        why = "; ".join(f"when {w}: {t} ({r})" for (w, t), r in bad.items())
+        print(n, why[:200])
+        if a.dry or all("held on" not in r for r in bad.values()):      # a label renamed since: repair the prediction by hand
+            continue
+        e = yaml.safe_load((DB / f"{n}.yaml").read_text())
+        e["status"] = "probable"
+        e["open_questions"] = [*(e.get("open_questions") or []), f"Calls recorded by {today} contradict a prediction (tools/func_claims.py recheck): {why}"]
+        e.setdefault("changes", []).append({"date": today, "what": "confirmed -> probable: recorded calls contradict a prediction", "tool": "tools/func_claims.py recheck"})
+        (DB / f"{n}.yaml").write_text(yaml.safe_dump(e, sort_keys=False, allow_unicode=True, width=110))
+    print(f"{len(todo)} confirmed functions tested, {len(found)} contradicted or with an unknown name")
+
+
 def where_from(cs) -> str:
     """The recorded calls of a function, short: "story2 12 408; menus3 7" (route, then which calls of the function in it)."""
     by = collections.defaultdict(list)
@@ -1391,6 +1436,9 @@ def cmd_promote(a) -> None:
         if e["status"] != "probable" or " ".join(e["summary"].split()) != c["summary"]:
             done["entry changed since, left"] += 1
             continue
+        if old != n and any("contradict a prediction" in str(x) for x in e.get("open_questions") or []):      # lowered; this proof is from before the rename
+            done["lowered since, ask again"] += 1
+            continue
         res = c["test"]
         if flaw:
             q = f"The assembly does not fit this summary (a model read both, tools/func_claims.py, {today}): " + "; ".join(c["wrong"])
@@ -1442,18 +1490,18 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = p.add_subparsers(dest="cmd", required=True)
     for name, fn in (("record", cmd_record), ("effects", cmd_effects), ("ask", cmd_ask), ("test", cmd_test), ("revise", cmd_revise), ("extra", cmd_extra), ("third", cmd_third), ("review", cmd_review), ("compare", cmd_compare), ("report", cmd_report),
-                     ("check", cmd_check), ("promote", cmd_promote)):
+                     ("check", cmd_check), ("recheck", cmd_recheck), ("promote", cmd_promote)):
         q = s.add_parser(name)
         q.set_defaults(fn=fn)
         q.add_argument("names", nargs="*")
-        q.add_argument("-j", "--jobs", type=int, default=8 if name in ("record", "effects", "test") else 4)
+        q.add_argument("-j", "--jobs", type=int, default=8 if name in ("record", "effects", "test", "recheck") else 4)
         q.add_argument("--again", action="store_true")
         if name in ("ask", "revise", "extra", "third", "review", "compare"):
             q.add_argument("--batch", type=int, default=8)
             q.add_argument("--limit", type=int, default=0)
             q.add_argument("--model", default="sonnet")
             q.add_argument("--stop", type=float, default=60, help="percent of the 5-hour window at which no call starts any more")
-        if name == "promote":
+        if name in ("promote", "recheck"):
             q.add_argument("--dry", action="store_true")
         if name == "ask":
             q.add_argument("--sample", type=int, default=0)

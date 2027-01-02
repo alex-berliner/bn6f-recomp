@@ -1,7 +1,7 @@
 name: coordEvent_setHalfwordAndDataPointer_8031600
 address: '0x08031600'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: coordEvent_setHalfwordAndDataPointer_8031600. Reads the word at r0, stores its
   low halfword at 0x2011A24, stores r0+4 at 0x2011A20, and writes 0xFE to the bytes at 0x2011A26 and 0x2011A27.'
 interface: 'void textPrinter_QueueEndCommand(u32* cmd) /* r0: pointer to the current text command entry;
@@ -136,6 +136,28 @@ evidence:
     is read from dword_2011A20, but the code only uses that address as a base.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check coordEvent_setHalfwordAndDataPointer_8031600
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: after(u16(0x2011A24)) == (u32(r0) & 0xFFFF)
+    round: 1
+  - when: '1'
+    then: after(u32(0x2011A20)) == r0 + 4
+    round: 1
+  - when: '1'
+    then: after(u8(0x2011A26)) == 0xFE
+    round: 1
+  - when: '1'
+    then: after(u8(0x2011A27)) == 0xFE
+    round: 1
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -190,6 +212,10 @@ changes:
   what: rename sub_8031600 -> coordEvent_setHalfwordAndDataPointer_8031600
   where: bn6f b5e4ff77
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm03_0_802F2C8.c
 coverage:
 - battle

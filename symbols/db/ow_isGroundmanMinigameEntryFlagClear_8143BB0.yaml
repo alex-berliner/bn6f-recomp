@@ -1,10 +1,19 @@
 name: ow_isGroundmanMinigameEntryFlagClear_8143BB0
 address: '0x08143BB0'
 kind: function
-status: probable
-summary: 'Proposed name: ow_isGroundmanMinigameEntryFlagClear_8143BB0. Picks a u16 list and a base event
-  flag (D98 or DA2) by GroundMan minigame map index. For the first nonzero list entry equal to r0, returns
-  1 if flag base plus list position is clear. Returns 0 if that flag is set or the 0xFFFF end comes first.'
+status: confirmed
+summary: 'Proposed name: ow_isGroundmanMinigameEntryFlagClear_8143BB0. Looks up r0 for the GroundMan minigame
+  and returns 1 if the associated event flag (in the D98 to DAF range) is clear. Returns 0 if that flag
+  is set or if no flag is tested.'
+details: 'Earlier reading by a model, judged not quite right: Checks whether a given map is marked active
+  for the current GroundMan minigame by looking up its entry and testing an event flag.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: Picks a u16 list and a base
+  event flag (D98 or DA2) by GroundMan minigame map index (only a flag range of D98 to DAF was checked);
+  first nonzero list entry equal to r0; flag base plus list position; the 0xFFFF end comes first.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -46,6 +55,31 @@ evidence:
     in r0 stands for.
   refs:
   - cport/src/game/asm37_1.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_isGroundmanMinigameEntryFlagClear_8143BB0
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 11 38
+  predictions:
+  - when: calls(TestEventFlag) == 1
+    then: out(r0) == (1 - event_flag(arg(TestEventFlag, 0)))
+    round: 1
+  - when: '1'
+    then: out(r0) in [0, 1] and stores() == 0
+    round: 1
+  - when: calls(TestEventFlag) == 1 and event_flag(arg(TestEventFlag, 0))
+    then: out(r0) == 0
+    round: 1
+  - when: calls(TestEventFlag) >= 1
+    then: (arg(TestEventFlag, 0) >= 0xD98 and arg(TestEventFlag, 0) < 0xDB0)
+    round: 1
+  - when: calls(TestEventFlag) == 0
+    then: out(r0) == 0
+    round: 1
 open_questions:
 - The context does not show what the u16 value in r0 and in the lists stands for. The code also does not
   check for the 0xFF result of GetGroundmanMinigameMapIndex.
@@ -72,7 +106,13 @@ changes:
   what: rename sub_8143BB0 -> ow_isGroundmanMinigameEntryFlagClear_8143BB0
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Checks whether a given map is marked active
-  for the current GroundMan minigame by looking up its entry and testing an event flag.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ow_isGroundmanMinigameEntryFlagClear_8143BB0. Picks a u16 list and a base
+    event flag (D98 or DA2) by GroundMan minigame map index. For the first nonzero list entry equal to
+    r0, returns 1 if flag base plus list position is clear. Returns 0 if that flag is set or the 0xFFFF
+    end comes first.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8143BB0

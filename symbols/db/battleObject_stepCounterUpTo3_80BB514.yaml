@@ -1,10 +1,16 @@
 name: battleObject_stepCounterUpTo3_80BB514
 address: '0x080BB514'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_stepCounterUpTo3_80BB514. If the signed word at ExtraVars+0x18 of
   the battle object in r5 is below 3, adds 1 to it. Otherwise copies ExtraVars+0x10 to +0x14, sets +0x18
   to 2, clears PhaseInitialized and sets r0 to 0.'
+details: 'Earlier reading by a model, judged not quite right: Counts a step counter up to 3, then copies
+  a saved value and moves the object to a new phase.
+
+  Earlier reading by a model, judged not quite right: If the battle object''s ExtraVars word at +0x18
+  is below 3 (signed), adds 1 to it; otherwise copies ExtraVars +0x10 to +0x14, sets +0x18 to 2 and clears
+  PhaseInitialized.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -50,6 +56,31 @@ evidence:
     the context does not show what the counter is used for.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_stepCounterUpTo3_80BB514
+  result: 5 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u3_objects 1 2 3
+  predictions:
+  - when: s32(r5+0x78) < 3
+    then: after(s32(r5+0x78)) == s32(r5+0x78) + 1 and unchanged(u32(r5+0x74))
+    round: 1
+  - when: s32(r5+0x78) >= 3
+    then: after(u32(r5+0x74)) == u32(r5+0x70)
+    round: 1
+  - when: s32(r5+0x78) >= 3
+    then: after(s32(r5+0x78)) == 2
+    round: 1
+  - when: s32(r5+0x78) >= 3
+    then: after(BattleObject(r5).PhaseInitialized) == 0
+    round: 1
+  - when: s32(r5+0x78) >= 3
+    then: out(r0) == 0
+    round: 1
 open_questions:
 - The context does not show what the counter or the words at ExtraVars+0x10 and +0x14 stand for.
 sources:
@@ -83,11 +114,9 @@ changes:
   what: rename sub_80BB514 -> battleObject_stepCounterUpTo3_80BB514
   where: bn6f 1d30bfa7
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Counts a step counter up to 3, then copies
-  a saved value and moves the object to a new phase.
-
-  Earlier reading by a model, judged not quite right: If the battle object''s ExtraVars word at +0x18
-  is below 3 (signed), adds 1 to it; otherwise copies ExtraVars +0x10 to +0x14, sets +0x18 to 2 and clears
-  PhaseInitialized.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BB514

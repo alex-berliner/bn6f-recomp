@@ -1,10 +1,19 @@
 name: sprite_queuePlayerTextStrip_811AAB8
 address: '0x0811AAB8'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: sprite_queuePlayerTextStrip_811AAB8. Queues a row of eight 8x16 OAM sprites at
-  y=24, 8 pixels apart with tile numbers stepping by 2. Byte +3 of the object in r5 picks x=29, 100 or
-  171 and first tile 0x30, 0x40 or 0x50.'
+  y=24, 8 pixels apart with tile numbers stepping by 2. Byte +3 of the object in r5 selects the starting
+  x and first tile.'
+details: 'Earlier reading by a model, judged not quite right: Queues a fixed set of eight OAM sprite entries
+  for a player slot, stepping position and tile values each time.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: x=29, 100 or 171 and first
+  tile 0x30, 0x40 or 0x50 for all three values of byte +3 (two calls can exercise at most two of them);
+  the strip being player text (proposed name).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -50,6 +59,42 @@ evidence:
     addresses that sub_811AA4C loads per slot for its text render, which supports the 'text strip' reading.
   refs:
   - cport/src/game/asm32_8119438.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_queuePlayerTextStrip_811AAB8
+  result: 7 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: link_folder.a 0 1
+  predictions:
+  - when: '1'
+    then: calls(sprite_queueOamEntryThunk_802FE28) == 8
+    round: 1
+  - when: '1'
+    then: unchanged(u8(r5 + 3))
+    round: 1
+  - when: '1'
+    then: (arg(sprite_queueOamEntryThunk_802FE28, 0) & 0xff) == 24 and (arg(sprite_queueOamEntryThunk_802FE28,
+      0) & 0xc000c000) == 0x8000
+    round: 1
+  - when: '1'
+    then: any_arg(sprite_queueOamEntryThunk_802FE28, 0, arg(sprite_queueOamEntryThunk_802FE28, 0) + (8
+      << 16)) and any_arg(sprite_queueOamEntryThunk_802FE28, 0, arg(sprite_queueOamEntryThunk_802FE28,
+      0) + (56 << 16))
+    round: 1
+  - when: '1'
+    then: any_arg(sprite_queueOamEntryThunk_802FE28, 1, arg(sprite_queueOamEntryThunk_802FE28, 1) + 2)
+      and any_arg(sprite_queueOamEntryThunk_802FE28, 1, arg(sprite_queueOamEntryThunk_802FE28, 1) + 14)
+    round: 1
+  - when: u8(r5 + 3) in [0,1,2]
+    then: ((arg(sprite_queueOamEntryThunk_802FE28, 0) >> 16) & 0x1ff) == (29 if u8(r5 + 3) == 0 else (100
+      if u8(r5 + 3) == 1 else 171))
+    round: 1
+  - when: u8(r5 + 3) in [0,1,2]
+    then: (arg(sprite_queueOamEntryThunk_802FE28, 1) & 0x3ff) == 0x30 + 0x10 * u8(r5 + 3)
+    round: 1
 open_questions:
 - That the strip shows the text rendered by sub_811AA4C is inferred from the matching VRAM addresses and
   the shared index at +3.
@@ -76,7 +121,12 @@ changes:
   what: rename sub_811AAB8 -> sprite_queuePlayerTextStrip_811AAB8
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Queues a fixed set of eight OAM sprite entries
-  for a player slot, stepping position and tile values each time.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: sprite_queuePlayerTextStrip_811AAB8. Queues a row of eight 8x16 OAM sprites
+    at y=24, 8 pixels apart with tile numbers stepping by 2. Byte +3 of the object in r5 picks x=29, 100
+    or 171 and first tile 0x30, 0x40 or 0x50.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811AAB8

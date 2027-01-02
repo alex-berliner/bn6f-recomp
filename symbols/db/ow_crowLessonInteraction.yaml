@@ -1,7 +1,7 @@
 name: ow_crowLessonInteraction
 address: '0x08142FC8'
 kind: function
-status: confirmed
+status: probable
 summary: 'Overworld handler for the Cybercrow lesson: checks whether the player can advance forward, spawns crows
   around the player and checks crow collisions, can start cutscenes and change event flags, and returns 0.'
 interface: () -> r0 = 0 always; runs each frame while the player stands at the spot, setting/clearing EVENT_962/EVENT_963
@@ -74,6 +74,9 @@ open_questions:
   are unknown without script data
 - Return values of the local helpers sub_81430DC/sub_81433DA/sub_8143198/sub_8143088 are unread here; their summaries
   would confirm whether sub_8143198 means 'lesson cutscene finished'
+- 'Calls recorded by 2027-01-02 contradict a prediction (tools/func_claims.py recheck): when calls(e_countSetEventFlags)
+  == 1: (calls(StartCutscene) - calls(ow_crowLessonSubtractCounter) == 1) == (result(e_countSetEventFlags, 0) ==
+  0) (held on 6 of 10 calls)'
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -95,5 +98,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf0c22b
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: recorded calls contradict a prediction'
+  tool: tools/func_claims.py recheck
 previous_names:
 - sub_8142FC8

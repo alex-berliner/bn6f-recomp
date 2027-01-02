@@ -1,9 +1,10 @@
 name: battle_bombFallUpdate
 address: '0x080DDD30'
 kind: function
-status: probable
-summary: 'Per-frame update for a falling bomb battle object: moves it via velocity each frame, then on
-  landing explodes, shakes the camera, and cracks the panel.'
+status: confirmed
+summary: 'Per-frame update for a falling bomb: counts Timer down, adding X and Y velocity and subtracting
+  Z velocity from the position, and highlights its panel in alternating 4 frame windows. When Timer reaches
+  0 it lands, going to action 4 and clearing object flag bit 1 (value 2).'
 interface: (r5 = battle object) -> void; sets oBattleObject_CurAction=4 and clears phase on landing, clears
   object flag bit 1
 details: 'Decrements oBattleObject_Timer; while it counts down, adds XVelocity/YVelocity to X/Y and subtracts
@@ -13,7 +14,18 @@ details: 'Decrements oBattleObject_Timer; while it counts down, adds XVelocity/Y
   a hole/void panel), it spawns effect object #5 (explosion), plays SOUND_HIT_BOMB_1, triggers camera
   shake (magnitude 1, duration 15), cracks the panel, and sets collision region 1. Finally it transitions
   the object to CurAction 4 with phase 0 and clears bit 1 of oObjectHeader_Flags. r5 is the object pointer
-  throughout, so callers must set it up (this is a state-handler called via the battle object update table).'
+  throughout, so callers must set it up (this is a state-handler called via the battle object update table).
+
+
+  The summary before the check on recorded calls (2027-01-02): Per-frame update for a falling bomb battle
+  object: moves it via velocity each frame, then on landing explodes, shakes the camera, and cracks the
+  panel.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: if the panel''s flags match
+  0xF800010 it explodes with a sound, camera shake and cracked panel.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +43,40 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DDD30
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_bombFallUpdate
+  result: 6 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u3_objects 1 2 5 6 8
+  predictions:
+  - when: BattleObject(r5).Timer != 1
+    then: after(BattleObject(r5).Timer) == ((BattleObject(r5).Timer - 1) & 0xFFFF) and after(BattleObject(r5).XCoord)
+      == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xffffffff) and after(BattleObject(r5).YCoord)
+      == ((BattleObject(r5).YCoord + BattleObject(r5).YVelocity) & 0xffffffff)
+    round: 2
+  - when: BattleObject(r5).Timer != 1
+    then: after(BattleObject(r5).ZCoord) == ((BattleObject(r5).ZCoord - BattleObject(r5).ZVelocity) &
+      0xffffffff)
+    round: 2
+  - when: BattleObject(r5).Timer != 1
+    then: calls(object_highlightPanel) == ((((BattleObject(r5).Timer - 1) & 0xFFFF) & 4) == 0)
+    round: 2
+  - when: '1'
+    then: calls(camera_initShakeEffect_80302a8) == (BattleObject(r5).Timer == 1 and (result(object_getPanelParameters,
+      0) & 0xF800010) != 0)
+    round: 2
+  - when: BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 4 and after(BattleObject(r5).CurPhase) == 0
+    round: 2
+  - when: BattleObject(r5).Timer == 1
+    then: (after(BattleObject(r5).Flags) & 2) == 0
+    round: 2
 open_questions:
 - which attack/chip spawns this bomb object (no caller known), to confirm it is the bomb rather than another
   falling-breakable projectile
@@ -45,5 +91,11 @@ changes:
   what: rename sub_80DDD30 -> battle_bombFallUpdate
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for a falling bomb battle object: moves it via velocity each frame,
+    then on landing explodes, shakes the camera, and cracks the panel.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DDD30

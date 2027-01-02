@@ -1,10 +1,19 @@
 name: aiAttack_dispatchHitElementState_80F1C1C
 address: '0x080F1C1C'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dispatchHitElementState_80F1C1C. Per-frame dispatcher. It calls the
-  state handler for the current HitElement from a six-entry pointer table. The valid element keys are
-  0, 4, 8, 12, 16 and 20.'
+status: confirmed
+summary: 'Proposed name: aiAttack_dispatchHitElementState_80F1C1C. Per-frame dispatcher of an AI attack:
+  calls one state handler chosen by the current HitElement byte of the attack variables (shown for 0,
+  4, 12, 16 and 20).'
+details: 'The summary before the check on recorded calls (2027-01-02): Proposed name: aiAttack_dispatchHitElementState_80F1C1C.
+  Per-frame dispatcher. It calls the state handler for the current HitElement from a six-entry pointer
+  table. The valid element keys are 0, 4, 8, 12, 16 and 20.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: the handler selected when
+  the HitElement byte is 8.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -32,6 +41,38 @@ evidence:
   detail: The neighbour text says ai_attackTeleportToStrike sets HitElement to 0x14. In this table, offset
     0x14 maps to ai_attackWindupStepIdle20, so that neighbour description does not line up with this table
     and should be checked.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementState_80F1C1C
+  result: 6 predictions held on every call that met their condition (12 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ground 1 2 14 15 50 51 55 56 65 66 245 246
+  predictions:
+  - when: '1'
+    then: calls(aiWoodAttackState) + calls(aiAttack_dashAcrossPanelsTick_80F1C78) + calls(ai_stepRepeatElementPanelAttack)
+      + calls(aiAttack_wait4FramesThenSetState10_80F1D6C) + calls(ai_attackTeleportToStrike) + calls(ai_attackWindupStepIdle20)
+      == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(aiWoodAttackState) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(aiAttack_dashAcrossPanelsTick_80F1C78) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(aiAttack_wait4FramesThenSetState10_80F1D6C) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 16
+    then: calls(ai_attackTeleportToStrike) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 20
+    then: calls(ai_attackWindupStepIdle20) == 1
+    round: 2
 open_questions:
 - The table entries sub_80F1C78 and sub_80F1D6C are unnamed, so the full set of element states is not
   confirmed.
@@ -55,5 +96,12 @@ changes:
   what: rename sub_80F1C1C -> aiAttack_dispatchHitElementState_80F1C1C
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_dispatchHitElementState_80F1C1C. Per-frame dispatcher. It calls
+    the state handler for the current HitElement from a six-entry pointer table. The valid element keys
+    are 0, 4, 8, 12, 16 and 20.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1C1C

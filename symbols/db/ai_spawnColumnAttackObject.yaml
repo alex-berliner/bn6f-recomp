@@ -32,6 +32,11 @@ open_questions:
 - exact gameplay role of object type 0xC6 (visual vs. hitbox sub-object) needs the type-3 initializer
   at its 0xC6 entry
 - meaning of flag 0x10 in oObjectHeader_Flags
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2027-01-02): ''copying
+  its panel/element/alliance fields'': PanelX, PanelY and Element come from the caller''s r0, r1 and r2,
+  not from the acting object''s fields. Only AllianceAndDirectionFlip is copied from the acting object.;
+  ''type-0xC6 battle object'': it is spawned by object_spawnType3, so the object is type 3 and 0xC6 is
+  its index within that type.'
 sources:
 - wf investigate investigate-20261019-022109
 changes:

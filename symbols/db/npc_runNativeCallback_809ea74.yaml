@@ -1,46 +1,78 @@
 name: npc_runNativeCallback_809ea74
 address: '0x0809EA74'
 kind: function
-status: probable
-summary: Runs an overworld NPC's native callback, read from the callback pointer in the NPC object, then runs the
-  NPC's secondary script through npc_runSecondaryScriptMaybe_809ebf8.
+status: confirmed
+summary: Runs an overworld NPC's native callback, read from NativeCallbackPtr in the NPC object, and runs
+  the NPC's secondary script through npc_runSecondaryScriptMaybe_809ebf8.
+details: 'The summary before the check on recorded calls (2027-01-02): Runs an overworld NPC''s native
+  callback, read from the callback pointer in the NPC object, then runs the NPC''s secondary script through
+  npc_runSecondaryScriptMaybe_809ebf8.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: the secondary script runs
+  after the callback (order not tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code loads a function pointer from oOverworldNPCObject_NativeCallbackPtr, calls it with bx r7 and a return
-    address set in lr, then calls npc_runSecondaryScriptMaybe_809ebf8. The name fits the indirect call, but the
-    callback target is not known.
+  detail: The code loads a function pointer from oOverworldNPCObject_NativeCallbackPtr, calls it with
+    bx r7 and a return address set in lr, then calls npc_runSecondaryScriptMaybe_809ebf8. The name fits
+    the indirect call, but the callback target is not known.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_standard_809E5E2 calls this every frame in NPC state 4, next to the script and action steps, so it
-    is part of the normal per-frame NPC update.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_runNativeCallback_809ea74' bn6f | grep -v '// symdb:'
+  detail: npc_standard_809E5E2 calls this every frame in NPC state 4, next to the script and action steps,
+    so it is part of the normal per-frame NPC update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_runNativeCallback_809ea74' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads a code address from the NPC object at oOverworldNPCObject_NativeCallbackPtr into r7, calls
-    it with mov lr, pc and bx r7, and then calls npc_runSecondaryScriptMaybe_809ebf8. This is the callback-then-script
-    sequence in the summary.
+  detail: The assembly loads a code address from the NPC object at oOverworldNPCObject_NativeCallbackPtr
+    into r7, calls it with mov lr, pc and bx r7, and then calls npc_runSecondaryScriptMaybe_809ebf8. This
+    is the callback-then-script sequence in the summary.
   refs:
   - cport/src/game/npc.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_runNativeCallback_809ea74' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_runNativeCallback_809ea74' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The C version reads the same field with LD32(npc + oOverworldNPCObject_NativeCallbackPtr), calls it through
-    GUEST_CALL_ADDR, and then makes the secondary script call. It matches the assembly.
+  detail: The C version reads the same field with LD32(npc + oOverworldNPCObject_NativeCallbackPtr), calls
+    it through GUEST_CALL_ADDR, and then makes the secondary script call. It matches the assembly.
   refs:
   - cport/src/game/npc.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The confirmed callee npc_runSecondaryScriptMaybe_809ebf8 runs the NPC's secondary script, which is the
-    second step here. The confirmed caller npc_standard_809E5E2 runs this every frame for NPC state 4, which fits
-    a per-frame NPC update.
+  detail: The confirmed callee npc_runSecondaryScriptMaybe_809ebf8 runs the NPC's secondary script, which
+    is the second step here. The confirmed caller npc_standard_809E5E2 runs this every frame for NPC state
+    4, which fits a per-frame NPC update.
   refs:
   - cport/src/game/npc.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check npc_runNativeCallback_809ea74
+  result: 2 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r2b 1; scn_u1_cs_drill 1 2 3
+  predictions:
+  - when: (OverworldNPCObject(r5).NativeCallbackPtr & ~1) == (npc_applyDecreasingStepToField2C_8073EFC
+      & ~1)
+    then: calls(npc_applyDecreasingStepToField2C_8073EFC) >= 1 and arg(npc_applyDecreasingStepToField2C_8073EFC,
+      7) == OverworldNPCObject(r5).NativeCallbackPtr
+    round: 2
+  - when: '1'
+    then: calls(npc_runSecondaryScriptMaybe_809ebf8) == 1 and arg(npc_runSecondaryScriptMaybe_809ebf8,
+      5) == r5
+    round: 2
 open_questions:
-- Which handler the callback pointer normally holds, what that handler does, and what the Undetected_7c field really
-  stores. Without the callback target the purpose is only partly known.
+- Which handler the callback pointer normally holds, what that handler does, and what the Undetected_7c
+  field really stores. Without the callback target the purpose is only partly known.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -56,3 +88,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Runs an overworld NPC''s native callback, read from the callback pointer in the NPC object,
+    then runs the NPC''s secondary script through npc_runSecondaryScriptMaybe_809ebf8.'
+  where: recomp
+  tool: tools/func_claims.py promote

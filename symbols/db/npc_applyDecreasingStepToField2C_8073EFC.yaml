@@ -1,10 +1,17 @@
 name: npc_applyDecreasingStepToField2C_8073EFC
 address: '0x08073EFC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: npc_applyDecreasingStepToField2C_8073EFC. Lowers the speed word at +0x74 of the
   struct at toolkit +0x10 by the word at +0x78 and adds the new speed to the word at r5+0x2C. Once the
   new speed is zero or less (signed), it calls sub_809F904, which clears the byte at r5+0x19.'
+details: 'Earlier reading by a model, judged not quite right: Subtracts a per-step amount from a counter,
+  moves the object position by the remaining value, and clears the NPC byte field once the counter is
+  used up.
+
+  Earlier reading by a model, judged not quite right: Subtracts the word at +0x78 from the word at +0x74
+  in the struct at toolkit +0x10, adds the new value to the word at r5+0x2C, and calls sub_809F904 (clears
+  the byte at r5+0x19) when the new value is zero or less.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -48,6 +55,29 @@ evidence:
     whose probable meaning is clearing the byte at r5+0x19.
   refs:
   - cport/src/game/data.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check npc_applyDecreasingStepToField2C_8073EFC
+  result: 4 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_cs_drill 1 2 16
+  predictions:
+  - when: '1'
+    then: after(u32(Toolkit.CutsceneStatePtr + 0x74)) == (u32(Toolkit.CutsceneStatePtr + 0x74) - u32(Toolkit.CutsceneStatePtr
+      + 0x78)) & 0xffffffff
+    round: 1
+  - when: '1'
+    then: after(u32(r5 + 0x2c)) == (u32(r5 + 0x2c) + after(u32(Toolkit.CutsceneStatePtr + 0x74))) & 0xffffffff
+    round: 1
+  - when: '1'
+    then: calls(sub_809F904) == (after(s32(Toolkit.CutsceneStatePtr + 0x74)) <= 0)
+    round: 1
+  - when: after(s32(Toolkit.CutsceneStatePtr + 0x74)) <= 0
+    then: after(u8(r5 + 0x19)) == 0
+    round: 1
 open_questions:
 - The context does not show what the field at +0x2C or the two toolkit words represent. The npc prefix
   rests only on the callee's proposed name.
@@ -82,12 +112,9 @@ changes:
   what: rename sub_8073EFC -> npc_applyDecreasingStepToField2C_8073EFC
   where: bn6f 0d4a41e3
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Subtracts a per-step amount from a counter,
-  moves the object position by the remaining value, and clears the NPC byte field once the counter is
-  used up.
-
-  Earlier reading by a model, judged not quite right: Subtracts the word at +0x78 from the word at +0x74
-  in the struct at toolkit +0x10, adds the new value to the word at r5+0x2C, and calls sub_809F904 (clears
-  the byte at r5+0x19) when the new value is zero or less.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8073EFC

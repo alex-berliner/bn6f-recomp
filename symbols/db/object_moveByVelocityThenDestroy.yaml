@@ -1,7 +1,7 @@
 name: object_moveByVelocityThenDestroy
 address: '0x080C3678'
 kind: function
-status: probable
+status: confirmed
 summary: 'Battle-object behavior step: adds the object''s velocity (x,y,z) to its position each frame
   and destroys the object when its timer runs out.'
 interface: (r5 = battle object pointer; r0-r3/r4/r6 scratch) -> void; when oBattleObject_Timer reaches
@@ -27,15 +27,44 @@ evidence:
     run wf investigate investigate-20261019-055111'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: hangs only on the bl sites 0x080106A6 (battle_lowHPTileTrigger_8010660),
-    0x08010724 (battle_applyInvisibleClear_80106C0) and 0x080107A2 (battleObject_stealChipFromEnemyNavi_8010740),
-    each behind GetBattleEffects bit 8; a single player battle reads its BattleSettings from battleSettingsList0
-    (269, no bit 8), the encounter lists (779, none) or list0[0]; only BattleSettingsList1 (192, all bit 8) has
-    it, reached only by battle_startBattle (link, excluded) and battleSettings_802D2B2 (needs effect 0x400, which
-    only battle_startBattle sets) (python3 tools/battle_effect8_sources.py; docs/reviews/never-run-roots.md, Battle
-    effect bit 8). A single player of the Falzar version cannot run it, so it is left out of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: hangs only on the bl sites 0x080106A6
+    (battle_lowHPTileTrigger_8010660), 0x08010724 (battle_applyInvisibleClear_80106C0) and 0x080107A2
+    (battleObject_stealChipFromEnemyNavi_8010740), each behind GetBattleEffects bit 8; a single player
+    battle reads its BattleSettings from battleSettingsList0 (269, no bit 8), the encounter lists (779,
+    none) or list0[0]; only BattleSettingsList1 (192, all bit 8) has it, reached only by battle_startBattle
+    (link, excluded) and battleSettings_802D2B2 (needs effect 0x400, which only battle_startBattle sets)
+    (python3 tools/battle_effect8_sources.py; docs/reviews/never-run-roots.md, Battle effect bit 8). A
+    single player of the Falzar version cannot run it, so it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why object_moveByVelocityThenDestroy
   result: the referrers listed are the gates named in the detail
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_moveByVelocityThenDestroy
+  result: 6 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_u3_objects 1 2 40
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).YCoord) == (BattleObject(r5).YCoord + BattleObject(r5).YVelocity) & 0xFFFFFFFF
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).ZCoord) == (BattleObject(r5).ZCoord + BattleObject(r5).ZVelocity) & 0xFFFFFFFF
+    round: 1
+  - when: BattleObject(r5).Timer > 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 1
+  - when: after(BattleObject(r5).Timer) == 0
+    then: after(u32(r5 + 8)) == 8
+    round: 1
+  - when: after(BattleObject(r5).Timer) != 0
+    then: unchanged(BattleObject(r5).CurState)
+    round: 1
 open_questions:
 - Exact meaning of the 0x34/0x40 word triplets (position/velocity) inferred from the add pattern; no callers
   seen to confirm which object types use it
@@ -51,5 +80,9 @@ changes:
   what: rename sub_80C3678 -> object_moveByVelocityThenDestroy
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C3678

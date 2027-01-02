@@ -1,7 +1,7 @@
 name: battle_aiBusterShotSequence
 address: '0x080EEA78'
 kind: function
-status: confirmed
+status: probable
 summary: 'AI shot attack: during a shot, when StepTimer is 0xC it fires a projectile (battle_spawnAndInitObject58)
   from the panel in front with XVelocity 8<<16, damage Damage+AttackBoost and a byte from the 0x80EEB14 table indexed
   by ChargeCycles. When the timer runs out on the last ChargeCycles count, it sets HitElement to 8 to move on.'
@@ -91,6 +91,9 @@ open_questions:
   The summary's claim that the spawned temp attack object IS the projectile is wrong; sub_80CF91E spawns the real
   shot. SFX 0xB0 and animation 5 + the per-cycle byte table (01,03,10,01) are correct. Better name reflects it's
   an AI-driven buster shot sequence.
+- 'Calls recorded by 2027-01-02 contradict a prediction (tools/func_claims.py recheck): when AIAttackVars(r7).AttackElement
+  == 0: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 1 and after(BattleObject(r5).RelatedObject1Ptr) == result(spawn_t1_0x5_tempAttackObject_80B8E30,
+  5) (held on 0 of 2 calls)'
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -118,5 +121,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: recorded calls contradict a prediction'
+  tool: tools/func_claims.py recheck
 previous_names:
 - sub_80EEA78

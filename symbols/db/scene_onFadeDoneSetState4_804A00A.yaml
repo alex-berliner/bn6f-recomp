@@ -1,10 +1,12 @@
 name: scene_onFadeDoneSetState4_804A00A
 address: '0x0804A00A'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: scene_onFadeDoneSetState4_804A00A. If IsScreenFadeActive does not return equal
   (read as: the fade is no longer running), calls sprite_loadTilesAndPlaySfx_804A14C and sets r5+0 to
   4 and r5+1 to 0. It always then calls sub_8049F70.'
+details: 'Earlier reading by a model, judged not quite right: Checks the screen fade and, once it is finished,
+  loads sprite tiles, sets the next sub-state, and runs the scene init sequence.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -36,6 +38,28 @@ evidence:
 - method: caller-analysis
   date: '2026-12-22'
   detail: Reading not equal as fade done relies on IsScreenFadeActive, which is only probable.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check scene_onFadeDoneSetState4_804A00A
+  result: 4 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u2_name 1 2 16
+  predictions:
+  - when: '1'
+    then: calls(sprite_loadTilesAndPlaySfx_804A14C) == (result(IsScreenFadeActive, 0) == 0)
+    round: 1
+  - when: result(IsScreenFadeActive, 0) == 0
+    then: after(u8(r5)) == 4
+    round: 1
+  - when: result(IsScreenFadeActive, 0) == 0
+    then: after(u8(r5 + 1)) == 0
+    round: 1
+  - when: '1'
+    then: calls(sub_8049F70) == 1
+    round: 1
 open_questions:
 - The polarity of the Z flag from IsScreenFadeActive is inferred from its name and known meaning, as its
   body is not shown. What state 4 stands for is not shown.
@@ -62,7 +86,9 @@ changes:
   what: rename sub_804A00A -> scene_onFadeDoneSetState4_804A00A
   where: bn6f 03e3bab7
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Checks the screen fade and, once it is finished,
-  loads sprite tiles, sets the next sub-state, and runs the scene init sequence.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_804A00A

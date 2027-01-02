@@ -1,17 +1,28 @@
 name: ai_stepRepeatElementPanelAttack
 address: '0x080F1D30'
 kind: function
-status: probable
-summary: AI attack step that repeatedly attacks a random panel with element 4 (with camera shake) for
-  a counted number of repeats, then sets the hit element to finish the move.
+status: confirmed
+summary: 'AI attack step that repeatedly attacks a random panel with camera shake: each repeat calls ai_attackRandomPanel
+  and waits 20 frames, counting the repeats down in AttackBoost2.'
 interface: (r7 = object AI struct, fields oAIAttackVars_*) -> r0 = 0; updates AttackElement, StepTimer,
   AttackBoost2, HitElement
-details: If AttackElement is still 0, it sets it to 4, picks a random panel for that element via ai_attackRandomPanel,
+details: 'If AttackElement is still 0, it sets it to 4, picks a random panel for that element via ai_attackRandomPanel,
   triggers a camera shake (magnitude 1, duration 20), and sets StepTimer to 20 frames. On later calls
   it counts the StepTimer down; when it hits zero it decrements AttackBoost2, which acts as a repeat counter
   — if repeats remain, AttackElement is cleared to 0 so the next call starts another random-panel attack.
   Once AttackBoost2 is exhausted, it writes 0xC into HitElement, presumably signalling the next AI state.
   The struct pointer arrives in r7, so the caller must have it loaded there.
+
+
+  The summary before the check on recorded calls (2027-01-02): AI attack step that repeatedly attacks
+  a random panel with element 4 (with camera shake) for a counted number of repeats, then sets the hit
+  element to finish the move.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: After the last repeat it moves
+  the attack to step 0x0C to finish the move.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -27,6 +38,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F1D30
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_stepRepeatElementPanelAttack
+  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ground 1 2 3 21 22 42 189 378
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(ai_attackRandomPanel) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(camera_initShakeEffect_80302a8, 0) == 1 and arg(camera_initShakeEffect_80302a8, 1) == 0x14
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 0x14 and after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).AttackBoost2,
+      AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement) and calls(ai_attackRandomPanel) ==
+      0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1 and u8(r7 + 0xc) > 1
+    then: after(u8(r7 + 0xc)) == u8(r7 + 0xc) - 1 and after(AIAttackVars(r7).AttackElement) == 0 and unchanged(AIAttackVars(r7).HitElement)
+    round: 2
 open_questions:
 - which boss/move this belongs to (element 4 and HitElement 0xC meaning)
 - how the caller sets AttackBoost2 (number of repeats) and passes r7
@@ -41,5 +81,11 @@ changes:
   what: rename sub_80F1D30 -> ai_stepRepeatElementPanelAttack
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step that repeatedly attacks a random panel with element 4 (with camera shake)
+    for a counted number of repeats, then sets the hit element to finish the move.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1D30

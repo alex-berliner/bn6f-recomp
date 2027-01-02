@@ -1,7 +1,7 @@
 name: aiAttack_slideAcrossPanelsStep_80FA5B4
 address: '0x080FA5B4'
 kind: function
-status: confirmed
+status: probable
 summary: 'Proposed name: aiAttack_slideAcrossPanelsStep_80FA5B4. Slides the attacking object across panels: on sliding
   ticks it adds its X velocity to X and updates its panel and collision data. When the timer runs out it calls sub_80FABEC
   and sets HitElement to 0x14.'
@@ -89,6 +89,10 @@ open_questions:
 - Whether this is a charge, a dash or a slide attack is not stated. The meaning of sub_80FABEC and the per-alliance
   mask table at byte_80FA63C is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- 'Calls recorded by 2027-01-02 contradict a prediction (tools/func_claims.py recheck): when calls(aiAttack_spawnLinkedHitObject_80D4C0A)
+  >= 1: calls(PlaySoundEffect) >= 1 and calls(object_setCollisionRegion) >= 1 and unchanged(BattleObject(r5).XCoord)
+  (held on 0 of 2 calls); when calls(aiAttack_spawnLinkedHitObject_80D4C0A) >= 1: calls(aiAttack_spawnLinkedHitObject_80D4C0A)
+  == 1 and calls(object_setCollisionRegion) == 1 and calls(PlaySoundEffect) >= 1 (held on 0 of 2 calls)'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -123,5 +127,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 154071d3
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: recorded calls contradict a prediction'
+  tool: tools/func_claims.py recheck
 previous_names:
 - sub_80FA5B4

@@ -1,10 +1,12 @@
 name: battleObject_beastSpCountdownSfxThenSetAnim_80A7FD4
 address: '0x080A7FD4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_beastSpCountdownSfxThenSetAnim_80A7FD4. When the sprite frame parameters
   have bit 0x80 set, plays sound 0x12A and decrements the word at r5+0x24. Once that goes below zero,
   it sets and loads the animation from the byte at r5+7, writes 0x10 to r7+6 and clears the byte at r5+9.'
+details: 'Earlier reading by a model, judged not quite right: Plays a sound effect on each frame where
+  a sprite flag is set, counts down a timer, then switches the object to its next animation and state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -43,6 +45,31 @@ evidence:
   date: '2026-12-22'
   detail: It is the third entry in the sub_80A7F58 table, so clearing r5+9 sends the next dispatch back
     to the first handler.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_beastSpCountdownSfxThenSetAnim_80A7FD4
+  result: 5 predictions held on every call that met their condition (9 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u2_objects 1 6 12 30; scn_u2_soul 1 10 20 50; scn_u3_ghost 2
+  predictions:
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x12A) == ((result(sprite_getFrameParameters, 0) & 0x80) != 0)
+    round: 1
+  - when: any_arg(PlaySoundEffect, 0, 0x12A)
+    then: after(u16(r5 + 0x24)) == ((u16(r5 + 0x24) - 1) & 0xFFFF)
+    round: 1
+  - when: any_arg(PlaySoundEffect, 0, 0x12A) and u16(r5 + 0x24) == 0
+    then: arg(sprite_setAnimation, 0) == u8(r5 + 7) and calls(sprite_loadAnimationData) == 1
+    round: 1
+  - when: any_arg(PlaySoundEffect, 0, 0x12A) and u16(r5 + 0x24) == 0
+    then: after(u8(r7 + 6)) == 0x10
+    round: 1
+  - when: any_arg(PlaySoundEffect, 0, 0x12A) and u16(r5 + 0x24) == 0
+    then: after(u8(r5 + 9)) == 0
+    round: 1
 open_questions:
 - The meaning of frame bit 0x80 and of the value 0x10 written to r7+6 is not shown.
 sources:
@@ -68,7 +95,9 @@ changes:
   what: rename sub_80A7FD4 -> battleObject_beastSpCountdownSfxThenSetAnim_80A7FD4
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Plays a sound effect on each frame where
-  a sprite flag is set, counts down a timer, then switches the object to its next animation and state.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A7FD4

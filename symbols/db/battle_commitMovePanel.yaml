@@ -1,7 +1,7 @@
 name: battle_commitMovePanel
 address: '0x080C72DC'
 kind: function
-status: confirmed
+status: probable
 summary: Commits a battle object's planned future panel to its current panel coordinates, recomputes pixel position
   and collision panels, resets its animation, plays sound 0x94, sets action state to 8, and resets the phase counter
   to 0.
@@ -74,6 +74,9 @@ open_questions:
   the reset of CurAnim/CurAnimCopy, the PlaySoundEffect(0x94), the write of 8 to CurAction, and the clear of CurPhaseAndPhaseInitialized
   all match the proposal exactly. Only the name is off: this is the landing commit of a panel move, but the routine
   name should reflect commit-to-current-panel rather than ''futurePanel''. The summary is otherwise accurate.'
+- 'Calls recorded by 2027-01-02 contradict a prediction (tools/func_claims.py recheck): when 1: signed(after(BattleObject(r5).X16),
+  16) == BattleObject(r5).FuturePanelX * 40 - 140 and signed(after(BattleObject(r5).Y16), 16) == BattleObject(r5).FuturePanelY
+  * 24 - 48 (held on 0 of 2 calls)'
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -96,5 +99,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf0c22b
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'confirmed -> probable: recorded calls contradict a prediction'
+  tool: tools/func_claims.py recheck
 previous_names:
 - sub_80C72DC

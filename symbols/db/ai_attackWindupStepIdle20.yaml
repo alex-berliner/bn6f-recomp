@@ -1,7 +1,7 @@
 name: ai_attackWindupStepIdle20
 address: '0x080F1DE4'
 kind: function
-status: probable
+status: confirmed
 summary: AI attack-state step that starts a short 20-frame wind-up pause (resetting animation) before
   letting the attack proceed via object_exitAttackState.
 interface: (r7 = battle object AI attack vars, r5 = battle object) -> r0 = scratch only; flags set by
@@ -28,6 +28,30 @@ evidence:
     run wf investigate investigate-20261019-022109; the run''s proposed name ai_attackWindupStep was contested;
     tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed, minimax/MiniMax-M3
     agreed)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackWindupStepIdle20
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ground 1 2 3 21 22 42
+  predictions:
+  - when: AIAttackVars(r7).StepInitialized == 0
+    then: after(AIAttackVars(r7).StepTimer) in [19, 20] and after(AIAttackVars(r7).StepInitialized) !=
+      0
+    round: 1
+  - when: AIAttackVars(r7).StepInitialized == 0
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 1
+  - when: AIAttackVars(r7).StepInitialized != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_exitAttackState)
+      == 0
+    round: 1
+  - when: AIAttackVars(r7).StepInitialized != 0 and AIAttackVars(r7).StepTimer == 1
+    then: calls(object_exitAttackState) == 1
+    round: 1
 open_questions:
 - No callers known, so which AI attack routines dispatch to this step is unknown
 - The meaning of AttackElement value 4 (a marker vs. an actual element id) and the exact element/anim
@@ -43,5 +67,9 @@ changes:
   what: rename sub_80F1DE4 -> ai_attackWindupStepIdle20
   where: bn6f 9b02e011
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1DE4

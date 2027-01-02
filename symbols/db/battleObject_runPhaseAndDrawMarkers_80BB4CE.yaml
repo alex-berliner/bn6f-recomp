@@ -1,9 +1,18 @@
 name: battleObject_runPhaseAndDrawMarkers_80BB4CE
 address: '0x080BB4CE'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_runPhaseAndDrawMarkers_80BB4CE. Runs the attack object''s current
-  phase handler, then draws the panel markers for the panels it threatens.'
+status: confirmed
+summary: 'Proposed name: battleObject_runPhaseAndDrawMarkers_80BB4CE. Update step of an attack object:
+  runs a handler selected by PhaseInitialized (4: step a counter up to 3), then draws the panel area markers
+  with arguments 0x49 and 0xC.'
+details: 'The summary before the check on recorded calls (2027-01-02): Proposed name: battleObject_runPhaseAndDrawMarkers_80BB4CE.
+  Runs the attack object''s current phase handler, then draws the panel markers for the panels it threatens.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: gets its front direction;
+  PhaseInitialized 0 steps a value toward its target.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -33,6 +42,28 @@ evidence:
   detail: The table entries point to the step-counter and step-value helpers, which fits a phase dispatcher.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runPhaseAndDrawMarkers_80BB4CE
+  result: 3 predictions held on every call that met their condition (5 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1; scn_u3_objects 1 2 4 5
+  predictions:
+  - when: '1'
+    then: calls(battleObject_stepValueTowardTarget_80BB4F8) == (BattleObject(r5).PhaseInitialized == 0)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_stepCounterUpTo3_80BB514) == (BattleObject(r5).PhaseInitialized == 4)
+    round: 2
+  - when: '1'
+    then: calls(battle_drawPanelAreaMarkers) == 1 and arg(battle_drawPanelAreaMarkers, 0) == 0x49 and
+      arg(battle_drawPanelAreaMarkers, 1) == 0xC
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact visual meaning of the 0x49 and 0xC marker arguments is not given in the context.
@@ -47,5 +78,11 @@ changes:
   what: rename sub_80BB4CE -> battleObject_runPhaseAndDrawMarkers_80BB4CE
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_runPhaseAndDrawMarkers_80BB4CE. Runs the attack object''s
+    current phase handler, then draws the panel markers for the panels it threatens.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BB4CE

@@ -1,9 +1,11 @@
 name: battleObject_actionSetByte0AndAdd2_80A6DFC
 address: '0x080A6DFC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_actionSetByte0AndAdd2_80A6DFC. Battle object sub-action that writes
   1 to the byte at [r5], adds 2 to a word through addToWordAt_80A6E70 (using r5 and r6), and returns 1.'
+details: 'Earlier reading by a model, judged not quite right: Sets the object state byte to 1 and adds
+  2 to a counter word, then returns nonzero.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -48,6 +50,32 @@ evidence:
     refers to this function as one of its handlers.
   refs:
   - cport/src/game/asm29.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_actionSetByte0AndAdd2_80A6DFC
+  result: 5 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r4 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: after(u8(r5)) == 1
+    round: 1
+  - when: '1'
+    then: calls(addToWordAt_80A6E70) == 1
+    round: 1
+  - when: '1'
+    then: arg(addToWordAt_80A6E70, 5) == r5 and arg(addToWordAt_80A6E70, 6) == r6
+    round: 1
+  - when: '1'
+    then: out(r0) == 1
+    round: 1
+  - when: '1'
+    then: arg(addToWordAt_80A6E70, 0) == 2 or arg(addToWordAt_80A6E70, 1) == 2 or arg(addToWordAt_80A6E70,
+      2) == 2
+    round: 1
 readable_c: cport/src/game/asm29.c
 open_questions:
 - What the byte at [r5] and the advanced word mean is not shown.
@@ -74,7 +102,9 @@ changes:
   what: rename sub_80A6DFC -> battleObject_actionSetByte0AndAdd2_80A6DFC
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Sets the object state byte to 1 and adds
-  2 to a counter word, then returns nonzero.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A6DFC

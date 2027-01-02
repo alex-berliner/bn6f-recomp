@@ -1,35 +1,57 @@
 name: owPlayer_setPalette_809e2a0
 address: '0x0809E2A0'
 kind: function
-status: probable
-summary: Passes the palette index in r0 unchanged to sprite_setPalette on the overworld player object, setting that
-  sprite's palette index.
+status: confirmed
+summary: Passes the palette index in r0 unchanged to sprite_setPalette on the overworld player object,
+  setting that sprite's palette index.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the overworld player object and passes r0 to sprite_setPalette, which stores the palette
-    index in byte 4 of the sprite struct. The code does nothing else.
+  detail: The function loads the overworld player object and passes r0 to sprite_setPalette, which stores
+    the palette index in byte 4 of the sprite struct. The code does nothing else.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: CutsceneCmd_ow_player_sprite_special_with_arg is a map-script command that sets one player sprite property,
-    including palette, so this function is the palette branch of that command.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'owPlayer_setPalette_809e2a0' bn6f | grep -v '// symdb:'
+  detail: CutsceneCmd_ow_player_sprite_special_with_arg is a map-script command that sets one player sprite
+    property, including palette, so this function is the palette branch of that command.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'owPlayer_setPalette_809e2a0' bn6f | grep -v
+    '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The function loads oToolkit_GameStatePtr, then oGameState_OverworldPlayerObjectPtr into r5, and calls
-    sprite_setPalette. It never changes r0, so the palette index is the value the caller passed in.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'owPlayer_setPalette_809e2a0' bn6f | grep -v '// symdb:'
+  detail: The function loads oToolkit_GameStatePtr, then oGameState_OverworldPlayerObjectPtr into r5,
+    and calls sprite_setPalette. It never changes r0, so the palette index is the value the caller passed
+    in.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'owPlayer_setPalette_809e2a0' bn6f | grep -v
+    '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_setPalette stores r0 in byte 4 of the object's sprite struct, so this function sets that byte for
-    the overworld player object. The 'possibly broken' note in the comment is about in-game effect, not what the
-    code does.
+  detail: sprite_setPalette stores r0 in byte 4 of the object's sprite struct, so this function sets that
+    byte for the overworld player object. The 'possibly broken' note in the comment is about in-game effect,
+    not what the code does.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: CutsceneCmd_ow_player_sprite_special_with_arg is listed as a caller that sets the palette as one of its
-    player-sprite properties, which fits a palette setter used by map scripts.
+  detail: CutsceneCmd_ow_player_sprite_special_with_arg is listed as a caller that sets the palette as
+    one of its player-sprite properties, which fits a palette setter used by map scripts.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owPlayer_setPalette_809e2a0
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u2_objects 1 2
+  predictions:
+  - when: '1'
+    then: calls(sprite_setPalette) == 1 and arg(sprite_setPalette, 0) == r0
+    round: 1
+  - when: '1'
+    then: arg(sprite_setPalette, 5) == GameState.OverworldPlayerObjectPtr
+    round: 1
+  - when: '1'
+    then: after(OWPlayerObject.PaletteIndex) == (r0 & 0xFF)
+    round: 1
 open_questions:
 - The in-code comment says writing the palette variable does nothing because the player loop calls sprite_setPalette
   anyway. If so, this call may be overwritten each frame, and the effect in game is not verified.
@@ -48,3 +70,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

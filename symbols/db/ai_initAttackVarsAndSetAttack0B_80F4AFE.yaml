@@ -1,11 +1,18 @@
 name: ai_initAttackVarsAndSetAttack0B_80F4AFE
 address: '0x080F4AFE'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ai_initAttackVarsAndSetAttack0B_80F4AFE. Sets up the AI attack vars in r7 for
-  the object in r5 (difficulty tier, init flag 0, attack damage loaded with r0=1, random panel callback,
-  two tier bytes into AttackDuration and AttackBoost2, opposing player as target), then calls object_setAttack0
-  with 0xB.'
+  the object in r5 (difficulty tier, init flag 0, a panel-choose callback, two tier bytes read with the
+  first stored into AttackDuration, opposing player as target), then calls object_setAttack0 with 0xB.'
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: attack damage loaded with
+  r0=1; that the panel callback is the random one; the second tier byte is stored into AttackBoost2.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
@@ -51,6 +58,41 @@ evidence:
     with this setup.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_initAttackVarsAndSetAttack0B_80F4AFE
+  result: 8 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) == 0xB
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).StepInitialized) == 0
+    round: 1
+  - when: '1'
+    then: calls(battle_getAiDifficultyTier_800FE36) + calls(ai_getTableByteByDifficultyTier_800FE28) >=
+      1
+    round: 1
+  - when: '1'
+    then: calls(ai_getTableByteByDifficultyTier_800FE28) == 2
+    round: 1
+  - when: '1'
+    then: any_arg(battle_findPlayer, 0, BattleObject(r5).Alliance ^ 1)
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).TargetObjectPtr) == result(battle_findPlayer, 0)
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).PanelChooseCallback) >= 0x08000000
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).AttackDuration) == result(ai_getTableByteByDifficultyTier_800FE28, 0)
+    round: 1
 open_questions:
 - The context does not show which enemy or attack uses action 0xB, or how the two tier bytes are used
   later.
@@ -78,7 +120,13 @@ changes:
   what: rename sub_80F4AFE -> ai_initAttackVarsAndSetAttack0B_80F4AFE
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_initAttackVarsAndSetAttack0B_80F4AFE. Sets up the AI attack vars in
+    r7 for the object in r5 (difficulty tier, init flag 0, attack damage loaded with r0=1, random panel
+    callback, two tier bytes into AttackDuration and AttackBoost2, opposing player as target), then calls
+    object_setAttack0 with 0xB.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F4AFE

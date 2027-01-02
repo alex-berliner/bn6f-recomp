@@ -1,7 +1,7 @@
 name: battleObject_phaseSpawnEffectWait_80C37EC
 address: '0x080C37EC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_phaseSpawnEffectWait_80C37EC. Wait phase: on first entry it spawns
   an effect object through spawn_t1_0x0_EffectObject and sets a 0x10 frame timer. Each frame it counts
   the timer down, and when it goes negative it sets the phase to 4.'
@@ -35,6 +35,35 @@ evidence:
   detail: The dispatcher battle_objectRunCurPhaseHandler is the only caller, which fits a phase handler.
     The effect type passed in r4 is 0x15, while the wrapper's description says type 0, so the exact effect
     kind is not confirmed here.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_phaseSpawnEffectWait_80C37EC
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u3_objects 1 2 3 17
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(spawn_t1_0x0_EffectObject) == 1
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: calls(spawn_t1_0x0_EffectObject) == 0
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) in [0x0F, 0x10] and after(BattleObject(r5).PhaseInitialized) !=
+      0
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: after(BattleObject(r5).Timer) == (BattleObject(r5).Timer - 1) & 0xFFFF
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).CurPhase) == 4
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and signed(BattleObject(r5).Timer, 16) > 0
+    then: unchanged(BattleObject(r5).CurPhase)
+    round: 1
 open_questions:
 - The meaning of effect value 0x15 and of phase 4 is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -57,5 +86,9 @@ changes:
   what: rename sub_80C37EC -> battleObject_phaseSpawnEffectWait_80C37EC
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C37EC

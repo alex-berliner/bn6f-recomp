@@ -1,18 +1,30 @@
 name: object_stepCollision
 address: '0x080C9D9E'
 kind: function
-status: probable
-summary: 'Per-frame collision step for a battle object in r5: tears down stale collision data, spawns
-  the hit effect, and dispatches an action-specific handler from off_80C9DD4 via oBattleObject_CurAction;
-  if battle_isTimeStop is set, falls back to object_presentCollisionData instead.'
+status: confirmed
+summary: 'Per-frame update of a battle object with collision: it removes the old collision data, spawns
+  the hit effect, runs a handler according to CurAction (CurAction 4, outside time stop: the random-height
+  spawn phase) and presents the collision data again.'
 interface: (r5 = battle object pointer, implicit) -> void; flags from battle_isTimeStop used for branch
-details: Operates on the battle object in r5. It first calls object_removeCollisionData to clear the previous
-  frame's collision state, then object_spawnCollisionEffect to spawn the jittered hit-effect object for
-  the object's last collision. If the battle is not in time-stop (battle_isTimeStop clear), it indexes
-  the table off_80C9DD4 with oBattleObject_CurAction and tail-calls one of three handlers (sub_80C9DE0,
+details: 'Operates on the battle object in r5. It first calls object_removeCollisionData to clear the
+  previous frame''s collision state, then object_spawnCollisionEffect to spawn the jittered hit-effect
+  object for the object''s last collision. If the battle is not in time-stop (battle_isTimeStop clear),
+  it indexes the table off_80C9DD4 with oBattleObject_CurAction and tail-calls one of three handlers (sub_80C9DE0,
   sub_80C9E20, sub_80C9E88) via a bl-to-lr/bx-r1 dispatch. When time is stopped it instead calls object_presentCollisionData
-  to just refresh collision state without advancing. One handler tail clears the object's collision region
+  to just refresh collision state without advancing. One handler tail clears the object''s collision region
   and stores 8 into field [r5,#8], resetting its collision timer/state.
+
+
+  The summary before the check on recorded calls (2027-01-02): Per-frame collision step for a battle object
+  in r5: tears down stale collision data, spawns the hit effect, and dispatches an action-specific handler
+  from off_80C9DD4 via oBattleObject_CurAction; if battle_isTimeStop is set, falls back to object_presentCollisionData
+  instead.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: timer wait handler; destroy
+  on frame flag handler; during time stop only the CurAction handler is skipped.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -37,6 +49,25 @@ evidence:
     and is dead code (the .word 0, .byte 0,0,0,0 pad confirms it). A cleaner name reflecting per-frame
     collision stepping is appropriate.; run wf investigate investigate-20261018-230610; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_stepCollision
+  result: 2 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_u3_objects 1 2 46 47 76
+  predictions:
+  - when: '1'
+    then: calls(object_removeCollisionData) >= 1 and calls(object_spawnCollisionEffect) == 1 and calls(object_presentCollisionData)
+      >= 1
+    round: 2
+  - when: BattleObject(r5).CurAction == 4 and result(battle_isTimeStop,0) == 0
+    then: calls(ai_spawnAheadRandomHeightPhase) == 1
+    round: 2
 open_questions:
 - what the three CurAction handlers (sub_80C9DE0/80C9E20/80C9E88) each do, to confirm which object type
   and which actions are meant
@@ -59,5 +90,12 @@ changes:
   what: rename sub_80C9D9E -> object_stepCollision
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame collision step for a battle object in r5: tears down stale collision data,
+    spawns the hit effect, and dispatches an action-specific handler from off_80C9DD4 via oBattleObject_CurAction;
+    if battle_isTimeStop is set, falls back to object_presentCollisionData instead.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C9D9E

@@ -79,8 +79,8 @@ def a_test(recs, like=0, anyone=0):
 
 def test_verdicts():
     assert fc.verdict(record()) == "held" and fc.verdict(record(ok=3)) == "failed" and fc.verdict(record(0, 0)) == "unseen"
-    assert fc.verdict(record(4, 1, rnd=2, b=[4, 4])) == "held"          # a corrected prediction counts on half B alone
-    assert fc.verdict(record(4, 4, rnd=2, b=[0, 0])) == "unseen"
+    assert fc.verdict(record(4, 1, rnd=2, b=[4, 4])) == "failed"        # a contradicting call of either half refutes
+    assert fc.verdict(record(4, 4, rnd=2, b=[0, 0])) == "unseen"        # a corrected prediction needs calls of half B
 
 
 def test_outcomes():

@@ -1,10 +1,12 @@
 name: aiAttack_dispatchVarSwrdsSelectStep_80EF62E
 address: '0x080EF62E'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_dispatchVarSwrdsSelectStep_80EF62E. Runs the current VarSwrds chip-select
   step. The attack vars HitElement byte is a byte offset into off_80EF640, which calls ai_setupVarSwrdsChipSelect_80EF648
   (0) or ai_pickAttackChip (4).'
+details: 'Earlier reading by a model, judged not quite right: Dispatches to the chip-pick handler that
+  matches the attack''s hit element index, using a two-entry jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -41,6 +43,22 @@ evidence:
     and input step.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchVarSwrdsSelectStep_80EF62E
+  result: 2 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_4 1 2 3
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_setupVarSwrdsChipSelect_80EF648) == 1
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_pickAttackChip) >= 1 and calls(ai_setupVarSwrdsChipSelect_80EF648) == 0
+    round: 1
 open_questions:
 - The only listed referrer is nullsub_105, so the context does not show how this dispatcher is reached.
 sources:
@@ -66,7 +84,9 @@ changes:
   what: rename sub_80EF62E -> aiAttack_dispatchVarSwrdsSelectStep_80EF62E
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Dispatches to the chip-pick handler that
-  matches the attack''s hit element index, using a two-entry jump table.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EF62E

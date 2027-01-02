@@ -1,11 +1,34 @@
 name: aiAttack_stepSpawnFrontPanelRegion_810CB2A
 address: '0x0810CB2A'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_stepSpawnFrontPanelRegion_810CB2A. AI attack step: on first run sets
-  animation 2 and zeroes StepTimer; each run increments StepTimer and at 3 spawns a front panel region
-  (r0=3 if AttackVariant<=1, else 1) with sound 0xED; when frame flag 0x80 is set, sets StepTimer to 3
-  (7 if AttackVariant is 2) and writes 0x14 to the HitElement halfword.'
+status: confirmed
+summary: 'Proposed name: aiAttack_stepSpawnFrontPanelRegion_810CB2A. AI attack step that spawns a front
+  panel region on its third run: the first run sets animation 2 and restarts StepTimer, and when the timer
+  reaches 3 it calls aiAttack_spawnFrontPanelRegion_810CD38 (r0=3 if AttackVariant is at most 1, else
+  1) and plays sound 0xED. When frame flag 0x80 is set, it sets StepTimer to 3 (7 if AttackVariant is
+  2) and the HitElement halfword to 0x14, moving to the next step.'
+details: 'Earlier reading by a model, judged not quite right: AI attack handler: on first run sets animation
+  2 and clears StepTimer; at timer 3 calls aiAttack_spawnFrontPanelRegion_810CD38 (r0 = 3 if difficulty
+  tier <= 1, else 1) and plays sound 0xED; when frame flag 0x80 is set, sets StepTimer to 3 (7 if tier
+  is 2) and writes 0x14 to the halfword at oAIAttackVars_HitElement.
+
+  Earlier reading by a model, judged not quite right: AI attack step: on first run sets animation 2 and
+  zeroes StepTimer; each run adds 1 to StepTimer, and at 3 calls aiAttack_spawnFrontPanelRegion_810CD38
+  (r0 = 3 if AiDifficultyTier <= 1, else 1) and plays sound 0xED; when the frame parameters have bit 0x80,
+  sets StepTimer to 3 (7 if the tier is 2) and writes 0x14 to the halfword at HitElement.
+
+  Earlier reading by a model, judged not quite right: AI attack step: on first run sets animation 2 and
+  zeroes StepTimer; each run adds 1 to StepTimer, and at 3 calls aiAttack_spawnFrontPanelRegion_810CD38
+  (r0=3 if AiDifficultyTier<=1, else 1) and plays sound 0xED; if frame parameters have bit 0x80, sets
+  StepTimer to 3 (7 if tier is 2) and writes 0x14 to the HitElement halfword.
+
+
+  The summary before the check on recorded calls (2027-01-02): Proposed name: aiAttack_stepSpawnFrontPanelRegion_810CB2A.
+  AI attack step: on first run sets animation 2 and zeroes StepTimer; each run increments StepTimer and
+  at 3 spawns a front panel region (r0=3 if AttackVariant<=1, else 1) with sound 0xED; when frame flag
+  0x80 is set, sets StepTimer to 3 (7 if AttackVariant is 2) and writes 0x14 to the HitElement halfword.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -87,6 +110,44 @@ evidence:
     is 2, and a halfword store of 0x14 at HitElement.
   refs:
   - cport/src/game/dat31.c
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_stepSpawnFrontPanelRegion_810CB2A
+  result: 7 predictions held on every call that met their condition (21 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 3 18 36; beastsp_r2b 1 2 3 18 39 44 77; beastsp_r6 1 2 3 18; story5 1 3 18; story9
+    2 3 18
+  predictions:
+  - when: '1'
+    then: calls(aiAttack_spawnFrontPanelRegion_810CD38) == (AIAttackVars(r7).StepInitialized != 0 and
+      AIAttackVars(r7).StepTimer == 2)
+    round: 2
+  - when: calls(aiAttack_spawnFrontPanelRegion_810CD38) == 1
+    then: arg(aiAttack_spawnFrontPanelRegion_810CD38, 0) == (3 if AIAttackVars(r7).AttackVariant <= 1
+      else 1)
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0xED) == (AIAttackVars(r7).StepInitialized != 0 and AIAttackVars(r7).StepTimer
+      == 2)
+    round: 2
+  - when: AIAttackVars(r7).StepInitialized == 0
+    then: after(BattleObject(r5).CurAnim) == 2
+    round: 2
+  - when: (result(sprite_getFrameParameters, 0) & 0x80) == 0
+    then: after(AIAttackVars(r7).StepTimer) == (1 if AIAttackVars(r7).StepInitialized == 0 else AIAttackVars(r7).StepTimer
+      + 1)
+    round: 2
+  - when: (result(sprite_getFrameParameters, 0) & 0x80) != 0
+    then: after(u16(r7)) == 0x14
+    round: 2
+  - when: (result(sprite_getFrameParameters, 0) & 0x80) != 0
+    then: after(AIAttackVars(r7).StepTimer) == (7 if AIAttackVars(r7).AttackVariant == 2 else 3)
+    round: 2
 open_questions:
 - The context does not show what the 0x14 written to the HitElement field is used for, or what the spawn
   argument 1 or 3 selects.
@@ -134,19 +195,13 @@ changes:
   what: rename sub_810CB2A -> aiAttack_stepSpawnFrontPanelRegion_810CB2A
   where: bn6f b5e4ff77
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: AI attack handler: on first run sets animation
-  2 and clears StepTimer; at timer 3 calls aiAttack_spawnFrontPanelRegion_810CD38 (r0 = 3 if difficulty
-  tier <= 1, else 1) and plays sound 0xED; when frame flag 0x80 is set, sets StepTimer to 3 (7 if tier
-  is 2) and writes 0x14 to the halfword at oAIAttackVars_HitElement.
-
-  Earlier reading by a model, judged not quite right: AI attack step: on first run sets animation 2 and
-  zeroes StepTimer; each run adds 1 to StepTimer, and at 3 calls aiAttack_spawnFrontPanelRegion_810CD38
-  (r0 = 3 if AiDifficultyTier <= 1, else 1) and plays sound 0xED; when the frame parameters have bit 0x80,
-  sets StepTimer to 3 (7 if the tier is 2) and writes 0x14 to the halfword at HitElement.
-
-  Earlier reading by a model, judged not quite right: AI attack step: on first run sets animation 2 and
-  zeroes StepTimer; each run adds 1 to StepTimer, and at 3 calls aiAttack_spawnFrontPanelRegion_810CD38
-  (r0=3 if AiDifficultyTier<=1, else 1) and plays sound 0xED; if frame parameters have bit 0x80, sets
-  StepTimer to 3 (7 if tier is 2) and writes 0x14 to the HitElement halfword.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_stepSpawnFrontPanelRegion_810CB2A. AI attack step: on first run
+    sets animation 2 and zeroes StepTimer; each run increments StepTimer and at 3 spawns a front panel
+    region (r0=3 if AttackVariant<=1, else 1) with sound 0xED; when frame flag 0x80 is set, sets StepTimer
+    to 3 (7 if AttackVariant is 2) and writes 0x14 to the HitElement halfword.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810CB2A

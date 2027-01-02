@@ -1,15 +1,21 @@
 name: t3_decrementRenderInfo14
 address: '0x08039198'
 kind: function
-status: probable
-summary: 'Per-frame tick for the t3 scene: subtracts 9 from the u16 at RenderInfo+0x14 each frame it runs.'
+status: confirmed
+summary: Per-frame tick that subtracts 9 from the u16 at RenderInfo+0x14 (BG1ScrollXAlt) each time it
+  runs.
 interface: () -> void; no args, no return value used
-details: Reads the toolkit's RenderInfo pointer from r10+oToolkit_RenderInfoPtr, loads the halfword at
-  offset 0x14, subtracts 9, and stores it back — nothing else. It takes no arguments and its result is
-  not consumed; callers simply invoke it unconditionally every frame alongside their other per-frame work.
-  Its effect is purely the RenderInfo+0x14 decrement, so whatever scene logic reads that field (scroll,
+details: 'Reads the toolkit''s RenderInfo pointer from r10+oToolkit_RenderInfoPtr, loads the halfword
+  at offset 0x14, subtracts 9, and stores it back — nothing else. It takes no arguments and its result
+  is not consumed; callers simply invoke it unconditionally every frame alongside their other per-frame
+  work. Its effect is purely the RenderInfo+0x14 decrement, so whatever scene logic reads that field (scroll,
   fade counter, or timer) is driven indirectly by this call. The odd step of 9 suggests a pixel-rate (e.g.
   9 px/frame) rather than a plain countdown.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: for the t3 scene.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -27,6 +33,22 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08039198
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-052112'
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_decrementRenderInfo14
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u1_ending 1 2
+  predictions:
+  - when: '1'
+    then: after(RenderInfo.BG1ScrollXAlt) == ((RenderInfo.BG1ScrollXAlt - 9) & 0xffff)
+    round: 1
+  - when: '1'
+    then: stores() <= 2
+    round: 1
 open_questions:
 - What RenderInfo+0x14 means in game terms (scroll offset, fade/brightness counter, or timer) — needs
   the code that reads that field
@@ -43,5 +65,11 @@ changes:
   what: rename sub_8039198 -> t3_decrementRenderInfo14
   where: bn6f 50b06456
   tool: tools/rename_symbol.py
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame tick for the t3 scene: subtracts 9 from the u16 at RenderInfo+0x14 each frame
+    it runs.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8039198

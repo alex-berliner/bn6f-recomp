@@ -1,50 +1,86 @@
 name: sub_804C53C
 address: '0x0804C53C'
 kind: function
-status: probable
-summary: 'Proposed name: bg_initFullscreenBackground_804C53C. Sets up a fullscreen background: queues 0xA0 bytes
-  of graphics (source picked by byte +0xC of r5) to 0x600CF40 and 0x20 bytes to byte_3001B00, writes 0x1F09 to RenderInfo+0xA,
-  installs dummy BG scroll callbacks, loads two GFX anims if byte +0xC is nonzero, sets byte +0x10 to 4 and draws
-  the background tiles.'
+status: confirmed
+summary: 'Proposed name: bg_initFullscreenBackground_804C53C. Sets up a fullscreen background: queues
+  0xA0 bytes of graphics to 0x600CF40 and 0x20 bytes to byte_3001B00, writes 0x1F09 to RenderInfo+0xA,
+  sets byte +0x10 of r5 to 4 and draws the background tiles.'
+details: 'Earlier reading by a model, judged not quite right: Loads the graphics and tilemap for a fullscreen
+  background, sets up its scroll callbacks and animations, then draws the background tiles.
+
+
+  Read from the code, not shown by the recorded calls tested on 2027-01-02: source picked by byte +0xC
+  of r5; installs dummy BG scroll callbacks; loads two GFX anims if byte +0xC is nonzero.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function queues two GFX transfers from tables indexed by the state byte at +0xC, sets a fixed value
-    in the render info, installs dummy scroll callbacks, and loads GFX animation scripts when that state byte is
-    nonzero.
+  detail: The function queues two GFX transfers from tables indexed by the state byte at +0xC, sets a
+    fixed value in the render info, installs dummy scroll callbacks, and loads GFX animation scripts when
+    that state byte is nonzero.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It ends by setting the state byte at +0x10 to 4 and calling drawFullscreenBackgroundTiles, which draws
-    the 32x32 tilemap.
+  detail: It ends by setting the state byte at +0x10 to 4 and calling drawFullscreenBackgroundTiles, which
+    draws the 32x32 tilemap.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_804C510 has no description, so the cutscene use is only suggested by the surrounding address
-    range and the cutscene-type callers nearby.
+  detail: Its caller sub_804C510 has no description, so the cutscene use is only suggested by the surrounding
+    address range and the cutscene-type callers nearby.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C53C|cutscene_loadFullscreenBackground_804C53C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'byte [r5,#0xc] is used as a byte offset into off_804C58C (byte_86A1A80 or byte_86A2340). Both size entries
-    are 0xA0, and the destination is 0x600CF40. The second QueueEightWordAlignedGFXTransfer copies 0x20 bytes from
-    byte_86A1A60 (both table entries) to byte_3001B00. tst on byte +0xC skips the LoadGFXAnim calls for dword_804C4B0
-    and dword_804C4E0 when it is zero. Then strb #4 to [r5,#0x10] and bl drawFullscreenBackgroundTiles.'
+  detail: 'byte [r5,#0xc] is used as a byte offset into off_804C58C (byte_86A1A80 or byte_86A2340). Both
+    size entries are 0xA0, and the destination is 0x600CF40. The second QueueEightWordAlignedGFXTransfer
+    copies 0x20 bytes from byte_86A1A60 (both table entries) to byte_3001B00. tst on byte +0xC skips the
+    LoadGFXAnim calls for dword_804C4B0 and dword_804C4E0 when it is zero. Then strb #4 to [r5,#0x10]
+    and bl drawFullscreenBackgroundTiles.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Byte +0xC is used as a byte offset into the source and size tables. Both size entries are 0xA0 and both
-    sources for the 0x20 byte copy are byte_86A1A60.
+  detail: Byte +0xC is used as a byte offset into the source and size tables. Both size entries are 0xA0
+    and both sources for the 0x20 byte copy are byte_86A1A60.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C53C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It stores 0x1F09 at RenderInfo+0xA, calls SetDummyBGScrollCallbacks, calls LoadGFXAnim twice only when
-    byte +0xC is nonzero, then stores 4 at r5+0x10 and calls drawFullscreenBackgroundTiles.
+  detail: It stores 0x1F09 at RenderInfo+0xA, calls SetDummyBGScrollCallbacks, calls LoadGFXAnim twice
+    only when byte +0xC is nonzero, then stores 4 at r5+0x10 and calls drawFullscreenBackgroundTiles.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_804C510 dispatches on byte r5+0x10 and calls this for value 0, so writing 4 moves on to the other
-    step.
+  detail: sub_804C510 dispatches on byte r5+0x10 and calls this for value 0, so writing 4 moves on to
+    the other step.
+- method: runtime
+  date: '2027-01-02'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_804C53C
+  result: 5 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_u2_navi 1 2 3
+  predictions:
+  - when: '1'
+    then: any_arg(QueueEightWordAlignedGFXTransfer, 1, 0x600CF40) and any_arg(QueueEightWordAlignedGFXTransfer,
+      2, 0xA0)
+    round: 1
+  - when: '1'
+    then: any_arg(QueueEightWordAlignedGFXTransfer, 1, byte_3001B00) and any_arg(QueueEightWordAlignedGFXTransfer,
+      2, 0x20)
+    round: 1
+  - when: '1'
+    then: after(u16(u32(r10 + 8) + 0xa)) == 0x1F09
+    round: 1
+  - when: '1'
+    then: after(u8(r5 + 0x10)) == 4
+    round: 1
+  - when: '1'
+    then: calls(CopyBackgroundTiles) >= 1
+    round: 1
 open_questions:
-- The context does not show what the two variants picked by byte +0xC depict, or what the value 4 at +0x10 means.
+- The context does not show what the two variants picked by byte +0xC depict, or what the value 4 at +0x10
+  means.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -64,5 +100,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Loads the graphics and tilemap for a fullscreen background,
-  sets up its scroll callbacks and animations, then draws the background tiles.'
+- date: '2027-01-02'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: bg_initFullscreenBackground_804C53C. Sets up a fullscreen background:
+    queues 0xA0 bytes of graphics (source picked by byte +0xC of r5) to 0x600CF40 and 0x20 bytes to byte_3001B00,
+    writes 0x1F09 to RenderInfo+0xA, installs dummy BG scroll callbacks, loads two GFX anims if byte +0xC
+    is nonzero, sets byte +0x10 to 4 and draws the background tiles.'
+  where: recomp
+  tool: tools/func_claims.py promote
